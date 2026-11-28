@@ -8,15 +8,20 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Effect } from 'effect';
+import { Effect, Exit } from 'effect';
 import { writeClipboard } from '../../infra/clipboard';
 import { TmuxTransport } from '../../infra/transport/TmuxTransport';
-import { useAppRuntime } from '../../machines/appHooks';
+import { useAppRuntime, useAppSelector } from '../../machines/appHooks';
+import { failureText } from '../../machines/actors/failureText';
 import { Modal } from '../Modal';
 import type { ClipboardReport } from './copyAppState';
 
 /** How many of the latest actions the preview takes. */
 const LAST_ACTIONS = 20;
+
+/** What the dialog says when traces are off and nothing was traced: off is the default. */
+export const TRACES_OFF_HINT =
+  'Traces are off, so there is nothing to copy yet. Turn on Debug ▸ Enable Traces, do what went wrong again, then open Copy Trace… once more.';
 
 type Slice = { text: string; lines: number } | { error: string } | null;
 
@@ -28,6 +33,7 @@ export function CopyTraceDialog({
   report: ClipboardReport;
 }) {
   const runtime = useAppRuntime();
+  const tracing = useAppSelector((ctx) => ctx.traceSettings?.enabled ?? false);
   const [slice, setSlice] = useState<Slice>(null);
   useEffect(() => {
     let current = true;
@@ -35,15 +41,16 @@ export function CopyTraceDialog({
       const transport = yield* TmuxTransport;
       return yield* transport.call('get_trace_share', { last: LAST_ACTIONS });
     });
-    void runtime
-      .runPromise(ask)
-      .then(
-        (share): Slice => share,
-        (e: unknown): Slice => ({ error: e instanceof Error ? e.message : String(e) }),
-      )
-      .then((answer) => {
-        if (current) setSlice(answer);
-      });
+    // The exit, not a rejected promise: a rejection's message is Effect's
+    // generic "An error has occurred", never the backend's reason.
+    void runtime.runPromiseExit(ask).then((exit) => {
+      if (!current) return;
+      if (Exit.isSuccess(exit)) setSlice(exit.value);
+      else {
+        const why = failureText(exit.cause);
+        if (why !== null) setSlice({ error: why });
+      }
+    });
     return () => {
       current = false;
     };
@@ -66,7 +73,11 @@ export function CopyTraceDialog({
         arguments are replaced by placeholders. This is exactly what will be copied.
       </p>
       {slice === null && <p className="app-menu-dialog-text">Reading the trace…</p>}
-      {slice && 'error' in slice && <p className="app-menu-dialog-text">{slice.error}</p>}
+      {slice && 'error' in slice && (
+        <p className="app-menu-dialog-text" data-testid="trace-share-problem">
+          {tracing ? slice.error : TRACES_OFF_HINT}
+        </p>
+      )}
       {slice && 'text' in slice && (
         <pre className="trace-share-preview" data-testid="trace-share-preview">
           {slice.text || '(no actions traced yet)'}
