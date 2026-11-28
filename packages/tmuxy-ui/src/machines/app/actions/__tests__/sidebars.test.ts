@@ -99,3 +99,39 @@ describe('the sidebar start timeout', () => {
     expect(actor.getSnapshot().context.sidebars.left.startFailed).toBe(false);
   });
 });
+
+/**
+ * A click on the tree's header toggle opened the column and moved the
+ * keyboard into it, where letters are the tree's keys (`q` shuts it): what
+ * was typed next never reached the pane. The click keeps the keyboard where
+ * it was; the toggle's key binding still hands it to the column.
+ */
+describe('which opening of the tree takes the keyboard', () => {
+  const owner = (actor: ReturnType<typeof connected>['actor']) =>
+    actor.getSnapshot().context.keyboardOwner.kind;
+
+  it('a click keeps it with the panes, whether the column is new or was there', () => {
+    const { actor } = connected();
+    actor.send({ type: 'TOGGLE_SIDEBAR', side: 'left', keepKeyboard: true });
+    actor.send(withTree);
+    expect(actor.getSnapshot().context.sidebars.left.open).toBe(true);
+    expect(owner(actor)).toBe('panes');
+
+    actor.send({ type: 'TOGGLE_SIDEBAR', side: 'left', keepKeyboard: true });
+    actor.send({ type: 'TOGGLE_SIDEBAR', side: 'left', keepKeyboard: true });
+    expect(actor.getSnapshot().context.sidebars.left.open).toBe(true);
+    expect(owner(actor)).toBe('panes');
+  });
+
+  it('the key binding hands it to the column, new or there already', () => {
+    const { actor } = connected();
+    actor.send({ type: 'TOGGLE_SIDEBAR', side: 'left' });
+    actor.send(withTree);
+    expect(owner(actor)).toBe('left');
+
+    actor.send({ type: 'TOGGLE_SIDEBAR', side: 'left' });
+    expect(owner(actor)).toBe('panes');
+    actor.send({ type: 'TOGGLE_SIDEBAR', side: 'left' });
+    expect(owner(actor)).toBe('left');
+  });
+});

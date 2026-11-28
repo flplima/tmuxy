@@ -204,7 +204,8 @@ export type AppMachineEvent =
   | { type: 'SYNC_FLOAT_FOCUS'; claim: boolean }
 
   // The sidebar columns
-  | { type: 'TOGGLE_SIDEBAR'; side: SidebarSide }
+  /** `keepKeyboard`: open the column without taking the keyboard (a click on its toggle). */
+  | { type: 'TOGGLE_SIDEBAR'; side: SidebarSide; keepKeyboard?: boolean }
   | { type: 'FOCUS_SIDEBAR'; side: SidebarSide }
   | { type: 'BLUR_SIDEBAR'; side: SidebarSide }
   /** Break the column's pane out if it does not exist yet. */

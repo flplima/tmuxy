@@ -2,7 +2,9 @@
  * Each toggle keeps a fixed place in the header (the left one after the menu,
  * the right one at the far end): opening a column widens the cluster around
  * the title, not the toggle, so the click that opened it closes it from the
- * same spot.
+ * same spot. A click opens the column beside the panes and leaves the
+ * keyboard where it was; the column's key binding opens it and moves the
+ * keyboard into it.
  */
 
 import { useAppSend, useAppSelector } from '../machines/appHooks';
@@ -41,7 +43,7 @@ export function SidebarToggle({ side }: SidebarToggleProps) {
         aria-pressed={shown}
         onPointerEnter={peek.onPointerEnter}
         onPointerLeave={peek.onPointerLeave}
-        onClick={() => send({ type: 'TOGGLE_SIDEBAR', side })}
+        onClick={() => send({ type: 'TOGGLE_SIDEBAR', side, keepKeyboard: true })}
       >
         <SidebarGlyph side={side} />
       </button>
