@@ -222,12 +222,15 @@ fn check_values(name: &str, profile: &Profile) -> Result<(), ProfileError> {
 }
 
 /// Write `profile` as `name`, made or replaced: checked as a read is, so
-/// nothing is saved that would be refused on the next load.
+/// nothing is saved that would be refused on the next load. The profiles
+/// folder is made, owner-only, if this is the first profile.
 pub fn save(dir: &Path, name: &str, profile: &Profile) -> Result<(), ProfileError> {
     let path = file(dir, name)?;
     check_values(name, profile)?;
     let text = serde_json::to_string_pretty(profile)
         .map_err(|e| ProfileError::Unreadable(e.to_string()))?;
+    crate::private_files::create_dir_all(dir)
+        .map_err(|e| ProfileError::Unreadable(format!("{}: {e}", dir.display())))?;
     crate::private_files::replace(&path, format!("{text}\n"))
         .map_err(|e| ProfileError::Unreadable(format!("{}: {e}", path.display())))
 }

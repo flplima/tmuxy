@@ -115,6 +115,25 @@ describeE2E('Scenario 32: Terminal profiles from the View menu', {}, (ctx) => {
     stopServer = () => {};
   }, ctx.hookTimeout);
 
+  test('on a fresh install, with no profiles folder, New Profile… makes the first profile and its folder', async () => {
+    unsetConfigVariable();
+    stopServer = await startConfigServer();
+    expect(fs.existsSync(path.join(CONFIG_DIR, 'profiles'))).toBe(false);
+
+    const page = ctx.page;
+    await openSession(page, ctx.session.name, CONFIG_URL);
+    await page.waitForSelector('.pane-layout-item.pane-active', { timeout: 15000 });
+    await waitForActive(page, DEFAULT);
+
+    await clickMenuItem(page, ['View', 'Profiles', 'New Profile…']);
+    const input = page.locator('.profile-dialog input');
+    await input.waitFor({ state: 'visible', timeout: 5000 });
+    await input.fill('First');
+    await clickDialogButton(page, 'Create');
+    await waitForActive(page, 'First');
+    expect(JSON.parse(fs.readFileSync(profileFile('First'), 'utf8'))).toEqual({});
+  });
+
   test('a profile is picked, copied, renamed, deleted and made from View > Profiles, live and remembered', async () => {
     unsetConfigVariable();
     stopServer = await startConfigServer();
