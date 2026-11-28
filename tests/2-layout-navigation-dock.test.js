@@ -37,7 +37,7 @@ function dockWindow(session) {
 }
 
 describeE2E('Scenario 6e: Pinned Terminal Dock (right sidebar)', {}, (ctx) => {
-  test('prefix S docks a shell at the right edge → sized to its own column → typing reaches it → stays pinned across tabs → Esc reaches the shell, Ctrl+h blurs → the toggle hides it, prefix S reopens the same shell', async () => {
+  test('prefix S docks a shell at the right edge → sized to its own column → typing reaches it → stays pinned across tabs → Esc reaches the shell, Ctrl+h blurs → the toggle hides it, prefix S reopens the same shell → a click on the toggle reopens it with the keyboard', async () => {
     await ctx.setupPage();
 
     const firstWindowId = await ctx.page.evaluate(() => window.app?.view().activeTabId);
@@ -314,6 +314,31 @@ describeE2E('Scenario 6e: Pinned Terminal Dock (right sidebar)', {}, (ctx) => {
         }),
       10000,
       'the same shell (with its scrollback) to come back on reopen',
+    );
+
+    // Step 9: hidden and opened again by a click on its toggle, the column
+    // takes the keyboard: it is a terminal, opened to be typed in, so what is
+    // typed next reaches its shell, not the tiled pane.
+    const toggle = 'button[aria-label="Toggle terminal sidebar"]';
+    await ctx.page.click(toggle);
+    await ctx.page.waitForFunction(
+      () => !document.querySelector('[data-testid="right-sidebar-content"]'),
+      { timeout: 10000, polling: 100 },
+    );
+    await ctx.page.click(toggle);
+    await ctx.page.waitForSelector('[data-testid="right-sidebar-content"]', { timeout: 10000 });
+    await ctx.page.keyboard.press('Control+c');
+    await ctx.page.keyboard.type('echo CLICK_$((6*7))');
+    await ctx.page.keyboard.press('Enter');
+    await waitForCondition(
+      ctx.page,
+      async () =>
+        ctx.page.evaluate(() => {
+          const el = document.querySelector('[data-testid="right-sidebar-content"]');
+          return !!el && (el.textContent || '').includes('CLICK_42');
+        }),
+      10000,
+      "the keys typed after the toggle's click to run in the column's shell",
     );
 
     // Cleanup: kill the pinned shell the way a user would — `exit` inside it —
