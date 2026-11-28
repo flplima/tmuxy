@@ -56,6 +56,12 @@ export interface SidebarState {
    * "starting…" forever.
    */
   readonly startFailed: boolean;
+  /**
+   * The column opens without taking the keyboard: a click on its header
+   * toggle leaves what is typed next with the pane that had it. Unset, the
+   * column takes the keyboard when it opens, as its key binding does.
+   */
+  readonly keepKeyboard?: boolean;
 }
 
 /** Drawer direction for float panes docked to an edge */

@@ -129,7 +129,8 @@ export const sidebarsActions = {
     if (event.type !== 'TOGGLE_SIDEBAR') return;
     const { side } = event;
     const willOpen = !context.sidebars[side].open;
-    patchSidebar(enqueue, side, { open: willOpen, startFailed: false });
+    const keepKeyboard = event.keepKeyboard === true;
+    patchSidebar(enqueue, side, { open: willOpen, startFailed: false, keepKeyboard });
     enqueue(assign(endPeekOf(context, side)));
     retileFor(context, enqueue, side, willOpen);
 
@@ -140,7 +141,7 @@ export const sidebarsActions = {
     }
     if (selectSidebarPane(context, side)) {
       setHidden(context, enqueue, side, false);
-      enqueue.raise({ type: 'FOCUS_SIDEBAR' as const, side });
+      if (!keepKeyboard) enqueue.raise({ type: 'FOCUS_SIDEBAR' as const, side });
     } else {
       enqueue.raise({ type: 'START_SIDEBAR' as const, side });
     }
@@ -289,7 +290,7 @@ function reconcileSidebar(prev: Ctx, next: Ctx, side: SidebarSide, enqueue: Enqu
     }
     patchSidebar(enqueue, side, { open: !hidden });
     if (requested && !hidden) {
-      enqueue.raise({ type: 'FOCUS_SIDEBAR' as const, side });
+      if (!state.keepKeyboard) enqueue.raise({ type: 'FOCUS_SIDEBAR' as const, side });
       enqueue.raise({ type: 'SUPPRESS_ANIMATIONS' as const });
     }
   } else if (was && !now) {

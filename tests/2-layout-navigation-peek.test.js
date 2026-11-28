@@ -82,7 +82,7 @@ async function holdsFor(page, ms, holds, what) {
 }
 
 describeE2E('Scenario 6g: a closed sidebar peeks over the panes on hover', {}, (ctx) => {
-  test('a rest on the tree toggle shows the tree over a dimmed, unchanged grid → it holds while the mouse is on it → leaving puts it away and the keyboard is still the pane’s → the toggle’s click docks it', async () => {
+  test('a rest on the tree toggle shows the tree over a dimmed, unchanged grid → it holds while the mouse is on it → leaving puts it away and the keyboard is still the pane’s → the toggle’s click docks it and the keyboard stays the pane’s', async () => {
     await ctx.setupPage();
     const page = ctx.page;
     await openSession(page, ctx.session.name);
@@ -176,6 +176,16 @@ describeE2E('Scenario 6g: a closed sidebar peeks over the panes on hover', {}, (
       'the tree to dock and the grid to make room',
     );
     expect((await geometry(page)).backdrop).toBeNull();
+
+    // The click opened the tree beside the panes and left the keyboard with
+    // the pane: what is typed next is the shell's, not the tree's keys.
+    await page.keyboard.type('echo DOCK_KEYS_OK', { delay: 10 });
+    await page.keyboard.press('Enter');
+    await waitForTerminalText(page, 'DOCK_KEYS_OK', 15000, { notOnLineWith: 'echo' });
+    // Every key of it, typed as it was: the tree takes j, k, h, l, q and
+    // Enter as its own.
+    await waitForTerminalText(page, 'echo DOCK_KEYS_OK', 5000);
+    expect((await geometry(page)).docked).not.toBeNull();
 
     // The same click shuts it again, and with the pointer still on the
     // toggle it does not come straight back out.
