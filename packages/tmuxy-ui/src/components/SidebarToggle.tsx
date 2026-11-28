@@ -2,9 +2,10 @@
  * Each toggle keeps a fixed place in the header (the left one after the menu,
  * the right one at the far end): opening a column widens the cluster around
  * the title, not the toggle, so the click that opened it closes it from the
- * same spot. A click opens the column beside the panes and leaves the
- * keyboard where it was; the column's key binding opens it and moves the
- * keyboard into it.
+ * same spot. A click on the tree's toggle opens it beside the panes and
+ * leaves the keyboard where it was, since typing on is meant for the pane; a
+ * click on the terminal column's toggle moves the keyboard into it, opened to
+ * be typed in. Either column's key binding moves the keyboard into it.
  */
 
 import { useAppSend, useAppSelector } from '../machines/appHooks';
@@ -20,8 +21,8 @@ interface SidebarToggleProps {
 }
 
 const LABELS = {
-  left: { aria: 'Toggle tree sidebar', key: 'left-sidebar' },
-  right: { aria: 'Toggle terminal sidebar', key: 'right-sidebar' },
+  left: { aria: 'Toggle tree sidebar', key: 'left-sidebar', keepKeyboard: true },
+  right: { aria: 'Toggle terminal sidebar', key: 'right-sidebar', keepKeyboard: false },
 } as const;
 
 export function SidebarToggle({ side }: SidebarToggleProps) {
@@ -43,7 +44,7 @@ export function SidebarToggle({ side }: SidebarToggleProps) {
         aria-pressed={shown}
         onPointerEnter={peek.onPointerEnter}
         onPointerLeave={peek.onPointerLeave}
-        onClick={() => send({ type: 'TOGGLE_SIDEBAR', side, keepKeyboard: true })}
+        onClick={() => send({ type: 'TOGGLE_SIDEBAR', side, keepKeyboard: labels.keepKeyboard })}
       >
         <SidebarGlyph side={side} />
       </button>
