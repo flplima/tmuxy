@@ -101,6 +101,10 @@ notice (`control_mode/monitor_core/replies.rs`, the `ReportFailure` waiter), cli
 output, instead of dropping it. `prefix ?` is a client key and never reaches tmux; the
 help modal is native.
 
+## A Client With `$TMUX` Is "Nested" When Its Pty Reuses a Dead Pane's
+
+tmux refuses a client that has `TMUX` set and whose tty is one a pane records, dead panes included: a pane kept by `remain-on-exit` still records the pty it gave back, and the next pty opened gets that number. A tmuxy started from a pane (a supervisor restarted there) then could not attach at all. The control-mode client drops `TMUX` and `TMUX_PANE` (`control_mode/connection/spawn.rs`); `packages/tmuxy-core/tests/control_mode_nested.rs` holds it.
+
 ## Flow Control
 
 tmux 3.2+ supports `pause-after` flow control. The monitor configures `pause-after=5` (pause if a client falls 5 seconds behind). When a pane is paused, the monitor responds with `refresh-client -A '%pane:continue'` to resume. This prevents unbounded memory growth during heavy output.

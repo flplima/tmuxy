@@ -317,6 +317,10 @@ impl ControlModeConnection {
         let program = &tmux_args[0];
         let mut cmd = pty_process::Command::new(program);
         cmd = cmd.args(&tmux_args[1..]);
+        // A tmuxy started from a tmux pane inherits its TMUX, and tmux refuses
+        // that client as nested once its pty reuses a dead pane's number. The
+        // socket is always named in the argv, so TMUX picks nothing here.
+        cmd = cmd.env_remove("TMUX").env_remove("TMUX_PANE");
         // Keep the AppImage's bundled paths, variables, working directory and
         // mount descriptor out of the tmux server (see appimage_env).
         #[cfg(target_os = "linux")]
