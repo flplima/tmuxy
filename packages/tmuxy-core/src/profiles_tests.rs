@@ -357,3 +357,14 @@ fn a_save_replaces_the_profile_file_whole() {
     assert_ne!(std::fs::metadata(&path).unwrap().ino(), before);
     assert_eq!(load(&dir, "Reading").unwrap(), lighter);
 }
+
+/// On a fresh install there is no profiles folder yet: the first profile
+/// made makes it, rather than failing with "No such file or directory".
+#[test]
+fn the_first_profile_makes_the_profiles_folder() {
+    let dir = scratch("first").join("profiles");
+    assert!(!dir.exists());
+    create(&dir, "First", DEFAULT_PROFILE).unwrap();
+    assert_eq!(load(&dir, "First").unwrap(), Profile::default());
+    assert_eq!(list(&dir), [DEFAULT_PROFILE, "First"]);
+}
