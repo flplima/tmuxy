@@ -71,7 +71,12 @@ async fn the_file_has_a_send_asked_where_the_options_would_skip_the_question() {
         let tmux = never_asks();
         run_with(&tmux, typing(keys), RULES).await.unwrap();
         assert!(tmux.asked(), "{keys:?} was not asked");
-        assert_eq!(tmux.typed().len(), 1, "{keys:?}");
+        assert_eq!(
+            tmux.typed().len(),
+            tmuxy_core::ask::key_writes(&keys.iter().map(|k| k.to_string()).collect::<Vec<_>>())
+                .len(),
+            "{keys:?}"
+        );
     }
     // Asked, and a no is a no.
     let declined = Fake {
@@ -98,7 +103,10 @@ async fn a_send_the_file_does_not_bind_goes_as_it_did() {
         .await
         .unwrap();
     assert!(!other.asked());
-    assert_eq!(other.typed(), ["send-keys -t %3 -- rm -rf x Enter"]);
+    assert_eq!(
+        other.typed(),
+        ["send-keys -t %3 -- rm -rf x", "send-keys -t %3 -- Enter"]
+    );
 
     // The caller's own pane is the caller's to type into.
     let own = never_asks();
@@ -113,7 +121,7 @@ async fn a_send_the_file_does_not_bind_goes_as_it_did() {
     .await
     .unwrap();
     assert!(!own.asked());
-    assert_eq!(own.typed().len(), 1);
+    assert_eq!(own.typed().len(), 2);
 
     // And with no rules at all, the options decide as before.
     let free = never_asks();
@@ -221,7 +229,7 @@ async fn a_file_that_is_not_rules_refuses_every_send_into_another_pane() {
     }
     let own = never_asks();
     run_with(&own, args(Some("%3")), broken).await.unwrap();
-    assert_eq!(own.typed().len(), 1);
+    assert_eq!(own.typed().len(), 2);
 }
 
 /// A paste is text, not a command: with rules for the caller it is asked.

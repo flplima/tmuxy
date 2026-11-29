@@ -59,7 +59,7 @@ pub(super) async fn send_keys(
         return Err(CommandError::forbidden(format!("{why}; nothing sent")));
     }
     if verdict == Decision::NoOpinion && rules.skip_question(&[caller, ANY_MCP_CLIENT], pane) {
-        ask::deliver(tmux, pane, ask::send_keys_argv(pane, keys)).await?;
+        ask::deliver_keys(tmux, pane, keys).await?;
         rules.mark_unread(tmux, pane).await?;
         return Ok(json!({ "paneId": pane, "sent": true, "asked": false }));
     }
@@ -77,7 +77,7 @@ pub(super) async fn send_keys(
     let answer = question.answer(tmux, deadline).await;
     guard.take_down().await;
     answer?;
-    ask::deliver(tmux, pane, ask::send_keys_argv(pane, keys)).await?;
+    ask::deliver_keys(tmux, pane, keys).await?;
     Ok(json!({ "paneId": pane, "sent": true, "asked": true }))
 }
 

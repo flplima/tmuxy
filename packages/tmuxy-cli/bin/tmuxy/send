@@ -16,6 +16,8 @@ Usage: tmuxy pane send [-t <pane>] [--timeout SECONDS] [--queue] [--inbox] [--wa
 
 Type keys into a pane, as tmux send-keys does: each argument is literal text
 or a key name (Enter, Escape, C-c, ...), with nothing between them.
+An Enter after text goes a moment later, on its own: an agent's prompt
+would take text and Enter arriving together as a paste, and not submit it.
 
 Into your own pane (no -t) the keys go at once. Into another pane they go
 only once the user allows it there: the pane shows who wants to send what,
