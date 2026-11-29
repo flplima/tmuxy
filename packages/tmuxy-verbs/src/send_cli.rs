@@ -353,7 +353,13 @@ impl Delivery<'_> {
                 std::process::id()
             )
         });
-        let command = if let Some(buffer) = &buffer {
+        let Some(buffer) = &buffer else {
+            // Typed keys: an Enter after text goes in a write of its own.
+            return ask::deliver_keys_when(tmux, self.pane, self.keys, self.also.as_deref())
+                .await
+                .map_err(|refused| (EXIT_FAILED, refused.to_string()));
+        };
+        let command = {
             load_buffer(buffer, &self.keys.concat()).map_err(|e| (EXIT_FAILED, e))?;
             // -p: bracketed when the program in the pane asked for it
             // (?2004h), so a multi-line paste is inserted rather than run a
@@ -369,16 +375,12 @@ impl Delivery<'_> {
             ]
             .map(String::from)
             .to_vec()
-        } else {
-            ask::send_keys_argv(self.pane, self.keys)
         };
         if let Err(refused) =
             ask::deliver_when(tmux, self.pane, command, self.also.as_deref()).await
         {
-            if let Some(buffer) = &buffer {
-                let drop = ["delete-buffer", "-b", buffer].map(String::from).to_vec();
-                let _ = ask::Tmux::mutate(tmux, vec![drop]).await;
-            }
+            let drop = ["delete-buffer", "-b", buffer].map(String::from).to_vec();
+            let _ = ask::Tmux::mutate(tmux, vec![drop]).await;
             return Err((EXIT_FAILED, refused.to_string()));
         }
         Ok(())

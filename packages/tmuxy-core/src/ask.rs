@@ -366,6 +366,59 @@ pub fn send_keys_argv(pane: &PaneId, keys: &[String]) -> Argv {
     argv
 }
 
+/// How long an `Enter` after text waits for the text to land ([`key_writes`]).
+pub const ENTER_PAUSE: Duration = Duration::from_millis(200);
+
+/// `keys` as the writes that type them: an `Enter` (or `C-m`) that follows
+/// other keys goes in a write of its own. A program that reads its input
+/// raw (Claude Code, Gemini CLI, any TUI with paste detection) takes text
+/// and a return that arrive in one read as a paste, and a pasted return is
+/// a new line in its prompt, not a submit: the message sat there unsent.
+pub fn key_writes(keys: &[String]) -> Vec<Vec<String>> {
+    let mut writes: Vec<Vec<String>> = Vec::new();
+    let mut current: Vec<String> = Vec::new();
+    for key in keys {
+        let submit = matches!(key.as_str(), "Enter" | "C-m");
+        if submit && !current.is_empty() {
+            writes.push(std::mem::take(&mut current));
+            writes.push(vec![key.clone()]);
+        } else {
+            current.push(key.clone());
+        }
+    }
+    if !current.is_empty() {
+        writes.push(current);
+    }
+    writes
+}
+
+/// `keys` into `pane` through [`deliver_when`], one write per
+/// [`key_writes`] group, [`ENTER_PAUSE`] apart. Each write is guarded on its
+/// own, so a prompt that opens after the text keeps its Enter out.
+pub async fn deliver_keys_when<T: Tmux>(
+    tmux: &T,
+    pane: &PaneId,
+    keys: &[String],
+    also: Option<&str>,
+) -> Result<(), Refused> {
+    for (i, write) in key_writes(keys).iter().enumerate() {
+        if i > 0 {
+            tokio::time::sleep(ENTER_PAUSE).await;
+        }
+        deliver_when(tmux, pane, send_keys_argv(pane, write), also).await?;
+    }
+    Ok(())
+}
+
+/// [`deliver_keys_when`] with no extra condition.
+pub async fn deliver_keys<T: Tmux>(
+    tmux: &T,
+    pane: &PaneId,
+    keys: &[String],
+) -> Result<(), Refused> {
+    deliver_keys_when(tmux, pane, keys, None).await
+}
+
 /// `format` as `pane` itself answers it. tmux's `display-message` does not
 /// fail when the target is gone: it answers for no pane, or for its default
 /// one when a client is attached. So the answer carries the pane's own id,

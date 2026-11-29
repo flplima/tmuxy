@@ -207,7 +207,10 @@ async fn run_with(tmux: &Fake, args: SendArgs, rules: &str) -> Result<(), (i32, 
 async fn into_the_callers_own_pane_the_keys_go_at_once() {
     let tmux = Fake::default();
     run(&tmux, args(Some("%3"))).await.unwrap();
-    assert_eq!(tmux.typed(), ["send-keys -t %3 -- make Enter"]);
+    assert_eq!(
+        tmux.typed(),
+        ["send-keys -t %3 -- make", "send-keys -t %3 -- Enter"]
+    );
     assert!(!tmux.asked());
 }
 
@@ -219,7 +222,10 @@ async fn into_another_pane_the_keys_wait_for_a_yes() {
     };
     run(&tmux, args(Some("%1"))).await.unwrap();
     assert!(tmux.asked());
-    assert_eq!(tmux.typed(), ["send-keys -t %3 -- make Enter"]);
+    assert_eq!(
+        tmux.typed(),
+        ["send-keys -t %3 -- make", "send-keys -t %3 -- Enter"]
+    );
 }
 
 /// The contract: 1 for a no or a timeout, 3 for a pane that went away, and
@@ -264,7 +270,10 @@ async fn a_caller_on_the_allow_list_is_not_asked_and_the_target_is_unread() {
     };
     run(&tmux, args(Some("%1"))).await.unwrap();
     assert!(!tmux.asked());
-    assert_eq!(tmux.typed(), ["send-keys -t %3 -- make Enter"]);
+    assert_eq!(
+        tmux.typed(),
+        ["send-keys -t %3 -- make", "send-keys -t %3 -- Enter"]
+    );
     assert!(tmux
         .log
         .lock()
@@ -409,7 +418,7 @@ fn waiting(states: &[&'static str]) -> (Fake, SendArgs) {
 async fn a_wait_ends_when_the_agent_has_worked_and_settled() {
     let (tmux, args) = waiting(&["unread", "working", "working", "idle"]);
     run(&tmux, args).await.unwrap();
-    assert_eq!(tmux.typed().len(), 1);
+    assert_eq!(tmux.typed().len(), 2);
 }
 
 /// An agent that never starts working has stalled, and one that stops at a
@@ -428,7 +437,7 @@ async fn a_wait_reports_a_stall_and_a_prompt_and_answers_neither() {
         let (code, message) = run(&tmux, args).await.unwrap_err();
         assert_eq!(code, EXIT_SENT, "{message}");
         assert!(message.contains(said), "{message}");
-        assert_eq!(tmux.typed().len(), 1, "only the keys sent: {message}");
+        assert_eq!(tmux.typed().len(), 2, "only the keys sent: {message}");
     }
 }
 
@@ -462,7 +471,7 @@ async fn another_sends_held_mark_is_left_alone() {
         ..Fake::default()
     };
     run(&tmux, args(Some("%3"))).await.unwrap();
-    assert_eq!(tmux.typed().len(), 1);
+    assert_eq!(tmux.typed().len(), 2);
     assert_eq!(*tmux.held.lock().unwrap(), "@tmuxy-send-held-someone-elses");
 }
 

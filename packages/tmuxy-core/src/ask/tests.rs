@@ -2,6 +2,8 @@ use super::*;
 use base64::Engine as _;
 use std::sync::Mutex;
 
+mod key_writes;
+
 fn pane() -> PaneId {
     PaneId::parse("%3").unwrap()
 }
