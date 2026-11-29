@@ -75,6 +75,9 @@ async function pageRefusal(response: Response): Promise<EstablishProbeOutcome> {
  *   sessions on its own): ask `POST /commands` (`ensure_session`) to create it
  *   and tell the caller to reconnect immediately. Its refusal (too many
  *   sessions) ends retrying and is shown, like a 403.
+ * - A 503 is the server already serving as many event streams as it will,
+ *   one per open page: retrying cannot win a slot until another page closes,
+ *   so it ends retrying too, saying so; Retry tries again.
  */
 export async function probeRefusalReason(
   eventsUrl: string,
@@ -88,6 +91,13 @@ export async function probeRefusalReason(
   });
   if (isConnected()) return null;
   if (response.status === 403) return pageRefusal(response);
+  if (response.status === 503) {
+    const reason = (await response.text()).trim();
+    return {
+      kind: 'fatal',
+      message: `The server refused this page: ${reason || 'it is busy'}. Close another tmuxy tab or window, then retry.`,
+    };
+  }
   if (response.status === 404) {
     const created = await fetch(buildEndpointUrl('/commands', session), {
       method: 'POST',
