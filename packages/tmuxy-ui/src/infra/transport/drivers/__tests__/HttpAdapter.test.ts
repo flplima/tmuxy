@@ -164,6 +164,25 @@ describe('HttpAdapter connect() lifecycle', () => {
     adapter.disconnect();
   });
 
+  it('a server already serving as many pages as it will says so, not "Connecting…" for ever', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        status: 503,
+        text: () => Promise.resolve('too many open event streams\n'),
+      }),
+    );
+    const adapter = new HttpAdapter({ reconnectSchedule: Schedule.spaced('1 millis') });
+    const fatals = fatalsOf(adapter);
+    adapter.connect().catch(() => {});
+
+    (await stream(0)).onerror?.(new Event('error'));
+    expect(await fatals.first).toBe(
+      'The server refused this page: too many open event streams. Close another tmuxy tab or window, then retry.',
+    );
+    adapter.disconnect();
+  });
+
   it('creates a missing session via POST /commands when /events answers 404, then reconnects immediately', async () => {
     const calls: Array<{ url: string; method: string; body?: string }> = [];
     vi.stubGlobal(
