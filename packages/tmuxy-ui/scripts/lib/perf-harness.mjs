@@ -315,7 +315,42 @@ export async function waitForReady(adapter, { timeout = 30000 } = {}) {
  * `key-echo` runs first because every other number is divided by it, and each
  * interaction leaves the session in the shape the next one expects.
  */
-export async function runInteractions(adapter, { samples }) {
+/** What {@link runInteractions} measures, in its order; `attach` is the web driver's own. */
+export const INTERACTIONS = [
+  'key-echo',
+  'key-burst',
+  'pane-nav-keyboard',
+  'pane-zoom-toggle',
+  'pane-split',
+  'tab-switch',
+  'key-echo-busy',
+];
+
+/**
+ * `--only a,b`: the names to measure, or null for all of them. A name the
+ * run does not know is refused, so a typo cannot pass as a run of nothing.
+ */
+export function parseOnly(value, known = INTERACTIONS) {
+  if (value == null) return null;
+  const names = value
+    .split(',')
+    .map((n) => n.trim())
+    .filter(Boolean);
+  const unknown = names.filter((n) => !known.includes(n));
+  if (names.length === 0 || unknown.length > 0) {
+    throw new Error(
+      `--only: unknown interaction ${unknown.join(', ') || '(none)'}; known: ${known.join(', ')}`,
+    );
+  }
+  return new Set(names);
+}
+
+/**
+ * Measure each interaction `only` names (all, when null) into `results`,
+ * handed in so a caller keeps what was measured before one of them throws.
+ */
+export async function runInteractions(adapter, { samples, only = null, results = [] }) {
+  const want = (name) => only === null || only.has(name);
   await installProbes(adapter);
 
   const prefix = await readPrefix(adapter);
@@ -325,96 +360,108 @@ export async function runInteractions(adapter, { samples }) {
   await adapter.press('Control+u');
   await adapter.wait(500);
 
-  const results = [];
-
-  results.push(
-    await measure(adapter, {
-      name: 'key-echo',
-      samples,
-      probe: 'charCount',
-      probeArg: (i) => LETTERS[i % 26],
-      act: (i) => adapter.press(LETTERS[i % 26]),
-    }),
-  );
-  await adapter.press('Control+u');
-  await adapter.wait(500);
-
-  results.push(
-    await measure(adapter, {
-      name: 'key-burst',
-      samples,
-      keys: BURST_KEYS,
-      timeoutMs: BURST_TIMEOUT_MS,
-      probe: 'charsShown',
-      // Counted from what the pane already shows: the letter may be in the prompt.
-      probeArg: async (i) => {
-        const ch = LETTERS[i % 26];
-        const shown = await adapter.evaluate((c) => window.__perfProbes.charCount(c), ch);
-        return { ch, count: shown + BURST_KEYS };
-      },
-      act: async (i) => {
-        // Paced against the clock, not by sleeping between keys: a driver that
-        // takes 20 ms to press one must not stretch the burst.
-        const start = Date.now();
-        for (let k = 0; k < BURST_KEYS; k++) {
-          const ahead = start + k * BURST_INTERVAL_MS - Date.now();
-          if (ahead > 0) await adapter.wait(ahead);
-          await adapter.press(LETTERS[i % 26]);
-        }
-      },
-      between: () => adapter.press('Control+u'),
-    }),
-  );
-
-  await ensurePanes(adapter, prefix, 2);
-  results.push(
-    await measure(adapter, {
-      name: 'pane-nav-keyboard',
-      samples,
-      probe: 'activePane',
-      act: (i) => adapter.press(i % 2 === 0 ? 'Control+ArrowRight' : 'Control+ArrowLeft'),
-    }),
-  );
-
-  results.push(
-    await measure(adapter, {
-      name: 'pane-zoom-toggle',
-      samples,
-      probe: 'zoomed',
-      act: () => prefixKey(adapter, prefix, 'z'),
-    }),
-  );
-  // Leave zoom off however the last sample landed.
-  if ((await adapter.evaluate(() => document.querySelectorAll('.pane-zoomed').length)) > 0) {
-    await prefixKey(adapter, prefix, 'z');
-    await adapter.wait(600);
+  if (want('key-echo')) {
+    results.push(
+      await measure(adapter, {
+        name: 'key-echo',
+        samples,
+        probe: 'charCount',
+        probeArg: (i) => LETTERS[i % 26],
+        act: (i) => adapter.press(LETTERS[i % 26]),
+      }),
+    );
+    await adapter.press('Control+u');
+    await adapter.wait(500);
   }
 
-  results.push(
-    await measure(adapter, {
-      name: 'pane-split',
-      samples,
-      probe: 'paneCount',
-      act: () => prefixKey(adapter, prefix, '|'),
-      between: async () => {
-        await adapter.type('exit\n');
-        await adapter.wait(900);
-      },
-    }),
-  );
-  await ensurePanes(adapter, prefix, 2);
+  if (want('key-burst')) {
+    results.push(
+      await measure(adapter, {
+        name: 'key-burst',
+        samples,
+        keys: BURST_KEYS,
+        timeoutMs: BURST_TIMEOUT_MS,
+        probe: 'charsShown',
+        // Counted from what the pane already shows: the letter may be in the prompt.
+        probeArg: async (i) => {
+          const ch = LETTERS[i % 26];
+          const shown = await adapter.evaluate((c) => window.__perfProbes.charCount(c), ch);
+          return { ch, count: shown + BURST_KEYS };
+        },
+        act: async (i) => {
+          // Paced against the clock, not by sleeping between keys: a driver that
+          // takes 20 ms to press one must not stretch the burst.
+          const start = Date.now();
+          for (let k = 0; k < BURST_KEYS; k++) {
+            const ahead = start + k * BURST_INTERVAL_MS - Date.now();
+            if (ahead > 0) await adapter.wait(ahead);
+            await adapter.press(LETTERS[i % 26]);
+          }
+        },
+        between: () => adapter.press('Control+u'),
+      }),
+    );
+  }
 
-  await ensureTabs(adapter, prefix, 2);
-  results.push(
-    await measure(adapter, {
-      name: 'tab-switch',
-      samples,
-      probe: 'activeTab',
-      act: () => adapter.press('Control+Tab'),
-    }),
-  );
+  if (want('pane-nav-keyboard')) {
+    await ensurePanes(adapter, prefix, 2);
+    results.push(
+      await measure(adapter, {
+        name: 'pane-nav-keyboard',
+        samples,
+        probe: 'activePane',
+        act: (i) => adapter.press(i % 2 === 0 ? 'Control+ArrowRight' : 'Control+ArrowLeft'),
+      }),
+    );
+  }
 
-  results.push(await measureKeyEchoBusy(adapter, prefix, samples));
+  if (want('pane-zoom-toggle')) {
+    await ensurePanes(adapter, prefix, 2);
+    results.push(
+      await measure(adapter, {
+        name: 'pane-zoom-toggle',
+        samples,
+        probe: 'zoomed',
+        act: () => prefixKey(adapter, prefix, 'z'),
+      }),
+    );
+    // Leave zoom off however the last sample landed.
+    if ((await adapter.evaluate(() => document.querySelectorAll('.pane-zoomed').length)) > 0) {
+      await prefixKey(adapter, prefix, 'z');
+      await adapter.wait(600);
+    }
+  }
+
+  if (want('pane-split')) {
+    await ensurePanes(adapter, prefix, 2);
+    results.push(
+      await measure(adapter, {
+        name: 'pane-split',
+        samples,
+        probe: 'paneCount',
+        act: () => prefixKey(adapter, prefix, '|'),
+        between: async () => {
+          await adapter.type('exit\n');
+          await adapter.wait(900);
+        },
+      }),
+    );
+    await ensurePanes(adapter, prefix, 2);
+  }
+
+  if (want('tab-switch')) {
+    await ensureTabs(adapter, prefix, 2);
+    results.push(
+      await measure(adapter, {
+        name: 'tab-switch',
+        samples,
+        probe: 'activeTab',
+        act: () => adapter.press('Control+Tab'),
+      }),
+    );
+  }
+
+  if (want('key-echo-busy')) results.push(await measureKeyEchoBusy(adapter, prefix, samples));
   return results;
 }
 

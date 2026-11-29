@@ -71,7 +71,11 @@ export async function startBusyPanes(adapter, { windowId, count = BUSY_PANES }) 
   const deadline = Date.now() + 30000;
   while (listed().length < count) {
     if (Date.now() > deadline) {
-      throw new Error(`only ${listed().length} of ${count} busy panes started`);
+      // The panes report their terminals in a file on this machine, and this
+      // process writes into them: a server on another machine never answers.
+      throw new Error(
+        `only ${listed().length} of ${count} busy panes started; key-echo-busy needs the tmux server on this machine (leave it out with --only)`,
+      );
     }
     await adapter.wait(100);
   }
