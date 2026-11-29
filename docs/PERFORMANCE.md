@@ -182,7 +182,11 @@ before its first connection and sends it, in order, the moment it lands;
 `heldCommands`). Before keys were held a fifth were lost. It also records
 `entryScriptBytes`, what the page's entry script cost the link on a first load,
 and `perf:compare` fails on one over 400 KB, on any machine. `--only attach`
-runs that alone.
+runs that alone; `--only` takes any of the run's interactions, comma-separated.
+Against a server on another machine (through an SSH tunnel, say) use `--only
+key-echo,key-burst`: `key-echo-busy` writes its spinners into the panes'
+terminals from the machine the run is on. A run that fails part-way still
+writes the report of what it measured, then exits non-zero.
 
 What attach costs is mostly the page itself: the server answers the event stream
 in ~10 ms and the initial state in ~40 ms (it waits for the window to take the
