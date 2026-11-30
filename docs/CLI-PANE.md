@@ -21,6 +21,7 @@ Commands:
   capture       Capture pane content [target] [--trim] [--unwrap] [--format text|vt|html]
   listen        Print the lines a preview pane receives, as they arrive [target] [--from-start]
   send          Send keys to pane <keys...>
+  report        Write this pane's report <text|->, or read one [-t target]
   ask           Ask the person a question <question> [--choice T]... [--text]
   queue         Sends waiting for a busy pane [-t target] [--retract id]
   state         Declare what the pane is doing <state> [target]
@@ -207,6 +208,13 @@ prompt, reported an error, was replaced, or ran out of time. Under --json a
 Examples:
   tmuxy pane send ls Enter
   tmuxy pane send -t %3 'npm test' Enter
+```
+
+### `tmuxy pane report`
+
+```text
+Usage: tmuxy pane report <text|->        write this pane's report
+       tmuxy pane report -t <target>      read a pane's report
 ```
 
 ### `tmuxy pane ask`
