@@ -70,6 +70,30 @@ export function actionManifest(defaults: KeyBindings): ActionManifest {
 
 const ALIAS = /command-alias\[\d+\]\s+'([a-z][a-z0-9-]*)=(.*)'\s*$/;
 
+/** One `bind` line as its table and binding, a command-alias spelled out; null for any other line. */
+function parseBind(
+  line: string,
+  aliases: ReadonlyMap<string, string>,
+): { table: string; binding: KeyBinding } | null {
+  const words = line.trim().match(/^bind(?:-key)?\s+(.*)$/);
+  const args = words?.[1].match(/'[^']*'|"(?:[^"\\]|\\.)*"|\S+/g) ?? [];
+  let table = 'prefix';
+  let repeat = false;
+  let i = 0;
+  for (; i < args.length; i++) {
+    if (args[i] === '-n') table = 'root';
+    else if (args[i] === '-T') table = args[++i];
+    else if (args[i] === '-r') repeat = true;
+    else break;
+  }
+  const raw = args[i];
+  if (!raw) return null;
+  const key = /^'.*'$|^".*"$/.test(raw) ? raw.slice(1, -1) : raw === '\\\\' ? '\\' : raw;
+  const [first, ...rest] = args.slice(i + 1);
+  const command = [aliases.get(first) ?? first, ...rest].join(' ');
+  return { table, binding: { key, command, description: '', ...(repeat ? { repeat } : {}) } };
+}
+
 /**
  * The bindings a set of tmux config files make, as `list-keys` would report
  * them: `bind [-n] [-r] [-T table] key command`, with a command-alias the
@@ -77,33 +101,16 @@ const ALIAS = /command-alias\[\d+\]\s+'([a-z][a-z0-9-]*)=(.*)'\s*$/;
  * ships; not a general tmux config parser.
  */
 export function bindingsFromConf(texts: readonly string[]): KeyBindings {
+  const lines = texts.flatMap((t) => t.split('\n'));
   const aliases = new Map<string, string>();
-  for (const line of texts.flatMap((t) => t.split('\n'))) {
+  for (const line of lines) {
     const alias = line.match(ALIAS);
     if (alias) aliases.set(alias[1], alias[2]);
   }
   const byTable = new Map<string, KeyBinding[]>();
-  for (const line of texts.flatMap((t) => t.split('\n'))) {
-    const words = line.trim().match(/^bind(?:-key)?\s+(.*)$/);
-    if (!words) continue;
-    const args = words[1].match(/'[^']*'|"(?:[^"\\]|\\.)*"|\S+/g) ?? [];
-    let table = 'prefix';
-    let repeat = false;
-    let i = 0;
-    for (; i < args.length; i++) {
-      if (args[i] === '-n') table = 'root';
-      else if (args[i] === '-T') table = args[++i];
-      else if (args[i] === '-r') repeat = true;
-      else break;
-    }
-    let key = args[i];
-    if (!key) continue;
-    if (/^'.*'$|^".*"$/.test(key)) key = key.slice(1, -1);
-    if (key === '\\\\') key = '\\';
-    const [first, ...rest] = args.slice(i + 1);
-    const command = [aliases.get(first) ?? first, ...rest].join(' ');
-    const binding: KeyBinding = { key, command, description: '', ...(repeat ? { repeat } : {}) };
-    byTable.set(table, [...(byTable.get(table) ?? []), binding]);
+  for (const line of lines) {
+    const bind = parseBind(line, aliases);
+    if (bind) byTable.set(bind.table, [...(byTable.get(bind.table) ?? []), bind.binding]);
   }
   const { prefix = [], root = [], ...tables } = Object.fromEntries(byTable);
   return {

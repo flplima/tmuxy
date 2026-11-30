@@ -10,6 +10,7 @@ import type { ActionTarget } from '../../domain/actions/registry';
 import type { WhenContext } from '../../domain/actions/when';
 import { paneStateFor } from '../../domain/paneState';
 import { MANAGED_OPTIONS } from '../../domain/tmuxyConstants.gen';
+import type { TmuxPane, TmuxWindow } from '../../domain/client';
 
 export type Platform = 'linux' | 'macos' | 'windows';
 
@@ -58,6 +59,29 @@ function optionKeys(ctx: ContextSlice): Record<string, string> {
   };
 }
 
+/** The keys of the pane in scope. */
+function paneKeys(ctx: ContextSlice, pane: TmuxPane): Record<string, string> {
+  const window = ctx.windows.find((w) => w.id === pane.windowId);
+  return {
+    'pane.command': pane.command,
+    'pane.state': paneStateFor(pane),
+    'pane.widget': pane.paneWidget ?? '',
+    // tmux zooms a window's active pane.
+    'pane.zoomed': flag(Boolean(window?.zoomed) && pane.active),
+    'pane.float': flag(window?.windowType === 'float'),
+  };
+}
+
+/** The keys of the tab in scope. */
+function tabKeys(ctx: ContextSlice, tab: TmuxWindow): Record<string, string> {
+  return {
+    'tab.active': flag(tab.id === ctx.activeWindowId),
+    'tab.zoomed': flag(tab.zoomed),
+    'tab.panes': String(ctx.panes.filter((p) => p.windowId === tab.id).length),
+    'tab.name': tab.name,
+  };
+}
+
 export function actionContext(
   ctx: ContextSlice,
   env: ClientEnv,
@@ -68,10 +92,9 @@ export function actionContext(
   const pane = ctx.panes.find((p) => p.tmuxId === paneId);
   const windowId = target.windowId ?? pane?.windowId ?? ctx.activeWindowId;
   const tab = ctx.windows.find((w) => w.id === windowId);
-  const paneWindow = pane && ctx.windows.find((w) => w.id === pane.windowId);
   const client = ctx.phoneLayout ? 'phone' : env.isTauri ? 'desktop' : 'web';
-
-  const keys: Record<string, string | undefined> = {
+  const plugins = ctx.plugins.map((plugin) => [`plugin.${plugin.name}`, 'true']);
+  return {
     platform: env.platform,
     desktop: flag(client === 'desktop'),
     web: flag(client === 'web'),
@@ -81,21 +104,8 @@ export function actionContext(
     'sidebar.right.open': flag(ctx.sidebars.right.open),
     selection: flag(extras.selection ?? pane?.selectionPresent),
     ...optionKeys(ctx),
+    ...Object.fromEntries(plugins),
+    ...(pane ? paneKeys(ctx, pane) : {}),
+    ...(tab ? tabKeys(ctx, tab) : {}),
   };
-  for (const plugin of ctx.plugins) keys[`plugin.${plugin.name}`] = 'true';
-  if (pane) {
-    keys['pane.command'] = pane.command;
-    keys['pane.state'] = paneStateFor(pane);
-    keys['pane.widget'] = pane.paneWidget ?? '';
-    // tmux zooms a window's active pane.
-    keys['pane.zoomed'] = flag(Boolean(paneWindow?.zoomed) && pane.active);
-    keys['pane.float'] = flag(paneWindow?.windowType === 'float');
-  }
-  if (tab) {
-    keys['tab.active'] = flag(tab.id === ctx.activeWindowId);
-    keys['tab.zoomed'] = flag(tab.zoomed);
-    keys['tab.panes'] = String(ctx.panes.filter((p) => p.windowId === tab.id).length);
-    keys['tab.name'] = tab.name;
-  }
-  return keys;
 }
