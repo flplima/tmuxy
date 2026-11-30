@@ -234,7 +234,7 @@ cmd_logs() {
             need_running "$slug"
             local f=(--no-follow)
             [ "$follow" = 1 ] && f=()
-            exec docker exec "${TTY_OPTS[@]}" -u 1000:1000 "$(ctr "$slug")" bin/dev-server logs "${f[@]}"
+            exec docker exec "${TTY_OPTS[@]}" -u 1000:1000 "$(ctr "$slug")" bin/dev-server logs ${f[@]+"${f[@]}"}
             ;;
         storybook)
             need_running "$slug"
@@ -317,18 +317,19 @@ check_paths() {
                 ;;
             package-lock.json | */package-lock.json)
                 if qgit diff --no-ext-diff --no-textconv "$base" "$tip" -- "$path" |
-                    grep -E '^\+\s*"resolved":' | grep -vqE '"https://registry\.npmjs\.org/'; then
+                    grep -E '^\+\s*"resolved":' | grep -vE '"https://registry\.npmjs\.org/' >/dev/null; then
                     echo "FLAG     $path (a package resolved from outside registry.npmjs.org)"
                 fi
                 ;;
             Cargo.lock | */Cargo.lock)
                 if qgit diff --no-ext-diff --no-textconv "$base" "$tip" -- "$path" |
-                    grep -E '^\+source = ' | grep -vqF 'registry+https://github.com/rust-lang/crates.io-index'; then
+                    grep -E '^\+source = ' | grep -vF 'registry+https://github.com/rust-lang/crates.io-index' >/dev/null; then
                     echo "FLAG     $path (a crate from outside crates.io)"
                 fi
                 ;;
             Cargo.toml | */Cargo.toml)
-                if qgit diff --no-ext-diff --no-textconv "$base" "$tip" -- "$path" | grep -qE '^\+.*(\[patch|git *=|path *=)'; then
+                if qgit diff --no-ext-diff --no-textconv "$base" "$tip" -- "$path" |
+                    grep -E '^\+.*(\[patch|git *=|path *=)' >/dev/null; then
                     echo "FLAG     $path (a patch, git or path dependency)"
                 fi
                 ;;
@@ -378,7 +379,7 @@ cmd_collect() {
         b=$1; shift; neg=()
         for s in "$@"; do git cat-file -e "$s^{commit}" 2>/dev/null && neg+=("^$s"); done
         git bundle create --quiet - "refs/heads/$b" "${neg[@]}"
-    ' _ "$branch" "${tips[@]}" | head -c $((max_mb * 1024 * 1024 + 1)) >"$tmp/b.bundle" || true
+    ' _ "$branch" ${tips[@]+"${tips[@]}"} | head -c $((max_mb * 1024 * 1024 + 1)) >"$tmp/b.bundle" || true
     local size
     size="$(wc -c <"$tmp/b.bundle")"
     [ "$size" -gt 0 ] || die "no bundle: is $branch empty, or does it add nothing to main?"
@@ -422,15 +423,14 @@ cmd_collect() {
         echo "dry run: not pushed"
         return 0
     fi
-    # The host's own credentials, so the global config this time, but still no hooks.
+    # The host's credentials (global config), still no hooks.
     git -C "$QUARANTINE" -c core.hooksPath="$NO_HOOKS" push "$url" "refs/heads/$branch:refs/heads/$branch"
     local repo="${url#https://github.com/}"
     echo "pushed. Open it as a draft until the flags above are read:"
     echo "  gh pr create --draft --repo ${repo%.git} --head $branch"
 }
 
-# The image VS Code and Codespaces build from devcontainer.json too, with the
-# Node release bin/toolchain names.
+# VS Code and Codespaces build this image too; bin/toolchain names Node.
 cmd_build() {
     local nocache=()
     case "${1:-}" in
@@ -438,7 +438,7 @@ cmd_build() {
         --no-cache) nocache=(--no-cache) ;;
         *) die "usage: bin/sandbox build [--no-cache]" ;;
     esac
-    docker build "${nocache[@]}" --build-arg NODE_VERSION="$("$REPO_ROOT/bin/toolchain" node-version)" \
+    docker build ${nocache[@]+"${nocache[@]}"} --build-arg NODE_VERSION="$("$REPO_ROOT/bin/toolchain" node-version)" \
         -t "$IMAGE" -f "$REPO_ROOT/.devcontainer/Dockerfile" "$REPO_ROOT"
 }
 

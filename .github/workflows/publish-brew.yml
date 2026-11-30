@@ -356,7 +356,7 @@ jobs:
           set -euo pipefail
           tmuxy server --port "$PORT" > "${RUNNER_TEMP}/brew-server.log" 2>&1 &
           for _ in $(seq 1 60); do
-            if curl -fsS "http://127.0.0.1:${PORT}/" | grep -qi '<html'; then
+            if curl -fsS "http://127.0.0.1:${PORT}/" | grep -i '<html' >/dev/null; then
               SERVED=1
               break
             fi
@@ -365,7 +365,7 @@ jobs:
           [ "${SERVED:-}" = 1 ] || {
             echo "the brew-installed build never served its page"
             cat "${RUNNER_TEMP}/brew-server.log"; exit 1; }
-          tmuxy server --port "$PORT" status | grep -q 'Server is running'
+          tmuxy server --port "$PORT" status | grep 'Server is running' >/dev/null
           tmuxy server --port "$PORT" stop
 
       # The tap's cask is the one Homebrew/homebrew-cask would take, so it is

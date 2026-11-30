@@ -34,7 +34,7 @@ _guard_close() {
     case "|$PANE_STATES_BUSY|" in
       *"|$state|"*) busy+=("$id ($command, $state)"); continue ;;
     esac
-    if [ -n "$ask" ] && ! printf '%s' "$ask" | base64 -d 2>/dev/null | grep -q '"kind": *"offer"'; then
+    if [ -n "$ask" ] && ! printf '%s' "$ask" | base64 -d 2>/dev/null | grep '"kind": *"offer"' >/dev/null; then
       busy+=("$id ($command, a question pending)")
     fi
   done < <(_tmux list-panes ${target:+-t "$target"} \
@@ -54,13 +54,13 @@ _guard_close() {
   [ "${#busy[@]}" -gt 0 ] || [ "${#objections[@]}" -gt 0 ] || return 0
   local list reasons=()
   if [ "${#busy[@]}" -gt 0 ]; then
-    list=$(printf '%s, ' "${busy[@]}")
+    list=$(printf '%s, ' ${busy[@]+"${busy[@]}"})
     reasons+=("would end a busy pane: ${list%, }")
   fi
   if [ "${#objections[@]}" -gt 0 ]; then
-    list=$(printf '%s; ' "${objections[@]}")
+    list=$(printf '%s; ' ${objections[@]+"${objections[@]}"})
     reasons+=("a plugin objects: ${list%; }")
   fi
-  list=$(printf '%s; ' "${reasons[@]}")
+  list=$(printf '%s; ' ${reasons[@]+"${reasons[@]}"})
   _fail "$EXIT_FAILED" "${list%; }. Pass --force to close it anyway"
 }

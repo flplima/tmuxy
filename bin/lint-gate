@@ -13,7 +13,8 @@
 #                                    # owns, and not started with none
 #   bin/lint-gate check [<step>...]  # read-only; every step, or only the named
 #                                    # ones: policy prettier rustfmt eslint
-#                                    # types knip complexity clippy clippy-wasm
+#                                    # types knip complexity shellcheck
+#                                    # shell-traps clippy clippy-wasm
 #   bin/lint-gate stamped <sha>...   # exit 0 when a full `check` passed on the
 #                                    # tree of every <sha> (what pre-push asks)
 #   bin/lint-gate check-sha <sha>    # a full `check` of <sha>'s tree, in a
@@ -80,7 +81,7 @@ scope_files() {
   for glob in "$@"; do
     while IFS= read -r expanded; do specs+=(":(glob)$expanded"); done < <(expand_braces "$glob")
   done
-  git ls-files -z -- "${specs[@]}"
+  git ls-files -z -- ${specs[@]+"${specs[@]}"}
 }
 
 # The paths of the NUL-separated list on stdin that scope_files "$@" covers,
@@ -116,7 +117,7 @@ do_format() {
   mapfile -d '' -t pretty < <(in_scope "${PRETTIER_SCOPE[@]}" < "$list")
   if [ ${#pretty[@]} -gt 0 ]; then
     step 'prettier --write (staged)'
-    npx prettier --write --ignore-unknown --log-level warn "${pretty[@]}"
+    npx prettier --write --ignore-unknown --log-level warn ${pretty[@]+"${pretty[@]}"}
   fi
 
   # ESLINT_ROOT_SCOPE names directories and single files, no globs.
@@ -135,11 +136,11 @@ do_format() {
   done < "$list"
   if [ ${#root_js[@]} -gt 0 ]; then
     step 'eslint --fix (staged)'
-    npx eslint --fix "${root_js[@]}"
+    npx eslint --fix ${root_js[@]+"${root_js[@]}"}
   fi
   if [ ${#ui_js[@]} -gt 0 ]; then
     step 'eslint --fix (staged, tmuxy-ui)'
-    (cd packages/tmuxy-ui && npx eslint --fix "${ui_js[@]}")
+    (cd packages/tmuxy-ui && npx eslint --fix ${ui_js[@]+"${ui_js[@]}"})
   fi
 
   # rustfmt on the files themselves: it formats a file and the modules it
@@ -153,7 +154,7 @@ do_format() {
   done < "$list"
   if [ ${#rust[@]} -gt 0 ]; then
     step 'rustfmt (staged)'
-    rustfmt --edition "$(sed -n 's/^edition *= *"\(.*\)"/\1/p' Cargo.toml | head -1)" "${rust[@]}"
+    rustfmt --edition "$(sed -n 's/^edition *= *"\(.*\)"/\1/p' Cargo.toml | head -1)" ${rust[@]+"${rust[@]}"}
   fi
 }
 
@@ -258,6 +259,13 @@ check_shellcheck() {
   shell_scripts | xargs -0 shellcheck -x -S warning
 }
 
+check_shell_traps() {
+  step shell-traps
+  # What shellcheck passes and macOS's bash 3.2 or a pipefail does not
+  # (bin/ci/shell-traps.mjs).
+  shell_scripts | node bin/ci/shell-traps.mjs
+}
+
 check_clippy_wasm() {
   step clippy-wasm
   if ! cargo clippy -p tmuxy-wasm --target wasm32-unknown-unknown --no-default-features -- -D warnings; then
@@ -322,7 +330,7 @@ check_sha() {
   return "$status"
 }
 
-ALL_STEPS=(policy prettier rustfmt eslint types knip complexity shellcheck clippy clippy-wasm)
+ALL_STEPS=(policy prettier rustfmt eslint types knip complexity shellcheck shell-traps clippy clippy-wasm)
 
 case "${1:-}" in
   format)
@@ -353,7 +361,7 @@ case "${1:-}" in
       steps=("${ALL_STEPS[@]}")
       full=1
     fi
-    for s in "${steps[@]}"; do
+    for s in ${steps[@]+"${steps[@]}"}; do
       case "$s" in
         policy) check_policy ;;
         prettier) check_prettier ;;
@@ -363,6 +371,7 @@ case "${1:-}" in
         knip) check_knip ;;
         complexity) check_complexity ;;
         shellcheck) check_shellcheck ;;
+        shell-traps) check_shell_traps ;;
         clippy) check_clippy ;;
         clippy-wasm) check_clippy_wasm ;;
         *)
@@ -371,7 +380,7 @@ case "${1:-}" in
           ;;
       esac
     done
-    printf '\nlint-gate: OK (%s)\n' "${steps[*]}"
+    printf '\nlint-gate: OK (%s)\n' "${steps[*]-}"
     if [ "$full" = 1 ]; then write_stamp; fi
     ;;
   *)

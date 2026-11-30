@@ -47,7 +47,7 @@ if [ -z "$ASSETS" ]; then
   FAIL=1
 else
   for a in "${EXPECTED[@]}"; do
-    if printf '%s\n' "$ASSETS" | grep -qxF "$a"; then
+    if grep -qxF "$a" <<<"$ASSETS"; then
       echo "  ok      $a"
     else
       echo "  MISSING $a"
@@ -71,7 +71,7 @@ check_tap() {
   if [ -z "$body" ]; then
     echo "  MISSING $label ($path not readable)"
     FAIL=1
-  elif printf '%s' "$body" | grep -q "$VERSION"; then
+  elif grep -q "$VERSION" <<<"$body"; then
     echo "  ok      $label pins $VERSION"
   else
     echo "  STALE   $label does not mention $VERSION yet"

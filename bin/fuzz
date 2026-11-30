@@ -40,7 +40,7 @@ fi
 
 # The test binary itself runs under the time limit, so the signal reaches it
 # and not only cargo.
-binary=$(nice -n 19 "${pin[@]}" cargo test -j "$cores" -p tmuxy-core --test fuzz_parsers --no-run \
+binary=$(nice -n 19 ${pin[@]+"${pin[@]}"} cargo test -j "$cores" -p tmuxy-core --test fuzz_parsers --no-run \
   --message-format=json | jq -r 'select(.executable != null and .target.name == "fuzz_parsers") | .executable')
 [ -x "$binary" ] || {
   echo "fuzz: no fuzz_parsers test binary was built" >&2
@@ -58,7 +58,7 @@ log=$(mktemp)
   ulimit -v "$kib"
   # Where `cargo test` runs it, so proptest finds its regressions file there.
   cd packages/tmuxy-core
-  exec timeout --kill-after=30s "${minutes}m" nice -n 19 "${pin[@]}" "$binary" --test-threads "$cores"
+  exec timeout --kill-after=30s "${minutes}m" nice -n 19 ${pin[@]+"${pin[@]}"} "$binary" --test-threads "$cores"
 ) 2>&1 | tee "$log" || status=${PIPESTATUS[0]}
 
 case "$status" in

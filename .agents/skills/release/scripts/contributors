@@ -51,7 +51,7 @@ echo "contributions first shipping in $NEW, since $PREV"
 echo
 
 IN_RANGE=$(git rev-list "$PREV..$NEW")
-in_range() { printf '%s\n' "$IN_RANGE" | grep -qx "$1"; }
+in_range() { grep -qx "$1" <<<"$IN_RANGE"; }
 
 echo "## Merged PRs"
 PRS=$(gh pr list --state merged --limit 300 --search "merged:>=${SINCE%%T*}" \
