@@ -600,7 +600,13 @@ jobs:
           name: tmuxy-linux-appimage-amd64
           path: new-build
 
-      - name: Fetch the previous release's AppImage
+      # The previous release's AppImage comes from the cache, keyed by its tag:
+      # it never changes once published, and a `gh release download` every
+      # night counted as a user download of that release (about one a day
+      # against a few dozen real ones). Only a cache miss downloads it, so
+      # each release is downloaded here once, and the bytes are checked
+      # against the digest GitHub recorded when the asset was uploaded.
+      - name: Find the previous release
         id: previous
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -612,14 +618,51 @@ jobs:
                          | map(select(. != env.GITHUB_REF_NAME)) | .[0] // ""')
           if [ -z "$PREV" ]; then
             echo "no previous release to upgrade from; skipping"
-            echo "tag=" >> "$GITHUB_OUTPUT"
-            exit 0
+          else
+            echo "previous release: $PREV"
           fi
-          echo "previous release: $PREV"
+          echo "tag=$PREV" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the previous release's AppImage from the cache
+        id: prev-cache
+        if: steps.previous.outputs.tag != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: old-build
+          key: ${{ runner.os }}-release-appimage-amd64-${{ steps.previous.outputs.tag }}
+
+      - name: Download the previous release's AppImage (cache miss)
+        if: steps.previous.outputs.tag != '' && steps.prev-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREV: ${{ steps.previous.outputs.tag }}
+        run: |
+          set -euo pipefail
           mkdir -p old-build
           gh release download "$PREV" --repo "$GITHUB_REPOSITORY" \
             --pattern '*amd64.AppImage' --dir old-build
-          echo "tag=$PREV" >> "$GITHUB_OUTPUT"
+
+      - name: The previous AppImage matches the published one
+        if: steps.previous.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREV: ${{ steps.previous.outputs.tag }}
+        run: |
+          set -euo pipefail
+          OLD=$(ls old-build/*amd64.AppImage | head -1)
+          WANT=$(NAME=$(basename "$OLD") gh api "repos/$GITHUB_REPOSITORY/releases/tags/$PREV" \
+                   --jq '.assets[] | select(.name == env.NAME) | .digest')
+          GOT="sha256:$(sha256sum "$OLD" | awk '{print $1}')"
+          echo "published: $WANT"
+          echo "have:      $GOT"
+          [ -n "$WANT" ] && [ "$WANT" = "$GOT" ]
+
+      - name: Save the previous release's AppImage to the cache
+        if: steps.previous.outputs.tag != '' && steps.prev-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: old-build
+          key: ${{ runner.os }}-release-appimage-amd64-${{ steps.previous.outputs.tag }}
 
       - name: Previous release runs, new build takes over, open tab recovers
         if: steps.previous.outputs.tag != ''
