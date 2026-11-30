@@ -288,12 +288,31 @@ export const SidebarTree = memo(function SidebarTree({ focused }: { focused: boo
     [send],
   );
 
-  useLayoutEffect(() => {
-    if (!focused) return;
+  const scrollToSelected = useCallback(() => {
     treeRef.current
       ?.querySelector('.is-selected')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [focused, selectedIndex]);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (focused) scrollToSelected();
+  }, [focused, selectedIndex, scrollToSelected]);
+
+  // It opens on the selected row whoever has the keyboard: a click on the
+  // header toggle leaves the keyboard with the pane, so the scroll above,
+  // which follows the keyboard, would not run. Only the tree scrolls: the
+  // page around it stays where it is (a phone's layout scrolls too).
+  const shownRef = useRef(false);
+  useLayoutEffect(() => {
+    const tree = treeRef.current;
+    const row = tree?.querySelector('.is-selected');
+    if (shownRef.current || !tree || !row) return;
+    shownRef.current = true;
+    const box = tree.getBoundingClientRect();
+    const at = row.getBoundingClientRect();
+    if (at.bottom > box.bottom) tree.scrollTop += at.bottom - box.bottom;
+    else if (at.top < box.top) tree.scrollTop -= box.top - at.top;
+  }, [rows.length]);
 
   const selectedRowKey = rows[selectedIndex] ? rowKey(rows[selectedIndex]) : null;
   const renderRow = (row: Row) => (
