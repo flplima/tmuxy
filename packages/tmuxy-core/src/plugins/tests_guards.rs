@@ -264,6 +264,19 @@ fn a_command_missing_from_the_plugin_is_a_could_not_check() {
 }
 
 #[test]
+fn a_close_with_no_guard_for_it_is_known_without_reading_tmux() {
+    let base = scratch("guards-installed");
+    assert!(!guards::installed_for(
+        &dirs_in(&base),
+        GuardEvent::PaneClose
+    ));
+    let dirs = install(&base, &[("unpushed", "tab.close", "exit 0")]);
+    assert!(guards::installed_for(&dirs, GuardEvent::TabClose));
+    assert!(!guards::installed_for(&dirs, GuardEvent::PaneClose));
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
 fn no_plugins_no_objections() {
     let base = scratch("guards-none");
     let found = guards::run_guards(

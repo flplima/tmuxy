@@ -11,6 +11,11 @@ use super::{usage, Outcome};
 pub(super) fn guard(dirs: &Layout, event: &str, target: &str, json: bool) -> Outcome {
     let event = GuardEvent::parse(event)
         .ok_or_else(|| usage(format!("{event:?}: pane.close or tab.close")))?;
+    // Most closes have no guard to ask: answer before reading tmux at all.
+    if !guards::installed_for(dirs, event) {
+        print!("{}", answer(&[], json));
+        std::process::exit(0);
+    }
     let closing = guards::describe(event, target)
         .ok_or_else(|| PluginError::NotFound(format!("no pane or tab {target}")))?;
     let objections = guards::run_guards(dirs, &closing, GUARD_TIMEOUT);

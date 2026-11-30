@@ -121,6 +121,19 @@ pub fn describe(event: GuardEvent, target: &str) -> Option<Closing> {
     parse_panes(event, target, &rows)
 }
 
+/// Whether any installed plugin has a guard for `event`, so a close with
+/// none skips reading what it would end. A registry that does not load
+/// counts as yes: [`run_guards`] then reports it as an objection.
+pub fn installed_for(dirs: &Layout, event: GuardEvent) -> bool {
+    Registry::load(dirs).map_or(true, |registry| {
+        registry
+            .plugins
+            .iter()
+            .filter(|p| p.manifest.runs_here())
+            .any(|p| p.manifest.guards.iter().any(|g| g.on == event))
+    })
+}
+
 /// Run every guard installed for `closing.event`, at once, and return their
 /// objections; none means the close may go on.
 pub fn run_guards(dirs: &Layout, closing: &Closing, timeout: Duration) -> Vec<Objection> {
@@ -146,12 +159,23 @@ pub fn run_guards(dirs: &Layout, closing: &Closing, timeout: Duration) -> Vec<Ob
         let running: Vec<_> = guards
             .iter()
             .map(|(plugin, guard)| {
-                scope.spawn(move || run_one(dirs, plugin, guard, closing, deadline, timeout))
+                let handle =
+                    scope.spawn(move || run_one(dirs, plugin, guard, closing, deadline, timeout));
+                (plugin, guard, handle)
             })
             .collect();
+        // A guard whose thread panicked could not check: that is no yes.
         running
             .into_iter()
-            .filter_map(|handle| handle.join().ok().flatten())
+            .filter_map(|(plugin, guard, handle)| {
+                handle.join().unwrap_or_else(|_| {
+                    Some(Objection {
+                        plugin: plugin.name.clone(),
+                        guard: guard.id.clone(),
+                        message: format!("{}: could not check (it crashed)", plugin.name),
+                    })
+                })
+            })
             .collect()
     })
 }
