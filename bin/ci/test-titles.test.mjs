@@ -10,9 +10,11 @@ describe('testTitles', () => {
       "  test.only(\n    'wraps ' + 'and joins',\n    run,\n  );",
       "  it.each([['a', f(1)]])('handles %s', run);",
       "  emit('not a test');",
+      "  describeE2E('Scenario: an E2E group', {}, run);",
       '});',
     ].join('\n');
     expect(testTitles('a.test.ts', text).sort()).toEqual([
+      'Scenario: an E2E group',
       'does one thing',
       'handles %s',
       'the group',

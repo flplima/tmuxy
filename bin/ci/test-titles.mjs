@@ -4,7 +4,8 @@
  * a string in an assertion) is not one.
  *
  *   - JavaScript and TypeScript: the title of an `it(`, `test(` or
- *     `describe(` call (`.each(…)(…)`, `.only` and the like included);
+ *     `describe(` call (`.each(…)(…)`, `.only` and the like included), or the
+ *     E2E suites' `describeE2E(`;
  *   - Storybook: the name of an exported story;
  *   - Rust: the name of a function under a `#[test]` (or `#[tokio::test]`).
  */
@@ -12,12 +13,12 @@
 const STRING = String.raw`(?:'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\x60(?:\\.|[^\x60\\])*\x60)`;
 const JOINED = String.raw`${STRING}(?:\s*\+\s*${STRING})*`;
 const CALL = new RegExp(
-  String.raw`(?<![\w.$])(?:it|test|describe)(?:\.\w+)*\s*\(\s*(${JOINED})`,
+  String.raw`(?<![\w.$])(?:it|test|describe|describeE2E)(?:\.\w+)*\s*\(\s*(${JOINED})`,
   'g',
 );
 // `it.each(table)('title', …)` and `describe.each\`table\`('title', …)`.
 const EACH = new RegExp(
-  String.raw`(?<![\w.$])(?:it|test|describe)(?:\.\w+)*\.each\b[\s\S]*?[)\x60]\s*\(\s*(${JOINED})\s*,`,
+  String.raw`(?<![\w.$])(?:it|test|describe|describeE2E)(?:\.\w+)*\.each\b[\s\S]*?[)\x60]\s*\(\s*(${JOINED})\s*,`,
   'g',
 );
 const STORY = /^export const ([A-Z]\w*)\b/gm;
