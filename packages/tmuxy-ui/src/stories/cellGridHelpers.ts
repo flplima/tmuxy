@@ -36,3 +36,24 @@ export function runCells(
   const ink = range.getBoundingClientRect().width;
   return { start: (r.left - left) / cellW, box: r.width / cellW, ink: ink / cellW };
 }
+
+/** The range over `[from, to)` of a row's text, in UTF-16 units. */
+export function textRange(line: HTMLElement, from: number, to: number): Range {
+  const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  let seen = 0;
+  let placedStart = false;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const end = seen + (node.nodeValue ?? '').length;
+    if (!placedStart && from < end) {
+      range.setStart(node, from - seen);
+      placedStart = true;
+    }
+    if (placedStart && to <= end) {
+      range.setEnd(node, to - seen);
+      return range;
+    }
+    seen = end;
+  }
+  throw new Error(`the row has no text ${from}..${to} (it has ${seen} units)`);
+}

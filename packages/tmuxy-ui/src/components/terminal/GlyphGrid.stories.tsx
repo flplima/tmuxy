@@ -3,7 +3,7 @@ import { expect, waitFor } from 'storybook/test';
 import { TerminalLine } from './TerminalLine';
 import type { CellLine } from '../../domain/wireCells';
 import { CellGridDecorator } from '../../stories/cellGrid';
-import { cellGridReady, cellWidthOf } from '../../stories/cellGridHelpers';
+import { cellGridReady, cellWidthOf, textRange } from '../../stories/cellGridHelpers';
 
 /**
  * One row, every kind of glyph that does not fit its cell: the ASCII text
@@ -76,37 +76,11 @@ function buildRow(): { line: CellLine; at: Map<string, number>; markerAt: number
 
 const ROW = buildRow();
 
-/** `[from, to)` in code points, which is one per cell here. */
+/** `[from, to)` in code points. */
 function rectForCells(line: HTMLElement, from: number, to: number): DOMRect {
-  const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-  const range = document.createRange();
-  let seen = 0;
-  let placedStart = false;
-  let placedEnd = false;
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const text = node.nodeValue ?? '';
-    let offset = 0;
-    for (const ch of text) {
-      if (seen === from) {
-        range.setStart(node, offset);
-        placedStart = true;
-      }
-      if (seen === to) {
-        range.setEnd(node, offset);
-        placedEnd = true;
-      }
-      seen += 1;
-      offset += ch.length;
-    }
-    if (!placedEnd && seen === to) {
-      range.setEnd(node, offset);
-      placedEnd = true;
-    }
-  }
-  if (!placedStart || !placedEnd) {
-    throw new Error(`the row has no cells ${from}..${to} (it has ${seen})`);
-  }
-  return range.getBoundingClientRect();
+  const chars = [...(line.textContent ?? '')];
+  const units = (cells: number) => chars.slice(0, cells).join('').length;
+  return textRange(line, units(from), units(to)).getBoundingClientRect();
 }
 
 /** Cell boxes are pinned to whole cells; allow a sixth of a cell of rounding. */
