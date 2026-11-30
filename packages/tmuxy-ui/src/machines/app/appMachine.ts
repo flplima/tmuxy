@@ -79,6 +79,22 @@ const commandEntry = {
   CLOSE_GUARDS_ANSWERED: { actions: 'dispatch_guardsAnswered' },
 } as const;
 
+/**
+ * What a user does to the panes on screen. Taken while connected and while
+ * reconnecting alike: the panes stay up through an outage, and what is done
+ * to them goes on to the transport, which holds it until the stream is back
+ * (Q5). `lifecyclePolicy.test.ts` fails when a state drops one unexplained.
+ */
+const paneInput = {
+  ...copyModeState.on,
+  ...activityState.on,
+  ...groupsAndFloatsIdleEvents,
+  ...sidebarsIdleEvents,
+  ...layoutState.on,
+  ...askState.on,
+  ...commandEntry,
+} as const;
+
 export const appMachine = setup({
   types: {
     context: {} as AppMachineContext,
@@ -219,14 +235,7 @@ export const appMachine = setup({
 
     idle: {
       on: {
-        ...copyModeState.on,
-        ...activityState.on,
-        ...groupsAndFloatsIdleEvents,
-        ...sidebarsIdleEvents,
-        ...layoutState.on,
-        ...askState.on,
-
-        ...commandEntry,
+        ...paneInput,
         TMUX_STATE_UPDATE: relayState,
         TMUX_MODEL_UPDATE: {
           actions: [
@@ -263,9 +272,7 @@ export const appMachine = setup({
           target: 'idle',
           actions: 'connection_onReconnected',
         },
-        // What is typed meanwhile goes on to the transport, which holds it
-        // until the stream is back and sends it then (Q5).
-        ...commandEntry,
+        ...paneInput,
         TMUX_STATE_UPDATE: relayState,
         TMUX_MODEL_UPDATE: {
           actions: 'layout_reconnectingModelUpdate',
