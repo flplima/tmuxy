@@ -300,6 +300,8 @@ EOF
 source "$SCRIPTS_DIR/cli-info.sh"
 # shellcheck source=tmuxy/cli-config.sh
 source "$SCRIPTS_DIR/cli-config.sh"
+# shellcheck source=tmuxy/cli-close-guard.sh
+source "$SCRIPTS_DIR/cli-close-guard.sh"
 # shellcheck source=tmuxy/cli-pane.sh
 source "$SCRIPTS_DIR/cli-pane.sh"
 # shellcheck source=tmuxy/cli-pane-run.sh

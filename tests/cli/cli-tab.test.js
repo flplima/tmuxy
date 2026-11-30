@@ -98,13 +98,33 @@ describe('CLI tab subcommands', () => {
     test('kills current tab', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'kill']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} killw \\; ${GC}`]);
+      expect(tmuxCalls.filter((call) => call.args[0] === 'run-shell').map((c) => c.args)).toEqual([
+        ['run-shell', `tmux -L ${SOCKET} killw \\; ${GC}`],
+      ]);
     });
 
     test('kills specific tab', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'kill', '@2']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} killw -t '@2' \\; ${GC}`]);
+      expect(tmuxCalls.filter((call) => call.args[0] === 'run-shell').map((c) => c.args)).toEqual([
+        ['run-shell', `tmux -L ${SOCKET} killw -t '@2' \\; ${GC}`],
+      ]);
+    });
+
+    /** A tab is refused while any of its panes, other than the caller's own, says it is busy. */
+    test('refuses a tab with a busy pane, naming it; --force closes it', () => {
+      const env = {
+        TMUX_PANE: '%1',
+        MOCK_TMUX_GUARD_PANES: '%1|1|working||claude\n%2|0|idle||zsh\n%3|0|needs-input||codex',
+      };
+      const refused = runCLI(['tab', 'kill', '@2'], { env });
+      expect(refused.exitCode).toBe(1);
+      expect(refused.stderr).toContain('would end a busy pane: %3 (codex, needs-input).');
+      expect(refused.tmuxCalls.filter((call) => call.args[0] === 'run-shell')).toEqual([]);
+
+      const forced = runCLI(['tab', 'kill', '@2', '--force'], { env });
+      expect(forced.exitCode).toBe(0);
+      expect(forced.tmuxCalls.filter((call) => call.args[0] === 'run-shell')).toHaveLength(1);
     });
   });
 

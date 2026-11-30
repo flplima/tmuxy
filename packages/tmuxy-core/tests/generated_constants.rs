@@ -390,6 +390,12 @@ fn shell_tmux_names(out: &mut String) {
          PANE_STATE_WORDS={}",
         quoted(&PaneStateName::ALL.map(PaneStateName::as_str).join("|"))
     );
+    let busy = PaneStateName::BUSY.map(PaneStateName::as_str).join("|");
+    let _ = writeln!(
+        out,
+        "# What a close asks about.\nPANE_STATES_BUSY={}",
+        quoted(&busy)
+    );
     out.push_str("\n# The tmuxy options the scripts read and write (`constants::tmux_options`).\n");
     for (name, value) in [
         ("WINDOW_TYPE", o::WINDOW_TYPE),
@@ -407,6 +413,8 @@ fn shell_tmux_names(out: &mut String) {
         ("PANE_PREVIEW_NET", o::PANE_PREVIEW_NET),
         ("SEND_INBOX", o::SEND_INBOX),
         ("AGENT_INBOX", o::AGENT_INBOX),
+        ("ASK", o::ASK),
+        ("CONFIRM_CLOSE", o::CONFIRM_CLOSE),
     ] {
         let _ = writeln!(out, "OPT_{name}={}", quoted(value));
     }

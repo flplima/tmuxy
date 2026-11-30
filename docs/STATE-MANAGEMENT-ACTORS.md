@@ -63,7 +63,7 @@ On a phone (`(pointer: coarse), (max-width: 600px)`, or the `phoneLayout` config
 
 A close that would end a pane saying `working` or `needs-input` (`@tmuxy-pane-state`) is held by the client's dispatcher (`machines/app/dispatch.ts`) for a confirmation that names the pane's program: Enter closes, Escape keeps, and no key reaches the pane meanwhile. `set -g @tmuxy-confirm-close off` closes at once.
 
-What is asked about is what the client can read (`domain/closeGuard.ts`): a pane's ✕, the menus, a tab's close, and a `kill-pane`, `kill-window`, `kill-session`, `kill-server` or `respawn-… -k` from a binding or the command prompt, alone or in a command list. `-a` counts every other pane or tab; a target the client cannot resolve (an index, a name) counts every pane. Not asked about: a close tmux runs without the client (`tmuxy pane kill` in a shell, another client), a kill wrapped in `run-shell`, `if-shell` or `confirm-before`, and a verb shortened to a prefix (`kill-p`).
+What is asked about is what the client can read (`domain/closeGuard.ts`): a pane's ✕, the menus, a tab's close, and a `kill-pane`, `kill-window`, `kill-session`, `kill-server` or `respawn-… -k` from a binding or the command prompt, alone or in a command list. `-a` counts every other pane or tab; a target the client cannot resolve (an index, a name) counts every pane. `tmuxy pane kill` and `tmuxy tab kill` refuse the same panes themselves, exit 1 naming them, unless `--force` (`_guard_close` in `packages/tmuxy-cli/bin/tmuxy/_lib`; the caller's own pane is not counted). Not asked about: a raw `tmux kill-pane` or another client, a kill wrapped in `run-shell`, `if-shell` or `confirm-before`, and a verb shortened to a prefix (`kill-p`).
 
 ### Ctrl+C at an empty prompt closes the pane
 

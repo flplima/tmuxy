@@ -223,6 +223,14 @@ impl PaneStateName {
         PaneStateName::Idle,
     ];
 
+    /// The states a close asks about first: what closing the pane would cut
+    /// short (the client's `BUSY_PANE_STATE_PHRASE`, `_guard_close`).
+    pub const BUSY: [PaneStateName; 2] = [PaneStateName::Working, PaneStateName::NeedsInput];
+
+    pub fn is_busy(self) -> bool {
+        Self::BUSY.contains(&self)
+    }
+
     /// The state [`PaneStateName::as_str`] names.
     pub fn parse(word: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|s| s.as_str() == word)

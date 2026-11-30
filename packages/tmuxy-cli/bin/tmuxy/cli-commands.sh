@@ -81,10 +81,21 @@ cmd_tab() {
       ;;
 
     kill)
-      case "${1:-}" in
-        --help|-h) echo "Usage: tmuxy tab kill [target]"; return ;;
-      esac
-      _tab_t "${1:-}"
+      local target="" force=false arg
+      for arg in "$@"; do
+        case "$arg" in
+          --help|-h)
+            echo "Usage: tmuxy tab kill [target] [--force]"
+            echo "Refuses a tab with a pane that says it is working or waiting for an"
+            echo "answer ($OPT_PANE_STATE), as the app asks first; --force closes it anyway."
+            return ;;
+          --force) force=true ;;
+          -*) _die_usage "unknown option '$arg'" ;;
+          *) target="$arg" ;;
+        esac
+      done
+      _tab_t "$target"
+      _guard_close "$TAB_ID" "" "$force"
       # The killed tab's parked group members are left in the stash, so the
       # sweep goes in the same command list: a `tab kill` of the caller's own
       # tab ends this shell with it, and a second command would never run.

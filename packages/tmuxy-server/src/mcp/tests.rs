@@ -1,7 +1,7 @@
 use super::tmux::{parse_panes, parse_tabs, resolve_pane, PaneKind};
 use super::tools::{
-    find_on_screen, float_command, preview_path, screen_pattern, split_command, tab_command,
-    trim_screen, FloatArgs, FloatPosition, SplitDirection, TabArgs,
+    find_on_screen, float_command, kill_refusal, preview_path, screen_pattern, split_command,
+    tab_command, trim_screen, FloatArgs, FloatPosition, SplitDirection, TabArgs,
 };
 use crate::request_guard::HostPolicy;
 use crate::state::{api_routes, AppState};
@@ -363,4 +363,32 @@ fn a_wait_pattern_is_anchored_at_each_line() {
 fn a_screen_loses_its_trailing_blanks_only() {
     assert_eq!(trim_screen("  a  \n\nb \n\n   \n"), "  a\n\nb");
     assert_eq!(trim_screen("\n\n"), "");
+}
+
+/// `pane_kill` refuses what the app asks about before a close: a pane that
+/// says it is working or waiting, or holds a question; `force` and
+/// `@tmuxy-confirm-close off` close it anyway (`pane_kill` skips the check
+/// for `force`, so only the setting reaches this).
+#[test]
+fn a_kill_is_refused_while_the_pane_is_busy() {
+    use base64::Engine as _;
+    let listing = "%2\t@1\t80\t24\t0\t\tworking\tclaude\t\t\t/\n\
+                   %3\t@1\t80\t24\t0\t\tidle\tzsh\t\t\t/\n";
+    let panes = parse_panes(listing);
+    let (working, idle) = (&panes[0], &panes[1]);
+    let question = base64::engine::general_purpose::STANDARD
+        .encode(json!({ "token": "t", "kind": "question" }).to_string());
+    let offer = base64::engine::general_purpose::STANDARD
+        .encode(json!({ "token": "t", "kind": "offer", "command": "make" }).to_string());
+
+    let refused = kill_refusal(working, "", "").expect("a working pane is refused");
+    assert!(
+        refused.starts_with("%2 (claude) says it is working"),
+        "{refused}"
+    );
+    assert!(refused.contains("force"), "{refused}");
+    assert!(kill_refusal(idle, "on", &question).is_some());
+    assert_eq!(kill_refusal(idle, "", &offer), None);
+    assert_eq!(kill_refusal(idle, "", ""), None);
+    assert_eq!(kill_refusal(working, "off", ""), None);
 }

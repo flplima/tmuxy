@@ -42,6 +42,25 @@ use crate::constants::tmux_options::{
 use crate::{CommandError, PaneId};
 
 pub use prompt::{Answers, Prompt};
+
+/// Whether an `@tmuxy-ask` value holds a question the pane's user has to
+/// answer: a send's confirmation or a `tmuxy pane ask`, anything but a
+/// restore's offer (a banner the pane stays live under). What the client
+/// counts as `needs-input` (`paneOverlayAskFor`), so a close asks first. A
+/// value that does not decode counts as a question: it is the safe side.
+pub fn holds_question(ask: &str) -> bool {
+    use base64::Engine;
+    let ask = ask.trim();
+    if ask.is_empty() {
+        return false;
+    }
+    let kind = base64::engine::general_purpose::STANDARD
+        .decode(ask)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .and_then(|value| value.get("kind")?.as_str().map(str::to_owned));
+    kind.as_deref() != Some("offer")
+}
 pub use question::{encode_question, sweep, wait_turn, Question};
 
 pub type Argv = Vec<String>;

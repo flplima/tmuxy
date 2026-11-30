@@ -106,16 +106,85 @@ describe('CLI pane subcommands', () => {
   });
 
   describe('pane kill', () => {
+    const kills = (tmuxCalls) => tmuxCalls.filter((call) => call.args[0] === 'run-shell');
+    // A pending question as `pane send` / `pane ask` writes it: base64 JSON.
+    const ask = (kind) => Buffer.from(JSON.stringify({ token: 't', kind })).toString('base64');
+
     test('kills current pane', () => {
       const { exitCode, tmuxCalls } = runCLI(['pane', 'kill']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} killp`]);
+      expect(kills(tmuxCalls).map((c) => c.args)).toEqual([
+        ['run-shell', `tmux -L ${SOCKET} killp`],
+      ]);
     });
 
     test('kills specific pane', () => {
       const { exitCode, tmuxCalls } = runCLI(['pane', 'kill', '%5']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} killp -t '%5'`]);
+      expect(kills(tmuxCalls).map((c) => c.args)).toEqual([
+        ['run-shell', `tmux -L ${SOCKET} killp -t '%5'`],
+      ]);
+    });
+
+    /**
+     * The app asks before closing a pane that says it is busy; a script
+     * closing it through the CLI is refused the same way, and told how to
+     * close it anyway. Nothing is killed.
+     */
+    test.each([
+      ['working', '%5|0|working||claude', '%5 (claude, working)'],
+      ['waiting for an answer', '%5|0|needs-input||claude', '%5 (claude, needs-input)'],
+      [
+        'holding a question',
+        `%5|0|idle|${ask('question')}|claude`,
+        '%5 (claude, a question pending)',
+      ],
+    ])('refuses a pane %s, naming it', (_what, row, named) => {
+      const { stderr, exitCode, tmuxCalls } = runCLI(['pane', 'kill', '%5'], {
+        env: { MOCK_TMUX_GUARD_PANES: `%4|1|working||vim\n${row}` },
+      });
+      expect(exitCode).toBe(1);
+      expect(stderr).toContain(`would end a busy pane: ${named}.`);
+      expect(stderr).toContain('--force');
+      expect(stderr).not.toContain('%4');
+      expect(kills(tmuxCalls)).toEqual([]);
+    });
+
+    test.each([
+      ['an idle pane', ['%5'], { MOCK_TMUX_GUARD_PANES: '%5|0|idle||zsh' }],
+      [
+        'a pane under an offer only',
+        ['%5'],
+        { MOCK_TMUX_GUARD_PANES: `%5|0||${ask('offer')}|zsh` },
+      ],
+      [
+        'a busy pane with --force',
+        ['%5', '--force'],
+        { MOCK_TMUX_GUARD_PANES: '%5|0|working||claude' },
+      ],
+      [
+        'a busy pane with @tmuxy-confirm-close off',
+        ['%5'],
+        { MOCK_TMUX_GUARD_PANES: '%5|0|working||claude', MOCK_TMUX_CONFIRM_CLOSE: 'off' },
+      ],
+      [
+        'its own pane, busy or not',
+        [],
+        { TMUX_PANE: '%5', MOCK_TMUX_GUARD_PANES: '%5|1|working||claude' },
+      ],
+    ])('closes %s', (_what, args, env) => {
+      const { exitCode, tmuxCalls } = runCLI(['pane', 'kill', ...args], { env });
+      expect(exitCode).toBe(0);
+      expect(kills(tmuxCalls)).toHaveLength(1);
+    });
+
+    test('with no target and no pane of its own, guards the active pane only', () => {
+      const { stderr, exitCode } = runCLI(['pane', 'kill'], {
+        env: { MOCK_TMUX_GUARD_PANES: '%4|0|working||vim\n%5|1|working||claude' },
+      });
+      expect(exitCode).toBe(1);
+      expect(stderr).toContain('%5 (claude, working)');
+      expect(stderr).not.toContain('%4');
     });
   });
 

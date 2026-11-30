@@ -150,7 +150,9 @@ Usage: tmuxy tab create [--json] [--] [name]
 ### `tmuxy tab kill`
 
 ```text
-Usage: tmuxy tab kill [target]
+Usage: tmuxy tab kill [target] [--force]
+Refuses a tab with a pane that says it is working or waiting for an
+answer (@tmuxy-pane-state), as the app asks first; --force closes it anyway.
 ```
 
 ### `tmuxy tab select`
