@@ -34,7 +34,7 @@
 .float-queue-close {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-md);
   min-width: 0;
   padding: var(--spacing-xs) var(--spacing-md);
   border: none;

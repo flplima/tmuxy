@@ -26,11 +26,7 @@
 
 .connection-placeholder-header {
   height: var(--pane-header-height);
-  background-color: color-mix(
-    in srgb,
-    var(--pane-active-border, var(--border-medium)) 35%,
-    transparent
-  );
+  background-color: color-mix(in srgb, var(--border-medium) 35%, transparent);
 }
 
 .connection-placeholder-surface {
@@ -98,7 +94,7 @@
   padding: 6px 18px;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  background-color: var(--bg-highlight-alt, transparent);
+  background-color: var(--bg-highlight-alt);
   color: var(--text-primary);
   font-family: inherit;
   font-size: var(--font-size-md);

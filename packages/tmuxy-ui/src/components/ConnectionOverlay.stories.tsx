@@ -21,8 +21,8 @@ function Snapshot() {
         display: 'grid',
         gridTemplateColumns: '1fr 1fr',
         gap: 4,
-        fontFamily: 'var(--font-mono, monospace)',
-        color: 'var(--text-primary, #ddd)',
+        fontFamily: 'var(--font-mono)',
+        color: 'var(--text-primary)',
       }}
     >
       {['❯ cargo watch -x run', '❯ npm test'].map((line) => (

@@ -85,17 +85,19 @@
 /* The v86 text console is 80x25 hardware, but the tmux window it mirrors is
    smaller, drawn top-left: crop the screen to it. */
 .tmux-view[data-mode='side'] .vga-screen {
+  --vga-font-size: 11px;
+  --vga-line-height: 13px;
   overflow: hidden;
   width: calc(var(--tmux-view-cols) * 1ch);
-  height: calc(var(--tmux-view-rows) * var(--vga-line-height, 13px));
-  font: var(--vga-font-size, 11px) / var(--vga-line-height, 13px) var(--font-mono);
+  height: calc(var(--tmux-view-rows) * var(--vga-line-height));
+  font: var(--vga-font-size) / var(--vga-line-height) var(--font-mono);
 }
 .tmux-view[data-mode='side'] .vga-screen > div {
-  font-size: var(--vga-font-size, 11px);
-  line-height: var(--vga-line-height, 13px);
+  font-size: var(--vga-font-size);
+  line-height: var(--vga-line-height);
   letter-spacing: 0;
   width: 80ch;
 }
 .tmux-view[data-mode='side'] .vga-screen > div > div {
-  height: var(--vga-line-height, 13px);
+  height: var(--vga-line-height);
 }

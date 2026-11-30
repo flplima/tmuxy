@@ -4,6 +4,7 @@ import path from 'node:path';
 import { checkBlindWaitRatchet } from './blind-waits.mjs';
 import { listFiles } from './list-files.mjs';
 import { checkBareTimers } from './bare-timers.mjs';
+import { checkCssTokens } from './css-tokens.mjs';
 import { checkDocPaths } from './doc-paths.mjs';
 import { checkFeaturesCatalog } from './features-catalog.mjs';
 import { checkFileTokenLimit } from './file-token-limit.mjs';
@@ -235,6 +236,7 @@ checkBareTimers(root, addError);
 checkWorkflowPins(root, addError);
 checkLockfileVersion(root, addError);
 checkShellArgv(root, addError);
+checkCssTokens(root, addError);
 // Paths and job names the docs quote; --worktree counts untracked files as present.
 checkDocPaths(root, addError, { worktree: process.argv.includes('--worktree') });
 
