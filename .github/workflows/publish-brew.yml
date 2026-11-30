@@ -34,23 +34,18 @@ jobs:
       # describe what a user actually downloads, and hashing the release asset
       # is the only way that cannot drift — `verify-release` check 3 exists
       # because the two used to be computed from different files.
+      # GitHub hashes every asset as it is uploaded and serves the result as
+      # the asset's `digest`: the sha256 of the published bytes, read here
+      # without downloading them. A download would count as a user's on the
+      # release page, and this job ran three of them on every promotion.
       # The tag reaches the script through the environment, never spliced into
       # it: `${{ }}` in a `run:` is pasted in before bash parses the line.
-      - name: Download the published DMG
+      - name: Compute version + sha256
+        id: meta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name }}
           REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          mkdir -p dmg
-          gh release download "$TAG" \
-            --repo "$REPO" --pattern '*.dmg' --dir dmg
-
-      - name: Compute version + sha256
-        id: meta
-        env:
-          TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
           VERSION="${TAG#v}"
@@ -58,11 +53,23 @@ jobs:
             echo "::error::Invalid semantic version derived from tag '$TAG': '$VERSION'" >&2
             exit 1
           fi
-          DMG=$(ls dmg/*.dmg | head -1)
-          SHA=$(sha256sum "$DMG" | awk '{print $1}')
+          # "<sha256> <name>" of the one asset whose name matches the pattern,
+          # from the digest GitHub computed of the published bytes.
+          asset_sha() {
+            local out
+            out=$(PAT="$1" gh api "repos/$REPO/releases/tags/$TAG" --jq '
+              [.assets[] | select(.name | test(env.PAT))]
+              | if length == 1 then .[0] | "\(.digest) \(.name)"
+                else error("want one asset matching \(env.PAT), found \(length)") end')
+            [[ "$out" =~ ^sha256:([0-9a-f]{64})\ (.+)$ ]] \
+              || { echo "::error::no sha256 digest for $1 on $TAG: '$out'" >&2; exit 1; }
+            echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
+          }
+          DMG=$(asset_sha '\.dmg$')
+          SHA=${DMG%% *}
           echo "version=$VERSION"  >> "$GITHUB_OUTPUT"
           echo "sha256=$SHA"       >> "$GITHUB_OUTPUT"
-          echo "Bumping cask: v$VERSION sha256=$SHA from $(basename "$DMG")"
+          echo "Bumping cask: v$VERSION sha256=$SHA from ${DMG#* }"
 
       - name: Push updated cask to flplima/homebrew-tap
         env:
@@ -150,24 +157,13 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
-      # Same as the cask: hash what was published, not what was built.
-      - name: Download the published AppImages
+      # Same as the cask: the hash of what was published, from its digest.
+      - name: Compute version + sha256
+        id: meta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name }}
           REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          mkdir -p appimage-amd64 appimage-arm64
-          gh release download "$TAG" --repo "$REPO" \
-            --pattern '*amd64.AppImage' --dir appimage-amd64
-          gh release download "$TAG" --repo "$REPO" \
-            --pattern '*aarch64.AppImage' --dir appimage-arm64
-
-      - name: Compute version + sha256
-        id: meta
-        env:
-          TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
           VERSION="${TAG#v}"
@@ -175,10 +171,22 @@ jobs:
             echo "::error::Invalid semantic version derived from tag '$TAG': '$VERSION'" >&2
             exit 1
           fi
-          AMD=$(ls appimage-amd64/*.AppImage | head -1)
-          ARM=$(ls appimage-arm64/*.AppImage | head -1)
-          SHA_AMD=$(sha256sum "$AMD" | awk '{print $1}')
-          SHA_ARM=$(sha256sum "$ARM" | awk '{print $1}')
+          # "<sha256> <name>" of the one asset whose name matches the pattern,
+          # from the digest GitHub computed of the published bytes.
+          asset_sha() {
+            local out
+            out=$(PAT="$1" gh api "repos/$REPO/releases/tags/$TAG" --jq '
+              [.assets[] | select(.name | test(env.PAT))]
+              | if length == 1 then .[0] | "\(.digest) \(.name)"
+                else error("want one asset matching \(env.PAT), found \(length)") end')
+            [[ "$out" =~ ^sha256:([0-9a-f]{64})\ (.+)$ ]] \
+              || { echo "::error::no sha256 digest for $1 on $TAG: '$out'" >&2; exit 1; }
+            echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
+          }
+          AMD=$(asset_sha '_amd64\.AppImage$')
+          ARM=$(asset_sha '_aarch64\.AppImage$')
+          SHA_AMD=${AMD%% *}
+          SHA_ARM=${ARM%% *}
           echo "version=$VERSION"      >> "$GITHUB_OUTPUT"
           echo "sha256_amd=$SHA_AMD"   >> "$GITHUB_OUTPUT"
           echo "sha256_arm=$SHA_ARM"   >> "$GITHUB_OUTPUT"
