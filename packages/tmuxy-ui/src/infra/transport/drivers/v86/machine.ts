@@ -15,6 +15,7 @@
  *                              <──id──     done (error | null)
  *                              <──────     serial (one chunk per 8 ms burst)
  *                              <──────     screen (rows, cursor)
+ *                              <──────     idle (after the nth write)
  *                              <──────     fatal (the worker failed)
  */
 
@@ -39,12 +40,17 @@ export type MachineEvent =
   | { type: 'done'; id: number; error: string | null }
   | { type: 'serial'; bytes: Uint8Array }
   | { type: 'screen'; screen: VgaScreen }
+  /** The guest went idle (`guestIdle.ts`) with `writes` writes received. */
+  | { type: 'idle'; writes: number }
   | { type: 'fatal'; message: string };
 
 /** What the machine tells the page without being asked. */
 export interface MachineHandlers {
   serial(bytes: Uint8Array): void;
   screen(screen: VgaScreen): void;
+  /** The guest went idle since the last bytes the page wrote to it: what it
+   *  was sent will get no more answer than it has. */
+  idle(): void;
   /** The machine failed with nothing pending to fail instead. */
   fatal(message: string): void;
 }
@@ -90,6 +96,9 @@ function failureOf(event: ErrorEvent): string {
  */
 export function connectMachine(port: MachinePort, handlers: MachineHandlers): V86Machine {
   let nextId = 0;
+  /** Writes posted: an idle the worker saw before the last of them arrived
+   *  says nothing of what that write will do. */
+  let writes = 0;
   const pending = new Map<number, { resolve(): void; reject(err: Error): void }>();
   let failure: string | null = null;
 
@@ -128,6 +137,9 @@ export function connectMachine(port: MachinePort, handlers: MachineHandlers): V8
         return handlers.serial(event.bytes);
       case 'screen':
         return handlers.screen(event.screen);
+      case 'idle':
+        if (event.writes === writes) handlers.idle();
+        return;
       case 'fatal':
         return fail(event.message);
     }
@@ -142,7 +154,9 @@ export function connectMachine(port: MachinePort, handlers: MachineHandlers): V8
     boot: (url) => call({ type: 'boot', url }),
     restore: (url) => call({ type: 'restore', url }),
     write: (bytes) => {
-      if (failure === null) port.postMessage({ type: 'write', bytes }, [bytes.buffer]);
+      if (failure !== null) return;
+      writes++;
+      port.postMessage({ type: 'write', bytes }, [bytes.buffer]);
     },
     watchScreen: (on) => {
       if (failure === null) port.postMessage({ type: 'watch-screen', on }, []);

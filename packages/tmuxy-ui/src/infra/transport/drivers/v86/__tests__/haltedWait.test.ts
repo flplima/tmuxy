@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { waitWhileHalted, type YieldingMachine } from '../haltedWait';
+import { waitWhileHalted, watchSlices, type YieldingMachine } from '../haltedWait';
 
 /** v86's machine, as far as yielding goes: its own yield bounces off a worker. */
 function fakeMachine() {
@@ -76,5 +76,20 @@ describe('waitWhileHalted', () => {
     const scheduler = fakeScheduler();
     expect(waitWhileHalted(machine, scheduler)).toBe(false);
     expect(Object.keys(machine)).toEqual(['register_yield']);
+  });
+});
+
+describe('watchSlices', () => {
+  it('tells how long the machine waits after each slice, and yields as before', () => {
+    const { machine, own } = fakeMachine();
+    const slices: number[] = [];
+    expect(watchSlices(machine, (ms) => slices.push(ms))).toBe(true);
+    machine.yield(0, 1);
+    machine.yield(3.5, 2);
+    expect(slices).toEqual([0, 3.5]);
+    expect(own.yield.mock.calls).toEqual([
+      [0, 1],
+      [3.5, 2],
+    ]);
   });
 });

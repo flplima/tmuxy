@@ -2,12 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { backendCall } from '../../../../../domain/backendCalls';
 import { wirePane } from '../../../../../test/wire';
 import { GuestTmuxAdapter } from '../GuestTmuxAdapter';
-import {
-  GuestEngine,
-  type AttachTiming,
-  type EngineSink,
-  type GuestSnapshot,
-} from '../GuestEngine';
+import { GuestEngine, type EngineSink, type GuestSnapshot } from '../GuestEngine';
+import { ATTACH_IDLES } from '../attachTurn';
 import { EMPTY_STATE, type Feed } from '../controlMode';
 
 /** The wasm core, as far as a start uses it: it answers `attach` with two
@@ -142,7 +138,6 @@ describe('two stories on one shared guest engine', () => {
 });
 
 const ATTACH_LINE = '/tmp/tb/tmux -CC attach -t m\n';
-const TIMING: AttachTiming = { attemptMs: 2000, deadlineMs: 10000 };
 /** What `tmux -CC` writes the moment its client is attached: the DCS, then
  *  the block answering its own `attach`. */
 const ANNOUNCED = '\x1bP1000p%begin 1700000000 263 0\n%end 1700000000 263 0\n';
@@ -160,7 +155,7 @@ class ScriptedGuest extends GuestEngine {
   }
   protected async doBoot(snapshot: GuestSnapshot, initCommands: string[]): Promise<void> {
     await this.freshCore(snapshot.session);
-    await this.start(initCommands, ATTACH_LINE, TIMING);
+    await this.start(initCommands, ATTACH_LINE);
   }
   protected doReset(snapshot: GuestSnapshot, initCommands: string[]): Promise<void> {
     // A rewound machine's tmux has no control client until one attaches again.
@@ -170,6 +165,14 @@ class ScriptedGuest extends GuestEngine {
   protected teardown(): void {}
   says(text: string): void {
     this.receive(text);
+  }
+  /** The machine reports its guest idle since the last bytes sent to it. */
+  idles(): void {
+    this.guestIdle();
+  }
+  /** The machine is gone (failed, or dropped). */
+  stops(): void {
+    this.guestIdle('gone');
   }
   attachLines(): number {
     return this.typed.filter((line) => line === ATTACH_LINE).length;
@@ -221,27 +224,55 @@ describe("the guest's attach", () => {
     expect(guest.typed).toEqual([ATTACH_LINE, 'init', ...CORE_ATTACH]);
   });
 
-  it("sends the init once, though the core's attach goes again to a guest slow to answer it", async () => {
+  it("sends the init once, though the core's attach goes again to a guest idle without answering it", async () => {
     const started = guest.boot(SNAPSHOT, ['init']);
     await vi.advanceTimersByTimeAsync(0);
     guest.says(ANNOUNCED);
-    await vi.advanceTimersByTimeAsync(TIMING.attemptMs);
+    await vi.advanceTimersByTimeAsync(0);
+    guest.idles();
+    await vi.advanceTimersByTimeAsync(0);
     guest.says(FIRST_LAYOUT);
     await started;
     expect(guest.typed).toEqual([ATTACH_LINE, 'init', ...CORE_ATTACH, ...CORE_ATTACH]);
   });
 
-  it('types the attach line again into a guest that stays silent', async () => {
+  it('waits for a guest that works slowly but steadily, however long it takes, and types the line once', async () => {
+    const started = guest.boot(SNAPSHOT, ['init']);
+    let done = false;
+    void started.then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(0);
+    // A restored shell finishes the command it was in, prints its prompt,
+    // replays the typed-ahead line and starts tmux's client, at the pace of a
+    // CPU emulated on a loaded host: minutes by the page's clock, never idle.
+    for (const text of ['echo READY\r\n', 'READY\r\n', '~% ', '/tmp/tb/tmux -CC attach -t m\r\n']) {
+      await vi.advanceTimersByTimeAsync(60_000);
+      guest.says(text);
+    }
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(done).toBe(false);
+    expect(guest.attachLines()).toBe(1);
+
+    guest.says(ANNOUNCED);
+    await vi.advanceTimersByTimeAsync(0);
+    guest.says(FIRST_LAYOUT);
+    await started;
+    expect(guest.typed).toEqual([ATTACH_LINE, 'init', ...CORE_ATTACH]);
+  });
+
+  it('types the attach line again once the guest is idle without a control client', async () => {
     void guest.boot(SNAPSHOT, []);
-    await vi.advanceTimersByTimeAsync(TIMING.attemptMs - 1);
+    await vi.advanceTimersByTimeAsync(0);
     expect(guest.typed).toEqual([ATTACH_LINE]);
-    await vi.advanceTimersByTimeAsync(1);
+    guest.idles();
+    await vi.advanceTimersByTimeAsync(0);
     expect(guest.typed).toEqual([ATTACH_LINE, ATTACH_LINE]);
   });
 
-  it('starts cleanly when the first line was only slow and the second lands in the live client', async () => {
+  it('starts cleanly when a second line lands in the client the first one started', async () => {
     const started = guest.boot(SNAPSHOT, ['init']);
-    await vi.advanceTimersByTimeAsync(TIMING.attemptMs);
+    await vi.advanceTimersByTimeAsync(0);
+    guest.idles();
+    await vi.advanceTimersByTimeAsync(0);
     expect(guest.attachLines()).toBe(2);
 
     // The first line's client announces itself; the second line reached it
@@ -253,24 +284,39 @@ describe("the guest's attach", () => {
     await vi.advanceTimersByTimeAsync(0);
     guest.says(FIRST_LAYOUT);
     await started;
-    await vi.advanceTimersByTimeAsync(TIMING.deadlineMs);
 
     expect(guest.typed).toEqual([ATTACH_LINE, ATTACH_LINE, 'init', ...CORE_ATTACH]);
   });
 
-  it('gives up at the deadline when the guest never answers', async () => {
-    const started = guest.boot(SNAPSHOT, ['init']);
-    const outcome = started.then(
+  it('gives up, saying so, once the guest went idle on every attach line it was sent', async () => {
+    const outcome = guest.boot(SNAPSHOT, ['init']).then(
       () => 'started',
       (err: Error) => err.message,
     );
-    await vi.advanceTimersByTimeAsync(TIMING.deadlineMs);
-    expect(await outcome).toMatch(/did not answer/);
-    expect(guest.attachLines()).toBe(TIMING.deadlineMs / TIMING.attemptMs);
+    for (let idle = 0; idle < ATTACH_IDLES; idle++) {
+      await vi.advanceTimersByTimeAsync(0);
+      guest.idles();
+    }
+    expect(await outcome).toBe(
+      `the guest's tmux did not answer the attach: the guest went idle ${ATTACH_IDLES} times without a control client`,
+    );
+    expect(guest.attachLines()).toBe(ATTACH_IDLES);
     expect(guest.typed).not.toContain('init');
 
-    await vi.advanceTimersByTimeAsync(TIMING.deadlineMs);
-    expect(guest.attachLines()).toBe(TIMING.deadlineMs / TIMING.attemptMs);
+    guest.idles();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(guest.attachLines()).toBe(ATTACH_IDLES);
+  });
+
+  it('gives up at once when the machine is gone', async () => {
+    const outcome = guest.boot(SNAPSHOT, []).then(
+      () => 'started',
+      (err: Error) => err.message,
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    guest.stops();
+    expect(await outcome).toBe('the guest machine stopped before its tmux answered the attach');
+    expect(guest.attachLines()).toBe(1);
   });
 });
 

@@ -8,11 +8,12 @@
  * replies, re-list timers, window sizing, `%exit`), the timer that drives it,
  * the attach-and-sync loop, and a serialized lifecycle.
  * A subclass supplies the machine — how it boots or resets, and how bytes
- * reach the guest (`send`) and come back (`receive`): `V86Engine` over an
- * emulated UART.
+ * reach the guest (`send`) and come back (`receive`), and when the guest is
+ * idle (`guestIdle`): `V86Engine` over an emulated UART.
  */
 import type { ServerStateEncoded } from '../../../../domain/wire';
 import type { PaneContent } from '../../../../domain/wireCells';
+import { AttachTurn, ATTACH_IDLES, attachFailure, type Turn } from './attachTurn';
 import {
   EMPTY_STATE,
   loadWasmModule,
@@ -84,17 +85,6 @@ interface Announcement {
   heard: () => void;
 }
 
-/** How patient a start is. Both are deadlines, not a pace: a guest that
- *  answers at once is never kept waiting. */
-export interface AttachTiming {
-  /** How long one attempt waits for an answer (the control client to
-   *  announce itself after the attach line, then the first state after the
-   *  core's attach commands) before it is made again. */
-  attemptMs: number;
-  /** When the start gives up. */
-  deadlineMs: number;
-}
-
 export abstract class GuestEngine {
   private wasmModule: WasmModule | null = null;
   private core: WasmCore | null = null;
@@ -103,6 +93,7 @@ export abstract class GuestEngine {
    *  rewinds, and until its control client announces itself. */
   protected attached = false;
   private announcement: Announcement | null = null;
+  private readonly attachTurn = new AttachTurn();
 
   private readonly replies = new ReplyBook();
   private lastState: ServerStateEncoded = EMPTY_STATE;
@@ -433,49 +424,55 @@ export abstract class GuestEngine {
    * attach commands go out once the client it starts announces itself, with
    * the init just ahead of them (once: a resend would duplicate its effects),
    * so the attach's lists and captures hold what it made, and the start is
-   * done at the first state. An attempt that hears nothing is made again, to
-   * a deadline: typing the line again recovers a byte dropped right after a
-   * restore. A second line that reaches the client the first one started is
-   * refused before any of the core's commands, as a block without the core's
-   * markers, which the core ignores, as it does the init's answers.
+   * done at the first state. However long the guest takes, it is waited for
+   * while it works; what it sent goes again only once the guest is idle
+   * (`guestIdle`) without answering, and the start fails when that happens
+   * `ATTACH_IDLES` times or the machine is gone. A second attach line that
+   * reaches the client the first one started is refused before any of the
+   * core's commands, as a block without the core's markers, which the core
+   * ignores, as it does the init's answers.
    */
-  protected async start(
-    initCommands: string[],
-    attachLine: string,
-    timing: AttachTiming,
-  ): Promise<void> {
+  protected async start(initCommands: string[], attachLine: string): Promise<void> {
     if (!this.core) return;
-    const deadline = Date.now() + timing.deadlineMs;
-    const attemptMs = () => Math.min(timing.attemptMs, deadline - Date.now());
     const init = [...initCommands];
+    let idles = 0;
+    let turn: Turn = 'answered';
     try {
-      while (this.core && this.lastState.panes.length === 0 && attemptMs() > 0) {
-        if (!this.attached) await this.typeAttach(attachLine, attemptMs());
-        else await this.syncCore(this.core, init.splice(0), attemptMs());
+      while (this.core && this.lastState.panes.length === 0 && idles < ATTACH_IDLES) {
+        turn = await (this.attached
+          ? this.syncCore(this.core, init.splice(0))
+          : this.typeAttach(attachLine));
+        if (turn === 'gone') break;
+        if (turn === 'idle') idles++;
       }
     } finally {
       this.announcement = null;
+      this.attachTurn.clear();
     }
-    if (!this.attached) {
-      throw new Error(`the guest's tmux did not answer the attach in ${timing.deadlineMs} ms`);
-    }
+    if (!this.attached) throw attachFailure(turn, idles);
     if (this.lastState.panes.length === 0) this.readyAt = null;
     for (const cb of this.readyListeners) cb();
   }
 
-  /** Type the attach line, and wait up to `ms` for the client it starts. */
-  private typeAttach(attachLine: string, ms: number): Promise<void> {
+  /** The guest went idle since the last bytes sent to it (`gone`: its machine
+   *  is), which ends the start's wait. */
+  protected guestIdle(turn: 'idle' | 'gone' = 'idle'): void {
+    this.attachTurn.finish(turn);
+  }
+
+  /** Type the attach line, and wait for the client it starts. */
+  private typeAttach(attachLine: string): Promise<Turn> {
     const heard = new Promise<void>((resolve) => {
       this.announcement = { tail: this.announcement?.tail ?? '', heard: resolve };
     });
+    const turn = this.attachTurn.wait(heard);
     this.send(attachLine);
-    return Promise.race([heard, wait(ms)]);
+    return turn;
   }
 
-  /** Send `init` and the core's attach commands, and wait up to `ms` for the
-   *  first state. */
-  private syncCore(core: WasmCore, init: string[], ms: number): Promise<void> {
-    const firstState = new Promise<void>((r) => (this.resolveFirstState = r));
+  /** Send `init` and the core's attach commands, and wait for the first state. */
+  private syncCore(core: WasmCore, init: string[]): Promise<Turn> {
+    const turn = this.attachTurn.wait(new Promise<void>((r) => (this.resolveFirstState = r)));
     const { cols, rows } = this.clientSize;
     for (const cmd of [...init, ...core.attach(cols, rows)]) this.send(cmd);
     this.emit(core.setClientSize(cols, rows));
@@ -483,7 +480,7 @@ export abstract class GuestEngine {
     // The attach's whole picture once the first state lands, unless the
     // viewport changes first.
     this.readyAt = { cols, rows };
-    return Promise.race([firstState, wait(ms)]);
+    return turn;
   }
 
   /** A full re-list: no first frame until a barrier behind it (`synced`). */

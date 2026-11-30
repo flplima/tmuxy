@@ -54,3 +54,21 @@ export function waitWhileHalted(
   machine.unregister_yield = () => {};
   return true;
 }
+
+/**
+ * Tell `onSlice` how long `machine` waits after each slice (0 while its guest
+ * is busy), whichever way it then yields. False where the machine is not the
+ * shape this was written against.
+ */
+export function watchSlices(
+  machine: Partial<YieldingMachine>,
+  onSlice: (ms: number) => void,
+): boolean {
+  const yieldTo = machine.yield;
+  if (typeof yieldTo !== 'function') return false;
+  machine.yield = (ms, tick) => {
+    onSlice(ms);
+    yieldTo.call(machine, ms, tick);
+  };
+  return true;
+}
