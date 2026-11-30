@@ -17,11 +17,20 @@
  * A base the checkout cannot reach (a force-push, the first push of a branch,
  * a tag) runs everything: the filter only ever saves time, never coverage.
  *
+ * This is also the one reader of the workflows' own path filters
+ * (`workflowFilter`): the release's `wait-ci` asks it which commit's runs
+ * speak for a commit `lint and tests` skipped, and no other script parses a
+ * `paths-ignore` (bin/ci/homes.json).
+ *
  * Usage: node bin/ci/ci-changes.mjs <base-sha>
  *   prints `name=true|false` lines for $GITHUB_OUTPUT, a summary on stderr.
+ *        node bin/ci/ci-changes.mjs --tested-commit <sha>
+ *   prints the commit whose `lint and tests` run tested <sha>'s code.
  */
 
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 
 /** What no gated job reads: prose, agent instructions, CI plumbing of its own. */
 const PROSE = [/^docs\//, /\.md$/, /^\.agents\//];
@@ -114,6 +123,82 @@ export function decide(files, macos = macosBranches()) {
   return out;
 }
 
+/**
+ * The globs of `on.<event>.<key>` (`paths` or `paths-ignore`) in a workflow's
+ * text, written as a flow list or a block one; empty when it names none.
+ */
+export function workflowFilter(content, event, key) {
+  const unquoted = (glob) => glob.trim().replace(/^(['"])(.*)\1$/, '$2');
+  const lines = content.split('\n');
+  let at = lines.findIndex((line) => line === `  ${event}:`);
+  if (at === -1) return [];
+  for (at += 1; at < lines.length && !/^ {0,2}\S/.test(lines[at]); at++) {
+    const match = new RegExp(`^ {4}${key}:\\s*(.*)$`).exec(lines[at]);
+    if (!match) continue;
+    const flow = /^\[(.*)\]/.exec(match[1])?.[1];
+    if (flow !== undefined) return flow.split(',').map(unquoted).filter(Boolean);
+    const globs = [];
+    for (const line of lines.slice(at + 1)) {
+      const item = /^ {6}- (.+?)\s*$/.exec(line);
+      if (item) globs.push(unquoted(item[1]));
+      else if (!/^\s*#/.test(line)) break;
+    }
+    return globs;
+  }
+  return [];
+}
+
+/** A path filter's glob, as GitHub reads it: `*` stays in a directory, `**` does not. */
+export function globMatches(glob, file) {
+  const source = glob.replace(/\*\*\/|\*\*|\*|\?|[.+^${}()|[\]\\]/g, (token) => {
+    if (token === '**/') return '(?:.*/)?';
+    if (token === '**') return '.*';
+    if (token === '*') return '[^/]*';
+    if (token === '?') return '[^/]';
+    return `\\${token}`;
+  });
+  return new RegExp(`^${source}$`).test(file);
+}
+
+const TESTS_WORKFLOW = path.resolve(
+  path.dirname(new URL(import.meta.url).pathname),
+  '../../.github/workflows/lint-and-tests.yml',
+);
+
+/**
+ * The commit whose `lint and tests` run tested `sha`'s code: `sha` itself, or,
+ * when its change is only paths a push of that workflow ignores (so it got no
+ * run), the nearest first-parent ancestor that changed anything else.
+ */
+export function testedCommit(
+  sha,
+  {
+    cwd,
+    ignore = workflowFilter(fs.readFileSync(TESTS_WORKFLOW, 'utf8'), 'push', 'paths-ignore'),
+  } = {},
+) {
+  const run = (...args) =>
+    execFileSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  let at = run('rev-parse', '--verify', `${sha}^{commit}`);
+  for (;;) {
+    let parent;
+    try {
+      parent = run('rev-parse', '--verify', '--quiet', `${at}^`);
+    } catch {
+      return at;
+    }
+    const files = run('diff', '--name-only', '--no-renames', parent, at)
+      .split('\n')
+      .filter(Boolean);
+    if (files.some((file) => !ignore.some((glob) => globMatches(glob, file)))) return at;
+    at = parent;
+  }
+}
+
 /** The changed files between `base` and HEAD, or null when `base` cannot be had. */
 function changedSince(base) {
   if (!base || /^0+$/.test(base)) return null;
@@ -135,7 +220,11 @@ function changedSince(base) {
   }
 }
 
-if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file://').href) {
+const main = process.argv[1] && import.meta.url === new URL(process.argv[1], 'file://').href;
+
+if (main && process.argv[2] === '--tested-commit') {
+  console.log(testedCommit(process.argv[3]));
+} else if (main) {
   const base = process.argv[2];
   const files = changedSince(base);
   const decision = decide(files);

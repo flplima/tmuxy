@@ -5,6 +5,26 @@
   ],
   "rules": [
     {
+      "id": "paths-ignore",
+      "why": "the filter that decides which commits CI never runs on",
+      "home": "bin/ci/ci-changes.mjs reads it (workflowFilter); ask it",
+      "literals": [
+        "paths-ignore"
+      ],
+      "scope": [
+        ".agents/",
+        ".github/",
+        "bin/",
+        "packages/tmuxy-ui/scripts/",
+        "packages/tmuxy-demo/scripts/"
+      ],
+      "allow": [
+        ".github/workflows/lint-and-tests.yml",
+        "bin/ci/ci-changes.mjs",
+        "bin/ci/homes.json"
+      ]
+    },
+    {
       "id": "@tmuxy-window-type",
       "why": "the option a window's kind is tagged with",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",

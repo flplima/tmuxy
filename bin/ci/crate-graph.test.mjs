@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { workflowFilter } from './ci-changes.mjs';
 
 /**
  * A workflow's path filter or cache key names the crates a job builds from,
@@ -27,19 +28,6 @@ function hashedGlobs(file, key) {
   return [...line.matchAll(/'([^']+)'/g)].map((m) => m[1]);
 }
 
-/** The `paths:` filter of a workflow's `push` trigger. */
-function pushPaths(file) {
-  const lines = read(file).split('\n');
-  const start = lines.findIndex((l) => /^\s+paths:\s*$/.test(l));
-  const globs = [];
-  for (const line of lines.slice(start + 1)) {
-    const item = /^\s+- '([^']+)'/.exec(line);
-    if (item) globs.push(item[1]);
-    else if (!/^\s+#/.test(line)) break;
-  }
-  return globs;
-}
-
 describe('what a workflow says a job is built from is the crate graph', () => {
   it('the v86 guest cache key hashes every crate of tmuxy-verbs', () => {
     expect(hashedGlobs('.github/actions/v86-guest/action.yml', 'v86-assets')).toEqual(
@@ -48,7 +36,8 @@ describe('what a workflow says a job is built from is the crate graph', () => {
   });
 
   it('the demo deploys on a change to any crate it runs', () => {
-    expect(pushPaths('.github/workflows/deploy-demo.yml')).toEqual(
+    const workflow = read('.github/workflows/deploy-demo.yml');
+    expect(workflowFilter(workflow, 'push', 'paths')).toEqual(
       expect.arrayContaining(crateGlobs('tmuxy-wasm', 'tmuxy-verbs')),
     );
   });
