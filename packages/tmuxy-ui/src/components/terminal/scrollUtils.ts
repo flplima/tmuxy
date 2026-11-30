@@ -1,6 +1,7 @@
 import type { AppMachineEvent } from '../../machines/types/events';
 import type { PaneId } from '../../domain/ids';
 import { TmuxOp } from '../../domain/commands';
+import { completedCells, nearestCells } from '../../domain/cellGeometry';
 
 /**
  * The escape protocol has no scroll unit smaller than a row and a trackpad
@@ -14,7 +15,7 @@ export function takeWholeRows(
 ): { rows: number; remainder: number } {
   if (charHeight <= 0) return { rows: 0, remainder: 0 };
   const total = remainder + deltaPixels;
-  const rows = Math.trunc(total / charHeight);
+  const rows = completedCells(total, charHeight);
   return { rows, remainder: total - rows * charHeight };
 }
 
@@ -24,7 +25,7 @@ export function takeWholeRows(
  */
 export function scrollByRows(el: HTMLElement, rows: number, charHeight: number): void {
   if (rows === 0 || charHeight <= 0) return;
-  const currentRow = Math.round(el.scrollTop / charHeight);
+  const currentRow = nearestCells(el.scrollTop, charHeight);
   el.scrollTop = Math.max(0, currentRow + rows) * charHeight;
 }
 

@@ -26,6 +26,7 @@
 import type { ResizeHandle, ResizeLimits, ResizeState, PaneCellBox } from '../types/domain';
 import type { PaneId } from '../../domain/ids';
 import type { PaneTree } from '../../domain/wire';
+import { nearestCells } from '../../domain/cellGeometry';
 
 /**
  * The smallest pane tmux will leave behind: one cell on the resized axis.
@@ -160,8 +161,8 @@ export function dragCells(
   charHeight: number,
 ): number {
   const cells = isVertical(resize.handle)
-    ? Math.round(resize.pixelDelta.y / charHeight)
-    : Math.round(resize.pixelDelta.x / charWidth);
+    ? nearestCells(resize.pixelDelta.y, charHeight)
+    : nearestCells(resize.pixelDelta.x, charWidth);
   return clampDelta(cells, resize.limits);
 }
 

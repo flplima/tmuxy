@@ -5,6 +5,7 @@ import {
   CONTAINER_PADDING_X,
   CONTAINER_PADDING_BOTTOM,
 } from '../../constants/layout';
+import { wholeCells } from '../../domain/cellGeometry';
 
 /**
  * The cols/rows that fit the available space: the content box of
@@ -24,8 +25,8 @@ export function calculateTargetSize(
       ? containerHeight
       : window.innerHeight - STATUS_BAR_HEIGHT - TMUX_STATUS_BAR_HEIGHT - CONTAINER_PADDING_BOTTOM;
 
-  const cols = Math.floor(availableWidth / charWidth);
-  const rows = Math.floor(availableHeight / CHAR_HEIGHT);
+  const cols = wholeCells(availableWidth, charWidth);
+  const rows = wholeCells(availableHeight, CHAR_HEIGHT);
 
   return { cols: Math.max(10, cols), rows: Math.max(5, rows) };
 }

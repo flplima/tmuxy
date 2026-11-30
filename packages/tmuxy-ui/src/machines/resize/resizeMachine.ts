@@ -15,6 +15,7 @@ import { DEFAULT_CHAR_WIDTH, DEFAULT_CHAR_HEIGHT } from '../constants';
 import { bandScope, resizeLimits, clampDelta } from './limits';
 import { TmuxOp, type ResizeStep } from '../../domain/commands';
 import type { PaneId } from '../../domain/ids';
+import { nearestCells } from '../../domain/cellGeometry';
 
 /**
  * The resize a divider drag of `cols` × `rows` cells asks of `paneId`: an east
@@ -177,8 +178,8 @@ export const resizeMachine = setup({
               ...context.resize,
               pixelDelta: { x: pixelDeltaX, y: pixelDeltaY },
               delta: {
-                cols: clampDelta(Math.round(pixelDeltaX / charWidth), limits),
-                rows: clampDelta(Math.round(pixelDeltaY / charHeight), limits),
+                cols: clampDelta(nearestCells(pixelDeltaX, charWidth), limits),
+                rows: clampDelta(nearestCells(pixelDeltaY, charHeight), limits),
               },
             };
             const { resize, steps } = sendDue(moved, Date.now());

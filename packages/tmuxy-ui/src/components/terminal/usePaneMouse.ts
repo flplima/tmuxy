@@ -17,6 +17,7 @@ import {
   type UsePaneMouseOptions,
 } from './paneMouseHelpers';
 import { dot, PANE_HEADER } from '../../infra/dom/terminalDom';
+import { wholeCells } from '../../domain/cellGeometry';
 
 export function usePaneMouse(send: (event: AppMachineEvent) => void, options: UsePaneMouseOptions) {
   const {
@@ -391,7 +392,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
       const rect = gridRect();
       if (rect) {
         const relY = e.clientY - rect.top;
-        const col = Math.max(0, Math.floor((e.clientX - rect.left) / charWidth));
+        const col = Math.max(0, wholeCells(e.clientX - rect.left, charWidth));
         if (relY >= rect.height) {
           startAutoScroll(1, col);
         } else if (relY < 0) {
