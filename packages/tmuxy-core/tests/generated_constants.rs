@@ -27,6 +27,8 @@ mod guest_keys;
 mod open_url;
 #[path = "generated/ts_literal.rs"]
 mod ts_literal;
+#[path = "generated/wire_fields.rs"]
+mod wire_fields;
 
 use ts_literal::{ts_char, ts_literal};
 
@@ -212,59 +214,6 @@ fn typescript() -> String {
 }
 
 // --- Values the UI shares with the shipped config and the CLI's scripts ---
-
-/// Links and whether core's `is_openable_url` opens them, for the client's
-/// rule to be held to (`infra/__tests__/openUrl.test.ts`).
-fn openable_url_cases() -> String {
-    let cases = [
-        "https://example.com/a?b=c",
-        "HTTP://EXAMPLE.COM",
-        "mailto:someone@example.com",
-        "file:///etc/passwd",
-        "javascript:alert(1)",
-        "https://example.com/\u{1b}[31m",
-        "https://example.com/\"&calc.exe",
-        "https://example.com/'x",
-        "https://example.com/a b",
-        "https://example.com/a\u{a0}b",
-        "https://example.com/a\u{85}b",
-        "https://example.com/a\u{feff}b",
-        "https://example.com/a\u{2028}b",
-        "https://example.com/<x>",
-        "https://example.com/{x}|^`\\",
-        "https://example.com/caf\u{e9}",
-        "",
-    ];
-    let rows: Vec<String> = cases
-        .iter()
-        .map(|url| {
-            format!(
-                "  [{}, {}]",
-                json_ascii(url),
-                tmuxy_core::host::command::is_openable_url(url)
-            )
-        })
-        .collect();
-    format!("[\n{}\n]\n", rows.join(",\n"))
-}
-
-/// A JSON string with everything outside printable ASCII escaped, so the
-/// fixture shows each case's character by its code.
-fn json_ascii(value: &str) -> String {
-    let mut out = String::from('"');
-    for c in value.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            ' '..='~' => out.push(c),
-            c => {
-                let _ = write!(out, "\\u{:04x}", u32::from(c));
-            }
-        }
-    }
-    out.push('"');
-    out
-}
 
 /// The prefix the shipped defaults set (`set -g prefix` in tmuxy.defaults.conf).
 fn default_prefix() -> String {
@@ -522,7 +471,7 @@ fn the_ui_module_is_tmuxy_cores_values() {
 fn the_ui_url_cases_are_tmuxy_cores_verdicts() {
     check(
         packages().join("tmuxy-ui/src/infra/__tests__/openableUrlCases.gen.json"),
-        openable_url_cases(),
+        open_url::openable_url_cases(),
     );
 }
 
@@ -552,5 +501,13 @@ fn the_crate_graph_is_cargos() {
     check(
         packages().join("tmuxy-core/tests/generated/crate-graph.gen.json"),
         crate_graph::crate_graph_json(),
+    );
+}
+
+#[test]
+fn the_ui_wire_fields_are_tmuxy_cores_structs() {
+    check(
+        packages().join("tmuxy-ui/src/domain/wireFields.gen.ts"),
+        wire_fields::typescript(),
     );
 }
