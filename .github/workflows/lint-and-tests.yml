@@ -207,6 +207,14 @@ jobs:
       - uses: ./.github/actions/setup-node-rust
       - name: CLI suite
         run: npm run test:cli
+      # Again under the bash macOS ships, which calls an empty array unbound
+      # under `set -u`: every `#!/usr/bin/env bash` finds it first on PATH.
+      - name: CLI suite under bash 3.2
+        run: |
+          bin/toolchain build-bash32 "$RUNNER_TEMP/bash32"
+          export PATH="$RUNNER_TEMP/bash32:$PATH"
+          env bash --version | grep '^GNU bash, version 3\.2\.' >/dev/null
+          npm run test:cli
 
   # macOS is the primary user platform, and every test job above runs on Linux
   # only — a macOS-only bug (feab950) reached a release because nothing on CI
