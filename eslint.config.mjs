@@ -1,6 +1,14 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import jest from 'eslint-plugin-jest';
+import fs from 'node:fs';
+import noUnsettledExpect from './packages/tmuxy-ui/eslint-rules/no-unsettled-expect.mjs';
+
+// The one-read assertions that predate `tmuxy/no-unsettled-expect`, per file:
+// each count may only go down.
+const { unsettledExpects } = JSON.parse(
+  fs.readFileSync(new URL('./bin/ci/ratchets.json', import.meta.url), 'utf8'),
+);
 
 // A web E2E test reads the app through `window.app.view()`
 // (packages/tmuxy-ui/src/machines/testView.ts), the screen or tmux, and drives
@@ -48,13 +56,30 @@ export default [
     files: ['bin/**/*.test.mjs', 'packages/tmuxy-demo/scripts/**/*.test.mjs'],
     plugins: { jest },
     settings: { jest: { globalPackage: 'vitest' } },
-    rules: { 'jest/no-disabled-tests': 'error' },
+    rules: { 'jest/no-disabled-tests': 'error', 'jest/no-focused-tests': 'error' },
   },
   {
     files: ['tests/**/*.js'],
-    plugins: { jest },
+    plugins: { jest, tmuxy: { rules: { 'no-unsettled-expect': noUnsettledExpect } } },
     rules: {
       'jest/no-disabled-tests': 'error',
+      'jest/no-focused-tests': 'error',
+      'tmuxy/no-unsettled-expect': [
+        'error',
+        {
+          // Helpers that return only once the value has arrived, besides
+          // those named `waitFor…`, `waitUntil…` and `settled`.
+          settled: [
+            // The body of a response already received.
+            'json',
+            // Waits for the popup's navigation (3-rendering-protocols-browser).
+            'openedTab',
+            // Waits for the hook's writes (cli/cli-agent).
+            'writesAfterHook',
+          ],
+          ceilings: unsettledExpects,
+        },
+      ],
       'no-console': ['error', { allow: ['error', 'warn'] }],
     },
   },

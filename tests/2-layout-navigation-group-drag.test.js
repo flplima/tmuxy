@@ -262,7 +262,7 @@ describeE2E('Scenario 11: Status Bar', {}, (ctx) => {
     // Step 4: Create second window - 2 tabs
     await createWindowKeyboard(ctx.page);
     await waitForWindowCount(ctx.page, 2);
-    expect(await ctx.session.getWindowCount()).toBe(2);
+    await ctx.session.waitForWindowCount(2);
 
     // Step 5: Active tab distinct styling
     const activeTab = await ctx.page.$('.tab-name-active');
@@ -335,7 +335,7 @@ describeE2E('Scenario 11: Status Bar', {}, (ctx) => {
     expect(await closeItem.evaluate((el) => el !== null)).toBe(true);
     await closeItem.asElement().click();
     await waitForWindowCount(ctx.page, 1);
-    expect(await ctx.session.getWindowCount()).toBe(1);
+    await ctx.session.waitForWindowCount(1);
   }, 180000);
 });
 

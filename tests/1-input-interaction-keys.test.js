@@ -108,7 +108,7 @@ describeE2E('Scenario 8: Resize from the prompt & SGR', {}, (ctx) => {
 
     // Kill panes to reset
     await killPaneKeyboard(ctx.page);
-    expect(await ctx.session.getPaneCount()).toBe(1);
+    await ctx.session.waitForPaneCount(1);
 
     // Step 2: resize-pane -R on a side-by-side pair
     await splitPaneKeyboard(ctx.page, 'vertical');

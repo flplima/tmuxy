@@ -64,7 +64,6 @@ describeE2E('Scenario 12: Session Reconnect', {}, (ctx) => {
       8000,
       'tmux to still report both panes after the reload',
     );
-    expect(await ctx.session.getPaneCount()).toBe(2);
 
     // Re-focus after reload for keyboard operations
     await focusPage(ctx.page);

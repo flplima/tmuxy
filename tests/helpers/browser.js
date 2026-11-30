@@ -5,7 +5,8 @@
  */
 
 const { chromium } = require('playwright');
-const { CDP_PORT, TMUXY_URL, WAIT_SCALE, waitBudget } = require('./config');
+const { CDP_PORT, TMUXY_URL, waitBudget } = require('./config');
+const { waitUntil } = require('./wait');
 
 /**
  * Sleep. The number is restated for this machine the way every wait budget
@@ -322,25 +323,13 @@ async function afterFrames(page, frames = 2) {
 }
 
 /**
- * Poll `fn` until it returns something truthy, and return that; throw past
- * the budget, with `description` (a string, or a function for one computed
- * at the time of failure).
+ * `waitUntil` (`wait.js`) in the shape the suite calls it: `fn` polled until
+ * it returns something truthy, which is returned; past the budget it throws,
+ * naming `description` (a string, or a function for one computed at the time
+ * of failure) and what `fn` last returned.
  */
-async function waitForCondition(page, fn, timeout = 10000, description = 'condition') {
-  // The caller's number says how long this SHOULD take on the machine it was
-  // written on; `waitBudget` restates it for the machine it is running on.
-  const budget = waitBudget(timeout);
-  const start = Date.now();
-  while (Date.now() - start < budget) {
-    const value = await fn();
-    if (value) return value;
-    // The gap between looks is not scaled: a slow machine gets more of the
-    // budget, not a condition noticed later than it held.
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  const desc = typeof description === 'function' ? await description() : description;
-  const scaled = budget === timeout ? '' : `, ${timeout}ms x${WAIT_SCALE}`;
-  throw new Error(`Timed out waiting for ${desc} (${budget}ms${scaled})`);
+function waitForCondition(page, fn, timeout = 10000, description = 'condition') {
+  return waitUntil(fn, { what: description, deadline: timeout });
 }
 
 /**

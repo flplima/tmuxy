@@ -342,7 +342,7 @@ describeE2E('Scenario 4: Window Lifecycle', {}, (ctx) => {
     const initialCount = await ctx.session.getWindowCount();
     await createWindowKeyboard(ctx.page);
     await waitForWindowCount(ctx.page, initialCount + 1);
-    expect(await ctx.session.getWindowCount()).toBe(initialCount + 1);
+    await ctx.session.waitForWindowCount(initialCount + 1);
 
     // Step 1b: Verify typing works in the new window.
     // After create-window (split-window + break-pane), the pane moves to a
@@ -400,7 +400,7 @@ describeE2E('Scenario 4: Window Lifecycle', {}, (ctx) => {
       winCount = await ctx.session.getWindowCount();
     }
     await waitForWindowCount(ctx.page, 1);
-    expect(await ctx.session.getWindowCount()).toBe(1);
+    await ctx.session.waitForWindowCount(1);
 
     // Step 9: Layout test with 4 panes
     await splitPaneKeyboard(ctx.page, 'horizontal');

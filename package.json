@@ -69,7 +69,7 @@
   "knip": {
     "ignoreExportsUsedInFile": true,
     "ignoreIssues": {
-      "tests/helpers/{config,browser,keyboard,pane-ops,window-ops,pane-groups,copy-mode-ui,e2e-context,glitch-detector,cli,ui-tmux,layout,copy-mode,cell-grid,mouse-capture,selection-drag,menus,layout-helpers}.js": [
+      "tests/helpers/{config,browser,keyboard,pane-ops,window-ops,pane-groups,copy-mode-ui,e2e-context,glitch-detector,cli,ui-tmux,layout,copy-mode,cell-grid,mouse-capture,selection-drag,menus,layout-helpers,wait}.js": [
         "exports"
       ]
     },
