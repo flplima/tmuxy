@@ -14,6 +14,7 @@ import {
   type PluginInfo,
   type PluginMenu,
 } from '../../../domain/plugins';
+import { pluginActionId } from '../../../domain/actions/registry';
 import { event, local, type AppMenuNode, type AppMenuSpec } from './actions';
 
 /**
@@ -38,6 +39,7 @@ export function pluginItems(
     nodes.push({
       kind: 'item',
       id,
+      actionId: pluginActionId(plugin, action.id),
       label: action.title,
       keyHint: pluginKeyHint(keybindings, plugin, action.id),
       data: { 'plugin-action': `${plugin}:${action.id}` },

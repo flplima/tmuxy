@@ -28,7 +28,7 @@ export type PredefinedItem =
 interface ItemBase {
   /** Stable id: the React key, what tests click by, and the native item's id. */
   id: string;
-  /** The registry action it runs (`domain/actions/registry.ts`); absent for a plugin's own. */
+  /** The action it runs: a registry id (`domain/actions/registry.ts`), or a plugin's `<plugin>.<id>`. */
   actionId?: string;
   label: string;
   disabled?: boolean;

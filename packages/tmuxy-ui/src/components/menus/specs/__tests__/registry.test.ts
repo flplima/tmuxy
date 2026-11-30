@@ -123,7 +123,11 @@ describe('the action registry', () => {
   it('names every menu leaf, by an item id its action’s menu id allows', () => {
     for (const leaf of leaves) {
       // A plugin's own action is `<plugin>.<id>`, not a registry entry.
-      if (leaf.kind !== 'radio-group' && leaf.data?.['plugin-action']) continue;
+      const plugin = leaf.kind !== 'radio-group' && leaf.data?.['plugin-action'];
+      if (plugin) {
+        expect(leaf.actionId).toBe(plugin.replace(':', '.'));
+        continue;
+      }
       expect(leaf.actionId, leaf.id).toBeDefined();
       const id = leaf.actionId ?? '';
       expect(isCoreActionId(id), id).toBe(true);
