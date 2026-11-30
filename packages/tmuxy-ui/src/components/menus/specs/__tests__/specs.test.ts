@@ -142,12 +142,14 @@ const PLUGINS: AppMachineContext['plugins'] = [
     ],
     linkHosts: [],
     textLinks: false,
+    guards: [],
   },
   {
     name: 'devtools',
     actions: [{ id: 'inspect', title: 'Inspect', menu: 'pane', surface: 'split' }],
     linkHosts: [],
     textLinks: false,
+    guards: [],
   },
 ];
 

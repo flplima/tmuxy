@@ -213,10 +213,11 @@ command = ["bin/check-close"]    # an argv inside the plugin, like an action's
 
 A guard lets a plugin object before a pane or a tab closes: a git plugin
 names the commits a tab's repository has not pushed. It runs **automatically,
-every time** `tmuxy pane kill` (`pane.close`), `tmuxy tab kill` (`tab.close`)
-or MCP's `pane_kill` (`pane.close`) is about to close something, after the
-busy-pane check and under the same switches: `--force` (MCP `force`) and
-`@tmuxy-confirm-close off` skip it. So the gate lists guards in a section of
+every time** `tmuxy pane kill` (`pane.close`), `tmuxy tab kill` (`tab.close`),
+MCP's `pane_kill` (`pane.close`) or the app (a pane's or a float's ✕, the
+menus, a tab's close, a typed `kill-pane` or `kill-window`) is about to close
+something, beside the busy-pane check and under the same switches: `--force`
+(MCP `force`) and `@tmuxy-confirm-close off` skip it. So the gate lists guards in a section of
 their own, and an update that adds or changes one asks again.
 
 The command runs in the plugin's directory with an action's environment, plus
@@ -233,9 +234,17 @@ its `[plugin:guard]` in one refusal beside the busy panes; each run goes to
 the plugin's log. `tmuxy plugin guard <event> <target> [--json]` runs them by
 hand and exits 1 when one objects (`packages/tmuxy-core/src/plugins/guards.rs`).
 
+**In the app.** The inventory names the closes each plugin guards, so a close
+no plugin guards goes at once, with no round trip. One that some plugin
+guards is held while the server runs them (`run_close_guards`), the close
+dialog saying it is asking plugins; then, with no objection and no busy pane,
+it closes. Otherwise the dialog lists each objection with its
+`[plugin:guard]` beside the busy panes: Enter closes, Escape keeps. A call
+that fails or never answers is one objection, "plugins: could not check (…)".
+
 **Limits.** A guard is a courtesy, not a lock: a raw `tmux kill-pane`, a
-shell's `exit` and the app's own close (its close menu, the pane header's
-button) do not run guards yet. The in-browser guests have no plugins and ask
+shell's `exit`, and a close of several panes or tabs at once (`kill-pane -a`,
+`kill-session`) run no guards. The in-browser guests have no plugins and ask
 none.
 
 ## Where things live
@@ -278,7 +287,8 @@ tmux server runs on.
 The menus learn of plugins from the tmux server, not from a file: install,
 update, remove, `tmuxy config reload` and every server as it attaches write the
 inventory into the global options `@tmuxy-plugins` (base64 JSON) and
-`@tmuxy-plugins-rev` ([TMUX-TAGS.md](TMUX-TAGS.md)). The rev rides the state
+`@tmuxy-plugins-rev` ([TMUX-TAGS.md](TMUX-TAGS.md)): each plugin's menu
+actions, link hosts, and the closes it guards. The rev rides the state
 stream; a new one has the client read the inventory once. So a web client, a
 local desktop app and one attached over SSH all show the plugins of the tmux
 server they are on.

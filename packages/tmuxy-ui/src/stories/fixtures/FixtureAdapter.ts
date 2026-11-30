@@ -14,7 +14,7 @@
  */
 
 import type { TransportDriver } from '../../infra/transport/driver';
-import { noAnswer, type BackendCall } from '../../domain/backendCalls';
+import { noAnswer, type BackendCall, type Objection } from '../../domain/backendCalls';
 import { EventHub } from '../../infra/eventHub';
 import { TransportEvent } from '../../infra/transport/events';
 import { decodeStateForListener } from '../../infra/transport/wireDecode';
@@ -106,6 +106,12 @@ export class FixtureAdapter implements TransportDriver {
   private current: string;
   /** Every command the app sent, in order. */
   readonly commands: string[] = [];
+  /**
+   * What the plugins' guards say to a close (`run_close_guards`), when a
+   * story installs some; the answer waits for `gate`, so a story can show
+   * the question while they are still being asked. None: not available.
+   */
+  closeGuards: { objections: Objection[]; gate: Promise<void> } | null = null;
   private traceSettings: Types.Mutable<TraceSettings> = {
     enabled: false,
     level: 'shape',
@@ -205,6 +211,10 @@ export class FixtureAdapter implements TransportDriver {
       case 'detach_client':
         this.events.emit(TransportEvent.Detached({ reason: 'detached' }));
         return null;
+      case 'run_close_guards':
+        if (!this.closeGuards) return noAnswer(call.cmd);
+        await this.closeGuards.gate;
+        return { objections: this.closeGuards.objections };
       case 'get_trace_settings':
         return { ...this.traceSettings };
       case 'get_trace_share':

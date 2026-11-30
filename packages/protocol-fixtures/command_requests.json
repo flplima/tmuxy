@@ -223,5 +223,12 @@
   },
   {
     "cmd": "close_own_tmux_offer"
+  },
+  {
+    "args": {
+      "event": "pane.close",
+      "target": "%2"
+    },
+    "cmd": "run_close_guards"
   }
 ]

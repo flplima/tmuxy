@@ -8,7 +8,7 @@ import type {
   TraceLevel,
   TraceSettings,
 } from '../../domain/wireSettings';
-import type { ProfileCall } from '../../domain/backendCalls';
+import type { Objection, ProfileCall } from '../../domain/backendCalls';
 import type { TabStripGeometry } from '../drag/tabStripDrop';
 import type { AskAnswer, QuestionReply } from '../../domain/paneAsk';
 import type { PromptDirection } from '../../domain/promptMarks';
@@ -174,8 +174,10 @@ export type AppMachineEvent =
   | { type: 'SEND_TMUX_COMMAND'; command: string }
   /** An intent the client issues itself, routed and dispatched through the store. */
   | { type: 'DISPATCH_OP'; op: TmuxOp }
-  /** A close that would end a busy pane, held until the user answers (`domain/closeGuard.ts`). */
+  /** A close held for busy panes or plugin guards, until the user answers (`domain/closeGuard.ts`). */
   | { type: 'REQUEST_CLOSE_CONFIRM'; pending: PendingClose }
+  /** The plugin guards' answer to the guard call with `ticket` (`run_close_guards`). */
+  | { type: 'CLOSE_GUARDS_ANSWERED'; ticket: number; objections: readonly Objection[] }
   | { type: 'CONFIRM_CLOSE' }
   | { type: 'CANCEL_CLOSE' }
   /** Copy what is selected; with nothing selected, Ctrl+C's interrupt (`ctrlKey`: it may close an empty prompt). */

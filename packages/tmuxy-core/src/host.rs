@@ -36,7 +36,7 @@ pub use bindings::{
 pub use command::{handle, ClientCommand};
 pub use event::{ConnectionInfo, EventData, HostEvent};
 pub use host_ctx::HostCtx;
-pub use plugins::PluginToken;
+pub use plugins::{CloseGuards, PluginToken};
 pub use prompt_marks::{last_command_output, prompt_marks, LastOutput, PromptMarks};
 pub use requests::{run_with_output, ScrollbackCells, SnapshotInfo, TraceSettings, TraceShare};
 pub use runtime::{ClientId, RuntimeConfig, SessionRuntime, Sink, MONITOR_READY_TIMEOUT};

@@ -63,6 +63,7 @@ describe('the test view', () => {
         actions: [{ id: 'grab' }, { id: 'split' }],
         linkHosts: [],
         textLinks: false,
+        guards: [],
       },
     ];
     expect(selectTestView(context({ plugins })).pluginActions).toEqual(['demo:grab', 'demo:split']);

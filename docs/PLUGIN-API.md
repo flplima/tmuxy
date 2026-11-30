@@ -84,6 +84,10 @@ directory is the plugin's, its stdin is empty, and its stderr is dropped.
 | `1` | An objection; stdout is the reason (trimmed, at most 3 lines and 300 characters), "<plugin> objects" when empty. |
 | anything else, no start, or past 3 s | An objection, "<plugin>: could not check (…)"; past the timeout the guard and its process group are killed. |
 
+They run before `tmuxy pane kill`, `tmuxy tab kill`, MCP's `pane_kill` and
+the app's own close of one pane or one tab; the app shows each objection's
+reason and `[plugin:guard]` in its close dialog.
+
 ## The CLI
 
 A plugin may call any `tmuxy` verb a user may; these are the ones whose
@@ -128,15 +132,20 @@ A plugin may read the `@tmuxy-*` options documented in
 [TMUX-TAGS.md](TMUX-TAGS.md) and set `@tmuxy-pane-state` and `@tmuxy-label` on
 its own pane (through the CLI: `tmuxy pane state`, `tmuxy pane run --label`).
 `@tmuxy-plugins` and `@tmuxy-plugins-rev` are tmuxy's own; a plugin never
-writes them. A plugin may read `@tmuxy-cell-px`, the size of a cell in CSS
-pixels, to turn a mouse pixel into a cell ([MOUSE.md](MOUSE.md#the-cell-size)).
+writes them. Each plugin's entry in the inventory lists its actions, the hosts
+its link handlers take (`link_hosts`), whether it has text handlers
+(`text_links`), and the closes it guards (`guards`: `pane.close`,
+`tab.close`); a reader must ignore a field it does not know. A plugin may
+read `@tmuxy-cell-px`, the size of a cell in CSS pixels, to turn a mouse pixel
+into a cell ([MOUSE.md](MOUSE.md#the-cell-size)).
 
 ## Held by
 
 `tests/cli/cli-plugin.test.js` (dispatch, the reserved nouns),
 `packages/tmuxy-server/tests/plugin_install.rs` (install, the gate, the
 lockfile), `tmuxy_core::plugins` unit tests (manifest, context, tokens,
-guards), `plugin_features.rs` and `tests/cli/cli-pane.test.js` (guards),
+guards), `plugin_features.rs`, `tests/cli/cli-pane.test.js` and
+`tests/18-plugin-guards.test.js` (guards: the CLI's, the app's),
 `tests/17-plugins.test.js` (the menus, every surface, the selection file),
 `previewBridge.test.ts` and `tests/14-widget-preview-emit.test.js` (`tmuxy.emit`)
 and `tests/cli/cli-pane-listen.test.js` (`pane listen`).

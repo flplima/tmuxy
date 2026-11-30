@@ -27,12 +27,14 @@ const PLUGINS: PluginInfo[] = [
     ],
     linkHosts: [],
     textLinks: false,
+    guards: [],
   },
   {
     name: 'devtools',
     actions: [{ id: 'inspect', title: 'Inspect Page', menu: 'pane', surface: 'split' }],
     linkHosts: [],
     textLinks: false,
+    guards: [],
   },
 ];
 

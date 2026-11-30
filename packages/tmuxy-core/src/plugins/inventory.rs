@@ -15,7 +15,7 @@
 use base64::Engine;
 use serde::Serialize;
 
-use super::manifest::LinkMatch;
+use super::manifest::{GuardEvent, LinkMatch};
 use super::registry::Registry;
 use super::{PluginError, Result};
 use crate::constants::tmux_options::{PLUGINS, PLUGINS_REV};
@@ -33,6 +33,10 @@ pub struct Plugin {
     /// (`open_text`), which runs the patterns.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub text_links: bool,
+    /// The closes it has `[[guards]]` for (`pane.close`, `tab.close`): the
+    /// app asks the server (`run_close_guards`) only before one of those.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub guards: Vec<&'static str>,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -77,6 +81,11 @@ pub fn build(registry: &Registry) -> Vec<Plugin> {
                 .link_handlers
                 .iter()
                 .any(|h| matches!(h.matcher, LinkMatch::Text { .. })),
+            guards: GuardEvent::ALL
+                .into_iter()
+                .filter(|event| p.manifest.guards.iter().any(|g| g.on == *event))
+                .map(GuardEvent::as_str)
+                .collect(),
         })
         .collect()
 }
