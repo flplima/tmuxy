@@ -144,7 +144,7 @@ cmd_tab() {
       case "$layout" in
         next) _run_safe "next-layout$CALLER_T" ;;
         even-horizontal|even-vertical|main-horizontal|main-vertical|tiled|even-h|even-v|main-h|main-v)
-          _run_safe "select-layout$CALLER_T $(shquote "$layout")" ;;
+          _run_safe "select-layout$CALLER_T $(operand "$layout")" ;;
         *) _die_usage "invalid layout '$layout'. Use next, even-h, even-v, main-h, main-v or tiled" ;;
       esac
       _done "layout=$(json_string "$layout")"
@@ -314,7 +314,7 @@ cmd_session_rename() {
   fi
   [ "$old" != "$new" ] || _fail "$EXIT_FAILED" "the session is already named '$new'"
   ! _session_exists "$new" || _fail "$EXIT_FAILED" "a session named '$new' exists; nothing renamed"
-  _run_safe "rename-session -t $(shquote "=$old") $(shquote "$new")" \
+  _run_safe "rename-session -t $(shquote "=$old") $(operand "$new")" \
     || _fail "$EXIT_FAILED" "tmux did not rename '$old'"
   _session_answer "$new"
 }

@@ -83,5 +83,5 @@ done < <(_tmux list-clients -F '#{client_control_mode}|#{client_activity}|#{sess
 
 for url in "$@"; do
   hex=$(printf '%s' "$url" | od -An -v -tx1 | tr -d ' \n')
-  _run_safe "display-message -c $(shquote "$client") $(shquote "$OPEN_URL_MARKER$hex")"
+  _run_safe "display-message -c $(shquote "$client") -- $(shquote "$OPEN_URL_MARKER$hex")"
 done

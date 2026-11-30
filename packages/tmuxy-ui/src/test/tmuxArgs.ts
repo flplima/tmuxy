@@ -8,6 +8,10 @@
  * not start with a dash (a lone `-` is an operand) or at `--`, and a flag
  * that takes an argument takes the next word whole.
  *
+ * Where the command format-expands an argument (`EXPANDED`), the argument
+ * is what the expansion leaves of it, so text that reaches tmux unescaped
+ * comes back changed.
+ *
  * Tests run a command through it to see where a piece of text lands.
  */
 
@@ -82,14 +86,17 @@ const NAMED_ESCAPES: Readonly<Record<string, number>> = {
   v: 11,
 };
 
+/** The character at `line[i]`, both halves of a surrogate pair. */
+const charAt = (line: string, i: number): string => String.fromCodePoint(line.codePointAt(i) ?? 0);
+
 /** The byte(s) of the escape at `line[i]` (just after its `\`), and where it ends. */
 function escape(line: string, i: number): [number[], number] {
-  const ch = line[i];
+  const ch = charAt(line, i);
   const octal = line.slice(i, i + 3);
   if (/^[0-3][0-7]{2}$/.test(octal)) return [[parseInt(octal, 8)], i + 3];
   if (/[4-7]/.test(ch)) throw new Error(`invalid octal escape at ${i}`);
   if (ch in NAMED_ESCAPES) return [[NAMED_ESCAPES[ch]], i + 1];
-  return [Array.from(utf8.encode(ch)), i + 1];
+  return [Array.from(utf8.encode(ch)), i + ch.length];
 }
 
 /** The quoted part at `line[i]` (its opening quote), as bytes, and where it ends. */
@@ -104,8 +111,9 @@ function quoted(line: string, i: number): [number[], number] {
       j = next;
       continue;
     }
-    bytes.push(...utf8.encode(line[j]));
-    j++;
+    const ch = charAt(line, j);
+    bytes.push(...utf8.encode(ch));
+    j += ch.length;
   }
   if (j >= line.length) throw new Error(`unclosed ${close} at ${i}`);
   return [bytes, j + 1];
@@ -127,8 +135,9 @@ function word(line: string, i: number): [Word, number] {
       bytes.push(...escaped);
       j = next;
     } else {
-      bytes.push(...utf8.encode(line[j]));
-      j++;
+      const ch = charAt(line, j);
+      bytes.push(...utf8.encode(ch));
+      j += ch.length;
     }
   }
   return [{ text: new TextDecoder().decode(new Uint8Array(bytes)), bare }, j];
@@ -183,6 +192,83 @@ function flagArgument(
   return [text, 1];
 }
 
+/**
+ * Where a verb format-expands its own argument before using it (a flag
+ * letter, or an operand's index), from tmux 3.8's `cmd-*.c`: a
+ * `format_single` on it. `set-option` expands its name, its value only with `-F`, and
+ * `display-message` its message only without `-l`.
+ */
+const EXPANDED: Readonly<Record<string, ReadonlyArray<string | number>>> = {
+  'display-message': [0],
+  'if-shell': [0],
+  'new-session': ['c', 'n', 's'],
+  'new-window': ['n'],
+  'rename-session': [0],
+  'rename-window': [0],
+  'run-shell': [0, 'c'],
+  'select-pane': ['T'],
+  'split-window': ['T'],
+};
+
+/** The single-letter formats tmux knows (`#S`, `#W`): `format_upper`/`format_lower`. */
+const FORMAT_ALIASES = 'DFHIPSTWh';
+
+/**
+ * `text` as tmux's format expansion leaves it (`format_expand1` in `format.c`),
+ * with what it would replace shown as `⟦…⟧`: a `#(…)` it would run, a `#{…}`
+ * or `#S` it would look up. A run of `#` halves; one before `[` (a style) is
+ * kept as it is; `#}` and `#,` lose their `#`; a lone `#` at the end goes;
+ * an unclosed `#(` or `#{` ends the expansion there. Text a client meant
+ * literally comes back as itself only if it was spelled for this.
+ */
+export function formatExpanded(text: string): string {
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] !== '#') {
+      out += text[i++];
+      continue;
+    }
+    if (i + 1 >= text.length) break;
+    const ch = text[i + 1];
+    if (ch === '(' || ch === '{') {
+      const end = text.indexOf(ch === '(' ? ')' : '}', i + 2);
+      if (end < 0) break;
+      out += `⟦${text.slice(i, end + 1)}⟧`;
+      i = end + 1;
+    } else if (ch === '#' || ch === '[') {
+      let run = i;
+      while (text[run] === '#') run++;
+      const hashes = run - i;
+      if (text[run] === '[') out += '#'.repeat(hashes);
+      else out += '#'.repeat(Math.floor(hashes / 2));
+      i = text[run] === '[' || hashes % 2 === 0 ? run : run - 1;
+    } else if (ch === '}' || ch === ',') {
+      out += ch;
+      i += 2;
+    } else if (FORMAT_ALIASES.includes(ch)) {
+      out += `⟦#${ch}⟧`;
+      i += 2;
+    } else {
+      out += `#${ch}`;
+      i += 2;
+    }
+  }
+  return out;
+}
+
+/** Whether `verb` expands `at` (a flag letter or `0`) given the flags it was sent with. */
+function expands(
+  verb: string,
+  at: string | number,
+  flags: ReadonlyArray<readonly [string, unknown]>,
+) {
+  const has = (letter: string) => flags.some(([f]) => f === letter);
+  if (verb === 'set-option') return at === 0 || (at === 1 && has('F'));
+  if (verb === 'display-message' && has('l')) return false;
+  return (EXPANDED[verb] ?? []).includes(at);
+}
+
 /** One command's words read as `args_parse` reads them, with its verb's template. */
 function command(argv: Word[]): TmuxCommand {
   const [head, ...rest] = argv;
@@ -206,8 +292,16 @@ function command(argv: Word[]): TmuxCommand {
       if (value !== null) break;
     }
   }
-  const operands = rest.slice(i).map((w) => ('block' in w ? tmuxCommands(w.block) : w.text));
-  return { verb, flags, operands };
+  const used = flags.map(([letter, value]) =>
+    value !== null && expands(verb, letter, flags)
+      ? ([letter, formatExpanded(value)] as const)
+      : ([letter, value] as const),
+  );
+  const operands = rest.slice(i).map((w, n) => {
+    if ('block' in w) return tmuxCommands(w.block);
+    return expands(verb, n, flags) ? formatExpanded(w.text) : w.text;
+  });
+  return { verb, flags: used, operands };
 }
 
 /**

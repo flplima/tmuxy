@@ -77,12 +77,12 @@ case "$FILE" in
   /*) given="$FILE" ;;
   *) given="./$FILE" ;;
 esac
-DIR="$(cd "$(dirname "$given")" && pwd -P)"
-ABS="$DIR/$(basename "$given")"
+DIR="$(cd "$(dirname -- "$given")" && pwd -P)"
+ABS="$DIR/$(basename -- "$given")"
 if [ -L "$ABS" ]; then
   _fail "$EXIT_FAILED" "a symlink cannot be previewed: $FILE"
 fi
-NAME="$(basename "$ABS")"
+NAME="$(basename -- "$ABS")"
 case "$ABS" in
   *$'\n'*) _fail "$EXIT_FAILED" "a file name with a newline cannot be previewed" ;;
 esac

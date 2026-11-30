@@ -15,7 +15,7 @@ if [ "${1:-}" = agent ] && [ "${2:-}" = hook ]; then
   shift 2
   exec "${SELF%/*}/tmuxy/agent-hook" "$@"
 fi
-SCRIPTS_DIR="$(cd "$(dirname "$SELF")/tmuxy" && pwd)"
+SCRIPTS_DIR="$(cd "$(dirname -- "$SELF")/tmuxy" && pwd)"
 
 # The binary that mirrors this file into the data dir writes its own version
 # in place of the placeholder (tmuxy-core `session::assets`); a checkout's copy

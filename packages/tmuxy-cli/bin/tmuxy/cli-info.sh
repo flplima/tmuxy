@@ -42,7 +42,7 @@ cmd_info() {
 
   local fmt=$'#{session_name}\t#{pane_id}\t#{window_id}\t#{pane_width}\t#{pane_height}\t#{pane_current_command}\t#{window_index}\t#{window_name}\t#{window_panes}'
   local info_line
-  info_line=$(_tmux display-message -p "$fmt" 2>/dev/null || true)
+  info_line=$(_tmux display-message -p -- "$fmt" 2>/dev/null || true)
 
   local session_name pane_id window_id pane_width pane_height pane_cmd window_index window_name window_panes
   IFS=$'\t' read -r session_name pane_id window_id pane_width pane_height pane_cmd window_index window_name window_panes <<< "$info_line"
