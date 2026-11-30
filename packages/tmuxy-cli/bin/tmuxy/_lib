@@ -277,8 +277,25 @@ group_verb() {
 # back to a whole second rather than failing under `set -e`.
 _lock_nap() { sleep 0.05 2>/dev/null || sleep 1; }
 
+# This process's own pid, in LOCK_SELF, in a ( subshell ) or `&` job too:
+# there `$$` is still the script's, and a lock held by a job its script had
+# left named a dead owner, so every waiter stole it after one nap and two
+# jobs ran at once. `$BASHPID` is bash 4+; on 3.2 a `sh` exec'd straight
+# from a command substitution has this process as its parent. Never called
+# as `$(_lock_self)`: that runs in a fork of its own.
+_lock_self() {
+  if [ -n "${BASHPID:-}" ]; then
+    LOCK_SELF="$BASHPID"
+  else
+    # shellcheck disable=SC2016 # $PPID is the child sh's, expanded there
+    LOCK_SELF="$(exec sh -c 'printf %s "$PPID"')"
+  fi
+}
+
 _lock_acquire() {
-  local lock="$1/.lock" owner tries=0
+  local lock="$1/.lock" owner tries=0 self
+  _lock_self
+  self="$LOCK_SELF"
   while :; do
     if mkdir "$lock" 2>/dev/null; then
       # Between this mkdir and the pid landing, a waiter that watched the
@@ -287,7 +304,7 @@ _lock_acquire() {
       # `set -e` that was an emitter exiting 1 under contention, on a CI Mac
       # once in some hundred pushes. A lock that was taken from under us is
       # not ours: take it again.
-      if echo $$ > "$lock/pid" 2>/dev/null; then
+      if echo "$self" > "$lock/pid" 2>/dev/null; then
         return 0
       fi
       continue
@@ -309,15 +326,15 @@ _lock_acquire() {
     # syscall wide and only opens after a crash.
     if [ "$owner" = "$(cat "$lock/pid" 2>/dev/null || true)" ] &&
       { { [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; } || [ "$tries" -gt 200 ]; }; then
-      if mv "$lock" "$lock.stale.$$" 2>/dev/null; then
+      if mv "$lock" "$lock.stale.$self" 2>/dev/null; then
         # What was moved must be the dead owner's lock. A live one re-taken
         # in that instant goes back where it was; if its place has been taken
         # meanwhile, its owner is about to find its pid gone and take the lock
         # again (above), so dropping it is safe.
-        if [ "$(cat "$lock.stale.$$/pid" 2>/dev/null || true)" = "$owner" ]; then
-          rm -rf "$lock.stale.$$"
-        elif ! mv "$lock.stale.$$" "$lock" 2>/dev/null; then
-          rm -rf "$lock.stale.$$"
+        if [ "$(cat "$lock.stale.$self/pid" 2>/dev/null || true)" = "$owner" ]; then
+          rm -rf "$lock.stale.$self"
+        elif ! mv "$lock.stale.$self" "$lock" 2>/dev/null; then
+          rm -rf "$lock.stale.$self"
         fi
       fi
       tries=0
@@ -325,7 +342,11 @@ _lock_acquire() {
   done
 }
 
+# Only our own lock: one taken from under us (the steal above) is its new
+# owner's.
 _lock_release() {
+  _lock_self
+  [ "$(cat "$1/.lock/pid" 2>/dev/null || true)" = "$LOCK_SELF" ] || return 0
   rm -rf "$1/.lock" 2>/dev/null || true
 }
 

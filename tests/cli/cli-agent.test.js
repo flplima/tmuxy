@@ -5,6 +5,7 @@ const { runCLI } = require('./helpers/run-cli');
 const { SOCKET, sealedEnv } = require('./helpers/env');
 const { playedTmux } = require('./helpers/seal');
 const { waitFor } = require('./helpers/wait');
+const { holdStateReads, releaseStateReads } = require('./helpers/state-hold');
 
 /**
  * `tmuxy agent hook` sets the pane state in a background job (so the agent
@@ -82,6 +83,31 @@ function hook(agent, event, state, where, extraEnv = {}) {
   });
 }
 
+/** The pid the hook's lock names as its owner, once there is one. */
+async function lockOwner(where) {
+  const pidFile = () =>
+    fs
+      .readdirSync(where.dir)
+      .filter((name) => name.startsWith('tmuxy-agent-'))
+      .flatMap((base) =>
+        fs
+          .readdirSync(path.join(where.dir, base))
+          .map((pane) => path.join(where.dir, base, pane, '.lock', 'pid')),
+      )
+      .find((file) => fs.existsSync(file) && fs.readFileSync(file, 'utf8').trim());
+  const file = await waitFor("the hook's job to take its lock", pidFile);
+  return Number(fs.readFileSync(file, 'utf8').trim());
+}
+
+function alive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 describe('tmuxy agent', () => {
   test('install, uninstall and status are the server binary’s', () => {
     const { stdout, exitCode } = runCLI(['agent', 'install', 'claude', '--dry-run']);
@@ -112,6 +138,10 @@ describe('tmuxy agent', () => {
     expect(hook('claude', 'PostToolUse', 'working', where).exitCode).toBe(0);
     calls = await callsAfterHook(where.log, 3);
     expect(writes(calls)).toHaveLength(1);
+    // Its read is logged before it is answered: the write below must not
+    // land under a job that has yet to read, or that job writes `working`
+    // back and leaves the next one nothing to do.
+    await lockReleased(where);
 
     // Something else marked the pane meanwhile; the same event's state is
     // written again.
@@ -137,6 +167,31 @@ describe('tmuxy agent', () => {
     expect((await writesAfterHook(where.log, 4)).slice(-1)[0]).toContain(
       "set-option -p -u -t '%5' @tmuxy-pane-state",
     );
+  });
+
+  // The job outlives the hook that started it, so its lock must name the
+  // job: it named the hook (a subshell's `$$`), dead the moment the hook
+  // returned, and the next hook's job stole the lock after one nap. Two jobs
+  // then ran at once, and the slower one's older state could land last.
+  test("a hook's job holds its lock as itself, so the last hook's state lands last", async () => {
+    const where = scratch();
+    const hold = path.join(where.dir, 'hold');
+    holdStateReads(hold);
+    try {
+      const held = { MOCK_TMUX_STATE_HOLD: hold };
+      expect(hook('claude', 'UserPromptSubmit', 'working', where, held).exitCode).toBe(0);
+      await callsAfterHook(where.log, 1);
+      const owner = await lockOwner(where);
+      expect(alive(owner)).toBe(true);
+      expect(hook('claude', 'Stop', 'idle', where, held).exitCode).toBe(0);
+    } finally {
+      releaseStateReads(hold);
+    }
+    expect(await writesAfterHook(where.log, 2)).toEqual([
+      expect.stringContaining("@tmuxy-pane-state 'working'"),
+      expect.stringContaining("@tmuxy-pane-state 'idle'"),
+    ]);
+    await lockReleased(where);
   });
 
   // What the user is asked (`agent state`'s second line) goes on the pane
