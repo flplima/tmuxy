@@ -49,8 +49,16 @@ runs:
         toolchain: stable
         targets: ${{ steps.targets.outputs.list || inputs.rust-targets }}
 
+    - uses: ./.github/actions/runner-image
+      id: image
+      if: inputs.rust != 'none'
+
+    # Its own key names the OS and the compiler, not the image the build
+    # scripts linked against.
     - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       if: inputs.rust != 'none'
+      with:
+        key: ${{ steps.image.outputs.id }}
 
     - uses: ./.github/actions/install-node-modules
       if: inputs.node != 'false' && inputs.install-npm == 'true'

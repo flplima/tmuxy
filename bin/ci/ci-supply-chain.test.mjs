@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { unpinned, workflowFiles } from './workflow-pins.mjs';
+import {
+  checkWorkflowPins,
+  floatingRunners,
+  imagelessKeys,
+  unpinned,
+  workflowFiles,
+} from './workflow-pins.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (file) => readFileSync(join(ROOT, file), 'utf8');
@@ -37,6 +43,63 @@ describe('every action and install a workflow runs is pinned', () => {
         ].join('\n'),
       ),
     ).toEqual([]);
+  });
+});
+
+describe('the runner a workflow builds on', () => {
+  it('holds for every workflow and composite action in the repository', () => {
+    const errors = [];
+    checkWorkflowPins(ROOT, (error) => errors.push(error));
+    expect(errors).toEqual([]);
+  });
+
+  it('flags a moving image label, in runs-on or a matrix, and passes a release or a comment', () => {
+    const flagged = floatingRunners(
+      [
+        '    runs-on: ubuntu-latest',
+        '            os: macos-latest # the Mac',
+        '    runs-on: ubuntu-26.04 # not ubuntu-latest',
+        '    # windows-latest',
+        '        run: gh release edit "$TAG" --latest',
+      ].join('\n'),
+    ).map(([line]) => line);
+    expect(flagged).toEqual([1, 2]);
+  });
+
+  const image = ['    - uses: ./.github/actions/runner-image', '      id: image'];
+  const cache = (...withLines) => [
+    `    - uses: actions/cache@${SHA}`,
+    '      with:',
+    ...withLines.map((line) => `        ${line}`),
+  ];
+  const flaggedKeys = (...lines) => imagelessKeys(lines.join('\n')).map(([line]) => line);
+
+  it('flags a cache key, a restore key and a rust cache that do not name the image', () => {
+    expect(flaggedKeys(...cache('key: ${{ runner.os }}-x'))).toEqual([3]);
+    expect(
+      flaggedKeys(
+        ...image,
+        ...cache(
+          'key: ${{ steps.image.outputs.id }}-x',
+          'restore-keys: |',
+          '  ${{ steps.image.outputs.id }}-',
+          '  ${{ runner.os }}-',
+        ),
+      ),
+    ).toEqual([8]);
+    expect(flaggedKeys(`    - uses: swatinem/rust-cache@${SHA}`)).toEqual([1]);
+  });
+
+  it('wants the step the key reads, and passes a key that has it', () => {
+    const keyed = cache('key: ${{ steps.image.outputs.id }}-x');
+    expect(flaggedKeys(...keyed)).toEqual([3]);
+    expect(flaggedKeys(...image, ...keyed)).toEqual([]);
+  });
+
+  it('counts the data caches it lets through', () => {
+    const exempt = {};
+    imagelessKeys(cache('key: ${{ runner.os }}-nightly-ledger-1').join('\n'), exempt);
+    expect(exempt).toEqual({ '-nightly-ledger-': 1 });
   });
 });
 

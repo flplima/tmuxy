@@ -1,0 +1,20 @@
+name: Name the runner image
+description: The image this job runs on (ubuntu26, macos26, …) and its architecture, for the key of every cache that holds something built or downloaded for it.
+# `runner.os` alone says Linux for every image of Linux: a tmux built on 24.04
+# was restored onto 26.04, linked against an ncurses that was not there.
+# bin/ci/workflow-pins.mjs holds every cache key to this output.
+outputs:
+  id:
+    description: The image and architecture, e.g. ubuntu26-X64.
+    value: ${{ steps.image.outputs.id }}
+runs:
+  using: composite
+  steps:
+    - name: Name the runner image
+      id: image
+      shell: bash
+      run: |
+        set -euo pipefail
+        # ImageOS is GitHub's own images'; another image names itself.
+        image="${ImageOS:-$(. /etc/os-release && echo "$ID$VERSION_ID")}"
+        echo "id=$image-$RUNNER_ARCH" >> "$GITHUB_OUTPUT"

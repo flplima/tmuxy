@@ -2,10 +2,14 @@ name: Install node modules
 description: The workspace's node_modules, from a cache keyed by the lockfile, or `npm ci` on a miss.
 # setup-node's own `cache: npm` keeps the tarballs, which still leaves ~20s of unpacking and
 # linking on every job — on sixteen e2e runners a push, that is the single
-# largest piece of setup. Keyed by OS too: the trees hold native binaries.
+# largest piece of setup. Keyed by the runner image too: the
+# trees hold native binaries.
 runs:
   using: composite
   steps:
+    - uses: ./.github/actions/runner-image
+      id: image
+
     - name: Cache node_modules
       id: node-modules-cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -13,7 +17,7 @@ runs:
         path: |
           node_modules
           packages/*/node_modules
-        key: ${{ runner.os }}-node-modules-${{ hashFiles('package-lock.json') }}
+        key: ${{ steps.image.outputs.id }}-node-modules-${{ hashFiles('package-lock.json') }}
 
     - name: Install npm dependencies (cache miss)
       if: steps.node-modules-cache.outputs.cache-hit != 'true'

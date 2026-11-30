@@ -9,11 +9,9 @@ inputs:
     description: The tmux release to install; the pin when empty.
     required: false
     default: ''
-  # The cache key's namespace. `runner.os` serves one runner image; a job that
-  # builds on several images of one OS (build-app.yml) passes `matrix.os`, so
-  # the 22.04 and arm builds each link their own libevent. The key also names
-  # the image's release (`ImageOS`, e.g. ubuntu24), so a binary linked against
-  # one release's ncurses is never restored onto the next.
+  # The cache key's namespace: build-app.yml passes `matrix.os`. The key also
+  # names the runner image, so a binary linked against one release's ncurses is
+  # never restored onto the next.
   cache-key-namespace:
     description: The cache key's namespace.
     required: false
@@ -21,31 +19,33 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Name the version and the runner image
+    - uses: ./.github/actions/runner-image
       id: image
+
+    - name: Name the version
+      id: tmux
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
       run: |
-        echo "os=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
         echo "version=${VERSION:-$("$GITHUB_WORKSPACE/bin/toolchain" tmux-version)}" >> "$GITHUB_OUTPUT"
 
-    - name: Cache tmux ${{ steps.image.outputs.version }}
+    - name: Cache tmux ${{ steps.tmux.outputs.version }}
       id: tmux-cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: |
           /usr/local/bin/tmux
           /usr/local/share/tmux
-        key: ${{ inputs.cache-key-namespace }}-${{ steps.image.outputs.os }}-tmux-${{ steps.image.outputs.version }}-v1
+        key: ${{ inputs.cache-key-namespace }}-${{ steps.image.outputs.id }}-tmux-${{ steps.tmux.outputs.version }}-v1
 
     # The build's own apt dependencies are installed here, on a miss, so a job
     # that only ever restores the cache pays for no apt index refresh.
-    - name: Build tmux ${{ steps.image.outputs.version }} (cache miss)
+    - name: Build tmux ${{ steps.tmux.outputs.version }} (cache miss)
       if: steps.tmux-cache.outputs.cache-hit != 'true'
       shell: bash
       env:
-        TMUX_VERSION: ${{ steps.image.outputs.version }}
+        TMUX_VERSION: ${{ steps.tmux.outputs.version }}
       run: |
         set -euo pipefail
         "$GITHUB_WORKSPACE/bin/ci/apt-get" update
