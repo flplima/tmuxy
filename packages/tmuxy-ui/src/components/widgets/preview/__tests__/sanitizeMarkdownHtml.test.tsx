@@ -26,14 +26,14 @@ const stubTheme: PreviewTheme = {
   fontSize: '15px',
 };
 
-function renderMarkdown(markdown: string, net = false, onInput?: (json: string) => void) {
+function renderMarkdown(markdown: string, net = false, onLine?: (json: string) => void) {
   return render(
     <MarkdownPreview
       doc={{ name: 'doc.md', kind: 'markdown', text: markdown, net }}
       theme={stubTheme}
       source={stubSource}
       active={true}
-      onInput={onInput}
+      onLine={onLine}
     />,
   );
 }
@@ -157,7 +157,7 @@ describe('MarkdownPreview HTML tags and interactive inputs', () => {
   });
 
   it('emits JSON lines when <input>, <select> and <textarea> values change', () => {
-    const onInput = vi.fn();
+    const onLine = vi.fn();
     const markdown = [
       '<input type="text" name="title" value="Initial">',
       '<input type="range" name="radius" min="0" max="32" value="8">',
@@ -168,7 +168,7 @@ describe('MarkdownPreview HTML tags and interactive inputs', () => {
       '<textarea name="notes">Hello</textarea>',
     ].join('\n');
 
-    const { container } = renderMarkdown(markdown, false, onInput);
+    const { container } = renderMarkdown(markdown, false, onLine);
 
     const textInput = container.querySelector('input[name="title"]') as HTMLInputElement;
     const rangeInput = container.querySelector('input[name="radius"]') as HTMLInputElement;
@@ -189,7 +189,7 @@ describe('MarkdownPreview HTML tags and interactive inputs', () => {
     fireEvent.change(select, { target: { value: 'compact' } });
     fireEvent.change(textarea, { target: { value: 'New notes' } });
 
-    const emitted = onInput.mock.calls.map(([line]) => JSON.parse(line as string));
+    const emitted = onLine.mock.calls.map(([line]) => JSON.parse(line as string));
     expect(emitted).toEqual([
       { input: 'title', type: 'text', value: 'Updated Title' },
       { input: 'radius', type: 'range', value: 16 },

@@ -13,19 +13,6 @@
   background: var(--term-background);
 }
 
-.preview-message {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 0 24px;
-  color: var(--text-muted);
-  /* The pane's terminal type: a widget's box sets no font of its own. */
-  font-family: var(--font-mono);
-  font-size: var(--tmuxy-font-size, 15px);
-  text-align: center;
-}
-
 .preview-error-banner {
   position: absolute;
   inset: 0 0 auto;

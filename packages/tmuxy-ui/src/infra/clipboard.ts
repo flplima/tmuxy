@@ -60,6 +60,14 @@ function keepLastCopy(text: string, paneId: PaneId | null): void {
   win.__tmuxyLastClipboard = { paneId, text };
 }
 
+/**
+ * Run the browser's copy command on the page's own selection. Only from inside
+ * the key or click that asked for it.
+ */
+export function copyPageSelection(): void {
+  document.execCommand('copy');
+}
+
 /** What a copy the user made says: how many characters went. */
 export function copiedMessage(text: string): string {
   const count = [...text].length;

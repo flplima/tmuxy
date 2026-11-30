@@ -13,6 +13,7 @@ import { isTauri } from '../../../infra/platform';
 import { isReplayedPreviewKey } from '../../../infra/dom/replayedKeys';
 import { hasNativeSelection } from '../../../infra/dom/nativeSelection';
 import { isModifierOnlyKey, windowShortcut } from './keyFormatting';
+import { copyPageSelection } from '../../../infra/clipboard';
 
 /**
  * `true` when the keydown has been handled here and must not go on to the
@@ -154,7 +155,7 @@ export function handleModalOrCopyKeyDown(
       }
     } else if (event.metaKey && hasNativeSelection()) {
       event.preventDefault();
-      document.execCommand('copy');
+      copyPageSelection();
       return true;
     } else {
       event.preventDefault();

@@ -1,4 +1,5 @@
 //! git in a repository tmuxy did not make: the one way tmuxy runs it there.
+//! Every git process tmuxy starts is built here (bin/ci/homes.json).
 //!
 //! tmuxy runs git in directories the user merely stands in (the tree's
 //! branch and changes, a worktree's state, a diff), and a repository can
@@ -276,6 +277,46 @@ pub fn run(mut command: Command, deadline: Instant, cap: usize) -> Option<Said> 
             }
         }
     }
+}
+
+/// git for fetching a repository tmuxy is about to make (a plugin's code,
+/// `plugins/fetch.rs`, which says what each setting shuts): no config of the
+/// system's, the user's or the environment's, HTTPS only, nothing of the
+/// repository's run. `local` also lets it read a repository on this disk.
+pub(crate) fn for_fetch(local: bool) -> Command {
+    let mut command = crate::process::command("git");
+    for (key, _) in std::env::vars_os() {
+        if key.to_string_lossy().starts_with("GIT_") {
+            command.env_remove(key);
+        }
+    }
+    command
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_LFS_SKIP_SMUDGE", "1")
+        .env("GIT_ASKPASS", "")
+        .env("SSH_ASKPASS", "");
+    for setting in [
+        "protocol.allow=never",
+        "protocol.https.allow=always",
+        "core.hooksPath=/dev/null",
+        "core.fsmonitor=false",
+        "core.symlinks=false",
+        "filter.lfs.smudge=",
+        "filter.lfs.process=",
+        "filter.lfs.required=false",
+        "submodule.recurse=false",
+        "credential.helper=",
+        "init.defaultBranch=main",
+        "advice.detachedHead=false",
+    ] {
+        command.args(["-c", setting]);
+    }
+    if local {
+        command.args(["-c", "protocol.file.allow=always"]);
+    }
+    command
 }
 
 /// Whether this machine's git takes settings from the environment: 2.31 or

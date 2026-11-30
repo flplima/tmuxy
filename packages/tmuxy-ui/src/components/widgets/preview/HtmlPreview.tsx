@@ -30,6 +30,7 @@ import type { PreviewSource } from './previewSource';
 import type { PreviewTheme } from './previewTheme';
 import type { PreviewDocument } from '../../../domain/preview';
 import { openExternalUrl, safeHref } from '../../../infra/openUrl';
+import { WidgetMessage } from '../WidgetFrame';
 
 /** A link the page followed, opened in the system browser when it leaves tmuxy. */
 function openLink(url: string) {
@@ -153,7 +154,7 @@ export function HtmlPreview({
   }, []);
 
   if (!page.value) {
-    return <div className="preview-message">{page.error ?? 'Loading...'}</div>;
+    return <WidgetMessage>{page.error ?? 'Loading...'}</WidgetMessage>;
   }
   return (
     <iframe

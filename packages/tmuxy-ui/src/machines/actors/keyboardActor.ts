@@ -27,6 +27,7 @@ import { overlayPaneId, type KeyContext } from '../selectors/keyboard';
 import { setupImeClipboardAndFocusListeners } from './keyboard/imeAndClipboard';
 import { isReplayedPreviewKey } from '../../infra/dom/replayedKeys';
 import { DEFAULT_PREFIX } from '../../domain/tmuxyConstants.gen';
+import { copyPageSelection } from '../../infra/clipboard';
 
 const PREVIEW_SAFE_ROOT_COMMAND =
   /^(?:tmuxy-nav-(?:left|right|up|down)|select-pane|selectp|select-window|selectw|previous-window|prev|next-window|next)(?:\s|$)/;
@@ -261,7 +262,7 @@ export function createKeyboardActor() {
       // the scroll view) with the same key.
       if (!replayed && windowShortcut(event) && !event.metaKey && event.code === 'KeyC') {
         event.preventDefault();
-        document.execCommand('copy');
+        copyPageSelection();
         return;
       }
 

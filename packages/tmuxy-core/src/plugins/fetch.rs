@@ -20,44 +20,14 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 use super::{is_sha, PluginError, Result};
+use crate::safe_git;
 
 fn git() -> Command {
-    let mut cmd = crate::process::command("git");
-    for (key, _) in std::env::vars_os() {
-        if key.to_string_lossy().starts_with("GIT_") {
-            cmd.env_remove(key);
-        }
-    }
-    cmd.env("GIT_TERMINAL_PROMPT", "0")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_LFS_SKIP_SMUDGE", "1")
-        .env("GIT_ASKPASS", "")
-        .env("SSH_ASKPASS", "");
-    for setting in [
-        "protocol.allow=never",
-        "protocol.https.allow=always",
-        "core.hooksPath=/dev/null",
-        "core.fsmonitor=false",
-        "core.symlinks=false",
-        "filter.lfs.smudge=",
-        "filter.lfs.process=",
-        "filter.lfs.required=false",
-        "submodule.recurse=false",
-        "credential.helper=",
-        "init.defaultBranch=main",
-        "advice.detachedHead=false",
-    ] {
-        cmd.args(["-c", setting]);
-    }
     // The test suites' local repositories (`TMUXY_PLUGIN_GIT_BASE`). Only a
     // base that is itself a local path or `file://` URL turns the file
     // protocol on.
     let base = super::source::git_base();
-    if base.starts_with("file://") || base.starts_with('/') {
-        cmd.args(["-c", "protocol.file.allow=always"]);
-    }
-    cmd
+    safe_git::for_fetch(base.starts_with("file://") || base.starts_with('/'))
 }
 
 fn run(step: &str, cmd: &mut Command) -> Result<Output> {

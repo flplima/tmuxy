@@ -4,7 +4,7 @@
  * never needs, so the page's first paint does not wait for them.
  */
 
-import { Component, lazy, Suspense, type ReactNode } from 'react';
+import { Component, lazy, type ReactNode } from 'react';
 import type { WidgetProps } from '../registry';
 
 const PreviewWidget = lazy(() =>
@@ -39,9 +39,7 @@ class WidgetLoadBoundary extends Component<{ children: ReactNode }, { failed: bo
 export function PreviewWidgetLoader(props: WidgetProps) {
   return (
     <WidgetLoadBoundary>
-      <Suspense fallback={<div className="widget-loading" data-widget-loading="" />}>
-        <PreviewWidget {...props} />
-      </Suspense>
+      <PreviewWidget {...props} />
     </WidgetLoadBoundary>
   );
 }
