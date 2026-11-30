@@ -34,7 +34,7 @@ fn find_tmux() -> String {
         }
     }
 
-    if let Ok(output) = Command::new("which").arg("tmux").output() {
+    if let Ok(output) = crate::process::command("which").arg("tmux").output() {
         if output.status.success() {
             let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
             if !path.is_empty() {
@@ -144,7 +144,7 @@ pub fn tmux_socket_args() -> [String; 2] {
 /// The local tmux on `socket`, whatever the [`connect_target`] says: for a
 /// look at a server other than the one tmuxy is attached to.
 pub fn local_tmux_on(socket: &str) -> Command {
-    let mut command = Command::new(tmux_path());
+    let mut command = crate::process::command(tmux_path());
     command.args(socket_args(socket));
     command
 }
@@ -197,7 +197,7 @@ pub fn tmux_argv(pty: bool) -> Vec<String> {
 /// command rides the control-mode connection instead.
 pub fn tmux_command() -> Command {
     let argv = tmux_argv(false);
-    let mut cmd = Command::new(&argv[0]);
+    let mut cmd = crate::process::command(&argv[0]);
     cmd.args(&argv[1..]);
     cmd
 }

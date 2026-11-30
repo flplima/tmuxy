@@ -194,7 +194,7 @@ fn is_tmuxy_process(pid: u32) -> bool {
 
 #[cfg(all(unix, not(target_os = "linux")))]
 fn is_tmuxy_process(pid: u32) -> bool {
-    std::process::Command::new("ps")
+    tmuxy_core::process::command("ps")
         .args(["-p", &pid.to_string(), "-o", "comm="])
         .output()
         .ok()

@@ -5,7 +5,6 @@ use axum::response::Response;
 use std::process::Stdio;
 use std::sync::LazyLock;
 use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::process::Command;
 use tracing::{error, warn};
 
 pub const VITE_PORT: u16 = tmuxy_core::constants::DEV_VITE_PORT;
@@ -108,7 +107,7 @@ pub async fn spawn_vite() -> Option<ViteChild> {
         return None;
     };
 
-    let mut cmd = Command::new("npm");
+    let mut cmd = tmuxy_core::process::async_command("npm");
     cmd.args(["run", "dev", "-w", "tmuxy-ui"])
         .current_dir(&workspace_root)
         .stdout(Stdio::piped())

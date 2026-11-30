@@ -22,7 +22,7 @@ pub(super) fn listening_pid(port: u16) -> Option<u32> {
 /// address, as `lsof` reports it.
 #[cfg(all(unix, not(target_os = "linux")))]
 pub(super) fn listening_pid(port: u16) -> Option<u32> {
-    let out = std::process::Command::new("lsof")
+    let out = tmuxy_core::process::command("lsof")
         .args(["-nP", "-ti", &format!("tcp:{port}"), "-sTCP:LISTEN"])
         .output()
         .ok()?;

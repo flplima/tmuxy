@@ -219,7 +219,7 @@ pub fn parent_of(stat: &str) -> Option<(String, u32)> {
 
 #[cfg(not(target_os = "linux"))]
 pub fn children(pid: u32) -> Option<Vec<String>> {
-    let output = std::process::Command::new("ps")
+    let output = tmuxy_core::process::command("ps")
         .args(["-A", "-o", "ppid=,comm="])
         .stdin(std::process::Stdio::null())
         .output()

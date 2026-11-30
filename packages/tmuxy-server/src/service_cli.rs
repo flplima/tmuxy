@@ -175,7 +175,7 @@ fn print_steps(out: &Out, steps: &[Step]) {
 /// Run one step. `Ok(false)` is an optional step that failed.
 fn run_step(out: &Out, step: &Step) -> Result<bool, String> {
     let (program, rest) = step.argv.split_first().ok_or("an empty command")?;
-    let status = std::process::Command::new(program).args(rest).status();
+    let status = tmuxy_core::process::command(program).args(rest).status();
     match status {
         Ok(status) if status.success() => Ok(true),
         _ if step.optional => Ok(false),
@@ -362,7 +362,7 @@ fn is_active(manager: Manager, ctx: &Ctx) -> bool {
             ],
         ),
     };
-    std::process::Command::new(program)
+    tmuxy_core::process::command(program)
         .args(args)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

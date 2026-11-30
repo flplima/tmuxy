@@ -56,7 +56,7 @@ pub fn location() -> String {
 pub fn load() -> Result<Index> {
     let at = location();
     let text = if at.starts_with("https://") {
-        let out = std::process::Command::new("curl")
+        let out = crate::process::command("curl")
             .args(["-fsSL", "--max-time", "20", "--proto", "=https", "--", &at])
             .output()
             .map_err(|e| PluginError::io("running curl for the plugin index", e))?;

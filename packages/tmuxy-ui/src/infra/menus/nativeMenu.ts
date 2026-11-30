@@ -19,6 +19,7 @@ import type {
   Submenu,
 } from '@tauri-apps/api/menu';
 import { nativeMenuIcon } from './nativeIcons';
+import { Generation } from '../generation';
 
 type MenuApi = typeof import('@tauri-apps/api/menu');
 type NativeItem = CheckMenuItem | IconMenuItem | MenuItem | PredefinedMenuItem | Submenu;
@@ -166,7 +167,7 @@ export async function popupNativeMenu<A>(
 
 let appMenu: Menu | null = null;
 /** Counts the calls to `setNativeAppMenu`; only the latest may take the bar. */
-let appMenuGeneration = 0;
+const appMenuBuilds = new Generation();
 
 /**
  * Make the spec the application's menu bar (macOS). The previous one is
@@ -179,12 +180,12 @@ export async function setNativeAppMenu<A>(
   spec: MenuSpec<A>,
   dispatch: MenuDispatch<A>,
 ): Promise<void> {
-  const generation = ++appMenuGeneration;
+  const build = appMenuBuilds.next();
   const api = await import('@tauri-apps/api/menu');
   const menu = await api.Menu.new({
     items: await buildItems(api, flattenRadioGroups(spec), dispatch),
   });
-  if (generation !== appMenuGeneration) {
+  if (!appMenuBuilds.isCurrent(build)) {
     void menu.close().catch(() => {});
     return;
   }

@@ -1,3 +1,7 @@
+// Tests start their own helper processes: clippy.toml's spawn ban holds for
+// what ships, which clippy also builds without `cfg(test)`.
+#![cfg_attr(test, allow(clippy::disallowed_methods))]
+
 mod cli;
 mod commands;
 #[cfg(target_os = "linux")]

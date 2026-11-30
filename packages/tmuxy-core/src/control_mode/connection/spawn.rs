@@ -315,46 +315,19 @@ impl ControlModeConnection {
         log: Option<&Arc<dyn LogSink>>,
     ) -> Result<tokio::process::Child, TmuxError> {
         let program = &tmux_args[0];
-        let mut cmd = pty_process::Command::new(program);
+        // Built there so the AppImage's bundled paths, variables, working
+        // directory and mount descriptor stay out of the tmux server.
+        let mut cmd = crate::process::pty_command(program, working_dir);
         cmd = cmd.args(&tmux_args[1..]);
         // A tmuxy started from a tmux pane inherits its TMUX, and tmux refuses
         // that client as nested once its pty reuses a dead pane's number. The
         // socket is always named in the argv, so TMUX picks nothing here.
         cmd = cmd.env_remove("TMUX").env_remove("TMUX_PANE");
-        // Keep the AppImage's bundled paths, variables, working directory and
-        // mount descriptor out of the tmux server (see appimage_env).
-        #[cfg(target_os = "linux")]
-        if std::env::var_os("APPIMAGE").is_some() {
-            for (var, kept) in super::appimage_env::own_appimage_env_changes() {
-                cmd = match kept {
-                    Some(kept) => cmd.env(var, kept),
-                    None => cmd.env_remove(var),
-                };
-            }
-            if let Some(appdir) = std::env::var_os("APPDIR") {
-                let appdir = std::path::Path::new(&appdir);
-                super::appimage_env::close_appdir_fds_on_exec(appdir);
-                if working_dir.is_none() {
-                    let owd = std::env::var_os("OWD").map(std::path::PathBuf::from);
-                    let home = dirs::home_dir();
-                    if let Some(dir) = super::appimage_env::working_dir_outside_appdir(
-                        appdir,
-                        owd.as_deref(),
-                        home.as_deref(),
-                    ) {
-                        cmd = cmd.current_dir(dir);
-                    }
-                }
-            }
-        }
         if std::env::var_os("TERM").is_none() {
             cmd = cmd.env("TERM", "xterm-256color");
         }
         if std::env::var_os("LANG").is_none() && std::env::var_os("LC_ALL").is_none() {
             cmd = cmd.env("LANG", "en_US.UTF-8");
-        }
-        if let Some(dir) = working_dir {
-            cmd = cmd.current_dir(dir);
         }
 
         cmd.spawn(pts).map_err(|e| {

@@ -110,7 +110,7 @@ fn lsof_says_busy(dir: &Path) -> bool {
     if Path::new("/proc/self").exists() {
         return false;
     }
-    match std::process::Command::new("lsof")
+    match crate::process::command("lsof")
         .args(["-t", "+D"])
         .arg(dir)
         .stderr(std::process::Stdio::null())

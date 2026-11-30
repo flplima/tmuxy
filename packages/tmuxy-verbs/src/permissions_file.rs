@@ -59,7 +59,7 @@ fn parent_of(pid: u32) -> Option<u32> {
             .find_map(|line| line.strip_prefix("PPid:"))
             .and_then(|ppid| ppid.trim().parse().ok());
     }
-    let output = std::process::Command::new("ps")
+    let output = tmuxy_core::process::command("ps")
         .args(["-o", "ppid=", "-p", &pid.to_string()])
         .output()
         .ok()?;

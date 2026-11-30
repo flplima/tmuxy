@@ -5,6 +5,9 @@
 //! The "agent" is a Node script named `gemini`, never a real one, found as
 //! a Node or Python agent is: by the script its interpreter runs. Needs a `tmux` binary; the socket is the test's own.
 
+// A test's own fixtures and helper processes: clippy.toml's bans hold for
+// what ships.
+#![allow(clippy::disallowed_methods)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::time::Duration;

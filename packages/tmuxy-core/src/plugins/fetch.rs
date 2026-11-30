@@ -22,7 +22,7 @@ use std::process::{Command, Output};
 use super::{is_sha, PluginError, Result};
 
 fn git() -> Command {
-    let mut cmd = Command::new("git");
+    let mut cmd = crate::process::command("git");
     for (key, _) in std::env::vars_os() {
         if key.to_string_lossy().starts_with("GIT_") {
             cmd.env_remove(key);

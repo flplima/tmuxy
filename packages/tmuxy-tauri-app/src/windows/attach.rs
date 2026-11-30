@@ -8,8 +8,6 @@
 //! control-mode connection and the reads beside it — reaches that server while
 //! the other windows stay where they are.
 
-use std::process::Command;
-
 use tauri::{AppHandle, Manager};
 use tmuxy_core::servers::{parse_session_list, RemoteSessionInfo, LIST_SESSIONS_FORMAT};
 use tmuxy_core::session::{scoped, ConnectTarget, DEFAULT_TMUX_SOCKET};
@@ -75,7 +73,7 @@ fn sessions_to_offer(stdout: &str) -> Vec<RemoteSessionInfo> {
 pub fn local_sessions() -> Vec<RemoteSessionInfo> {
     let socket = local_socket();
     let flag = if socket.contains('/') { "-S" } else { "-L" };
-    Command::new(tmuxy_core::session::tmux_path())
+    tmuxy_core::process::command(tmuxy_core::session::tmux_path())
         .args([
             flag,
             socket.as_str(),

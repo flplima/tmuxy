@@ -456,7 +456,7 @@ async fn clean_appimage_env(tx: &MonitorCommandSender) -> Result<(), crate::Comm
         return Ok(());
     }
     let env = crate::control_mode::query(tx, "show-environment -g").await?;
-    let commands = crate::control_mode::global_env_cleanup(&env);
+    let commands = crate::process::global_env_cleanup(&env);
     if !commands.is_empty() {
         tracing::info!(
             count = commands.len(),

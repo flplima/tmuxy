@@ -78,8 +78,8 @@ pub fn run_cli(args: Vec<String>) {
     // already names the AppImage itself, not the bundle.
     #[cfg(target_os = "linux")]
     {
-        tmuxy_core::control_mode::leave_appimage_mount();
-        tmuxy_core::control_mode::leave_appimage_env();
+        tmuxy_core::process::leave_appimage_mount();
+        tmuxy_core::process::leave_appimage_env();
     }
 
     #[cfg(unix)]

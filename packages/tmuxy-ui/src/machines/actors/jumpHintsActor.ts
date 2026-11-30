@@ -12,6 +12,7 @@
 import { fromCallback } from 'xstate';
 import { jumpDigit, jumpHintMode, type JumpHintMode } from '../../domain/jumpHints';
 import { isModifierOnlyKey } from './keyboard/keyFormatting';
+import { cancelScheduled, scheduleOnce } from '../../infra/generation';
 
 export const JUMP_HINT_DELAY_MS = 400;
 
@@ -25,7 +26,9 @@ export type JumpHintsActorEvent = { type: 'NOOP' };
 export function createJumpHintsActor() {
   return fromCallback<JumpHintsActorEvent>(() => {
     let shown: JumpHintMode | null = null;
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    const hintDelay = {};
+    /** The hold under way has hints coming, or up. */
+    let waiting = false;
     /** Another key was pressed under this hold: no hints until every modifier is up. */
     let spoiled = false;
 
@@ -36,8 +39,9 @@ export function createJumpHintsActor() {
       shown = mode;
     };
     const wait = (mode: JumpHintMode | null) => {
-      if (timer) clearTimeout(timer);
-      timer = mode ? setTimeout(() => show(mode), JUMP_HINT_DELAY_MS) : null;
+      waiting = mode !== null;
+      if (mode) scheduleOnce(hintDelay, JUMP_HINT_DELAY_MS, () => show(mode));
+      else cancelScheduled(hintDelay);
     };
     const reset = () => {
       wait(null);
@@ -68,7 +72,7 @@ export function createJumpHintsActor() {
     // A click or a scroll under ctrl (opening a link, zooming) is not a
     // jump either: it ends the hold the way another key does.
     const onPointer = () => {
-      if (!shown && !timer) return;
+      if (!shown && !waiting) return;
       spoiled = true;
       reset();
     };

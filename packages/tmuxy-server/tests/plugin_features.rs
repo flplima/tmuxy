@@ -1,6 +1,9 @@
 //! Keys and link handlers need a tmux server and a page, so the E2E suite
 //! covers them (`tests/17-plugins.test.js`).
 
+// A test starts its own processes: clippy.toml's spawn ban holds for what
+// ships.
+#![allow(clippy::disallowed_methods)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod plugin_common;

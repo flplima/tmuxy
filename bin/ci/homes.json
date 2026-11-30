@@ -361,7 +361,7 @@
       "id": "a process started",
       "why": "every process tmuxy starts is a seam: arguments, environment, what it inherits",
       "home": "the files below, each starting the processes it is for",
-      "regex": "Command::new\\(",
+      "regex": "(Command::new|process::(async_|pty_)?command)\\(",
       "scope": [
         "packages/"
       ],
@@ -376,6 +376,7 @@
         "packages/tmuxy-core/src/plugins/gc.rs",
         "packages/tmuxy-core/src/plugins/index.rs",
         "packages/tmuxy-core/src/plugins/invoke.rs",
+        "packages/tmuxy-core/src/process.rs",
         "packages/tmuxy-core/src/safe_git.rs",
         "packages/tmuxy-core/src/session.rs",
         "packages/tmuxy-core/src/session_snapshot/autosave.rs",

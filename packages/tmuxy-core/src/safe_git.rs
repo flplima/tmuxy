@@ -143,7 +143,7 @@ pub(crate) fn with_setting(command: &mut Command, key: &str, value: &str) {
 /// [`command`] without the attribute source: what asking a repository for
 /// its object format runs with.
 fn base(dir: &Path, extra: &[(String, String)], args: &[&str]) -> Command {
-    let mut command = Command::new("git");
+    let mut command = crate::process::command("git");
     command
         .arg("--no-pager")
         .arg("-C")
@@ -283,7 +283,7 @@ pub fn run(mut command: Command, deadline: Instant, cap: usize) -> Option<Said> 
 pub fn available() -> bool {
     static ANSWER: OnceLock<bool> = OnceLock::new();
     *ANSWER.get_or_init(|| {
-        Command::new("git")
+        crate::process::command("git")
             .arg("version")
             .env("LC_ALL", "C")
             .stdin(Stdio::null())

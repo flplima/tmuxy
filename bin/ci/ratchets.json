@@ -1,4 +1,5 @@
 {
+  "bareTimers": 15,
   "duplicatedLines": {
     "typescript": 166,
     "rust": 88,

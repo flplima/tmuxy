@@ -70,7 +70,7 @@ pub fn ensure_entry() {
 
     // Menus that cache the entry index need a nudge; those that watch the
     // directory do not, and either way a failure here is not fatal.
-    let _ = std::process::Command::new("update-desktop-database")
+    let _ = tmuxy_core::process::command("update-desktop-database")
         .arg(&apps_dir)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

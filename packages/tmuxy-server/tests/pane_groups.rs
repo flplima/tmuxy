@@ -7,6 +7,9 @@
 //! control-mode client is attached, so the binary's tmux calls are as safe
 //! here as they are inside `run-shell`.
 
+// A test starts its own processes: clippy.toml's spawn ban holds for what
+// ships.
+#![allow(clippy::disallowed_methods)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::PathBuf;

@@ -194,7 +194,7 @@ impl SshLink {
 
     /// End the master connection and remove the window's files.
     pub fn close(&self) {
-        let _ = Command::new("ssh")
+        let _ = tmuxy_core::process::command("ssh")
             .args([
                 "-F",
                 &self.config.to_string_lossy(),
@@ -285,7 +285,7 @@ pub fn ssh_reason(stderr: &str) -> String {
 /// `ssh-keyscan` fetched: the key type ssh asked about if it named one.
 fn fingerprint(config: &Path, host: &str, stderr: &str) -> Option<String> {
     // Where the config sends the name: an alias's HostName and Port.
-    let resolved = Command::new("ssh")
+    let resolved = tmuxy_core::process::command("ssh")
         .args(["-G", "-F", &config.to_string_lossy(), host])
         .stdin(Stdio::null())
         .output()
@@ -297,13 +297,13 @@ fn fingerprint(config: &Path, host: &str, stderr: &str) -> Option<String> {
             .find_map(|l| l.strip_prefix(key).map(|v| v.trim().to_string()))
     };
     let (name, port) = (value("hostname ")?, value("port ")?);
-    let scan = Command::new("ssh-keyscan")
+    let scan = tmuxy_core::process::command("ssh-keyscan")
         .args(["-T", "5", "-p", &port, &name])
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .output()
         .ok()?;
-    let mut keygen = Command::new("ssh-keygen")
+    let mut keygen = tmuxy_core::process::command("ssh-keygen")
         .args(["-l", "-f", "-"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -369,7 +369,7 @@ fn sweep_stale_masters(dir: &Path) {
             continue;
         }
         let path = entry.path();
-        let _ = Command::new("ssh")
+        let _ = tmuxy_core::process::command("ssh")
             .args(["-S", &path.to_string_lossy(), "-O", "exit", "stale"])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -396,7 +396,7 @@ pub fn open(label: &str, form: &Checked) -> Result<Opened, String> {
     let secret = dir.join(format!("{label}.pass"));
     let askpass = dir.join("askpass");
 
-    let mut ssh = Command::new("ssh");
+    let mut ssh = tmuxy_core::process::command("ssh");
     ssh.args(["-F", &config.to_string_lossy()])
         // `ControlMaster=yes` is the master; adding `-M` to it would make it
         // one that asks before it lets anyone end it, and so refuses `-O exit`.
