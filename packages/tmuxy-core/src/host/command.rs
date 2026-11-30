@@ -297,6 +297,13 @@ pub async fn handle(cmd: ClientCommand, ctx: &impl HostCtx) -> Result<Value, Com
             plugins::open_plugin_text(pane_id, line, column).await?,
             "text link",
         ),
+        ClientCommand::RunCloseGuards { event, target } => {
+            let tx = runtime.channel().await?;
+            to_json(
+                plugins::run_close_guards(&tx, &event, target).await?,
+                "close guards",
+            )
+        }
         ClientCommand::Greeting => {
             let events: Vec<HostEvent> = runtime.greeting(ctx.client().unwrap_or_default());
             to_json(events, "greeting")

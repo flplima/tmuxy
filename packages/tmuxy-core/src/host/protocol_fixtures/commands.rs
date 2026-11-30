@@ -14,7 +14,7 @@ use crate::host::{ClientCommand, ConnectionInfo, HostEvent};
 use crate::PaneId;
 
 /// How many variants `ClientCommand` has; [`variant`] numbers them.
-const COMMANDS: usize = 40;
+const COMMANDS: usize = 41;
 
 /// Each variant's number, `0..COMMANDS`. Exhaustive, so a new command does
 /// not compile until it is numbered here, and then the tests below want a
@@ -62,6 +62,7 @@ fn variant(cmd: &ClientCommand) -> usize {
         C::CreateProfile { .. } => 37,
         C::RenameProfile { .. } => 38,
         C::DeleteProfile { .. } => 39,
+        C::RunCloseGuards { .. } => 40,
     }
 }
 
@@ -179,6 +180,10 @@ fn every_request() -> Vec<ClientCommand> {
         C::GetLastCommandOutput { pane_id: pane() },
         C::OwnTmuxOffer,
         C::CloseOwnTmuxOffer,
+        C::RunCloseGuards {
+            event: s("pane.close"),
+            target: s("%2"),
+        },
     ]
 }
 
@@ -225,8 +230,8 @@ fn every_command_request_matches_its_fixture() {
 #[test]
 fn every_command_answer_matches_its_fixture() {
     use crate::host::{
-        LastOutput, PluginToken, PromptMarks, ScrollbackCells, SnapshotInfo, TraceSettings,
-        TraceShare,
+        CloseGuards, LastOutput, PluginToken, PromptMarks, ScrollbackCells, SnapshotInfo,
+        TraceSettings, TraceShare,
     };
     let null = || vec![serde_json::Value::Null];
     let json = |v: &dyn erased::Json| vec![v.to_json()];
@@ -406,6 +411,21 @@ fn every_command_answer_matches_its_fixture() {
             ],
         ),
         ("close_own_tmux_offer", null()),
+        (
+            "run_close_guards",
+            vec![
+                erased::Json::to_json(&CloseGuards {
+                    objections: vec![crate::plugins::guards::Objection {
+                        plugin: "git".to_string(),
+                        guard: "unpushed".to_string(),
+                        message: "2 commits not pushed".to_string(),
+                    }],
+                }),
+                erased::Json::to_json(&CloseGuards {
+                    objections: Vec::new(),
+                }),
+            ],
+        ),
     ];
     let answered: BTreeSet<String> = answers.iter().map(|(name, _)| name.to_string()).collect();
     assert_eq!(

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { busyPanesClosedBy, stillPending } from '../closeGuard';
+import { answerGuards, heldClose, stillPending, type PendingClose } from '../closeGuard';
 import { TmuxOp } from '../commands';
 import { PaneId, WindowId } from '../ids';
+import type { GuardEvent } from '../plugins';
 
 const pane = (id: string, window: string, paneState: string | null, command = 'zsh') => ({
   tmuxId: PaneId.make(id),
@@ -26,13 +27,21 @@ const model = {
   sessionName: 'main',
 };
 
-describe('busyPanesClosedBy', () => {
+const NO_GUARDS: ReadonlySet<GuardEvent> = new Set();
+
+/** What the busy panes alone hold a close for, with no plugin guarding a close. */
+function busyHeld(op: TmuxOp, m: typeof model) {
+  const held = heldClose(op, undefined, m, NO_GUARDS);
+  return held && { scope: held.scope, busy: held.busy };
+}
+
+describe('a close held for busy panes', () => {
   it('holds the close of a pane that is working or waiting for the user', () => {
-    expect(busyPanesClosedBy(TmuxOp.KillPane({ paneId: PaneId.make('%2') }), model)).toEqual({
+    expect(busyHeld(TmuxOp.KillPane({ paneId: PaneId.make('%2') }), model)).toEqual({
       scope: 'pane',
       busy: [{ paneId: '%2', command: 'claude', state: 'working' }],
     });
-    expect(busyPanesClosedBy(TmuxOp.GroupClose({ paneId: PaneId.make('%3') }), model)).toEqual({
+    expect(busyHeld(TmuxOp.GroupClose({ paneId: PaneId.make('%3') }), model)).toEqual({
       scope: 'pane',
       busy: [{ paneId: '%3', command: 'codex', state: 'needs-input' }],
     });
@@ -40,45 +49,43 @@ describe('busyPanesClosedBy', () => {
 
   it('lets an idle pane close at once, and one that only failed or has unread output', () => {
     for (const id of ['%1', '%5', '%6']) {
-      expect(busyPanesClosedBy(TmuxOp.KillPane({ paneId: PaneId.make(id) }), model)).toBeNull();
+      expect(busyHeld(TmuxOp.KillPane({ paneId: PaneId.make(id) }), model)).toBeNull();
     }
   });
 
   it('a close with no target is the active pane or tab', () => {
-    expect(busyPanesClosedBy(TmuxOp.KillPane({ paneId: null }), model)?.busy).toEqual([
+    expect(busyHeld(TmuxOp.KillPane({ paneId: null }), model)?.busy).toEqual([
       { paneId: '%2', command: 'claude', state: 'working' },
     ]);
-    expect(busyPanesClosedBy(TmuxOp.KillWindow({ windowId: null }), model)?.scope).toBe('tab');
+    expect(busyHeld(TmuxOp.KillWindow({ windowId: null }), model)?.scope).toBe('tab');
     const idle = { ...model, focusPaneId: PaneId.make('%1') };
-    expect(busyPanesClosedBy(TmuxOp.KillPane({ paneId: null }), idle)).toBeNull();
+    expect(busyHeld(TmuxOp.KillPane({ paneId: null }), idle)).toBeNull();
   });
 
   it('closing a tab names every busy pane in it, and only those', () => {
-    expect(busyPanesClosedBy(TmuxOp.KillWindow({ windowId: WindowId.make('@2') }), model)).toEqual({
+    expect(busyHeld(TmuxOp.KillWindow({ windowId: WindowId.make('@2') }), model)).toEqual({
       scope: 'tab',
       busy: [
         { paneId: '%3', command: 'codex', state: 'needs-input' },
         { paneId: '%4', command: 'make', state: 'working' },
       ],
     });
-    expect(
-      busyPanesClosedBy(TmuxOp.KillWindow({ windowId: WindowId.make('@3') }), model),
-    ).toBeNull();
+    expect(busyHeld(TmuxOp.KillWindow({ windowId: WindowId.make('@3') }), model)).toBeNull();
   });
 
   it('an op that closes nothing is never held', () => {
-    expect(busyPanesClosedBy(TmuxOp.ZoomToggle({ paneId: PaneId.make('%2') }), model)).toBeNull();
+    expect(busyHeld(TmuxOp.ZoomToggle({ paneId: PaneId.make('%2') }), model)).toBeNull();
   });
 
-  const raw = (command: string) => busyPanesClosedBy(TmuxOp.RawCommand({ command }), model);
+  const raw = (command: string) => busyHeld(TmuxOp.RawCommand({ command }), model);
   const ids = (command: string) => raw(command)?.busy.map((p) => p.paneId) ?? null;
 
   it('a kill the parser leaves as a string is read as far as tmux syntax is', () => {
     // Every other pane of the focused pane's tab, and every other tab.
     const fromShell = { ...model, focusPaneId: PaneId.make('%1') };
-    expect(
-      busyPanesClosedBy(TmuxOp.RawCommand({ command: 'kill-pane -a' }), fromShell)?.busy,
-    ).toEqual([{ paneId: '%2', command: 'claude', state: 'working' }]);
+    expect(busyHeld(TmuxOp.RawCommand({ command: 'kill-pane -a' }), fromShell)?.busy).toEqual([
+      { paneId: '%2', command: 'claude', state: 'working' },
+    ]);
     expect(ids('kill-pane -a')).toBeNull();
     expect(ids('kill-window -a')).toEqual(['%3', '%4']);
     expect(ids('kill-window -a -t @2')).toEqual(['%2']);
@@ -89,10 +96,10 @@ describe('busyPanesClosedBy', () => {
     // The session, and a target the client cannot resolve: any pane may go.
     expect(ids('kill-server')).toEqual(['%2', '%3', '%4']);
     const killSession = TmuxOp.KillSession({ name: null });
-    expect(busyPanesClosedBy(killSession, model)?.busy).toHaveLength(3);
+    expect(busyHeld(killSession, model)?.busy).toHaveLength(3);
     expect(ids('kill-pane -t%4')).toEqual(['%4']);
     // Another session's panes are not counted.
-    expect(busyPanesClosedBy(TmuxOp.KillSession({ name: 'other' }), model)).toBeNull();
+    expect(busyHeld(TmuxOp.KillSession({ name: 'other' }), model)).toBeNull();
     expect(ids('kill-session -t other')).toBeNull();
     expect(ids('kill-session -t main')).toEqual(['%2', '%3', '%4']);
     expect(ids('kill-session -a -t other')).toEqual(['%2', '%3', '%4']);
@@ -107,7 +114,7 @@ describe('busyPanesClosedBy', () => {
     expect(ids('kill-session -t =mai')).toBeNull();
     expect(ids('kill-session -t =main')).toEqual(['%2', '%3', '%4']);
     // The menu's Kill Session has its own question.
-    expect(busyPanesClosedBy(killSession, { ...model, typed: false })).toBeNull();
+    expect(busyHeld(killSession, { ...model, typed: false })).toBeNull();
     expect(ids('kill-window -t :2')).toEqual(['%2', '%3', '%4']);
     expect(raw('kill-pane -t :.1')?.scope).toBe('several');
   });
@@ -120,14 +127,17 @@ describe('busyPanesClosedBy', () => {
 });
 
 describe('stillPending', () => {
-  const pending = {
+  const pending: PendingClose = {
     op: TmuxOp.KillWindow({ windowId: WindowId.make('@2') }),
     wire: undefined,
-    scope: 'tab' as const,
+    scope: 'tab',
     busy: [
-      { paneId: PaneId.make('%3'), command: 'codex', state: 'needs-input' as const },
-      { paneId: PaneId.make('%4'), command: 'make', state: 'working' as const },
+      { paneId: PaneId.make('%3'), command: 'codex', state: 'needs-input' },
+      { paneId: PaneId.make('%4'), command: 'make', state: 'working' },
     ],
+    guard: null,
+    waitingOn: null,
+    objections: [],
   };
 
   it('keeps the question while what it names is busy', () => {
@@ -139,5 +149,72 @@ describe('stillPending', () => {
     expect(stillPending(pending, finished)?.busy.map((p) => p.paneId)).toEqual(['%3']);
     expect(stillPending(pending, model.panes.slice(0, 2))).toBeNull();
     expect(stillPending(null, model.panes)).toBeNull();
+  });
+});
+
+describe('a close a plugin guards', () => {
+  const PANE_GUARD: ReadonlySet<GuardEvent> = new Set(['pane.close']);
+  const idlePane = TmuxOp.KillPane({ paneId: PaneId.make('%1') });
+  const objection = { plugin: 'git', guard: 'unpushed', message: '2 commits not pushed' };
+
+  it('is held while the guards are asked, and only for the event a plugin guards', () => {
+    expect(heldClose(idlePane, undefined, model, PANE_GUARD)).toMatchObject({
+      scope: 'pane',
+      busy: [],
+      guard: { event: 'pane.close', target: '%1' },
+      objections: [],
+    });
+    expect(heldClose(idlePane, undefined, model, NO_GUARDS)).toBeNull();
+    const idleTab = TmuxOp.KillWindow({ windowId: WindowId.make('@3') });
+    expect(heldClose(idleTab, undefined, model, PANE_GUARD)).toBeNull();
+    expect(heldClose(idleTab, undefined, model, new Set(['tab.close']))?.guard).toEqual({
+      event: 'tab.close',
+      target: '@3',
+    });
+  });
+
+  it('a kill of several panes asks no guard, and a binding names its pane', () => {
+    const raw = (command: string) =>
+      heldClose(TmuxOp.RawCommand({ command }), command, model, PANE_GUARD);
+    expect(raw('kill-pane -a -t %4')?.guard).toBeNull();
+    expect(raw('kill-pane -t %1')?.guard).toEqual({ event: 'pane.close', target: '%1' });
+  });
+
+  const waiting = (busy: PendingClose['busy']): PendingClose => ({
+    ...heldClose(idlePane, undefined, model, PANE_GUARD)!,
+    busy,
+    waitingOn: 7,
+  });
+
+  it('no objection and nothing busy: the close goes ahead', () => {
+    expect(answerGuards(waiting([]), 7, [])).toMatchObject({
+      kind: 'close',
+      pending: { waitingOn: null },
+    });
+  });
+
+  it('objections and busy panes make one question', () => {
+    const busy = [{ paneId: PaneId.make('%1'), command: 'vim', state: 'working' as const }];
+    expect(answerGuards(waiting(busy), 7, [objection])).toMatchObject({
+      kind: 'ask',
+      pending: { busy, objections: [objection], waitingOn: null },
+    });
+    expect(answerGuards(waiting(busy), 7, [])).toMatchObject({ kind: 'ask' });
+    expect(answerGuards(waiting([]), 7, [objection])).toMatchObject({ kind: 'ask' });
+  });
+
+  it('a stale answer is dropped: another call, a close answered, none held', () => {
+    expect(answerGuards(waiting([]), 6, [objection])).toEqual({ kind: 'stale' });
+    expect(answerGuards({ ...waiting([]), waitingOn: null }, 7, [])).toEqual({ kind: 'stale' });
+    expect(answerGuards(null, 7, [objection])).toEqual({ kind: 'stale' });
+  });
+
+  it('stays while asked or objected to, and goes with the pane it was about', () => {
+    expect(stillPending(waiting([]), model.panes)).not.toBeNull();
+    const objected = { ...waiting([]), waitingOn: null, objections: [objection] };
+    expect(stillPending(objected, model.panes)).toBe(objected);
+    const gone = model.panes.filter((p) => p.tmuxId !== '%1');
+    expect(stillPending(waiting([]), gone)).toBeNull();
+    expect(stillPending(objected, gone)).toBeNull();
   });
 });

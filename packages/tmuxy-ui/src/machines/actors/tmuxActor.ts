@@ -15,8 +15,8 @@ import type { PlainCall, ProfileCall } from '../../domain/backendCalls';
 import { profileCall } from './profileCall';
 import { parseInventory, READ_PLUGINS_COMMAND } from '../../domain/plugins';
 import {
-  openPluginLink,
-  runPluginAction,
+  isPluginEvent,
+  runPluginEvent,
   type PluginEvent,
   type PluginRunners,
 } from './pluginActions';
@@ -141,7 +141,7 @@ export function createTmuxActor(runtime: AppRuntime) {
       );
     };
 
-    const pluginRunners: PluginRunners = { runtime, run, runOp, logError };
+    const pluginRunners: PluginRunners = { runtime, run, runOp, logError, parent };
     const promptRunners: PromptRunners = { run, parent };
 
     /**
@@ -418,10 +418,8 @@ export function createTmuxActor(runtime: AppRuntime) {
             silentFail: true,
           },
         );
-      } else if (event.type === 'OPEN_PLUGIN_LINK') {
-        openPluginLink(event, pluginRunners);
-      } else if (event.type === 'RUN_PLUGIN_ACTION') {
-        runPluginAction(event, pluginRunners);
+      } else if (isPluginEvent(event)) {
+        runPluginEvent(event, pluginRunners);
       } else if (event.type === 'OPEN_TRACE_FILE') {
         run(
           withTransport((t) => t.call('open_trace_file', {})),

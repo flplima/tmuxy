@@ -450,3 +450,54 @@ describe('tmuxActor — switching session', () => {
     actor.stop();
   });
 });
+
+describe('tmuxActor — plugin guards before a close', () => {
+  const ask = (actor: AnyActorRef, ticket: number) =>
+    actor.getSnapshot().children.tmux!.send({
+      type: 'RUN_CLOSE_GUARDS',
+      event: 'pane.close',
+      target: '%3',
+      ticket,
+    });
+
+  it('answers the ticket with what the guards said', async () => {
+    const objection = { plugin: 'git', guard: 'unpushed', message: '2 commits not pushed' };
+    const calls: BackendCall[] = [];
+    const { runtime } = fakeTransport({
+      send: async (call) => {
+        calls.push(call);
+        return { objections: [objection] };
+      },
+    });
+    const { actor, events } = spawnTmuxActor(runtime);
+    ask(actor, 4);
+    await waitFor(() => events.some((e) => e.type === 'CLOSE_GUARDS_ANSWERED'));
+    expect(calls).toEqual([
+      { cmd: 'run_close_guards', args: { event: 'pane.close', target: '%3' } },
+    ]);
+    expect(events.find((e) => e.type === 'CLOSE_GUARDS_ANSWERED')).toMatchObject({
+      ticket: 4,
+      objections: [objection],
+    });
+    actor.stop();
+  });
+
+  it('a call that fails is one objection: plugins could not check', async () => {
+    const { runtime } = fakeTransport({
+      send: async () => {
+        throw { error: 'plugins answer only where tmuxy runs', kind: 'unavailable' };
+      },
+    });
+    const { actor, events } = spawnTmuxActor(runtime);
+    ask(actor, 5);
+    await waitFor(() => events.some((e) => e.type === 'CLOSE_GUARDS_ANSWERED'));
+    const answer = events.find((e) => e.type === 'CLOSE_GUARDS_ANSWERED');
+    expect(answer).toMatchObject({ ticket: 5, objections: [{ plugin: 'plugins', guard: '' }] });
+    expect(
+      (answer?.objections as Array<{ message: string }>)[0].message.startsWith(
+        'plugins: could not check (',
+      ),
+    ).toBe(true);
+    actor.stop();
+  });
+});

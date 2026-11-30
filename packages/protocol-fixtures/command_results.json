@@ -459,6 +459,20 @@
   "restore_session": [
     null
   ],
+  "run_close_guards": [
+    {
+      "objections": [
+        {
+          "guard": "unpushed",
+          "message": "2 commits not pushed",
+          "plugin": "git"
+        }
+      ]
+    },
+    {
+      "objections": []
+    }
+  ],
   "run_tmux_command": [
     null
   ],

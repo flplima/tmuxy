@@ -30,7 +30,14 @@ export interface PluginInfo {
   readonly linkHosts: ReadonlyArray<string>;
   /** Whether it has text handlers, which run on the server. */
   readonly textLinks: boolean;
+  /** The closes it has `[[guards]]` for: the app asks before one (`run_close_guards`). */
+  readonly guards: ReadonlyArray<GuardEvent>;
 }
+
+/** A close a plugin's guard can object to (`GuardEvent` in `plugins/manifest/guards.rs`). */
+export type GuardEvent = 'pane.close' | 'tab.close';
+
+const GUARD_EVENTS: ReadonlySet<string> = new Set<GuardEvent>(['pane.close', 'tab.close']);
 
 export const PLUGINS_OPTION = '@tmuxy-plugins';
 
@@ -83,7 +90,10 @@ export function parseInventory(raw: string): PluginInfo[] {
           (h): h is string => typeof h === 'string' && /^[a-z0-9.-]{1,253}$/.test(h),
         )
       : [];
-    plugins.push({ name: e.name, actions, linkHosts, textLinks: e.text_links === true });
+    const guards = Array.isArray(e.guards)
+      ? e.guards.filter((g): g is GuardEvent => typeof g === 'string' && GUARD_EVENTS.has(g))
+      : [];
+    plugins.push({ name: e.name, actions, linkHosts, textLinks: e.text_links === true, guards });
   }
   return plugins;
 }
@@ -117,4 +127,9 @@ export function pluginLinkHosts(plugins: ReadonlyArray<PluginInfo>): {
     hosts: new Set(plugins.flatMap((p) => p.linkHosts)),
     text: plugins.some((p) => p.textLinks),
   };
+}
+
+/** The closes some installed plugin guards: only those ask the server first. */
+export function guardedCloses(plugins: ReadonlyArray<PluginInfo>): ReadonlySet<GuardEvent> {
+  return new Set(plugins.flatMap((p) => p.guards));
 }

@@ -19,7 +19,8 @@ import { selectWindowTarget, stripTabs } from '../../domain/windows';
 import { isMultiStep } from '../../domain/opTraits';
 import { realId, type PaneId, type WindowId } from '../../domain/ids';
 import { parseCommandToOp, tabPosition } from '../../domain/store/parseCommand';
-import { busyPanesClosedBy, type GuardModel } from '../../domain/closeGuard';
+import { answerGuards, heldClose, type GuardModel } from '../../domain/closeGuard';
+import { guardedCloses } from '../../domain/plugins';
 import { selectKeyFocusPane } from '../selectors/keyboard';
 import { getActivePaneInGroup } from '../selectors/panesAndSidebars';
 
@@ -139,6 +140,9 @@ function guardModel(wire: string | undefined, context: Ctx): GuardModel {
   };
 }
 
+/** Numbers each guard call, so an answer finds the close that asked, or none. */
+let guardTickets = 0;
+
 /**
  * Route `op`. `wire` is the exact string to send instead of the op's own form,
  * when the op was parsed from one (a binding keeps its pin and its flags).
@@ -151,12 +155,21 @@ function routeOp(
   enqueue: Enqueue,
   confirmed = false,
 ) {
-  // A close that would end a pane still at work waits for the user's yes:
-  // every way to close arrives here (a button, a menu, a binding, the prompt).
+  // A close that would end a pane still at work, or one a plugin guards,
+  // waits: every way to close arrives here (a button, a menu, a binding, the
+  // prompt). A guarded one asks the server first, the dialog checking.
   const held =
-    !confirmed && context.confirmClose ? busyPanesClosedBy(op, guardModel(wire, context)) : null;
+    !confirmed && context.confirmClose
+      ? heldClose(op, wire, guardModel(wire, context), guardedCloses(context.plugins))
+      : null;
+  if (held?.guard) {
+    const ticket = ++guardTickets;
+    enqueue.raise({ type: 'REQUEST_CLOSE_CONFIRM', pending: { ...held, waitingOn: ticket } });
+    enqueue(sendTo('tmux', { type: 'RUN_CLOSE_GUARDS' as const, ...held.guard, ticket }));
+    return;
+  }
   if (held) {
-    enqueue.raise({ type: 'REQUEST_CLOSE_CONFIRM', pending: { op, wire, ...held } });
+    enqueue.raise({ type: 'REQUEST_CLOSE_CONFIRM', pending: held });
     return;
   }
   routeFreeOp(op, wire, context, enqueue);
@@ -266,12 +279,33 @@ export const dispatchActions = {
     routeOp(bindActiveTargets(event.op, context), undefined, context, enqueue);
   }),
 
-  /** The user said yes to the close being held: it goes on as it was issued. */
+  /**
+   * The user said yes to the close being held: it goes on as it was issued.
+   * Not while its guards are still being asked: a yes to what they say.
+   */
   dispatch_confirmedClose: act(({ event, context, enqueue }) => {
     if (event.type !== 'CONFIRM_CLOSE' || !context.pendingClose) return;
+    if (context.pendingClose.waitingOn !== null) return;
     const { op, wire } = context.pendingClose;
     routeOp(op, wire, context, enqueue, true);
     // Answered: the command UI drops the question.
+    enqueue.raise({ type: 'CANCEL_CLOSE' });
+  }),
+
+  /**
+   * The guards answered: with nothing against it and nothing busy the close
+   * goes ahead, else the question shows what they said. An answer for a close
+   * no longer held (cancelled, replaced, its pane gone) is dropped.
+   */
+  dispatch_guardsAnswered: act(({ event, context, enqueue }) => {
+    if (event.type !== 'CLOSE_GUARDS_ANSWERED') return;
+    const answer = answerGuards(context.pendingClose, event.ticket, event.objections);
+    if (answer.kind === 'stale') return;
+    if (answer.kind === 'ask') {
+      enqueue.raise({ type: 'REQUEST_CLOSE_CONFIRM', pending: answer.pending });
+      return;
+    }
+    routeOp(answer.pending.op, answer.pending.wire, context, enqueue, true);
     enqueue.raise({ type: 'CANCEL_CLOSE' });
   }),
 

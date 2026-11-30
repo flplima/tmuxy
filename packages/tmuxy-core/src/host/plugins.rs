@@ -79,6 +79,51 @@ pub async fn open_plugin_text(
     .await
 }
 
+/// What every plugin's `[[guards]]` say to the app closing `target`, a pane
+/// (`pane.close`, `%N`) or a tab (`tab.close`, `@N`). What it would end is
+/// read over control mode; the guards run off the async runtime, all at
+/// once, within [`GUARD_TIMEOUT`](crate::plugins::guards::GUARD_TIMEOUT).
+pub async fn run_close_guards(
+    tx: &crate::control_mode::MonitorCommandSender,
+    event: &str,
+    target: String,
+) -> Result<CloseGuards, CommandError> {
+    use crate::plugins::{guards, manifest::GuardEvent};
+    let event = GuardEvent::parse(event)
+        .ok_or_else(|| CommandError::invalid(format!("no close event {event:?}")))?;
+    let sigil = match event {
+        GuardEvent::PaneClose => '%',
+        GuardEvent::TabClose => '@',
+    };
+    let digits = target.strip_prefix(sigil).unwrap_or_default();
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(CommandError::invalid(format!(
+            "{} closes a target like {sigil}1, not {target:?}",
+            event.as_str()
+        )));
+    }
+    let rows =
+        crate::control_mode::query(tx, &crate::argv::control_line(&guards::list_panes(&target)))
+            .await?;
+    let objections = locally(move |dirs| {
+        Ok(guards::objections_to(
+            dirs,
+            event,
+            &target,
+            &rows,
+            guards::GUARD_TIMEOUT,
+        ))
+    })
+    .await?;
+    Ok(CloseGuards { objections })
+}
+
+/// The answer to `run_close_guards`: none means the close may go on.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct CloseGuards {
+    pub objections: Vec<crate::plugins::guards::Objection>,
+}
+
 /// What a config reload re-reads of the plugins: the inventory (the user's
 /// own `tmuxy-plugin.toml` with it) and the plugin keys. Every command rides
 /// the connection a `source-file` was just queued on, so it runs after it.

@@ -176,6 +176,13 @@ pub enum ClientCommand {
         line: String,
         column: usize,
     },
+    /// Every plugin's `[[guards]]` for a close the app is about to make:
+    /// `event` is `pane.close` (`target` a pane, `%N`) or `tab.close`
+    /// (`target` a tab, `@N`). Answers their objections.
+    RunCloseGuards {
+        event: String,
+        target: String,
+    },
     /// What a client is told when it connects (`connection-info`, and the
     /// bindings when they are known), as events. The web sends them as the
     /// stream's first frames; a desktop webview, which may start listening

@@ -76,6 +76,7 @@ const commandEntry = {
   SEND_TMUX_COMMAND: { actions: 'dispatch_command' },
   DISPATCH_OP: { actions: ['keyboard_noteInput', 'dispatch_op'] },
   CONFIRM_CLOSE: { actions: 'dispatch_confirmedClose' },
+  CLOSE_GUARDS_ANSWERED: { actions: 'dispatch_guardsAnswered' },
 } as const;
 
 export const appMachine = setup({

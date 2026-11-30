@@ -217,7 +217,7 @@ fn a_guard_gets_the_plugin_environment_and_the_panes_closing() {
     let base = scratch("guards-env");
     let out = base.join("env.out");
     let script = format!(
-        "{{ echo \"$TMUXY_GUARD_EVENT|$TMUXY_TARGET_PANE|$TMUXY_TARGET_TAB|$TMUXY_PLUGIN_NAME|$(pwd)\"; \
+        "{{ echo \"$TMUXY_GUARD_EVENT|$TMUXY_TARGET_PANE|$TMUXY_TARGET_TAB|$TMUXY_PLUGIN_NAME|$(pwd)|$TMUX_SOCKET\"; \
          echo \"$TMUXY_PLUGIN_CONTEXT_JSON\"; }} > '{}'; read -r line; exit 0",
         out.display()
     );
@@ -231,7 +231,14 @@ fn a_guard_gets_the_plugin_environment_and_the_panes_closing() {
     let text = std::fs::read_to_string(&out).unwrap();
     let (vars, json) = text.split_once('\n').unwrap();
     let root = base.join("plugin").canonicalize().unwrap();
-    assert_eq!(vars, format!("tab.close|%3|@2|g|{}", root.display()));
+    assert_eq!(
+        vars,
+        format!(
+            "tab.close|%3|@2|g|{}|{}",
+            root.display(),
+            crate::session::tmux_socket()
+        )
+    );
     let context: serde_json::Value = serde_json::from_str(json.trim()).unwrap();
     assert_eq!(context["trigger"], "guard");
     assert_eq!(context["guard"], "env");
@@ -285,5 +292,61 @@ fn no_plugins_no_objections() {
         Duration::from_secs(1),
     );
     assert_eq!(found, Vec::new());
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn the_inventory_names_the_closes_a_plugin_guards() {
+    let base = scratch("guards-inventory");
+    let dirs = install(
+        &base,
+        &[
+            ("unpushed", "tab.close", "exit 0"),
+            ("dirty", "tab.close", "exit 0"),
+        ],
+    );
+    let plugins = inventory::build(&registry::Registry::load(&dirs).unwrap());
+    let json = serde_json::to_value(&plugins).unwrap();
+    assert_eq!(json[0]["guards"], serde_json::json!(["tab.close"]));
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn the_apps_close_hears_the_guard_of_the_pane_it_closes() {
+    let base = scratch("guards-app-close");
+    let dirs = install(
+        &base,
+        &[(
+            "dirty",
+            "pane.close",
+            "echo 'vim has unsaved files'; exit 1",
+        )],
+    );
+    let rows = "%1\t@2\tmain\t0\tzsh\t/a\n%3\t@2\tmain\t1\tvim\t/work\n";
+    assert_eq!(
+        guards::objections_to(
+            &dirs,
+            GuardEvent::PaneClose,
+            "%3",
+            rows,
+            Duration::from_secs(5)
+        ),
+        vec![objection("dirty", "vim has unsaved files")]
+    );
+    assert_eq!(
+        guards::objections_to(
+            &dirs,
+            GuardEvent::PaneClose,
+            "%9",
+            rows,
+            Duration::from_secs(5)
+        ),
+        Vec::new(),
+        "a pane already gone closes nothing, and nothing objects"
+    );
+    assert_eq!(
+        guards::list_panes("%3"),
+        vec!["list-panes", "-t", "%3", "-F", guards::PANES_FORMAT]
+    );
     let _ = std::fs::remove_dir_all(&base);
 }

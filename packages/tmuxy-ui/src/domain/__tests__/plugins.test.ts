@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { parseInventory, pluginMenuEntries, type PluginInfo } from '../plugins';
+import { guardedCloses, parseInventory, pluginMenuEntries, type PluginInfo } from '../plugins';
 
 const b64 = (value: unknown) => {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
@@ -24,6 +24,7 @@ describe('parseInventory', () => {
           ],
           linkHosts: [],
           textLinks: false,
+          guards: [],
         },
       ]),
     );
@@ -36,8 +37,18 @@ describe('parseInventory', () => {
         ],
         linkHosts: [],
         textLinks: false,
+        guards: [],
       },
     ]);
+  });
+
+  it('reads the closes a plugin guards, and drops an event it does not know', () => {
+    const [plugin] = parseInventory(
+      b64([{ name: 'git', actions: [], guards: ['tab.close', 'window.close', 7] }]),
+    );
+    expect(plugin.guards).toEqual(['tab.close']);
+    expect(guardedCloses([plugin])).toEqual(new Set(['tab.close']));
+    expect(parseInventory(b64([{ name: 'old', actions: [] }]))[0].guards).toEqual([]);
   });
 
   it('drops names a command line could not carry, and unknown menus', () => {
@@ -53,6 +64,7 @@ describe('parseInventory', () => {
           ],
           linkHosts: [],
           textLinks: false,
+          guards: [],
         },
       ]),
     );
@@ -62,6 +74,7 @@ describe('parseInventory', () => {
         actions: [{ id: 'fine', title: 'Fine', menu: null, surface: 'split' }],
         linkHosts: [],
         textLinks: false,
+        guards: [],
       },
     ]);
   });
@@ -99,12 +112,14 @@ describe('pluginMenuEntries', () => {
       ],
       linkHosts: [],
       textLinks: false,
+      guards: [],
     },
     {
       name: 'b',
       actions: [{ id: 'z', title: 'Z', menu: 'pane', surface: 'float' }],
       linkHosts: [],
       textLinks: false,
+      guards: [],
     },
   ];
 

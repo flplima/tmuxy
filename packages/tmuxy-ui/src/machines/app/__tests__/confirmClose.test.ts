@@ -186,3 +186,112 @@ describe('closing a pane that is working', () => {
     expect(closes()).toEqual(['KillPane']);
   });
 });
+
+describe('closing a pane a plugin guards', () => {
+  const objection = { plugin: 'git', guard: 'dirty', message: 'vim has unsaved files' };
+
+  function guarded(guards: ReadonlyArray<'pane.close' | 'tab.close'>, confirmClose = true) {
+    const store = recorder();
+    const tmux = recorder();
+    const actor = startApp({
+      actors: { tmuxStoreActor: store.logic, tmuxActor: tmux.logic },
+      context: {
+        panes: [modelPane(AGENT, W1, { active: true }), modelPane(SHELL, W1)],
+        windows: [modelWindow(W1, 1, { active: true })],
+        activePaneId: AGENT,
+        activeWindowId: W1,
+        plugins: [{ name: 'git', actions: [], linkHosts: [], textLinks: false, guards }],
+        confirmClose,
+      },
+    });
+    const asked = () => tmux.received.filter((e) => e.type === 'RUN_CLOSE_GUARDS');
+    const answer = (objections: unknown[], ticket = asked().slice(-1)[0]?.ticket as number) =>
+      actor.send({ type: 'CLOSE_GUARDS_ANSWERED', ticket, objections } as never);
+    const pending = () => actor.getSnapshot().context.pendingClose;
+    return { actor, asked, answer, pending, closes: () => store.ops().map((op) => op._tag) };
+  }
+
+  it('is held while the guards are asked; no objection closes it', () => {
+    const { actor, asked, answer, pending, closes } = guarded(['pane.close']);
+    actor.send({ type: 'CLOSE_PANE', paneId: SHELL });
+    expect(asked()).toMatchObject([{ event: 'pane.close', target: SHELL }]);
+    expect(pending()).toMatchObject({ busy: [], objections: [] });
+    expect(pending()?.waitingOn).not.toBeNull();
+    actor.send({ type: 'CONFIRM_CLOSE' });
+    expect(closes(), 'Enter waits for the answer').toEqual([]);
+    answer([]);
+    expect(pending()).toBeNull();
+    expect(closes()).toEqual(['KillPane']);
+  });
+
+  it('an objection is the question: Escape keeps the pane, Enter closes it', () => {
+    const { actor, answer, pending, closes } = guarded(['pane.close']);
+    actor.send({ type: 'SEND_TMUX_COMMAND', command: 'kill-pane' });
+    answer([objection]);
+    expect(pending()).toMatchObject({ waitingOn: null, objections: [objection] });
+    actor.send({ type: 'CANCEL_CLOSE' });
+    expect(closes()).toEqual([]);
+
+    actor.send({ type: 'SEND_TMUX_COMMAND', command: 'kill-pane' });
+    answer([objection]);
+    actor.send({ type: 'CONFIRM_CLOSE' });
+    expect(closes()).toEqual(['KillPane']);
+  });
+
+  it('no guard for the event, or @tmuxy-confirm-close off: no call, the close goes at once', () => {
+    for (const app of [guarded(['tab.close']), guarded(['pane.close'], false)]) {
+      app.actor.send({ type: 'CLOSE_PANE', paneId: SHELL });
+      expect(app.asked()).toEqual([]);
+      expect(app.closes()).toEqual(['KillPane']);
+    }
+  });
+
+  it('a stale answer brings no question back', () => {
+    const { actor, asked, answer, pending, closes } = guarded(['pane.close']);
+    actor.send({ type: 'CLOSE_PANE', paneId: SHELL });
+    const first = asked()[0].ticket as number;
+    actor.send({ type: 'CANCEL_CLOSE' });
+    answer([objection], first);
+    expect(pending()).toBeNull();
+
+    // A second close meanwhile: the first one's answer is not its answer.
+    actor.send({ type: 'CLOSE_PANE', paneId: SHELL });
+    answer([], first);
+    expect(pending()?.waitingOn).not.toBeNull();
+    expect(closes()).toEqual([]);
+
+    // The pane exits while its guards are asked: the question goes with it.
+    actor.send(
+      modelUpdate(
+        [modelPane(AGENT, W1, { active: true })],
+        [modelWindow(W1, 1, { active: true })],
+        {
+          paneId: AGENT,
+          windowId: W1,
+        },
+      ),
+    );
+    expect(pending()).toBeNull();
+    answer([objection]);
+    expect(pending()).toBeNull();
+    expect(closes()).toEqual([]);
+  });
+
+  it('objections and busy panes are one question', () => {
+    const { actor, answer, pending } = guarded(['tab.close']);
+    actor.send(
+      modelUpdate(
+        [modelPane(AGENT, W1, { command: 'claude', paneState: 'working', active: true })],
+        [modelWindow(W1, 1, { active: true })],
+        { paneId: AGENT, windowId: W1 },
+      ),
+    );
+    actor.send({ type: 'CLOSE_TAB', windowId: W1 });
+    answer([objection]);
+    expect(pending()).toMatchObject({
+      scope: 'tab',
+      busy: [{ paneId: AGENT, state: 'working' }],
+      objections: [objection],
+    });
+  });
+});

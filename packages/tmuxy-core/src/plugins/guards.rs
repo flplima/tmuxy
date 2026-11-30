@@ -110,15 +110,29 @@ pub fn parse_panes(event: GuardEvent, target: &str, rows: &str) -> Option<Closin
 /// `tab.close`) would end, with a plain `list-panes` read: what a CLI verb
 /// may run with control mode attached.
 pub fn describe(event: GuardEvent, target: &str) -> Option<Closing> {
-    let rows = crate::session::tmux_output(&[
-        "list-panes".into(),
-        "-t".into(),
-        target.into(),
-        "-F".into(),
-        PANES_FORMAT.into(),
-    ])
-    .ok()?;
+    let rows = crate::session::tmux_output(&list_panes(target)).ok()?;
     parse_panes(event, target, &rows)
+}
+
+/// The `list-panes` whose rows [`parse_panes`] reads, as argv.
+pub fn list_panes(target: &str) -> Vec<String> {
+    ["list-panes", "-t", target, "-F", PANES_FORMAT]
+        .map(String::from)
+        .to_vec()
+}
+
+/// The objections to closing `target`, from the `list-panes` rows
+/// [`list_panes`] read: a target no longer among them closes nothing, and
+/// nothing objects to that.
+pub fn objections_to(
+    dirs: &Layout,
+    event: GuardEvent,
+    target: &str,
+    rows: &str,
+    timeout: Duration,
+) -> Vec<Objection> {
+    parse_panes(event, target, rows)
+        .map_or_else(Vec::new, |closing| run_guards(dirs, &closing, timeout))
 }
 
 /// Whether any installed plugin has a guard for `event`, so a close with
@@ -322,6 +336,8 @@ fn command(
         context.to_string(),
     )?)
     .env("TMUXY_GUARD_EVENT", closing.event.as_str())
+    // A guard runs in no pane, so no `TMUX` says which server it guards.
+    .env("TMUX_SOCKET", crate::session::tmux_socket())
     .stdin(Stdio::null())
     .stdout(Stdio::piped())
     .stderr(Stdio::null());

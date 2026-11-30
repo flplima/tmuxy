@@ -47,6 +47,14 @@ export const PreparedAction = Schema.Struct({
 });
 export type PreparedAction = Schema.Schema.Type<typeof PreparedAction>;
 
+/** A plugin guard's objection to a close (`plugins::guards::Objection`). */
+export const Objection = Schema.Struct({
+  plugin: Schema.String,
+  guard: Schema.String,
+  message: Schema.String,
+});
+export type Objection = Schema.Schema.Type<typeof Objection>;
+
 const GreetingEvent = Schema.Struct({ event: Schema.String, data: Schema.Unknown });
 
 export const BACKEND_COMMANDS = {
@@ -130,6 +138,11 @@ export const BACKEND_COMMANDS = {
   open_text: command(
     Schema.Struct({ paneId: PaneId, line: Schema.String, column: Schema.Number }),
     Schema.NullOr(PreparedAction),
+  ),
+  /** Every plugin's guards for a close of a pane (`%N`) or a tab (`@N`): their objections. */
+  run_close_guards: command(
+    Schema.Struct({ event: Schema.Literal('pane.close', 'tab.close'), target: Schema.String }),
+    Schema.Struct({ objections: Schema.Array(Objection) }),
   ),
   /** What a client is told when it connects, as events (the desktop asks for it). */
   greeting: command(NoArgs, Schema.Array(GreetingEvent)),

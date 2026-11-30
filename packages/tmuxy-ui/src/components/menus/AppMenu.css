@@ -40,6 +40,17 @@
   background: var(--bg-dark-alt);
 }
 
+/* The close question's plugin objections: each reason as written, its guard named. */
+.close-confirm-objections {
+  list-style: none;
+  white-space: pre-line;
+}
+
+.close-confirm-objections code {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
 .app-menu-dialog-actions {
   display: flex;
   justify-content: flex-end;
