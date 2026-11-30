@@ -226,7 +226,7 @@ describe('tmuxy session new | rename | kill', () => {
     expect(named.exitCode).toBe(0);
     expect(JSON.parse(named.stdout)).toEqual({ ok: true, session: 'play' });
     expect(runShells(named.tmuxCalls)[0].args[1]).toBe(
-      `tmux -L ${SOCKET} rename-session -t '=work' 'play'`,
+      `tmux -L ${SOCKET} rename-session -t '=work' -- 'play'`,
     );
     const current = runCLI(['session', 'rename', 'play'], {
       env: { ...sessionsEnv('tmuxy'), MOCK_TMUX_SESSION: 'tmuxy' },
@@ -234,7 +234,7 @@ describe('tmuxy session new | rename | kill', () => {
     expect(current.exitCode).toBe(0);
     expect(current.stdout.trim()).toBe('play');
     expect(runShells(current.tmuxCalls)[0].args[1]).toBe(
-      `tmux -L ${SOCKET} rename-session -t '=tmuxy' 'play'`,
+      `tmux -L ${SOCKET} rename-session -t '=tmuxy' -- 'play'`,
     );
   });
 
