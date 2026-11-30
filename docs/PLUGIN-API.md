@@ -53,7 +53,7 @@ pane it runs in) and the `tmuxy` CLI.
 
 | Field | Meaning |
 | --- | --- |
-| `trigger` | `menu` (a menu item), `action` (`tmuxy plugin action`), `cli` (`tmuxy plugin <verb>`), `key` (a `[[keys]]` binding), `link` (a `[[link_handlers]]` click). |
+| `trigger` | `menu` (a menu item), `action` (`tmuxy plugin action`), `cli` (`tmuxy plugin <verb>`), `key` (a `[[keys]]` binding), `link` (a `[[link_handlers]]` click), `guard` (a `[[guards]]` command). |
 | `action` | The action's id; absent for a verb. |
 | `pane` | The target pane, as tmux described it when the action opened. |
 | `selection_file` | Present only when there is a selection. |
@@ -61,6 +61,28 @@ pane it runs in) and the `tmuxy` CLI.
 | `settings` | Every `[[settings]]` value in force (set, else the default), except secrets, which the command reads from `$TMUXY_PLUGIN_CONFIG_DIR/settings.toml`. |
 
 A plugin must ignore fields it does not know.
+
+## Guards
+
+A `[[guards]]` entry: `id` (unique in the plugin), `on` (`pane.close` or
+`tab.close`) and `command`, an argv inside the plugin as an action's. The
+command gets the environment above, with `TMUXY_TARGET_PANE` the pane closing
+(for `tab.close`, the tab's active pane), and:
+
+| Variable | Value |
+| --- | --- |
+| `TMUXY_GUARD_EVENT` | `pane.close` or `tab.close`. |
+| `TMUXY_TARGET_TAB` | Only for `tab.close`: the tab closing (`@N`). |
+
+Its context has `trigger: "guard"`, `guard` (the id), `event`, and `panes`:
+every pane the close would end, each `id`, `cwd` and `command`. Its working
+directory is the plugin's, its stdin is empty, and its stderr is dropped.
+
+| Exit | Means |
+| --- | --- |
+| `0` | No objection. |
+| `1` | An objection; stdout is the reason (trimmed, at most 3 lines and 300 characters), "<plugin> objects" when empty. |
+| anything else, no start, or past 3 s | An objection, "<plugin>: could not check (…)"; past the timeout the guard and its process group are killed. |
 
 ## The CLI
 
@@ -79,6 +101,7 @@ A plugin may call any `tmuxy` verb a user may; these are the ones whose
 | `tmuxy plugin action <plugin>:<id> [--pane %N] [--wait] [-- args…]` | Run an action, this plugin's or another's. |
 | `tmuxy plugin path <name>` | The directory a plugin (a dependency) is installed in. |
 | `tmuxy plugin config <name> [<key> [<value>]] [--json]` | Read or set this plugin's settings. |
+| `tmuxy plugin guard <pane.close\|tab.close> <target> [--json]` | Run every plugin's guards for a close: one objection a line (`--json`: `{"ok":…,"objections":[{"plugin","guard","message"}]}`); exit `1` when any objects. |
 
 Exit codes, for every verb: `0` ok, `1` failed (or declined), `2` bad command
 line, `3` target not found, `4` no tmux server, `130` interrupted; `--wait`
@@ -112,7 +135,8 @@ pixels, to turn a mouse pixel into a cell ([MOUSE.md](MOUSE.md#the-cell-size)).
 
 `tests/cli/cli-plugin.test.js` (dispatch, the reserved nouns),
 `packages/tmuxy-server/tests/plugin_install.rs` (install, the gate, the
-lockfile), `tmuxy_core::plugins` unit tests (manifest, context, tokens),
+lockfile), `tmuxy_core::plugins` unit tests (manifest, context, tokens,
+guards), `plugin_features.rs` and `tests/cli/cli-pane.test.js` (guards),
 `tests/17-plugins.test.js` (the menus, every surface, the selection file),
 `previewBridge.test.ts` and `tests/14-widget-preview-emit.test.js` (`tmuxy.emit`)
 and `tests/cli/cli-pane-listen.test.js` (`pane listen`).

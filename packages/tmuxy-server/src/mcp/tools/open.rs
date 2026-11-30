@@ -4,6 +4,8 @@ use std::time::Duration;
 use tmuxy_core::argv::{control_line, control_list, shell_line};
 use tmuxy_core::float::{self, Drawer, Float, Spot};
 use tmuxy_core::paths::Layout;
+use tmuxy_core::plugins::guards::{self, Closing, ClosingPane, Objection};
+use tmuxy_core::plugins::manifest::GuardEvent;
 use tmuxy_core::tmux_command::NewTab;
 use tmuxy_core::{tmux_quote, CommandError, PaneId, PaneStateName};
 
@@ -328,25 +330,65 @@ pub(in crate::mcp) struct KillArgs {
     force: bool,
 }
 
-/// Why closing `pane` is refused, or None: it says it is busy
-/// (`PaneStateName::BUSY`), or holds a question (`@tmuxy-ask`), while
-/// `@tmuxy-confirm-close` is on. The same panes the app asks about first
-/// (`domain/closeGuard.ts`) and `tmuxy pane kill` refuses (`_guard_close`).
-pub(in crate::mcp) fn kill_refusal(pane: &Pane, confirm_close: &str, ask: &str) -> Option<String> {
+/// Why closing `pane` is refused, or None, while `@tmuxy-confirm-close` is
+/// on: it says it is busy (`PaneStateName::BUSY`) or holds a question
+/// (`@tmuxy-ask`), as the app asks first (`domain/closeGuard.ts`) and
+/// `tmuxy pane kill` refuses (`_guard_close`); or a plugin's `pane.close`
+/// guard objects.
+pub(in crate::mcp) fn kill_refusal(
+    pane: &Pane,
+    confirm_close: &str,
+    ask: &str,
+    objections: &[Objection],
+) -> Option<String> {
     if !tmuxy_core::theme::parse_flag(confirm_close, true) {
         return None;
     }
-    let state = match PaneStateName::parse(&pane.state) {
-        Some(state) if state.is_busy() => state,
-        _ if tmuxy_core::ask::holds_question(ask) => PaneStateName::NeedsInput,
-        _ => return None,
+    let busy = match PaneStateName::parse(&pane.state) {
+        Some(state) if state.is_busy() => Some(state),
+        _ if tmuxy_core::ask::holds_question(ask) => Some(PaneStateName::NeedsInput),
+        _ => None,
     };
-    Some(format!(
-        "{} ({}) says it is {}: closing it would end it. Pass force to close it anyway",
-        pane.id,
-        pane.command,
-        state.as_str()
-    ))
+    let mut reasons = Vec::new();
+    if let Some(state) = busy {
+        reasons.push(format!(
+            "{} ({}) says it is {}: closing it would end it",
+            pane.id,
+            pane.command,
+            state.as_str()
+        ));
+    }
+    if !objections.is_empty() {
+        let list: Vec<String> = objections.iter().map(Objection::describe).collect();
+        reasons.push(format!(
+            "a plugin objects to closing {} ({}): {}",
+            pane.id,
+            pane.command,
+            list.join("; ")
+        ));
+    }
+    (!reasons.is_empty()).then(|| format!("{}. Pass force to close it anyway", reasons.join(". ")))
+}
+
+/// What closing `pane` ends, for its plugins' `pane.close` guards.
+async fn closing(tmux: &Tmux, pane: &Pane) -> Result<Closing, CommandError> {
+    let session = tmux
+        .read(&format!(
+            "display-message -p -t {} '#{{session_name}}'",
+            pane.id
+        ))
+        .await?;
+    Ok(Closing {
+        event: GuardEvent::PaneClose,
+        pane: pane.id.to_string(),
+        tab: pane.tab.clone(),
+        session: session.trim().to_string(),
+        panes: vec![ClosingPane {
+            id: pane.id.to_string(),
+            cwd: pane.cwd.clone(),
+            command: pane.command.clone(),
+        }],
+    })
 }
 
 pub(in crate::mcp) async fn pane_kill(tmux: &Tmux, args: KillArgs) -> Result<Value, CommandError> {
@@ -358,7 +400,17 @@ pub(in crate::mcp) async fn pane_kill(tmux: &Tmux, args: KillArgs) -> Result<Val
         let ask = tmux
             .read(&format!("show-options -pqv -t {} {ASK}", pane.id))
             .await?;
-        if let Some(reason) = kill_refusal(&pane, &confirm, &ask) {
+        let objections = if tmuxy_core::theme::parse_flag(&confirm, true) {
+            let closing = closing(tmux, &pane).await?;
+            tokio::task::spawn_blocking(move || {
+                guards::run_guards(&Layout::current(), &closing, guards::GUARD_TIMEOUT)
+            })
+            .await
+            .map_err(|e| CommandError::unavailable(format!("plugin guards could not run: {e}")))?
+        } else {
+            Vec::new()
+        };
+        if let Some(reason) = kill_refusal(&pane, &confirm, &ask, &objections) {
             return Err(CommandError::forbidden(reason));
         }
     }

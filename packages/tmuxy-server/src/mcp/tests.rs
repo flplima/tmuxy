@@ -381,14 +381,46 @@ fn a_kill_is_refused_while_the_pane_is_busy() {
     let offer = base64::engine::general_purpose::STANDARD
         .encode(json!({ "token": "t", "kind": "offer", "command": "make" }).to_string());
 
-    let refused = kill_refusal(working, "", "").expect("a working pane is refused");
+    let refused = kill_refusal(working, "", "", &[]).expect("a working pane is refused");
     assert!(
         refused.starts_with("%2 (claude) says it is working"),
         "{refused}"
     );
     assert!(refused.contains("force"), "{refused}");
-    assert!(kill_refusal(idle, "on", &question).is_some());
-    assert_eq!(kill_refusal(idle, "", &offer), None);
-    assert_eq!(kill_refusal(idle, "", ""), None);
-    assert_eq!(kill_refusal(working, "off", ""), None);
+    assert!(kill_refusal(idle, "on", &question, &[]).is_some());
+    assert_eq!(kill_refusal(idle, "", &offer, &[]), None);
+    assert_eq!(kill_refusal(idle, "", "", &[]), None);
+    assert_eq!(kill_refusal(working, "off", "", &[]), None);
+}
+
+/// A plugin's `pane.close` guard objecting refuses the kill as a busy pane
+/// does; both at once are named in one refusal.
+#[test]
+fn a_kill_is_refused_while_a_plugin_objects() {
+    let listing = "%2\t@1\t80\t24\t0\t\tworking\tclaude\t\t\t/\n\
+                   %3\t@1\t80\t24\t0\t\tidle\tzsh\t\t\t/\n";
+    let panes = parse_panes(listing);
+    let (working, idle) = (&panes[0], &panes[1]);
+    let objections = [tmuxy_core::plugins::guards::Objection {
+        plugin: "git-guard".into(),
+        guard: "unpushed".into(),
+        message: "2 unpushed commits".into(),
+    }];
+
+    let refused = kill_refusal(idle, "", "", &objections).expect("an objection refuses");
+    assert_eq!(
+        refused,
+        "a plugin objects to closing %3 (zsh): 2 unpushed commits [git-guard:unpushed]. \
+         Pass force to close it anyway"
+    );
+    let both = kill_refusal(working, "", "", &objections).expect("both refuse");
+    assert!(
+        both.starts_with("%2 (claude) says it is working: closing it would end it. "),
+        "{both}"
+    );
+    assert!(
+        both.contains("2 unpushed commits [git-guard:unpushed]"),
+        "{both}"
+    );
+    assert_eq!(kill_refusal(idle, "off", "", &objections), None);
 }

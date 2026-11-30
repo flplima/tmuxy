@@ -87,7 +87,8 @@ cmd_tab() {
           --help|-h)
             echo "Usage: tmuxy tab kill [target] [--force]"
             echo "Refuses a tab with a pane that says it is working or waiting for an"
-            echo "answer ($OPT_PANE_STATE), as the app asks first; --force closes it anyway."
+            echo "answer ($OPT_PANE_STATE), as the app asks first, or that a plugin's"
+            echo "tab.close guard objects to; --force closes it anyway."
             return ;;
           --force) force=true ;;
           -*) _die_usage "unknown option '$arg'" ;;

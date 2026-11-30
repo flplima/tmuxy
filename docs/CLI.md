@@ -152,7 +152,8 @@ Usage: tmuxy tab create [--json] [--] [name]
 ```text
 Usage: tmuxy tab kill [target] [--force]
 Refuses a tab with a pane that says it is working or waiting for an
-answer (@tmuxy-pane-state), as the app asks first; --force closes it anyway.
+answer (@tmuxy-pane-state), as the app asks first, or that a plugin's
+tab.close guard objects to; --force closes it anyway.
 ```
 
 ### `tmuxy tab select`

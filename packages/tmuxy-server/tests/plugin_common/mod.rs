@@ -26,6 +26,11 @@ impl Scratch {
     }
 
     pub fn tmuxy(&self, args: &[&str]) -> Output {
+        self.tmuxy_with(args, &[])
+    }
+
+    /// [`Scratch::tmuxy`] with more of the environment set.
+    pub fn tmuxy_with(&self, args: &[&str], env: &[(&str, &Path)]) -> Output {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_tmuxy-server"));
         // The install gate asks on /dev/tty, never stdin: run from a terminal,
         // a child that inherits it waits on a question nobody answers. A new
@@ -54,6 +59,7 @@ impl Scratch {
             .env("TMUXY_PLUGIN_INDEX", self.path("index.json"))
             .env_remove("TMUX")
             .env_remove("TMUX_PANE")
+            .envs(env.iter().copied())
             .current_dir(self.path("home"))
             .stdin(Stdio::null())
             .output()

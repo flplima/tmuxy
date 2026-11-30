@@ -19,6 +19,8 @@ Commands:
                 [-- args...]
   log           What a plugin ran, and how it exited <name> [-f]
   check         Validate a plugin directory [dir]
+  guard         Ask every plugin's guards before a close <pane.close|tab.close>
+                <target>; exits 1 when one objects (pane kill and tab kill do)
   new           Write a plugin to start from, tmuxy-<name>/ <name>
   <verb>        An installed plugin's own command [args...] (see 'list')
 

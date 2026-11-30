@@ -94,7 +94,8 @@ pub(super) fn admissible(
         .actions
         .iter()
         .map(|a| &a.command)
-        .chain(m.cli.iter().map(|c| &c.command));
+        .chain(m.cli.iter().map(|c| &c.command))
+        .chain(m.guards.iter().map(|g| &g.command));
     for command in commands {
         registry::resolve_command(root, command)?;
     }

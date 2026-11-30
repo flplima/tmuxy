@@ -195,7 +195,8 @@ cmd_pane() {
           --help|-h)
             echo "Usage: tmuxy pane kill [target] [--force]"
             echo "Refuses a pane that says it is working or waiting for an answer"
-            echo "($OPT_PANE_STATE), as the app asks first; --force closes it anyway."
+            echo "($OPT_PANE_STATE), as the app asks first, or that a plugin's"
+            echo "pane.close guard objects to; --force closes it anyway."
             return ;;
           --force) force=true ;;
           -*) _die_usage "unknown option '$arg'" ;;

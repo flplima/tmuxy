@@ -18,6 +18,7 @@
 
 pub mod fetch;
 pub mod gc;
+pub mod guards;
 pub mod index;
 pub mod inventory;
 pub mod invoke;
@@ -34,6 +35,8 @@ pub mod themes;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_guards;
 #[cfg(test)]
 mod tests_invoke;
 #[cfg(test)]
@@ -60,7 +63,7 @@ pub const TMUXY_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// hold this list to its clap subcommands.
 pub const RESERVED_VERBS: &[&str] = &[
     "install", "list", "update", "remove", "action", "log", "check", "new", "config", "path",
-    "search", "exec", "help",
+    "search", "exec", "guard", "help",
 ];
 
 /// A plugin, action or verb name: lowercase ASCII letters, digits and `-`,

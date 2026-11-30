@@ -202,6 +202,42 @@ in the app's own document and can restyle or hide anything, the install gate
 included, so the gate lists it. When its plugin goes, a page using it falls
 back to the default theme.
 
+## Guards
+
+```toml
+[[guards]]
+id = "unpushed"
+on = "tab.close"                 # "pane.close" | "tab.close"
+command = ["bin/check-close"]    # an argv inside the plugin, like an action's
+```
+
+A guard lets a plugin object before a pane or a tab closes: a git plugin
+names the commits a tab's repository has not pushed. It runs **automatically,
+every time** `tmuxy pane kill` (`pane.close`), `tmuxy tab kill` (`tab.close`)
+or MCP's `pane_kill` (`pane.close`) is about to close something, after the
+busy-pane check and under the same switches: `--force` (MCP `force`) and
+`@tmuxy-confirm-close off` skip it. So the gate lists guards in a section of
+their own, and an update that adds or changes one asks again.
+
+The command runs in the plugin's directory with an action's environment, plus
+`TMUXY_GUARD_EVENT` and, for `tab.close`, `TMUXY_TARGET_TAB`; its context
+lists every pane the close would end (contract in
+[PLUGIN-API.md](PLUGIN-API.md#guards)). Its stdin is empty. **Exit 0** lets the
+close go on; **exit 1** objects, with its stdout (trimmed, at most three lines
+and 300 characters) as the reason, or "<plugin> objects" when it printed
+nothing. Any other exit, a command that does not start, and one still running
+after **3 seconds** (killed, with what it started) object too, as "<plugin>:
+could not check (…)": a guard that could not look is no yes. Every guard runs
+at once, so several cost one timeout. The CLI and MCP name each objection with
+its `[plugin:guard]` in one refusal beside the busy panes; each run goes to
+the plugin's log. `tmuxy plugin guard <event> <target> [--json]` runs them by
+hand and exits 1 when one objects (`packages/tmuxy-core/src/plugins/guards.rs`).
+
+**Limits.** A guard is a courtesy, not a lock: a raw `tmux kill-pane`, a
+shell's `exit` and the app's own close (its close menu, the pane header's
+button) do not run guards yet. The in-browser guests have no plugins and ask
+none.
+
 ## Where things live
 
 | What | Where |

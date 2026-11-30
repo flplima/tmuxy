@@ -2,6 +2,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { runCLI } = require('./helpers/run-cli');
+const { runGuarded, runWithoutServer } = require('./helpers/plugin-guards');
 const { LIST_PANES_OUTPUT, LIST_PANES_JSON } = require('./helpers/fixtures');
 const { SOCKET } = require('./helpers/env');
 
@@ -174,6 +175,58 @@ describe('CLI pane subcommands', () => {
       ],
     ])('closes %s', (_what, args, env) => {
       const { exitCode, tmuxCalls } = runCLI(['pane', 'kill', ...args], { env });
+      expect(exitCode).toBe(0);
+      expect(kills(tmuxCalls)).toHaveLength(1);
+    });
+
+    /**
+     * A plugin's `pane.close` guard objecting refuses the kill as a busy pane
+     * does, naming the objection; both at once are named in one refusal.
+     */
+    test('refuses a pane a plugin objects to, naming the objection', () => {
+      const env = {
+        MOCK_TMUX_GUARD_PANES: '%5|0|idle||zsh',
+        MOCK_PLUGIN_OBJECTIONS: '2 unpushed commits [git-guard:unpushed]',
+      };
+      const { stderr, exitCode, tmuxCalls, guards } = runGuarded(['pane', 'kill', '%5'], { env });
+      expect(exitCode).toBe(1);
+      expect(guards).toEqual(['plugin guard pane.close %5']);
+      expect(stderr).toContain(
+        'a plugin objects: 2 unpushed commits [git-guard:unpushed]. Pass --force to close it anyway',
+      );
+      expect(kills(tmuxCalls)).toEqual([]);
+
+      const both = runGuarded(['pane', 'kill', '%5'], {
+        env: { ...env, MOCK_TMUX_GUARD_PANES: '%5|0|working||claude' },
+      });
+      expect(both.exitCode).toBe(1);
+      expect(both.stderr).toContain(
+        'would end a busy pane: %5 (claude, working); a plugin objects: 2 unpushed commits',
+      );
+    });
+
+    test.each([
+      ['--force', ['%5', '--force'], {}],
+      ['@tmuxy-confirm-close off', ['%5'], { MOCK_TMUX_CONFIRM_CLOSE: 'off' }],
+      ['its own pane', [], { TMUX_PANE: '%5' }],
+    ])('closes a pane a plugin objects to with %s, asking no plugin', (_what, args, extra) => {
+      const env = {
+        MOCK_TMUX_GUARD_PANES: '%5|1|idle||zsh',
+        MOCK_PLUGIN_OBJECTIONS: '2 unpushed commits [git-guard:unpushed]',
+        ...extra,
+      };
+      const { exitCode, tmuxCalls, guards } = runGuarded(['pane', 'kill', ...args], { env });
+      expect(exitCode).toBe(0);
+      expect(guards).toEqual([]);
+      expect(kills(tmuxCalls)).toHaveLength(1);
+    });
+
+    test('with no verbs binary to ask, closes the pane without plugin guards', () => {
+      const { stderr, exitCode, tmuxCalls } = runWithoutServer(['pane', 'kill', '%5'], {
+        MOCK_TMUX_GUARD_PANES: '%5|0|idle||zsh',
+        MOCK_PLUGIN_OBJECTIONS: '2 unpushed commits [git-guard:unpushed]',
+      });
+      expect(stderr).toBe('');
       expect(exitCode).toBe(0);
       expect(kills(tmuxCalls)).toHaveLength(1);
     });

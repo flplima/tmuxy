@@ -18,6 +18,7 @@ use tmuxy_core::plugins::{log, PluginError};
 mod config;
 mod gate;
 mod graph;
+mod guard;
 mod info;
 mod install;
 mod manage;
@@ -121,6 +122,15 @@ enum PluginCommand {
     Path { name: String },
     /// Search the plugin index (repositories with the `tmuxy-plugin` topic).
     Search { query: Vec<String> },
+    /// Ask every installed plugin's guards before a pane or a tab closes:
+    /// prints their objections, one a line; exits 1 when there are any.
+    Guard {
+        /// `pane.close` or `tab.close`.
+        #[arg(value_parser = ["pane.close", "tab.close"])]
+        event: String,
+        /// The pane closing, or the tab (or a pane in it).
+        target: String,
+    },
     /// Run an action's command in the pane `action` opened. Internal.
     #[command(hide = true)]
     Exec {
@@ -196,6 +206,7 @@ pub fn run(args: PluginArgs) {
         } => config::config(&dirs, &name, key, value, unset, json),
         PluginCommand::Path { name } => path(&dirs, &name, json),
         PluginCommand::Search { query } => search(&query, json),
+        PluginCommand::Guard { event, target } => guard::guard(&dirs, &event, &target, json),
         PluginCommand::Exec {
             name,
             action,
