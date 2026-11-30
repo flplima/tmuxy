@@ -336,6 +336,8 @@ fn command(
         context.to_string(),
     )?)
     .env("TMUXY_GUARD_EVENT", closing.event.as_str())
+    // A guard runs in no pane, so no `TMUX` says which server it guards.
+    .env("TMUX_SOCKET", crate::session::tmux_socket())
     .stdin(Stdio::null())
     .stdout(Stdio::piped())
     .stderr(Stdio::null());

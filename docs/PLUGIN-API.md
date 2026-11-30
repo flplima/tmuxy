@@ -72,6 +72,7 @@ command gets the environment above, with `TMUXY_TARGET_PANE` the pane closing
 | Variable | Value |
 | --- | --- |
 | `TMUXY_GUARD_EVENT` | `pane.close` or `tab.close`. |
+| `TMUX_SOCKET` (guards) | The tmux server the close is on, a name or a path: a guard runs in no pane, so it has no `TMUX` to go by. |
 | `TMUXY_TARGET_TAB` | Only for `tab.close`: the tab closing (`@N`). |
 
 Its context has `trigger: "guard"`, `guard` (the id), `event`, and `panes`:

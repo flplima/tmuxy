@@ -217,7 +217,7 @@ fn a_guard_gets_the_plugin_environment_and_the_panes_closing() {
     let base = scratch("guards-env");
     let out = base.join("env.out");
     let script = format!(
-        "{{ echo \"$TMUXY_GUARD_EVENT|$TMUXY_TARGET_PANE|$TMUXY_TARGET_TAB|$TMUXY_PLUGIN_NAME|$(pwd)\"; \
+        "{{ echo \"$TMUXY_GUARD_EVENT|$TMUXY_TARGET_PANE|$TMUXY_TARGET_TAB|$TMUXY_PLUGIN_NAME|$(pwd)|$TMUX_SOCKET\"; \
          echo \"$TMUXY_PLUGIN_CONTEXT_JSON\"; }} > '{}'; read -r line; exit 0",
         out.display()
     );
@@ -231,7 +231,14 @@ fn a_guard_gets_the_plugin_environment_and_the_panes_closing() {
     let text = std::fs::read_to_string(&out).unwrap();
     let (vars, json) = text.split_once('\n').unwrap();
     let root = base.join("plugin").canonicalize().unwrap();
-    assert_eq!(vars, format!("tab.close|%3|@2|g|{}", root.display()));
+    assert_eq!(
+        vars,
+        format!(
+            "tab.close|%3|@2|g|{}|{}",
+            root.display(),
+            crate::session::tmux_socket()
+        )
+    );
     let context: serde_json::Value = serde_json::from_str(json.trim()).unwrap();
     assert_eq!(context["trigger"], "guard");
     assert_eq!(context["guard"], "env");
