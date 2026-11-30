@@ -8,13 +8,9 @@ import { useCallback } from 'react';
 import { MenuItem, MenuDivider, MenuHeader, MenuRadioGroup, SubMenu } from '../floating/Menu';
 import { useAppSend } from '../../machines/appHooks';
 import type { MenuDispatch } from '../../domain/menus/spec';
-import {
-  executeMenuCommand,
-  type AppMenuAction,
-  type AppMenuNode,
-  type AppMenuSpec,
-  type MenuLocal,
-} from './specs/actions';
+import { restartApp } from '../../infra/guiWindows';
+import type { MenuLocal } from '../../domain/actions/registry';
+import type { AppMenuAction, AppMenuNode, AppMenuSpec } from './specs/actions';
 
 export type AppMenuDispatch = MenuDispatch<AppMenuAction>;
 
@@ -39,8 +35,7 @@ export function useMenuDispatch(options: MenuDispatchOptions = {}): AppMenuDispa
           send({ type: 'DISPATCH_OP', op: action.op });
           return;
         case 'command':
-          before?.();
-          executeMenuCommand(send, action.id);
+          restartApp();
           return;
         case 'event':
           send(action.event);

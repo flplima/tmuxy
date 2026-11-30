@@ -215,7 +215,7 @@ item id, the area, the `class`). Class names and the DOM are not API.
 | Piece | State |
 | --- | --- |
 | This design | Written |
-| Action registry, `when`, context keys | Planned |
+| Action registry, `when`, context keys | In the UI. Every menu item, key hint and client key names a `core.*` action, listed in `packages/tmuxy-core/assets/ui-actions.json`. The `when` evaluator and the context keys exist and are tested, but nothing hides an item by `when` yet. `pane.path` is not filled yet, and `option.*` holds only the options the app already reads (theme, theme mode, cursor blink, send ask, transparency, notify). `tmuxy ui actions`, `context` and `run` are planned. |
 | `ui.toml`, the layers, reload, `config check`, schema | Planned |
 | Menus as areas | Planned |
 | Status line areas, `text`, `exec` and pushed items | Planned |

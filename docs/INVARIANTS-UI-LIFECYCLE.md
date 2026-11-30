@@ -10,7 +10,7 @@ The `U` and `L` rows of the ledger in [INVARIANTS.md](INVARIANTS.md), which hold
 | U2 | Resize preview holds for two matching quiet updates or a 2 s fallback that never clobbers newer resizes. | liveness | `appMachine.ts`, `layout.ts` | `layout.test.ts › the 2s RESIZE_COMPLETED…`, `› …does not clobber…` (two-quiet-updates hold is —) |
 | U3 | Only the latest scrollback fetch per pane applies; different panes fetch concurrently without cancelling. | ordering | `tmuxActor.ts` | `tmuxActor.test.ts › interrupts the previous fetch…`, `› different paneId fetches…` |
 | U4 | Group switch holds swap over stale snapshots, drops if a pane dies, and never selects parked/stash panes. | safety | `appMachine.ts`, `windowOps.ts` | `tests/7-regression-bugs.test.js › Clicking three pane-group tabs…` [nightly] (E2E only) |
-| U5 | Every menu renders a spec in the `domain/menus/spec.ts` vocabulary and dispatches its item's typed action (an op, a `MENU_COMMANDS` verb, a machine event or the surface's own verb) through `useMenuDispatch`. | safety | `components/menus/specs/`, `SpecMenu.tsx`, `nativeMenu.ts` | `specs.test.ts`; `actions.test.ts › every command runs something` |
+| U5 | Every menu renders a spec in the `domain/menus/spec.ts` vocabulary; each item names a registry action (`domain/actions/registry.ts`) and dispatches that action's run (an op, a machine event, the surface's own verb or an app command) through `useMenuDispatch`. | safety | `components/menus/specs/`, `machines/actionRuns.ts`, `SpecMenu.tsx`, `nativeMenu.ts` | `specs.test.ts`; `registry.test.ts › names every menu leaf, by an item id its action’s menu id allows`; `registry.test.ts › runs every action, given the target its scope needs` |
 
 ## L — session lifecycle
 

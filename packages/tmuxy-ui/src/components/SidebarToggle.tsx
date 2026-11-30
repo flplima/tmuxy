@@ -13,7 +13,8 @@ import { SidebarGlyph } from './SidebarColumn';
 import { Tooltip } from './Tooltip';
 import { useSidebarPeekToggle } from './useSidebarPeek';
 import { selectKeyBindings } from '../machines/selectors/ui';
-import { clientKeyHint, withKeyHint } from '../domain/keyLabels';
+import { withKeyHint } from '../domain/keyLabels';
+import { actionKeyHint } from '../domain/actions/keys';
 import './SidebarToggle.css';
 
 interface SidebarToggleProps {
@@ -21,8 +22,12 @@ interface SidebarToggleProps {
 }
 
 const LABELS = {
-  left: { aria: 'Toggle tree sidebar', key: 'left-sidebar', keepKeyboard: true },
-  right: { aria: 'Toggle terminal sidebar', key: 'right-sidebar', keepKeyboard: false },
+  left: { aria: 'Toggle tree sidebar', action: 'core.sidebar.left.toggle', keepKeyboard: true },
+  right: {
+    aria: 'Toggle terminal sidebar',
+    action: 'core.sidebar.right.toggle',
+    keepKeyboard: false,
+  },
 } as const;
 
 export function SidebarToggle({ side }: SidebarToggleProps) {
@@ -31,7 +36,7 @@ export function SidebarToggle({ side }: SidebarToggleProps) {
   const peeking = useAppSelector((ctx) => ctx.sidebarPeek === side);
   const keybindings = useAppSelector(selectKeyBindings);
   const labels = LABELS[side];
-  const title = withKeyHint(labels.aria, clientKeyHint(keybindings, labels.key));
+  const title = withKeyHint(labels.aria, actionKeyHint(keybindings, labels.action));
   const peek = useSidebarPeekToggle(side, !shown);
 
   return (

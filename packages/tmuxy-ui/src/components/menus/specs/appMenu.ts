@@ -6,21 +6,19 @@
 
 import type { AppMachineContext } from '../../../machines/types/context';
 import type { TraceLevel, ThemeInfo, ThemeMode } from '../../../domain/wireSettings';
-import { renameSessionPrompt, TmuxOp } from '../../../domain/commands';
 import { PINNABLE, pinnedLabel } from '../../../domain/pins';
-import { clientKeyHint, keyHint } from '../../../domain/keyLabels';
 import type { MenuIconName } from '../../../domain/menus/icons';
 import { separator, tidy, type MenuEnv } from '../../../domain/menus/spec';
 import { paneMenuSpec } from './paneMenu';
 import { tabMenuSpec } from './tabMenu';
 import { pluginsSubmenu } from './pluginMenu';
 import { profilesSubmenu } from './profilesMenu';
+import { actionRun } from '../../../machines/actionRuns';
+import { CORE_ACTIONS } from '../../../domain/actions/registry';
 import {
-  command,
-  commandHint,
+  actionCheckbox,
+  actionItem,
   event,
-  local,
-  op,
   type AppMenuAction,
   type AppMenuNode,
   type AppMenuSpec,
@@ -42,7 +40,10 @@ const LAYOUTS: ReadonlyArray<{ layout: string; label: string; icon: MenuIconName
 ];
 
 /** The items that open the palette; the palette leaves them out of its own list. */
-export const PALETTE_ITEM_IDS = { all: 'view-palette', goTo: 'view-go-to' } as const;
+export const PALETTE_ITEM_IDS = {
+  all: CORE_ACTIONS['core.palette.open'].menu,
+  goTo: CORE_ACTIONS['core.palette.go-to'].menu,
+} as const;
 
 const MODES: ReadonlyArray<{ mode: ThemeMode; label: string }> = [
   { mode: 'dark', label: 'Dark Mode' },
@@ -71,155 +72,92 @@ export function themeMenuSpec(ctx: AppMachineContext): AppMenuSpec {
     // A mode the current theme declares no palette for is greyed out: picking
     // it would draw the page in the browser's defaults.
     ...MODES.map(
-      ({ mode, label }): AppMenuNode => ({
-        kind: 'checkbox',
-        id: `theme-mode-${mode}`,
-        label: pinnedLabel(label, modePinned && themeMode === mode),
-        checked: themeMode === mode,
-        disabled: modePinned || (mode === 'auto' ? !has('dark') || !has('light') : !has(mode)),
-        action: event({ type: 'SET_THEME_MODE', mode }),
-      }),
+      ({ mode, label }): AppMenuNode =>
+        actionCheckbox(null, 'core.theme.mode', themeMode === mode, {
+          id: `theme-mode-${mode}`,
+          label: pinnedLabel(label, modePinned && themeMode === mode),
+          args: { mode },
+          disabled: modePinned || (mode === 'auto' ? !has('dark') || !has('light') : !has(mode)),
+        }),
     ),
     separator,
     ...availableThemes.map(
-      (t): AppMenuNode => ({
-        kind: 'checkbox',
-        id: `theme-set-${t.name}`,
-        label: pinnedLabel(t.displayName, themePinned && themeName === t.name),
-        checked: themeName === t.name,
-        disabled: themePinned,
-        action: event({ type: 'SET_THEME', name: t.name }),
-      }),
+      (t): AppMenuNode =>
+        actionCheckbox(null, 'core.theme.set', themeName === t.name, {
+          id: `theme-set-${t.name}`,
+          label: pinnedLabel(t.displayName, themePinned && themeName === t.name),
+          args: { name: t.name },
+          disabled: themePinned,
+        }),
     ),
   ]);
 }
 
 export function viewMenuSpec(ctx: AppMachineContext, env: MenuEnv): AppMenuSpec {
+  const { keybindings } = ctx;
+  const pinned = (option: string) => ctx.pinnedOptions.includes(option);
   return tidy([
     // Both search what the menus hold (components/palette): the first lists
     // everything, the second only the sessions, tabs and panes to go to.
-    {
-      kind: 'item',
-      id: PALETTE_ITEM_IDS.all,
-      label: 'Command Palette…',
-      icon: 'search',
-      keyHint: clientKeyHint(ctx.keybindings, 'command-palette', env.isMac),
-      action: command('palette'),
-    },
-    {
-      kind: 'item',
-      id: PALETTE_ITEM_IDS.goTo,
-      label: 'Go to Session, Tab or Pane…',
-      icon: 'go-to',
-      keyHint: commandHint(ctx.keybindings, 'palette-go-to'),
-      action: command('palette-go-to'),
-    },
+    actionItem(keybindings, 'core.palette.open', { isMac: env.isMac }),
+    actionItem(keybindings, 'core.palette.go-to'),
     separator,
     { kind: 'submenu', id: 'menu-theme', label: 'Theme', children: themeMenuSpec(ctx) },
     // The demo's backend keeps no profiles.
     !env.isDemo && profilesSubmenu(ctx.profiles),
     separator,
-    {
-      kind: 'item',
-      id: 'view-activity',
-      label: 'Activity',
-      icon: 'tabs',
-      keyHint: commandHint(ctx.keybindings, 'view-activity'),
-      action: command('view-activity'),
-    },
-    {
-      kind: 'item',
-      id: 'view-activity-most-urgent',
-      label: 'Go to the Pane That Needs You',
-      icon: 'next',
-      keyHint: commandHint(ctx.keybindings, 'view-activity-most-urgent'),
-      action: command('view-activity-most-urgent'),
-    },
+    actionItem(keybindings, 'core.activity.toggle'),
+    actionItem(keybindings, 'core.activity.most-urgent'),
     separator,
-    ...LAYOUTS.map((l): AppMenuNode => {
-      const layout = TmuxOp.SelectLayout({ layout: l.layout });
-      return {
-        kind: 'item',
-        id: `view-layout-${l.layout}`,
-        label: l.label,
-        icon: l.icon,
-        keyHint: keyHint(ctx.keybindings, layout),
-        action: op(layout),
-      };
-    }),
+    ...LAYOUTS.map(
+      (l): AppMenuNode =>
+        actionItem(keybindings, 'core.layout.select', {
+          id: `view-layout-${l.layout}`,
+          label: l.label,
+          icon: l.icon,
+          args: { layout: l.layout },
+        }),
+    ),
     separator,
-    {
-      kind: 'item',
-      id: 'view-font-bigger',
-      label: 'Make Text Bigger',
-      icon: 'text-bigger',
-      accelerator: 'CmdOrCtrl+=',
-      action: event({ type: 'INCREASE_FONT_SIZE' }),
-    },
-    {
-      kind: 'item',
-      id: 'view-font-smaller',
-      label: 'Make Text Smaller',
-      icon: 'text-smaller',
-      accelerator: 'CmdOrCtrl+-',
-      action: event({ type: 'DECREASE_FONT_SIZE' }),
-    },
-    {
-      kind: 'item',
-      id: 'view-font-reset',
-      label: 'Make Text Normal Size',
-      icon: 'text-normal',
-      accelerator: 'CmdOrCtrl+0',
-      action: event({ type: 'RESET_FONT_SIZE' }),
-    },
+    actionItem(keybindings, 'core.font.bigger'),
+    actionItem(keybindings, 'core.font.smaller'),
+    actionItem(keybindings, 'core.font.reset'),
     separator,
     // One switch for the machine, remembered in tmuxy.state.json — not a
     // per-client preference like the theme — unless tmuxy.conf pins it.
-    {
-      kind: 'checkbox',
-      id: 'view-cursor-blink',
-      label: pinnedLabel('Blinking Cursor', ctx.pinnedOptions.includes(PINNABLE.cursorBlink)),
-      checked: ctx.cursorBlink,
-      disabled: ctx.pinnedOptions.includes(PINNABLE.cursorBlink),
-      action: event({ type: 'TOGGLE_CURSOR_BLINK' }),
-    },
-    {
-      kind: 'checkbox',
-      id: 'view-send-ask',
-      label: pinnedLabel('Ask Before Sending Keys', ctx.pinnedOptions.includes(PINNABLE.sendAsk)),
-      checked: ctx.sendAsk,
-      disabled: ctx.pinnedOptions.includes(PINNABLE.sendAsk),
-      action: event({ type: 'TOGGLE_SEND_ASK' }),
-    },
+    actionCheckbox(keybindings, 'core.cursor-blink.toggle', ctx.cursorBlink, {
+      label: pinnedLabel('Blinking Cursor', pinned(PINNABLE.cursorBlink)),
+      disabled: pinned(PINNABLE.cursorBlink),
+    }),
+    actionCheckbox(keybindings, 'core.send-ask.toggle', ctx.sendAsk, {
+      label: pinnedLabel('Ask Before Sending Keys', pinned(PINNABLE.sendAsk)),
+      disabled: pinned(PINNABLE.sendAsk),
+    }),
     // This device's push notifications (infra/pushNotifications.ts): off for
     // every device with `@tmuxy-notify off`, and the demo has no server to push from.
     !env.isDemo &&
-      ctx.pushState !== 'unsupported' && {
-        kind: 'checkbox',
-        id: 'view-notify',
-        label: !ctx.notifyAllowed
-          ? 'Notify When a Pane Needs You (off in tmuxy.conf)'
-          : ctx.pushState === 'denied'
-            ? 'Notify When a Pane Needs You (blocked by the browser)'
-            : 'Notify When a Pane Needs You',
-        checked: ctx.notifyAllowed && ctx.pushState === 'on',
-        disabled: !ctx.notifyAllowed || ctx.pushState === 'denied' || ctx.pushState === 'working',
-        action: event({ type: 'TOGGLE_PUSH' }),
-      },
+      ctx.pushState !== 'unsupported' &&
+      actionCheckbox(
+        keybindings,
+        'core.notify.toggle',
+        ctx.notifyAllowed && ctx.pushState === 'on',
+        {
+          label: !ctx.notifyAllowed
+            ? 'Notify When a Pane Needs You (off in tmuxy.conf)'
+            : ctx.pushState === 'denied'
+              ? 'Notify When a Pane Needs You (blocked by the browser)'
+              : 'Notify When a Pane Needs You',
+          disabled: !ctx.notifyAllowed || ctx.pushState === 'denied' || ctx.pushState === 'working',
+        },
+      ),
     // The native blur only exists on macOS, and only the desktop app has a
     // window to make see-through.
     env.isTauri &&
-      env.isMac && {
-        kind: 'checkbox',
-        id: 'view-transparency',
-        label: pinnedLabel(
-          'Enable Window Transparency',
-          ctx.pinnedOptions.includes(PINNABLE.transparency),
-        ),
-        checked: ctx.transparency,
-        disabled: ctx.pinnedOptions.includes(PINNABLE.transparency),
-        action: event({ type: 'TOGGLE_TRANSPARENCY' }),
-      },
+      env.isMac &&
+      actionCheckbox(keybindings, 'core.transparency.toggle', ctx.transparency, {
+        label: pinnedLabel('Enable Window Transparency', pinned(PINNABLE.transparency)),
+        disabled: pinned(PINNABLE.transparency),
+      }),
   ]);
 }
 
@@ -236,68 +174,32 @@ export function debugMenuSpec(ctx: AppMachineContext, env: MenuEnv): AppMenuSpec
     { value: 'full', label: 'Full' },
   ];
   return tidy([
-    {
-      kind: 'checkbox',
-      id: 'trace-enabled',
-      label: 'Enable Traces',
-      checked: trace?.enabled ?? false,
+    actionCheckbox(null, 'core.trace.toggle', trace?.enabled ?? false, {
+      args: { enabled: !(trace?.enabled ?? false) },
       disabled: trace?.locked ?? false,
-      action: event({ type: 'SET_TRACE_ENABLED', enabled: !(trace?.enabled ?? false) }),
-    },
+    }),
     separator,
     { kind: 'header', label: 'Trace Level' },
     {
       kind: 'radio-group',
       id: 'trace-level',
+      actionId: 'core.trace.level',
       value: trace?.level ?? 'shape',
       options: levels.map((l) => ({
         value: l.value,
         label: l.label,
         disabled: !trace?.enabled,
-        action: event({ type: 'SET_TRACE_LEVEL', level: l.value }),
+        action: actionRun('core.trace.level', {}, { level: l.value }),
       })),
     },
     separator,
     // The trace file lives on the machine running the backend, so only the
     // desktop app can open it — a browser tab cannot.
-    env.isTauri && {
-      kind: 'item',
-      id: 'trace-open',
-      label: 'Open trace.ndjson',
-      icon: 'file',
-      disabled: !trace?.enabled,
-      action: event({ type: 'OPEN_TRACE_FILE' }),
-    },
-    {
-      kind: 'item',
-      id: 'trace-copy-share',
-      label: 'Copy Trace…',
-      icon: 'copy',
-      disabled: !trace?.path,
-      action: local({ verb: 'copy-trace' }),
-    },
-    {
-      kind: 'item',
-      id: 'trace-copy-path',
-      label: 'Copy trace.ndjson Path',
-      icon: 'copy',
-      disabled: !trace?.enabled || !trace?.path,
-      action: local({ verb: 'copy-trace-path' }),
-    },
-    {
-      kind: 'item',
-      id: 'debug-copy-report',
-      label: 'Copy Bug Report Snippet',
-      icon: 'copy',
-      action: local({ verb: 'copy-bug-report' }),
-    },
-    {
-      kind: 'item',
-      id: 'debug-copy-state',
-      label: 'Copy App State',
-      icon: 'copy',
-      action: local({ verb: 'copy-app-state' }),
-    },
+    env.isTauri && actionItem(null, 'core.trace.open', { disabled: !trace?.enabled }),
+    actionItem(null, 'core.trace.copy', { disabled: !trace?.path }),
+    actionItem(null, 'core.trace.copy-path', { disabled: !trace?.enabled || !trace?.path }),
+    actionItem(null, 'core.debug.copy-report'),
+    actionItem(null, 'core.debug.copy-state'),
   ]);
 }
 
@@ -309,24 +211,8 @@ export function debugMenuSpec(ctx: AppMachineContext, env: MenuEnv): AppMenuSpec
  */
 export function appItemsSpec(env: MenuEnv, placement: 'native-bar' | 'hamburger'): AppMenuSpec {
   const own: AppMenuNode[] = tidy<AppMenuAction>([
-    !env.isDemo && {
-      kind: 'item',
-      id: 'session-reload-config',
-      label: 'Reload Config',
-      icon: 'reload',
-      // tmuxy's own config, NOT ~/.tmux.conf — sourcing the user's vanilla
-      // tmux config would drag their default-server bindings/options into the
-      // isolated tmuxy socket.
-      action: op(TmuxOp.SourceConfig()),
-    },
-    env.isTauri && {
-      kind: 'item',
-      id: 'restart-app',
-      destructive: true,
-      label: 'Restart App',
-      icon: 'restart',
-      action: command('restart-app'),
-    },
+    !env.isDemo && actionItem(null, 'core.config.reload'),
+    env.isTauri && actionItem(null, 'core.app.restart'),
   ]);
   if (placement === 'native-bar') {
     return tidy([
@@ -341,61 +227,18 @@ export function appItemsSpec(env: MenuEnv, placement: 'native-bar' | 'hamburger'
       { kind: 'predefined', which: 'quit' },
     ]);
   }
-  return tidy([
-    ...own,
-    env.isTauri &&
-      !env.isMac && {
-        kind: 'item',
-        id: 'quit',
-        destructive: true,
-        label: 'Quit',
-        icon: 'quit',
-        accelerator: 'Ctrl+Q',
-        action: local({ verb: 'quit' }),
-      },
-  ]);
+  return tidy([...own, env.isTauri && !env.isMac && actionItem(null, 'core.app.quit')]);
 }
 
 export function sessionMenuSpec(ctx: AppMachineContext, env: MenuEnv): AppMenuSpec {
   const { keybindings } = ctx;
-  const rename = renameSessionPrompt();
+  const demo = { disabled: env.isDemo };
   return tidy([
-    {
-      kind: 'item',
-      id: 'session-new',
-      label: 'New Session',
-      icon: 'new',
-      disabled: env.isDemo,
-      action: command('session-new'),
-    },
-    {
-      kind: 'item',
-      id: 'session-rename',
-      label: 'Rename Session',
-      icon: 'rename',
-      keyHint: keyHint(keybindings, rename),
-      disabled: env.isDemo,
-      action: op(rename),
-    },
-    {
-      kind: 'item',
-      id: 'session-detach',
-      destructive: true,
-      label: 'Detach Session',
-      icon: 'detach',
-      keyHint: commandHint(keybindings, 'session-detach'),
-      // Only the desktop detaches; the web server answers `unavailable`.
-      disabled: env.isDemo || !env.isTauri,
-      action: command('session-detach'),
-    },
-    {
-      kind: 'item',
-      id: 'session-kill',
-      label: 'Kill Session…',
-      icon: 'trash',
-      disabled: env.isDemo,
-      action: local({ verb: 'confirm-kill-session' }),
-    },
+    actionItem(keybindings, 'core.session.new', demo),
+    actionItem(keybindings, 'core.session.rename', demo),
+    // Only the desktop detaches; the web server answers `unavailable`.
+    actionItem(keybindings, 'core.session.detach', { disabled: env.isDemo || !env.isTauri }),
+    actionItem(keybindings, 'core.session.kill', demo),
   ]);
 }
 

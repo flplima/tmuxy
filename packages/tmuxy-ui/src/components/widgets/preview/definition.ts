@@ -1,6 +1,5 @@
 import type { WidgetDefinition } from '../registry';
-import { event } from '../../menus/specs/actions';
-import { TmuxOp } from '../../../domain/commands';
+import { actionItem } from '../../menus/specs/actions';
 import { PreviewWidgetLoader } from './PreviewWidgetLoader';
 import { parsePreviewLines } from '../../../domain/preview';
 
@@ -12,13 +11,9 @@ export const previewWidget: WidgetDefinition = {
   icon: DOCUMENT_ICON,
   selectTitle: (_context, _paneId, lines) => parsePreviewLines(lines).file || undefined,
   selectMenuItems: (_context, paneId) => [
-    {
-      kind: 'item',
-      id: 'widget:preview-close',
-      label: 'Close Preview',
-      keyHint: 'ctrl+c',
+    actionItem(null, 'core.preview.close', {
+      target: { paneId },
       data: { 'widget-action': 'preview-close' },
-      action: event({ type: 'DISPATCH_OP', op: TmuxOp.SendKeys({ target: paneId, keys: 'C-c' }) }),
-    },
+    }),
   ],
 };

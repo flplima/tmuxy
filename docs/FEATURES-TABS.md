@@ -17,6 +17,7 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | T9 | List tabs | the strip, the tree | — | — | `tmuxy tab list` | `tab_list` | — | `tests/cli/cli-tab.test.js` |
 | T10 | The tab menu | right-click a tab | `menu-tab` | — | — | no: a menu on screen | — | `packages/tmuxy-ui/src/stories/TabActions.stories.tsx` |
 | T11 | A tab's preview on hover | hover a tab | — | — | — | no: view of the tab strip | — | `packages/tmuxy-ui/src/stories/TabPreview.stories.tsx` |
+| T12 | The command palette: run any menu item by name, or go to a session, tab or pane | — | `view-palette` `view-go-to` | `app ctrl+shift+k` `app prefix P` `app prefix g` | — | no: a menu on screen | — | `tests/2-layout-navigation-palette.test.js › Ctrl+Shift+K opens it …`, `› a pane in another session: the palette lists it…` |
 
 ## Sessions
 

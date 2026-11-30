@@ -12,7 +12,7 @@
 import type { AppMachineContext } from '../../../machines/types/context';
 import { separator, tidy, type MenuEnv } from '../../../domain/menus/spec';
 import { sessionNameFrom } from '../../../domain/sessionNames';
-import { event, type AppMenuNode, type AppMenuSpec } from './actions';
+import { actionItem, type AppMenuNode, type AppMenuSpec } from './actions';
 
 export const NEW_SESSION_ID = 'session-new';
 
@@ -33,14 +33,12 @@ function newSessionItem(ctx: AppMachineContext, running: string[], query: string
     ctx.restorableSessions.some((r) => r.name === typed) ||
     (typed === ctx.sessionName && !ctx.sessionEnded);
   const name = taken ? undefined : typed;
-  return {
-    kind: 'item',
+  return actionItem(null, 'core.session.new', {
     id: NEW_SESSION_ID,
     label: name ? `New session “${name}”` : 'New session',
-    icon: 'new',
+    args: name ? { name } : {},
     testId: 'session-menu-new',
-    action: event({ type: 'NEW_SESSION', ...(name ? { name } : {}) }),
-  };
+  });
 }
 
 export function sessionSwitcherSpec(
@@ -75,50 +73,40 @@ export function sessionSwitcherSpec(
     (names.length > 0 || exited.length > 0) && { kind: 'header', label: 'Sessions' },
     ...names.map((name): AppMenuNode => {
       const current = name === sessionName;
-      return {
-        kind: 'item',
+      return actionItem(null, 'core.session.switch', {
         id: `session:${name}`,
         label: `${current ? '● ' : '○ '}${name}`,
+        args: { name },
         data: { 'session-name': name, ...(current ? { current: 'true' } : {}) },
-        // Switching is a `switch-client`: a change to this client alone,
-        // which is why a viewer may do it as freely as a writer.
-        action: event({ type: 'SWITCH_SESSION', sessionName: name }),
-      };
+      });
     }),
     ...exited.map(
-      (name): AppMenuNode => ({
-        kind: 'item',
-        id: `restore:${name}`,
-        label: `◌ ${name}`,
-        className: 'is-restorable',
-        data: { 'restore-session': name },
-        action: event({ type: 'RESTORE_SESSION', sessionName: name }),
-      }),
+      (name): AppMenuNode =>
+        actionItem(null, 'core.session.restore', {
+          id: `restore:${name}`,
+          label: `◌ ${name}`,
+          args: { name },
+          className: 'is-restorable',
+          data: { 'restore-session': name },
+        }),
     ),
     showServers && separator,
     showServers && { kind: 'header', label: 'Servers' },
     ...(showServers
       ? shownServers.map(
-          (server): AppMenuNode => ({
-            kind: 'item',
-            id: `server:${server.id}`,
-            label: `${server.id === currentServerId ? '● ' : '○ '}${server.label}`,
-            data: { 'server-id': server.id },
-            action: event({ type: 'CONNECT_SERVER', serverId: server.id }),
-          }),
+          (server): AppMenuNode =>
+            actionItem(null, 'core.server.connect', {
+              id: `server:${server.id}`,
+              label: `${server.id === currentServerId ? '● ' : '○ '}${server.label}`,
+              args: { id: server.id },
+              data: { 'server-id': server.id },
+            }),
         )
       : []),
     // Reaching a new machine is the desktop app's: the backend retargets its
     // monitor at the new socket, which a web client — served by a server
     // pinned to one socket at launch — has no way to do.
     env.isTauri && separator,
-    env.isTauri && {
-      kind: 'item',
-      id: 'session-connect',
-      label: 'Connect over SSH…',
-      icon: 'connect',
-      testId: 'session-menu-connect',
-      action: event({ type: 'OPEN_CONNECT_FLOAT' }),
-    },
+    env.isTauri && actionItem(null, 'core.server.connect-ssh', { testId: 'session-menu-connect' }),
   ]);
 }

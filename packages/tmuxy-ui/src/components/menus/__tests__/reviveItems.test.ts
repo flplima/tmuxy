@@ -12,6 +12,7 @@ describe('the pane menu offers Revive Agent Session', () => {
       {
         kind: 'item',
         id: 'pane-revive',
+        actionId: 'core.pane.revive',
         label: 'Revive Agent Session',
         icon: 'restart',
         action: { kind: 'op', op: TmuxOp.ReviveAgent({ paneId: pane }) },

@@ -13,6 +13,7 @@
 
 import { list } from './commandHelpers';
 import { commandListParts } from './store/parseCommand';
+import type { CoreActionId } from './actions/registry';
 
 const TABLE_SWITCH = /^(?:switch-client|switchc)\b.*\s-T\s+(\S+)/;
 
@@ -37,35 +38,38 @@ export function splitTableSwitch(command: string): {
 }
 
 /**
- * Keys the client answers itself, by table: what they open has no tmux window
- * or pane behind it (a sidebar's open/fixed state, the Tab Overview, the keys
- * view), so there is no binding for tmux to run. The keyboard actor runs them;
- * the key labels name them.
+ * Keys the client answers itself, by table, each bound to the action it runs
+ * (`actions/registry.ts`): what they open has no tmux window or pane behind
+ * it (a sidebar's open/fixed state, the Tab Overview, the keys view), so
+ * there is no binding for tmux to run. The keyboard actor runs the action;
+ * the key labels name the key.
  */
-export type ClientKey =
-  | 'left-sidebar'
-  | 'right-sidebar'
-  | 'tab-overview'
-  | 'keys-view'
-  | 'activity'
-  | 'activity-most-urgent'
-  | 'tab-left'
-  | 'tab-right'
-  | 'command-palette'
-  | 'go-to';
+export type ClientKeyAction = Extract<
+  CoreActionId,
+  | 'core.sidebar.left.toggle'
+  | 'core.sidebar.right.toggle'
+  | 'core.overview.toggle'
+  | 'core.keys.toggle'
+  | 'core.activity.toggle'
+  | 'core.activity.most-urgent'
+  | 'core.tab.move-left'
+  | 'core.tab.move-right'
+  | 'core.palette.open'
+  | 'core.palette.go-to'
+>;
 
-export const CLIENT_KEYS: Record<string, Record<string, ClientKey>> = {
+export const CLIENT_KEYS: Record<string, Record<string, ClientKeyAction>> = {
   prefix: {
-    s: 'left-sidebar',
-    S: 'right-sidebar',
-    w: 'tab-overview',
-    '?': 'keys-view',
-    A: 'activity',
-    U: 'activity-most-urgent',
-    P: 'command-palette',
-    g: 'go-to',
+    s: 'core.sidebar.left.toggle',
+    S: 'core.sidebar.right.toggle',
+    w: 'core.overview.toggle',
+    '?': 'core.keys.toggle',
+    A: 'core.activity.toggle',
+    U: 'core.activity.most-urgent',
+    P: 'core.palette.open',
+    g: 'core.palette.go-to',
   },
-  tab: { o: 'tab-overview', '<': 'tab-left', '>': 'tab-right' },
+  tab: { o: 'core.overview.toggle', '<': 'core.tab.move-left', '>': 'core.tab.move-right' },
 };
 
 /**
@@ -73,18 +77,22 @@ export const CLIENT_KEYS: Record<string, Record<string, ClientKey>> = {
  * one is the user's own or a plugin's, and it wins: the client answers the
  * key only while the table has none.
  */
-const YIELDING_CLIENT_KEYS: ReadonlySet<ClientKey> = new Set([
-  'activity',
-  'activity-most-urgent',
-  'command-palette',
-  'go-to',
+const YIELDING_CLIENT_KEYS: ReadonlySet<CoreActionId> = new Set([
+  'core.activity.toggle',
+  'core.activity.most-urgent',
+  'core.palette.open',
+  'core.palette.go-to',
 ]);
 
-/** The client key `key` of `table` runs; `bound` says the table has a binding on it. */
-export function clientKeyFor(table: string, key: string, bound: boolean): ClientKey | undefined {
-  const clientKey = CLIENT_KEYS[table]?.[key];
-  if (clientKey && bound && YIELDING_CLIENT_KEYS.has(clientKey)) return undefined;
-  return clientKey;
+/** The action key `key` of `table` runs; `bound` says the table has a binding on it. */
+export function clientKeyFor(
+  table: string,
+  key: string,
+  bound: boolean,
+): ClientKeyAction | undefined {
+  const action = CLIENT_KEYS[table]?.[key];
+  if (action && bound && YIELDING_CLIENT_KEYS.has(action)) return undefined;
+  return action;
 }
 
 /**
@@ -93,9 +101,9 @@ export function clientKeyFor(table: string, key: string, bound: boolean): Client
  * (`TAB_POSITION_CHORDS`), and ctrl+shift+k (cmd+k on a Mac, `PALETTE_CHORD_MAC`)
  * opens the command palette.
  */
-export const CLIENT_CHORDS: Partial<Record<ClientKey, string>> = {
-  'tab-overview': 'ctrl+0',
-  'command-palette': 'ctrl+shift+k',
+export const CLIENT_CHORDS: Partial<Record<CoreActionId, string>> = {
+  'core.overview.toggle': 'ctrl+0',
+  'core.palette.open': 'ctrl+shift+k',
 };
 export const PALETTE_CHORD_MAC = 'cmd+k';
 export const TAB_POSITION_CHORDS = 'ctrl+1-9';

@@ -1,13 +1,14 @@
 import { useAppSend, useAppSelector } from '../machines/appHooks';
 import { Tooltip } from './Tooltip';
 import { selectKeyBindings } from '../machines/selectors/ui';
-import { clientKeyHint, withKeyHint } from '../domain/keyLabels';
+import { withKeyHint } from '../domain/keyLabels';
+import { actionKeyHint } from '../domain/actions/keys';
 
 export function TabOverviewToggle() {
   const send = useAppSend();
   const open = useAppSelector((ctx) => ctx.tabOverviewOpen);
   const keybindings = useAppSelector(selectKeyBindings);
-  const hint = clientKeyHint(keybindings, 'tab-overview');
+  const hint = actionKeyHint(keybindings, 'core.overview.toggle');
   return (
     <Tooltip label={withKeyHint('All tabs', hint)}>
       <button

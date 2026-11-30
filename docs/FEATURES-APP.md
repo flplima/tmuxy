@@ -20,7 +20,7 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | D1 | Several windows | — | `menu-window` `window-new` `window-close` `window-focus-*` | `app Cmd+N` `app Cmd+1-9` | `tmuxy gui` | no: the app's own windows and screen | — | `tests/tauri/tauri-app-windows.test.js` |
 | D2 | Window styles | — | `menu-window-style` `window-style-*` | — | — | no: the app's own windows and screen | — | `tests/tauri/tauri-app-windows.test.js` |
 | D3 | Transparency, blur and dimming | — | `view-transparency` | — | — | no: the app's own windows and screen | `@tmuxy-transparency` `@tmuxy-blur` `@tmuxy-opacity` `@tmuxy-active-pane-opacity` `@tmuxy-inactive-pane-opacity` `@tmuxy-active-text-opacity` `@tmuxy-inactive-text-opacity` | `tests/16-personalization.test.js` |
-| D4 | Native menus | — | — | — | — | no: the app's own windows and screen | `@tmuxy-native-menus` | `tests/tauri/tauri-app.test.js` |
+| D4 | Native menus | — | `menu-app` `menu-edit` | — | — | no: the app's own windows and screen | `@tmuxy-native-menus` | `tests/tauri/tauri-app.test.js` |
 | D5 | Restart or quit the app | — | `restart-app` `quit` | `app Ctrl+Q` | — | no: quits the person's app | — | `tests/tauri/tauri-app.test.js` |
 | D6 | The phone layout: tab strip, 80×25, key row, divider, bottom view | tap, double-tap, hold, slide | — | — | — | no: the app's own windows and screen | — | `tests/12-touch.test.js` |
 | D7 | The e-ink page | — | — | — | — | no: the app's own windows and screen | — | `tests/23-kindle.test.js` |
@@ -45,7 +45,7 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | A11 | Start an agent in a pane of your own tab with its task, and return once it is ready | — | — | — | `tmuxy agent spawn` `tmuxy agent start` | — | — | `tests/21-agent-spawn.test.js` |
 | A12 | Wait for agents in panes to stop, by their state | — | — | — | `tmuxy agent wait` | — | — | `tests/21-agent-states.test.js` |
 | A13 | An agent's report of what it did, for whoever started it | — | — | — | `tmuxy pane report` | — | — | `tests/21-agent-spawn.test.js` |
-| A14 | Bring an exited agent back into the same conversation | the pane menu's Revive Agent Session | — | — | `tmuxy agent revive` | — | — | `tests/25-agent-lifecycle.test.js` |
+| A14 | Bring an exited agent back into the same conversation | the pane menu's Revive Agent Session | `pane-revive` | — | `tmuxy agent revive` | — | — | `tests/25-agent-lifecycle.test.js` |
 | A15 | Fork an agent's conversation into a new worktree and tab | — | — | — | `tmuxy agent fork` | — | — | `tests/24-agent-fork.test.js` |
 | A17 | Post to a Claude Code session's inbox instead of typing (a spike, off by default) | — | — | — | `tmuxy pane send` | — | `@tmuxy-send-inbox` | `tests/cli/cli-agent.test.js` |
 

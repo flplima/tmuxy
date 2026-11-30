@@ -10,7 +10,7 @@ import {
   type WindowStyleSlug,
 } from '../../../domain/guiWindows';
 import { separator, tidy, type MenuEnv } from '../../../domain/menus/spec';
-import { local, type AppMenuNode } from './actions';
+import { actionCheckbox, actionItem, local, type AppMenuNode } from './actions';
 
 export interface WindowMenuState {
   windows: ReadonlyArray<GuiWindowInfo>;
@@ -30,26 +30,19 @@ export function windowMenuSpec(env: MenuEnv, state: WindowMenuState): AppMenuNod
     label: 'Window',
     onOpen: local({ verb: 'window-refresh' }),
     children: tidy([
-      {
-        kind: 'item',
-        id: 'window-new',
-        label: 'New Window',
-        icon: 'new',
-        ...shortcut('n'),
-        action: local({ verb: 'window-new' }),
-      },
+      actionItem(null, 'core.window.new', shortcut('n')),
       separator,
       {
         kind: 'submenu',
         id: 'menu-window-style',
         label: 'Window Style',
-        children: WINDOW_STYLES.map((s) => ({
-          kind: 'checkbox',
-          id: `window-style-${s.slug}`,
-          label: s.label,
-          checked: state.style === s.slug,
-          action: local({ verb: 'window-style', slug: s.slug }),
-        })),
+        children: WINDOW_STYLES.map((s) =>
+          actionCheckbox(null, 'core.window.style', state.style === s.slug, {
+            id: `window-style-${s.slug}`,
+            label: s.label,
+            args: { slug: s.slug },
+          }),
+        ),
       },
       separator,
       { kind: 'predefined', which: 'minimize' },
@@ -57,25 +50,16 @@ export function windowMenuSpec(env: MenuEnv, state: WindowMenuState): AppMenuNod
       separator,
       // Not the predefined item: its accelerator is Cmd+W, which is Close
       // Tab's. Closing the OS window takes the shift.
-      {
-        kind: 'item',
-        id: 'window-close',
-        destructive: true,
-        label: 'Close Window',
-        icon: 'close',
-        accelerator: 'CmdOrCtrl+Shift+W',
-        action: local({ verb: 'window-close' }),
-      },
+      actionItem(null, 'core.window.close'),
       state.windows.length > 0 && separator,
       ...state.windows.map(
-        (w): AppMenuNode => ({
-          kind: 'checkbox',
-          id: `window-focus-${w.index}`,
-          label: w.title,
-          checked: w.focused,
-          ...shortcut(String(w.index)),
-          action: local({ verb: 'window-focus', index: w.index }),
-        }),
+        (w): AppMenuNode =>
+          actionCheckbox(null, 'core.window.focus', w.focused, {
+            id: `window-focus-${w.index}`,
+            label: w.title,
+            args: { index: w.index },
+            ...shortcut(String(w.index)),
+          }),
       ),
     ]),
   };

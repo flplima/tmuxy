@@ -107,15 +107,15 @@ describe('keys in every table', () => {
   });
 
   it("names the client's own keys from its table, or its chord", () => {
-    expect(clientKeyHint(MODES, 'left-sidebar')).toBe('ctrl+a s');
-    expect(clientKeyHint(MODES, 'right-sidebar')).toBe('ctrl+a S');
-    expect(clientKeyHint(MODES, 'tab-left')).toBe('ctrl+a t <');
-    expect(clientKeyHint(null, 'tab-overview')).toBe('ctrl+0');
-    expect(clientKeyHint(null, 'left-sidebar')).toBeUndefined();
+    expect(clientKeyHint(MODES, 'core.sidebar.left.toggle')).toBe('ctrl+a s');
+    expect(clientKeyHint(MODES, 'core.sidebar.right.toggle')).toBe('ctrl+a S');
+    expect(clientKeyHint(MODES, 'core.tab.move-left')).toBe('ctrl+a t <');
+    expect(clientKeyHint(null, 'core.overview.toggle')).toBe('ctrl+0');
+    expect(clientKeyHint(null, 'core.sidebar.left.toggle')).toBeUndefined();
   });
 
   it("hints no key the user's own binding took from the client", () => {
-    expect(clientKeyHint(MODES, 'activity')).toBe('ctrl+a A');
+    expect(clientKeyHint(MODES, 'core.activity.toggle')).toBe('ctrl+a A');
     const owned: KeyBindings = {
       ...MODES,
       prefix_bindings: [
@@ -123,7 +123,7 @@ describe('keys in every table', () => {
         { key: 'A', command: 'list-keys', description: '' },
       ],
     };
-    expect(clientKeyHint(owned, 'activity')).toBeUndefined();
+    expect(clientKeyHint(owned, 'core.activity.toggle')).toBeUndefined();
     // The older client keys are tmuxy's own defaults, and keep their hint.
     const sidebar: KeyBindings = {
       ...MODES,
@@ -132,14 +132,14 @@ describe('keys in every table', () => {
         { key: 's', command: 'list-keys', description: '' },
       ],
     };
-    expect(clientKeyHint(sidebar, 'left-sidebar')).toBe('ctrl+a s');
+    expect(clientKeyHint(sidebar, 'core.sidebar.left.toggle')).toBe('ctrl+a s');
   });
 
   it('names the go-to key only while the key is not bound to something else', () => {
-    expect(clientKeyHint(MODES, 'go-to')).toBe('ctrl+a g');
+    expect(clientKeyHint(MODES, 'core.palette.go-to')).toBe('ctrl+a g');
     // The palette's chord is its hint, whatever the tables hold.
-    expect(clientKeyHint(MODES, 'command-palette')).toBe('ctrl+shift+k');
-    expect(clientKeyHint(MODES, 'command-palette', true)).toBe('cmd+k');
+    expect(clientKeyHint(MODES, 'core.palette.open')).toBe('ctrl+shift+k');
+    expect(clientKeyHint(MODES, 'core.palette.open', true)).toBe('cmd+k');
     const bound: KeyBindings = {
       ...MODES,
       prefix_bindings: [
@@ -147,7 +147,7 @@ describe('keys in every table', () => {
         { key: 'g', command: 'display-message hello', description: '' },
       ],
     };
-    expect(clientKeyHint(bound, 'go-to')).toBeUndefined();
+    expect(clientKeyHint(bound, 'core.palette.go-to')).toBeUndefined();
   });
 
   it("finds a plugin's key in any table", () => {

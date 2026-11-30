@@ -5,25 +5,10 @@
 
 import type { AppMachineContext } from '../../../machines/types/context';
 import { stripTabs } from '../../../domain/windows';
-import { TmuxOp } from '../../../domain/commands';
 import type { WindowId } from '../../../domain/ids';
-import { keyHint } from '../../../domain/keyLabels';
+import type { CoreActionId } from '../../../domain/actions/registry';
 import { separator, tidy } from '../../../domain/menus/spec';
-import {
-  command,
-  commandHint,
-  event,
-  local,
-  op,
-  type AppMenuNode,
-  type AppMenuSpec,
-} from './actions';
-
-const TAB_OPS = {
-  'tab-next': TmuxOp.SelectWindow({ target: 'next' }),
-  'tab-previous': TmuxOp.SelectWindow({ target: 'previous' }),
-  'tab-last': TmuxOp.LastWindow(),
-} as const satisfies Record<string, TmuxOp>;
+import { actionCheckbox, actionItem, type AppMenuNode, type AppMenuSpec } from './actions';
 
 export interface TabMenuOptions {
   /** The tab the menu is about; null for the app menu, which acts on the active one. */
@@ -39,69 +24,26 @@ export function tabMenuSpec(ctx: AppMachineContext, options: TabMenuOptions): Ap
   const windowId = options.windowId ?? ctx.activeWindowId;
   const target = ctx.windows.find((w) => w.id === windowId);
   const navigation = options.navigation ?? true;
-  const contextMenu = options.windowId !== null;
-  const closeOp = TmuxOp.KillWindow({ windowId: contextMenu ? windowId : null });
+  // A context menu names its tab; the app menu's items act on the active one.
+  const about = { windowId: options.windowId };
 
-  const nav = (id: keyof typeof TAB_OPS, label: string): AppMenuNode => ({
-    kind: 'item',
-    id,
-    label,
-    keyHint: keyHint(keybindings, TAB_OPS[id]),
-    disabled: single,
-    action: op(TAB_OPS[id]),
-  });
+  const nav = (id: CoreActionId): AppMenuNode => actionItem(keybindings, id, { disabled: single });
 
   return tidy([
-    {
-      kind: 'item',
-      id: 'tab-new',
-      label: 'New Tab',
-      icon: 'new',
-      keyHint: commandHint(keybindings, 'tab-new'),
-      accelerator: 'CmdOrCtrl+T',
-      action: command('tab-new'),
-    },
-    {
-      kind: 'item',
-      id: 'tab-overview',
-      label: 'Show All Tabs',
-      icon: 'tabs',
-      keyHint: commandHint(keybindings, 'tab-overview'),
-      action: command('tab-overview'),
-    },
+    actionItem(keybindings, 'core.tab.new'),
+    actionItem(keybindings, 'core.overview.toggle'),
     navigation && separator,
-    navigation && nav('tab-next', 'Next Tab'),
-    navigation && nav('tab-previous', 'Previous Tab'),
-    navigation && nav('tab-last', 'Last Tab'),
+    navigation && nav('core.tab.next'),
+    navigation && nav('core.tab.previous'),
+    navigation && nav('core.tab.last'),
     separator,
     // A window option, so a checkbox: on, only the row holding the active
     // pane stays expanded (docs/TMUX.md).
-    {
-      kind: 'checkbox',
-      id: 'tab-stack-toggle',
-      label: 'Stacked Panes',
-      checked: Boolean(target?.collapsible),
-      keyHint: commandHint(keybindings, 'tab-stack-toggle'),
-      action: event({ type: 'TOGGLE_STACKED_PANES', ...(windowId ? { windowId } : {}) }),
-    },
-    {
-      kind: 'item',
-      id: 'tab-rename',
-      label: 'Rename Tab',
-      icon: 'rename',
-      keyHint: commandHint(keybindings, 'tab-rename'),
-      action: contextMenu ? local({ verb: 'rename' }) : command('tab-rename'),
-    },
+    actionCheckbox(keybindings, 'core.tab.stack-toggle', Boolean(target?.collapsible), {
+      target: { windowId },
+    }),
+    actionItem(keybindings, 'core.tab.rename', { target: about }),
     separator,
-    {
-      kind: 'item',
-      id: 'tab-close',
-      destructive: true,
-      label: 'Close Tab',
-      icon: 'close',
-      keyHint: keyHint(keybindings, TmuxOp.KillWindow({ windowId: null })),
-      accelerator: 'CmdOrCtrl+W',
-      action: op(closeOp),
-    },
+    actionItem(keybindings, 'core.tab.close', { target: about }),
   ]);
 }

@@ -8,13 +8,8 @@
 import { profileRequest } from '../../../domain/backendCalls';
 import type { ProfilesInfo } from '../../../domain/wireSettings';
 import { separator, tidy } from '../../../domain/menus/spec';
-import {
-  event,
-  local,
-  type AppMenuNode,
-  type AppMenuSpec,
-  type ProfileDialogKind,
-} from './actions';
+import type { ProfileDialogKind } from '../../../domain/actions/registry';
+import { actionCheckbox, actionItem, event, type AppMenuNode, type AppMenuSpec } from './actions';
 
 const DIALOG_ITEMS: ReadonlyArray<{ dialog: ProfileDialogKind; label: string; named: boolean }> = [
   { dialog: 'new', label: 'New Profile…', named: false },
@@ -39,23 +34,22 @@ export function profilesMenuSpec(profiles: ProfilesInfo | null): AppMenuSpec {
   const onDefault = profiles.active === profiles.names[0];
   return tidy([
     ...profiles.names.map(
-      (name, index): AppMenuNode => ({
-        kind: 'checkbox',
-        id: `profile-use-${index}`,
-        label: name,
-        checked: profiles.active === name,
-        action: event({ type: 'PROFILE_CALL', call: profileRequest('use_profile', { name }) }),
-      }),
+      (name, index): AppMenuNode =>
+        actionCheckbox(null, 'core.profile.use', profiles.active === name, {
+          id: `profile-use-${index}`,
+          label: name,
+          args: { name },
+        }),
     ),
     separator,
     ...DIALOG_ITEMS.map(
-      ({ dialog, label, named }): AppMenuNode => ({
-        kind: 'item',
-        id: `profile-${dialog}`,
-        label,
-        disabled: named && onDefault,
-        action: local({ verb: 'profile-dialog', dialog }),
-      }),
+      ({ dialog, label, named }): AppMenuNode =>
+        actionItem(null, 'core.profile.dialog', {
+          id: `profile-${dialog}`,
+          label,
+          args: { dialog },
+          disabled: named && onDefault,
+        }),
     ),
   ]);
 }
