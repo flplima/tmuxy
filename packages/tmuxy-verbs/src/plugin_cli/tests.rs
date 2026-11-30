@@ -209,6 +209,79 @@ file = "dusk.css"
     }
 }
 
+/// A guard runs with nobody asking, so the gate names it and says when,
+/// and an update that adds or changes one asks again.
+#[test]
+fn the_gate_lists_guards_and_an_update_shows_their_changes() {
+    let guarded = format!(
+        "{MANIFEST}\n[[guards]]\nid = \"unpushed\"\non = \"tab.close\"\ncommand = [\"bin/check\"]\n"
+    );
+    let m = parsed(&guarded);
+    let text = gate::render(
+        &Subject {
+            manifest: &m,
+            source: "someone/tmuxy-devtools",
+            sha: None,
+            previous: None,
+        },
+        false,
+    );
+    assert!(
+        text.contains("guards    unpushed on tab.close: bin/check"),
+        "{text}"
+    );
+    assert!(
+        text.contains("guards run automatically, every time a pane or tab closes"),
+        "{text}"
+    );
+
+    let old = parsed(MANIFEST);
+    assert!(gate::diff(&old, &m).contains(&"+ guard unpushed on tab.close: bin/check".to_string()));
+    let moved = parsed(&guarded.replace("tab.close", "pane.close"));
+    assert!(
+        gate::diff(&m, &moved).contains(&"~ guard unpushed on pane.close: bin/check".to_string())
+    );
+    assert!(gate::diff(&m, &old).contains(&"- guard unpushed".to_string()));
+}
+
+#[test]
+fn the_guard_verb_prints_one_objection_a_line_or_json() {
+    let objections = vec![tmuxy_core::plugins::guards::Objection {
+        plugin: "git-guard".into(),
+        guard: "unpushed".into(),
+        message: "2 unpushed commits\non main".into(),
+    }];
+    assert_eq!(
+        guard::answer(&objections, false),
+        "2 unpushed commits; on main [git-guard:unpushed]\n"
+    );
+    let json: serde_json::Value = serde_json::from_str(&guard::answer(&objections, true)).unwrap();
+    assert_eq!(json["ok"], false);
+    assert_eq!(
+        json["objections"][0]["message"],
+        "2 unpushed commits\non main"
+    );
+    assert_eq!(guard::answer(&[], false), "");
+
+    let parsed = <PluginArgs as clap::FromArgMatches>::from_arg_matches(
+        &<PluginArgs as clap::Args>::augment_args(clap::Command::new("plugin"))
+            .try_get_matches_from(["plugin", "guard", "tab.close", "@2", "--json"])
+            .unwrap(),
+    )
+    .unwrap();
+    assert!(parsed.json);
+    assert!(matches!(
+        parsed.verb,
+        PluginCommand::Guard { ref event, ref target } if event == "tab.close" && target == "@2"
+    ));
+    assert!(
+        <PluginArgs as clap::Args>::augment_args(clap::Command::new("plugin"))
+            .try_get_matches_from(["plugin", "guard", "window.close", "@2"])
+            .is_err(),
+        "only the two events"
+    );
+}
+
 #[test]
 fn an_action_is_named_plugin_colon_id() {
     assert_eq!(

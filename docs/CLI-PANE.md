@@ -85,7 +85,8 @@ closes it. --for gives up after 30s, 10m, 2h… with exit 1.
 ```text
 Usage: tmuxy pane kill [target] [--force]
 Refuses a pane that says it is working or waiting for an answer
-(@tmuxy-pane-state), as the app asks first; --force closes it anyway.
+(@tmuxy-pane-state), as the app asks first, or that a plugin's
+pane.close guard objects to; --force closes it anyway.
 ```
 
 ### `tmuxy pane select`

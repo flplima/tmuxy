@@ -12,7 +12,7 @@ use std::io::{BufRead, IsTerminal, Write};
 
 use tmuxy_core::plugins::keys;
 use tmuxy_core::plugins::manifest::{
-    Action, Dependency, Key, LinkHandler, LinkMatch, Manifest, Setting, Theme,
+    Action, Dependency, Guard, Key, LinkHandler, LinkMatch, Manifest, Setting, Theme,
 };
 use tmuxy_core::plugins::registry::on_path;
 use tmuxy_core::plugins::PluginError;
@@ -144,6 +144,15 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
             "            a theme's CSS can restyle or hide any of the app, this prompt included",
         ));
     }
+    for (i, g) in m.guards.iter().enumerate() {
+        let label = if i == 0 { "guards" } else { "" };
+        line(format!("  {label:<10}{}", describe_guard(g)));
+    }
+    if !m.guards.is_empty() {
+        line(s.yellow(
+            "            guards run automatically, every time a pane or tab closes, and can stop the close",
+        ));
+    }
     for (i, d) in m.depends.iter().enumerate() {
         let label = if i == 0 { "depends" } else { "" };
         line(format!("  {label:<10}{}", describe_dependency(d)));
@@ -200,6 +209,10 @@ fn describe_theme(t: &Theme) -> String {
     format!("{}: {}", t.id, t.file)
 }
 
+fn describe_guard(g: &Guard) -> String {
+    format!("{} on {}: {}", g.id, g.on.as_str(), g.command.join(" "))
+}
+
 fn describe_dependency(d: &Dependency) -> String {
     match &d.git_ref {
         Some(r) => format!("{} from {}@{r}", d.name, d.source),
@@ -232,7 +245,7 @@ fn diff_entries<T: PartialEq>(
 }
 
 /// What an update changes in what the plugin can do: every section the
-/// table shows, so a new link handler, key, setting, theme or dependency is
+/// table shows, so a new link handler, key, setting, theme, guard or dependency is
 /// never "none".
 pub fn diff(old: &Manifest, new: &Manifest) -> Vec<String> {
     let mut changes = Vec::new();
@@ -291,6 +304,14 @@ pub fn diff(old: &Manifest, new: &Manifest) -> Vec<String> {
         &new.themes,
         |t| t.id.clone(),
         describe_theme,
+    );
+    diff_entries(
+        &mut changes,
+        "guard",
+        &old.guards,
+        &new.guards,
+        |g| g.id.clone(),
+        describe_guard,
     );
     diff_entries(
         &mut changes,

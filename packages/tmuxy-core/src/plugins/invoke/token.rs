@@ -30,6 +30,8 @@ pub enum Trigger {
     Key,
     /// A `[[link_handlers]]` match on a click.
     Link,
+    /// A `[[guards]]` command, before a pane or a tab closes.
+    Guard,
 }
 
 impl Trigger {
@@ -40,6 +42,7 @@ impl Trigger {
             Trigger::Cli => "cli",
             Trigger::Key => "key",
             Trigger::Link => "link",
+            Trigger::Guard => "guard",
         }
     }
 }

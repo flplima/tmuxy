@@ -9,10 +9,12 @@ use toml::Spanned;
 
 use super::{is_valid_name, parse_version, API_VERSION};
 
+mod guards;
 mod report;
 pub mod sections;
 mod validate;
 
+pub use guards::{Guard, GuardEvent};
 pub use report::Diagnostic;
 use report::{line_col, Report};
 pub use sections::{
@@ -38,6 +40,7 @@ pub struct Manifest {
     pub settings: Vec<Setting>,
     pub depends: Vec<Dependency>,
     pub themes: Vec<Theme>,
+    pub guards: Vec<Guard>,
 }
 
 /// An `[[actions]]` entry: the unit everything else (menus, `tmuxy plugin
@@ -186,6 +189,8 @@ struct RawManifest {
     settings: Vec<Spanned<validate::RawSetting>>,
     #[serde(default)]
     themes: Vec<Spanned<validate::RawTheme>>,
+    #[serde(default)]
+    guards: Vec<Spanned<guards::RawGuard>>,
 }
 
 #[derive(Deserialize)]
@@ -524,10 +529,11 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
     let settings = validate::settings(raw.settings, report);
     let depends = validate::depends(plugin.depends, plugin.name.get_ref(), report);
     let themes = validate::themes(raw.themes, report);
-    if actions.is_empty() && cli.is_empty() && themes.is_empty() {
+    let guards = guards::guards(raw.guards, report);
+    if actions.is_empty() && cli.is_empty() && themes.is_empty() && guards.is_empty() {
         report.at(
             plugin_span,
-            "the plugin declares nothing: add an [[actions]], [[cli]] or [[themes]] entry",
+            "the plugin declares nothing: add an [[actions]], [[cli]], [[themes]] or [[guards]] entry",
         );
     }
 
@@ -548,6 +554,7 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
         settings,
         depends,
         themes,
+        guards,
     }
 }
 
@@ -573,6 +580,7 @@ impl Manifest {
             ("settings", !self.settings.is_empty()),
             ("themes", !self.themes.is_empty()),
             ("depends", !self.depends.is_empty()),
+            ("guards", !self.guards.is_empty()),
         ]
         .into_iter()
         .filter_map(|(name, has)| has.then_some(name))

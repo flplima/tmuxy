@@ -1,5 +1,6 @@
 const path = require('path');
 const { runCLI } = require('./helpers/run-cli');
+const { runGuarded } = require('./helpers/plugin-guards');
 const { SOCKET } = require('./helpers/env');
 const {
   LIST_WINDOWS_OUTPUT,
@@ -124,6 +125,28 @@ describe('CLI tab subcommands', () => {
 
       const forced = runCLI(['tab', 'kill', '@2', '--force'], { env });
       expect(forced.exitCode).toBe(0);
+      expect(forced.tmuxCalls.filter((call) => call.args[0] === 'run-shell')).toHaveLength(1);
+    });
+  });
+
+  describe('tab kill plugin guards', () => {
+    /** A plugin's `tab.close` guard is asked about the tab, through a pane in it. */
+    test('refuses a tab a plugin objects to; --force closes it without asking', () => {
+      const env = {
+        MOCK_TMUX_GUARD_PANES: '%2|1|idle||zsh\n%3|0|idle||vim',
+        MOCK_PLUGIN_OBJECTIONS: '2 unpushed commits [git-guard:unpushed]',
+      };
+      const refused = runGuarded(['tab', 'kill', '@2'], { env });
+      expect(refused.exitCode).toBe(1);
+      expect(refused.guards).toEqual(['plugin guard tab.close %2']);
+      expect(refused.stderr).toContain(
+        'a plugin objects: 2 unpushed commits [git-guard:unpushed].',
+      );
+      expect(refused.tmuxCalls.filter((call) => call.args[0] === 'run-shell')).toEqual([]);
+
+      const forced = runGuarded(['tab', 'kill', '@2', '--force'], { env });
+      expect(forced.exitCode).toBe(0);
+      expect(forced.guards).toEqual([]);
       expect(forced.tmuxCalls.filter((call) => call.args[0] === 'run-shell')).toHaveLength(1);
     });
   });

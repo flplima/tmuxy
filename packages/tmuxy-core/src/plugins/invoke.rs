@@ -49,6 +49,15 @@ pub struct Context<'a> {
 /// `TMUXY_PLUGIN_CONTEXT_JSON`: the target pane, what started the command,
 /// the link a click matched, and the settings in force (never a secret one).
 pub fn context_json(dirs: &Layout, plugin: &Installed, ctx: Context<'_>) -> Result<String> {
+    Ok(context_value(dirs, plugin, ctx)?.to_string())
+}
+
+/// [`context_json`] as a value, for a caller that adds fields of its own.
+pub fn context_value(
+    dirs: &Layout,
+    plugin: &Installed,
+    ctx: Context<'_>,
+) -> Result<serde_json::Value> {
     let info = ctx.info.cloned().unwrap_or_default();
     let mut context = serde_json::json!({
         "plugin": plugin.name,
@@ -67,7 +76,7 @@ pub fn context_json(dirs: &Layout, plugin: &Installed, ctx: Context<'_>) -> Resu
     if let Some(link) = ctx.link {
         context["link"] = serde_json::to_value(link).unwrap_or_default();
     }
-    Ok(context.to_string())
+    Ok(context)
 }
 
 /// The environment every plugin command gets (docs/PLUGIN-API.md).
@@ -94,16 +103,22 @@ pub fn plugin_env(
     ])
 }
 
+/// A declared argv (an action's, a guard's) as a command: `argv[0]` checked
+/// inside the plugin again, run directly, in the plugin's directory.
+pub fn plugin_command(plugin: &Installed, argv: &[String]) -> Result<std::process::Command> {
+    let program = resolve_command(&plugin.root, argv)?;
+    let mut cmd = std::process::Command::new(program);
+    cmd.args(&argv[1..]).current_dir(&plugin.root);
+    Ok(cmd)
+}
+
 fn command_for(
     plugin: &Installed,
     action: &Action,
     extra: &[String],
 ) -> Result<std::process::Command> {
-    let program = resolve_command(&plugin.root, &action.command)?;
-    let mut cmd = std::process::Command::new(program);
-    cmd.args(&action.command[1..])
-        .args(extra)
-        .current_dir(&plugin.root);
+    let mut cmd = plugin_command(plugin, &action.command)?;
+    cmd.args(extra);
     Ok(cmd)
 }
 

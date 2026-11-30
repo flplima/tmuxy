@@ -32,6 +32,7 @@ pub(super) fn list(dirs: &Layout, json: bool) -> Outcome {
             "themes": p.manifest.themes.iter().map(|t| tmuxy_core::plugins::themes::theme_name(&p.name, &t.id)).collect::<Vec<_>>(),
             "settings": p.manifest.settings.iter().map(|s| s.key.clone()).collect::<Vec<_>>(),
             "depends": p.manifest.depends.iter().map(|d| d.name.clone()).collect::<Vec<_>>(),
+            "guards": p.manifest.guards.iter().map(|g| format!("{} on {}", g.id, g.on.as_str())).collect::<Vec<_>>(),
         }));
     }
     for b in &registry.broken {
@@ -89,6 +90,7 @@ pub(super) fn list(dirs: &Layout, json: bool) -> Outcome {
                 ("theme", "themes"),
                 ("setting", "settings"),
                 ("needs", "depends"),
+                ("guard", "guards"),
             ] {
                 for item in row[field].as_array().into_iter().flatten() {
                     println!("    {label:<7} {}", item.as_str().unwrap_or_default());
@@ -165,6 +167,11 @@ pub(super) fn check(dir: &Path, json: bool) -> Outcome {
             m.cli
                 .iter()
                 .map(|c| (format!("verb {}", c.verb), &c.command)),
+        )
+        .chain(
+            m.guards
+                .iter()
+                .map(|g| (format!("guard {}", g.id), &g.command)),
         );
     for (what, command) in commands {
         if let Err(e) = registry::resolve_command(dir, command) {

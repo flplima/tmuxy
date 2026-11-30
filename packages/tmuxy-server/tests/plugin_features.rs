@@ -282,3 +282,77 @@ fn a_themes_only_plugin_goes_through_the_gate_and_lists_its_theme() {
     let listed = stdout(&s.tmuxy(&["list"]));
     assert!(listed.contains("theme   dusk__night"), "{listed}");
 }
+
+/// A guard is in the gate, and `tmuxy plugin guard` (what `tmuxy pane kill`
+/// asks) prints its objection and exits 1; a close nothing objects to exits 0.
+#[test]
+fn a_guard_is_gated_and_objects_through_the_verb() {
+    let s = Scratch::new("guard");
+    std::fs::create_dir_all(s.path("home/.config/tmuxy")).unwrap();
+    let text = "[plugin]\napi = 1\nname = \"git-guard\"\nversion = \"1.0.0\"\n\n\
+                [[guards]]\nid = \"unpushed\"\non = \"pane.close\"\ncommand = [\"bin/check\"]\n";
+    let check = "#!/bin/sh\necho \"2 unpushed commits in $(echo \"$TMUXY_PLUGIN_CONTEXT_JSON\" | grep -o '/work' | head -n 1)\"\nexit 1\n";
+    let sha = repo(
+        &s,
+        "someone",
+        "tmuxy-git-guard",
+        &[
+            ("tmuxy-plugin.toml", text, false),
+            ("bin/check", check, true),
+        ],
+    );
+    let out = s.tmuxy(&["install", "someone/tmuxy-git-guard", "--yes", "--sha", &sha]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    let gate = stderr(&out);
+    assert!(
+        gate.contains("guards    unpushed on pane.close: bin/check"),
+        "{gate}"
+    );
+    assert!(
+        gate.contains("run automatically, every time a pane or tab closes"),
+        "{gate}"
+    );
+
+    // The panes a close ends come from a `list-panes` read.
+    let tmux = s.path("tmux");
+    std::fs::write(
+        &tmux,
+        "#!/bin/sh\nprintf '%%3\\t@2\\tmain\\t1\\tvim\\t/work\\n'\n",
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&tmux, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let env = [("TMUX_BIN", tmux.as_path())];
+
+    let refused = s.tmuxy_with(&["guard", "pane.close", "%3"], &env);
+    assert_eq!(refused.status.code(), Some(1), "{}", stderr(&refused));
+    assert_eq!(
+        stdout(&refused),
+        "2 unpushed commits in /work [git-guard:unpushed]\n"
+    );
+
+    let json = s.tmuxy_with(&["guard", "pane.close", "%3", "--json"], &env);
+    assert_eq!(json.status.code(), Some(1));
+    let answer: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
+    assert_eq!(answer["ok"], false);
+    assert_eq!(answer["objections"][0]["plugin"], "git-guard");
+    assert_eq!(answer["objections"][0]["guard"], "unpushed");
+    assert_eq!(
+        answer["objections"][0]["message"],
+        "2 unpushed commits in /work"
+    );
+
+    let tab = s.tmuxy_with(&["guard", "tab.close", "@2", "--json"], &env);
+    assert_eq!(tab.status.code(), Some(0), "no guard for tab.close");
+    let answer: serde_json::Value = serde_json::from_str(&stdout(&tab)).unwrap();
+    assert_eq!(answer, serde_json::json!({ "ok": true, "objections": [] }));
+
+    let gone = s.tmuxy_with(&["guard", "pane.close", "%9"], &env);
+    assert_eq!(gone.status.code(), Some(3), "{}", stderr(&gone));
+
+    let bad = s.tmuxy(&["guard", "window.close", "%3"]);
+    assert_eq!(bad.status.code(), Some(2));
+}

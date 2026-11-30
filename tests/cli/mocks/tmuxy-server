@@ -7,6 +7,15 @@ if [ "${1:-} ${2:-}" = "agent state" ]; then
   echo "${MOCK_AGENT_STATE:-}"
   exit 0
 fi
+# A close's plugin guards (`_guard_close`): the call goes to MOCK_SERVER_LOG,
+# and the objections are MOCK_PLUGIN_OBJECTIONS, one a line (exit 1), or none.
+# Its --help is the generic answer below.
+if [ "${1:-} ${2:-}" = "plugin guard" ] && [ "${3:-}" != --help ]; then
+  [ -n "${MOCK_SERVER_LOG:-}" ] && printf '%s\n' "$*" >> "$MOCK_SERVER_LOG"
+  [ -n "${MOCK_PLUGIN_OBJECTIONS:-}" ] || exit 0
+  printf '%b\n' "$MOCK_PLUGIN_OBJECTIONS"
+  exit 1
+fi
 # A capture as HTML is the real binary's (tmuxy-core's capture_html); here it
 # is the capture it was handed, marked.
 if [ "${1:-}" = capture-html ]; then

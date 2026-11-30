@@ -22,6 +22,8 @@ Commands:
                 [-- args...]
   log           What a plugin ran, and how it exited <name> [-f]
   check         Validate a plugin directory [dir]
+  guard         Ask every plugin's guards before a close <pane.close|tab.close>
+                <target>; exits 1 when one objects (pane kill and tab kill do)
   new           Write a plugin to start from, tmuxy-<name>/ <name>
   <verb>        An installed plugin's own command [args...] (see 'list')
 
@@ -187,6 +189,22 @@ Usage: tmuxy-server plugin check [OPTIONS] [DIR]
 
 Arguments:
   [DIR]  [default: .]
+
+Options:
+  -j, --json  Answer in JSON
+  -h, --help  Print help
+```
+
+### `tmuxy plugin guard`
+
+```text
+Ask every installed plugin's guards before a pane or a tab closes: prints their objections, one a line; exits 1 when there are any
+
+Usage: tmuxy-server plugin guard [OPTIONS] <EVENT> <TARGET>
+
+Arguments:
+  <EVENT>   `pane.close` or `tab.close` [possible values: pane.close, tab.close]
+  <TARGET>  The pane closing, or the tab (or a pane in it)
 
 Options:
   -j, --json  Answer in JSON
