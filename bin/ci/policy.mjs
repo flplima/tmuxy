@@ -7,6 +7,7 @@ import { checkBareTimers } from './bare-timers.mjs';
 import { checkCssTokens } from './css-tokens.mjs';
 import { checkDocPaths } from './doc-paths.mjs';
 import { checkFeaturesCatalog } from './features-catalog.mjs';
+import { checkFeaturesMcp } from './features-mcp.mjs';
 import { checkFileTokenLimit } from './file-token-limit.mjs';
 import { checkInvariantEnforcers } from './invariant-enforcers.mjs';
 import { checkHomes } from './homes.mjs';
@@ -230,6 +231,7 @@ checkFileTokenLimit(root, addError, (warning) => console.warn(`warning: ${warnin
 checkInvariantEnforcers(root, addError);
 checkPluginApi(root, addError);
 checkFeaturesCatalog(root, addError);
+checkFeaturesMcp(root, addError);
 checkHomes(root, addError);
 checkImportCycles(root, addError);
 checkMirrors(root, addError);

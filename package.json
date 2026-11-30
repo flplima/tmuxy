@@ -34,6 +34,8 @@
     "check:policy": "node bin/ci/policy.mjs",
     "check:cli-doc": "node bin/ci/cli-reference.mjs --check",
     "gen:cli-doc": "node bin/ci/cli-reference.mjs",
+    "new:verb": "node bin/new/verb.mjs",
+    "new:option": "node bin/new/option.mjs",
     "check:fast": "bin/lint-gate check && npm test",
     "check:full": "npm run check:fast && npm run test:cli && TERM=xterm-256color cargo test --workspace"
   },

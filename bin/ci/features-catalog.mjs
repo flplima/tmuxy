@@ -120,11 +120,12 @@ export function options(conf, constants) {
   return { user, known };
 }
 
-/** Each catalog row's tokens, by column: `{doc, line, cells: {menu: [...], ...}}`. */
+/** Each catalog row's tokens by column, and its `MCP` cell as written: `{doc, line, id, tokens, mcp}`. */
 export function catalogRows(docs) {
   const rows = [];
   for (const [doc, text] of docs) {
     let columns = null;
+    let mcpAt = -1;
     text.split('\n').forEach((line, index) => {
       if (!line.startsWith('|')) {
         columns = null;
@@ -140,6 +141,7 @@ export function catalogRows(docs) {
         columns = Object.fromEntries(
           Object.entries(COLUMNS).map(([k, title]) => [k, cells.indexOf(title)]),
         );
+        mcpAt = cells.indexOf('MCP');
         return;
       }
       if (!columns || /^-+$/.test(cells[0].replace(/[: ]/g, ''))) return;
@@ -149,18 +151,23 @@ export function catalogRows(docs) {
           [...(cells[at] ?? '').matchAll(/`([^`]+)`/g)].map((m) => m[1]),
         ]),
       );
-      rows.push({ doc, line: index + 1, id: cells[0], tokens });
+      rows.push({ doc, line: index + 1, id: cells[0], tokens, mcp: cells[mcpAt] ?? null });
     });
   }
   return rows;
 }
 
-export function checkFeaturesCatalog(root, addError) {
-  const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
-  const docs = fs
+/** The catalog's docs, as `[path, text]`. */
+export function featureDocs(root) {
+  return fs
     .readdirSync(path.join(root, 'docs'))
     .filter((f) => /^FEATURES.*\.md$/.test(f))
-    .map((f) => [`docs/${f}`, read(`docs/${f}`)]);
+    .map((f) => [`docs/${f}`, fs.readFileSync(path.join(root, 'docs', f), 'utf8')]);
+}
+
+export function checkFeaturesCatalog(root, addError) {
+  const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+  const docs = featureDocs(root);
   if (docs.length === 0) return;
   const rows = catalogRows(docs);
   const named = (column) => new Set(rows.flatMap((r) => r.tokens[column]));
