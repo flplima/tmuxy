@@ -108,12 +108,34 @@ impl HostCtx for Bare {
     fn client(&self) -> Option<ClientId> {
         None
     }
+
+    fn switches_servers(&self) -> bool {
+        false
+    }
+
+    async fn connect(&self, _target: crate::session::ConnectTarget) -> Result<(), CommandError> {
+        Err(not_here("connecting to another server"))
+    }
+
+    async fn detach(&self) -> Result<(), CommandError> {
+        Err(not_here("detaching"))
+    }
+
+    fn open_url(&self, _url: &str) -> Result<(), CommandError> {
+        Err(not_here("opening a link"))
+    }
+
+    fn open_path(&self, _path: &std::path::Path) -> Result<(), CommandError> {
+        Err(not_here("opening a file"))
+    }
 }
 
 struct Nowhere;
 
 impl super::super::Sink for Nowhere {
     fn emit(&self, _event: HostEvent) {}
+
+    fn appearance(&self, _settings: &crate::theme::ThemeSettings) {}
 }
 
 fn bare() -> Bare {

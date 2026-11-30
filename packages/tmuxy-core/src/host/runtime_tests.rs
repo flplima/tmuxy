@@ -9,6 +9,8 @@ impl Sink for Recorded {
     fn emit(&self, event: HostEvent) {
         self.0.lock().unwrap().push(event);
     }
+
+    fn appearance(&self, _settings: &ThemeSettings) {}
 }
 
 fn runtime() -> (Arc<SessionRuntime>, Arc<Recorded>) {

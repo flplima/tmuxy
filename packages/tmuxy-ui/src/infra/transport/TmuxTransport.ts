@@ -33,7 +33,7 @@ import { TmuxOp, toTmuxCommand } from '../../domain/commands';
 import type { PaneId } from '../../domain/ids';
 import type { ServerState } from '../../domain/wire';
 import { tracer } from '../tracer';
-import type { TransportDriver } from './driver';
+import { isUnsupported, type TransportDriver } from './driver';
 import { type AdapterError, TransportError, classifyAdapterError } from './AdapterError';
 import { commandLane } from './commandLane';
 import type { DriverEvent, TransportEvent } from './events';
@@ -124,15 +124,12 @@ export const openEventPubSub = Effect.acquireRelease(
  */
 function followHostTrace(driver: TransportDriver<DriverEvent>, enabled: boolean): void {
   tracer.setServerEnabled(enabled);
-  tracer.setSink(
-    driver.shipTrace
-      ? (events) => driver.shipTrace!(events)
-      : (events) => {
-          driver.send(backendCall('record_trace', { events })).catch((cause: unknown) => {
-            console.warn('[tracer] a batch was not recorded:', cause);
-          });
-        },
-  );
+  tracer.setSink((events) => {
+    if (!isUnsupported(driver.shipTrace(events))) return;
+    driver.send(backendCall('record_trace', { events })).catch((cause: unknown) => {
+      console.warn('[tracer] a batch was not recorded:', cause);
+    });
+  });
 }
 
 export const forwardDriverEvents = <E extends DriverEvent>(
@@ -169,7 +166,7 @@ export function serviceOver(
   const adoptState = options.adoptState ?? decodeServerStateOrThrow;
   const send = (call: BackendCall, actionId?: string, ordered?: boolean) =>
     driver.send(call, actionId, ordered);
-  const lane = commandLane(send, driver.ordersSends === true);
+  const lane = commandLane(send, driver.ordersSends);
   let viewport: Viewport | null = null;
   let connected = false;
 
@@ -178,8 +175,8 @@ export function serviceOver(
       try: run,
       catch: (cause) => classifyAdapterError(cause, { command: context }),
     });
-  const unsupported = (what: string, context: string) =>
-    Effect.fail(new TransportError({ cause: `${what} not supported by this adapter`, context }));
+  const unsupported = (cause: string, context: string) =>
+    Effect.fail(new TransportError({ cause, context }));
   const sendDecoded = <K extends CommandName>(
     cmd: K,
     args: CommandArgs<K>,
@@ -226,20 +223,28 @@ export function serviceOver(
         ? attempt(command, () => send(backendCall('query_tmux', { command }))).pipe(
             Effect.flatMap(decodeWire(BACKEND_COMMANDS.query_tmux.result, 'query_tmux')),
           )
-        : unsupported('query', command),
+        : unsupported('query not supported by this adapter', command),
     stagePreview: (paneId, html) =>
-      driver.stagePreview
-        ? attempt('stage_preview', () => driver.stagePreview!(paneId, html))
-        : unsupported('stagePreview', 'stage_preview'),
+      Effect.suspend(() => {
+        const staged = driver.stagePreview(paneId, html);
+        return isUnsupported(staged)
+          ? unsupported(staged.reason, 'stage_preview')
+          : attempt('stage_preview', () => staged);
+      }),
     switchSession: (sessionName) =>
-      driver.switchSession
-        ? attempt('switchSession', () => driver.switchSession!(sessionName)).pipe(Effect.as(true))
-        : run(TmuxOp.SwitchClient({ session: sessionName })).pipe(Effect.as(false)),
-    reconnectNow: Effect.sync(() => driver.reconnectNow?.()),
+      Effect.suspend(() => {
+        const switched = driver.switchSession(sessionName);
+        return isUnsupported(switched)
+          ? run(TmuxOp.SwitchClient({ session: sessionName })).pipe(Effect.as(false))
+          : attempt('switchSession', () => switched).pipe(Effect.as(true));
+      }),
+    reconnectNow: Effect.sync(() => {
+      driver.reconnectNow();
+    }),
 
-    enumeratesSessions: () => driver.enumeratesSessions === true,
-    answersQueries: () => driver.answersQueries === true,
-    sendsClientSize: () => connected || driver.takesSizeWhileConnecting === true,
+    enumeratesSessions: () => driver.enumeratesSessions,
+    answersQueries: () => driver.answersQueries,
+    sendsClientSize: () => connected || driver.takesSizeWhileConnecting,
     pendingCommands: () => lane.pending(),
     streamPosition: () => options.streamPosition?.() ?? null,
     subscribe: Stream.fromPubSub(pubsub, { scoped: true }),

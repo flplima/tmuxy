@@ -13,7 +13,7 @@
  * answered the way the demo site answers them, with nothing behind them.
  */
 
-import type { TransportDriver } from '../../infra/transport/driver';
+import { Unsupported, type TransportDriver } from '../../infra/transport/driver';
 import { noAnswer, type BackendCall, type Objection } from '../../domain/backendCalls';
 import { EventHub } from '../../infra/eventHub';
 import { TransportEvent } from '../../infra/transport/events';
@@ -99,6 +99,12 @@ export interface FixtureAdapterOptions {
 
 export class FixtureAdapter implements TransportDriver {
   readonly events = new EventHub<TransportEvent>();
+  /** One recorded session; no tmux to read from. */
+  readonly enumeratesSessions = false;
+  readonly answersQueries = false;
+  /** Each command is answered at once, or after the delay, in turn. */
+  readonly ordersSends = false;
+  readonly takesSizeWhileConnecting = false;
   private readonly fixture: Fixture;
   private readonly transitions: ReadonlyArray<Transition>;
   private readonly commandDelayMs: number;
@@ -165,6 +171,14 @@ export class FixtureAdapter implements TransportDriver {
   async switchSession(_sessionName: string): Promise<void> {
     this.events.emit(TransportEvent.Reconnection({ reconnecting: false }));
     this.emitStateSnapshot();
+  }
+
+  reconnectNow(): Unsupported {
+    return new Unsupported('a recording has no link to retry');
+  }
+
+  shipTrace(): Unsupported {
+    return new Unsupported('a recording keeps no trace');
   }
 
   /**

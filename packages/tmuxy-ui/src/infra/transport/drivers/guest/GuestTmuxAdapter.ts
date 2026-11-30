@@ -16,7 +16,7 @@
  * public): /wasm (tmuxy_wasm), plus what the engine's machine loads.
  * Browser-only.
  */
-import type { TransportDriver } from '../../driver';
+import { Unsupported, type TransportDriver } from '../../driver';
 import { noAnswer, type BackendCall } from '../../../../domain/backendCalls';
 import { EventHub } from '../../../eventHub';
 import { TransportEvent } from '../../events';
@@ -67,6 +67,8 @@ export interface GuestTmuxAdapterOptions {
 }
 
 export class GuestTmuxAdapter implements TransportDriver {
+  /** One session in one machine: nothing to enumerate. */
+  readonly enumeratesSessions = false;
   readonly answersQueries = true;
   readonly ordersSends = true;
   /** The machine boots for a second and more, and the app measures its
@@ -220,6 +222,21 @@ export class GuestTmuxAdapter implements TransportDriver {
       default:
         return noAnswer(call.cmd);
     }
+  }
+
+  /** The machine is in the page: no link to drop and retry. */
+  reconnectNow(): Unsupported {
+    return new Unsupported('the guest runs in the page, with no link to retry');
+  }
+
+  /** No server here to stage a preview page on, under its own policy. */
+  stagePreview(): Unsupported {
+    return new Unsupported('the guest has no server to stage a preview page on');
+  }
+
+  /** Never called: the guest's greeting never turns the tracer on. */
+  shipTrace(): Unsupported {
+    return new Unsupported('the guest has no trace sink of its own');
   }
 
   private watchVisibility(): void {

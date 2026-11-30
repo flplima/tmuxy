@@ -9,8 +9,26 @@ import { EventHub } from '../infra/eventHub';
 import { makeAppRuntime, type AppRuntime } from '../infra/runtime';
 import { TmuxTransport, makeTransport } from '../infra/transport/TmuxTransport';
 import type { TransportEvent } from '../infra/transport/events';
-import type { TransportDriver } from '../infra/transport/driver';
+import { Unsupported, type TransportDriver } from '../infra/transport/driver';
 import type { BackendCall } from '../domain/backendCalls';
+
+/** What a driver offers beyond moving calls: its flags and optional powers. */
+type DriverCapabilities = Omit<TransportDriver, 'events' | 'connect' | 'disconnect' | 'send'>;
+
+/** A test double's answer to every capability it does not script: none. */
+export function bareCapabilities(): DriverCapabilities {
+  const none = () => new Unsupported('a test double');
+  return {
+    enumeratesSessions: false,
+    ordersSends: false,
+    takesSizeWhileConnecting: false,
+    answersQueries: false,
+    switchSession: none,
+    reconnectNow: none,
+    stagePreview: none,
+    shipTrace: none,
+  };
+}
 
 type NextResult = { kind: 'ok'; value: unknown } | { kind: 'reject'; error: unknown };
 
@@ -31,6 +49,7 @@ export function fakeTransport(overrides: Partial<TransportDriver> = {}): FakeTra
   let next: NextResult = { kind: 'ok', value: null };
   const events = new EventHub<TransportEvent>();
   const driver: TransportDriver = {
+    ...bareCapabilities(),
     events,
     connect: async () => {},
     disconnect: () => {},

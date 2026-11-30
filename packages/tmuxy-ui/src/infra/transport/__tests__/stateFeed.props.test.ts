@@ -28,6 +28,7 @@ import { TmuxTransport } from '../TmuxTransport';
 import { type DriverEvent, type TransportEvent } from '../events';
 import { StateSequencer } from '../stateSequencer';
 import type { SequencedDriver } from '../driver';
+import { bareCapabilities } from '../../../test/transport';
 
 const win = (k: number) => ({
   id: `@${k}`,
@@ -104,6 +105,7 @@ function modelDriver() {
   };
   const pending: Array<{ resolve: (raw: unknown) => void; reject: (e: Error) => void }> = [];
   const driver: SequencedDriver = {
+    ...bareCapabilities(),
     events,
     sequencer,
     connect: async () => {},

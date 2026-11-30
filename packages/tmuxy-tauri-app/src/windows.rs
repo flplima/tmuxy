@@ -367,6 +367,8 @@ mod tests {
 
     impl tmuxy_core::host::Sink for Nowhere {
         fn emit(&self, _event: tmuxy_core::host::HostEvent) {}
+
+        fn appearance(&self, _settings: &tmuxy_core::theme::ThemeSettings) {}
     }
 
     fn entry(label: &str, index: usize) -> GuiWindow {

@@ -13,6 +13,7 @@ import { TmuxTransport, type TmuxTransportService } from '../TmuxTransport';
 import { type DriverEvent, TransportEvent } from '../events';
 import { StateSequencer } from '../stateSequencer';
 import type { SequencedDriver } from '../driver';
+import { bareCapabilities } from '../../../test/transport';
 
 const state = (activePane = '%1', windows = ['@1']) => ({
   session_name: 'tmuxy',
@@ -41,6 +42,7 @@ function scriptedDriver() {
   const fetches: unknown[] = [];
   let answer: (raw: unknown) => void = () => {};
   const driver: SequencedDriver = {
+    ...bareCapabilities(),
     events,
     sequencer: new StateSequencer(),
     connect: async () => {},

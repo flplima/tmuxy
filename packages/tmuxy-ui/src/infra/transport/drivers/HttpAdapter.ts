@@ -36,6 +36,7 @@ export class HttpAdapter implements SequencedDriver {
   readonly enumeratesSessions = true;
   readonly answersQueries = true;
   readonly ordersSends = true;
+  readonly takesSizeWhileConnecting = false;
   /** The number of the last ordered call posted under `connectionId`. */
   private commandSeq = 0;
   /**

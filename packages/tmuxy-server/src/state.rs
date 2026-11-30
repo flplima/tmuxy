@@ -173,6 +173,9 @@ impl Sink for BroadcastSink {
     fn emit(&self, event: HostEvent) {
         self.0.send(&event);
     }
+
+    /// A browser tab has no window chrome to set: its page reads the settings.
+    fn appearance(&self, _settings: &tmuxy_core::theme::ThemeSettings) {}
 }
 
 pub struct SessionConnections {

@@ -28,8 +28,9 @@ pub trait Sink: Send + Sync + 'static {
 
     /// The theme settings were read afresh: what the host does with them
     /// besides telling its client (the desktop puts the window's blur and its
-    /// two-finger slide where they say).
-    fn appearance(&self, _settings: &ThemeSettings) {}
+    /// two-finger slide where they say). No default, as with every host
+    /// method: a host that does nothing says so.
+    fn appearance(&self, settings: &ThemeSettings);
 }
 
 /// How long a command waits for a monitor that is still connecting. The
