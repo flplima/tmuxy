@@ -99,6 +99,15 @@ case "${1:-}" in
         exit "$exit_code"
         ;;
     esac
+    # A kill's close guard reads each pane's state and pending question
+    # (`_guard_close`): `id|active|state|ask|command` per line, in
+    # MOCK_TMUX_GUARD_PANES. Silent unless set.
+    case "$*" in
+      *'#{pane_active}'*'#{@tmuxy-pane-state}'*'#{@tmuxy-ask}'*)
+        [ -n "${MOCK_TMUX_GUARD_PANES:-}" ] && printf '%b\n' "$MOCK_TMUX_GUARD_PANES"
+        exit "$exit_code"
+        ;;
+    esac
     if [ -n "${MOCK_TMUX_LIST_PANES:-}" ]; then
       echo "$MOCK_TMUX_LIST_PANES"
     else
@@ -167,6 +176,8 @@ case "${1:-}" in
       *@tmuxy-send-allow-into) echo "${MOCK_TMUX_SEND_ALLOW_INTO:-}"; exit 0 ;;
       # The agent inbox bridge's switch (`agent-hook`).
       *@tmuxy-send-inbox) echo "${MOCK_TMUX_SEND_INBOX:-}"; exit 0 ;;
+      # Whether a kill refuses a busy pane (`_guard_close`).
+      *@tmuxy-confirm-close) echo "${MOCK_TMUX_CONFIRM_CLOSE:-}"; exit 0 ;;
       # The caller's window's type (`window_type`, packages/tmuxy-cli/bin/tmuxy/_lib).
       *@tmuxy-window-type) echo "${MOCK_TMUX_WINDOW_TYPE:-}"; exit 0 ;;
       # The pane's state, played from the log once the script has written

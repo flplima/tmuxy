@@ -189,14 +189,21 @@ cmd_pane() {
       ;;
 
     kill)
-      local target=""
+      local target="" force=false
       for arg in "$@"; do
         case "$arg" in
-          --help|-h) echo "Usage: tmuxy pane kill [target]"; return ;;
+          --help|-h)
+            echo "Usage: tmuxy pane kill [target] [--force]"
+            echo "Refuses a pane that says it is working or waiting for an answer"
+            echo "($OPT_PANE_STATE), as the app asks first; --force closes it anyway."
+            return ;;
+          --force) force=true ;;
+          -*) _die_usage "unknown option '$arg'" ;;
           *) target="$arg" ;;
         esac
       done
       _pane_t "$target"
+      _guard_close "$PANE_ID" "${PANE_ID:-active}" "$force"
       _run_safe "killp$PANE_T"
       _done "paneId=$(json_string "$PANE_ID")"
       ;;

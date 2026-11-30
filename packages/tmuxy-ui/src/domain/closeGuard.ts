@@ -6,8 +6,9 @@
  * and ones that only failed or have unread output, close at once.
  *
  * What is asked about: tmuxy's own close ops, and a command string as far as
- * `closedByCommand` reads it. A close tmux runs without the client (a shell's
- * `tmuxy pane kill`, another client) is not seen here at all.
+ * `closedByCommand` reads it. A close tmux runs without the client (a raw
+ * `tmux kill-pane`, another client) is not seen here at all; a shell's
+ * `tmuxy pane kill` / `tab kill` refuses the same panes itself (`_guard_close`).
  */
 
 import type { TmuxPane } from './client';

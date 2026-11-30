@@ -124,7 +124,13 @@ pub(super) fn open_preview_schema() -> Value {
 pub(super) fn pane_kill_schema() -> Value {
     json!({
         "type": "object",
-        "properties": { "pane": pane_property("A pane id (%3), or a pane's label or title.") },
+        "properties": {
+            "pane": pane_property("A pane id (%3), or a pane's label or title."),
+            "force": {
+                "type": "boolean",
+                "description": "Close it even while it says it is working or waiting for an answer. Without it, such a pane is refused, as the app asks first.",
+            },
+        },
         "required": ["pane"],
     })
 }

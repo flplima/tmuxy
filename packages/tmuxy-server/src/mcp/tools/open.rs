@@ -5,11 +5,12 @@ use tmuxy_core::argv::{control_line, control_list, shell_line};
 use tmuxy_core::float::{self, Drawer, Float, Spot};
 use tmuxy_core::paths::Layout;
 use tmuxy_core::tmux_command::NewTab;
-use tmuxy_core::{tmux_quote, CommandError, PaneId};
+use tmuxy_core::{tmux_quote, CommandError, PaneId, PaneStateName};
 
-use super::super::tmux::Tmux;
+use super::super::tmux::{Pane, Tmux};
 use super::super::{ask, Caller};
 use super::timeout;
+use tmuxy_core::constants::tmux_options::{ASK, CONFIRM_CLOSE};
 
 fn printed_id(output: &str, sigil: char) -> Option<String> {
     output.split_whitespace().find_map(|word| {
@@ -322,10 +323,45 @@ pub(in crate::mcp) async fn open_preview(
 #[derive(Deserialize)]
 pub(in crate::mcp) struct KillArgs {
     pane: String,
+    /// Close it even while it says it is busy.
+    #[serde(default)]
+    force: bool,
+}
+
+/// Why closing `pane` is refused, or None: it says it is busy
+/// (`PaneStateName::BUSY`), or holds a question (`@tmuxy-ask`), while
+/// `@tmuxy-confirm-close` is on. The same panes the app asks about first
+/// (`domain/closeGuard.ts`) and `tmuxy pane kill` refuses (`_guard_close`).
+pub(in crate::mcp) fn kill_refusal(pane: &Pane, confirm_close: &str, ask: &str) -> Option<String> {
+    if !tmuxy_core::theme::parse_flag(confirm_close, true) {
+        return None;
+    }
+    let state = match PaneStateName::parse(&pane.state) {
+        Some(state) if state.is_busy() => state,
+        _ if tmuxy_core::ask::holds_question(ask) => PaneStateName::NeedsInput,
+        _ => return None,
+    };
+    Some(format!(
+        "{} ({}) says it is {}: closing it would end it. Pass force to close it anyway",
+        pane.id,
+        pane.command,
+        state.as_str()
+    ))
 }
 
 pub(in crate::mcp) async fn pane_kill(tmux: &Tmux, args: KillArgs) -> Result<Value, CommandError> {
     let pane = tmux.pane(Some(&args.pane)).await?;
+    if !args.force {
+        let confirm = tmux
+            .read(&format!("show-options -gqv {CONFIRM_CLOSE}"))
+            .await?;
+        let ask = tmux
+            .read(&format!("show-options -pqv -t {} {ASK}", pane.id))
+            .await?;
+        if let Some(reason) = kill_refusal(&pane, &confirm, &ask) {
+            return Err(CommandError::forbidden(reason));
+        }
+    }
     tmux.mutate(&format!("killp -t {}", pane.id)).await?;
     Ok(json!({ "paneId": pane.id, "killed": true }))
 }
