@@ -18,6 +18,7 @@ See [docs/INVARIANTS.md](docs/INVARIANTS.md) for the cross-layer promises (effec
 See [docs/FEATURES.md](docs/FEATURES.md) for what a user or an agent can do, by surface (mouse, menu, keys, CLI, config), with the test that holds each; `npm run check:policy` fails when a surface gains or loses an action without a row.
 See [docs/CLI.md](docs/CLI.md) for every `tmuxy` command and flag, generated from `--help`; the lint gate's `policy` step fails when it drifts (regenerate with `npm run gen:cli-doc`).
 See [docs/NON-GOALS.md](docs/NON-GOALS.md) for what tmuxy intentionally does NOT do.
+See [docs/CUSTOMIZATION.md](docs/CUSTOMIZATION.md) for the config-driven chrome: items, areas, actions and `ui.toml`, and which pieces exist today.
 See [docs/PLUGINS.md](docs/PLUGINS.md) for plugins: the manifest, the install gate, how an action runs.
 See [docs/MCP.md](docs/MCP.md) for the `/mcp` endpoint (`tmuxy mcp`) and its tools.
 See [docs/PERMISSIONS.md](docs/PERMISSIONS.md) for `permissions.json`: the user's rules that refuse a send into another pane, or have it asked.
