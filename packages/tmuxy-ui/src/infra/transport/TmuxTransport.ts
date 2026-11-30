@@ -148,6 +148,17 @@ export const forwardDriverEvents = <E extends DriverEvent>(
     (unsubscribe) => Effect.sync(unsubscribe),
   );
 
+/** A driver's promise as an effect, its rejection classified (`AdapterError`). */
+const attempt = <A>(context: string, run: () => Promise<A>): Effect.Effect<A, AdapterError> =>
+  Effect.tryPromise({
+    try: run,
+    catch: (cause) => classifyAdapterError(cause, { command: context }),
+  });
+
+/** What the service fails with for a capability the driver lacks. */
+const unsupported = (cause: string, context: string) =>
+  Effect.fail(new TransportError({ cause, context }));
+
 export interface ServiceOptions {
   /**
    * Make a fetched full state the client's: a sequenced transport adopts it
@@ -170,13 +181,6 @@ export function serviceOver(
   let viewport: Viewport | null = null;
   let connected = false;
 
-  const attempt = <A>(context: string, run: () => Promise<A>): Effect.Effect<A, AdapterError> =>
-    Effect.tryPromise({
-      try: run,
-      catch: (cause) => classifyAdapterError(cause, { command: context }),
-    });
-  const unsupported = (cause: string, context: string) =>
-    Effect.fail(new TransportError({ cause, context }));
   const sendDecoded = <K extends CommandName>(
     cmd: K,
     args: CommandArgs<K>,
@@ -238,9 +242,7 @@ export function serviceOver(
           ? run(TmuxOp.SwitchClient({ session: sessionName })).pipe(Effect.as(false))
           : attempt('switchSession', () => switched).pipe(Effect.as(true));
       }),
-    reconnectNow: Effect.sync(() => {
-      driver.reconnectNow();
-    }),
+    reconnectNow: Effect.asVoid(Effect.sync(() => driver.reconnectNow())),
 
     enumeratesSessions: () => driver.enumeratesSessions,
     answersQueries: () => driver.answersQueries,

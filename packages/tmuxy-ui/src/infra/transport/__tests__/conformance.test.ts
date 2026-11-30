@@ -321,7 +321,9 @@ describe.each(DRIVERS)('$name keeps the transport contract', ({ make }) => {
     }
     harness.driver.disconnect();
   });
+});
 
+describe.each(DRIVERS)('$name keeps order and settles', ({ make }) => {
   it('delivers ops to tmux in the order they were run, keystrokes among them', async () => {
     const harness = make();
     const service = await connected(harness);
