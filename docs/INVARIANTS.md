@@ -7,7 +7,7 @@ Cross-layer promises, each with the test that holds it. Doc comments explain _ho
 | `Id` | Stable name prefixed by seam. Cite in commits and test titles; never renumber. |
 | `Kind` | `ordering` (A before B), `safety` (X never happens), `liveness` (Y happens within a bound). Ordering/liveness want a property or interleaving test, not one scripted run. |
 | `Stated in` | Code defining the mechanism. |
-| `Enforced by` | `file › test title`. `(example)` marks a single scripted run standing in for a property; `—` means uncovered. The policy step (`bin/ci/invariant-enforcers.mjs`) reads every `file › title` in the cell: a tracked file whose path ends in `file` must contain `title`; a title cut short with `…` is matched by its longest uncut piece; a `› title` with no file reuses the file named before it; a cell with a file and no `›` is not checked. |
+| `Enforced by` | `file › test title`. `(example)` marks a single scripted run standing in for a property; `—` means uncovered. The policy step (`bin/ci/invariant-enforcers.mjs`) reads every `file › title` in the cell: a tracked file whose path ends in `file` must declare a test titled `title` (an `it`, `test` or `describe` title, a story's name, a `#[test]` function); `…` stands for any text and a tier tag may be left out; a `› title` with no file reuses the file named before it. The cells holding a `—` are counted, and the count may only go down. |
 
 | Prefix | Seam |
 | --- | --- |

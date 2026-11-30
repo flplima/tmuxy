@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+
+# The tags a message must carry (bin/ci/commit-msg.mjs): [missed-by:] on a 🐛,
+# and an [invariant:] that names a real row. CI's lint job holds the pull
+# request's title to the same rules.
+exec node bin/ci/commit-msg.mjs "$1"

@@ -76,5 +76,10 @@
     "tests/tauri/tauri-app-ssh.test.js": 1,
     "tests/tauri/tauri-app-windows.test.js": 5,
     "tests/tauri/tauri-app.test.js": 2
+  },
+  "enforcers": {
+    "invariantsUncovered": 19,
+    "featuresUncovered": 5,
+    "featuresFileOnly": 102
   }
 }

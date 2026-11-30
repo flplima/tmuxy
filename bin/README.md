@@ -31,17 +31,22 @@ for the rest:
 | Module                    | Rule                                                                                                                  |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `doc-paths.mjs`           | Every path and CI job name a doc quotes exists.                                                                       |
+| `cli-reference.mjs`       | `docs/CLI*.md` match the CLI's `--help` (run by the `policy` step, which builds the server it needs).                |
 | `duplication.mjs`         | Duplicated lines may not grow past the count in `ratchets.json`.                                                      |
 | `file-token-limit.mjs`    | No tracked file is over 5,000 tokens (bytes / 4).                                                                     |
 | `homes.mjs`, `homes.json` | Each shared fact and each dangerous call (a spawned process, a tmux command) is written only in the files allowed to. |
 | `import-cycles.mjs`       | The UI has no import cycles.                                                                                          |
-| `invariant-enforcers.mjs` | Every test an `Enforced by` cell of `docs/INVARIANTS.md` names exists.                                                |
+| `invariant-enforcers.mjs` | Each `file › title` in an `Enforced by` cell is a real test title; `—` and file-only cells only go down.              |
+| `plugin-api.mjs`          | The plugin API only grows: code and doc against `plugin-api.snapshot.json`.                                           |
 | `lockfile-version.mjs`    | `package-lock.json` gives the root and each workspace the version its `package.json` does.                            |
 | `workflow-pins.mjs`       | Every remote action is pinned to a commit sha, and every `cargo install` in CI to a locked version.                   |
 
 `complexity.mjs` is a lint-gate step of its own (`complexity`), since it lints
 the UI a second time: the count of long and branchy functions may not grow
 past `ratchets.json`.
+
+`commit-msg.mjs` is the `.github/commit-msg` hook, and the `lint` job's check
+of a pull request's title: the `[missed-by:]` and `[invariant:]` tags.
 
 ### What the workflows run
 

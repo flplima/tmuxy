@@ -73,6 +73,16 @@ jobs:
       - name: Install shellcheck
         run: bin/ci/apt-get install -y --no-install-recommends shellcheck
 
+      # What a squash merge puts on main: the pull request's title, or its
+      # only commit's subject (the commit-msg hook's rules).
+      - name: Commit message tags
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_COMMITS: ${{ github.event.pull_request.commits }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node bin/ci/commit-msg.mjs --pr
+
       - name: Lint gate
         run: |
           failed=""
@@ -268,13 +278,6 @@ jobs:
 
       - name: Cargo test
         run: cargo test --workspace
-
-      # docs/CLI.md is generated from the CLI's --help, and the help of some
-      # commands is the server binary's: the one job that builds it.
-      - name: CLI reference is current
-        run: |
-          cargo build -p tmuxy-server
-          node bin/ci/cli-reference.mjs --check
 
   e2e:
     runs-on: ubuntu-26.04

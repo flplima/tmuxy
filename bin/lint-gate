@@ -157,9 +157,25 @@ do_format() {
   fi
 }
 
+# docs/CLI*.md is generated from the CLI's --help, and the help of some
+# commands is the server binary's: build it (the dist directory is all its
+# build script wants of the frontend) and compare.
+check_cli_reference() {
+  step 'policy: CLI reference'
+  mkdir -p packages/tmuxy-ui/dist
+  cargo build -p tmuxy-server
+  npm run check:cli-doc
+}
+
 check_policy() {
   step policy
   npm run check:policy
+  # pre-commit sets this: a server build is pre-push's and CI's to wait for.
+  if [ -z "${TMUXY_POLICY_NO_BUILD:-}" ]; then
+    check_cli_reference
+  else
+    echo "CLI reference: left to pre-push and CI (it builds tmuxy-server)."
+  fi
 }
 
 check_prettier() {

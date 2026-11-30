@@ -4,8 +4,8 @@ Every `tmuxy` command and flag, in the order `tmuxy --help` lists them. This
 file is generated from each command's own `--help`, so it cannot drift from
 the CLI, and each help is shown verbatim in a `text` block: it is CLI output,
 not code from the codebase. Do not edit it by hand: change the help text, then
-run `node bin/ci/cli-reference.mjs` (`npm run check:policy` fails when this
-doc differs from the help).
+run `node bin/ci/cli-reference.mjs` (the lint gate's `policy` step
+fails when this doc differs from the help).
 
 [FEATURES.md](FEATURES.md) is the catalog of what a user or an agent can do,
 with the test that holds each capability; this is where each verb's flags are.
