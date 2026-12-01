@@ -23,7 +23,7 @@ pub fn discover_commands(panes: &[PaneRecord]) -> Discovery {
         if pane.tty.is_empty() {
             continue;
         }
-        let output = std::process::Command::new("ps")
+        let output = crate::process::command("ps")
             .args(ps_args(&pane.tty))
             .output();
         let Ok(output) = output else { continue };

@@ -224,7 +224,7 @@ pub fn fix(layout: &Layout) -> std::io::Result<Fixed> {
         crate::stamp::stamp(unix)
     ));
     std::fs::copy(&file, &backup)?;
-    std::fs::write(&file, commented_out(&conf, &dead))?;
+    crate::atomic_write::write_atomic(&file, commented_out(&conf, &dead))?;
     Ok(Fixed {
         file,
         backup: Some(backup),

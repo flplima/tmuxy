@@ -105,6 +105,9 @@ impl Probe {
     /// it succeeded, and what it printed.
     fn ask(&self, commands: &[&str]) -> Option<(bool, String)> {
         let answer_file = self.dir.join("out");
+        // A throw-away capture in the probe's own directory, which tmux
+        // writes into as it runs: nothing to replace atomically.
+        #[allow(clippy::disallowed_methods)]
         let answer = std::fs::File::create(&answer_file).ok()?;
         let mut tmux = self.tmux();
         tmux.args(["-f", "/dev/null", "start-server", ";"])

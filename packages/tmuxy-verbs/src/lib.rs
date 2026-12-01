@@ -9,6 +9,10 @@
 //! the verbs on tmuxy-core's async transport are left out, and each answers
 //! as not available here, under the CLI's contract.
 
+// Tests start their own helper processes: clippy.toml's spawn ban holds for
+// what ships, which clippy also builds without `cfg(test)`.
+#![cfg_attr(test, allow(clippy::disallowed_methods))]
+
 mod agents;
 mod ask_cli;
 mod capture_cli;
@@ -123,7 +127,7 @@ pub enum Verb {
 pub async fn run(verb: Verb) {
     end_quietly_on_a_closed_stdout();
     #[cfg(all(feature = "native", target_os = "linux"))]
-    tmuxy_core::control_mode::leave_appimage_mount();
+    tmuxy_core::process::leave_appimage_mount();
     match verb {
         #[cfg(feature = "native")]
         Verb::Trace(args) => trace_view::run(args),

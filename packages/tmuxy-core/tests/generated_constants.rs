@@ -1,9 +1,9 @@
 //! The values the UI, the CLI scripts, the browser guests, CI and their build
-//! scripts share with tmuxy-core and the workspace, written out into files
-//! each of them reads, so no copy is kept by hand.
+//! scripts share with tmuxy-core and the workspace, written into files they
+//! read, never copied by hand.
 //!
-//! The files are committed; this test fails when one is stale. Rewrite them
-//! with `UPDATE_GENERATED=1 cargo test -p tmuxy-core --test generated_constants`.
+//! This test fails when a committed one is stale; rewrite them with
+//! `UPDATE_GENERATED=1 cargo test -p tmuxy-core --test generated_constants`.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -448,7 +448,8 @@ fn guest_json() -> String {
 
 fn check(path: PathBuf, generated: String) {
     if std::env::var_os("UPDATE_GENERATED").is_some() {
-        std::fs::write(&path, generated).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        tmuxy_core::atomic_write::write_atomic(&path, generated)
+            .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         return;
     }
     let committed = std::fs::read_to_string(&path).unwrap_or_default();

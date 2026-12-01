@@ -54,5 +54,7 @@ fn main() {
     out.push_str("];\n");
 
     let dest = PathBuf::from(std::env::var("OUT_DIR").expect("out dir")).join("bundled.rs");
+    // A build output in OUT_DIR, which cargo discards when this script fails.
+    #[allow(clippy::disallowed_methods)]
     std::fs::write(dest, out).expect("write bundled.rs");
 }

@@ -1,7 +1,13 @@
+// Tests make their own fixtures and helper processes: clippy.toml's bans
+// hold for what ships, which clippy also builds without `cfg(test)`.
+#![cfg_attr(test, allow(clippy::disallowed_methods))]
+
 pub mod agent_dialog;
 pub mod argv;
 #[cfg(feature = "cli")]
 pub mod ask;
+#[cfg(feature = "cli")]
+pub mod atomic_write;
 pub mod capture_html;
 pub mod cli_contract;
 pub mod client_size;
@@ -34,6 +40,8 @@ pub mod plugins;
 pub mod preview;
 #[cfg(feature = "cli")]
 pub mod private_files;
+#[cfg(feature = "cli")]
+pub mod process;
 #[cfg(feature = "cli")]
 pub mod profiles;
 pub mod program;

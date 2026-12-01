@@ -61,7 +61,7 @@ pub(super) async fn occupant<T: ask::Tmux>(
 /// as `ps` says it; empty where `ps` cannot say.
 fn foreground_started(pane_pid: &str) -> String {
     let ps = |args: &[&str]| {
-        std::process::Command::new("ps")
+        tmuxy_core::process::command("ps")
             .args(args)
             .env("LC_ALL", "C")
             .stdin(std::process::Stdio::null())

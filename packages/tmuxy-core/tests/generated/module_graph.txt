@@ -5,6 +5,7 @@ agent_dialog -> program
 ask -> agent_dialog
 ask -> constants
 ask -> paths
+ask -> process
 ask -> program
 ask -> random
 ask -> run_shell
@@ -21,6 +22,7 @@ control_mode -> ids
 control_mode -> layout
 control_mode -> paths
 control_mode -> plugins
+control_mode -> process
 control_mode -> program
 control_mode -> random
 control_mode -> session
@@ -43,6 +45,7 @@ host -> list_keys
 host -> paths
 host -> plugins
 host -> preview
+host -> process
 host -> profiles
 host -> servers
 host -> session
@@ -56,11 +59,13 @@ layout -> ids
 logging -> private_files
 logging -> trace
 plugins -> argv
+plugins -> atomic_write
 plugins -> constants
 plugins -> float
 plugins -> list_keys
 plugins -> paths
 plugins -> private_files
+plugins -> process
 plugins -> random
 plugins -> run_shell
 plugins -> session
@@ -68,6 +73,7 @@ plugins -> stamp
 preview -> constants
 preview -> control_mode
 preview -> mime
+private_files -> atomic_write
 profiles -> constants
 profiles -> paths
 profiles -> private_files
@@ -76,15 +82,18 @@ run_shell -> paths
 run_shell -> private_files
 run_shell -> random
 run_shell -> session
+safe_git -> process
 servers -> constants
 servers -> paths
 servers -> private_files
 servers -> session
 session -> argv
+session -> atomic_write
 session -> constants
 session -> error
 session -> paths
 session -> private_files
+session -> process
 session -> profiles
 session -> stamp
 session -> tmux_command
@@ -96,6 +105,7 @@ session_snapshot -> groups
 session_snapshot -> layout
 session_snapshot -> paths
 session_snapshot -> private_files
+session_snapshot -> process
 session_snapshot -> session
 session_snapshot -> stamp
 state_types -> control_mode

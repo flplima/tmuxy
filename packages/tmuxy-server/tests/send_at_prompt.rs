@@ -8,6 +8,9 @@
 //! Needs a `tmux` binary; the socket is unique per process, no control-mode
 //! client is attached, and nothing here answers a question.
 
+// A test starts its own processes: clippy.toml's spawn ban holds for what
+// ships.
+#![allow(clippy::disallowed_methods)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::{Path, PathBuf};

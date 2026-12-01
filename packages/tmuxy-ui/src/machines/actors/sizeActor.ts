@@ -15,6 +15,7 @@ import {
   phoneMediaQuery,
   rootFontPx,
 } from '../../infra/dom/phoneLayout';
+import { cancelScheduled, scheduleOnce } from '../../infra/generation';
 
 export type SizeActorEvent =
   | { type: 'OBSERVE_CONTAINER'; element: HTMLElement }
@@ -56,7 +57,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     // docked/overlay decision must read: the pane container's own width already
     // depends on that decision, and deciding from it oscillates.
     let bodyObserver: ResizeObserver | null = null;
-    let resizeTimeout: ReturnType<typeof setTimeout> | null = null;
+    const resizeDebounce = {};
     let lastCols = 0;
     let lastRows = 0;
 
@@ -162,8 +163,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     // is asked for the one it comes to rest at, not for a resize and a
     // redraw of every pane at each step.
     const updateTargetSizeOnceStill = () => {
-      if (resizeTimeout) clearTimeout(resizeTimeout);
-      resizeTimeout = setTimeout(updateTargetSize, RESIZE_DEBOUNCE_MS);
+      scheduleOnce(resizeDebounce, RESIZE_DEBOUNCE_MS, updateTargetSize);
     };
 
     updateTargetSize();
@@ -248,7 +248,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     return () => {
       window.removeEventListener('resize', handleResize);
       query?.removeEventListener('change', handlePhoneChange);
-      if (resizeTimeout) clearTimeout(resizeTimeout);
+      cancelScheduled(resizeDebounce);
       containerObserver?.disconnect();
       bodyObserver?.disconnect();
     };

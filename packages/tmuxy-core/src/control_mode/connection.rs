@@ -1,5 +1,3 @@
-#[cfg(target_os = "linux")]
-mod appimage_env;
 mod line_count;
 mod open_block;
 mod pty;
@@ -9,8 +7,6 @@ use super::log::{LogKind, LogSink};
 use super::monitor_core::LinkReads;
 use super::parser::{ControlModeEvent, Parser};
 use crate::error::TmuxError;
-#[cfg(target_os = "linux")]
-pub use appimage_env::{global_env_cleanup, leave_appimage_env, leave_appimage_mount};
 pub use spawn::new_session_flags;
 use spawn::{build_tmux_args, spawn_parser_task};
 use std::sync::Arc;

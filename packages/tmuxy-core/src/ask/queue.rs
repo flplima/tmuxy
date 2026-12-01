@@ -76,7 +76,7 @@ pub fn started(pid: u32) -> Option<String> {
     if cfg!(target_os = "linux") {
         return None;
     }
-    let out = std::process::Command::new("ps")
+    let out = crate::process::command("ps")
         .args(["-o", "lstart=", "-p", &pid.to_string()])
         .env("LC_ALL", "C")
         .stdin(std::process::Stdio::null())

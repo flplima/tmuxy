@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checkBlindWaitRatchet } from './blind-waits.mjs';
 import { listFiles } from './list-files.mjs';
+import { checkBareTimers } from './bare-timers.mjs';
 import { checkDocPaths } from './doc-paths.mjs';
 import { checkFeaturesCatalog } from './features-catalog.mjs';
 import { checkFileTokenLimit } from './file-token-limit.mjs';
@@ -40,8 +41,8 @@ function checkControlModeEnforcement() {
   const exts = new Set(['.rs', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
   const patterns = [
     {
-      name: 'rust Command::new("tmux")',
-      re: /(?:std::process::|tokio::process::|pty_process::)?Command::new\(\s*"tmux"\s*\)/g,
+      name: 'rust command("tmux")',
+      re: /(?:Command::new|process::(?:async_|pty_)?command)\(\s*"tmux"\s*[,)]/g,
     },
     {
       name: 'shell subprocess tmux call',
@@ -230,6 +231,7 @@ checkHomes(root, addError);
 checkImportCycles(root, addError);
 checkMirrors(root, addError);
 checkDuplication(root, addError);
+checkBareTimers(root, addError);
 checkWorkflowPins(root, addError);
 checkLockfileVersion(root, addError);
 checkShellArgv(root, addError);

@@ -9,6 +9,9 @@
 //! Needs a `tmux` binary; the socket name is unique per process and no
 //! server is ever started on it.
 
+// A test's own fixtures and helper processes: clippy.toml's bans hold for
+// what ships.
+#![allow(clippy::disallowed_methods)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;

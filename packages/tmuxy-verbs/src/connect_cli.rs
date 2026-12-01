@@ -7,7 +7,7 @@
 //! what ssh or tmux said, and nothing is requested.
 
 use std::io::{BufRead, Write};
-use std::process::{Command, Output};
+use std::process::Output;
 
 use tmuxy_core::argv::shell_line;
 use tmuxy_core::constants::STASH_SESSION;
@@ -276,7 +276,7 @@ impl Server {
     /// (`host:2222`) goes as `-p`, which is the only way ssh takes one.
     fn ssh(&self, command: &[&str]) -> Result<String, String> {
         let (dest, port) = split_ssh_port(self.ssh.as_deref().unwrap_or_default());
-        let mut ssh = Command::new("ssh");
+        let mut ssh = tmuxy_core::process::command("ssh");
         ssh.args(SSH_OPTIONS);
         if let Some(port) = port {
             ssh.args(["-p", &port.to_string()]);
@@ -295,7 +295,7 @@ impl Server {
     fn version(&self) -> Result<String, String> {
         match &self.ssh {
             Some(_) => self.ssh(&["tmux", "-V"]),
-            None => finished(Command::new(tmux_path()).arg("-V").output()),
+            None => finished(tmuxy_core::process::command(tmux_path()).arg("-V").output()),
         }
     }
 

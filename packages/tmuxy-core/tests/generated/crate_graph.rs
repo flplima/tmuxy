@@ -14,7 +14,7 @@ use super::{packages, HEADER};
 /// sources reads (`bin/dev-server`, `bin/ci/crate-graph.test.mjs`).
 pub fn crate_graph_json() -> String {
     let root = packages().join("..").canonicalize().unwrap();
-    let out = std::process::Command::new(env!("CARGO"))
+    let out = tmuxy_core::process::command(env!("CARGO"))
         .args(["metadata", "--format-version", "1", "--no-deps"])
         .current_dir(&root)
         .output()

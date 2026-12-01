@@ -214,7 +214,7 @@ pub(super) fn refresh_launcher_in(layout: &Layout, exe_path: &Path) {
     let exe_str = exe_path.to_string_lossy();
     let content = format!("{exe_str}\n");
     if std::fs::read_to_string(&launcher_file).ok().as_deref() != Some(content.as_str()) {
-        if let Err(e) = std::fs::write(&launcher_file, content) {
+        if let Err(e) = crate::atomic_write::write_atomic(&launcher_file, content) {
             tracing::warn!(path = %launcher_file.display(), error = %e, "refresh_launcher: write failed");
             return;
         }
@@ -248,7 +248,7 @@ pub(super) fn refresh_launcher_in(layout: &Layout, exe_path: &Path) {
     let needs_write =
         std::fs::read_to_string(&wrapper_path).ok().as_deref() != Some(wrapper.as_str());
     if needs_write {
-        if let Err(e) = std::fs::write(&wrapper_path, wrapper) {
+        if let Err(e) = crate::atomic_write::write_atomic(&wrapper_path, wrapper) {
             tracing::warn!(path = %wrapper_path.display(), error = %e, "refresh_launcher: wrapper write failed");
             return;
         }

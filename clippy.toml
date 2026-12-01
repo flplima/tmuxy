@@ -2,3 +2,10 @@
 # workspace's unwrap_used/expect_used lints stay on for everything else.
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
+# packages/tmuxy-core/clippy.toml replaces this file for the core: a ban added
+# here goes there too.
+disallowed-methods = [
+    { path = "std::process::Command::new", reason = "an AppImage's environment would leak into the child: use tmuxy_core::process::command", allow-invalid = true },
+    { path = "tokio::process::Command::new", reason = "an AppImage's environment would leak into the child: use tmuxy_core::process::async_command", allow-invalid = true },
+    { path = "pty_process::Command::new", reason = "an AppImage's environment would leak into the child: only tmuxy_core::process builds one", allow-invalid = true },
+]

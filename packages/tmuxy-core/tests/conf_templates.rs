@@ -5,6 +5,9 @@
 //! commands. `"%%%"` is escaped by every tmux tmuxy supports (3.2 and later),
 //! so a template takes its input only so.
 
+// A test's own fixtures and helper processes: clippy.toml's bans hold for
+// what ships.
+#![allow(clippy::disallowed_methods)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::Path;

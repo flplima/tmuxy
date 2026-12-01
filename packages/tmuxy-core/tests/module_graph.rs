@@ -8,6 +8,9 @@
 //! --test module_graph`, which puts it in the diff for review. A cycle fails
 //! whatever the list says: two modules that use each other are one module.
 
+// A test's own fixtures and helper processes: clippy.toml's bans hold for
+// what ships.
+#![allow(clippy::disallowed_methods)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::collections::{BTreeMap, BTreeSet};

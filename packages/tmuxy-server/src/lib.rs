@@ -2,6 +2,10 @@
 //! `server` to run `tmuxy server …`. Everything else is private, so that
 //! rustc's dead-code lint can see what nothing uses any more.
 
+// Tests start their own helper processes: clippy.toml's spawn ban holds for
+// what ships, which clippy also builds without `cfg(test)`.
+#![cfg_attr(test, allow(clippy::disallowed_methods))]
+
 mod auth;
 mod dev;
 mod mcp;

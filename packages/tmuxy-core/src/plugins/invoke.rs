@@ -107,7 +107,7 @@ pub fn plugin_env(
 /// inside the plugin again, run directly, in the plugin's directory.
 pub fn plugin_command(plugin: &Installed, argv: &[String]) -> Result<std::process::Command> {
     let program = resolve_command(&plugin.root, argv)?;
-    let mut cmd = std::process::Command::new(program);
+    let mut cmd = crate::process::command(program);
     cmd.args(&argv[1..]).current_dir(&plugin.root);
     Ok(cmd)
 }
@@ -274,7 +274,7 @@ pub fn cli_command(dirs: &Layout, verb: &str, args: &[String]) -> Result<std::pr
             link: None,
         },
     )?;
-    let mut cmd = std::process::Command::new(program);
+    let mut cmd = crate::process::command(program);
     cmd.args(&cli.command[1..])
         .args(args)
         .envs(plugin_env(dirs, plugin, &pane, context)?);

@@ -153,6 +153,7 @@ pub fn leave_appimage_env() {
 /// `working_dir`: `$OWD` (where the AppImage was launched from) when it is an
 /// existing directory outside `appdir`, otherwise `home`. Avoids starting the
 /// `tmux` daemon with `cwd = $APPDIR/usr`, which pins the FUSE mount.
+#[cfg(feature = "native")]
 pub(super) fn working_dir_outside_appdir(
     appdir: &Path,
     owd: Option<&Path>,
@@ -212,6 +213,23 @@ pub fn leave_appimage_mount() {
     ) {
         // A directory that vanished in between leaves the verb where it was.
         let _ = std::env::set_current_dir(dir);
+    }
+}
+
+/// [`working_dir_outside_appdir`] for this process; `None` outside an
+/// AppImage.
+#[cfg(feature = "native")]
+pub(super) fn own_working_dir_outside_appdir() -> Option<PathBuf> {
+    let appdir = std::env::var_os("APPDIR").filter(|dir| !dir.is_empty())?;
+    let owd = std::env::var_os("OWD").map(PathBuf::from);
+    let home = dirs::home_dir();
+    working_dir_outside_appdir(Path::new(&appdir), owd.as_deref(), home.as_deref())
+}
+
+/// [`close_appdir_fds_on_exec`] for this process's own bundle, if it has one.
+pub(super) fn close_own_appdir_fds_on_exec() {
+    if let Some(appdir) = std::env::var_os("APPDIR").filter(|dir| !dir.is_empty()) {
+        close_appdir_fds_on_exec(Path::new(&appdir));
     }
 }
 
@@ -380,6 +398,7 @@ QT_PLUGIN_PATH=/opt/qt/plugins
         assert!(global_env_cleanup(env).is_empty());
     }
 
+    #[cfg(feature = "native")]
     #[test]
     fn working_dir_prefers_owd_outside_appdir_and_falls_back_to_home() {
         let root = std::env::temp_dir().join(format!("tmuxy-appdir-cwd-{}", std::process::id()));

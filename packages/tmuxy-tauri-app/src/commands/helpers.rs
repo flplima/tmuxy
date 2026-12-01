@@ -8,7 +8,7 @@ pub(super) fn open_with_system(target: &std::ffi::OsStr) -> Result<(), CommandEr
     let program = "open";
     #[cfg(not(target_os = "macos"))]
     let program = "xdg-open";
-    std::process::Command::new(program)
+    tmuxy_core::process::command(program)
         .arg(target)
         .spawn()
         .map(|_| ())

@@ -100,7 +100,7 @@ pub fn create(parent: &Path, name: &str) -> Result<PathBuf> {
             std::fs::create_dir_all(p)
                 .map_err(|e| PluginError::io(format!("creating {}", p.display()), e))?;
         }
-        std::fs::write(&path, text)
+        crate::atomic_write::write_atomic(&path, text)
             .map_err(|e| PluginError::io(format!("writing {}", path.display()), e))
     };
     write(super::MANIFEST_FILE, &manifest(name))?;

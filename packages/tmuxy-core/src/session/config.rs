@@ -161,7 +161,7 @@ fn write_starter(layout: &Layout) {
     if std::fs::symlink_metadata(&path).is_ok() {
         return;
     }
-    match std::fs::write(&path, DEFAULT_USER_CONF) {
+    match crate::atomic_write::write_atomic(&path, DEFAULT_USER_CONF) {
         Ok(()) => info!(?path, "created tmuxy.conf"),
         Err(e) => warn!(?path, error = %e, "could not write the starter tmuxy.conf"),
     }

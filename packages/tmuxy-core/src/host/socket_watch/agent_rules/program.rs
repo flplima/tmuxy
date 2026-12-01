@@ -110,7 +110,7 @@ fn foreground_argv(pane_pid: u32) -> Option<Vec<String>> {
 /// everywhere, so Linux's tests run it too (procps takes the same flags).
 pub fn foreground_argv_by_ps(pane_pid: u32) -> Option<Vec<String>> {
     let ps = |fields: &str, pid: &str| {
-        let output = std::process::Command::new("ps")
+        let output = crate::process::command("ps")
             .args(["-ww", "-o", fields, "-p", pid])
             .stdin(std::process::Stdio::null())
             .output()

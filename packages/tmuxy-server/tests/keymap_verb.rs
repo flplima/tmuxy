@@ -6,6 +6,9 @@
 //! config is tmux's alone (`-f /dev/null`), so what it lists beyond tmux's
 //! defaults is what the test bound there.
 
+// A test starts its own processes: clippy.toml's spawn ban holds for what
+// ships.
+#![allow(clippy::disallowed_methods)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::Path;

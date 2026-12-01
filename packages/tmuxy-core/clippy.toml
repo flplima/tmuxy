@@ -1,0 +1,11 @@
+# Replaces the workspace's clippy.toml for this crate (clippy reads one file),
+# so it repeats it and adds the core's own bans.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+disallowed-methods = [
+    { path = "std::process::Command::new", reason = "an AppImage's environment would leak into the child: use tmuxy_core::process::command", allow-invalid = true },
+    { path = "tokio::process::Command::new", reason = "an AppImage's environment would leak into the child: use tmuxy_core::process::async_command", allow-invalid = true },
+    { path = "pty_process::Command::new", reason = "an AppImage's environment would leak into the child: only tmuxy_core::process builds one", allow-invalid = true },
+    { path = "std::fs::write", reason = "a crash leaves half a file: use atomic_write::write_atomic, or private_files::replace for owner-only" },
+    { path = "std::fs::File::create", reason = "a crash leaves half a file: use atomic_write::write_atomic, or private_files::replace for owner-only" },
+]

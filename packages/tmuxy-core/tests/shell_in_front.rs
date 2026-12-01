@@ -3,6 +3,9 @@
 //! the tmux this runs on. The nightly matrix runs it on each supported
 //! version, so a format a version cannot read fails there.
 
+// A test's own fixtures and helper processes: clippy.toml's bans hold for
+// what ships.
+#![allow(clippy::disallowed_methods)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;

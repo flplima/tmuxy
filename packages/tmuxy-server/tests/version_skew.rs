@@ -18,6 +18,9 @@
 //! part of the contract that a version bump can silently break, so breaking it
 //! requires saying so in a diff.
 
+// A test starts its own processes: clippy.toml's spawn ban holds for what
+// ships.
+#![allow(clippy::disallowed_methods)]
 // A test's `expect` IS its assertion: the panic message is the failure report,
 // and a Result threaded back to the harness would only say "Err". Same
 // allowance every integration test under tmuxy-core carries.
