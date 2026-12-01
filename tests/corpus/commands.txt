@@ -1,0 +1,13 @@
+refresh-client -C 80x12
+display -p -t %0 '#{pane_width}x#{pane_height}'
+set -g @corpus 'a"b\c$d é 語 #{x} ;'
+show -gv @corpus
+show -g @corpus
+no-such-command
+rename-window 'tab é 語'
+list-windows -F '#{window_id} #{window_name}'
+#go
+capture-pane -p -t %0
+display -p -t %0 '#{cursor_x},#{cursor_y}'
+display -p -t %0 '#{pane_title}'
+kill-server

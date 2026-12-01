@@ -218,3 +218,146 @@ fn a_sixel_cut_after_a_bel_is_read_whole() {
         assert_eq!(split, whole, "cut at {cut}");
     }
 }
+
+/// A C1 ST ends a DCS, not an OSC: an iTerm picture's escape held at a
+/// chunk's end stays held through one, to the BEL that ends it, as when the
+/// output comes whole. Found by the split property below (one byte per
+/// chunk passed the escape to the terminal raw; whole, it was taken out).
+#[test]
+fn a_c1_st_does_not_let_a_held_osc_out_early() {
+    let osc: &[u8] = b"\x1b]1337;File=inline=1:\x9c\x07";
+    let whole = read_in(&[osc]);
+    assert_eq!(whole.0, STRIPPED_ESCAPE);
+    for cut in 1..osc.len() {
+        assert_eq!(read_in(&[&osc[..cut], &osc[cut..]]), whole, "cut at {cut}");
+    }
+    let bytewise: Vec<&[u8]> = osc.chunks(1).collect();
+    assert_eq!(read_in(&bytewise), whole);
+}
+
+/// A chunk that ends inside a wrapper's own prefix (`ESC P`, `ESC Ptm`)
+/// holds it, so its ESC does not abort an escape held from before: the
+/// wrapper's payload ends that escape, as when the output comes whole.
+/// Found by the split property below.
+#[test]
+fn a_wrapper_cut_inside_its_prefix_does_not_abort_a_held_escape() {
+    let stream: &[u8] =
+        b"\x1b]1337;File=inline=1:\x1bPtmux;\x07\x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgo=\x1b\\";
+    let whole = read_in(&[stream]);
+    for cut in 1..stream.len() {
+        assert_eq!(
+            read_in(&[&stream[..cut], &stream[cut..]]),
+            whole,
+            "cut at {cut}"
+        );
+    }
+    let bytewise: Vec<&[u8]> = stream.chunks(1).collect();
+    assert_eq!(read_in(&bytewise), whole);
+}
+
+/// A screen switch or clear that tmux cut across `%output` lines still
+/// takes the screen's pictures with it: an unfinished CSI is held for its
+/// final byte, and a cursor home in an earlier line still counts before an
+/// erase-below. Found by `fuzz_parsers.rs`'s split property.
+#[test]
+fn a_screen_switch_or_clear_cut_across_lines_still_takes_the_pictures() {
+    let picture = "\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgo=\x07";
+    for after in ["\x1b[?1049h", "\x1b[2J", "\x1b[H\x1b[J"] {
+        let stream = format!("{picture}{after}");
+        let stream = stream.as_bytes();
+        let whole = read_in(&[stream]);
+        assert_eq!(whole.2, "[]", "{after:?} leaves no picture on the screen");
+        for cut in picture.len()..stream.len() {
+            assert_eq!(
+                read_in(&[&stream[..cut], &stream[cut..]]),
+                whole,
+                "{after:?} cut at {cut}"
+            );
+        }
+    }
+    // A CSI or an ESC that a cut-off wrapper follows is ended by the
+    // wrapper's ESC, not held: the terminal reads the title it ends.
+    for aborted in [&b"\x1b]0; \x1b[\x1bPtmux;"[..], b"\x1b]0; \x1b\x1bPtmux;"] {
+        let bytewise: Vec<&[u8]> = aborted.chunks(1).collect();
+        assert_eq!(read_in(&bytewise), read_in(&[aborted]), "{aborted:?}");
+    }
+}
+
+/// Pieces of every image protocol's framing, whole pictures among them, for
+/// the split property below: cut anywhere, they must read as they do whole.
+const IMAGE_FRAGMENTS: &[&[u8]] = &[
+    b"\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgo=\x07",
+    b"\x1b]1337;File=inline=1:",
+    b"\x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgo=\x1b\\",
+    b"\x1b_Ga=T,f=100,i=7,m=1;iVBOR",
+    b"\x1b_Gm=0;w0KGgo=\x1b\\",
+    b"\x1bPq#0;2;100;0;0#0~~\x1b\\",
+    b"\x1bPq",
+    b"\x1bPtmux;",
+    b"\x1b\x1b",
+    b"\x1b\\",
+    b"\x1b",
+    b"\x07",
+    b"\x18",
+    b"\x9c",
+    b"\x1b[31m",
+    "語".as_bytes(),
+    b"\xe8\xaa",
+    b"\r\n",
+];
+
+fn image_stream() -> impl proptest::strategy::Strategy<Value = Vec<u8>> {
+    use proptest::prelude::*;
+    let part = prop_oneof![
+        3 => prop::sample::select(IMAGE_FRAGMENTS).prop_map(<[u8]>::to_vec),
+        1 => prop::collection::vec(any::<u8>(), 0..16),
+    ];
+    prop::collection::vec(part, 0..24).prop_map(|parts| parts.concat())
+}
+
+/// What the parser made of `chunks`: the bytes that reached the terminal and
+/// what it still holds for the next chunk, in stream order, then every
+/// picture and placement it read.
+fn read_in(chunks: &[&[u8]]) -> (Vec<u8>, String, String) {
+    let mut parser = ImageParser::new();
+    let (mut passed, mut images) = (Vec::new(), Vec::new());
+    for chunk in chunks {
+        let result = parser.process(chunk);
+        passed.extend(result.clean_bytes);
+        images.extend(result.new_images);
+    }
+    passed.extend(&parser.held);
+    passed.extend(&parser.pending);
+    (
+        passed,
+        format!("{images:?}"),
+        format!("{:?}", parser.placements),
+    )
+}
+
+proptest::proptest! {
+    #![proptest_config(proptest::prelude::ProptestConfig::with_cases(
+        std::env::var("TMUXY_FUZZ_CASES").ok().and_then(|n| n.parse().ok()).unwrap_or(64)
+    ))]
+
+    /// A11: the image parser is a function of the bytes, never of where
+    /// tmux's `%output` lines cut them.
+    #[test]
+    fn image_parsing_is_the_same_wherever_the_output_is_cut(
+        bytes in image_stream(),
+        cuts in proptest::collection::vec(proptest::prelude::any::<proptest::sample::Index>(), 0..6),
+    ) {
+        let mut points: Vec<usize> = cuts.iter().map(|cut| cut.index(bytes.len() + 1)).collect();
+        points.sort_unstable();
+        points.dedup();
+        let mut pieces: Vec<&[u8]> = Vec::new();
+        let mut from = 0;
+        for point in points.into_iter().chain([bytes.len()]) {
+            pieces.push(&bytes[from..point]);
+            from = point;
+        }
+        proptest::prop_assert_eq!(read_in(&[&bytes]), read_in(&pieces));
+        let bytewise: Vec<&[u8]> = bytes.chunks(1).collect();
+        proptest::prop_assert_eq!(read_in(&[&bytes]), read_in(&bytewise));
+    }
+}

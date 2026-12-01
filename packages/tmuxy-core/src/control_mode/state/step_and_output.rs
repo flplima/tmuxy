@@ -218,11 +218,15 @@ impl StateAggregator {
                 }
                 pane.output_bytes += content.len() as u64;
                 pane.process_output(content);
+                // In the order they were drawn, not the store's hash order:
+                // the same output told the host its pictures in another
+                // order depending on where tmux cut it.
+                let mut told = store_before;
                 let new_imgs: Vec<(u32, super::images::StoredImage)> = pane
-                    .image_store
+                    .image_store_order
                     .iter()
-                    .filter(|(id, _)| !store_before.contains(id))
-                    .map(|(id, img)| (*id, img.clone()))
+                    .filter(|id| told.insert(**id))
+                    .filter_map(|id| Some((*id, pane.image_store.get(id)?.clone())))
                     .collect();
                 let clipboard = pane.take_clipboard();
                 return (true, new_imgs, clipboard);

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# bin/record-tmux-corpus
+#
+# Record what the local tmux really writes on a control-mode connection, for
+# the parser to be checked against (packages/tmuxy-core/tests/tmux_corpus.rs).
+# A tmux server of its own, on a socket in a fresh temporary directory, runs
+# one pane that prints tests/corpus/pane-output.bin once told to, then
+# pane-output-bytewise.bin a byte at a time (so tmux has to cut a character
+# across its `%output` lines, as a program that writes that way makes it), the
+# commands
+# in tests/corpus/commands.txt go in one at a time (`#go` is where the pane
+# prints), and every byte tmux writes back lands in
+# tests/corpus/tmux-<version>/control-mode.out. No other tmux server is
+# touched: the socket is a path of the run's own, and the run kills its
+# server.
+#
+#   TMUX_BIN   the tmux to record (default: tmux on PATH)
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+unset TMUX TMUX_PANE TMUX_SOCKET TMUXY_PASSWORD
+tmux=${TMUX_BIN:-tmux}
+unset TMUX_BIN
+
+version=$("$tmux" -V | awk '{print $2}')
+out="tests/corpus/tmux-$version"
+payload="$PWD/tests/corpus/pane-output.bin"
+bytewise="$PWD/tests/corpus/pane-output-bytewise.bin"
+tmp=$(mktemp -d /tmp/txc.XXXXXX)
+export TMUX_TMPDIR=$tmp
+socket=$tmp/s
+trap '"$tmux" -S "$socket" kill-server 2>/dev/null || true; rm -rf "$tmp"' EXIT
+
+printf 'set -g status off\n' >"$tmp/conf"
+mkfifo "$tmp/in"
+pane='while [ ! -e "$0/go" ]; do sleep 0.05; done; cat "$1"
+for b in $(od -An -v -to1 "$2"); do printf "\\$b"; sleep 0.2; done
+touch "$0/done"; exec sleep 600'
+
+mkdir -p "$out"
+"$tmux" -S "$socket" -f "$tmp/conf" -C new-session -x 80 -y 12 -s corpus \
+  sh -c "$pane" "$tmp" "$payload" "$bytewise" <"$tmp/in" >"$out/control-mode.out" &
+exec 3>"$tmp/in"
+
+# One command at a time, each after tmux has had time to answer the last, so
+# the transcript holds every kind of line, not a guess at their order.
+while IFS= read -r command; do
+  if [ "$command" = "#go" ]; then
+    touch "$tmp/go"
+    until [ -e "$tmp/done" ]; do sleep 0.05; done
+    sleep 1
+    continue
+  fi
+  sleep 0.3
+  printf '%s\n' "$command" >&3
+done <tests/corpus/commands.txt
+exec 3>&-
+wait
+
+echo "recorded $(wc -c <"$out/control-mode.out") bytes from tmux $version into $out/control-mode.out"

@@ -3,37 +3,58 @@
 //! the byte the terminal would end it at, so the same output reads the same
 //! whole or cut into `%output` lines.
 
-/// Where the last end of an escape string in `content` starts: a BEL (an
-/// OSC's: with `bel` false, for a DCS or an APC, which run on past one), a
-/// C1 ST (a DCS's), a CAN or SUB (which cancel it), or an ESC with a byte
-/// after it (ST, or an escape that aborts the string). Only a last ESC is
-/// undecided.
-fn last_terminator_start(content: &[u8], bel: bool) -> Option<usize> {
+/// Where the last end of an escape string in `content` starts: a BEL (with
+/// `bel`: an OSC's), a C1 ST (with `c1`: a DCS's), a CAN or SUB (which
+/// cancel any), or an ESC with a byte after it (ST, or an escape that aborts
+/// the string). Only a last ESC is undecided.
+fn last_terminator_start(content: &[u8], bel: bool, c1: bool) -> Option<usize> {
     (0..content.len()).rev().find(|&i| {
-        matches!(content[i], C1_ST | CAN | SUB)
+        matches!(content[i], CAN | SUB)
             || (bel && content[i] == 0x07)
+            || (c1 && content[i] == C1_ST)
             || (content[i] == 0x1B && i + 1 < content.len())
     })
 }
 
-/// Where a chunk's escape strings can end, scanned once: an escape at `i`
-/// has an end after it exactly when the last one starts at or past `i + 2`.
-/// Asking each escape to scan the rest of the chunk made a run of
-/// unterminated ones quadratic.
+/// Where a chunk's escape strings can end, scanned once per kind: an escape
+/// at `i` has an end after it exactly when the last one starts at or past
+/// `i + 2`. Asking each escape to scan the rest of the chunk made a run of
+/// unterminated ones quadratic. Each kind counts only what ends it in vte
+/// (`string_end`): a byte counted for a kind it does not end let a held
+/// escape out early, so the same output read differently depending on where
+/// tmux cut it.
 pub(super) struct Ends {
-    /// Counting a BEL, which ends an OSC.
+    /// An OSC: a BEL ends it, a C1 ST does not.
     osc: Option<usize>,
-    /// Not counting one: a DCS or an APC runs on past it, so a Sixel cut
-    /// after a BEL is held, and read whole once the rest arrives.
-    other: Option<usize>,
+    /// A DCS: a C1 ST ends it, a BEL does not, so a Sixel cut after a BEL
+    /// is held, and read whole once the rest arrives.
+    dcs: Option<usize>,
+    /// An APC: neither.
+    apc: Option<usize>,
 }
 
 impl Ends {
     pub(super) fn of(content: &[u8]) -> Self {
         Self {
-            osc: last_terminator_start(content, true),
-            other: last_terminator_start(content, false),
+            osc: last_terminator_start(content, true, false),
+            dcs: last_terminator_start(content, false, true),
+            apc: last_terminator_start(content, false, false),
         }
+    }
+
+    /// As `of`, with an ESC known to come next (`esc_next`): an ESC that ends
+    /// `content` then has a byte after it, and ends any string.
+    pub(super) fn of_then(content: &[u8], esc_next: bool) -> Self {
+        let mut ends = Self::of(content);
+        if esc_next && content.last() == Some(&0x1B) {
+            let last = Some(content.len() - 1);
+            ends = Self {
+                osc: last,
+                dcs: last,
+                apc: last,
+            };
+        }
+        ends
     }
 
     /// Whether a string of `kind` whose body starts at `from` can end in
@@ -41,7 +62,8 @@ impl Ends {
     pub(super) fn after(&self, from: usize, kind: StringKind) -> bool {
         let last = match kind {
             StringKind::Osc => self.osc,
-            StringKind::Dcs | StringKind::Apc => self.other,
+            StringKind::Dcs => self.dcs,
+            StringKind::Apc => self.apc,
         };
         last.is_some_and(|at| at >= from)
     }
@@ -51,7 +73,7 @@ impl Ends {
 /// split from the byte after it: ST, or any other escape that cuts it short.
 pub(super) fn ends_pending_escape(pending: &[u8], next: &[u8]) -> bool {
     (pending.last() == Some(&0x1B) && !next.is_empty())
-        || last_terminator_start(next, true).is_some()
+        || last_terminator_start(next, true, true).is_some()
 }
 
 /// Which escape string runs from `from`: what ends it besides ST (`ESC \`),

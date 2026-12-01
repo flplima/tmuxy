@@ -21,6 +21,7 @@ mod escape_string;
 mod kitty;
 mod kitty_placeholders;
 mod sixel_and_iterm;
+mod stream;
 
 use escape_string::{ends_pending_escape, find_osc_end, string_end, Ends};
 use escape_string::{StringEnd, StringKind};
@@ -144,6 +145,9 @@ pub struct ImageParser {
     /// alternate screen (`Some` exactly while it does), and put back when it
     /// leaves — the way a terminal keeps the two screens apart.
     main_screen_placements: Option<Vec<ImagePlacement>>,
+    /// The last few bytes passed to the terminal, in earlier chunks too: a
+    /// cursor home there makes the erase-below that follows clear the screen.
+    clean_tail: Vec<u8>,
 }
 
 /// What vt100 reads where an image escape was taken out of the stream: a
@@ -306,30 +310,20 @@ impl ImageParser {
         }
     }
 
-    /// Keep `tail` for the next chunk: its first `unwrapped` bytes came out of
-    /// a passthrough wrapper and are never unwrapped again; the rest came as
-    /// sent and could still start one, so they wait with the raw bytes, ahead
-    /// of any cut-off wrapper already there (in the stream they came first).
-    fn hold(&mut self, tail: &[u8], unwrapped: usize) {
-        let (unwrapped, raw) = tail.split_at(unwrapped.min(tail.len()));
-        self.held.extend_from_slice(unwrapped);
-        self.pending.splice(0..0, raw.iter().copied());
-        self.pending_unterminated = self.pending.is_empty();
-    }
-
     /// Process raw output bytes, flushing clean (non-image) byte spans through
     /// `on_clean_bytes` before each image placement or screen switch so the
     /// caller can advance its terminal emulator and update `(cursor_row,
     /// cursor_col)` and scroll offsets at the exact point in the byte stream
     /// where each image escape appears.
-    pub fn process_with<F>(
-        &mut self,
-        content: &[u8],
-        mut on_clean_bytes: F,
-    ) -> Vec<(u32, StoredImage)>
+    pub fn process_with<F>(&mut self, content: &[u8], on_clean_bytes: F) -> Vec<(u32, StoredImage)>
     where
         F: FnMut(&[u8], &mut Self),
     {
+        let mut on_terminal = on_clean_bytes;
+        let mut on_clean_bytes = |bytes: &[u8], parser: &mut Self| {
+            parser.note_clean(bytes);
+            on_terminal(bytes, parser);
+        };
         // Prepend any incomplete image escape carried over from the last chunk.
         // When this chunk cannot end it, it only grows the buffer.
         // A chunk that cannot end it holds no escape at all, and so no
@@ -374,7 +368,9 @@ impl ImageParser {
             &joined
         };
 
-        let ends = Ends::of(content);
+        // A cut-off wrapper in `pending` comes next, and its ESC ends what
+        // the chunk leaves open, as it does when it arrives on its own.
+        let ends = Ends::of_then(content, !self.pending.is_empty());
 
         let mut output = Vec::with_capacity(content.len());
         let mut new_images = Vec::new();
@@ -383,8 +379,9 @@ impl ImageParser {
         while i < content.len() {
             // An ESC that ends the chunk may start a picture (or tmux's
             // wrapper around one) in the next: held, so the escape is read
-            // whole whatever byte the line ended on.
-            if i + 1 == content.len() && content[i] == 0x1B {
+            // whole whatever byte the line ended on. Not when a cut-off
+            // wrapper waits in `pending`: its ESC comes next.
+            if i + 1 == content.len() && content[i] == 0x1B && self.pending.is_empty() {
                 self.hold(&content[i..], raw_from.saturating_sub(i));
                 break;
             }
@@ -394,8 +391,14 @@ impl ImageParser {
                 // A screen clear or a screen switch takes the pictures on that
                 // screen with it. Only watched, never consumed: vt100 still has
                 // to clear its own grid.
-                if nxt == b'[' {
-                    self.observe_csi(&content[i..], &mut output, &mut on_clean_bytes);
+                // Held for its final byte unless a cut-off wrapper waits in
+                // `pending`: its ESC aborts the CSI.
+                if nxt == b'['
+                    && !self.observe_csi(&content[i..], &mut output, &mut on_clean_bytes)
+                    && self.pending.is_empty()
+                {
+                    self.hold_csi(&content[i..], raw_from.saturating_sub(i));
+                    break;
                 } else if nxt == b'c' {
                     // RIS: a full reset leaves nothing behind on either screen.
                     self.placements.clear();

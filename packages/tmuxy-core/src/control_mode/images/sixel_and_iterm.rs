@@ -1,6 +1,9 @@
 use super::*;
 use base64::Engine;
 
+/// What opens tmux's DCS passthrough wrapper.
+const PASSTHROUGH: &[u8] = b"\x1bPtmux;";
+
 impl ImageParser {
     pub(super) fn try_parse_iterm2(
         &mut self,
@@ -198,21 +201,39 @@ impl ImageParser {
     /// Also says where in the result the last unwrapped payload ends: every
     /// byte from there on was copied through as it came, and could still
     /// start a wrapper the next chunk completes.
+    ///
+    /// A chunk that ends partway into the wrapper's own prefix (`ESC P`,
+    /// `ESC Ptm`) holds that tail too: passed on, its ESC aborted an escape
+    /// held from before that the whole wrapper would have ended.
     pub(super) fn unwrap_passthrough(&mut self, content: &[u8]) -> Option<(Vec<u8>, usize)> {
-        const PREFIX: &[u8] = b"\x1bPtmux;";
-        if !content.windows(PREFIX.len()).any(|w| w == PREFIX) {
+        let cut = (2..PASSTHROUGH.len())
+            .rev()
+            .find(|&n| content.ends_with(&PASSTHROUGH[..n]));
+        let Some(n) = cut else {
+            return self.unwrap_whole(content);
+        };
+        let (before, tail) = content.split_at(content.len() - n);
+        let unwrapped = self
+            .unwrap_whole(before)
+            .unwrap_or_else(|| (before.to_vec(), 0));
+        self.pending.extend_from_slice(tail);
+        Some(unwrapped)
+    }
+
+    fn unwrap_whole(&mut self, content: &[u8]) -> Option<(Vec<u8>, usize)> {
+        if !content.windows(PASSTHROUGH.len()).any(|w| w == PASSTHROUGH) {
             return None;
         }
         let mut out = Vec::with_capacity(content.len());
         let mut payload_end = 0;
         let mut i = 0;
         while i < content.len() {
-            if content[i..].starts_with(PREFIX) {
-                match undouble_escapes(&content[i + PREFIX.len()..]) {
+            if content[i..].starts_with(PASSTHROUGH) {
+                match undouble_escapes(&content[i + PASSTHROUGH.len()..]) {
                     Some((payload, consumed)) => {
                         out.extend_from_slice(&payload);
                         payload_end = out.len();
-                        i += PREFIX.len() + consumed;
+                        i += PASSTHROUGH.len() + consumed;
                     }
                     None => {
                         // Truncated at the chunk boundary: hold the tail so the
@@ -238,9 +259,16 @@ impl ImageParser {
     /// Retire pictures for the CSI sequences that empty a screen.
     ///
     /// A placement is anchored to cells, not drawn into them, so vt100
-    /// clearing its grid does not touch it. `emitted` is the clean output so
-    /// far, to see whether an erase-below starts from the top left.
-    pub(super) fn observe_csi<F>(&mut self, data: &[u8], emitted: &mut Vec<u8>, on_flush: &mut F)
+    /// clearing its grid does not touch it. `emitted` is the clean output of
+    /// this chunk so far, to see whether an erase-below starts from the top
+    /// left. `false` when the CSI runs to the end of `data` unfinished: its
+    /// final byte is in the next chunk, and it is held for it.
+    pub(super) fn observe_csi<F>(
+        &mut self,
+        data: &[u8],
+        emitted: &mut Vec<u8>,
+        on_flush: &mut F,
+    ) -> bool
     where
         F: FnMut(&[u8], &mut Self),
     {
@@ -254,7 +282,7 @@ impl ImageParser {
             j += 1;
         }
         let Some(&final_byte) = data.get(j) else {
-            return;
+            return j > MAX_HELD_CSI;
         };
         let params = &data[start..j];
         match (private, final_byte) {
@@ -263,7 +291,9 @@ impl ImageParser {
             // `ESC [ H ESC [ J` pair curses applications clear with.
             (false, b'J') => {
                 let erase_below = params.is_empty() || params == b"0";
-                if params == b"2" || (erase_below && ends_with_cursor_home(emitted)) {
+                if params == b"2"
+                    || (erase_below && ends_with_cursor_home(&self.recent_clean(emitted)))
+                {
                     self.placements.clear();
                 }
             }
@@ -291,8 +321,13 @@ impl ImageParser {
             }
             _ => {}
         }
+        true
     }
 }
+
+/// The longest unfinished CSI held for the next chunk: one longer is no
+/// screen switch or clear, and goes on.
+const MAX_HELD_CSI: usize = 64;
 
 /// Whether two placements share a cell.
 pub(super) fn overlaps(a: &ImagePlacement, b: &ImagePlacement) -> bool {
