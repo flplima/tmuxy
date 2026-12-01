@@ -315,11 +315,7 @@ impl ImageParser {
     /// caller can advance its terminal emulator and update `(cursor_row,
     /// cursor_col)` and scroll offsets at the exact point in the byte stream
     /// where each image escape appears.
-    pub fn process_with<F>(
-        &mut self,
-        content: &[u8],
-        mut on_clean_bytes: F,
-    ) -> Vec<(u32, StoredImage)>
+    pub fn process_with<F>(&mut self, content: &[u8], on_clean_bytes: F) -> Vec<(u32, StoredImage)>
     where
         F: FnMut(&[u8], &mut Self),
     {
