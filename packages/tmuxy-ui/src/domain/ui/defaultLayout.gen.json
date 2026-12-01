@@ -76,9 +76,17 @@
     "phone.keys": [],
     "sidebar.left": [],
     "sidebar.right": [],
-    "status.center": [],
-    "status.left": [],
-    "status.right": [],
+    "status.center": [
+      "core.status.message"
+    ],
+    "status.left": [
+      "core.status.hints"
+    ],
+    "status.right": [
+      "core.status.inbox",
+      "core.status.host",
+      "core.status.session"
+    ],
     "tab.left": [],
     "tab.right": [],
     "topbar.actions": [],
@@ -439,6 +447,26 @@
     },
     "core.session.rename": {
       "kind": "action"
+    },
+    "core.status.hints": {
+      "kind": "builtin",
+      "title": "Key Hints"
+    },
+    "core.status.host": {
+      "kind": "builtin",
+      "title": "Host"
+    },
+    "core.status.inbox": {
+      "kind": "builtin",
+      "title": "Inbox Counts"
+    },
+    "core.status.message": {
+      "kind": "builtin",
+      "title": "Status Message"
+    },
+    "core.status.session": {
+      "kind": "builtin",
+      "title": "Session"
     },
     "core.tab.close": {
       "kind": "action"

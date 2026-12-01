@@ -153,6 +153,20 @@
   },
   {
     "data": {
+      "user.battery": {
+        "class": "ok",
+        "percentage": 81,
+        "text": "81%",
+        "tooltip": "charging"
+      },
+      "user.build": {
+        "text": "green"
+      }
+    },
+    "event": "ui-values"
+  },
+  {
+    "data": {
       "kind": "command",
       "message": "tmux has-session -t tmuxy"
     },

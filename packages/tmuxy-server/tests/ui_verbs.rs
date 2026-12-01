@@ -60,7 +60,11 @@ fn ui_show_prints_every_area_and_who_set_what() {
     let (code, shown) = home.json(&["ui", "show", "--json"]);
     assert_eq!(code, Some(0));
     assert_eq!(shown["areas"]["menu.app"][0], "core.menu.pane");
-    assert_eq!(shown["areas"]["status.left"], serde_json::json!([]));
+    assert_eq!(
+        shown["areas"]["status.left"],
+        serde_json::json!(["core.status.hints"])
+    );
+    assert_eq!(shown["areas"]["topbar.left"], serde_json::json!([]));
     assert_eq!(shown["error"], serde_json::Value::Null);
     let text = stdout(&home.verb(&["ui", "show"]));
     assert!(text.contains("menu.app"), "{text}");
@@ -69,8 +73,12 @@ fn ui_show_prints_every_area_and_who_set_what() {
     home.ui_toml(CLOCK);
     let (_, shown) = home.json(&["ui", "show", "--origin", "--json"]);
     assert_eq!(
-        shown["areas"]["status.right"],
-        serde_json::json!([{ "id": "user.clock", "origin": "ui.toml" }])
+        shown["areas"]["status.right"][3],
+        serde_json::json!({ "id": "user.clock", "origin": "ui.toml" })
+    );
+    assert_eq!(
+        shown["areas"]["status.right"][0],
+        serde_json::json!({ "id": "core.status.inbox", "origin": "ui.defaults.toml" })
     );
     assert_eq!(
         shown["items"]["user.clock"]["keys"]["kind"]["origin"],

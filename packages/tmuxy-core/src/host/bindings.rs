@@ -316,6 +316,8 @@ pub enum ConfigChange {
     Conf,
     /// `ui.toml` or the state file: the host pushes the layout again.
     Ui,
+    /// The values `tmuxy ui set` pushed (`ui-values.json`).
+    Values,
 }
 
 /// How often the config dir is looked at. A save shows within this.
@@ -338,6 +340,9 @@ pub async fn watch_config(mut on_change: impl FnMut(ConfigChange)) {
         }
         if now.ui != last.ui {
             on_change(ConfigChange::Ui);
+        }
+        if now.values != last.values {
+            on_change(ConfigChange::Values);
         }
         last = now;
     }

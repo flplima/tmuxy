@@ -11,17 +11,14 @@ import type { PluginInfo } from '../../../domain/plugins';
 import type { MenuEnv } from '../../../domain/menus/spec';
 import { evaluateWhen } from '../../../domain/actions/when';
 import { actionContext, type Platform } from '../../../machines/selectors/actionContext';
-import { EMPTY_UI_LAYOUT, type UiItem, type UiLayout } from '../../../domain/ui/layout';
-import defaults from '../../../domain/ui/defaultLayout.gen.json';
+import type { UiItem, UiLayout } from '../../../domain/ui/layout';
+import { DEFAULT_UI_LAYOUT, layoutOrDefaults } from '../../../domain/ui/defaultLayout';
 import type { AppMenuNode, AppMenuSpec } from './actions';
 
 /** The menu areas. */
 export type MenuArea = 'menu.app' | 'menu.pane' | 'menu.tab' | 'menu.selection';
 
 const MENU_AREAS: readonly MenuArea[] = ['menu.app', 'menu.pane', 'menu.tab', 'menu.selection'];
-
-/** `ui.defaults.toml` alone, resolved (generated): the menus before a host has sent a layout. */
-export const DEFAULT_UI_LAYOUT = defaults as unknown as UiLayout;
 
 export interface PaneMenuOptions {
   /** The pane the menu is about; null for the app menu, which acts on the active one. */
@@ -74,17 +71,6 @@ export function withCtx(
   return (scope, item) => (scope.ctx ? build(scope.ctx, scope, item) : null);
 }
 
-/**
- * The layout the menus read: the host's, or before it has sent one (and on
- * a host that has none) the shipped defaults.
- */
-export function menuLayout(layout: UiLayout | undefined): UiLayout {
-  if (!layout || layout === EMPTY_UI_LAYOUT || Object.keys(layout.items).length === 0) {
-    return DEFAULT_UI_LAYOUT;
-  }
-  return layout;
-}
-
 /** The ids of a menu area; an empty one is drawn as the defaults have it. */
 export function menuAreaIds(layout: UiLayout, area: MenuArea): readonly string[] {
   const ids = layout.areas[area] ?? [];
@@ -122,7 +108,7 @@ function placedPluginActions(layout: UiLayout): ReadonlySet<string> {
   return placed;
 }
 
-function platformOf(env: MenuEnv): Platform {
+export function platformOf(env: MenuEnv): Platform {
   if (env.isMac) return 'macos';
   const agent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
   return agent.includes('Windows') ? 'windows' : 'linux';
@@ -156,7 +142,7 @@ export function menuScope(
     windowMenu?: AppMenuNode;
   } = {},
 ): MenuScope {
-  const layout = menuLayout(ctx?.uiLayout);
+  const layout = layoutOrDefaults(ctx?.uiLayout);
   return {
     ctx,
     env,

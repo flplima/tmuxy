@@ -13,7 +13,6 @@ import { TransportEvent } from '../../infra/transport/events';
 import { parseThemeMode, type TraceLevel } from '../../domain/wireSettings';
 import type { PlainCall, ProfileCall } from '../../domain/backendCalls';
 import { profileCall } from './profileCall';
-import { parseInventory, READ_PLUGINS_COMMAND } from '../../domain/plugins';
 import {
   isPluginEvent,
   runPluginEvent,
@@ -28,6 +27,7 @@ import {
 } from './promptActions';
 import { LIST_ACTIVITY_COMMAND, parseActivity, type ActivityTarget } from '../../domain/activity';
 import { openPaneUrl, trackUserActivation } from '../../infra/paneUrls';
+import { isReadEvent, runRead, type ReadEvent } from './reads';
 
 export type TmuxActorEvent =
   /**
@@ -59,8 +59,7 @@ export type TmuxActorEvent =
   /** Take the launch notice's offer: switch to the user's own tmux server. */
   | { type: 'TAKE_OWN_TMUX_OFFER'; serverId: string; session?: string }
   | { type: 'RECONNECT_NOW' }
-  /** Read the plugin inventory (`@tmuxy-plugins`) and send PLUGINS_RECEIVED. */
-  | { type: 'FETCH_PLUGINS' }
+  | ReadEvent
   | PluginEvent;
 
 /** The tmux actor's event for a plain command, typed where `sendTo` is not. */
@@ -185,6 +184,7 @@ export function createTmuxActor(runtime: AppRuntime) {
       ThemeSettings: ({ settings }) => themeSettingsReceived(settings),
       CssChanged: () => parent.send({ type: 'CSS_CHANGED' }),
       UiLayout: ({ layout }) => parent.send({ type: 'UI_LAYOUT_RECEIVED', layout }),
+      UiValues: ({ values }) => parent.send({ type: 'UI_VALUES_RECEIVED', values }),
       ConnectionInfo: ({ defaultShell, hostname }) =>
         parent.send({ type: 'CONNECTION_INFO', defaultShell, hostname }),
       // OSC 52 clipboard requests from terminal applications.
@@ -407,18 +407,8 @@ export function createTmuxActor(runtime: AppRuntime) {
           logPrefix: 'trace settings',
           silentFail: true,
         });
-      } else if (event.type === 'FETCH_PLUGINS') {
-        // A transport that answers no queries (a recorded fixture) has no
-        // plugins: the menus stay as they are.
-        run(
-          withTransport((t) => t.query(READ_PLUGINS_COMMAND)),
-          {
-            onSuccess: (raw) =>
-              parent.send({ type: 'PLUGINS_RECEIVED', plugins: parseInventory(raw) }),
-            logPrefix: 'plugins',
-            silentFail: true,
-          },
-        );
+      } else if (isReadEvent(event)) {
+        runRead(event, promptRunners);
       } else if (isPluginEvent(event)) {
         runPluginEvent(event, pluginRunners);
       } else if (event.type === 'OPEN_TRACE_FILE') {

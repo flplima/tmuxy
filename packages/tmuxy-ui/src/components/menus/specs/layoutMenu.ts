@@ -74,7 +74,8 @@ const PLUGIN_MENUS: Readonly<Record<MenuArea, PluginMenu>> = {
   'menu.selection': 'selection',
 };
 
-function argsOf(item: UiItem): ActionArgs {
+/** An item's `args` the action can take: strings, numbers and booleans. */
+export function argsOf(item: UiItem): ActionArgs {
   const args: Record<string, string | number | boolean> = {};
   for (const [key, value] of Object.entries(item.args ?? {})) {
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
@@ -84,7 +85,7 @@ function argsOf(item: UiItem): ActionArgs {
   return args;
 }
 
-const isIcon = (name: string | undefined): name is MenuIconName =>
+export const isIcon = (name: string | undefined): name is MenuIconName =>
   name !== undefined && Object.prototype.hasOwnProperty.call(MENU_ICONS, name);
 
 /** The pane or tab an action item acts on in this menu. */

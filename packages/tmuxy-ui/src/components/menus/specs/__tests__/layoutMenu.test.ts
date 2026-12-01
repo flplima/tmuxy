@@ -10,7 +10,7 @@ import { appMenuSpec } from '../appMenu';
 import { paneMenuSpec } from '../paneMenu';
 import { tabMenuSpec } from '../tabMenu';
 import { selectionMenuSpec } from '../selectionMenu';
-import { DEFAULT_UI_LAYOUT } from '../menuScope';
+import { DEFAULT_UI_LAYOUT } from '../../../../domain/ui/defaultLayout';
 import type { AppMenuNode, AppMenuSpec } from '../actions';
 
 const WEB: MenuEnv = { isDemo: false, isTauri: false, isMac: false };

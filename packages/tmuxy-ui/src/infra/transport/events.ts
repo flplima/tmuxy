@@ -9,6 +9,7 @@ import { Data } from 'effect';
 import type { PaneId } from '../../domain/ids';
 import type { KeyBindings, LogEntryKind, ServerState, ThemeSettings } from '../../domain/wire';
 import type { UiLayout } from '../../domain/ui/layout';
+import type { UiValues } from '../../domain/ui/itemValues';
 
 export type TransportEvent = Data.TaggedEnum<{
   /** A decoded, sequenced state; `seq` is the delta's (null for a full state). */
@@ -27,6 +28,8 @@ export type TransportEvent = Data.TaggedEnum<{
   ThemeSettings: { readonly settings: ThemeSettings };
   /** The chrome's layout, on attach and whenever `ui.toml` or the state layer changes. */
   UiLayout: { readonly layout: UiLayout };
+  /** What the layout's `exec` items and pushed values show, on attach and on every change. */
+  UiValues: { readonly values: UiValues };
   /** A stylesheet under the config dir was saved: fetch the CSS again. */
   CssChanged: Record<never, never>;
   /** Connection-time log: each tmux command and its output. */

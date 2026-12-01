@@ -24,6 +24,7 @@ mod file;
 mod parse;
 mod resolve;
 mod store;
+mod values;
 
 pub use actions::{
     core_actions, item_action, plugin_action, run_request, unknown_actions, ActionInfo,
@@ -36,6 +37,10 @@ pub use resolve::{
 };
 pub use store::{
     check, edit, load, schema, Edit, EditError, Loaded, Position, DEFAULTS_TOML, STATE_KEY,
+};
+pub use values::{
+    class_ok, one_line, push, push_problem, read_output, read_pushed, read_runs, write_runs,
+    ItemValue, RunRecord,
 };
 
 /// What an item is, and so how tmuxy draws it and which areas take it.
@@ -213,3 +218,5 @@ fn distance(a: &str, b: &str) -> usize {
 mod tests;
 #[cfg(test)]
 mod tests_store;
+#[cfg(test)]
+mod tests_values;

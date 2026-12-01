@@ -9,6 +9,7 @@ use tmuxy_core::ui_layout::{self, Edit, EditError, Position, ResolvedLayout};
 use crate::cli_json::{self, Answer, EXIT_FAILED, EXIT_TARGET};
 
 mod act;
+mod dynamic;
 pub(crate) use act::known_actions;
 
 #[derive(clap::Args, Debug)]
@@ -89,6 +90,13 @@ enum UiVerb {
     /// Forget the app's own changes to the layout (hide, unhide, move), for
     /// one area or all of them. ui.toml is left alone.
     Reset { area: Option<String> },
+    /// Push a value into a `text` or `exec` item: every app attached shows
+    /// it within a second, until the next value or --clear.
+    Set(dynamic::SetArgs),
+    /// Every dynamic item (`text`, `exec`): what it shows, where it was
+    /// defined, and for an `exec` item its last run, how long it took and
+    /// how often it failed.
+    Explain,
 }
 
 pub fn run(args: UiArgs) {
@@ -139,6 +147,8 @@ pub fn run(args: UiArgs) {
             };
             change(&layout, &answer, Edit::Reset { area }, &text);
         }
+        UiVerb::Set(set) => dynamic::set(&layout, &answer, set),
+        UiVerb::Explain => dynamic::explain(&layout, &answer),
     }
 }
 

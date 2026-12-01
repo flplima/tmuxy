@@ -47,6 +47,8 @@ machine (`--json` for a script).
 | `launcher` | state | tmuxy | no | no | The path of the desktop app the `~/.local/bin/tmuxy` shorthand runs. |
 | `tmuxy-<port>.pid` | state | tmuxy | no | no | The pid of the web server on that port. |
 | `server.log` | state | tmuxy | no | no | The log of the macOS launchd agent `tmuxy server install` writes (on Linux the journal has it). |
+| `ui-values.json` | state | tmuxy | no | no | The values `tmuxy ui set` pushed into the layout's items. |
+| `ui-explain.json` | state | tmuxy | no | no | The last run of every `exec` item, for `tmuxy ui explain`. |
 | `config-reload` | state | tmuxy | no | no | Touched by `tmuxy config reload`; the app re-sources the chain when it changes. |
 | `plugins/` | state | tmuxy | no | no | Plugin checkouts (`<name>@<commit>/`), each plugin's log and state, launch tokens. |
 | `sessions/` | state | tmuxy | no | no | Session snapshots, one directory per tmux socket; a restart restores the latest. |

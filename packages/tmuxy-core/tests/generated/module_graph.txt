@@ -125,6 +125,7 @@ tmux_compat -> tmux_command
 trace -> paths
 trace -> private_files
 trace -> random
+ui_layout -> atomic_write
 ui_layout -> paths
 ui_layout -> session
 worktrees -> safe_git

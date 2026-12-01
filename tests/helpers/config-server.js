@@ -46,16 +46,19 @@ async function startConfigServer() {
 }
 
 /**
- * The tmuxy CLI against the scratch dirs; returns what it printed. Through
+ * The tmuxy CLI against the scratch dirs (`tmuxyCli('ui', 'set', …)`);
+ * returns what it printed. Through
  * the suite's environment (`tmuxEnv`) with the server binary named, so it
  * calls the server verbs of the build under test: not of the tmuxy the run
  * was started in, nor whatever it would find in `target/`.
  */
-const configCli = (...args) =>
-  execFileSync(TMUXY_CLI, ['config', ...args], {
+const tmuxyCli = (...args) =>
+  execFileSync(TMUXY_CLI, args, {
     env: { ...env(), TMUXY_SERVER_BIN: serverBinary() },
     encoding: 'utf8',
   });
+
+const configCli = (...args) => tmuxyCli('config', ...args);
 
 /** `tmuxy config reload` against the scratch dirs; returns what it printed. */
 const reloadConfig = () => configCli('reload');
@@ -88,6 +91,7 @@ module.exports = {
   STATE_DIR,
   HOME_DIR,
   startConfigServer,
+  tmuxyCli,
   reloadConfig,
   useTmuxConf,
   unsetConfigVariable,

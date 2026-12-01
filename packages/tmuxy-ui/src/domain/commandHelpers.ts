@@ -414,3 +414,8 @@ export function pluginAction(op: {
 
 /** tmux's own version, for the bug report snippet: a read, run as a query. */
 export const TMUX_VERSION_QUERY = "display-message -p '#{version}'";
+
+/** `format` expanded by tmux for `paneId`, as the query's answer. */
+export function expandFormat(paneId: PaneId, format: string): string {
+  return `display-message -p -t ${paneId} ${quote(format)}`;
+}

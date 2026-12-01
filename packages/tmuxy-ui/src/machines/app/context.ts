@@ -6,6 +6,7 @@ import { getSessionFromUrl } from '../../infra/transport/endpoint';
 import { DEFAULT_SIZE_POLICY } from '../../domain/gridFit';
 import { appearancePrefs } from './appearance';
 import { EMPTY_UI_LAYOUT } from '../../domain/ui/layout';
+import { NO_UI_VALUES } from '../../domain/ui/itemValues';
 
 /** The name of each state slice: its handlers in ./states/<name>.ts, its actions in ./actions/<name>.ts. */
 export type StateName =
@@ -150,6 +151,8 @@ export const FIELD_OWNERS = {
   transparency: 'uiPrefs',
   pinnedOptions: 'uiPrefs',
   uiLayout: 'uiPrefs',
+  uiValues: 'uiPrefs',
+  textItemValues: 'uiPrefs',
   tabOverviewCols: 'uiPrefs',
   gestureFlags: 'uiPrefs',
   nativeMenus: 'uiPrefs',
@@ -241,6 +244,8 @@ export function createInitialContext(): AppMachineContext {
     processIcons: {},
     pinnedOptions: [],
     uiLayout: EMPTY_UI_LAYOUT,
+    uiValues: NO_UI_VALUES,
+    textItemValues: {},
     sizePolicy: DEFAULT_SIZE_POLICY,
     gesture: null,
     keybindings: null,

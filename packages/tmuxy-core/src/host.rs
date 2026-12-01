@@ -24,6 +24,7 @@ mod runtime;
 pub mod socket_watch;
 mod start;
 mod supervise;
+pub mod ui_exec;
 
 #[cfg(test)]
 mod protocol_fixtures;

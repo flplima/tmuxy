@@ -22,6 +22,7 @@ import {
   TmuxMessageEvent,
 } from '../../domain/wire';
 import { UiLayout } from '../../domain/ui/layout';
+import { UiValues } from '../../domain/ui/itemValues';
 import { TransportEvent, type DriverEvent } from './events';
 import { decodeWire, logProtocolError } from './wireDecode';
 
@@ -60,6 +61,7 @@ export const HOST_EVENTS = {
   keybindings: spec(KeyBindings, (keybindings) => TransportEvent.KeyBindings({ keybindings })),
   'theme-settings': spec(ThemeSettings, (settings) => TransportEvent.ThemeSettings({ settings })),
   'ui-layout': spec(UiLayout, (layout) => TransportEvent.UiLayout({ layout })),
+  'ui-values': spec(UiValues, (values) => TransportEvent.UiValues({ values })),
   'css-changed': spec(Schema.NullOr(Schema.Unknown), () => TransportEvent.CssChanged()),
   log: spec(LogEvent, (data) => TransportEvent.Log({ kind: data.kind, message: data.message })),
   fatal: spec(MessageFrame, (data) =>

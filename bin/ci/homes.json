@@ -355,6 +355,7 @@
         "packages/tmuxy-core/src/cli_contract.rs",
         "packages/tmuxy-core/src/control_mode/connection/spawn.rs",
         "packages/tmuxy-core/src/host/socket_watch/agent_rules/program.rs",
+        "packages/tmuxy-core/src/host/ui_exec.rs",
         "packages/tmuxy-core/src/plugins/gc.rs",
         "packages/tmuxy-core/src/plugins/index.rs",
         "packages/tmuxy-core/src/plugins/invoke.rs",

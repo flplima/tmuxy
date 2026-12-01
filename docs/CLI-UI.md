@@ -20,6 +20,8 @@ Commands:
   unhide   Undo a hide: the item comes back where it was, or into --area
   move     Put an item into an area (last, unless placed), out of every other
   reset    Forget the app's own changes to the layout (hide, unhide, move), for one area or all of them. ui.toml is left alone
+  set      Push a value into a `text` or `exec` item: every app attached shows it within a second, until the next value or --clear
+  explain  Every dynamic item (`text`, `exec`): what it shows, where it was defined, and for an `exec` item its last run, how long it took and how often it failed
   help     Print this message or the help of the given subcommand(s)
 
 Options:
@@ -166,6 +168,38 @@ Usage: tmuxy-server ui reset [OPTIONS] [AREA]
 
 Arguments:
   [AREA]
+
+Options:
+      --json  Answer in JSON
+  -h, --help  Print help
+```
+
+### `tmuxy ui set`
+
+```text
+Push a value into a `text` or `exec` item: every app attached shows it within a second, until the next value or --clear
+
+Usage: tmuxy-server ui set [OPTIONS] <ITEM>
+
+Arguments:
+  <ITEM>  A `text` or `exec` item (`tmuxy ui items` lists them)
+
+Options:
+      --text <TEXT>              What the item shows. Empty hides it
+      --tooltip <TOOLTIP>        Shown on hover
+      --class <CLASS>            One word of a-z, 0-9 and -, set as the item's data-class for a theme
+      --percentage <PERCENTAGE>  0 to 100, for a theme that draws the item as a meter
+      --clear                    Forget the pushed value: the item shows what tmux or its command gives it again
+      --json                     Answer in JSON
+  -h, --help                     Print help
+```
+
+### `tmuxy ui explain`
+
+```text
+Every dynamic item (`text`, `exec`): what it shows, where it was defined, and for an `exec` item its last run, how long it took and how often it failed
+
+Usage: tmuxy-server ui explain [OPTIONS]
 
 Options:
       --json  Answer in JSON

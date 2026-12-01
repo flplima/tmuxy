@@ -271,6 +271,12 @@ impl SessionRuntime {
         self.lock_sizes().latest
     }
 
+    /// Whether any client has said its size and not left: the layout's
+    /// `exec` items run only then.
+    pub fn has_clients(&self) -> bool {
+        !self.lock_sizes().clients.is_empty()
+    }
+
     pub async fn client_left(&self, client: ClientId) {
         let had_size = {
             let mut sizes = self.lock_sizes();
@@ -370,6 +376,8 @@ impl SessionRuntime {
         match change {
             ConfigChange::Css => self.emit(HostEvent::CssChanged),
             ConfigChange::Ui => self.push_ui_layout().await,
+            // `host::ui_exec` reads the pushed values once for every session.
+            ConfigChange::Values => {}
             ConfigChange::Conf => {
                 let Some(tx) = self.tx_now() else {
                     return;
@@ -407,6 +415,11 @@ impl SessionRuntime {
         .chain(
             self.ui_layout()
                 .map(|layout| HostEvent::UiLayout(Box::new(layout))),
+        )
+        .chain(
+            Some(super::ui_exec::board().values())
+                .filter(|values| !values.is_empty())
+                .map(|values| HostEvent::UiValues(Box::new(values))),
         )
         .collect()
     }

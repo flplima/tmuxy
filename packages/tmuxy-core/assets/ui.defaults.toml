@@ -90,11 +90,18 @@ items = [
   "core.plugins.selection",
 ]
 
+# The status line at the bottom: the key hints, the app's own status
+# message, then the inbox counts, the host and the session. Empty all three
+# areas and the line is not drawn: the terminal gets the row.
+
 [areas."status.left"]
+items = ["core.status.hints"]
 
 [areas."status.center"]
+items = ["core.status.message"]
 
 [areas."status.right"]
+items = ["core.status.inbox", "core.status.host", "core.status.session"]
 
 [areas."topbar.left"]
 
@@ -236,6 +243,26 @@ title = "Themes"
 [items."core.trace.level"]
 kind = "builtin"
 title = "Trace Level"
+
+[items."core.status.hints"]
+kind = "builtin"
+title = "Key Hints"
+
+[items."core.status.message"]
+kind = "builtin"
+title = "Status Message"
+
+[items."core.status.inbox"]
+kind = "builtin"
+title = "Inbox Counts"
+
+[items."core.status.host"]
+kind = "builtin"
+title = "Host"
+
+[items."core.status.session"]
+kind = "builtin"
+title = "Session"
 
 # The entries. An action item with no `action` runs the action of its id.
 
