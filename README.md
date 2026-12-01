@@ -211,6 +211,37 @@ tmuxy widget tree                # the session/tab/pane tree, as a pane
 tmuxy open notes.md              # preview a markdown file or a page, following it as it changes
 ```
 
+### Your own status line
+
+The status line at the bottom reads `~/.config/tmuxy/ui.toml`: move or hide
+its parts, and add your own. A `text` item is a tmux format, an `exec` item a
+script the server runs on an interval, and any script can push a value:
+
+```toml
+[areas."status.right"]
+hide = ["core.status.host"]
+add = [{ id = "user.path", first = true }, "user.battery", "user.build"]
+
+[items."user.path"]
+kind = "text"
+text = "#{pane_current_path}"
+
+[items."user.battery"]
+kind = "exec"
+exec = ["./battery.sh"]   # in the config dir; prints a line or {"text": ..., "class": ...}
+interval = 30
+
+[items."user.build"]
+kind = "text"
+```
+
+```bash
+tmuxy ui set user.build --text "build ok" --class ok   # every app shows it at once
+tmuxy ui explain                                        # what each item shows, its runs and failures
+```
+
+[docs/CUSTOMIZATION.md](docs/CUSTOMIZATION.md) has the rest.
+
 ## getting started (development)
 
 ```bash

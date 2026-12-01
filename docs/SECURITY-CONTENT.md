@@ -6,6 +6,12 @@ What widgets read, session snapshots and hostile pane output. Part of [SECURITY.
 
 A preview reads one file and a diff reads one git checkout, each named by tmux, never by the client: [SECURITY-WIDGETS.md](SECURITY-WIDGETS.md).
 
+## Programs tmuxy Runs Itself
+
+tmuxy runs `git` in directories the user merely stands in (the tree's branch and its changes). A directory can bring its own `.git` naming programs for git to run, so every such call goes through `tmuxy-core/src/safe_git.rs`: hooks, monitor, pager, filters, diff drivers, credential helpers and transports off, attributes read from the empty tree (from git 2.41), a deadline. It needs git 2.31.
+
+The server also runs the `exec` items of the layout (docs/CUSTOMIZATION.md), on their interval, while a client is attached (`tmuxy-core/src/host/ui_exec.rs`). Only `ui.toml` defines them today, and it gets the trust `tmuxy.conf` gets: it is your file in your config dir, and anyone who can write it can already run anything as you. Each one is an argv run with no shell, in the config dir, with no input, killed at its timeout. What it prints is untrusted: the client draws it as text, keeps a `class` only when it is one plain word, and never puts it in markup. A `text` item is a tmux format expanded in band; one with `#()` is refused, so a layout cannot run a command through tmux. `tmuxy ui set` writes only a value, never a command.
+
 ## A Session Snapshot Is a Record of the Machine
 
 `tmuxy_core::session_snapshot` writes, on every change to a session's shape,
