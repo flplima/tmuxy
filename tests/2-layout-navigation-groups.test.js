@@ -15,7 +15,6 @@ const {
   openSidebarKeyboard,
   createWindowKeyboard,
   clickPaneGroupAdd,
-  getGroupTabCount,
   clickGroupTab,
   clickGroupTabClose,
   waitForGroupTabs,
@@ -220,7 +219,6 @@ describeE2E('Scenario 5: Pane Groups', {}, (ctx) => {
     // Step 9: Add 3rd tab
     await clickPaneGroupAdd(ctx.page);
     await waitForGroupTabs(ctx.page, 3);
-    expect(await getGroupTabCount(ctx.page)).toBe(3);
 
     // Step 9a: Record GAMMA pane ID (the newly added 3rd tab, which is now active)
     await waitForSettled(ctx.page);
@@ -237,7 +235,6 @@ describeE2E('Scenario 5: Pane Groups', {}, (ctx) => {
     await clickGroupTab(ctx.page, firstInactiveIdx);
     await waitForSettled(ctx.page);
     await waitForGroupTabs(ctx.page, 3);
-    expect(await getGroupTabCount(ctx.page)).toBe(3);
 
     // Step 9c: Switch to another inactive tab with 3 tabs
     tabs = await getGroupTabInfo(ctx.page);
@@ -245,7 +242,6 @@ describeE2E('Scenario 5: Pane Groups', {}, (ctx) => {
     await clickGroupTab(ctx.page, secondInactiveIdx);
     await waitForSettled(ctx.page);
     await waitForGroupTabs(ctx.page, 3);
-    expect(await getGroupTabCount(ctx.page)).toBe(3);
 
     // Step 9d: Switch one more time — cycle through all 3 tabs
     tabs = await getGroupTabInfo(ctx.page);
@@ -253,12 +249,10 @@ describeE2E('Scenario 5: Pane Groups', {}, (ctx) => {
     await clickGroupTab(ctx.page, thirdInactiveIdx);
     await waitForSettled(ctx.page);
     await waitForGroupTabs(ctx.page, 3);
-    expect(await getGroupTabCount(ctx.page)).toBe(3);
 
     // Step 10: Close a tab (last non-active one)
     await clickGroupTabClose(ctx.page, 2);
     await waitForGroupTabs(ctx.page, 2);
-    expect(await getGroupTabCount(ctx.page)).toBe(2);
 
     // Step 11: Close remaining extra tab → revert to regular header
     // Close the non-active tab (find it dynamically since index may vary)

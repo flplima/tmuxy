@@ -8,6 +8,7 @@ const TmuxTestSession = require('./TmuxTestSession');
 
 module.exports = {
   ...require('./config'),
+  ...require('./wait'),
   ...require('./browser'),
   ...require('./keyboard'),
   ...require('./pane-ops'),

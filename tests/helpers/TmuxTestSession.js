@@ -14,6 +14,7 @@ const { tmuxRun, tmuxRunAsOperator } = require('./cli');
 const { tmuxCmd, tmuxExec, stateDir } = require('./tmux-socket');
 const { tmuxPanes, tmuxWindows } = require('./tmux-read');
 const { waitForCondition, waitForSettled } = require('./browser');
+const { waitUntil } = require('./wait');
 const { reapPids } = require('./reap');
 
 /**
@@ -156,6 +157,25 @@ class TmuxTestSession {
   /** How many tabs the session has (its chrome windows not counted). */
   async getWindowCount() {
     return (await this.getWindowInfo()).filter((w) => w.type === 'tab').length;
+  }
+
+  /** Waits for tmux to count `expected` panes (`getPaneCount`). */
+  async waitForPaneCount(expected, timeout) {
+    await this.waitForCount('panes', () => this.getPaneCount(), expected, timeout);
+  }
+
+  /** Waits for tmux to count `expected` tabs (`getWindowCount`). */
+  async waitForWindowCount(expected, timeout) {
+    await this.waitForCount('tabs', () => this.getWindowCount(), expected, timeout);
+  }
+
+  async waitForCount(noun, count, expected, timeout = 10000) {
+    let last;
+    await waitUntil(async () => (last = await count()) === expected, {
+      what: `tmux to count ${expected} ${noun}`,
+      saw: () => String(last),
+      deadline: timeout,
+    });
   }
 
   /** The panes of the tab the app shows, as tmux has them (`tmuxPanes`). */

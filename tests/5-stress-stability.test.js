@@ -23,6 +23,7 @@ const {
   waitForLayoutSettled,
   shownPanes,
   GRID_PANE,
+  settled,
 } = require('./helpers');
 
 // ==================== Scenario 17: Large Output Perf ====================
@@ -68,13 +69,13 @@ describeE2E('Scenario 18: Rapid Operations', {}, (ctx) => {
     await splitAndWait('vertical', 3);
     await splitAndWait('horizontal', 4);
     await splitAndWait('vertical', 5);
-    expect(await ctx.session.getPaneCount()).toBe(5);
+    await ctx.session.waitForPaneCount(5);
 
     // Step 2: Kill ×3
     await killPaneKeyboard(ctx.page);
     await killPaneKeyboard(ctx.page);
     await killPaneKeyboard(ctx.page);
-    expect(await ctx.session.getPaneCount()).toBe(2);
+    await ctx.session.waitForPaneCount(2);
 
     // Step 3: Split-close-split
     const detector = new GlitchDetector(ctx.page);
@@ -84,13 +85,13 @@ describeE2E('Scenario 18: Rapid Operations', {}, (ctx) => {
     await splitPaneKeyboard(ctx.page, 'vertical');
     const glitches = await detector.stop();
     await assertScreenMatchesTmux(ctx.page, { label: 'split-close-split' });
-    expect(await ctx.session.getPaneCount()).toBe(3);
+    await ctx.session.waitForPaneCount(3);
     expect(glitches.summary.nodeFlickers).toBeLessThanOrEqual(4);
 
     // Kill to reset
     await killPaneKeyboard(ctx.page);
     await killPaneKeyboard(ctx.page);
-    expect(await ctx.session.getPaneCount()).toBe(1);
+    await ctx.session.waitForPaneCount(1);
 
     // Step 4: 6-pane grid
     await splitPaneKeyboard(ctx.page, 'horizontal');
@@ -107,7 +108,7 @@ describeE2E('Scenario 18: Rapid Operations', {}, (ctx) => {
     await navigatePaneKeyboard(ctx.page, 'down');
     await splitPaneKeyboard(ctx.page, 'vertical');
     await waitForPaneCount(ctx.page, 6, 10000);
-    expect(await ctx.session.getPaneCount()).toBe(6);
+    await ctx.session.waitForPaneCount(6);
     await assertScreenMatchesTmux(ctx.page, { label: 'Scenario 18 6-pane grid' });
 
     // Layout invariants on 6-pane grid
@@ -117,7 +118,7 @@ describeE2E('Scenario 18: Rapid Operations', {}, (ctx) => {
     for (let i = 0; i < 5; i++) {
       await killPaneKeyboard(ctx.page);
     }
-    expect(await ctx.session.getPaneCount()).toBe(1);
+    await ctx.session.waitForPaneCount(1);
 
     // Step 5: 4 windows — wait for each before creating the next
     await waitForWindowCount(ctx.page, 1, 5000);
@@ -127,7 +128,7 @@ describeE2E('Scenario 18: Rapid Operations', {}, (ctx) => {
     await waitForWindowCount(ctx.page, 3, 10000);
     await createWindowKeyboard(ctx.page);
     await waitForWindowCount(ctx.page, 4, 10000);
-    expect(await ctx.session.getWindowCount()).toBe(4);
+    await ctx.session.waitForWindowCount(4);
 
     // Step 6: Swap panes
     await splitPaneKeyboard(ctx.page, 'horizontal');
@@ -191,7 +192,7 @@ describeE2E('Scenario 20: Glitch Detection', {}, (ctx) => {
     await waitForSettled(ctx.page);
     await waitForLayoutSettled(ctx.page);
     const resizeResult = await ctx.assertNoGlitches({ operation: 'resize', sizeJumps: 20 });
-    expect(await ctx.session.getPaneCount()).toBe(2);
+    expect(await settled(() => ctx.session.getPaneCount())).toBe(2);
 
     // Step 4: Click focus with glitch detection
     await ctx.startGlitchDetection({ scope: '.pane-container' });
