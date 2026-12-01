@@ -1,9 +1,9 @@
 # tmuxy's default layout of the menus, bars and panels (docs/CUSTOMIZATION.md).
 #
 # Every area is declared here. An area with no items is drawn by tmuxy's
-# built-in default for it; as each surface moves to the layout, its items
-# are listed here. Change any of it in ui.toml in your config dir, which is
-# merged over this file by id: `tmuxy ui show --origin` says which file set
+# built-in default for it (the sidebars and the phone's areas, for now).
+# Change any of it in ui.toml in your config dir, which is merged over this
+# file by id: `tmuxy ui show --origin` says which file set
 # what, and `tmuxy ui schema` prints the shape.
 #
 # The menus. An `action` item runs the action of its id unless it names
@@ -103,21 +103,51 @@ items = ["core.status.message"]
 [areas."status.right"]
 items = ["core.status.inbox", "core.status.host", "core.status.session"]
 
+# The top bar: the app menu and the left sidebar's toggle and title before
+# the tabs, the tab strip's own buttons right after them, the right
+# sidebar's title and toggle at the far end. The tabs themselves are not an
+# item. On macOS's desktop app the room for the window's buttons comes
+# first, whatever the layout says.
+
 [areas."topbar.left"]
+items = ["core.topbar.menu", "core.topbar.left-sidebar", "core.topbar.left-sidebar-title"]
 
 [areas."topbar.actions"]
+items = [
+  "core.topbar.scroll",
+  "core.topbar.latency",
+  "core.topbar.new-tab",
+  "core.topbar.overview",
+]
 
 [areas."topbar.right"]
+items = ["core.topbar.right-sidebar-title", "core.topbar.right-sidebar"]
+
+# Inside every tab, around its title: what its panes are doing (or its
+# icon) and the jump hint before it, the stacked and zoom badges after.
+# A `text` item here is expanded for that tab.
 
 [areas."tab.left"]
+items = ["core.tab.state-mark", "core.tab.jump-hint"]
 
 [areas."tab.right"]
+items = ["core.tab.stacked-badge", "core.tab.zoom-badge"]
+
+# Inside every pane header, around the pane's title: the pane menu before
+# it, the marked flag and the minimize and close buttons after. A `text`
+# item here is expanded for that pane.
 
 [areas."pane-header.left"]
+items = ["core.pane-header.menu"]
 
 [areas."pane-header.right"]
+items = ["core.pane-header.marked", "core.pane-header.minimize", "core.pane-header.close"]
+
+# The caption row of each card of the tabs overview: the tab's number and
+# name, and its close button.
 
 [areas."overview.card"]
+items = ["core.overview.label", "core.overview.close"]
 
 [areas."sidebar.left"]
 
@@ -263,6 +293,82 @@ title = "Host"
 [items."core.status.session"]
 kind = "builtin"
 title = "Session"
+
+[items."core.topbar.menu"]
+kind = "builtin"
+title = "App Menu"
+
+[items."core.topbar.left-sidebar"]
+kind = "builtin"
+title = "Left Sidebar Toggle"
+
+[items."core.topbar.left-sidebar-title"]
+kind = "builtin"
+title = "Left Sidebar Title"
+
+[items."core.topbar.scroll"]
+kind = "builtin"
+title = "Scroll Tabs"
+
+[items."core.topbar.latency"]
+kind = "builtin"
+title = "Link Latency"
+
+[items."core.topbar.new-tab"]
+kind = "builtin"
+title = "New Tab"
+
+[items."core.topbar.overview"]
+kind = "builtin"
+title = "Tabs Overview"
+
+[items."core.topbar.right-sidebar-title"]
+kind = "builtin"
+title = "Right Sidebar Title"
+
+[items."core.topbar.right-sidebar"]
+kind = "builtin"
+title = "Right Sidebar Toggle"
+
+[items."core.tab.state-mark"]
+kind = "builtin"
+title = "Tab State"
+
+[items."core.tab.jump-hint"]
+kind = "builtin"
+title = "Jump Hint"
+
+[items."core.tab.stacked-badge"]
+kind = "builtin"
+title = "Stacked Panes"
+
+[items."core.tab.zoom-badge"]
+kind = "builtin"
+title = "Pane Zoom"
+
+[items."core.pane-header.menu"]
+kind = "builtin"
+title = "Pane Menu"
+
+[items."core.pane-header.marked"]
+kind = "builtin"
+title = "Marked"
+
+[items."core.pane-header.minimize"]
+kind = "builtin"
+title = "Minimize"
+
+[items."core.pane-header.close"]
+kind = "builtin"
+title = "Close Pane"
+
+[items."core.overview.label"]
+kind = "builtin"
+title = "Tab Name"
+
+[items."core.overview.close"]
+kind = "builtin"
+title = "Close Tab"
 
 # The entries. An action item with no `action` runs the action of its id.
 

@@ -80,6 +80,17 @@
   opacity: 0.85;
 }
 
+/* A layout's own `text` item in a tab, expanded for that tab. A theme styles
+   it through its data-item, data-area and data-class attributes. */
+.tab-item {
+  flex: 0 0 auto;
+  max-width: 20ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  opacity: 0.85;
+}
+
 /* The previewed tab stays lit once the pointer moves onto its card. A
    finger's tap leaves :hover on what it tapped, so only a pointer that
    hovers lights a tab. */

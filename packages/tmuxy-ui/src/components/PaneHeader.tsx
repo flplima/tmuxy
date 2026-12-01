@@ -2,16 +2,13 @@ import { useRef, useEffect, useState, useCallback } from 'react';
 import { selectDraggedPaneId, selectGroupDrop } from '../machines/selectors/layout';
 import { useAppSelector, useAppSend, usePane, usePaneGroup } from '../machines/appHooks';
 import { PaneContextMenu } from './PaneContextMenu';
-import { PaneFace, PaneTab } from './PaneTab';
+import { PaneTab } from './PaneTab';
 import { Tooltip } from './Tooltip';
 import { selectKeyBindings } from '../machines/selectors/ui';
-import { TmuxOp } from '../domain/commands';
-import { keyHint } from '../domain/keyLabels';
-import type { KeyBindings } from '../domain/wire';
+import { PaneHeaderItems, type PaneHeaderScope } from './bars/PaneHeaderArea';
 import { measureTabStrip } from '../machines/drag/tabStripDrop';
 import { DRAG_THRESHOLD_PX, LONG_PRESS_MS } from '../domain/tabOverview';
 import { isModelPaneId, type PaneId } from '../domain/ids';
-import type { TmuxPane } from '../domain/client';
 
 /** px a finger may move before a long-press is taken for a scroll. */
 const LONG_PRESS_MOVE_THRESHOLD = 10;
@@ -30,13 +27,6 @@ interface ContextMenuState {
   x: number;
   y: number;
   targetPaneId: PaneId | null;
-}
-
-function markedTooltip(keybindings: KeyBindings | null): string {
-  const mark = keyHint(keybindings, TmuxOp.MarkPane({ marked: true }));
-  const clear = keyHint(keybindings, TmuxOp.MarkPane({ marked: false }));
-  const keys = [mark && `${mark} marks`, clear && `${clear} clears`].filter(Boolean).join(', ');
-  return keys ? `Marked pane — ${keys}` : 'Marked pane';
 }
 
 export function PaneHeader({
@@ -308,6 +298,21 @@ export function PaneHeader({
 
   const menuPaneId = contextMenu.visible ? contextMenu.targetPaneId : null;
 
+  const itemScope: PaneHeaderScope = {
+    pane,
+    shownPane,
+    grouped: isGroup,
+    titleOverride,
+    keybindings,
+    onMenu: handleMenuClick,
+    onClose: (e) => {
+      e.stopPropagation();
+      if (isFloat) onFloatClose?.();
+      else handleClosePane(e);
+    },
+    ...(isFloat && onFloatMinimize ? { onMinimize: onFloatMinimize } : {}),
+  };
+
   return (
     <div
       className={headerClass}
@@ -318,12 +323,7 @@ export function PaneHeader({
       // (and stops) its own right-click.
       onContextMenu={(e) => handleContextMenu(e, activeTabId)}
     >
-      <PaneMenuButton
-        pane={pane}
-        titleOverride={titleOverride}
-        grouped={isGroup}
-        onClick={handleMenuClick}
-      />
+      <PaneHeaderItems area="pane-header.left" scope={itemScope} />
       {/* The tab list is the strip of titles alone: the icon button and ✕ beside
           it are buttons, which a tablist may not hold. */}
       <div
@@ -358,33 +358,7 @@ export function PaneHeader({
           );
         })}
       </div>
-      {/* Marked (`prefix m`) is a state of the pane shown here, not of every
-          tab in the strip. Spelled out: a lone ⚑ says nothing about what it marks. */}
-      {shownPane?.marked && (
-        <Tooltip label={markedTooltip(keybindings)}>
-          <span className="pane-header-mark" data-testid="pane-header-mark">
-            MARKED<span aria-hidden="true"> ⚑</span>
-          </span>
-        </Tooltip>
-      )}
-      {!isGroup && (
-        <>
-          <FloatMinimizeButton onMinimize={isFloat ? onFloatMinimize : undefined} />
-          <Tooltip label="Close pane">
-            <button
-              className="pane-header-close"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isFloat) onFloatClose?.();
-                else handleClosePane(e);
-              }}
-              aria-label="Close pane"
-            >
-              ✕
-            </button>
-          </Tooltip>
-        </>
-      )}
+      <PaneHeaderItems area="pane-header.right" scope={itemScope} />
       {menuPaneId && (
         <PaneContextMenu
           paneId={menuPaneId}
@@ -395,51 +369,5 @@ export function PaneHeader({
         />
       )}
     </div>
-  );
-}
-
-/** A float's minimize button, sending it to the queue at its tab's bottom edge; none elsewhere. */
-function FloatMinimizeButton({ onMinimize }: { onMinimize: (() => void) | undefined }) {
-  if (!onMinimize) return null;
-  return (
-    <Tooltip label="Minimize">
-      <button
-        className="pane-header-minimize"
-        onClick={(e) => {
-          e.stopPropagation();
-          onMinimize();
-        }}
-        aria-label="Minimize float"
-      >
-        {'\u2212'}
-      </button>
-    </Tooltip>
-  );
-}
-
-/** A lone pane's leading icon, which is the button that opens its pane menu (a group's tabs carry their own). */
-function PaneMenuButton({
-  pane,
-  titleOverride,
-  grouped,
-  onClick,
-}: {
-  pane: TmuxPane;
-  titleOverride?: string;
-  grouped: boolean;
-  onClick: (e: React.MouseEvent) => void;
-}) {
-  if (grouped) return null;
-  return (
-    <Tooltip label="Pane menu">
-      <button
-        className="pane-header-icon-menu"
-        onClick={onClick}
-        aria-haspopup="menu"
-        aria-label="Pane menu"
-      >
-        <PaneFace pane={pane} titleOverride={titleOverride} />
-      </button>
-    </Tooltip>
   );
 }

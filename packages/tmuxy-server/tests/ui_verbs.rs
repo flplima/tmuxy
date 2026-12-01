@@ -64,7 +64,15 @@ fn ui_show_prints_every_area_and_who_set_what() {
         shown["areas"]["status.left"],
         serde_json::json!(["core.status.hints"])
     );
-    assert_eq!(shown["areas"]["topbar.left"], serde_json::json!([]));
+    assert_eq!(
+        shown["areas"]["topbar.left"],
+        serde_json::json!([
+            "core.topbar.menu",
+            "core.topbar.left-sidebar",
+            "core.topbar.left-sidebar-title"
+        ])
+    );
+    assert_eq!(shown["areas"]["sidebar.left"], serde_json::json!([]));
     assert_eq!(shown["error"], serde_json::Value::Null);
     let text = stdout(&home.verb(&["ui", "show"]));
     assert!(text.contains("menu.app"), "{text}");

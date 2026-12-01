@@ -16,13 +16,7 @@ import {
   WAITING,
 } from '../../domain/activity';
 import { PANE_STATE_GLYPH, type PaneStateName } from '../../domain/paneState';
-
-/** The attributes every item carries: documented API for themes (docs/CUSTOMIZATION.md). */
-export interface ItemAttrs {
-  readonly 'data-item': string;
-  readonly 'data-area': string;
-  readonly 'data-class'?: string;
-}
+import type { ItemAttrs } from '../bars/BarItem';
 
 /** What the line knows that the built-ins draw from. */
 export interface StatusScope {

@@ -1,0 +1,5 @@
+/* A built-in item's wrapper carries its data-item and data-area attributes
+   and draws no box: the part inside lays out as it always has. */
+.bar-builtin {
+  display: contents;
+}
