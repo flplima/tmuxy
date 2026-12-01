@@ -20,6 +20,7 @@ import { selectRightSidebarPane } from '../../machines/selectors/panesAndSidebar
 import { selectSidebarHoldsKeyboard } from '../../machines/selectors/keyboard';
 import { SIDEBAR_MAX_COLS, SIDEBAR_MIN_COLS } from '../../machines/constants';
 import { cellMetricsStyle } from '../../infra/dom/cellMetrics';
+import { wholeCells } from '../../domain/cellGeometry';
 
 export function PhoneDock({ autoStart = false }: { autoStart?: boolean }) {
   const send = useAppSend();
@@ -47,9 +48,9 @@ export function PhoneDock({ autoStart = false }: { autoStart?: boolean }) {
       if (!rect) return;
       const cols = Math.max(
         SIDEBAR_MIN_COLS,
-        Math.min(SIDEBAR_MAX_COLS, Math.floor(rect.width / cell.cellWidth)),
+        Math.min(SIDEBAR_MAX_COLS, wholeCells(rect.width, cell.cellWidth)),
       );
-      const rows = Math.max(1, Math.floor(rect.height / cell.lineHeight));
+      const rows = Math.max(1, wholeCells(rect.height, cell.lineHeight));
       send({ type: 'SET_PHONE_DOCK_SIZE', cols, rows });
     });
     observer.observe(box);

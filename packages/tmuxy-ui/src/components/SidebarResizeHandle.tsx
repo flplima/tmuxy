@@ -11,6 +11,7 @@ import { selectMeasuredCell, selectSidebarCellMetrics } from '../machines/select
 import { SIDEBAR_MAX_COLS, SIDEBAR_MIN_COLS } from '../machines/constants';
 import { Tooltip } from './Tooltip';
 import type { WindowId } from '../domain/ids';
+import { nearestCells } from '../domain/cellGeometry';
 
 interface SidebarResizeHandleProps {
   side: 'left' | 'right';
@@ -38,7 +39,7 @@ export const SidebarResizeHandle = memo(function SidebarResizeHandle({
     (clientX: number) => {
       const d = dragRef.current;
       const delta = side === 'left' ? clientX - d.startX : d.startX - clientX;
-      const cols = Math.round((d.startWidth + delta) / (charWidth || 1));
+      const cols = nearestCells(d.startWidth + delta, charWidth || 1);
       return Math.min(SIDEBAR_MAX_COLS, Math.max(SIDEBAR_MIN_COLS, cols));
     },
     [side, charWidth],

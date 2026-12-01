@@ -18,6 +18,7 @@ import { buildEndpointUrl, getSessionFromUrl } from '../infra/transport/endpoint
 import { decodeEvent, decodeStateForListener } from '../infra/transport/wireDecode';
 import { kindleView, type KindleView, type Run } from './grid';
 import './kindle.css';
+import { wholeCells } from '../domain/cellGeometry';
 
 /** The least time between two redraws: an e-ink refresh is slow and flashes. */
 const REDRAW_MS = 700;
@@ -218,8 +219,8 @@ function measure(): { cols: number; rows: number } {
   const cellHeight = box.height;
   const area = screen.getBoundingClientRect();
   return {
-    cols: Math.max(20, Math.floor(area.width / cellWidth)),
-    rows: Math.max(5, Math.floor(area.height / cellHeight)),
+    cols: Math.max(20, wholeCells(area.width, cellWidth)),
+    rows: Math.max(5, wholeCells(area.height, cellHeight)),
   };
 }
 

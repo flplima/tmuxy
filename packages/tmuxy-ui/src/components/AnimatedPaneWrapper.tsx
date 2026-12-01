@@ -94,7 +94,7 @@ export function PaneLayoutItem({
         targetX={0}
         targetY={0}
         elevated={false}
-        collapseTransform={`translate(${zoomCenter.x - cx}px, ${zoomCenter.y - cy}px) scale(var(--zoom-collapse-scale, 0.4))`}
+        collapseTransform={`translate(${zoomCenter.x - cx}px, ${zoomCenter.y - cy}px) scale(var(--zoom-collapse-scale))`}
       >
         {renderChild(pane)}
       </AnimatedPaneWrapper>

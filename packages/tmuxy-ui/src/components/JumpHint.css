@@ -30,7 +30,7 @@
 
 /* Over the tab's own mark, at its left edge, inside the tab's box. */
 .jump-hint-tab {
-  left: var(--spacing-sm);
+  left: var(--spacing-md);
   top: 50%;
   transform: translateY(-50%);
 }

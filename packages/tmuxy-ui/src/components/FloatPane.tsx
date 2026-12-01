@@ -26,6 +26,7 @@ import { focusKeyboardInput } from '../infra/dom/mobileKeyboard';
 import { CONTAINER_PADDING_BOTTOM, containerPaddingX } from '../constants/layout';
 import type { FloatPaneState } from '../machines/types/domain';
 import type { TmuxPane } from '../domain/client';
+import { wholeCells } from '../domain/cellGeometry';
 
 interface FloatPaneProps {
   floatState: FloatPaneState;
@@ -86,7 +87,7 @@ function FloatPaneInner({ floatState, stack }: FloatPaneProps) {
     const floatWidth = isHorizontal ? floatState.width : spanWidth;
     const floatHeight = isHorizontal ? spanHeight : floatState.height + headerHeight;
     const terminalHeight = floatHeight - headerHeight;
-    const terminalRows = Math.floor(terminalHeight / charHeight);
+    const terminalRows = wholeCells(terminalHeight, charHeight);
 
     const containerStyle: React.CSSProperties = {};
     if (drawer === 'left') {
@@ -128,7 +129,7 @@ function FloatPaneInner({ floatState, stack }: FloatPaneProps) {
   }
 
   // Centred on the content box the grid fills; the overlay spans the padding box.
-  const terminalRows = Math.floor(floatState.height / charHeight);
+  const terminalRows = wholeCells(floatState.height, charHeight);
   const floatWidth = floatState.width;
   const floatHeight = floatState.height + headerHeight;
   const left = paddingX + Math.max(0, (containerWidth - floatWidth) / 2);

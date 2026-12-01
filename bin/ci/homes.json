@@ -394,6 +394,20 @@
         "packages/tmuxy-core/src/ask/queue.rs",
         "packages/tmuxy-verbs/src/send_cli/wait.rs"
       ]
+    },
+    {
+      "id": "pixels divided by a cell size",
+      "why": "each hand-rolled px-to-cell conversion picks its own rounding, and two that disagree put the grid or a click a cell off",
+      "home": "packages/tmuxy-ui/src/domain/cellGeometry.ts (wholeCells, nearestCells, completedCells)",
+      "regex": "(?<![/*])/\\s*\\(?\\s*([\\w$]+\\??\\.)*(charWidth|charHeight|CHAR_WIDTH|CHAR_HEIGHT|cellWidth|cellHeight|lineHeight|cellW|cellH|cell\\.width|cell\\.height)\\b",
+      "scope": [
+        "packages/tmuxy-ui/src/"
+      ],
+      "ext": [
+        ".ts",
+        ".tsx"
+      ],
+      "allow": []
     }
   ]
 }

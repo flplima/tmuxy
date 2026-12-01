@@ -3,6 +3,7 @@ import { readNativeSelection } from '../../infra/dom/nativeSelection';
 import type { CopyModeState } from '../../domain/copyMode';
 import type { AppMachineEvent } from '../../machines/types/events';
 import type { PaneId } from '../../domain/ids';
+import { wholeCells } from '../../domain/cellGeometry';
 
 export function useTerminalPaneScroll({
   paneId,
@@ -49,7 +50,7 @@ export function useTerminalPaneScroll({
         const atEnd = el.scrollHeight - el.clientHeight - el.scrollTop < 1;
         const newScrollTop = atEnd
           ? copyState.totalLines - copyState.height
-          : Math.floor(el.scrollTop / charHeight);
+          : wholeCells(el.scrollTop, charHeight);
         lastDomScrollTopRef.current = newScrollTop;
         send({
           type: 'COPY_MODE_SCROLL',

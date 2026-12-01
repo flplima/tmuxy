@@ -94,7 +94,6 @@
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-size: var(--font-size-sm);
   cursor: pointer;
 }
 

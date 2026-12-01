@@ -5,6 +5,7 @@ import { sendScrollLines, takeWholeRows, scrollByRows } from './scrollUtils';
 import { TmuxOp } from '../../domain/commands';
 import type { PaneId } from '../../domain/ids';
 import { scaleToAnnounced } from '../../domain/cellSize';
+import { wholeCells } from '../../domain/cellGeometry';
 
 /** A mouse report at `at`, already in SGR's 1-based coordinates (see `reportPosition`). */
 export function mouseOp(
@@ -100,8 +101,8 @@ export function clientToCell(
   const offset = gridOffset(e, scrollEl, contentEl, charHeight);
   if (!offset) return { x: 0, y: 0 };
   return {
-    x: Math.max(0, Math.floor(offset.x / charWidth)),
-    y: Math.floor(offset.y / charHeight),
+    x: Math.max(0, wholeCells(offset.x, charWidth)),
+    y: wholeCells(offset.y, charHeight),
   };
 }
 

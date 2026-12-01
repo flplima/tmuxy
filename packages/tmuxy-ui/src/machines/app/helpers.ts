@@ -10,6 +10,7 @@ import type {
 import type { Ctx, EnqueueAction } from './actionTypes';
 import { fitGridCell, fixedGridSize, type GridCell } from '../../domain/gridFit';
 import { gridExtent } from '../../domain/paneGeometry';
+import { wholeCells } from '../../domain/cellGeometry';
 
 /**
  * Hand the keyboard to `owner`. Exactly one surface holds it, so taking it is
@@ -235,11 +236,11 @@ export function buildFloatPanesFromWindows(
       const defaultWidth = isVerticalDrawer
         ? containerWidth
         : (metaWidth ??
-          Math.min(pane.width, Math.floor((containerWidth - 100) / charWidth)) * charWidth);
+          Math.min(pane.width, wholeCells(containerWidth - 100, charWidth)) * charWidth);
       const defaultHeight = isHorizontalDrawer
         ? containerHeight
         : (metaHeight ??
-          Math.min(pane.height, Math.floor((containerHeight - 100) / charHeight)) * charHeight);
+          Math.min(pane.height, wholeCells(containerHeight - 100, charHeight)) * charHeight);
       floatPanes[paneId] = {
         paneId,
         parentWindowId: window.floatParent ?? null,

@@ -31,7 +31,7 @@
   box-sizing: border-box;
   background-color: var(--bg-dark);
   border: 1px solid var(--border-medium);
-  border-radius: var(--radius-md, 0);
+  border-radius: var(--radius-md);
   box-shadow: 0 12px 32px color-mix(in srgb, var(--bg-black) 55%, transparent);
   overflow: hidden;
 }

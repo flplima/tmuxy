@@ -27,3 +27,4 @@ A type or helper two layers share lives in the lower one. A test may reach up a 
 
 1. **A component owns its CSS.** The rules for a component live in a `.css` file beside it, imported by it (`WindowTabs.tsx` → `WindowTabs.css`). `styles/` holds only the surfaces several components share — the pane grid, the terminal, the pane header, the sidebars, the tab overview, the phone layout — and `styles.css` the tokens.
 2. **Nothing floats by a number of its own.** Everything laid over the pane grid takes its rung from the `--z-*` ladder in `styles.css`, so the stacking order can be read in one place; a bare `z-index` above the grid is a bug.
+3. **A `var()` names a property something sets**, and a token of `styles.css` or a theme takes no literal fallback: the policy check (`bin/ci/css-tokens.mjs`) holds both. A length becomes cells only in `packages/tmuxy-ui/src/domain/cellGeometry.ts` (`bin/ci/homes.json`).
