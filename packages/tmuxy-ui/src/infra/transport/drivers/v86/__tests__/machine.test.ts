@@ -20,7 +20,12 @@ function fakeWorker() {
     onmessageerror: null,
     terminate: vi.fn(),
   };
-  const handlers: MachineHandlers = { serial: vi.fn(), screen: vi.fn(), fatal: vi.fn() };
+  const handlers: MachineHandlers = {
+    serial: vi.fn(),
+    screen: vi.fn(),
+    idle: vi.fn(),
+    fatal: vi.fn(),
+  };
   const machine = connectMachine(port, handlers);
   const post = (event: MachineEvent) => port.onmessage?.({ data: event } as MessageEvent);
   const idOf = (type: string) => {
@@ -61,6 +66,17 @@ describe('the machine worker, from the page', () => {
     const boot = machine.boot(GENERIC);
     crash();
     await expect(boot).rejects.toThrow("the guest machine's worker could not be loaded");
+  });
+
+  it('passes on an idle only when the worker saw it after every write the page posted', () => {
+    const { machine, handlers, post } = fakeWorker();
+    machine.write(new Uint8Array([0x61]));
+    machine.write(new Uint8Array([0x0a]));
+    // Posted before the second write reached the worker: says nothing of it.
+    post({ type: 'idle', writes: 1 });
+    expect(handlers.idle).not.toHaveBeenCalled();
+    post({ type: 'idle', writes: 2 });
+    expect(handlers.idle).toHaveBeenCalledTimes(1);
   });
 
   it('reports a failure with nothing waiting once, as fatal', () => {

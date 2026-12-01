@@ -5,7 +5,8 @@
  * answers the page's requests.
  */
 import type { MachineEvent, MachineRequest, VgaScreen } from './machine';
-import { waitWhileHalted } from './haltedWait';
+import { waitWhileHalted, watchSlices } from './haltedWait';
+import { IdleWatch } from './guestIdle';
 import { PacedWriter, SerialCollector } from './serialLink';
 import {
   createV86Emulator,
@@ -59,6 +60,9 @@ class MachineHost {
   private readonly states = new Map<string, Promise<ArrayBuffer>>();
   private writer: PacedWriter | null = null;
   private readonly output: SerialCollector;
+  /** Writes received, which an idle names (`MachineEvent`). */
+  private writes = 0;
+  private readonly idle: IdleWatch;
   private screenTimer: ReturnType<typeof setInterval> | null = null;
   private lastScreen = '';
   private cursor: VgaScreen['cursor'] = null;
@@ -70,6 +74,7 @@ class MachineHost {
     this.output = new SerialCollector((bytes) =>
       scope.postMessage({ type: 'serial', bytes }, [bytes.buffer]),
     );
+    this.idle = new IdleWatch(() => scope.postMessage({ type: 'idle', writes: this.writes }));
   }
 
   handle(request: MachineRequest): void {
@@ -79,6 +84,8 @@ class MachineHost {
       case 'restore':
         return this.answer(request.id, () => this.restore(request.url));
       case 'write':
+        this.writes++;
+        this.idle.active();
         return this.writer?.push(request.bytes);
       case 'watch-screen':
         return this.watchScreen(request.on);
@@ -108,14 +115,22 @@ class MachineHost {
     const snapshot = this.state(url);
     const { emu, loaded } = await this.parts.createEmulator();
     this.emu = emu;
-    emu.add_listener('serial0-output-byte', (byte) => this.output.push(byte));
-    this.writer = new PacedWriter((bytes) => emu.serial0_send(bytes));
+    emu.add_listener('serial0-output-byte', (byte) => {
+      this.idle.active();
+      this.output.push(byte);
+    });
+    this.writer = new PacedWriter((bytes) => {
+      this.idle.active();
+      emu.serial0_send(bytes);
+    });
     await loaded;
     emu.screen_adapter.update_cursor = (row, col) => {
       this.cursor = { row, col };
     };
     waitWhileHalted(emu.v86);
+    watchSlices(emu.v86, (ms) => this.idle.slice(ms));
     await restoreSnapshot(emu, await snapshot);
+    this.idle.active();
     await emu.run();
   }
 
@@ -130,6 +145,7 @@ class MachineHost {
     this.writer?.clear();
     this.output.clear();
     await restoreSnapshot(emu, snapshot);
+    this.idle.active();
   }
 
   private state(url: string): Promise<ArrayBuffer> {

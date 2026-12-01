@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MachineEvent, MachineRequest } from '../machine';
 import { SCREEN_POLL_MS, serveMachine, type MachineScope } from '../machineHost';
 import { CHUNK_BYTES, SERIAL_FLUSH_MS } from '../serialLink';
+import { GUEST_IDLE_MS } from '../guestIdle';
 import type { V86Emulator } from '../v86Guest';
 
 beforeEach(() => {
@@ -146,6 +147,31 @@ describe("the machine's worker", () => {
     expect(machine.raw.serial0_send).toHaveBeenCalledTimes(1);
     expect(events.filter((e) => e.type === 'serial')).toEqual([]);
     expect(machine.raw.restore_state).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when the guest went idle after what it was sent, naming how many writes it had', async () => {
+    const { machine, events, send, answered } = host();
+    Object.assign(machine.raw.v86, { yield: () => {}, yield_callback: () => {} });
+    send({ type: 'boot', url: GENERIC, id: 1 });
+    await answered(1);
+    const slice = (ms: number) =>
+      (machine.raw.v86 as unknown as { yield(ms: number, tick: number): void }).yield(ms, 0);
+    const idles = () => events.filter((e) => e.type === 'idle');
+
+    send({ type: 'write', bytes: new Uint8Array([0x61, 0x0a]) });
+    // At work: busy slices, and what it prints, keep it from idle.
+    for (let i = 0; i < 10; i++) {
+      slice(GUEST_IDLE_MS / 2);
+      slice(0);
+    }
+    slice(GUEST_IDLE_MS / 2);
+    machine.print('a\r\n');
+    slice(GUEST_IDLE_MS / 2);
+    expect(idles()).toEqual([]);
+
+    slice(GUEST_IDLE_MS / 2);
+    slice(GUEST_IDLE_MS);
+    expect(idles()).toEqual([{ type: 'idle', writes: 1 }]);
   });
 
   it('sends the text console while watched, only when it changed', async () => {

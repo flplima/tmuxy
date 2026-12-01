@@ -11,15 +11,9 @@
  * this side decodes that output for the control-mode core, which is
  * `GuestEngine`'s.
  */
-import { GuestEngine, type AttachTiming, type GuestSnapshot } from '../guest/GuestEngine';
+import { GuestEngine, type GuestSnapshot } from '../guest/GuestEngine';
 import { spawnV86Machine, type MachineHandlers, type V86Machine, type VgaScreen } from './machine';
 import { attachLine, serialLine } from './v86Guest';
-
-/** A cold boot's machine has just loaded and may be slow to answer on a
- *  loaded runner; a reset rewinds one already running. Neither delays an
- *  answer that comes sooner. */
-const COLD: AttachTiming = { attemptMs: 4000, deadlineMs: 75000 };
-const WARM: AttachTiming = { attemptMs: 2000, deadlineMs: 20000 };
 
 export class V86Engine extends GuestEngine {
   private machine: V86Machine | null = null;
@@ -62,6 +56,9 @@ export class V86Engine extends GuestEngine {
       screen: (screen) => {
         if (this.machine === machine) for (const watch of this.screenWatchers) watch(screen);
       },
+      idle: () => {
+        if (this.machine === machine) this.guestIdle();
+      },
       fatal: (message) => {
         if (this.machine !== machine) return;
         this.dropMachine();
@@ -76,7 +73,7 @@ export class V86Engine extends GuestEngine {
     // The worker restores the state and starts the CPU from it (the bytes
     // stay there for reset()); the attach line goes in as soon as it runs.
     await this.onMachine(() => machine.boot(snapshot.url));
-    await this.start(initCommands, attachLine(snapshot.session), COLD);
+    await this.start(initCommands, attachLine(snapshot.session));
   }
 
   /** A machine that failed a step is gone: the next start boots a new one. */
@@ -101,7 +98,7 @@ export class V86Engine extends GuestEngine {
     await this.onMachine(() => machine.restore(snapshot.url));
     this.decoder = new TextDecoder();
     await this.freshCore(snapshot.session);
-    await this.start(initCommands, attachLine(snapshot.session), WARM);
+    await this.start(initCommands, attachLine(snapshot.session));
   }
 
   send(cmd: string): void {
@@ -122,6 +119,7 @@ export class V86Engine extends GuestEngine {
     this.machine = null;
     this.booted = false;
     this.attached = false;
+    this.guestIdle('gone');
   }
 
   protected teardown(): void {
