@@ -379,5 +379,5 @@ cmd_pane_group() {
     find_server_cmd || exit 1
     exec "${SERVER_CMD[@]}" group --help
   fi
-  _run_as_caller "bash $(shquote "$SCRIPTS_DIR/pane-group") ${words[*]}$(_json_flag)"
+  _run_as_caller "bash $(shquote "$SCRIPTS_DIR/pane-group") ${words[*]-}$(_json_flag)"
 }

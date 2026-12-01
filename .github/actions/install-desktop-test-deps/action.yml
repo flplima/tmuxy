@@ -11,6 +11,9 @@ inputs:
 runs:
   using: composite
   steps:
+    - uses: ./.github/actions/runner-image
+      id: image
+
     - name: Install system dependencies
       id: deps
       shell: bash
@@ -30,7 +33,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ~/.cargo/bin/tauri-driver
-        key: ${{ inputs.cache-key-namespace }}-tauri-driver-${{ steps.deps.outputs.tauri-driver }}
+        key: ${{ inputs.cache-key-namespace }}-${{ steps.image.outputs.id }}-tauri-driver-${{ steps.deps.outputs.tauri-driver }}
 
     - name: Install tauri-driver (cache miss)
       if: steps.tauri-driver-cache.outputs.cache-hit != 'true'

@@ -111,4 +111,4 @@ ask_args+=(${CHOICES[@]+"${CHOICES[@]}"})
 $TEXT && ask_args+=(--text)
 [ -n "$WAIT_FOR" ] && ask_args+=(--for "$WAIT_FOR")
 [ "$JSON_OUT" = true ] && ask_args+=(--json)
-exec "${SERVER_CMD[@]}" "${ask_args[@]}" -- "${QUESTION[*]}"
+exec "${SERVER_CMD[@]}" "${ask_args[@]}" -- "${QUESTION[*]-}"

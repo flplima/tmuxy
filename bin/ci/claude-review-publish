@@ -65,13 +65,13 @@ if [ "${#gifs[@]}" -gt 0 ]; then
     git -C "$repo" checkout -q --orphan assets
   fi
   mkdir -p "$repo/$GITHUB_RUN_ID"
-  cp "${gifs[@]}" "$repo/$GITHUB_RUN_ID/"
+  cp ${gifs[@]+"${gifs[@]}"} "$repo/$GITHUB_RUN_ID/"
   git -C "$repo" add "$GITHUB_RUN_ID"
   git -C "$repo" commit -qm "GIFs for the Claude review of #$pr (run $GITHUB_RUN_ID)"
   git -C "$repo" -c http.extraheader="$auth" push -q \
     "https://github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/$branch"
   sha="$(git -C "$repo" rev-parse HEAD)"
-  for gif in "${gifs[@]}"; do
+  for gif in ${gifs[@]+"${gifs[@]}"}; do
     name="$(basename "$gif")"
     body="${body//"(gif:$name)"/"(https://github.com/$GITHUB_REPOSITORY/blob/$sha/$GITHUB_RUN_ID/$name?raw=true)"}"
   done

@@ -81,12 +81,12 @@ if [ "${#candidates[@]}" -eq 0 ]; then
 fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
-  say "Would reap ${#candidates[@]} orphaned shell(s): ${candidates[*]}"
+  say "Would reap ${#candidates[@]} orphaned shell(s): ${candidates[*]-}"
   exit 0
 fi
 
 reaped=0
-for pid in "${candidates[@]}"; do
+for pid in ${candidates[@]+"${candidates[@]}"}; do
   # SIGKILL is the only signal that lands: the process is blocked in an
   # uninterruptible open() and will not run a handler.
   if kill -9 "$pid" 2>/dev/null; then

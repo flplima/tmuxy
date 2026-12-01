@@ -19,12 +19,15 @@ inputs:
 runs:
   using: composite
   steps:
+    - uses: ./.github/actions/runner-image
+      id: image
+
     - name: Cache Playwright browsers
       id: playwright-cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ~/.cache/ms-playwright
-        key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+        key: ${{ steps.image.outputs.id }}-playwright-${{ hashFiles('package-lock.json') }}
 
     - name: Install Chromium (cache miss)
       if: steps.playwright-cache.outputs.cache-hit != 'true'

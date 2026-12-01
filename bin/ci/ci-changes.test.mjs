@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { decide, macosBranches } from './ci-changes.mjs';
+import { afterAll, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { decide, globMatches, macosBranches, testedCommit, workflowFilter } from './ci-changes.mjs';
 
 const EVERYTHING = {
   desktop: true,
@@ -139,5 +143,78 @@ describe('which CI jobs a push can skip', () => {
       v86: false,
       audit: false,
     });
+  });
+});
+
+describe("the workflows' own path filters", () => {
+  const workflow = fs.readFileSync(
+    path.resolve(import.meta.dirname, '../../.github/workflows/lint-and-tests.yml'),
+    'utf8',
+  );
+
+  it('reads a flow list and a block list, of the event and key asked for', () => {
+    const text = [
+      'on:',
+      '  push:',
+      "    paths-ignore: ['docs/**', '**/*.md'] # prose",
+      '  pull_request:',
+      '    paths:',
+      '      - src/**',
+      "      # the demo's",
+      "      - '!docs/wiki/**'",
+      '  workflow_dispatch:',
+    ].join('\n');
+    expect(workflowFilter(text, 'push', 'paths-ignore')).toEqual(['docs/**', '**/*.md']);
+    expect(workflowFilter(text, 'push', 'paths')).toEqual([]);
+    expect(workflowFilter(text, 'pull_request', 'paths')).toEqual(['src/**', '!docs/wiki/**']);
+  });
+
+  it('lint and tests ignores the same paths on a push and a pull request', () => {
+    const ignored = workflowFilter(workflow, 'push', 'paths-ignore');
+    expect(ignored.length).toBeGreaterThan(0);
+    expect(workflowFilter(workflow, 'pull_request', 'paths-ignore')).toEqual(ignored);
+  });
+
+  it("matches a glob as GitHub does: '*' stays in a directory, '**/' may span none", () => {
+    expect(globMatches('**/*.md', 'README.md')).toBe(true);
+    expect(globMatches('**/*.md', 'a/b/c.md')).toBe(true);
+    expect(globMatches('docs/**', 'docs/a/b.png')).toBe(true);
+    expect(globMatches('*.md', 'a/b.md')).toBe(false);
+    expect(globMatches('**/*.md', 'a/bmd')).toBe(false);
+  });
+});
+
+describe('the commit whose run tested a commit', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'tested-commit-'));
+  afterAll(() => fs.rmSync(repo, { recursive: true, force: true }));
+  // Not the checkout's own repository, whatever a git hook exported.
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')),
+  );
+  const git = (...args) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+      cwd: repo,
+      env,
+      encoding: 'utf8',
+    }).trim();
+  const commit = (file) => {
+    fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+    fs.appendFileSync(path.join(repo, file), 'x\n');
+    git('add', file);
+    git('commit', '-q', '--no-gpg-sign', '-m', file);
+    return git('rev-parse', 'HEAD');
+  };
+
+  it('is itself, or the nearest ancestor that changed more than ignored paths', () => {
+    git('init', '-q');
+    const first = commit('README.md');
+    const code = commit('src/a.rs');
+    commit('docs/x.png');
+    const prose = commit('notes/y.md');
+    const ignore = ['docs/**', '**/*.md'];
+    expect(testedCommit(prose, { cwd: repo, ignore })).toBe(code);
+    expect(testedCommit(code, { cwd: repo, ignore })).toBe(code);
+    // Nothing before the first commit to fall back on.
+    expect(testedCommit(first, { cwd: repo, ignore })).toBe(first);
   });
 });

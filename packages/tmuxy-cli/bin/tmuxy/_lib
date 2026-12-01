@@ -125,7 +125,9 @@ tmux_word() {
 # bypasses the TMUX env var, which returns corrupted list-windows results
 # inside run-shell (tmux 3.5a bug).
 _tmux() {
-  command "$TMUX_BIN" "$TMUX_SOCKET_FLAG" "$TMUX_SOCKET" "$@"
+  # No `command` before it: bash 3.2's exits under `set -e` on a failure the
+  # caller catches with `||`.
+  "$TMUX_BIN" "$TMUX_SOCKET_FLAG" "$TMUX_SOCKET" "$@"
 }
 
 # Run ONE shell command inside the tmux server through run-shell, and hand

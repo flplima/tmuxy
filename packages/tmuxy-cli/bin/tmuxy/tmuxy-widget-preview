@@ -226,7 +226,7 @@ watch_file() {
             inputs+=("$line")
             max=$(( (${LINES:-24} > 12 ? ${LINES:-24} : 12) - 5 ))
             if [ "${#inputs[@]}" -gt "$max" ]; then
-              inputs=("${inputs[@]:1}")
+              inputs=(${inputs[@]+"${inputs[@]:1}"})
             fi
             redraw
             ;;

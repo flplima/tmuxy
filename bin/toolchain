@@ -17,6 +17,7 @@
 #   bin/toolchain packages <set>        apt package names, space-separated:
 #                                         tmux-build       what a tmux release builds with
 #                                         tmux-build-head  the same, for tmux master
+#                                         bash32-build     what build-bash32 builds with
 #                                         webkit-dev       the headers the desktop crate links
 #                                         desktop-test     Xvfb and the WebKit WebDriver
 #                                         chromium-fonts   the faces headless Chromium renders with
@@ -24,12 +25,19 @@
 #                                       build tmux from source (the pin by default) and
 #                                       install it under /usr/local; needs `packages
 #                                       tmux-build` (`tmux-build-head` for HEAD)
+#   bin/toolchain build-bash32 <dir>    build the bash macOS ships and put it in <dir> as
+#                                       `bash`, for running the CLI under it; needs gcc,
+#                                       make and `packages bash32-build`
 set -euo pipefail
 
 NODE_VERSION=22
 TMUX_VERSION=3.7a
 RUST_TARGETS=(wasm32-unknown-unknown i686-unknown-linux-musl)
 TAURI_DRIVER_VERSION=2.0.6
+# The last GPLv2 bash, which is why macOS stays on it. The checksum is of the
+# tarball ftp.gnu.org serves, its signature checked when it was written here.
+BASH32_VERSION=3.2.57
+BASH32_SHA256=3fa9daf85ebf35068f090ce51283ddeeb3c75eb5bc70b1a4a7cb05868bfe06a4
 
 # The CLI and the crate must agree EXACTLY on the bindgen schema, so the
 # version is read from the lockfile rather than written here: a hand-kept pin
@@ -57,6 +65,7 @@ packages() {
     tmux-build) echo libevent-dev libncurses-dev bison ;;
     # master has no release tarball and no generated configure script.
     tmux-build-head) echo libevent-dev libncurses-dev bison autoconf automake pkg-config ;;
+    bash32-build) echo bison ;;
     webkit-dev)
       echo libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev
       ;;
@@ -87,7 +96,7 @@ packages() {
         fonts-tlwg-loma-otf fonts-unifont fonts-wqy-zenhei $cyrillic xfonts-scalable
       ;;
     *)
-      echo "unknown package set: ${1:-} (tmux-build, tmux-build-head, webkit-dev, desktop-test, chromium-fonts)" >&2
+      echo "unknown package set: ${1:-} (tmux-build, tmux-build-head, bash32-build, webkit-dev, desktop-test, chromium-fonts)" >&2
       exit 2
       ;;
   esac
@@ -115,6 +124,28 @@ build_tmux() {
   rm -rf "$work"
 }
 
+build_bash32() {
+  local into="${1:?usage: bin/toolchain build-bash32 <dir>}" work cc
+  # C older than today's compilers accept by default, in the tools the build
+  # compiles for itself too.
+  cc="${CC:-gcc} -std=gnu89 -fcommon"
+  work="$(mktemp -d)"
+  curl -fsSL --retry 3 -o "$work/bash.tar.gz" \
+    "https://ftp.gnu.org/gnu/bash/bash-$BASH32_VERSION.tar.gz"
+  echo "$BASH32_SHA256  $work/bash.tar.gz" | sha256sum -c --quiet
+  tar xzf "$work/bash.tar.gz" -C "$work"
+  # Its makefile races under -j.
+  if ! (cd "$work/bash-$BASH32_VERSION" &&
+    CC="$cc" CC_FOR_BUILD="$cc" ./configure --without-bash-malloc && make) >"$work/build.log" 2>&1; then
+    tail -30 "$work/build.log" >&2
+    rm -rf "$work"
+    exit 1
+  fi
+  mkdir -p "$into"
+  cp "$work/bash-$BASH32_VERSION/bash" "$into/bash"
+  rm -rf "$work"
+}
+
 case "${1:-}" in
   node-version) echo "$NODE_VERSION" ;;
   tmux-version) echo "$TMUX_VERSION" ;;
@@ -123,8 +154,9 @@ case "${1:-}" in
   wasm-bindgen-version) wasm_bindgen_version ;;
   packages) packages "${2:-}" ;;
   build-tmux) build_tmux "${2:-}" ;;
+  build-bash32) build_bash32 "${2:-}" ;;
   *)
-    echo "usage: bin/toolchain node-version | tmux-version | rust-targets | tauri-driver-version | wasm-bindgen-version | packages <set> | build-tmux [<version>|HEAD]" >&2
+    echo "usage: bin/toolchain node-version | tmux-version | rust-targets | tauri-driver-version | wasm-bindgen-version | packages <set> | build-tmux [<version>|HEAD] | build-bash32 <dir>" >&2
     exit 2
     ;;
 esac

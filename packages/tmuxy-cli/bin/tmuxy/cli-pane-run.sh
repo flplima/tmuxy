@@ -105,7 +105,7 @@ cmd_pane_run() {
     echo '#!/bin/bash'
     # Each word quoted for the shell again: `sh -c "echo a; sleep 1"` is one
     # word to the caller and has to reach sh as one.
-    printf '%q ' "${cmd[@]}"
+    printf '%q ' ${cmd[@]+"${cmd[@]}"}
     echo
     echo 'status=$?'
     echo "echo \$status > $(printf '%q' "$dir/status")"

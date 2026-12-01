@@ -270,7 +270,7 @@ cmd_session_new() {
   flags="-d -s $(shquote "$name")"
   [ -z "$cwd" ] || flags="$flags -c $(shquote "$cwd")"
   if [ ${#cmd[@]} -gt 0 ]; then
-    for word in "${cmd[@]}"; do shell_cmd="$shell_cmd $(shquote "$word")"; done
+    for word in ${cmd[@]+"${cmd[@]}"}; do shell_cmd="$shell_cmd $(shquote "$word")"; done
     flags="$flags $(shquote "${shell_cmd# }")"
   fi
   _run_safe "new-session $flags" || _fail "$EXIT_FAILED" "tmux created no session"

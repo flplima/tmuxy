@@ -685,7 +685,7 @@ jobs:
 
           wait_for_page() {
             for _ in $(seq 1 60); do
-              if curl -fsS "http://127.0.0.1:${PORT}/" | grep -qi '<html'; then
+              if curl -fsS "http://127.0.0.1:${PORT}/" | grep -i '<html' >/dev/null; then
                 return 0
               fi
               sleep 1
