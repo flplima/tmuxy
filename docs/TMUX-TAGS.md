@@ -45,6 +45,8 @@ Window options are scoped per window (`set-option -w -t <window-id>`). The pane 
 | `@tmuxy-focus-request` | session | `left` \| `right` \| `panes` \| unset | a shell helper asking a client to move keyboard focus |
 | `@tmuxy-sidebar-cols` | window | integer (columns) \| unset | a sidebar column the user has dragged off its default width — for the dock these are its own cells: the right column runs in the sidebar font (80% of the pane font), so its cell width is the pane grid's advance scaled to that size (`selectSidebarCellMetrics`) |
 | `@tmuxy-sidebar-hidden` | window | `1` \| unset | a sidebar column the user has closed; its pane stays alive, no client draws it |
+| `@tmuxy-sidebar-panel` | window | a `panel` item id \| unset | the panel a sidebar column shows (`sidebar.left` / `sidebar.right` in [CUSTOMIZATION.md](CUSTOMIZATION.md)); unset is the first panel of its area. Written by `core.sidebar.<side>.show-panel`, so every client shows the same panel |
+| `@tmuxy-panel` | pane | `<side>/<panel id>/<session>` \| unset | the sidebar panel a pane runs: `host` for the pane that holds a column while tmuxy draws its panel (the tree, a list). A `pane` or `page` panel that is not shown is parked in the stash session with this tag and swapped back in by it ([TMUX-SIDEBARS.md](TMUX-SIDEBARS.md)). Unset on a column's pane means the side's own default |
 | `@tmuxy-collapsible` | window | `1` \| unset | collapsible panes: only the first-level row holding the active pane is expanded (see below) |
 | `@tmuxy-sidebar-rows` | window | integer (rows) \| unset | rows the dock's pane is sized to; the client sets it from its own (shorter, sidebar-font) row height, so the column holds more rows than the viewport |
 

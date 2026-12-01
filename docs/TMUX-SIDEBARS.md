@@ -4,6 +4,8 @@ The two sidebar columns and `tmuxy pane send -t`, both built on the tags in [TMU
 
 ### The two sidebars
 
+What a column shows is its panel, and a side may have several: the table below is the default panels, the tree and a shell. [TMUX-SIDEBAR-PANELS.md](TMUX-SIDEBAR-PANELS.md) has the rest.
+
 Both sidebars are **chrome windows of exactly the same shape as a float**: a single-pane window, broken out and tagged in one atomic command list, excluded from the tab strip, sized to its own column instead of the viewport. They differ only in the tag, the width, and what the pane runs.
 
 |                    | left (`sidebar-left`)                                                                                                                                                                                            | right (`sidebar-right`)                                                   |
