@@ -230,8 +230,25 @@ Which items the menus, bars and panels hold, in order, comes from layout
 files merged by id: `ui.defaults.toml` in the data dir, then the app's own
 changes (key `ui` of `tmuxy.state.json`), then your `ui.toml`, which wins.
 Each holds `[areas.<area>]` tables (`items` replaces a list, `hide` and `add`
-change it) and `[items.<id>]` tables. Today the defaults declare every area
-with no items, so each surface draws its built-in default.
+change it) and `[items.<id>]` tables. Today the four menus come from it
+(`menu.app`, `menu.pane`, `menu.tab`, `menu.selection`); every other area is
+empty, so its surface draws its built-in default. `ui.defaults.toml` lists
+every menu entry by id.
+
+A worked example: this `ui.toml` takes Debug out of the app menu and puts a
+Tools submenu first, holding one entry that tiles the panes.
+
+| Table | Keys |
+| --- | --- |
+| `[areas."menu.app"]` | `hide = ["core.menu.debug"]`, `add = [{ id = "user.tools", first = true }]` |
+| `[items."user.tools"]` | `kind = "submenu"`, `title = "Tools"`, `items = ["user.tile"]` |
+| `[items."user.tile"]` | `kind = "action"`, `title = "Tile Panes"`, `action = "core.layout.select"`, `args = { layout = "tiled" }` |
+
+An entry can also take a `when` (`when = "pane.command == 'vim'"`), and a
+`title` renames any entry, `core.*` ones too. A plugin's action goes anywhere
+as an item whose `action` is `<plugin>.<id>`; the Plugins submenu keeps the
+ones nobody placed. View > Customize Menus hides an entry from the app, and
+Reset Menus forgets what the app hid.
 
 | Command | Does |
 | --- | --- |
@@ -239,6 +256,9 @@ with no items, so each surface draws its built-in default.
 | `tmuxy ui items` | Every item: id, kind, source, the areas it is in |
 | `tmuxy ui hide <item> [--area A]`, `unhide`, `move <item> --area A` | Change the app's layer; refused for what `ui.toml` sets |
 | `tmuxy ui reset [area]` | Forget the app's changes |
+| `tmuxy ui actions` | Every action an entry can name, with its key |
+| `tmuxy ui context [--pane %N]` | The keys a `when` reads, as tmux knows them |
+| `tmuxy ui run <action> [key=value…]` | Run an action in the attached app; a tmux `bind-key … run-shell` can call it |
 | `tmuxy ui schema` | The JSON Schema of `ui.toml` |
 | `tmuxy config check` | Every problem in `ui.toml`, with its line and the nearest valid name |
 

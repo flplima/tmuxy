@@ -9,6 +9,7 @@ import type { MenuEnv } from '../../domain/menus/spec';
 import { specEntries, type PaletteEntry } from '../../domain/palette/entries';
 import { sessionNameFrom } from '../../domain/sessionNames';
 import { stripTabs } from '../../domain/windows';
+import { HIDE_SUBMENU_ID } from '../menus/specs/entries/customize';
 import { appMenuSpec, PALETTE_ITEM_IDS, type AppMenuOptions } from '../menus/specs/appMenu';
 import { event, type AppMenuAction } from '../menus/specs/actions';
 import { buildTreeRows } from '../sidebarTreeRows';
@@ -23,7 +24,10 @@ export interface PaletteEntries {
   panes: AppPaletteEntry[];
 }
 
-const OWN_ITEMS: ReadonlySet<string> = new Set(Object.values(PALETTE_ITEM_IDS));
+const OWN_ITEMS: ReadonlySet<string> = new Set([
+  ...Object.values(PALETTE_ITEM_IDS),
+  HIDE_SUBMENU_ID,
+]);
 const NO_TABS: ReadonlySet<never> = new Set();
 
 /** A pane's row: the program, then what it says it is showing when that adds something. */

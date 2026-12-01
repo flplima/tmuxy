@@ -131,6 +131,9 @@ export const UI_ITEM_KINDS = [
   'panel',
 ] as const;
 
+/** What `tmuxy ui run` puts before its request in `@tmuxy-focus-request` (`ui_layout::RUN_REQUEST_PREFIX`). */
+export const UI_RUN_REQUEST_PREFIX = 'run:';
+
 /** The appearance options before a config has said (`theme::Appearance::default()`, tmuxy.defaults.conf's). */
 export const DEFAULT_APPEARANCE = {
   activePaneOpacity: 1,

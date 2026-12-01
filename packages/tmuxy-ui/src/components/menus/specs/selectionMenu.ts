@@ -1,18 +1,20 @@
 /**
- * The selection menu: copy the selected text, type it into the pane, or hand
- * it to a plugin's selection action (which gets it in a file).
+ * The selection menu (`menu.selection`): copy the selected text, type it
+ * into the pane, or hand it to a plugin's selection action (which gets it in
+ * a file). From the layout (`layoutMenu.ts`); with no app state given, the
+ * shipped defaults.
  */
 
+import type { AppMachineContext } from '../../../machines/types/context';
 import type { PluginInfo } from '../../../domain/plugins';
-import { pluginItems } from './pluginMenu';
-import { separator, tidy } from '../../../domain/menus/spec';
-import { actionItem, type AppMenuSpec } from './actions';
+import { areaMenu } from './layoutMenu';
+import { menuScope } from './menuScope';
+import { hostEnv } from './paneMenu';
+import type { AppMenuSpec } from './actions';
 
-export function selectionMenuSpec(plugins: ReadonlyArray<PluginInfo> = []): AppMenuSpec {
-  return tidy([
-    actionItem(null, 'core.selection.copy'),
-    actionItem(null, 'core.selection.send-keys'),
-    separator,
-    ...pluginItems(plugins, 'selection', null),
-  ]);
+export function selectionMenuSpec(
+  plugins: ReadonlyArray<PluginInfo> = [],
+  ctx: AppMachineContext | null = null,
+): AppMenuSpec {
+  return areaMenu(menuScope(ctx, hostEnv(), 'menu.selection', { plugins }));
 }

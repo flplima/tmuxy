@@ -8,6 +8,9 @@ use tmuxy_core::ui_layout::{self, Edit, EditError, Position, ResolvedLayout};
 
 use crate::cli_json::{self, Answer, EXIT_FAILED, EXIT_TARGET};
 
+mod act;
+pub(crate) use act::known_actions;
+
 #[derive(clap::Args, Debug)]
 pub struct UiArgs {
     #[command(subcommand)]
@@ -32,6 +35,29 @@ enum UiVerb {
     Items,
     /// The JSON Schema of a layout file (ui.toml), generated from the code.
     Schema,
+    /// Every action an item can name: id, title, the key bound to it, and
+    /// who defines it (core, or the plugin's name).
+    Actions,
+    /// The context keys a `when` reads, as tmux knows them for a pane. The
+    /// keys only the app knows (desktop, web, phone, sidebar.*, selection,
+    /// pane.state, pane.widget) are left out.
+    Context {
+        /// The pane; the caller's when absent.
+        #[arg(long, value_parser = pane_id)]
+        pane: Option<String>,
+    },
+    /// Run an action in the app attached to the session, as its menu entry
+    /// would: any tmux key binding can then reach it. Every client of the
+    /// session that shows its page runs it.
+    Run {
+        /// The action id (`tmuxy ui actions` lists them).
+        action: String,
+        /// The pane it acts on; the active one when absent.
+        #[arg(long, value_parser = pane_id)]
+        pane: Option<String>,
+        /// The action's args, as key=value.
+        args: Vec<String>,
+    },
     /// Take an item out of an area, or with no --area out of every area.
     /// Refused for an item ui.toml sets.
     Hide {
@@ -72,6 +98,11 @@ pub fn run(args: UiArgs) {
         UiVerb::Show { origin } => show(&layout, &answer, origin),
         UiVerb::Items => items(&layout, &answer),
         UiVerb::Schema => print!("{}", ui_layout::schema()),
+        UiVerb::Actions => act::actions(&layout, &answer),
+        UiVerb::Context { pane } => act::context(&layout, &answer, pane.as_deref()),
+        UiVerb::Run { action, pane, args } => {
+            act::run(&layout, &answer, &action, pane.as_deref(), &args);
+        }
         UiVerb::Hide { item, area } => {
             let text = format!("Hid {item} {}", from_where(area.as_deref()));
             change(&layout, &answer, Edit::Hide { id: item, area }, &text);
@@ -109,6 +140,12 @@ pub fn run(args: UiArgs) {
             change(&layout, &answer, Edit::Reset { area }, &text);
         }
     }
+}
+
+fn pane_id(pane: &str) -> Result<String, String> {
+    tmuxy_core::PaneId::parse(pane)
+        .map(|_| pane.to_string())
+        .map_err(|_| format!("`{pane}` is not a pane id like %3"))
 }
 
 fn from_where(area: Option<&str>) -> String {

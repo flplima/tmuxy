@@ -49,8 +49,7 @@ export function SelectionContextMenu({
 }: SelectionContextMenuProps) {
   const send = useAppSend();
   useSelectionPinned(selectionRange);
-  const plugins = useAppSelector((ctx) => ctx.plugins);
-  const spec = selectionMenuSpec(plugins);
+  const spec = useAppSelector((ctx) => selectionMenuSpec(ctx.plugins, ctx));
 
   // Every action ends the selection's job: the scrollback view (or copy mode)
   // closes with the menu.

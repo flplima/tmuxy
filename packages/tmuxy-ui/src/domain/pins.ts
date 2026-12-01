@@ -16,3 +16,10 @@ export const PINNED_SUFFIX = ' (set in tmuxy.conf)';
 export function pinnedLabel(label: string, pinned: boolean): string {
   return pinned ? `${label}${PINNED_SUFFIX}` : label;
 }
+
+/** What the menus say of an item the user's `ui.toml` sets: tmuxy leaves it alone. */
+export const UI_PINNED_SUFFIX = ' (set in ui.toml)';
+
+export function uiPinnedLabel(label: string, pinned: boolean): string {
+  return pinned ? `${label}${UI_PINNED_SUFFIX}` : label;
+}

@@ -91,14 +91,19 @@ unknown field 'surfce'`).
 
 | Key | Meaning |
 | --- | --- |
-| `menu = "app"` | The app menu's **Plugins** submenu; acts on the active pane. |
-| `menu = "pane"` | Every pane menu's **Plugins** submenu (header, right-click, sidebar tree); acts on that pane. |
+| `menu = "app"` | The app menu's **Plugins** submenu by default; acts on the active pane. |
+| `menu = "pane"` | Every pane menu's **Plugins** submenu by default (header, right-click, sidebar tree); acts on that pane. |
 | `menu = "selection"` | The menu over selected text; the text reaches the command in `TMUXY_SELECTION_FILE`. |
 | `surface = "split"` | A pane split beside the target. |
 | `surface = "tab"` | A tab of its own, brought to the front. |
 | `surface = "float"` | A float over the target's tab, with its header. |
 | `surface = "popup"` | A float without a header over a dimmed tab; it closes when its command exits. |
 | `surface = "zoomed"` | A split, zoomed to fill the tab. |
+
+The Plugins submenu is the home of the actions nobody placed. A user's
+`ui.toml` can put any plugin action anywhere in the menus, as an item whose
+`action` is `<plugin>.<id>`; the Plugins submenu then leaves it out
+([CUSTOMIZATION.md](CUSTOMIZATION.md)). `tmuxy ui actions` lists them all.
 
 Every surface's pane closes when its command exits. A command that exits
 with a failure keeps its pane open until Enter, so its error stays readable.

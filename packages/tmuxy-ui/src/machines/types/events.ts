@@ -407,6 +407,8 @@ export type AppMachineEvent =
   | { type: 'CSS_CHANGED' }
   /** The host's layout of the chrome (`ui-layout`). */
   | { type: 'UI_LAYOUT_RECEIVED'; layout: UiLayout }
+  /** Change the layout's state layer, as `tmuxy ui hide` / `reset` do (docs/CUSTOMIZATION.md). */
+  | { type: 'EDIT_UI_LAYOUT'; op: 'hide' | 'reset'; id?: string }
   | { type: 'GESTURE_PINCH'; scale: number; paneId: PaneId | null }
   | { type: 'GESTURE_PINCH_END' }
   | { type: 'GESTURE_SWIPE'; dx: number }

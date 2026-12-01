@@ -130,6 +130,12 @@ const RUNS: Record<Exclude<CoreActionId, OpActionId>, RunBuilder> = {
   'core.sidebar.left.toggle': send({ type: 'TOGGLE_SIDEBAR', side: 'left' }),
   'core.sidebar.right.toggle': send({ type: 'TOGGLE_SIDEBAR', side: 'right' }),
   'core.keys.toggle': send({ type: 'TOGGLE_KEYS_VIEW' }),
+  'core.menus.hide': event((_t, a) => ({
+    type: 'EDIT_UI_LAYOUT',
+    op: 'hide',
+    id: argString(a, 'id'),
+  })),
+  'core.menus.reset': send({ type: 'EDIT_UI_LAYOUT', op: 'reset' }),
 
   'core.trace.toggle': event((_t, a) => ({
     type: 'SET_TRACE_ENABLED',

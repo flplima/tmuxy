@@ -19,11 +19,16 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+mod actions;
 mod file;
 mod parse;
 mod resolve;
 mod store;
 
+pub use actions::{
+    core_actions, item_action, plugin_action, run_request, unknown_actions, ActionInfo,
+    ACTIONS_JSON, RUN_REQUEST_PREFIX,
+};
 pub use file::{AddAt, AddEntry, AreaPatch, ItemDef, LayoutFile, ITEM_KEYS};
 pub use parse::{parse, Lines, ParsedFile, Problem, MAX_LAYOUT_BYTES};
 pub use resolve::{

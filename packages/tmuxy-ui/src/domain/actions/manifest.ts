@@ -27,6 +27,8 @@ export const SUBMENU_IDS = [
   'menu-theme',
   'menu-profiles',
   'menu-debug',
+  'menu-customize',
+  'menu-customize-hide',
 ] as const;
 
 export interface ManifestAction {

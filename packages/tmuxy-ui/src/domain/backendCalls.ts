@@ -93,6 +93,15 @@ export const BACKEND_COMMANDS = {
   set_cursor_blink: command(Flag, Done),
   set_send_ask: command(Flag, Done),
   set_transparency: command(Flag, Done),
+  /** The layout's state layer, as `tmuxy ui hide` and `reset` change it; the host pushes the result. */
+  edit_ui_layout: command(
+    Schema.Struct({
+      op: Schema.Literal('hide', 'reset'),
+      id: optional(Schema.String),
+      area: optional(Schema.String),
+    }),
+    Done,
+  ),
   list_git_worktrees: command(NoArgs, Schema.Array(GitRepository)),
   list_snapshots: command(NoArgs, Schema.Array(RestorableSession)),
   restore_session: command(Schema.Struct({ session: Schema.String }), Done),

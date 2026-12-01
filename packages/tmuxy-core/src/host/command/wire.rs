@@ -188,6 +188,16 @@ pub enum ClientCommand {
     /// stream's first frames; a desktop webview, which may start listening
     /// after the first events went out, asks.
     Greeting,
+    /// Change the layout's state layer as `tmuxy ui hide` and `reset` do:
+    /// `op` is `hide` (an `id`, out of every area) or `reset` (an `area`,
+    /// or all of it). Refused for what ui.toml sets.
+    EditUiLayout {
+        op: String,
+        #[serde(default)]
+        id: Option<String>,
+        #[serde(default)]
+        area: Option<String>,
+    },
 }
 
 fn default_scrollback_start() -> i64 {

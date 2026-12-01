@@ -5,14 +5,90 @@
 # are listed here. Change any of it in ui.toml in your config dir, which is
 # merged over this file by id: `tmuxy ui show --origin` says which file set
 # what, and `tmuxy ui schema` prints the shape.
+#
+# The menus. An `action` item runs the action of its id unless it names
+# another; a `builtin` item is a block tmuxy fills (the theme list, the
+# plugins); a separator is an item like any other, one id per place. The
+# app menu's Pane and Tab submenus show `menu.pane` and `menu.tab`, the lists
+# of the context menus, so one change reaches both. Next/Previous and the
+# swaps show only in the app menu, Rename only in a context menu.
 
 [areas."menu.app"]
+items = [
+  "core.menu.pane",
+  "core.menu.tab",
+  "core.menu.session",
+  "core.menu.window",
+  "core.menu.view",
+  "core.plugins.app",
+  "core.menu.debug",
+  "core.sep.app-1",
+  "core.config.reload",
+  "core.app.restart",
+  "core.app.quit",
+]
 
 [areas."menu.pane"]
+items = [
+  "core.pane.revive-items",
+  "core.sep.pane-1",
+  "core.pane.widget-items",
+  "core.sep.pane-2",
+  "core.pane.rename",
+  "core.sep.pane-3",
+  "core.pane.split-below",
+  "core.pane.split-right",
+  "core.sep.pane-4",
+  "core.pane.next",
+  "core.pane.previous",
+  "core.sep.pane-5",
+  "core.pane.swap-previous",
+  "core.pane.swap-next",
+  "core.sep.pane-6",
+  "core.pane.mark",
+  "core.pane.swap-marked",
+  "core.pane.join-marked",
+  "core.sep.pane-7",
+  "core.pane.move-to-new-tab",
+  "core.pane.group-add",
+  "core.sep.pane-8",
+  "core.pane.copy-mode",
+  "core.pane.paste",
+  "core.pane.clear",
+  "core.sep.pane-9",
+  "core.pane.prompt-previous",
+  "core.pane.prompt-next",
+  "core.pane.copy-last-output",
+  "core.sep.pane-10",
+  "core.plugins.pane",
+  "core.sep.pane-11",
+  "core.pane.zoom",
+  "core.sep.pane-12",
+  "core.pane.close",
+]
 
 [areas."menu.tab"]
+items = [
+  "core.tab.new",
+  "core.overview.toggle",
+  "core.sep.tab-1",
+  "core.tab.next",
+  "core.tab.previous",
+  "core.tab.last",
+  "core.sep.tab-2",
+  "core.tab.stack-toggle",
+  "core.tab.rename",
+  "core.sep.tab-3",
+  "core.tab.close",
+]
 
 [areas."menu.selection"]
+items = [
+  "core.selection.copy",
+  "core.selection.send-keys",
+  "core.sep.selection-1",
+  "core.plugins.selection",
+]
 
 [areas."status.left"]
 
@@ -43,3 +119,400 @@
 [areas."phone.bottom"]
 
 [areas."phone.keys"]
+
+# The submenus of the app menu.
+
+[items."core.menu.pane"]
+kind = "builtin"
+title = "Pane"
+
+[items."core.menu.tab"]
+kind = "builtin"
+title = "Tab"
+
+[items."core.menu.session"]
+kind = "submenu"
+title = "Session"
+items = [
+  "core.session.new",
+  "core.session.rename",
+  "core.session.detach",
+  "core.session.kill",
+]
+
+[items."core.menu.window"]
+kind = "builtin"
+title = "Window"
+
+[items."core.menu.view"]
+kind = "submenu"
+title = "View"
+items = [
+  "core.palette.open",
+  "core.palette.go-to",
+  "core.sep.view-1",
+  "core.menu.theme",
+  "core.menu.profiles",
+  "core.sep.view-2",
+  "core.activity.toggle",
+  "core.activity.most-urgent",
+  "core.sep.view-3",
+  "core.layout.even-horizontal",
+  "core.layout.even-vertical",
+  "core.layout.main-horizontal",
+  "core.layout.main-vertical",
+  "core.layout.tiled",
+  "core.sep.view-4",
+  "core.font.bigger",
+  "core.font.smaller",
+  "core.font.reset",
+  "core.sep.view-5",
+  "core.cursor-blink.toggle",
+  "core.send-ask.toggle",
+  "core.notify.toggle",
+  "core.transparency.toggle",
+  "core.sep.view-6",
+  "core.menu.customize",
+]
+
+[items."core.menu.theme"]
+kind = "submenu"
+title = "Theme"
+items = ["core.theme.modes", "core.sep.theme-1", "core.theme.list"]
+
+[items."core.menu.profiles"]
+kind = "builtin"
+title = "Profiles"
+
+[items."core.menu.debug"]
+kind = "submenu"
+title = "Debug"
+items = [
+  "core.trace.toggle",
+  "core.sep.debug-1",
+  "core.trace.level",
+  "core.sep.debug-2",
+  "core.trace.open",
+  "core.trace.copy",
+  "core.trace.copy-path",
+  "core.debug.copy-report",
+  "core.debug.copy-state",
+]
+
+[items."core.menu.customize"]
+kind = "builtin"
+title = "Customize Menus"
+
+# The blocks tmuxy fills.
+
+[items."core.plugins.app"]
+kind = "builtin"
+title = "Plugins"
+
+[items."core.plugins.pane"]
+kind = "builtin"
+title = "Plugins"
+
+[items."core.plugins.selection"]
+kind = "builtin"
+title = "Plugin Actions"
+
+[items."core.pane.revive-items"]
+kind = "builtin"
+title = "Revive Agent Session"
+
+[items."core.pane.widget-items"]
+kind = "builtin"
+title = "Widget Actions"
+
+[items."core.theme.modes"]
+kind = "builtin"
+title = "Theme Modes"
+
+[items."core.theme.list"]
+kind = "builtin"
+title = "Themes"
+
+[items."core.trace.level"]
+kind = "builtin"
+title = "Trace Level"
+
+# The entries. An action item with no `action` runs the action of its id.
+
+[items."core.config.reload"]
+kind = "action"
+
+[items."core.app.restart"]
+kind = "action"
+
+[items."core.app.quit"]
+kind = "action"
+
+[items."core.pane.rename"]
+kind = "action"
+
+[items."core.pane.split-below"]
+kind = "action"
+
+[items."core.pane.split-right"]
+kind = "action"
+
+[items."core.pane.next"]
+kind = "action"
+
+[items."core.pane.previous"]
+kind = "action"
+
+[items."core.pane.swap-previous"]
+kind = "action"
+
+[items."core.pane.swap-next"]
+kind = "action"
+
+# Unmark Pane while the pane is the marked one.
+[items."core.pane.mark"]
+kind = "action"
+
+[items."core.pane.swap-marked"]
+kind = "action"
+
+[items."core.pane.join-marked"]
+kind = "action"
+
+[items."core.pane.move-to-new-tab"]
+kind = "action"
+
+[items."core.pane.group-add"]
+kind = "action"
+
+[items."core.pane.copy-mode"]
+kind = "action"
+
+[items."core.pane.paste"]
+kind = "action"
+
+[items."core.pane.clear"]
+kind = "action"
+
+[items."core.pane.prompt-previous"]
+kind = "action"
+
+[items."core.pane.prompt-next"]
+kind = "action"
+
+[items."core.pane.copy-last-output"]
+kind = "action"
+
+[items."core.pane.zoom"]
+kind = "action"
+
+[items."core.pane.close"]
+kind = "action"
+
+[items."core.tab.new"]
+kind = "action"
+
+[items."core.overview.toggle"]
+kind = "action"
+
+[items."core.tab.next"]
+kind = "action"
+
+[items."core.tab.previous"]
+kind = "action"
+
+[items."core.tab.last"]
+kind = "action"
+
+[items."core.tab.stack-toggle"]
+kind = "action"
+
+[items."core.tab.rename"]
+kind = "action"
+
+[items."core.tab.close"]
+kind = "action"
+
+[items."core.selection.copy"]
+kind = "action"
+
+[items."core.selection.send-keys"]
+kind = "action"
+
+[items."core.session.new"]
+kind = "action"
+
+[items."core.session.rename"]
+kind = "action"
+
+[items."core.session.detach"]
+kind = "action"
+
+[items."core.session.kill"]
+kind = "action"
+
+[items."core.palette.open"]
+kind = "action"
+
+[items."core.palette.go-to"]
+kind = "action"
+
+[items."core.activity.toggle"]
+kind = "action"
+
+[items."core.activity.most-urgent"]
+kind = "action"
+
+[items."core.layout.even-horizontal"]
+kind = "action"
+title = "Even Horizontal"
+icon = "layout-even-horizontal"
+action = "core.layout.select"
+args = { layout = "even-horizontal" }
+
+[items."core.layout.even-vertical"]
+kind = "action"
+title = "Even Vertical"
+icon = "layout-even-vertical"
+action = "core.layout.select"
+args = { layout = "even-vertical" }
+
+[items."core.layout.main-horizontal"]
+kind = "action"
+title = "Main Horizontal"
+icon = "layout-main-horizontal"
+action = "core.layout.select"
+args = { layout = "main-horizontal" }
+
+[items."core.layout.main-vertical"]
+kind = "action"
+title = "Main Vertical"
+icon = "layout-main-vertical"
+action = "core.layout.select"
+args = { layout = "main-vertical" }
+
+[items."core.layout.tiled"]
+kind = "action"
+title = "Tiled"
+icon = "layout-tiled"
+action = "core.layout.select"
+args = { layout = "tiled" }
+
+[items."core.font.bigger"]
+kind = "action"
+
+[items."core.font.smaller"]
+kind = "action"
+
+[items."core.font.reset"]
+kind = "action"
+
+[items."core.cursor-blink.toggle"]
+kind = "action"
+
+[items."core.send-ask.toggle"]
+kind = "action"
+
+[items."core.notify.toggle"]
+kind = "action"
+
+[items."core.transparency.toggle"]
+kind = "action"
+
+[items."core.trace.toggle"]
+kind = "action"
+
+[items."core.trace.open"]
+kind = "action"
+
+[items."core.trace.copy"]
+kind = "action"
+
+[items."core.trace.copy-path"]
+kind = "action"
+
+[items."core.debug.copy-report"]
+kind = "action"
+
+[items."core.debug.copy-state"]
+kind = "action"
+
+# Separators.
+
+[items."core.sep.app-1"]
+kind = "separator"
+
+[items."core.sep.pane-1"]
+kind = "separator"
+
+[items."core.sep.pane-2"]
+kind = "separator"
+
+[items."core.sep.pane-3"]
+kind = "separator"
+
+[items."core.sep.pane-4"]
+kind = "separator"
+
+[items."core.sep.pane-5"]
+kind = "separator"
+
+[items."core.sep.pane-6"]
+kind = "separator"
+
+[items."core.sep.pane-7"]
+kind = "separator"
+
+[items."core.sep.pane-8"]
+kind = "separator"
+
+[items."core.sep.pane-9"]
+kind = "separator"
+
+[items."core.sep.pane-10"]
+kind = "separator"
+
+[items."core.sep.pane-11"]
+kind = "separator"
+
+[items."core.sep.pane-12"]
+kind = "separator"
+
+[items."core.sep.tab-1"]
+kind = "separator"
+
+[items."core.sep.tab-2"]
+kind = "separator"
+
+[items."core.sep.tab-3"]
+kind = "separator"
+
+[items."core.sep.selection-1"]
+kind = "separator"
+
+[items."core.sep.view-1"]
+kind = "separator"
+
+[items."core.sep.view-2"]
+kind = "separator"
+
+[items."core.sep.view-3"]
+kind = "separator"
+
+[items."core.sep.view-4"]
+kind = "separator"
+
+[items."core.sep.view-5"]
+kind = "separator"
+
+[items."core.sep.view-6"]
+kind = "separator"
+
+[items."core.sep.theme-1"]
+kind = "separator"
+
+[items."core.sep.debug-1"]
+kind = "separator"
+
+[items."core.sep.debug-2"]
+kind = "separator"

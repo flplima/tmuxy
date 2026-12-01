@@ -59,7 +59,8 @@ fn ui_show_prints_every_area_and_who_set_what() {
     let home = Home::new("show");
     let (code, shown) = home.json(&["ui", "show", "--json"]);
     assert_eq!(code, Some(0));
-    assert_eq!(shown["areas"]["menu.app"], serde_json::json!([]));
+    assert_eq!(shown["areas"]["menu.app"][0], "core.menu.pane");
+    assert_eq!(shown["areas"]["status.left"], serde_json::json!([]));
     assert_eq!(shown["error"], serde_json::Value::Null);
     let text = stdout(&home.verb(&["ui", "show"]));
     assert!(text.contains("menu.app"), "{text}");
@@ -76,12 +77,18 @@ fn ui_show_prints_every_area_and_who_set_what() {
         "ui.toml"
     );
     let (_, items) = home.json(&["ui", "items", "--json"]);
+    let clock = items
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["id"] == "user.clock")
+        .unwrap();
     assert_eq!(
-        items,
-        serde_json::json!([{
+        clock,
+        &serde_json::json!({
             "id": "user.clock", "kind": "text", "source": "ui.toml",
             "areas": ["status.right"], "pinned": true,
-        }])
+        })
     );
 }
 

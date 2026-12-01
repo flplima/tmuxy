@@ -14,6 +14,7 @@ export const uiPrefsState = {
     PROFILES_RECEIVED: { actions: 'uiPrefs_acceptProfiles' },
     CSS_CHANGED: { actions: 'uiPrefs_reloadCss' },
     UI_LAYOUT_RECEIVED: { actions: 'uiPrefs_acceptUiLayout' },
+    EDIT_UI_LAYOUT: { actions: 'uiPrefs_editUiLayout' },
     INCREASE_FONT_SIZE: { actions: 'uiPrefs_increaseFontSize' },
     DECREASE_FONT_SIZE: { actions: 'uiPrefs_decreaseFontSize' },
     RESET_FONT_SIZE: { actions: 'uiPrefs_resetFontSize' },
