@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // `npm run new:option`: a new `@tmuxy-*` user option, with its constant, its
-// shipped default, its row in the configuration docs and in the catalog.
+// shipped default, its test and its row in the configuration docs and the catalog.
 
 import { addFeatureRow, main, mcpCell, oneLine, ScaffoldError, workspace } from './lib.mjs';
+import { optionTest, optionTestTitle } from './option-test.mjs';
 
 const CONSTANTS = 'packages/tmuxy-core/src/constants/tmux_options.rs';
 const DEFAULTS = 'packages/tmuxy-core/assets/tmuxy.defaults.conf';
@@ -27,6 +28,8 @@ export function newOption(root, [raw, ...extra], flags) {
   const constants = files.read(CONSTANTS);
   if (constants.includes(`"${option}"`) || new RegExp(`const ${constant}:`).test(constants))
     throw new ScaffoldError(`${option} (or ${constant}) already exists`);
+  const test = `tests/cli/cli-option-${name}.test.js`;
+  if (files.exists(test)) throw new ScaffoldError(`${test} already exists`);
   const mcp = mcpCell(files, flags.mcp ?? "no: the person's settings");
 
   files.write(
@@ -44,10 +47,12 @@ export function newOption(root, [raw, ...extra], flags) {
     /^\| `@tmuxy-css-<variable>`/m,
     `| \`${option}\` | \`${value}\` | ${title}. _On main, not in a release yet._ |\n`,
   );
+  files.write(test, optionTest(option, value, { defaults: DEFAULTS, doc: DOC }));
   const id = addFeatureRow(files, FEATURES, 'K', {
     Feature: title,
     MCP: mcp,
     'Config / Tag': `\`${option}\``,
+    'Enforced by': `\`${test} › ${optionTestTitle(option)}\``,
   });
 
   return {
@@ -55,7 +60,8 @@ export function newOption(root, [raw, ...extra], flags) {
     steps: [
       `Read ${constant} where it takes effect (an appearance switch goes through packages/tmuxy-core/src/theme.rs).`,
       `If the UI or the CLI scripts name it, list it in packages/tmuxy-core/tests/generated_constants.rs and run \`UPDATE_GENERATED=1 cargo test -p tmuxy-core --test generated_constants\`.`,
-      `${FEATURES} ${id}: add the menu item, if any, and the test that holds it.`,
+      `${FEATURES} ${id}: add the menu item, if any.`,
+      `${test}: \`git add\` it; once the option does something, cite the test of that in ${id}.`,
       `${DEFAULTS} and ${DOC}: say what each value does.`,
       'Test it, and run `cargo test --workspace`.',
     ],

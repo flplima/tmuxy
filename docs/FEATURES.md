@@ -38,7 +38,7 @@ Start from a scaffold: it writes the repeated parts so that the policy check pas
 | Command | Writes |
 | --- | --- |
 | `npm run new:verb -- <pane\|tab> <verb>` | the dispatch case with its `--help`, `--json` and argument handling, the help line, a CLI test (leading dash, trailing `;`, closed target) and the row here |
-| `npm run new:option -- <name>` | the `@tmuxy-*` constant, its shipped default, its row in `docs/wiki/Configuration.md` and the row here |
+| `npm run new:option -- <name>` | the `@tmuxy-*` constant, its shipped default, its row in `docs/wiki/Configuration.md`, a CLI test of the default and the row here |
 
 Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a tool). A new menu item has no scaffold.
 

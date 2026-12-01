@@ -1,5 +1,5 @@
 // Each scaffold, run into a copy of the tree: what it writes passes the policy
-// check and, for a verb, the test it generated for itself.
+// check, and the tests it generated for itself.
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -73,8 +73,9 @@ describe('the scaffolds', () => {
 
     git('add', '-A');
     const policy = run('node', ['bin/ci/policy.mjs']);
-    expect(policy.stderr).toBe('');
-    expect(policy.status).toBe(0);
+    // stderr also carries warnings (files near the size cap): it says why only
+    // when the check failed.
+    expect(policy.status, policy.stderr).toBe(0);
 
     const tests = run('node', [
       path.join(ROOT, 'node_modules/jest/bin/jest.js'),
@@ -82,10 +83,11 @@ describe('the scaffolds', () => {
       'tests/cli/jest.config.js',
       'cli-pane-scaffolded',
       'cli-tab-scaffolded',
+      'cli-option-scaffolded',
       'cli-help',
     ]);
     expect(tests.status, tests.stderr).toBe(0);
-    expect(tests.stderr).toContain('Test Suites: 4 passed');
+    expect(tests.stderr).toContain('Test Suites: 5 passed');
   }, 120_000);
 
   it('refuse an undecided or unknown MCP cell, a taken name, and write nothing', () => {

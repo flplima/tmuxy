@@ -49,7 +49,7 @@ export function newVerb(root, [noun, verb, ...extra], flags) {
     Feature: title,
     CLI: `\`tmuxy ${noun} ${verb}\``,
     MCP: mcp,
-    'Enforced by': `\`${test}\``,
+    'Enforced by': `\`${test} › tmuxy ${noun} ${verb}\``,
   });
 
   return {
