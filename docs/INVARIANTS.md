@@ -20,6 +20,7 @@ Cross-layer promises, each with the test that holds it. Doc comments explain _ho
 | `P` | Client model: predictions and reconcile (`TmuxClientModel`) |
 | `U` | UI-mode records: copy mode, resize preview, scrollback, menus |
 | `L` | Session lifecycle: attach, restore, autosave |
+| `H` | Agent hooks → pane state: `tmuxy agent hook`'s background job (`tmuxy-cli`) |
 
 See `AGENTS.md`: a bug-fix commit on a seam cites or adds a row, and a row's enforcer is a test title that exists (the lint gate's policy step checks each one: `bin/ci/invariant-enforcers.mjs`).
 
@@ -65,6 +66,12 @@ See `AGENTS.md`: a bug-fix commit on a seam cites or adds a row, and a row's enf
 | M11 | UI choices re-apply after every `source-file` (connect, reload, a client's own) and win, unless the user's `tmuxy.conf` pins the option; enforced settings after both. | ordering | `control_mode/monitor_core/attach.rs`, `control_mode/monitor/sync.rs`, `session/state.rs`, `host/bindings.rs` | `enforced_settings.rs › connecting_enforces_the_settings…` (final values, every window); `monitor_core/tests.rs › an_attach_enforces_the_settings_after_the_config…` (order); `session/tests.rs › a_pinned_option_is_not_reapplied…` (the pin) |
 | M12 | A paced link (`ReadPacing::OneBatchInFlight`, the guest) has one batch of reads out, the attach's lists the first; a host's re-sync goes at once as a batch of its own, with what waited. Reads asked for meanwhile go once each in the next batch, after tmux answers them all or `REPLY_TIMEOUT`. | liveness | `control_mode/monitor_core/reads.rs` | `monitor_core/tests_reads.rs › on_a_paced_link_reads_asked_for_while_a_batch_is_out_go_once_after_it`, `› …copy_mode_poll_waits_for_its_answer`, `› …unanswered_batch_is_given_up_at_the_reply_timeout`; `tests_rounds.rs › an_attach_captures_each_pane_once…`, `› a_client_resize_resizes_each_window_once…` |
 | M13 | A window is sized to the grid the UI draws it at, once `list-windows` has said what it is: a tab to the viewport, a sidebar to its column, a float to its size tags, held to the viewport (a drawer only on the side it docks by) and with no border row. Until then it is only told to stop sizing itself. | safety | `control_mode/monitor_core/sizing.rs` (`size_windows`, `float_size`), `control_mode/state/window_state.rs` (`WindowState::listed`, `window_ids_by_sizing`, `window_setup`), `constants/float_grid.rs` | `monitor_core/tests.rs › a_float_is_sized_to_its_tags_and_a_tab_to_the_viewport`; `tests_sidebar_and_delta.rs › a_window_only_announced_gets_no_border_row_and_no_size`, `› float_loses_the_pane_border_a_tab_gets`; `monitor/tests.rs › a_window_is_told_to_stop_sizing_itself_before_it_is_sized`; `tests/2-layout-navigation-float.test.js › a 50x12 float → its program reads 12 rows and 50 columns → what it draws on its last row is on screen, inside the float` |
+
+## H — agent hooks
+
+| Id | Invariant | Kind | Stated in | Enforced by |
+| --- | --- | --- | --- | --- |
+| H1 | Hooks that race end on the last one's wanted state: one job at a time applies it, under a lock that names the job itself (never the hook that started it and has exited), so no waiter takes it from a live job and only its owner lets it go. | ordering | `tmuxy-cli/bin/tmuxy/agent-hook` (`apply`); `_lib` (`_lock_self`, `_lock_acquire`, `_lock_release`) | `cli-agent.test.js › a hook's job holds its lock as itself, so the last hook's state lands last` (example) |
 
 ## X — the tmux connection and the router
 

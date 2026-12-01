@@ -182,8 +182,13 @@ case "${1:-}" in
       *@tmuxy-window-type) echo "${MOCK_TMUX_WINDOW_TYPE:-}"; exit 0 ;;
       # The pane's state, played from the log once the script has written
       # one (the last write wins, an unset clears it), else
-      # MOCK_TMUX_PANE_STATE: a pane marked waiting reads as waiting.
+      # MOCK_TMUX_PANE_STATE: a pane marked waiting reads as waiting. While
+      # MOCK_TMUX_STATE_HOLD names a FIFO, the read does not answer until the
+      # test writes to it: a test holds the caller there.
       *@tmuxy-pane-state)
+        if [ -n "${MOCK_TMUX_STATE_HOLD:-}" ] && [ -p "$MOCK_TMUX_STATE_HOLD" ]; then
+          read -r _ <"$MOCK_TMUX_STATE_HOLD" 2>/dev/null || true
+        fi
         last=""
         [ -n "${MOCK_TMUX_LOG:-}" ] &&
           last=$(grep -E "set-option -p( -u|u)? -t '[^']*' @tmuxy-pane-state" "$MOCK_TMUX_LOG" | tail -1)
