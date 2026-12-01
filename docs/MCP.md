@@ -25,7 +25,7 @@ The handshake hands out an `Mcp-Session-Id`; the server keeps only the name the 
 
 ## Tools
 
-One per CLI command, each the same operation (`packages/tmuxy-server/src/mcp/tools.rs`). A pane is named by its id (`%3`), its `@tmuxy-label`, or its title; a name that matches several panes changes nothing.
+One per CLI command, each the same operation (`packages/tmuxy-server/src/mcp/tools.rs`). The `MCP` column of [FEATURES.md](FEATURES.md) says which capabilities have one; a new tool needs its row there. A pane is named by its id (`%3`), its `@tmuxy-label`, or its title; a name that matches several panes changes nothing.
 
 | Tool             | Same as                        | Changes things? |
 | ---------------- | ------------------------------ | --------------- |

@@ -52,6 +52,47 @@ function copyFromMenu(
   return copyTracePath(tracePath, report);
 }
 
+type SurfaceVerb =
+  | 'confirm-kill-session'
+  | 'profile-dialog'
+  | 'copy-trace'
+  | 'copy-app-state'
+  | 'copy-bug-report'
+  | 'copy-trace-path';
+
+/** The Window menu's verbs and Quit: native calls. */
+function windowFromMenu(
+  local: Exclude<MenuLocal, { verb: SurfaceVerb }>,
+  windows: Pick<ReturnType<typeof useGuiWindows>, 'refreshWindows' | 'setStyle'>,
+): void {
+  switch (local.verb) {
+    case 'window-refresh':
+      return windows.refreshWindows();
+    case 'window-new':
+      return newGuiWindow();
+    case 'window-close':
+      return closeGuiWindow();
+    case 'quit':
+      return quitApp();
+    case 'window-style':
+      setWindowStyle(local.slug);
+      return windows.setStyle(local.slug);
+    case 'window-focus':
+      return focusGuiWindow(local.index);
+    // The context menus' verbs: no app menu item carries them.
+    case 'rename':
+    case 'copy-selection':
+    case 'send-selection':
+    case 'plugin-selection':
+      return;
+    default: {
+      // A new `MenuLocal` verb fails the type check here until it is answered.
+      const unhandled: never = local;
+      return unhandled;
+    }
+  }
+}
+
 export function useAppMenuSurface(env: MenuEnv): AppMenuSurface {
   const send = useAppSend();
   const actor = useAppActor();
@@ -84,19 +125,8 @@ export function useAppMenuSurface(env: MenuEnv): AppMenuSurface {
       case 'copy-bug-report':
       case 'copy-trace-path':
         return copyFromMenu(local.verb, actor.getSnapshot().context, runtime, report, tracePath);
-      case 'window-refresh':
-        return refreshWindows();
-      case 'window-new':
-        return newGuiWindow();
-      case 'window-close':
-        return closeGuiWindow();
-      case 'quit':
-        return quitApp();
-      case 'window-style':
-        setWindowStyle(local.slug);
-        return setStyle(local.slug);
-      case 'window-focus':
-        return focusGuiWindow(local.index);
+      default:
+        return windowFromMenu(local, { refreshWindows, setStyle });
     }
   };
   const dispatch = useMenuDispatch({ onLocal });
