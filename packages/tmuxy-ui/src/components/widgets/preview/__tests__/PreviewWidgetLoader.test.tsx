@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PreviewWidgetLoader } from '../PreviewWidgetLoader';
+import { WidgetFrame } from '../../WidgetFrame';
 import { pid } from '../../../../test/wire';
 
 // The widget's chunk is gone (a server updated under an open page): its
@@ -15,7 +16,10 @@ describe('the preview widget, loaded late', () => {
     render(
       <div>
         <div data-testid="terminal">the terminal goes on</div>
-        <PreviewWidgetLoader paneId={pid('%3')} lines={['README.md']} />
+        {/* In the frame the registry draws it in, which holds it while its code loads. */}
+        <WidgetFrame>
+          <PreviewWidgetLoader paneId={pid('%3')} lines={['README.md']} />
+        </WidgetFrame>
       </div>,
     );
     expect(await screen.findByRole('alert')).toBeTruthy();

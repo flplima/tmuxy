@@ -1,9 +1,10 @@
-import type { ComponentType } from 'react';
+import { createElement, type ComponentType } from 'react';
 import { selectPaneWidget } from '../../machines/selectors/paneWidget';
 import type { PaneWidget } from '../../domain/paneWidget';
 import type { AppMachineContext } from '../../machines/types/context';
 import type { AppMenuSpec } from '../menus/specs/actions';
 import type { PaneId } from '../../domain/ids';
+import { WidgetFrame } from './WidgetFrame';
 
 export interface WidgetProps {
   paneId: PaneId;
@@ -38,9 +39,21 @@ export interface WidgetDefinition {
  */
 const widgets: Record<string, WidgetDefinition> = {};
 
-/** Draw panes whose widget is `name` with `definition`. */
+/** `Widget`, drawn in the frame. */
+function framed(Widget: ComponentType<WidgetProps>): ComponentType<WidgetProps> {
+  return function FramedWidget(props: WidgetProps) {
+    return createElement(WidgetFrame, null, createElement(Widget, props));
+  };
+}
+
+/** Draw panes whose widget is `name` with `definition`, inside `WidgetFrame`. */
 export function registerWidget(name: string, definition: WidgetDefinition): void {
-  widgets[name] = definition;
+  widgets[name] = { ...definition, component: framed(definition.component) };
+}
+
+/** The name of every registered widget. */
+export function registeredWidgetNames(): string[] {
+  return Object.keys(widgets);
 }
 
 function widgetDefinitions(): Record<string, WidgetDefinition> {

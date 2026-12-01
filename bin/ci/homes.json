@@ -8,9 +8,7 @@
       "id": "@tmuxy-window-type",
       "why": "the option a window's kind is tagged with",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "@tmuxy-window-type"
-      ],
+      "literals": ["@tmuxy-window-type"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -32,9 +30,7 @@
       "id": "@tmuxy-sidebar-hidden",
       "why": "the option a sidebar's open state is kept in",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "@tmuxy-sidebar-hidden"
-      ],
+      "literals": ["@tmuxy-sidebar-hidden"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -53,9 +49,7 @@
       "id": "@tmuxy-collapsible",
       "why": "the option a stack is marked with",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "@tmuxy-collapsible"
-      ],
+      "literals": ["@tmuxy-collapsible"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -74,9 +68,7 @@
       "id": "@tmuxy-focus-request",
       "why": "the option a focus request travels in",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "@tmuxy-focus-request"
-      ],
+      "literals": ["@tmuxy-focus-request"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -95,9 +87,7 @@
       "id": "@tmuxy-group-id",
       "why": "the option a pane group is named by",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "@tmuxy-group-id"
-      ],
+      "literals": ["@tmuxy-group-id"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -116,9 +106,7 @@
       "id": "@tmuxy-pane-restore",
       "why": "the option a pane's restore is kept in",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "@tmuxy-pane-restore"
-      ],
+      "literals": ["@tmuxy-pane-restore"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -136,9 +124,7 @@
       "id": "@tmuxy-pane-state",
       "why": "the option a pane's agent state is kept in",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "@tmuxy-pane-state"
-      ],
+      "literals": ["@tmuxy-pane-state"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -159,9 +145,7 @@
       "id": "@tmuxy-label",
       "why": "the option a pane's label is kept in",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "@tmuxy-label"
-      ],
+      "literals": ["@tmuxy-label"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -183,9 +167,7 @@
       "id": "@tmuxy-pane-widget",
       "why": "the option a pane's widget is named in",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "@tmuxy-pane-widget"
-      ],
+      "literals": ["@tmuxy-pane-widget"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -229,9 +211,7 @@
       "id": "@tmuxy-pane-preview-net",
       "why": "the option a preview's network permission is kept in",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "@tmuxy-pane-preview-net"
-      ],
+      "literals": ["@tmuxy-pane-preview-net"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -250,9 +230,7 @@
       "id": "stash session",
       "why": "the session parked group members live in",
       "home": "packages/tmuxy-core/src/constants.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "__tmuxy_stash"
-      ],
+      "literals": ["__tmuxy_stash"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -272,9 +250,7 @@
       "id": "sidebar window prefix",
       "why": "the name prefix of a sidebar's window",
       "home": "packages/tmuxy-core/src/constants.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "__sidebar-"
-      ],
+      "literals": ["__sidebar-"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -293,10 +269,7 @@
       "id": "sidebar window types",
       "why": "the window types of the two sidebars",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "sidebar-left",
-        "sidebar-right"
-      ],
+      "literals": ["sidebar-left", "sidebar-right"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -316,9 +289,7 @@
       "id": "pane state needs-input",
       "why": "a pane state word",
       "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
-      "literals": [
-        "needs-input"
-      ],
+      "literals": ["needs-input"],
       "scope": [
         "packages/tmuxy-core/src/",
         "packages/tmuxy-server/src/",
@@ -341,12 +312,8 @@
       "why": "a tmux run beside the control-mode client can crash tmux 3.5a (docs/TMUX.md); session.rs's tmux_command() and the control-mode spawn are the reviewed ways",
       "home": "packages/tmuxy-core/src/session.rs (tmux_command, local_tmux_on)",
       "regex": "tmux_path\\(\\)",
-      "scope": [
-        "packages/"
-      ],
-      "ext": [
-        ".rs"
-      ],
+      "scope": ["packages/"],
+      "ext": [".rs"],
       "allow": [
         "packages/tmuxy-core/src/control_mode/connection.rs",
         "packages/tmuxy-core/src/control_mode/connection/spawn.rs",
@@ -362,17 +329,12 @@
       "why": "every process tmuxy starts is a seam: arguments, environment, what it inherits",
       "home": "the files below, each starting the processes it is for",
       "regex": "(Command::new|process::(async_|pty_)?command)\\(",
-      "scope": [
-        "packages/"
-      ],
-      "ext": [
-        ".rs"
-      ],
+      "scope": ["packages/"],
+      "ext": [".rs"],
       "allow": [
         "packages/tmuxy-core/src/cli_contract.rs",
         "packages/tmuxy-core/src/control_mode/connection/spawn.rs",
         "packages/tmuxy-core/src/host/socket_watch/agent_rules/program.rs",
-        "packages/tmuxy-core/src/plugins/fetch.rs",
         "packages/tmuxy-core/src/plugins/gc.rs",
         "packages/tmuxy-core/src/plugins/index.rs",
         "packages/tmuxy-core/src/plugins/invoke.rs",
@@ -400,13 +362,55 @@
       "why": "each hand-rolled px-to-cell conversion picks its own rounding, and two that disagree put the grid or a click a cell off",
       "home": "packages/tmuxy-ui/src/domain/cellGeometry.ts (wholeCells, nearestCells, completedCells)",
       "regex": "(?<![/*])/\\s*\\(?\\s*([\\w$]+\\??\\.)*(charWidth|charHeight|CHAR_WIDTH|CHAR_HEIGHT|cellWidth|cellHeight|lineHeight|cellW|cellH|cell\\.width|cell\\.height)\\b",
+      "scope": ["packages/tmuxy-ui/src/"],
+      "ext": [".ts", ".tsx"],
+      "allow": []
+    },
+    {
+      "id": "the clipboard",
+      "why": "a browser takes a clipboard call only inside a key or a click, and refuses it silently or late elsewhere",
+      "home": "packages/tmuxy-ui/src/infra/clipboard.ts",
+      "regex": "navigator\\??\\.clipboard\\b|\\bclipboard\\s*\\}\\s*=\\s*(window\\.)?navigator\\b|\\bexecCommand\\b",
       "scope": [
-        "packages/tmuxy-ui/src/"
+        "packages/tmuxy-ui/src/",
+        "packages/tmuxy-demo/app/",
+        "packages/tmuxy-demo/components/",
+        "packages/tmuxy-demo/lib/"
       ],
-      "ext": [
-        ".ts",
-        ".tsx"
-      ],
+      "ext": [".ts", ".tsx", ".js", ".mjs"],
+      "allow": [
+        "packages/tmuxy-demo/components/InstallCommand.tsx",
+        "packages/tmuxy-ui/src/components/widgets/preview/previewBridge.ts",
+        "packages/tmuxy-ui/src/infra/clipboard.ts"
+      ]
+    },
+    {
+      "id": "a text input listener",
+      "why": "typed, composed and pasted text takes one path into a pane; a second listener skips what the first handles",
+      "home": "machines/actors/keyboard/imeAndClipboard.ts (keyboard and paste) and infra/dom/mobileKeyboard.ts (touch)",
+      "regex": "(?:\\b(?:addEventListener|addWin|addDoc)\\(\\s*['\"`](?:input|beforeinput|paste|compositionstart|compositionupdate|compositionend)['\"`]|\\s(?:on(?:Input|BeforeInput|Paste|CompositionStart|CompositionUpdate|CompositionEnd)(?:Capture)?=\\{)|\\.on(?:input|beforeinput|paste|compositionstart|compositionupdate|compositionend)\\s*=(?!=))",
+      "scope": ["packages/tmuxy-ui/src/"],
+      "ext": [".ts", ".tsx"],
+      "allow": {
+        "packages/tmuxy-ui/src/infra/dom/mobileKeyboard.ts": 3,
+        "packages/tmuxy-ui/src/machines/actors/keyboard/imeAndClipboard.ts": 3
+      }
+    },
+    {
+      "id": "git started outside safe_git.rs",
+      "why": "a repository's config and attributes name programs for git to run",
+      "home": "packages/tmuxy-core/src/safe_git.rs (command, for_fetch)",
+      "regex": "(?:Command::new|process::command)\\(\\s*\"(?:[^\"]*/)?git\"",
+      "scope": ["packages/"],
+      "ext": [".rs"],
+      "allow": ["packages/tmuxy-core/src/safe_git.rs"]
+    },
+    {
+      "id": "git run by a CLI script",
+      "why": "a script's git runs a user's repository with whatever that repository configures",
+      "home": "a tmuxy-verbs verb, which runs git through tmuxy_core::safe_git",
+      "regex": "(?:^|[;&|(`{!]|\\b(?:then|do|else|if|while|until|exec|command|env|xargs)[ \\t])[ \\t]*git[ \\t]+[-a-z\"$]",
+      "scope": ["packages/tmuxy-cli/bin/"],
       "allow": []
     }
   ]

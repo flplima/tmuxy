@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { codeLines, inScope, scan, verdicts, writes } from './homes.mjs';
 
@@ -68,5 +69,52 @@ describe('homes', () => {
     expect(writes(spawn, 'a.rs', 'let c = Command::new(tmux_path());')).toBe(true);
     expect(writes(spawn, 'a.rs', '/// calls tmux_path() first')).toBe(false);
     expect(inScope(spawn, 'packages/tmuxy-core/src/a.ts')).toBe(false);
+  });
+
+  it('counts an allowance that names a number, across lines, and only lets it fall', () => {
+    const rules = JSON.parse(readFileSync(new URL('./homes.json', import.meta.url), 'utf8')).rules;
+    const listener = {
+      ...rules.find((rule) => rule.id === 'a text input listener'),
+      allow: { 'packages/tmuxy-ui/src/in.ts': 1 },
+    };
+    const judge = (text) => verdicts(scan([listener], ['packages/tmuxy-ui/src/in.ts'], () => text));
+    const one = "el.addEventListener(\n  'paste',\n  onPaste,\n);";
+    expect(judge(one)).toEqual([]);
+    expect(judge(`${one}\nel.addEventListener('input', onText);`)[0]).toContain(
+      '2 times, and bin/ci/homes.json allows 1',
+    );
+    expect(judge(`${one}\n<textarea onCompositionEnd={done} />`)).toHaveLength(1);
+    expect(judge('const nothing = 1;')[0]).toContain('drop it from the list');
+    expect(
+      verdicts(
+        scan(
+          [{ ...listener, allow: { 'packages/tmuxy-ui/src/in.ts': 2 } }],
+          ['packages/tmuxy-ui/src/in.ts'],
+          () => one,
+        ),
+      )[0],
+    ).toContain('Lower the number in bin/ci/homes.json to 1');
+  });
+
+  it.each([
+    ['the clipboard', 'a.ts', 'void navigator.clipboard.writeText(text);'],
+    ['the clipboard', 'a.ts', 'const { clipboard } = navigator;'],
+    ['the clipboard', 'a.ts', "document.execCommand('paste');"],
+    ['a text input listener', 'a.tsx', '<div onPasteCapture={take} />'],
+    ['a text input listener', 'a.ts', 'field.oninput = take;'],
+    ['git started outside safe_git.rs', 'a.rs', 'Command::new(\n    "git",\n)'],
+    ['git started outside safe_git.rs', 'a.rs', 'Command::new("/usr/bin/git")'],
+    ['git run by a CLI script', 'nav', 'root=$(git -C "$dir" rev-parse HEAD)'],
+    ['git run by a CLI script', 'nav', 'cd "$dir" && git status'],
+    ['git run by a CLI script', 'nav', 'if ! git diff --quiet; then :; fi'],
+  ])('the repository rule for %s sees %s: %s', (id, file, text) => {
+    const rules = JSON.parse(readFileSync(new URL('./homes.json', import.meta.url), 'utf8')).rules;
+    expect(
+      writes(
+        rules.find((rule) => rule.id === id),
+        file,
+        text,
+      ),
+    ).toBe(true);
   });
 });

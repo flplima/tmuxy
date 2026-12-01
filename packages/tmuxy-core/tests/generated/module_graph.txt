@@ -68,6 +68,7 @@ plugins -> private_files
 plugins -> process
 plugins -> random
 plugins -> run_shell
+plugins -> safe_git
 plugins -> session
 plugins -> stamp
 preview -> constants

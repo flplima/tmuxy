@@ -49,8 +49,13 @@ A widget is a **definition**, not just a component, so it can furnish the parts 
 chrome it does not own: its tab `icon`, a `selectTitle` for the tab, and a `selectMenuItems`
 section that leads the pane's menu. Each is a pure function of machine context plus the pane's
 widget content, so a menu that is not the widget's own child can still ask the widget what it can
-currently do. Adding a widget means writing a definition and naming it in the table in
-`components/widgets/registry.ts`; no shared component needs to learn its name.
+currently do. Adding a widget means writing a definition and registering it in
+`components/widgets/builtins.ts`; no shared component needs to learn its name.
+
+Registering puts the component in `WidgetFrame` (`components/widgets/WidgetFrame.tsx`), the base
+every widget is drawn in: the pane's terminal type, a box no wider than the pane that clips what
+overflows it, and "Loading..." while the widget's code loads. A widget scrolls inside that box,
+and says its own waiting and failures with `WidgetMessage`.
 
 Widget state that outlives a render belongs in the app machine rather than in the component, so
 the menu and the pane read the same source of truth. See [STATE-MANAGEMENT.md](STATE-MANAGEMENT.md).

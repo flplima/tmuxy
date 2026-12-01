@@ -13,7 +13,7 @@
  *
  * Interactive `<input>`, `<select>` and `<textarea>` controls emit a JSON line
  * (`{"input":"…","type":"…","value":…}`) into the preview's pane whenever
- * changed (`onInput`, which tmux types only while the pane previews), so an
+ * changed (`onLine`, which tmux types only while the pane previews), so an
  * agent or script listening (`tmuxy pane listen`) can react in real time.
  */
 
@@ -452,20 +452,20 @@ export function MarkdownPreview({
   theme,
   source,
   active,
-  onInput,
+  onLine,
 }: {
   doc: PreviewDocument;
   theme: PreviewTheme;
   source: PreviewSource;
   active: boolean;
-  onInput?: (json: string) => void;
+  onLine?: (json: string) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const onInputRef = useRef(onInput);
-  onInputRef.current = onInput;
+  const onLineRef = useRef(onLine);
+  onLineRef.current = onLine;
   usePagerKeys(scrollRef, active);
 
-  const reporter = useMemo(() => createThrottledReporter((json) => onInputRef.current?.(json)), []);
+  const reporter = useMemo(() => createThrottledReporter((json) => onLineRef.current?.(json)), []);
   useEffect(() => () => reporter.dispose(), [reporter]);
 
   const rendering = useMemo(

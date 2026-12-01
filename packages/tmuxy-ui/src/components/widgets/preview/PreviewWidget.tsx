@@ -12,6 +12,7 @@ import { usePreviewSource } from './previewSource';
 import { usePaneTheme, usePreviewTheme } from './previewTheme';
 import { useKeyedRequest } from './useKeyedRequest';
 import { useSwallowedTyping } from '../useSwallowedTyping';
+import { WidgetMessage } from '../WidgetFrame';
 import type { WidgetProps } from '../registry';
 import { parsePreviewLines } from '../../../domain/preview';
 import { TmuxOp } from '../../../domain/commands';
@@ -31,14 +32,14 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
   useSwallowedTyping(active);
   // What a form control or the page says, typed into this pane as one line
   // for `tmuxy-widget-preview`, and only while tmux finds it previewing.
-  const onInput = useCallback(
+  const onLine = useCallback(
     (json: string) => send({ type: 'DISPATCH_OP', op: TmuxOp.SendPreviewLine({ paneId, json }) }),
     [send, paneId],
   );
-  const onEmit = useCallback((json: string) => onInput(`{"emit":${json}}`), [onInput]);
+  const onEmit = useCallback((json: string) => onLine(`{"emit":${json}}`), [onLine]);
 
   if (!doc.value) {
-    return <div className="preview-message">{doc.error ?? 'Loading...'}</div>;
+    return <WidgetMessage>{doc.error ?? 'Loading...'}</WidgetMessage>;
   }
   return (
     <div ref={setBox} className="preview" data-preview-kind={doc.value.kind}>
@@ -49,7 +50,7 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
           theme={theme}
           source={source}
           active={active}
-          onInput={onInput}
+          onLine={onLine}
         />
       ) : (
         <HtmlPreview
