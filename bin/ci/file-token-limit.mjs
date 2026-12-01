@@ -12,6 +12,11 @@ import { execFileSync } from 'node:child_process';
 const MAX_FILE_TOKENS = 5000;
 const BYTES_PER_TOKEN = 4;
 const MAX_FILE_BYTES = MAX_FILE_TOKENS * BYTES_PER_TOKEN;
+// Past this share of the cap a file is warned about: two changes that each fit
+// can merge into one that does not.
+export const WARN_AT = 0.85;
+// The nearest the cap are named; the rest are counted.
+const NAMED = 10;
 
 const TOKEN_LIMIT_IGNORE = [
   /^package-lock\.json$/,
@@ -93,7 +98,8 @@ function indexedFileSizes(root) {
   return entries.map((e, i) => ({ relPath: e.relPath, bytes: sizes[i] }));
 }
 
-export function checkFileTokenLimit(root, addError) {
+export function checkFileTokenLimit(root, addError, addWarning = () => {}) {
+  const near = [];
   for (const { relPath, bytes } of indexedFileSizes(root)) {
     if (TOKEN_LIMIT_IGNORE.some((re) => re.test(relPath))) continue;
     const tokens = Math.ceil(bytes / BYTES_PER_TOKEN);
@@ -102,6 +108,21 @@ export function checkFileTokenLimit(root, addError) {
         `[file-size] ${relPath} is ${tokens.toLocaleString()} tokens (${bytes.toLocaleString()} bytes), exceeding the ${MAX_FILE_TOKENS.toLocaleString()}-token (${MAX_FILE_BYTES.toLocaleString()}-byte) hard cap (tokens = bytes / 4).\n` +
           splitGuidanceFor(relPath),
       );
+    } else if (bytes > MAX_FILE_BYTES * WARN_AT) {
+      near.push({ relPath, bytes });
     }
+  }
+  if (near.length) {
+    const list = near
+      .sort((a, b) => b.bytes - a.bytes)
+      .slice(0, NAMED)
+      .map(
+        ({ relPath, bytes }) =>
+          `  ${Math.floor((bytes / MAX_FILE_BYTES) * 100)}% ${relPath} (${bytes.toLocaleString('en-US')} bytes)`,
+      );
+    if (near.length > NAMED) list.push(`  and ${near.length - NAMED} more`);
+    addWarning(
+      `[file-size] ${near.length} file(s) past ${WARN_AT * 100}% of the ${MAX_FILE_BYTES.toLocaleString('en-US')}-byte cap; split before one tips over:\n${list.join('\n')}`,
+    );
   }
 }

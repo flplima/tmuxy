@@ -16,7 +16,7 @@ See [docs/TESTS.md](docs/TESTS.md) for testing guidelines and principles.
 See [docs/NIGHTLY-SWEEP.md](docs/NIGHTLY-SWEEP.md) for why the nightly story sweep kept failing, why a faster in-browser JIT would not have fixed it, and how it and the nightly tmux matrix tell a flake from a defect.
 See [docs/INVARIANTS.md](docs/INVARIANTS.md) for the cross-layer promises (effect order, stream sequencing, predictions, session lifecycle) and the test that holds each one.
 See [docs/FEATURES.md](docs/FEATURES.md) for what a user or an agent can do, by surface (mouse, menu, keys, CLI, config), with the test that holds each; `npm run check:policy` fails when a surface gains or loses an action without a row.
-See [docs/CLI.md](docs/CLI.md) for every `tmuxy` command and flag, generated from `--help`; `npm run check:cli-doc` fails when it drifts (regenerate with `npm run gen:cli-doc`).
+See [docs/CLI.md](docs/CLI.md) for every `tmuxy` command and flag, generated from `--help`; the lint gate's `policy` step fails when it drifts (regenerate with `npm run gen:cli-doc`).
 See [docs/NON-GOALS.md](docs/NON-GOALS.md) for what tmuxy intentionally does NOT do.
 See [docs/PLUGINS.md](docs/PLUGINS.md) for plugins: the manifest, the install gate, how an action runs.
 See [docs/MCP.md](docs/MCP.md) for the `/mcp` endpoint (`tmuxy mcp`) and its tools.
@@ -124,9 +124,10 @@ A broken build on `main` stops everyone. If CI turns red on `main`:
 Tag every bug-fix commit (`🐛`) with the test layer that should have caught the bug:
 
 - Format: `🐛 <description> [missed-by: <layer>]`
-- Example layers: `[missed-by: unit-tests]`, `[missed-by: e2e]`, `[missed-by: storybook-probe]`, `[missed-by: rust-tests]`, `[missed-by: cli]`, `[missed-by: WebKit]`, `[missed-by: harness]`, or `[missed-by: none]`.
+- Layers (the whole list): `[missed-by: unit-tests]`, `[missed-by: e2e]`, `[missed-by: storybook-probe]`, `[missed-by: rust-tests]`, `[missed-by: cli]`, `[missed-by: WebKit]`, `[missed-by: harness]`, or `[missed-by: none]`.
 - `[missed-by: harness]` is for a bug in the test machinery itself — a helper, a wait, a CI job — where a test existed but could not have failed for it.
 - An answer of `[missed-by: none]` means a gap exists in the testing architecture (e.g. process lifecycle, system fonts) and highlights where a new test tier or harness belongs.
+- The `commit-msg` hook, and CI's `lint` job on the pull request's title, refuse a 🐛 subject without one of these, and an `[invariant: <id>]` that names no row (`bin/ci/commit-msg.mjs`).
 
 ### Bug-Fix Commit Tagging: Invariant
 
@@ -135,7 +136,7 @@ A bug on a seam between layers — effect order, the server stream, the client's
 - Format: `🐛 <description> [missed-by: <layer>] [invariant: <id>]`
 - An existing id means the claim was written down but its enforcer let the bug through: strengthen that row's test (an ordering or liveness row wants a property or interleaving test, not one more scripted run) and keep the row's `Enforced by` cell current.
 - A new id means the claim was never written down: add the row with the fix, and the test that now holds it.
-- A row's `Enforced by` cell names a test by file and title. Rename the test, update the cell. A `—` cell is an honest statement that nothing checks the claim; never fill it with a test that does not assert it.
+- A row's `Enforced by` cell names a test by file and title. Rename the test, update the cell. A `—` cell is an honest statement that nothing checks the claim; never fill it with a test that does not assert it. The policy step counts those, and the feature rows that name only a file: the counts in `bin/ci/ratchets.json` may only go down.
 
 Before wrapping up a task, run the local check that mirrors CI's lint job and the unit tests:
 

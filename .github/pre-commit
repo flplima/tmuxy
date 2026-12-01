@@ -56,4 +56,4 @@ else
 fi
 
 # The 5,000-token file cap and the other repo policies, on what is staged.
-bin/lint-gate check policy
+TMUXY_POLICY_NO_BUILD=1 bin/lint-gate check policy

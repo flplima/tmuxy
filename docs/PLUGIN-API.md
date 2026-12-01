@@ -9,6 +9,11 @@ listed here needs `api = 2`** in the manifests that use it. **Adding to it**
 (a new variable, a new verb, a new JSON field) is allowed in any release, and
 a plugin that needs the addition says so with `min_tmuxy`.
 
+The policy step holds this: `bin/ci/plugin-api.mjs` reads the surface from
+the code and from this page's tables into `bin/ci/plugin-api.snapshot.json`,
+and a change that removes or alters an entry fails unless the API version
+moves. Record an addition with `node bin/ci/plugin-api.mjs --update`.
+
 ## The manifest
 
 `[plugin] api = 1`, and the schema in [PLUGINS.md](PLUGINS.md#the-manifest).
