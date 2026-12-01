@@ -25,6 +25,8 @@ mod dev_loop;
 mod guest_keys;
 #[path = "generated/open_url.rs"]
 mod open_url;
+#[path = "generated/script_effect_tags.rs"]
+mod script_effect_tags;
 #[path = "generated/ts_literal.rs"]
 mod ts_literal;
 #[path = "generated/ui_layout.rs"]
@@ -61,61 +63,21 @@ fn client_key(option: ManagedOption) -> String {
         .unwrap_or_default()
 }
 
-// ---- The UI's script-effect marks (`tmux_compat`): its own section, so the
-// other values above and below can grow without touching it.
-
-/// The marks a tmuxy script run carries ahead of its shell command, by the
-/// effect each names: what the UI writes and reads back.
-fn script_effect_tags(out: &mut String) {
-    let _ = writeln!(
-        out,
-        "\n/** What a script run that settles or re-lists is marked with (`tmux_compat::SETTLE_TAG`, `RELIST_TAG`). */\n\
-         export const SCRIPT_EFFECT_TAGS = {{"
-    );
-    for tag in [
-        tmuxy_core::tmux_compat::SETTLE_TAG,
-        tmuxy_core::tmux_compat::RELIST_TAG,
-    ] {
-        let effect = tag.split_once('=').map_or(tag, |(_, effect)| effect);
-        // Quoted only where a key must be, as prettier writes it.
-        let key = if effect
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_')
-        {
-            effect.to_string()
-        } else {
-            quoted(effect)
-        };
-        let _ = writeln!(out, "  {key}: {},", quoted(tag));
-    }
-    out.push_str("} as const;\n");
-}
-
 fn typescript() -> String {
     let mut out = String::new();
     for line in HEADER.lines() {
         let _ = writeln!(out, "// {line}");
     }
-    script_effect_tags(&mut out);
+    script_effect_tags::typescript(&mut out);
     dev_loop::typescript(&mut out);
-    let _ = writeln!(
-        out,
-        "\n/** The session parked pane-group members live in (`STASH_SESSION`). */\n\
-         export const STASH_SESSION = {};",
-        quoted(STASH_SESSION)
-    );
-    let _ = writeln!(
-        out,
-        "\n/** A pane's title with tmux's host-name seed filtered out (`tmux_formats::APP_PANE_TITLE`). */\n\
-         export const APP_PANE_TITLE = {};",
-        quoted(APP_PANE_TITLE)
-    );
-    let _ = writeln!(
-        out,
-        "\n/** True while a pane runs the preview widget (`preview::pane_previews_format`). */\n\
-         export const PANE_PREVIEWS = {};",
-        quoted(&tmuxy_core::preview::pane_previews_format())
-    );
+    for (doc, name, value) in [
+        ("The session parked pane-group members live in (`STASH_SESSION`).", "STASH_SESSION", STASH_SESSION.to_string()),
+        ("A pane's title with tmux's host-name seed filtered out (`tmux_formats::APP_PANE_TITLE`).", "APP_PANE_TITLE", APP_PANE_TITLE.to_string()),
+        ("True while a pane runs the preview widget (`preview::pane_previews_format`).", "PANE_PREVIEWS", tmuxy_core::preview::pane_previews_format()),
+        ("The core's error for a command tmux did not answer in time (`monitor_core::REPLY_TIMED_OUT`).", "REPLY_TIMED_OUT", tmuxy_core::control_mode::REPLY_TIMED_OUT.to_string()),
+    ] {
+        let _ = writeln!(out, "\n/** {doc} */\nexport const {name} = {};", quoted(&value));
+    }
     // Laid out as prettier lays them out: a shell a line, the long format on
     // a line of its own.
     out.push_str(

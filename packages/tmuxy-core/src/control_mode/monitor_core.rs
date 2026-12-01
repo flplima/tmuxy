@@ -49,6 +49,10 @@ pub const METADATA_SYNC_DELAY: Duration = Duration::from_millis(500);
 /// fails: long enough for any tmux round trip on the supported targets,
 /// short enough that a wedged command does not hold up the client that asked.
 pub const REPLY_TIMEOUT: Duration = Duration::from_secs(5);
+/// The error a reply-wrapped command fails with at `REPLY_TIMEOUT`: the
+/// core's own, never tmux's, so a caller can tell tmux had not answered yet
+/// from tmux refusing (generated into `tmuxyConstants.gen.ts`).
+pub const REPLY_TIMED_OUT: &str = "tmux did not answer in time";
 const FIRST_SYNC_DELAY: Duration = Duration::from_millis(1500);
 
 /// What the host's link has read from tmux: every line, an event or not,

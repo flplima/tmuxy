@@ -1,15 +1,24 @@
 /** The query here plays tmux. */
 import { describe, expect, it } from 'vitest';
 import { readGuestPreview } from '../guestPreview';
+import { REPLY_TIMED_OUT } from '../../../../../domain/tmuxyConstants.gen';
 
-/** tmux, answering the preview tags with `tags` and run-shell with `files`. */
-function tmux(tags: string, files: Record<string, string>) {
+const ok = (output: string) => ({ output, error: null });
+
+/**
+ * tmux, answering the preview tags with `tags` and run-shell with `files`;
+ * the first command of each kind in `slow` times out in the core instead.
+ */
+function tmux(tags: string, files: Record<string, string>, slow: string[] = []) {
   const asked: string[] = [];
+  const late = new Set(slow);
   const query = async (command: string) => {
     asked.push(command);
-    if (command.startsWith('display-message')) return tags;
+    const kind = command.split(' ')[0];
+    if (late.delete(kind)) return { output: '', error: REPLY_TIMED_OUT };
+    if (command.startsWith('display-message')) return ok(tags);
     const file = Object.keys(files).find((path) => command.includes(path));
-    return file ? files[file] : '';
+    return ok(file ? files[file] : '');
   };
   return { query, asked };
 }
@@ -44,8 +53,8 @@ describe('readGuestPreview', () => {
     const asked: string[] = [];
     const query = async (command: string) => {
       asked.push(command);
-      if (command.startsWith('display-message')) return 'preview\n/root/notes/a.md\n';
-      return command.includes('skip=0 ') ? full : 'QUJD\n';
+      if (command.startsWith('display-message')) return ok('preview\n/root/notes/a.md\n');
+      return ok(command.includes('skip=0 ') ? full : 'QUJD\n');
     };
     await expect(readGuestPreview(query, '%3', 'big.png')).resolves.toEqual({
       mime: 'image/png',
@@ -65,6 +74,46 @@ describe('readGuestPreview', () => {
     expect(asked[1]).toBe(
       "run-shell \"cat -- '/root/notes/tab\\011`id`\\044(whoami)'\\134''s.md'\"",
     );
+  });
+
+  it('asks again when the guest answers past the reply timeout, rather than reading nothing', async () => {
+    const { query, asked } = tmux(
+      'preview\n/root/notes/a.md\n',
+      { '/root/notes/a.md': '# Title' },
+      ['display-message'],
+    );
+    await expect(readGuestPreview(query, '%3', undefined)).resolves.toMatchObject({
+      kind: 'markdown',
+      text: '# Title',
+    });
+    expect(asked.map((c) => c.split(' ')[0])).toEqual([
+      'display-message',
+      'display-message',
+      'run-shell',
+    ]);
+  });
+
+  it('asks again for a document whose read timed out, rather than showing it empty', async () => {
+    const { query, asked } = tmux(
+      'preview\n/root/notes/a.md\n',
+      { '/root/notes/a.md': '# Title' },
+      ['run-shell'],
+    );
+    await expect(readGuestPreview(query, '%3', undefined)).resolves.toMatchObject({
+      text: '# Title',
+    });
+    expect(asked.filter((c) => c.startsWith('run-shell'))).toHaveLength(2);
+  });
+
+  it('fails the read when tmux refuses the run-shell', async () => {
+    const query = async (command: string) =>
+      command.startsWith('display-message')
+        ? ok('preview\n/root/notes/a.md\n')
+        : { output: '', error: 'no server' };
+    await expect(readGuestPreview(query, '%3', undefined)).rejects.toMatchObject({
+      kind: 'tmux',
+      error: 'no server',
+    });
   });
 
   it.each([

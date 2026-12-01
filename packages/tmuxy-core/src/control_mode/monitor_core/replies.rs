@@ -181,7 +181,7 @@ impl<W> MonitorCore<W> {
                     warn_unanswered(id, heard, "command reply timed out");
                     actions.push(Action::Answer(
                         w,
-                        CommandReply::failed("tmux did not answer in time"),
+                        CommandReply::failed(super::REPLY_TIMED_OUT),
                     ));
                 }
                 // M12: the reads asked for since still go out.

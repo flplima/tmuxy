@@ -34,6 +34,11 @@ const panes = (root: HTMLElement) =>
     .filter(shown)
     .map((p) => p.getBoundingClientRect());
 
+/** Whether the preview pane's read has ended: a document shown, or its error. */
+const previewSettled = (root: HTMLElement) =>
+  !!root.querySelector('.preview[data-preview-kind]') ||
+  [...root.querySelectorAll('.preview-message')].some((m) => m.textContent !== 'Loading...');
+
 /**
  * The demo site's start: the state it restores was saved after its showcase
  * was built (`scripts/demo-showcase/showcase.sh`), so the first frame is the
@@ -69,6 +74,16 @@ export const OpensOnTheBakedShowcase: Story = {
       },
       { timeout: 15000, interval: 200 },
     );
+
+    // The preview's document is read from the guest, which a loaded machine
+    // can answer past the core's reply timeout: the read asks again until it
+    // is answered (guestPreview.ts) and the pane says "Loading..." meanwhile.
+    // So its end, a document or an error, is waited on, not a time; the bound
+    // only catches a read that never ends, under the probe's story ceiling.
+    await waitFor(() => expect(previewSettled(canvasElement)).toBe(true), {
+      timeout: 200000,
+      interval: 250,
+    });
 
     await waitFor(
       () => {

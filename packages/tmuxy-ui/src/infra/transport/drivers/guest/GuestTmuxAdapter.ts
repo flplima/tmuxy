@@ -215,7 +215,7 @@ export class GuestTmuxAdapter implements TransportDriver {
         return { text: null };
       case 'read_preview':
         return readGuestPreview(
-          (command) => this.engine.query(command),
+          (command) => this.engine.ask(command),
           call.args.paneId,
           call.args.path ?? undefined,
         );
