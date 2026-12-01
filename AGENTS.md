@@ -219,3 +219,5 @@ Use [gitmoji](https://gitmoji.dev/) for commit messages:
 | 🚀 | Version bump / release |
 
 The release process lives in the `release` skill — read `.agents/skills/release/SKILL.md` and follow it when shipping a version.
+
+Before a `✨` change, read the `tmuxy-feature` skill (`.agents/skills/tmuxy-feature/SKILL.md`): a recipe per kind of feature, the tmux argument rules, the pre-merge matrix and the docs to update.

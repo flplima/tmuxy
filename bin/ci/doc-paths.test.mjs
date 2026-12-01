@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   cleanToken,
+  isCheckedDoc,
   isKnownJob,
   isPathToken,
   jobCatalog,
@@ -72,6 +73,20 @@ describe('a backticked path in a doc', () => {
   it('resolves nowhere when the file moved', () => {
     expect(resolveDocPath('menus/SpecMenu.tsx', exists)).toBeNull();
     expect(resolveDocPath('tmuxy-ui/src/components/SpecMenu.tsx', exists)).toBeNull();
+  });
+});
+
+describe('the files whose paths are checked', () => {
+  it('includes the agent skills and their references, not other prose', () => {
+    for (const doc of [
+      'docs/TESTS.md',
+      'tests/README.md',
+      '.agents/skills/tmuxy-feature/references/ui.md',
+    ]) {
+      expect(isCheckedDoc(doc), doc).toBe(true);
+    }
+    expect(isCheckedDoc('docs/wiki/Keybindings.md')).toBe(false);
+    expect(isCheckedDoc('.agents/skills/release/scripts/bump-version')).toBe(false);
   });
 });
 

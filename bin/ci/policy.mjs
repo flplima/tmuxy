@@ -17,6 +17,7 @@ import { checkLockfileVersion } from './lockfile-version.mjs';
 import { checkShellArgv } from './shell-argv.mjs';
 import { checkDuplication } from './duplication.mjs';
 import { checkWorkflowPins } from './workflow-pins.mjs';
+import { checkSkillRecipes } from './skill-recipes.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const errors = [];
@@ -185,6 +186,7 @@ function checkDocsToScriptsConsistency() {
       .filter((name) => name.endsWith('.md'))
       .sort()
       .map((name) => `docs/${name}`),
+    ...listFiles(path.join(root, '.agents/skills'), new Set(['.md'])).map(rel),
   ];
 
   const requiredCanonicalCommands = [
@@ -239,6 +241,7 @@ checkShellArgv(root, addError);
 checkCssTokens(root, addError);
 // Paths and job names the docs quote; --worktree counts untracked files as present.
 checkDocPaths(root, addError, { worktree: process.argv.includes('--worktree') });
+checkSkillRecipes(root, addError, { worktree: process.argv.includes('--worktree') });
 
 if (errors.length > 0) {
   console.error('Repo policy checks failed:\n');
