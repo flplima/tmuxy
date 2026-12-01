@@ -24,7 +24,7 @@ import { workflowFiles } from './workflow-pins.mjs';
 
 const SOURCE = /^[ \t]*(?:source|\.)[ \t]+(\S.*?)[ \t]*$/gm;
 /** Every expansion of a whole array with no `-`, `+`, `=` or `?` to guard it. */
-const ARRAY = /\$\{!?([A-Za-z_]\w*)\[[@*]\](?!:?[-+=?])/g;
+const ARRAY = /\$\{([A-Za-z_]\w*)\[[@*]\](?!:?[-+=?])/g;
 /** Arrays bash itself fills. */
 const BUILTIN = new Set(['BASH_SOURCE', 'BASH_REMATCH', 'BASH_VERSINFO', 'FUNCNAME', 'PIPESTATUS']);
 const PIPED_GREP =

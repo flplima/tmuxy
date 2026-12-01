@@ -14,7 +14,7 @@ describe('an array that can be empty, under set -u', () => {
         'a=()',
         'run "${a[@]}"',
         'echo "${a[*]}"',
-        'for i in "${!a[@]}"; do :; done',
+        'for each in "${a[@]#x}"; do :; done',
         'a=(${a[@]+"${a[@]:1}"})',
         'rest=("${a[@]:1}")',
         'mapfile -t list < f; run "${list[@]}"',
@@ -29,7 +29,8 @@ describe('an array that can be empty, under set -u', () => {
         'set -u',
         'a=()',
         'run ${a[@]+"${a[@]}"} "${a[@]-}" "${a[*]:-}"',
-        'for i in ${a[@]+"${!a[@]}"}; do echo "${#a[@]}" "${a[0]}"; done',
+        // The keys of an empty array are no error to bash 3.2.
+        'for i in "${!a[@]}"; do echo "${#a[@]}" "${a[0]}"; done',
         'LIST=(',
         "  one 'two'",
         ')',

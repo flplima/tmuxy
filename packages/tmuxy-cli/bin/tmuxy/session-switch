@@ -29,7 +29,7 @@ if [ ${#sessions[@]} -eq 0 ]; then
 fi
 
 echo "Sessions:"
-for i in ${sessions[@]+"${!sessions[@]}"}; do
+for i in "${!sessions[@]}"; do
   num=$((i + 1))
   name="${sessions[$i]}"
   if [ "$name" = "$current" ]; then
