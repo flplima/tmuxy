@@ -120,55 +120,57 @@
       "kind": "action"
     },
     "core.layout.even-horizontal": {
+      "kind": "action",
+      "title": "Even Horizontal",
+      "icon": "layout-even-horizontal",
       "action": "core.layout.select",
       "args": {
         "layout": "even-horizontal"
-      },
-      "icon": "layout-even-horizontal",
-      "kind": "action",
-      "title": "Even Horizontal"
+      }
     },
     "core.layout.even-vertical": {
+      "kind": "action",
+      "title": "Even Vertical",
+      "icon": "layout-even-vertical",
       "action": "core.layout.select",
       "args": {
         "layout": "even-vertical"
-      },
-      "icon": "layout-even-vertical",
-      "kind": "action",
-      "title": "Even Vertical"
+      }
     },
     "core.layout.main-horizontal": {
+      "kind": "action",
+      "title": "Main Horizontal",
+      "icon": "layout-main-horizontal",
       "action": "core.layout.select",
       "args": {
         "layout": "main-horizontal"
-      },
-      "icon": "layout-main-horizontal",
-      "kind": "action",
-      "title": "Main Horizontal"
+      }
     },
     "core.layout.main-vertical": {
+      "kind": "action",
+      "title": "Main Vertical",
+      "icon": "layout-main-vertical",
       "action": "core.layout.select",
       "args": {
         "layout": "main-vertical"
-      },
-      "icon": "layout-main-vertical",
-      "kind": "action",
-      "title": "Main Vertical"
+      }
     },
     "core.layout.tiled": {
+      "kind": "action",
+      "title": "Tiled",
+      "icon": "layout-tiled",
       "action": "core.layout.select",
       "args": {
         "layout": "tiled"
-      },
-      "icon": "layout-tiled",
-      "kind": "action",
-      "title": "Tiled"
+      }
     },
     "core.menu.customize": {
       "kind": "builtin",
       "title": "Customize Menus"
     },
     "core.menu.debug": {
+      "kind": "submenu",
+      "title": "Debug",
       "items": [
         "core.trace.toggle",
         "core.sep.debug-1",
@@ -179,9 +181,7 @@
         "core.trace.copy-path",
         "core.debug.copy-report",
         "core.debug.copy-state"
-      ],
-      "kind": "submenu",
-      "title": "Debug"
+      ]
     },
     "core.menu.pane": {
       "kind": "builtin",
@@ -192,29 +192,31 @@
       "title": "Profiles"
     },
     "core.menu.session": {
+      "kind": "submenu",
+      "title": "Session",
       "items": [
         "core.session.new",
         "core.session.rename",
         "core.session.detach",
         "core.session.kill"
-      ],
-      "kind": "submenu",
-      "title": "Session"
+      ]
     },
     "core.menu.tab": {
       "kind": "builtin",
       "title": "Tab"
     },
     "core.menu.theme": {
+      "kind": "submenu",
+      "title": "Theme",
       "items": [
         "core.theme.modes",
         "core.sep.theme-1",
         "core.theme.list"
-      ],
-      "kind": "submenu",
-      "title": "Theme"
+      ]
     },
     "core.menu.view": {
+      "kind": "submenu",
+      "title": "View",
       "items": [
         "core.palette.open",
         "core.palette.go-to",
@@ -241,9 +243,7 @@
         "core.transparency.toggle",
         "core.sep.view-6",
         "core.menu.customize"
-      ],
-      "kind": "submenu",
-      "title": "View"
+      ]
     },
     "core.menu.window": {
       "kind": "builtin",

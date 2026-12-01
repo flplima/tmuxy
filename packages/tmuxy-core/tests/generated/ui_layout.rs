@@ -46,10 +46,12 @@ fn default_layout_json() -> String {
         file: parsed.file,
         lines: parsed.lines,
     }]);
-    let value = serde_json::to_value(layout.payload()).unwrap_or_default();
+    // Straight from the struct, never through a `Value`: a `Value`'s key
+    // order follows serde_json's `preserve_order`, which a workspace build
+    // turns on and a tmuxy-core one does not.
     format!(
         "{}\n",
-        serde_json::to_string_pretty(&value).unwrap_or_default()
+        serde_json::to_string_pretty(&layout.payload()).unwrap_or_default()
     )
 }
 

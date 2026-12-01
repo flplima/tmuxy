@@ -42,7 +42,20 @@ const entryBox = (page, label) =>
     const menus = [...document.querySelectorAll('[role="menu"]')].reverse();
     const item = menus
       .flatMap((menu) => [...menu.querySelectorAll('[role^="menuitem"]')])
-      .find((el) => el.textContent.trim() === text);
+      .find((el) => {
+        // The label as read: no submenu arrow, no key hint (both decoration).
+        const own = [...el.childNodes].filter(
+          (n) =>
+            n.nodeType !== 1 ||
+            (n.getAttribute('aria-hidden') !== 'true' && !n.classList.contains('menu-keybinding')),
+        );
+        return (
+          own
+            .map((n) => n.textContent)
+            .join('')
+            .trim() === text
+        );
+      });
     if (!item) return null;
     const r = item.getBoundingClientRect();
     const onScreen = r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
