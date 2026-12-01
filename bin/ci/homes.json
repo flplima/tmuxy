@@ -400,7 +400,7 @@
       "id": "git started outside safe_git.rs",
       "why": "a repository's config and attributes name programs for git to run",
       "home": "packages/tmuxy-core/src/safe_git.rs (command, for_fetch)",
-      "regex": "Command::new\\(\\s*\"(?:[^\"]*/)?git\"",
+      "regex": "(?:Command::new|process::command)\\(\\s*\"(?:[^\"]*/)?git\"",
       "scope": ["packages/"],
       "ext": [".rs"],
       "allow": ["packages/tmuxy-core/src/safe_git.rs"]
