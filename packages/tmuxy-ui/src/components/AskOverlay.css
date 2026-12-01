@@ -16,6 +16,15 @@
 /* A backdrop-filter scrim, not a `filter` on the pane's content: a filtered
    element is a containing block for its descendants, so it would blur the
    overlay too and fight the glyph-grid rendering. */
+
+/* An unfocused pane dims its content with `opacity` (styles/pane-layout.css),
+   and under an ancestor with opacity below 1 the scrim's backdrop-filter
+   blurs nothing: the terminal showed sharp behind a question on any pane but
+   the focused one. The pane a question is on is the one that needs the user,
+   so it keeps its content at full opacity while the question is up. */
+.pane-layout-item:not(.pane-dragging) .pane-content:has(.ask-overlay) {
+  opacity: 1;
+}
 .ask-overlay-scrim {
   position: absolute;
   inset: 0;

@@ -78,6 +78,11 @@ async function waitForAskOverlay(page, paneId, sendingPaneId, timeout = 20000) {
           text: box('.ask-overlay-text'),
           answers: box('.ask-overlay-choices'),
           block: box('.ask-overlay-command-block'),
+          // Whether the question's scrim can blur: the pane is focused or
+          // not, and the opacity its content is drawn at.
+          focused: el.closest('.pane-active') !== null,
+          contentOpacity: getComputedStyle(el.closest('.pane-content')).opacity,
+          blur: getComputedStyle(el.querySelector('.ask-overlay-scrim')).backdropFilter,
         };
       }, paneId);
       if (seen?.text && seen.text.width >= 40 && seen.text.height >= 20) return seen;
@@ -138,6 +143,18 @@ describeE2E('Scenario: tmuxy pane send asks before typing into another pane', {}
     // Yes is highlighted before anything is touched — the same answer the
     // shortcut gives, so what the user sees and what the shortcut does agree.
     expect(overlay.selected).toBe('yes');
+    // The question is over the pane beside the keyboard, an unfocused one,
+    // and unfocused panes dim their content with opacity: under it the
+    // scrim's blur did nothing, and the terminal showed sharp behind the
+    // question. The asked pane is drawn at full opacity, so the blur holds.
+    expect(overlay.focused).toBe(false);
+    expect(overlay.blur).toContain('blur');
+    await waitForCondition(
+      page,
+      async () => (await waitForAskOverlay(page, there, here)).contentOpacity === '1',
+      5000,
+      'the asked pane to be drawn at full opacity, so its scrim blurs',
+    );
     // The pane the question is over is the one that needs the user while it
     // is up — not the sender, which is only waiting for the answer.
     await waitForCondition(
