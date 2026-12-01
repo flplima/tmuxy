@@ -45,6 +45,7 @@ What keeps the code from tangling again after PR #177. Each is deterministic: th
 | Guard | Runs in | Says | What to do |
 | --- | --- | --- | --- |
 | Homes of facts and calls | `policy` (`bin/ci/homes.mjs`, `bin/ci/homes.json`) | a file writes a generated fact (an `@tmuxy-*` option, a window type, a state word), starts tmux (`tmux_path()`) or starts a process (`Command::new`) outside the files allowed | Use the generated constant or the module that owns the call; if the file is a new home, add it to the rule's `allow` and say why |
+| Mirrored facts | `policy` (`bin/ci/mirrors.mjs`, `bin/ci/mirrors.json`) | two places that write the same fact disagree: a CLI verb and its `--help`, the desktop's IPC commands and the UI's calls, host events and their fixtures, MCP tools and their doc table, versions, ports and pins; or an extractor finds nothing | Make the sides agree (`node bin/ci/mirrors.mjs --print` shows both). Moved code: repoint the entry. A new pair goes in the registry only when one side cannot be generated from the other |
 | tmux command strings | `eslint` (`tmuxy/no-tmux-command-literals`) | UI code spells a tmux command outside the allowed files in `packages/tmuxy-ui/eslint.config.js` | Build a `TmuxOp` (`domain/commands.ts`) and dispatch it |
 | UI import cycles | `policy` (`bin/ci/import-cycles.mjs`) | modules of `packages/tmuxy-ui/src` import each other round a loop | Move what they share into a module both import |
 | UI layers | `eslint` (`no-restricted-imports`) | a lower layer imports a higher one | Move what it needs down a layer |

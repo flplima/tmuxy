@@ -1,0 +1,312 @@
+{
+  "_comment": [
+    "Facts written in two places, which bin/ci/mirrors.mjs holds equal. Add a pair only when one side cannot be generated from the other.",
+    "node bin/ci/mirrors.mjs --print shows what every side finds."
+  ],
+  "mirrors": [
+    {
+      "id": "CLI nouns",
+      "why": "a noun the dispatcher runs is one `tmuxy --help` lists",
+      "left": {
+        "file": "packages/tmuxy-cli/bin/tmuxy-cli",
+        "within": "^server_json=\\(\\)\\n([\\s\\S]*)",
+        "match": "^ {2}([^\\s()#][^()\\n]*?)\\)$",
+        "split": "\\|",
+        "only": ["--version", "-V", "version", "--help", "-h", "\"\"", "*"]
+      },
+      "right": {
+        "file": "packages/tmuxy-cli/bin/tmuxy-cli",
+        "within": "^usage\\(\\) \\{[\\s\\S]*?^Commands:\\n([\\s\\S]*?)\\n(?:\\n|EOF)",
+        "match": "^  ([a-z][a-z-]*)(?= |$)"
+      }
+    },
+    {
+      "id": "desktop binary's own nouns",
+      "why": "what the app runs itself is a noun the shell dispatcher also has",
+      "relation": "subset",
+      "left": {
+        "file": "packages/tmuxy-tauri-app/src/main.rs",
+        "within": "^fn app_command\\b([\\s\\S]*?)^\\}",
+        "match": "\"([^\"]+)\"",
+        "only": ["help"]
+      },
+      "right": {
+        "file": "packages/tmuxy-cli/bin/tmuxy-cli",
+        "within": "^server_json=\\(\\)\\n([\\s\\S]*)",
+        "match": "^ {2}([^\\s()#][^()\\n]*?)\\)$",
+        "split": "\\|"
+      }
+    },
+    {
+      "id": "tmuxy pane commands",
+      "why": "a verb `tmuxy pane` runs is one its --help lists",
+      "left": {
+        "file": "packages/tmuxy-cli/bin/tmuxy/cli-pane.sh",
+        "within": "^cmd_pane\\(\\) \\{\\n([\\s\\S]*?)^\\}",
+        "match": "^ {4}([^\\s()#][^()\\n]*?)\\)",
+        "split": "[|\\s]+",
+        "only": ["--help", "-h", "\"\"", "*"]
+      },
+      "right": {
+        "file": "packages/tmuxy-cli/bin/tmuxy-cli",
+        "within": "^usage_pane\\(\\) \\{[\\s\\S]*?^Commands:\\n([\\s\\S]*?)\\n(?:\\n|EOF)",
+        "match": "^  ([a-z][a-z-]*)(?= |$)"
+      }
+    },
+    {
+      "id": "tmuxy tab commands",
+      "why": "a verb `tmuxy tab` runs is one its --help lists",
+      "left": {
+        "file": "packages/tmuxy-cli/bin/tmuxy/cli-commands.sh",
+        "within": "^cmd_tab\\(\\) \\{\\n([\\s\\S]*?)^\\}",
+        "match": "^ {4}([^\\s()#][^()\\n]*?)\\)",
+        "split": "[|\\s]+",
+        "only": ["--help", "-h", "\"\"", "*"]
+      },
+      "right": {
+        "file": "packages/tmuxy-cli/bin/tmuxy-cli",
+        "within": "^usage_tab\\(\\) \\{[\\s\\S]*?^Commands:\\n([\\s\\S]*?)\\n(?:\\n|EOF)",
+        "match": "^  ([a-z][a-z-]*)(?= |$)"
+      }
+    },
+    {
+      "id": "tmuxy session commands",
+      "why": "a verb `tmuxy session` runs is one its --help lists",
+      "left": {
+        "file": "packages/tmuxy-cli/bin/tmuxy/cli-commands.sh",
+        "within": "^cmd_session\\(\\) \\{\\n([\\s\\S]*?)^\\}",
+        "match": "^ {4}([^\\s()#][^()\\n]*?)\\)",
+        "split": "[|\\s]+",
+        "only": ["--help", "-h", "\"\"", "*"]
+      },
+      "right": {
+        "file": "packages/tmuxy-cli/bin/tmuxy-cli",
+        "within": "^usage_session\\(\\) \\{[\\s\\S]*?^Commands:\\n([\\s\\S]*?)\\n(?:\\n|EOF)",
+        "match": "^  ([a-z][a-z-]*)(?= |$)"
+      }
+    },
+    {
+      "id": "tmuxy widget commands",
+      "why": "a verb `tmuxy widget` runs is one its --help lists",
+      "left": {
+        "file": "packages/tmuxy-cli/bin/tmuxy/cli-commands.sh",
+        "within": "^cmd_widget\\(\\) \\{\\n([\\s\\S]*?)^\\}",
+        "match": "^ {4}([^\\s()#][^()\\n]*?)\\)",
+        "split": "[|\\s]+",
+        "only": ["--help", "-h", "\"\"", "*"]
+      },
+      "right": {
+        "file": "packages/tmuxy-cli/bin/tmuxy-cli",
+        "within": "^usage_widget\\(\\) \\{[\\s\\S]*?^Commands:\\n([\\s\\S]*?)\\n(?:\\n|EOF)",
+        "match": "^  ([a-z][a-z-]*)(?= |$)"
+      }
+    },
+    {
+      "id": "tmuxy nav commands",
+      "why": "a verb `tmuxy nav` runs is one its --help lists",
+      "left": {
+        "file": "packages/tmuxy-cli/bin/tmuxy/cli-commands.sh",
+        "within": "^cmd_nav\\(\\) \\{\\n([\\s\\S]*?)^\\}",
+        "match": "^ {4}([^\\s()#][^()\\n]*?)\\)",
+        "split": "[|\\s]+",
+        "only": ["--help", "-h", "\"\"", "*"]
+      },
+      "right": {
+        "file": "packages/tmuxy-cli/bin/tmuxy-cli",
+        "within": "^usage_nav\\(\\) \\{[\\s\\S]*?^Directions:\\n([\\s\\S]*?)\\n(?:\\n|EOF)",
+        "match": "^  ([a-z][a-z-]*)(?= |$)"
+      }
+    },
+    {
+      "id": "tmuxy config commands",
+      "why": "a verb `tmuxy config` runs is one its --help lists",
+      "left": {
+        "file": "packages/tmuxy-cli/bin/tmuxy/cli-config.sh",
+        "within": "^cmd_config\\(\\) \\{\\n([\\s\\S]*?)^\\}",
+        "match": "^ {4}([^\\s()#][^()\\n]*?)\\)",
+        "split": "[|\\s]+",
+        "only": ["--help", "-h", "\"\"", "*"]
+      },
+      "right": {
+        "file": "packages/tmuxy-cli/bin/tmuxy/cli-config.sh",
+        "within": "^cmd_config\\(\\) \\{[\\s\\S]*?^Settings:\\n([\\s\\S]*?)\\n(?:\\n|EOF)",
+        "match": "^  ([a-z][a-z-]*)(?= |$)"
+      }
+    },
+    {
+      "id": "tmuxy agent commands",
+      "why": "a verb `tmuxy agent` hands on is one its usage lines show",
+      "left": {
+        "file": "packages/tmuxy-cli/bin/tmuxy/cli-info.sh",
+        "within": "^cmd_agent\\(\\) \\{\\n([\\s\\S]*?)^\\}",
+        "match": "^ {4}([a-z][a-z|-]*)\\)$",
+        "split": "\\|"
+      },
+      "right": {
+        "file": "packages/tmuxy-cli/bin/tmuxy/cli-info.sh",
+        "within": "^(Usage: tmuxy agent [\\s\\S]*?)\\n\\n",
+        "match": "tmuxy agent <?([a-z][a-z|-]*)>?",
+        "split": "\\|"
+      }
+    },
+    {
+      "id": "tmuxy plugin commands",
+      "why": "a word `tmuxy plugin` keeps for itself (not a plugin's verb) is one its --help lists",
+      "left": {
+        "file": "packages/tmuxy-cli/bin/tmuxy-cli",
+        "match": "^PLUGIN_COMMANDS=\" ([^\"]*) \"",
+        "split": " +",
+        "only": ["exec", "help", "--help", "-h"]
+      },
+      "right": {
+        "file": "packages/tmuxy-cli/bin/tmuxy/cli-plugin.sh",
+        "within": "^usage_plugin\\(\\) \\{[\\s\\S]*?^Commands:\\n([\\s\\S]*?)\\n(?:\\n|EOF)",
+        "match": "^  ([a-z][a-z-]*)(?= |$)"
+      }
+    },
+    {
+      "id": "desktop IPC commands",
+      "why": "the shell registers exactly the commands the UI invokes: a misspelt or unregistered one fails only in the running app",
+      "left": {
+        "under": "packages/tmuxy-ui/src/",
+        "match": "\\b(?:invoke|desktopInvoke|desktopCall)(?:<[^()]*?>)?\\(\\s*'([a-z_]+)'"
+      },
+      "right": {
+        "file": "packages/tmuxy-tauri-app/src/gui.rs",
+        "within": "generate_handler!\\[([\\s\\S]*?)\\]",
+        "match": "(\\w+),"
+      }
+    },
+    {
+      "id": "host event fixtures",
+      "why": "every HostEvent is in the protocol fixtures, which is what makes the client's decoders read it",
+      "left": {
+        "file": "packages/tmuxy-core/src/host/event.rs",
+        "within": "pub fn name\\(&self\\)[^{]*\\{([\\s\\S]*?)^ {4}\\}",
+        "match": "Self::(\\w+)"
+      },
+      "right": {
+        "file": "packages/tmuxy-core/src/host/protocol_fixtures.rs",
+        "match": "HostEvent::([A-Z]\\w*)\\b"
+      }
+    },
+    {
+      "id": "MCP tools",
+      "why": "docs/MCP.md lists each tool the endpoint has, and whether it changes anything",
+      "left": {
+        "file": "packages/tmuxy-server/src/mcp/tools.rs",
+        "within": "const TOOLS: &\\[Tool\\] = &\\[([\\s\\S]*?)^\\];",
+        "match": "name: \"(\\w+)\",[\\s\\S]*?changes: (true|false)",
+        "map": {
+          "true": "yes",
+          "false": "no"
+        }
+      },
+      "right": {
+        "file": "docs/MCP.md",
+        "within": "^## Tools\\n([\\s\\S]*?)^- ",
+        "match": "^\\| `(\\w+)` +\\|[^|]*\\| (yes|no) +\\|"
+      }
+    },
+    {
+      "id": "release version",
+      "why": "the crates, the app bundles and the npm package are one release (bump-version writes both)",
+      "left": {
+        "file": "Cargo.toml",
+        "match": "^version = \"([^\"]+)\""
+      },
+      "right": {
+        "file": "package.json",
+        "match": "^ {2}\"version\": \"([^\"]+)\""
+      }
+    },
+    {
+      "id": "Cargo.lock version",
+      "why": "the lockfile a release commits has the version the crates declare",
+      "left": {
+        "file": "Cargo.toml",
+        "match": "^version = \"([^\"]+)\""
+      },
+      "right": {
+        "file": "Cargo.lock",
+        "match": "^name = \"tmuxy[a-z-]*\"\\nversion = \"([^\"]+)\""
+      }
+    },
+    {
+      "id": "Node release",
+      "why": "the devcontainer image's default Node is the one CI runs",
+      "left": {
+        "file": "bin/toolchain",
+        "match": "^NODE_VERSION=(\\S+)"
+      },
+      "right": {
+        "file": ".devcontainer/Dockerfile",
+        "match": "^ARG NODE_VERSION=(\\S+)"
+      }
+    },
+    {
+      "id": "oldest tmux",
+      "why": "the README promises the oldest tmux the launch check accepts",
+      "left": {
+        "file": "packages/tmuxy-core/src/tmux_check.rs",
+        "match": "MIN_TMUX_VERSION: \\(u32, u32\\) = \\((\\d+), (\\d+)\\)",
+        "join": "."
+      },
+      "right": {
+        "file": "README.md",
+        "match": "\\*\\*tmux (\\d+\\.\\d+) or newer\\*\\*"
+      }
+    },
+    {
+      "id": "Vite dev port",
+      "why": "the desktop dev build loads the page from the port Vite serves",
+      "left": {
+        "file": "packages/tmuxy-ui/vite.config.ts",
+        "match": "\\b(?:port|clientPort): (\\d+)"
+      },
+      "right": {
+        "file": "packages/tmuxy-tauri-app/tauri.conf.json",
+        "match": "\"devUrl\": \"http://localhost:(\\d+)\""
+      }
+    },
+    {
+      "id": "app identifier",
+      "why": "the cask removes the directories macOS names after the bundle identifier",
+      "left": {
+        "file": "packages/tmuxy-tauri-app/tauri.conf.json",
+        "match": "\"identifier\": \"([^\"]+)\""
+      },
+      "right": {
+        "file": ".github/workflows/publish-brew.yml",
+        "match": "/Library/(?:Application Support|Caches|WebKit)/([a-z]+(?:\\.[a-z]+){2})"
+      }
+    },
+    {
+      "id": "lint gate steps run",
+      "why": "every step the gate lists has an arm that runs it",
+      "left": {
+        "file": "bin/lint-gate",
+        "match": "^ALL_STEPS=\\(([^)]*)\\)",
+        "split": " +"
+      },
+      "right": {
+        "file": "bin/lint-gate",
+        "match": "^ {8}([a-z-]+)\\) check_"
+      }
+    },
+    {
+      "id": "lint gate steps documented",
+      "why": "CI-TRIAGE's `lint` row names the steps a red job can be",
+      "left": {
+        "file": "bin/lint-gate",
+        "match": "^ALL_STEPS=\\(([^)]*)\\)",
+        "split": " +"
+      },
+      "right": {
+        "file": "docs/CI-TRIAGE.md",
+        "within": "^\\| `lint` \\|.*?check <step>` \\(([^)]*)\\)",
+        "match": "`([a-z-]+)`"
+      }
+    }
+  ]
+}
