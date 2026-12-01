@@ -10,7 +10,7 @@
  */
 
 import { Data } from 'effect';
-import { type PaneId, type WindowId } from './ids';
+import { placeholderIdsIn, type PaneId, type WindowId } from './ids';
 import {
   openFloat,
   sidebarWindowCommand,
@@ -29,6 +29,7 @@ import {
   sessionTarget,
   operand,
   quote,
+  formatLiteral,
 } from './commandHelpers';
 import { LEFT_SIDEBAR_WIDGET, SHELL_IN_FRONT, SIDEBAR_WINDOW_PREFIX } from './tmuxyConstants.gen';
 
@@ -261,7 +262,18 @@ export function pinPrefix(windowId: WindowId | null, paneId: PaneId | null): str
   return list([...pins, '']);
 }
 
+/**
+ * The command line(s) for `op`, or nothing when they would name a pane or
+ * window the client only predicted: tmux has never heard of a placeholder
+ * id, and a command that names one fails whole. An op that falls back from
+ * a placeholder to tmux's current pane (`OpenSidebar`) still runs.
+ */
 export function toTmuxCommand(op: TmuxOp): string {
+  const command = spell(op);
+  return placeholderIdsIn(op).some((id) => command.includes(id)) ? '' : command;
+}
+
+function spell(op: TmuxOp): string {
   switch (op._tag) {
     case 'Split':
       return op.direction === 'vertical' ? 'split-window -h' : 'split-window -v';
@@ -294,7 +306,7 @@ export function toTmuxCommand(op: TmuxOp): string {
     case 'ResizePanes':
       return list(op.steps.map((s) => `resize-pane -t ${s.paneId} -${s.direction} ${s.cells}`));
     case 'SetPaneTitle':
-      return `select-pane -t ${op.paneId} -T ${quote(op.title)}`;
+      return `select-pane -t ${op.paneId} -T ${quote(formatLiteral(op.title))}`;
     case 'ClearPane':
       // `send-keys -R` resets the pane inside tmux, which no client sees as
       // output; C-l has the shell clear the screen and redraw, which it does.
@@ -350,8 +362,8 @@ export function toTmuxCommand(op: TmuxOp): string {
       ]);
     case 'RenameWindow':
       return op.target
-        ? `rename-window -t ${op.target} ${operand(op.name)}`
-        : `rename-window ${operand(op.name)}`;
+        ? `rename-window -t ${op.target} ${operand(formatLiteral(op.name))}`
+        : `rename-window ${operand(formatLiteral(op.name))}`;
     case 'MoveWindow':
       return `move-window -${op.placement === 'before' ? 'b' : 'a'} -s ${op.windowId} -t ${op.anchorId}`;
     case 'SelectLayout':
@@ -401,15 +413,15 @@ export function toTmuxCommand(op: TmuxOp): string {
         op.splitFrom,
       );
     case 'NewSession':
-      return `new-session -d -s ${target(op.name)}`;
+      return `new-session -d -s ${target(formatLiteral(op.name))}`;
     case 'KillSession':
       return op.name === null ? 'kill-session' : `kill-session -t ${sessionTarget(op.name)}`;
     case 'SwitchClient':
       return `switch-client -t ${sessionTarget(op.session)}`;
     case 'RenameSession':
       return op.session === null
-        ? `rename-session ${operand(op.name)}`
-        : `rename-session -t ${sessionTarget(op.session)} ${operand(op.name)}`;
+        ? `rename-session ${operand(formatLiteral(op.name))}`
+        : `rename-session -t ${sessionTarget(op.session)} ${operand(formatLiteral(op.name))}`;
     case 'SourceConfig':
       return `source-file ${CONFIG_FILE}`;
     case 'ClearFocusRequest':

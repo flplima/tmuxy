@@ -64,7 +64,7 @@ pub fn shell_word(word: &str) -> String {
     if plain(word) {
         return word.to_string();
     }
-    format!("'{}'", word.replace('\'', r"'\''"))
+    format!("'{}'", word.replace('\'', "'\\''"))
 }
 
 pub fn shell_line<S: AsRef<str>>(argv: &[S]) -> String {

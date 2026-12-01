@@ -49,6 +49,17 @@ export function operand(text: string, quoted: (text: string) => string = quote):
   return `-- ${quoted(text)}`;
 }
 
+/**
+ * Text that tmux format-expands before using it (a window's or session's new
+ * name, a pane title), with every `#` doubled so it comes back as itself: a
+ * `#(…)` would otherwise run and a `#{…}` or `#S` be replaced. All but a run
+ * of `#` just before a `[`: tmux leaves a style (`#[…]`) as it is, however
+ * many `#` open it. The rule of `format_literal` in `tmuxy-core/src/argv.rs`.
+ */
+export function formatLiteral(text: string): string {
+  return text.replace(/#+(\[)?/g, (run, style: string | undefined) => (style ? run : run + run));
+}
+
 export function target(name: string): string {
   return /^[\w.@%:-]+$/.test(name) ? name : quote(name);
 }
@@ -142,8 +153,12 @@ export function literalText(to: string, text: string): string {
   const lines = text.split(/\r?\n/);
   const commands: string[] = [];
   lines.forEach((line, i) => {
-    for (let j = 0; j < line.length; j += LITERAL_CHUNK_SIZE) {
-      commands.push(`send-keys -t ${at} -l ${operand(line.slice(j, j + LITERAL_CHUNK_SIZE))}`);
+    // By characters, not UTF-16 units: a chunk boundary inside a surrogate
+    // pair sent each half alone, and tmux typed two U+FFFD for one emoji.
+    const chars = Array.from(line);
+    for (let j = 0; j < chars.length; j += LITERAL_CHUNK_SIZE) {
+      const chunk = chars.slice(j, j + LITERAL_CHUNK_SIZE).join('');
+      commands.push(`send-keys -t ${at} -l ${operand(chunk)}`);
     }
     if (i < lines.length - 1) commands.push(`send-keys -t ${at} Enter`);
   });

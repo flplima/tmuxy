@@ -20,12 +20,12 @@ nav_prev() {
 }
 
 nav_vertical() {
-  local tmux_dir="$1"
-  _tmux selectp "$tmux_dir" -t "$PANE_ID"
+  local dir_flag="$1"
+  _tmux selectp "$dir_flag" -t "$PANE_ID"
 }
 
 nav_horizontal() {
-  local tmux_dir="$1"   # -R or -L
+  local dir_flag="$1"   # -R or -L
   local edge_dir="$2"   # "right" or "left"
 
   # A `display-message` aimed at a PANE resolves the window-scoped
@@ -81,7 +81,7 @@ EOF
     return
   fi
 
-  _tmux selectp "$tmux_dir" -t "$PANE_ID" 2>/dev/null || true
+  _tmux selectp "$dir_flag" -t "$PANE_ID" 2>/dev/null || true
 }
 
 case "$DIR" in

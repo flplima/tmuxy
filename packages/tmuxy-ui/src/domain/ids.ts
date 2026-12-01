@@ -87,3 +87,16 @@ export function realId<T extends PaneId | WindowId>(id: T | null): T | null {
 export function paneNumber(id: PaneId): number {
   return isPlaceholder(id) ? 0 : Number(id.slice(1));
 }
+
+/** A field that holds a pane or window id (`paneId`, `anchorId`, `splitFrom`, a `target`). */
+const ID_FIELD = /Id$|^target$|^splitFrom$/;
+
+/** The placeholder ids in `value`'s id fields, nested ones (`steps`, `pane`, `to`) too. */
+export function placeholderIdsIn(value: unknown, field = ''): string[] {
+  if (typeof value === 'string') return ID_FIELD.test(field) && isPlaceholder(value) ? [value] : [];
+  if (Array.isArray(value)) return value.flatMap((v) => placeholderIdsIn(v, field));
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([k, v]) => placeholderIdsIn(v, k));
+  }
+  return [];
+}

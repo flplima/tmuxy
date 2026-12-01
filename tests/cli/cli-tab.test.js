@@ -250,7 +250,10 @@ describe('CLI tab subcommands', () => {
     test('selects specific layout', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'layout', 'even-h']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} select-layout 'even-h'`]);
+      expect(tmuxCalls[0].args).toEqual([
+        'run-shell',
+        `tmux -L ${SOCKET} select-layout -- 'even-h'`,
+      ]);
     });
 
     test('uses next layout explicitly', () => {
