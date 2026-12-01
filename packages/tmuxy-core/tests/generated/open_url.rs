@@ -26,3 +26,56 @@ pub fn shell(out: &mut String) {
         quoted(&k::OPENABLE_URL_SCHEMES.join(" ")),
     );
 }
+
+/// Links and whether core's `is_openable_url` opens them, for the client's
+/// rule to be held to (`infra/__tests__/openUrl.test.ts`).
+pub fn openable_url_cases() -> String {
+    let cases = [
+        "https://example.com/a?b=c",
+        "HTTP://EXAMPLE.COM",
+        "mailto:someone@example.com",
+        "file:///etc/passwd",
+        "javascript:alert(1)",
+        "https://example.com/\u{1b}[31m",
+        "https://example.com/\"&calc.exe",
+        "https://example.com/'x",
+        "https://example.com/a b",
+        "https://example.com/a\u{a0}b",
+        "https://example.com/a\u{85}b",
+        "https://example.com/a\u{feff}b",
+        "https://example.com/a\u{2028}b",
+        "https://example.com/<x>",
+        "https://example.com/{x}|^`\\",
+        "https://example.com/caf\u{e9}",
+        "",
+    ];
+    let rows: Vec<String> = cases
+        .iter()
+        .map(|url| {
+            format!(
+                "  [{}, {}]",
+                json_ascii(url),
+                tmuxy_core::host::command::is_openable_url(url)
+            )
+        })
+        .collect();
+    format!("[\n{}\n]\n", rows.join(",\n"))
+}
+
+/// A JSON string with everything outside printable ASCII escaped, so the
+/// fixture shows each case's character by its code.
+fn json_ascii(value: &str) -> String {
+    let mut out = String::from('"');
+    for c in value.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            ' '..='~' => out.push(c),
+            c => {
+                let _ = write!(out, "\\u{:04x}", u32::from(c));
+            }
+        }
+    }
+    out.push('"');
+    out
+}

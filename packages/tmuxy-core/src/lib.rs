@@ -345,6 +345,7 @@ pub fn parse_ansi_to_cells(content: &str, width: u32, height: u32) -> PaneConten
 }
 
 mod delta_types;
+pub mod serde_fields;
 mod state_types;
 pub use delta_types::*;
 pub use state_types::*;
