@@ -9,7 +9,14 @@
 
 const fs = require('fs');
 const path = require('path');
-const { describeE2E, openSession, waitForCondition, noMenuOpen } = require('./helpers');
+const {
+  describeE2E,
+  openSession,
+  waitForCondition,
+  noMenuOpen,
+  waitUntil,
+  settled,
+} = require('./helpers');
 const {
   CONFIG_URL,
   CONFIG_DIR,
@@ -37,41 +44,57 @@ action = "core.overview.toggle"
  * The on-screen box of the entry labelled exactly `label`, the menu opened
  * last searched first (a submenu can repeat a label of the menu under it), or null.
  */
-const entryBox = (page, label) =>
-  page.evaluate((text) => {
-    const menus = [...document.querySelectorAll('[role="menu"]')].reverse();
-    const item = menus
-      .flatMap((menu) => [...menu.querySelectorAll('[role^="menuitem"]')])
-      .find((el) => {
-        // The label as read: no submenu arrow, no key hint (both decoration).
-        const own = [...el.childNodes].filter(
-          (n) =>
-            n.nodeType !== 1 ||
-            (n.getAttribute('aria-hidden') !== 'true' && !n.classList.contains('menu-keybinding')),
-        );
-        return (
-          own
-            .map((n) => n.textContent)
-            .join('')
-            .trim() === text
-        );
-      });
-    if (!item) return null;
-    const r = item.getBoundingClientRect();
-    const onScreen = r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
-    return onScreen ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
-  }, label);
-
-/** Click the entry `label` in the menu opened last (the deepest submenu). */
-async function clickEntry(page, label) {
-  let box = null;
-  await waitForCondition(
-    page,
-    async () => (box = await entryBox(page, label)) !== null,
-    5000,
-    `the entry "${label}" to be on screen`,
+/**
+ * Where the entry `label` is, in the open menu `depth` levels down (0 is the
+ * menu itself, 1 its open submenu). Without a depth, the deepest menu that
+ * has it. Null while that menu is not open or the entry is off screen.
+ */
+const entryBox = (page, label, depth = null) =>
+  page.evaluate(
+    ({ text, level }) => {
+      const open = [...document.querySelectorAll('[role="menu"]')];
+      const menus = level === null ? open.reverse() : open.slice(level, level + 1);
+      const item = menus
+        .flatMap((menu) => [...menu.querySelectorAll('[role^="menuitem"]')])
+        .find((el) => {
+          // The label as read: no submenu arrow, no key hint (both decoration).
+          const own = [...el.childNodes].filter(
+            (n) =>
+              n.nodeType !== 1 ||
+              (n.getAttribute('aria-hidden') !== 'true' &&
+                !n.classList.contains('menu-keybinding')),
+          );
+          return (
+            own
+              .map((n) => n.textContent)
+              .join('')
+              .trim() === text
+          );
+        });
+      if (!item) return null;
+      const r = item.getBoundingClientRect();
+      const onScreen = r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+      return onScreen ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+    },
+    { text: label, level: depth },
   );
-  await page.mouse.click(box.x, box.y);
+
+/**
+ * Click down a path of entries from the open menu: each label is looked for
+ * in the submenu the click before it opened, never in a menu above it, where
+ * an entry of the same name (Debug, under Hide and in the app menu) may sit.
+ */
+async function clickPath(page, labels) {
+  for (const [depth, label] of labels.entries()) {
+    let box = null;
+    await waitForCondition(
+      page,
+      async () => (box = await entryBox(page, label, depth)) !== null,
+      5000,
+      `the entry "${label}" to be on screen, ${depth} submenus down`,
+    );
+    await page.mouse.click(box.x, box.y);
+  }
 }
 
 /** Open the app menu with the mouse; the labels of its top level. */
@@ -124,7 +147,10 @@ describeE2E('Scenario 31b: the menus from ui.toml and from the app', {}, (ctx) =
     const page = ctx.page;
     await openSession(page, ctx.session.name, CONFIG_URL);
     await page.waitForSelector('.pane-layout-item.pane-active', { timeout: 15000 });
-    expect(await appMenuShows(page, 'Debug')).toBe(true);
+    await waitUntil(() => appMenuShows(page, 'Debug'), {
+      what: 'the app menu to show Debug',
+      deadline: 15000,
+    });
 
     // Saved, the file is read and pushed: Debug goes, the user's submenu comes.
     const file = path.join(CONFIG_DIR, 'ui.toml');
@@ -136,9 +162,8 @@ describeE2E('Scenario 31b: the menus from ui.toml and from the app', {}, (ctx) =
       'the app menu to drop Debug after ui.toml was saved',
     );
     await openAppMenu(page);
-    expect(await entryBox(page, 'E2E Tools')).not.toBeNull();
-    await clickEntry(page, 'E2E Tools');
-    await clickEntry(page, 'E2E Show All Tabs');
+    await waitUntil(() => entryBox(page, 'E2E Tools'), { what: 'E2E Tools in the app menu' });
+    await clickPath(page, ['E2E Tools', 'E2E Show All Tabs']);
     await waitForCondition(page, () => overviewOpen(page), 10000, 'the overview to open');
     await page.keyboard.press('Escape');
     await waitForCondition(
@@ -156,14 +181,21 @@ describeE2E('Scenario 31b: the menus from ui.toml and from the app', {}, (ctx) =
       15000,
       'Debug to come back once ui.toml was removed',
     );
-    expect(await appMenuShows(page, 'E2E Tools')).toBe(false);
+    const toolsShown = await settled(() => appMenuShows(page, 'E2E Tools'), {
+      what: 'whether the app menu shows E2E Tools',
+    });
+    expect(toolsShown).toBe(false);
 
     // From the app: View > Customize Menus > Hide > App Menu > Debug.
     await openAppMenu(page);
-    for (const label of ['View', 'Customize Menus', 'Hide', 'App Menu', 'Debug']) {
-      await clickEntry(page, label);
-    }
-    await clickEntry(page, 'The Whole “Debug” Submenu');
+    await clickPath(page, [
+      'View',
+      'Customize Menus',
+      'Hide',
+      'App Menu',
+      'Debug',
+      'The Whole “Debug” Submenu',
+    ]);
     await closeMenus(page);
     await waitForCondition(
       page,
@@ -174,9 +206,7 @@ describeE2E('Scenario 31b: the menus from ui.toml and from the app', {}, (ctx) =
 
     // Reset Menus forgets it.
     await openAppMenu(page);
-    for (const label of ['View', 'Customize Menus', 'Reset Menus']) {
-      await clickEntry(page, label);
-    }
+    await clickPath(page, ['View', 'Customize Menus', 'Reset Menus']);
     await closeMenus(page);
     await waitForCondition(
       page,

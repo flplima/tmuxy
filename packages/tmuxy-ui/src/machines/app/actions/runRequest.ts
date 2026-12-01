@@ -20,7 +20,7 @@ const RunRequest = Schema.Struct({
     key: Schema.String,
     value: Schema.Union(Schema.String, Schema.Number, Schema.Boolean),
   }),
-  nonce: Schema.String,
+  stamp: Schema.String,
 });
 type RunRequest = Schema.Schema.Type<typeof RunRequest>;
 

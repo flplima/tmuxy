@@ -103,20 +103,20 @@ pub fn unknown_actions(layout: &ResolvedLayout, known: &[ActionInfo]) -> Vec<(St
 
 /// What `tmuxy ui run` sets `@tmuxy-focus-request` to: `run:` and the
 /// request as base64url JSON, so the value holds no comma (the option rides
-/// a comma-separated `list-windows` row). `nonce` makes the same request
+/// a comma-separated `list-windows` row). `stamp` makes the same request
 /// twice a change the subscription reports.
 pub fn run_request(
     action: &str,
     pane: Option<&str>,
     args: &serde_json::Map<String, serde_json::Value>,
-    nonce: u128,
+    stamp: u128,
 ) -> String {
     use base64::Engine;
     let request = serde_json::json!({
         "action": action,
         "paneId": pane,
         "args": args,
-        "nonce": nonce.to_string(),
+        "stamp": stamp.to_string(),
     });
     let encoded = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(request.to_string());
     format!("{RUN_REQUEST_PREFIX}{encoded}")

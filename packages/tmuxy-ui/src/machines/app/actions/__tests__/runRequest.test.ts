@@ -5,7 +5,7 @@ import { parseRunRequest, runRequestEvents, takeRunRequest } from '../runRequest
 
 /** What `tmuxy ui run` sets the focus request to (`ui_layout::run_request`). */
 function request(body: object): string {
-  const json = JSON.stringify({ paneId: null, args: {}, nonce: '1', ...body });
+  const json = JSON.stringify({ paneId: null, args: {}, stamp: '1', ...body });
   const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(json)));
   return `run:${b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 }
@@ -36,7 +36,7 @@ describe('a run request from `tmuxy ui run`', () => {
   });
 
   it('runs each request once, and refuses what does not decode', () => {
-    const value = request({ action: 'core.font.bigger', nonce: '42' });
+    const value = request({ action: 'core.font.bigger', stamp: '42' });
     expect(takeRunRequest(value)).toEqual([{ type: 'INCREASE_FONT_SIZE' }]);
     expect(takeRunRequest(value)).toEqual([]);
     expect(parseRunRequest('run:not-json')).toBeNull();

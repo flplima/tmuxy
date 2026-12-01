@@ -313,7 +313,7 @@ fn a_run_request_is_comma_free_base64_json() {
             "action": "core.layout.select",
             "paneId": "%3",
             "args": { "layout": "a,b" },
-            "nonce": "7",
+            "stamp": "7",
         })
     );
 }

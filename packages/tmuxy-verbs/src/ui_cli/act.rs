@@ -176,11 +176,11 @@ pub(super) fn run(
             None => answer.exit(EXIT_USAGE, &format!("`{pair}` is not key=value")),
         }
     }
-    let nonce = std::time::SystemTime::now()
+    let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or_default();
-    let request = ui_layout::run_request(action, pane, &args, nonce);
+    let request = ui_layout::run_request(action, pane, &args, stamp);
     let caller = run_shell::caller_pane();
     let mut argv = vec!["set-option".to_string()];
     if let Some(target) = pane.or(caller.as_deref()) {
