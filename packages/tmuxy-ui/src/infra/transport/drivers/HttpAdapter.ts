@@ -60,6 +60,8 @@ export class HttpAdapter implements SequencedDriver {
   private connected = false;
   private reconnecting = false;
   private sessionOverride: string | null = null;
+  /** Bumped by every session switch, so an answer can tell it outlived the session it was about. */
+  private sessionEpoch = 0;
   private intentionalDisconnect = false;
 
   readonly events = new EventHub<DriverEvent>();
@@ -300,8 +302,14 @@ export class HttpAdapter implements SequencedDriver {
       return answer;
     };
     if (!ordered) {
+      const epoch = this.sessionEpoch;
       await online();
-      return post();
+      const answer = await post();
+      // A read answered about the session the client has since left (a
+      // state, a query) would be taken for the new one's: the switch ends it
+      // as it ends a wait for the stream.
+      if (this.sessionEpoch !== epoch) throw new Error('switching session');
+      return answer;
     }
     let answer: Promise<unknown> | undefined;
     const turn = this.numbered.then(async () => {
@@ -341,6 +349,7 @@ export class HttpAdapter implements SequencedDriver {
 
   async switchSession(newSession: string): Promise<void> {
     this.sessionOverride = newSession;
+    this.sessionEpoch += 1;
     this.sequencer.reset();
 
     // Recovering from a dead session by switching to a live one must work
