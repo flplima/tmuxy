@@ -1,0 +1,265 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LayoutFile",
+  "description": "One layer of the layout: `ui.defaults.toml`, the state layer, `ui.toml`.",
+  "type": "object",
+  "properties": {
+    "areas": {
+      "description": "What each area holds, by area id (`menu.app`, `status.left`, ...).",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/AreaPatch"
+      }
+    },
+    "items": {
+      "description": "Items defined here, or keys changed on an item a lower layer defined.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/ItemDef"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "AddAt": {
+      "description": "An id, and one of `before`, `after` or `first`.",
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "before": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "first": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AddEntry": {
+      "description": "One entry of an area's `add`: an id, or an id and where it goes.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/definitions/AddAt"
+        }
+      ]
+    },
+    "AreaPatch": {
+      "description": "What one layer does to one area: replace its list, then hide, then add.",
+      "type": "object",
+      "properties": {
+        "add": {
+          "description": "Put into the list: an id alone goes last.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AddEntry"
+          }
+        },
+        "hide": {
+          "description": "Removed from the list, whoever added them.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "items": {
+          "description": "The whole ordered list. Replaces what lower layers put there.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ItemDef": {
+      "description": "An item's keys. Every one is optional: a layer above the one that defines an item changes only the keys it names.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "description": "The action run on click or Enter.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "args": {
+          "description": "Arguments for the action.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "exec": {
+          "description": "An argv, never a shell line.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "hidden": {
+          "description": "True removes the item from every area.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "icon": {
+          "description": "An icon name from tmuxy's set, or a file in `icons/` of the config dir.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "interval": {
+          "description": "Seconds between runs; zero runs once. Default 5.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "items": {
+          "description": "The entries of a submenu.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Kind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "page": {
+          "description": "For `view = \"page\"`: an HTML file, opened in the preview sandbox.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "A tmux format string; `#()` is refused.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timeout": {
+          "description": "Seconds before a run is killed. Default 2.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0.0
+        },
+        "title": {
+          "description": "Label, tooltip or menu text.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "view": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/View"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "when": {
+          "description": "Shown only while the condition holds. Empty means always.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Kind": {
+      "description": "What an item is, and so how tmuxy draws it and which areas take it.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "action",
+            "submenu",
+            "separator",
+            "panel"
+          ]
+        },
+        {
+          "description": "A component tmuxy ships; only a `core.*` item can be one.",
+          "type": "string",
+          "enum": [
+            "builtin"
+          ]
+        },
+        {
+          "description": "A tmux format string, expanded by tmux.",
+          "type": "string",
+          "enum": [
+            "text"
+          ]
+        },
+        {
+          "description": "An argv the server runs, never a shell line.",
+          "type": "string",
+          "enum": [
+            "exec"
+          ]
+        }
+      ]
+    },
+    "View": {
+      "description": "How a `panel` item shows what it has.",
+      "type": "string",
+      "enum": [
+        "builtin",
+        "pane",
+        "list",
+        "page"
+      ]
+    }
+  }
+}

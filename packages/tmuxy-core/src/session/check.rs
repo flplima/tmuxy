@@ -50,6 +50,12 @@ pub enum ProblemKind {
     /// tmux failed and named no line of the file: maybe not the file's
     /// fault (no tmux, a full disk), so reported and never blocking.
     Unchecked,
+    /// Something wrong in `ui.toml` (`crate::ui_layout`): it does not parse,
+    /// or names an area, key, kind or item tmuxy does not have.
+    Ui,
+    /// An `@tmuxy-*` option tmuxy does not have, or a value it would not
+    /// read and replaces with its default (`crate::theme`). A warning.
+    TmuxyOption,
 }
 
 impl ProblemKind {
@@ -66,7 +72,15 @@ impl ProblemKind {
             Self::Option => "option",
             Self::Source => "source",
             Self::Unchecked => "unchecked",
+            Self::Ui => "ui",
+            Self::TmuxyOption => "tmuxy-option",
         }
+    }
+
+    /// Whether a problem of this kind is only a warning: reported, but
+    /// `tmuxy config check` still exits 0 for it.
+    pub fn is_warning(self) -> bool {
+        self == Self::TmuxyOption
     }
 }
 
@@ -223,23 +237,28 @@ pub fn checked_files(layout: &Layout, start: Option<&Path>) -> Vec<PathBuf> {
 
 /// The option a `set`/`set-option`/`setw` command names, read the way tmux's
 /// getopt reads the flags (`-t` takes the rest of its cluster or the next
-/// word). `None` for a user option (`@name`: any name is valid), and for a
-/// name tmux works out when the command runs (a format, a variable).
-fn option_named<'a>(command: &tmux_command::Command<'a>) -> Option<&'a str> {
+/// word), and the words after it (the value). `None` for a name tmux works
+/// out when the command runs (a format, a variable).
+fn option_and_value<'c, 'a>(
+    command: &'c tmux_command::Command<'a>,
+) -> Option<(&'a str, &'c [&'a str])> {
     if !command.runs(&SET_OPTION) && !command.runs(&SET_WINDOW_OPTION) {
         return None;
     }
-    let mut words = command.args().iter().copied();
+    let args = command.args();
+    let mut index = 0;
     let name = loop {
-        let word = words.next()?;
+        let word = *args.get(index)?;
+        index += 1;
         let Some(flags) = word.strip_prefix('-').filter(|flags| !flags.is_empty()) else {
             break word;
         };
         if flags == "-" {
-            break words.next()?;
+            index += 1;
+            break *args.get(index - 1)?;
         }
         if flags.ends_with('t') {
-            words.next();
+            index += 1;
         }
     };
     let name = name.trim_matches(['\'', '"']);
@@ -247,8 +266,16 @@ fn option_named<'a>(command: &tmux_command::Command<'a>) -> Option<&'a str> {
     let literal = !name.is_empty()
         && name
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
-    literal.then_some(name)
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_' || b == b'@');
+    literal.then(|| (name, args.get(index..).unwrap_or_default()))
+}
+
+/// The tmux option a command sets by a literal name: `None` for a user
+/// option (`@name`: any name is valid to tmux).
+fn option_named<'a>(command: &tmux_command::Command<'a>) -> Option<&'a str> {
+    option_and_value(command)
+        .map(|(name, _)| name)
+        .filter(|name| !name.starts_with('@'))
 }
 
 /// Every option `conf` sets by a literal name outside a conditional, with
@@ -261,6 +288,29 @@ pub(super) fn options_set(conf: &str) -> Vec<(usize, &str)> {
             if let Some(name) = option_named(command) {
                 set.push((number, name));
             }
+        }
+    }
+    set
+}
+
+/// Every `@tmuxy-*` user option `conf` sets outside a conditional: the
+/// line, the name and the value as written (quotes off; `None` for an
+/// unset, `-u`, or a set with no value).
+pub fn tmuxy_options_set(conf: &str) -> Vec<(usize, String, Option<String>)> {
+    let mut set = Vec::new();
+    for (number, line) in judged_lines(conf) {
+        let list = tmux_command::parse(line);
+        for command in list.top_level() {
+            let Some((name, rest)) = option_and_value(command) else {
+                continue;
+            };
+            if !name.starts_with("@tmuxy-") {
+                continue;
+            }
+            let value = rest
+                .first()
+                .map(|value| value.trim_matches(['\'', '"']).to_string());
+            set.push((number, name.to_string(), value));
         }
     }
     set

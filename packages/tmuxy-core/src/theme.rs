@@ -10,8 +10,10 @@ use crate::session::{self, ManagedOption};
 use crate::tmux_quote;
 use crate::CommandError;
 
+mod check;
 mod css_vars;
 mod icons;
+pub use check::option_problems;
 use css_vars::parse_css_vars;
 
 /// Fallbacks when the tmux options are unset (fresh server, never themed).

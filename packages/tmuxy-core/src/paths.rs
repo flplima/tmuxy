@@ -274,6 +274,10 @@ pub const PERMISSIONS: File = File::config(
     "permissions.json",
     "Rules for what a caller may type into another pane's shell (docs/PERMISSIONS.md). Absent until you write it.",
 );
+pub const UI_FILE: File = File::config(
+    "ui.toml",
+    "Your layout of the menus, bars and panels (docs/CUSTOMIZATION.md); it wins over the app's own changes. Absent until you write it.",
+);
 pub const USER_PLUGIN_MANIFEST: File = File::config(
     PLUGIN_MANIFEST_FILE,
     "Your own actions and verbs: the `user` plugin, re-read by `tmuxy config reload`.",
@@ -297,6 +301,10 @@ pub const DEFAULTS_CONF: File = File::data(
 pub const ESSENTIALS_CONF: File = File::data(
     "tmuxy.essentials.conf",
     "The settings tmuxy cannot work without, sourced first and last.",
+);
+pub const UI_DEFAULTS: File = File::data(
+    "ui.defaults.toml",
+    "The default layout of the menus, bars and panels, which ui.toml changes.",
 );
 pub const EXAMPLE_CONF: File = File::data(
     "tmuxy.conf.example",
@@ -377,12 +385,14 @@ pub const FILES: &[File] = &[
     USER_THEMES,
     USER_ICONS,
     PERMISSIONS,
+    UI_FILE,
     USER_PLUGIN_MANIFEST,
     LOCKFILE,
     PLUGIN_CONFIG,
     SERVER_ENV,
     DEFAULTS_CONF,
     ESSENTIALS_CONF,
+    UI_DEFAULTS,
     EXAMPLE_CONF,
     BUILTIN_THEMES,
     BIN,

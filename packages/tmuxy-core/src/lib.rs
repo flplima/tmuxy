@@ -66,6 +66,8 @@ pub mod tmux_compat;
 #[cfg(feature = "native")]
 pub mod trace;
 #[cfg(feature = "native")]
+pub mod ui_layout;
+#[cfg(feature = "native")]
 pub mod worktrees;
 
 pub use command_error::{CommandError, ErrorKind};

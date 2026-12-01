@@ -1,0 +1,45 @@
+# tmuxy's default layout of the menus, bars and panels (docs/CUSTOMIZATION.md).
+#
+# Every area is declared here. An area with no items is drawn by tmuxy's
+# built-in default for it; as each surface moves to the layout, its items
+# are listed here. Change any of it in ui.toml in your config dir, which is
+# merged over this file by id: `tmuxy ui show --origin` says which file set
+# what, and `tmuxy ui schema` prints the shape.
+
+[areas."menu.app"]
+
+[areas."menu.pane"]
+
+[areas."menu.tab"]
+
+[areas."menu.selection"]
+
+[areas."status.left"]
+
+[areas."status.center"]
+
+[areas."status.right"]
+
+[areas."topbar.left"]
+
+[areas."topbar.actions"]
+
+[areas."topbar.right"]
+
+[areas."tab.left"]
+
+[areas."tab.right"]
+
+[areas."pane-header.left"]
+
+[areas."pane-header.right"]
+
+[areas."overview.card"]
+
+[areas."sidebar.left"]
+
+[areas."sidebar.right"]
+
+[areas."phone.bottom"]
+
+[areas."phone.keys"]

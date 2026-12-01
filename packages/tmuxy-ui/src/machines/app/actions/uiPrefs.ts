@@ -169,6 +169,11 @@ export const uiPrefsActions = {
     enqueue(sendTo('tmux', { type: 'FETCH_THEMES_LIST' as const }));
   }),
 
+  uiPrefs_acceptUiLayout: act(({ event, enqueue }) => {
+    if (event.type !== 'UI_LAYOUT_RECEIVED') return;
+    enqueue(assign({ uiLayout: event.layout }));
+  }),
+
   // --- Terminal profiles (docs/PROFILES.md) --------------------------------
   // The backend switches the session and repaints it through the theme
   // settings it pushes; the menu renders the profiles it answers with.

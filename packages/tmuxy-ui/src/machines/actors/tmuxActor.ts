@@ -184,6 +184,7 @@ export function createTmuxActor(runtime: AppRuntime) {
       KeyBindings: ({ keybindings }) => parent.send({ type: 'KEYBINDINGS_RECEIVED', keybindings }),
       ThemeSettings: ({ settings }) => themeSettingsReceived(settings),
       CssChanged: () => parent.send({ type: 'CSS_CHANGED' }),
+      UiLayout: ({ layout }) => parent.send({ type: 'UI_LAYOUT_RECEIVED', layout }),
       ConnectionInfo: ({ defaultShell, hostname }) =>
         parent.send({ type: 'CONNECTION_INFO', defaultShell, hostname }),
       // OSC 52 clipboard requests from terminal applications.

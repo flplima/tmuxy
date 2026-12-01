@@ -4,6 +4,7 @@ import type { CopyModeState } from '../../domain/copyMode';
 import type { PluginInfo } from '../../domain/plugins';
 import type { TmuxPane, TmuxWindow, PaneGroup } from '../../domain/client';
 import type { KeyBindings, ProcessIcons, SizePolicy } from '../../domain/wire';
+import type { UiLayout } from '../../domain/ui/layout';
 import type { GridCell } from '../../domain/gridFit';
 import type { ProfilesInfo, ThemeInfo, ThemeMode, TraceSettings } from '../../domain/wireSettings';
 import type { TmuxOp } from '../../domain/commands';
@@ -238,6 +239,8 @@ export interface AppMachineContext {
    * one this client last picked.
    */
   pinnedOptions: readonly string[];
+  /** The chrome's layout as the host last pushed it; empty until then (every surface draws its default). */
+  uiLayout: UiLayout;
   /**
    * The config's `@tmuxy-tab-overview-cols`: cards per row in the "all tabs"
    * view. Defaults to 3, also on adapters without a config.

@@ -149,6 +149,7 @@ fn config_check_reports_each_problem_with_its_file_and_line_and_applies_nothing(
             "file": conf,
             "line": 2,
             "kind": "option",
+            "severity": "error",
             "message": "invalid option: staus"
         })
     );
@@ -212,6 +213,56 @@ fn config_check_passes_a_clean_config_a_named_file_and_no_config_at_all() {
     let missing = h.verb(&["config", "check", "/no/such/file.conf"]);
     assert_eq!(missing.status.code(), Some(1));
     assert!(stderr(&missing).contains("/no/such/file.conf is not a file"));
+}
+
+/// `ui.toml` is checked beside `tmuxy.conf`, each problem with its line and
+/// the nearest valid name; an `@tmuxy-*` option tmuxy would not read is a
+/// warning, which alone does not fail the check.
+#[test]
+fn config_check_reads_ui_toml_and_warns_of_tmuxy_options() {
+    let h = ConfigHome::new("check-ui");
+    std::fs::write(
+        h.conf(),
+        "set -g @tmuxy-blur maybe
+set -g @tmuxy-opacty 1
+",
+    )
+    .unwrap();
+    let warned = h.verb(&["config", "check", "--json"]);
+    assert_eq!(warned.status.code(), Some(0), "{}", stderr(&warned));
+    let answer: serde_json::Value = serde_json::from_str(&stdout(&warned)).unwrap();
+    let problems = answer["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 2, "{answer}");
+    assert!(problems
+        .iter()
+        .all(|p| p["severity"] == "warning" && p["kind"] == "tmuxy-option"));
+    assert_eq!(problems[1]["line"], 2);
+    assert!(problems[1]["message"]
+        .as_str()
+        .unwrap()
+        .contains("did you mean @tmuxy-opacity"));
+
+    let ui = h.write(
+        "config/tmuxy/ui.toml",
+        "[areas.\"menu.ap\"]\nitems = []\n\n[items.\"user.x\"]\nkind = \"txt\"\n",
+    );
+    let failed = h.verb(&["config", "check"]);
+    assert_eq!(failed.status.code(), Some(1));
+    let said = stderr(&failed);
+    assert!(said.contains("Error: 2 problem(s) in the config"), "{said}");
+    let at = |line: usize, what: &str| format!("{}:{line}: {what}", ui.display());
+    assert!(
+        said.contains(&at(1, "unknown area `menu.ap`; did you mean `menu.app`?")),
+        "{said}"
+    );
+    assert!(
+        said.contains(&at(
+            5,
+            "item `user.x`: unknown kind `txt`; did you mean `text`?"
+        )),
+        "{said}"
+    );
+    assert!(said.contains("warning: "), "{said}");
 }
 
 /// A reload starts by putting tmuxy's defaults back: with a file tmux then

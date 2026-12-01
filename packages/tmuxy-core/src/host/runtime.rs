@@ -17,6 +17,7 @@ use crate::control_mode::{MonitorCommand, MonitorCommandSender, StoredImage};
 use crate::preview::PreviewPages;
 use crate::session_snapshot::{self as snapshot, SnapshotKeeper};
 use crate::theme::ThemeSettings;
+use crate::ui_layout::UiLayoutPayload;
 use crate::{CommandError, PaneId};
 
 /// The web's connection id, or the desktop's 0 (one client per window).
@@ -89,6 +90,10 @@ pub struct SessionRuntime {
     keeper: Arc<SnapshotKeeper>,
     images: RwLock<ImageStore>,
     bindings: Mutex<Option<KeyBindings>>,
+    /// The last layout that resolved with a `ui.toml` that parses: what a
+    /// file that stops parsing leaves in place, and what a new client is
+    /// greeted with.
+    ui_layout: Mutex<Option<UiLayoutPayload>>,
     sizes: Mutex<Sizes>,
     preview: Arc<PreviewPages>,
     preview_scope: String,
@@ -107,6 +112,7 @@ impl SessionRuntime {
             keeper: Arc::new(SnapshotKeeper::new()),
             images: RwLock::new(ImageStore::default()),
             bindings: Mutex::new(None),
+            ui_layout: Mutex::new(None),
             sizes: Mutex::new(Sizes::default()),
             preview: config.preview,
             preview_scope: config.preview_scope,
@@ -355,6 +361,7 @@ impl SessionRuntime {
     pub async fn push_config(&self) {
         self.refresh_bindings().await;
         self.push_theme_settings().await;
+        self.push_ui_layout().await;
     }
 
     /// The user saved a file under the config dir. A saved `tmuxy.conf` gets
@@ -362,6 +369,7 @@ impl SessionRuntime {
     pub async fn config_changed(&self, change: ConfigChange) {
         match change {
             ConfigChange::Css => self.emit(HostEvent::CssChanged),
+            ConfigChange::Ui => self.push_ui_layout().await,
             ConfigChange::Conf => {
                 let Some(tx) = self.tx_now() else {
                     return;
@@ -388,14 +396,18 @@ impl SessionRuntime {
         }
     }
 
-    /// What a client is greeted with: who it is, and the bindings when the
-    /// monitor has read them (a client that got here first is sent them by
+    /// What a client is greeted with: who it is, and the bindings and the
+    /// layout when the monitor has read them (a client that got here first is sent them by
     /// the initial sync).
     pub fn greeting(&self, client: ClientId) -> Vec<HostEvent> {
         std::iter::once(HostEvent::ConnectionInfo(ConnectionInfo::for_client(
             client,
         )))
         .chain(self.bindings().map(HostEvent::KeyBindings))
+        .chain(
+            self.ui_layout()
+                .map(|layout| HostEvent::UiLayout(Box::new(layout))),
+        )
         .collect()
     }
 
@@ -470,6 +482,7 @@ async fn clean_appimage_env(tx: &MonitorCommandSender) -> Result<(), crate::Comm
 }
 
 mod emitter;
+mod ui_layout;
 
 #[cfg(test)]
 #[path = "runtime_tests.rs"]

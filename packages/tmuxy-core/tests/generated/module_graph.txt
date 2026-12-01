@@ -54,6 +54,7 @@ host -> theme
 host -> tmux_check
 host -> tmux_command
 host -> trace
+host -> ui_layout
 host -> worktrees
 layout -> ids
 logging -> private_files
@@ -117,11 +118,14 @@ theme -> control_mode
 theme -> paths
 theme -> plugins
 theme -> session
+theme -> ui_layout
 tmux_check -> session
 tmux_check -> tmux_compat
 tmux_compat -> tmux_command
 trace -> paths
 trace -> private_files
 trace -> random
+ui_layout -> paths
+ui_layout -> session
 worktrees -> safe_git
 worktrees -> session

@@ -1,0 +1,128 @@
+# `tmuxy ui` reference
+
+Generated from `--help` by `node bin/ci/cli-reference.mjs`; the other commands are in [CLI.md](CLI.md).
+
+## `tmuxy ui`
+
+```text
+The layout of the menus, bars and panels: show it, hide, unhide or move an item, reset the app's changes. Backs `tmuxy ui`
+
+Usage: tmuxy-server ui [OPTIONS] <COMMAND>
+
+Commands:
+  show    The resolved layout: every area's items, in order. An empty area is drawn by tmuxy's built-in default
+  items   Every item: its id, kind, the layer that defined it and the areas it is in
+  schema  The JSON Schema of a layout file (ui.toml), generated from the code
+  hide    Take an item out of an area, or with no --area out of every area. Refused for an item ui.toml sets
+  unhide  Undo a hide: the item comes back where it was, or into --area
+  move    Put an item into an area (last, unless placed), out of every other
+  reset   Forget the app's own changes to the layout (hide, unhide, move), for one area or all of them. ui.toml is left alone
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json  Answer in JSON
+  -h, --help  Print help
+```
+
+### `tmuxy ui show`
+
+```text
+The resolved layout: every area's items, in order. An empty area is drawn by tmuxy's built-in default
+
+Usage: tmuxy-server ui show [OPTIONS]
+
+Options:
+      --origin  Name the layer that set each id and key: ui.defaults.toml, state (the app's own changes) or ui.toml
+      --json    Answer in JSON
+  -h, --help    Print help
+```
+
+### `tmuxy ui items`
+
+```text
+Every item: its id, kind, the layer that defined it and the areas it is in
+
+Usage: tmuxy-server ui items [OPTIONS]
+
+Options:
+      --json  Answer in JSON
+  -h, --help  Print help
+```
+
+### `tmuxy ui schema`
+
+```text
+The JSON Schema of a layout file (ui.toml), generated from the code
+
+Usage: tmuxy-server ui schema [OPTIONS]
+
+Options:
+      --json  Answer in JSON
+  -h, --help  Print help
+```
+
+### `tmuxy ui hide`
+
+```text
+Take an item out of an area, or with no --area out of every area. Refused for an item ui.toml sets
+
+Usage: tmuxy-server ui hide [OPTIONS] <ITEM>
+
+Arguments:
+  <ITEM>
+
+Options:
+      --area <AREA>
+      --json         Answer in JSON
+  -h, --help         Print help
+```
+
+### `tmuxy ui unhide`
+
+```text
+Undo a hide: the item comes back where it was, or into --area
+
+Usage: tmuxy-server ui unhide [OPTIONS] <ITEM>
+
+Arguments:
+  <ITEM>
+
+Options:
+      --area <AREA>
+      --json         Answer in JSON
+  -h, --help         Print help
+```
+
+### `tmuxy ui move`
+
+```text
+Put an item into an area (last, unless placed), out of every other
+
+Usage: tmuxy-server ui move [OPTIONS] --area <AREA> <ITEM>
+
+Arguments:
+  <ITEM>
+
+Options:
+      --area <AREA>
+      --before <BEFORE>  Just before this item
+      --after <AFTER>    Just after this item
+      --first            First in the area
+      --json             Answer in JSON
+  -h, --help             Print help
+```
+
+### `tmuxy ui reset`
+
+```text
+Forget the app's own changes to the layout (hide, unhide, move), for one area or all of them. ui.toml is left alone
+
+Usage: tmuxy-server ui reset [OPTIONS] [AREA]
+
+Arguments:
+  [AREA]
+
+Options:
+      --json  Answer in JSON
+  -h, --help  Print help
+```

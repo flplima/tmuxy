@@ -97,6 +97,40 @@ export const SCRIPTS_DIR = '$TMUXY_DATA_DIR/bin/tmuxy';
 /** The CLI dispatcher in the data dir's `bin/` (`paths::cli_by_env`). */
 export const CLI_PATH = '$TMUXY_DATA_DIR/bin/tmuxy-cli';
 
+/** The areas of the chrome's layout (`ui_layout::AREAS`). */
+export const UI_AREAS = [
+  'menu.app',
+  'menu.pane',
+  'menu.tab',
+  'menu.selection',
+  'status.left',
+  'status.center',
+  'status.right',
+  'topbar.left',
+  'topbar.actions',
+  'topbar.right',
+  'tab.left',
+  'tab.right',
+  'pane-header.left',
+  'pane-header.right',
+  'overview.card',
+  'sidebar.left',
+  'sidebar.right',
+  'phone.bottom',
+  'phone.keys',
+] as const;
+
+/** What a layout item can be (`ui_layout::Kind`). */
+export const UI_ITEM_KINDS = [
+  'builtin',
+  'action',
+  'text',
+  'exec',
+  'submenu',
+  'separator',
+  'panel',
+] as const;
+
 /** The appearance options before a config has said (`theme::Appearance::default()`, tmuxy.defaults.conf's). */
 export const DEFAULT_APPEARANCE = {
   activePaneOpacity: 1,

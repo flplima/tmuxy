@@ -5517,6 +5517,7 @@ dependencies = [
  "proptest",
  "pty-process",
  "regex",
+ "schemars 0.8.22",
  "serde",
  "serde_json",
  "thiserror 2.0.20",

@@ -8,15 +8,16 @@ The web client uses two HTTP endpoints on the Axum server:
 
 **`GET /events?session=<name>`** — Server-Sent Events stream (server-to-client):
 
-- `connection-info` — connection id, default shell, whether the server is tracing (on connect)
+- `connection-info` — connection id, default shell, whether the server traces (on connect)
 - `keybindings` — Prefix key and all key bindings from tmux config
-- `theme-settings` — Theme name/mode, appearance (surface opacities, blur flag), the `@tmuxy-css-*` variables and `@tmuxy-icon-*` icons (SVGs inline) from tmux config, and the options the user's `tmuxy.conf` pins (`pinned`); re-sent after a `source-file`, and after the server itself sources a saved `tmuxy.conf`
+- `theme-settings` — Theme name/mode, appearance (surface opacities, blur flag), the `@tmuxy-css-*` variables and `@tmuxy-icon-*` icons (SVGs inline) from tmux config, and the options the user's `tmuxy.conf` pins (`pinned`); re-sent after any `source-file`, the server's own included
+- `ui-layout`: the chrome's layout (CUSTOMIZATION.md), on attach and on a change
 - `css-changed` — A stylesheet under the user's config dir (`themes/*.css`, `custom.css`) was saved; the client re-fetches its stylesheets and the themes list. No payload
 - `state-update` — full state snapshots and deltas
 - `clipboard` — OSC 52 clipboard payloads forwarded from terminal applications
-- `tmux-message` — `{ text }`, a `display-message` tmux showed this client (its `%message` notification), shown in the snackbar. Named `tmux-message`, never `message`: that is `EventSource`'s default event type, which `onmessage` receives too. The desktop emits the same name.
+- `tmux-message` — `{ text }`, a `display-message` tmux showed this client (its `%message` notification), shown in the snackbar. Never `message`: that is `EventSource`'s default type, which `onmessage` gets too. The desktop uses the same name.
 - `open-url` — `{ url }` a pane asked to open (`$BROWSER`), to the client used last alone (SECURITY-CONTENT.md)
-- `ping` — keepalive on an idle stream, once a second; the client times a silent link out by it (Reconnecting, below)
+- `ping` — keepalive on an idle stream, once a second; a silent link times out by it (Reconnecting, below)
 - `reconnecting` — the tmux connection is being retried: logged on the web, the link going down on the desktop
 - `log`, `tmux-error`, `fatal` — Diagnostics and errors; `tmux-error` is never about the link, and never named `error`, which the browser hands to `EventSource.onerror` as a dropped connection.
 

@@ -1,0 +1,320 @@
+use super::*;
+
+fn layer(origin: Origin, text: &str) -> Layer {
+    let parsed = parse(text).unwrap();
+    assert_eq!(parsed.problems, vec![], "{text}");
+    Layer {
+        origin,
+        file: parsed.file,
+        lines: parsed.lines,
+    }
+}
+
+fn ids(layout: &ResolvedLayout, area: &str) -> Vec<String> {
+    layout
+        .area(area)
+        .unwrap()
+        .iter()
+        .map(|placed| placed.id.clone())
+        .collect()
+}
+
+const DEFAULTS: &str = r#"
+[areas."menu.app"]
+items = ["core.a", "core.b", "core.c"]
+
+[areas."status.left"]
+
+[items."core.a"]
+kind = "action"
+title = "A"
+action = "pane.split"
+
+[items."core.b"]
+kind = "action"
+title = "B"
+
+[items."core.c"]
+kind = "separator"
+
+[items."core.tabs"]
+kind = "builtin"
+"#;
+
+fn problems(text: &str) -> Vec<(Option<usize>, String)> {
+    parse(text)
+        .unwrap()
+        .problems
+        .into_iter()
+        .map(|p| (p.line, p.message))
+        .collect()
+}
+
+#[test]
+fn a_file_that_does_not_parse_is_refused_with_its_line() {
+    let err = parse("[areas.\"menu.app\"]\nitems = [\"core.a\"\n").unwrap_err();
+    assert_eq!(err.line, Some(2), "{err:?}");
+}
+
+#[test]
+fn unknown_names_are_skipped_and_reported_with_line_and_nearest_name() {
+    let text = r##"[areas."menu.ap"]
+items = ["core.a"]
+
+[areas."status.left"]
+itmes = ["core.a"]
+
+[items."user.x"]
+kind = "acton"
+titel = "X"
+text = "#(date)"
+
+[items."User X"]
+kind = "text"
+
+[colours]
+"##;
+    assert_eq!(
+        problems(text),
+        vec![
+            (
+                Some(1),
+                "unknown area `menu.ap`; did you mean `menu.app`?".to_string()
+            ),
+            (
+                Some(5),
+                "unknown area key `itmes`; did you mean `items`?".to_string()
+            ),
+            (
+                Some(8),
+                "item `user.x`: unknown kind `acton`; did you mean `action`?".to_string()
+            ),
+            (
+                Some(9),
+                "unknown item key `titel`; did you mean `title`?".to_string()
+            ),
+            (
+                Some(10),
+                "item `user.x`: `text` may not run a command: `#()` is refused".to_string()
+            ),
+            (
+                Some(12),
+                "`User X` is not an item id: use lowercase letters, digits, `.` and `-`"
+                    .to_string()
+            ),
+            (Some(15), "unknown key `colours`".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn a_wrong_type_and_an_add_with_two_positions_are_reported() {
+    let text = r#"[areas."menu.app"]
+add = [{ id = "core.a", first = true, after = "core.b" }, "core.b"]
+
+[items."user.y"]
+kind = "text"
+interval = "often"
+"#;
+    let parsed = parse(text).unwrap();
+    let found: Vec<Option<usize>> = parsed.problems.iter().map(|p| p.line).collect();
+    assert_eq!(found, vec![Some(2), Some(4)], "{:?}", parsed.problems);
+    assert_eq!(
+        parsed.file.areas["menu.app"].add,
+        vec![AddEntry::Id("core.b".to_string())]
+    );
+    assert!(!parsed.file.items.contains_key("user.y"));
+}
+
+#[test]
+fn layers_merge_in_order_items_replace_then_hide_then_add() {
+    let state = layer(
+        Origin::State,
+        r#"[areas."menu.app"]
+hide = ["core.b"]
+add = [{ id = "core.c", first = true }]
+"#,
+    );
+    let user = layer(
+        Origin::User,
+        r#"[areas."menu.app"]
+add = [{ id = "user.d", after = "core.a" }, { id = "core.b", before = "core.c" }]
+
+[items."user.d"]
+kind = "action"
+title = "D"
+"#,
+    );
+    let layout = resolve(&[layer(Origin::Defaults, DEFAULTS), state, user]);
+    assert_eq!(layout.problems, vec![]);
+    assert_eq!(
+        ids(&layout, "menu.app"),
+        ["core.b", "core.c", "core.a", "user.d"]
+    );
+    let origins: Vec<Origin> = layout
+        .area("menu.app")
+        .unwrap()
+        .iter()
+        .map(|placed| placed.origin)
+        .collect();
+    assert_eq!(
+        origins,
+        [Origin::User, Origin::State, Origin::Defaults, Origin::User]
+    );
+
+    let replaced = resolve(&[
+        layer(Origin::Defaults, DEFAULTS),
+        layer(
+            Origin::User,
+            "[areas.\"menu.app\"]\nitems = [\"core.c\", \"core.a\", \"core.c\"]\n",
+        ),
+    ]);
+    assert_eq!(ids(&replaced, "menu.app"), ["core.c", "core.a"]);
+    assert!(replaced.pinned_areas.contains("menu.app"));
+}
+
+#[test]
+fn every_key_remembers_the_layer_that_set_it() {
+    let user = layer(
+        Origin::User,
+        "[items.\"core.a\"]\ntitle = \"Split right\"\n",
+    );
+    let layout = resolve(&[layer(Origin::Defaults, DEFAULTS), user]);
+    let item = &layout.items["core.a"];
+    assert_eq!(item.def.title.as_deref(), Some("Split right"));
+    assert_eq!(item.defined_by, Origin::Defaults);
+    assert_eq!(item.origins["title"], Origin::User);
+    assert_eq!(item.origins["action"], Origin::Defaults);
+    let shown = layout.to_json(true);
+    assert_eq!(
+        shown["items"]["core.a"]["keys"]["title"]["origin"],
+        "ui.toml"
+    );
+    assert_eq!(
+        shown["areas"]["menu.app"][0],
+        serde_json::json!({ "id": "core.a", "origin": "ui.defaults.toml" })
+    );
+    assert!(layout.pinned.contains("core.a"));
+    assert!(!layout.pinned.contains("core.b"));
+}
+
+#[test]
+fn the_merge_reports_what_it_cannot_place() {
+    let user = layer(
+        Origin::User,
+        r#"[areas."menu.app"]
+add = ["user.gone", { id = "core.tabs", before = "core.nope" }]
+
+[areas."status.left"]
+items = ["core.c"]
+
+[items."core.tabs"]
+kind = "action"
+
+[items."core.b"]
+hidden = true
+exec = ["date"]
+
+[items."user.mine"]
+kind = "builtin"
+
+[items."core.new"]
+kind = "text"
+"#,
+    );
+    let layout = resolve(&[layer(Origin::Defaults, DEFAULTS), user]);
+    let messages: Vec<&str> = layout.problems.iter().map(|p| p.message.as_str()).collect();
+    assert_eq!(
+        messages,
+        [
+            "`core.new` names no item to change; an item ui.toml defines takes the `user.` prefix",
+            "`core.tabs` is `builtin`: its kind cannot be changed",
+            "`user.mine`: only a `core.` item can be `builtin`",
+            "`core.b`: `exec` means nothing for kind `action`",
+            "`core.tabs` goes next to `core.nope`, which `menu.app` does not hold; it goes last",
+            "`user.gone` in `menu.app` names no item",
+            "`core.c` is a `separator` item, which `status.left` does not take",
+        ]
+    );
+    assert!(layout.problems.iter().all(|p| p.origin == Origin::User));
+    assert_eq!(layout.problems[0].line, Some(17));
+    // Hidden is out of every area; a builtin may sit in a menu.
+    assert_eq!(ids(&layout, "menu.app"), ["core.a", "core.c", "core.tabs"]);
+    assert_eq!(ids(&layout, "status.left"), Vec::<String>::new());
+}
+
+#[test]
+fn the_payload_is_what_a_client_reads() {
+    let layout = resolve(&[layer(Origin::Defaults, DEFAULTS)]);
+    let payload = serde_json::to_value(layout.payload()).unwrap();
+    assert_eq!(
+        payload["areas"]["menu.app"],
+        serde_json::json!(["core.a", "core.b", "core.c"])
+    );
+    assert_eq!(payload["areas"]["phone.keys"], serde_json::json!([]));
+    assert_eq!(
+        payload["items"]["core.a"],
+        serde_json::json!({ "kind": "action", "title": "A", "action": "pane.split" })
+    );
+    assert_eq!(payload["pinnedAreas"], serde_json::json!([]));
+}
+
+#[test]
+fn the_shipped_defaults_declare_every_area_and_parse_clean() {
+    let parsed = parse(DEFAULTS_TOML).unwrap();
+    assert_eq!(parsed.problems, vec![]);
+    let declared: Vec<&str> = parsed.file.areas.keys().map(String::as_str).collect();
+    let mut every: Vec<&str> = AREAS.iter().map(|area| area.id).collect();
+    every.sort_unstable();
+    assert_eq!(declared, every);
+}
+
+#[test]
+fn ids_need_a_prefix_and_the_charset() {
+    assert_eq!(id_problem("core.split-right"), None);
+    assert_eq!(id_problem("my-plugin.run.2"), None);
+    assert!(id_problem("split").is_some());
+    assert!(id_problem(".split").is_some());
+    assert!(id_problem("user.").is_some());
+    assert!(id_problem("user.Split").is_some());
+    assert!(id_problem("user.a_b").is_some());
+}
+
+/// The schema is generated from the types the parser reads into, and the
+/// keys the parser accepts are those types' own; a checked-in copy is held
+/// current (`UPDATE_GENERATED=1` rewrites it).
+#[test]
+fn the_schema_and_the_parser_name_the_same_keys() {
+    let generated = schema();
+    let parsed: serde_json::Value = serde_json::from_str(&generated).unwrap();
+    let properties = &parsed["definitions"]["ItemDef"]["properties"];
+    let mut from_schema: Vec<&str> = properties
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    let mut from_parser: Vec<&str> = ITEM_KEYS.iter().map(|(key, _)| *key).collect();
+    from_schema.sort_unstable();
+    from_parser.sort_unstable();
+    assert_eq!(from_schema, from_parser);
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/ui.schema.json");
+    if std::env::var_os("UPDATE_GENERATED").is_some() {
+        std::fs::write(&path, &generated).unwrap();
+    }
+    let committed = std::fs::read_to_string(&path).unwrap_or_default();
+    assert!(
+        committed == generated,
+        "{} is stale: rewrite it with UPDATE_GENERATED=1 cargo test -p tmuxy-core ui_layout",
+        path.display()
+    );
+}
+
+#[test]
+fn nearest_names_a_likely_typo_only() {
+    let names = ["menu.app", "menu.pane", "status.left"];
+    assert_eq!(nearest("menu.ap", names), Some("menu.app"));
+    assert_eq!(nearest("status.lef", names), Some("status.left"));
+    assert_eq!(nearest("sidebar", names), None);
+}

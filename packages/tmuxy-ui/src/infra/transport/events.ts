@@ -8,6 +8,7 @@
 import { Data } from 'effect';
 import type { PaneId } from '../../domain/ids';
 import type { KeyBindings, LogEntryKind, ServerState, ThemeSettings } from '../../domain/wire';
+import type { UiLayout } from '../../domain/ui/layout';
 
 export type TransportEvent = Data.TaggedEnum<{
   /** A decoded, sequenced state; `seq` is the delta's (null for a full state). */
@@ -24,6 +25,8 @@ export type TransportEvent = Data.TaggedEnum<{
   KeyBindings: { readonly keybindings: KeyBindings };
   /** Theme + appearance pushed after the config is (re)sourced. */
   ThemeSettings: { readonly settings: ThemeSettings };
+  /** The chrome's layout, on attach and whenever `ui.toml` or the state layer changes. */
+  UiLayout: { readonly layout: UiLayout };
   /** A stylesheet under the config dir was saved: fetch the CSS again. */
   CssChanged: Record<never, never>;
   /** Connection-time log: each tmux command and its output. */
