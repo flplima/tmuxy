@@ -17,6 +17,7 @@
 #   bin/toolchain packages <set>        apt package names, space-separated:
 #                                         tmux-build       what a tmux release builds with
 #                                         tmux-build-head  the same, for tmux master
+#                                         bash32-build     what build-bash32 builds with
 #                                         webkit-dev       the headers the desktop crate links
 #                                         desktop-test     Xvfb and the WebKit WebDriver
 #                                         chromium-fonts   the faces headless Chromium renders with
@@ -25,8 +26,8 @@
 #                                       install it under /usr/local; needs `packages
 #                                       tmux-build` (`tmux-build-head` for HEAD)
 #   bin/toolchain build-bash32 <dir>    build the bash macOS ships and put it in <dir> as
-#                                       `bash`, for running the CLI under it; needs gcc
-#                                       and make
+#                                       `bash`, for running the CLI under it; needs gcc,
+#                                       make and `packages bash32-build`
 set -euo pipefail
 
 NODE_VERSION=22
@@ -64,6 +65,7 @@ packages() {
     tmux-build) echo libevent-dev libncurses-dev bison ;;
     # master has no release tarball and no generated configure script.
     tmux-build-head) echo libevent-dev libncurses-dev bison autoconf automake pkg-config ;;
+    bash32-build) echo bison ;;
     webkit-dev)
       echo libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev librsvg2-dev
       ;;
@@ -94,7 +96,7 @@ packages() {
         fonts-tlwg-loma-otf fonts-unifont fonts-wqy-zenhei $cyrillic xfonts-scalable
       ;;
     *)
-      echo "unknown package set: ${1:-} (tmux-build, tmux-build-head, webkit-dev, desktop-test, chromium-fonts)" >&2
+      echo "unknown package set: ${1:-} (tmux-build, tmux-build-head, bash32-build, webkit-dev, desktop-test, chromium-fonts)" >&2
       exit 2
       ;;
   esac
@@ -123,17 +125,22 @@ build_tmux() {
 }
 
 build_bash32() {
-  local into="${1:?usage: bin/toolchain build-bash32 <dir>}" work
+  local into="${1:?usage: bin/toolchain build-bash32 <dir>}" work cc
+  # C older than today's compilers accept by default, in the tools the build
+  # compiles for itself too.
+  cc="${CC:-gcc} -std=gnu89 -fcommon"
   work="$(mktemp -d)"
   curl -fsSL --retry 3 -o "$work/bash.tar.gz" \
     "https://ftp.gnu.org/gnu/bash/bash-$BASH32_VERSION.tar.gz"
   echo "$BASH32_SHA256  $work/bash.tar.gz" | sha256sum -c --quiet
   tar xzf "$work/bash.tar.gz" -C "$work"
-  # C older than today's compilers accept by default; its makefile races
-  # under -j.
-  (cd "$work/bash-$BASH32_VERSION" &&
-    CFLAGS='-O1 -std=gnu89' ./configure --without-bash-malloc >/dev/null &&
-    make >"$work/make.log" 2>&1) || { tail -30 "$work/make.log" >&2; exit 1; }
+  # Its makefile races under -j.
+  if ! (cd "$work/bash-$BASH32_VERSION" &&
+    CC="$cc" CC_FOR_BUILD="$cc" ./configure --without-bash-malloc && make) >"$work/build.log" 2>&1; then
+    tail -30 "$work/build.log" >&2
+    rm -rf "$work"
+    exit 1
+  fi
   mkdir -p "$into"
   cp "$work/bash-$BASH32_VERSION/bash" "$into/bash"
   rm -rf "$work"

@@ -211,6 +211,9 @@ jobs:
       # under `set -u`: every `#!/usr/bin/env bash` finds it first on PATH.
       - name: CLI suite under bash 3.2
         run: |
+          bin/ci/apt-get update
+          # shellcheck disable=SC2046 # one package per word
+          bin/ci/apt-get install -y --no-install-recommends $(bin/toolchain packages bash32-build)
           bin/toolchain build-bash32 "$RUNNER_TEMP/bash32"
           export PATH="$RUNNER_TEMP/bash32:$PATH"
           env bash --version | grep '^GNU bash, version 3\.2\.' >/dev/null
