@@ -16,7 +16,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use proptest::prelude::*;
-use tmuxy_core::control_mode::{decode_octal, ControlModeEvent, ImageParser, Parser};
+use tmuxy_core::control_mode::{
+    decode_octal, ControlModeEvent, ImageParser, Notice, Parser, SideEffect,
+};
 
 mod common_aggregator_props;
 use common_aggregator_props::seeded_aggregator;
@@ -47,6 +49,9 @@ const FRAGMENTS: &[&[u8]] = &[
     b"\x1b]0;",
     b"\x1b]2;",
     b"\x1b]1337;File=inline=1;width=",
+    // Whole pictures, iTerm's and kitty's, so a cut can land inside one.
+    b"\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgo=\x07",
+    b"\x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgo=\x1b\\",
     b"\x1bPq",
     b"#0;2;0;0;0#0~~@@",
     b"\x1b_G",
@@ -139,15 +144,29 @@ fn tmux_escape(bytes: &[u8]) -> Vec<u8> {
 
 const GUARD: &str = "1700000000 7 1";
 
-/// Pane %0's rows and cursor after `chunks` reach it as `%output` lines.
-fn screen_after(chunks: &[&[u8]]) -> (Vec<tmuxy_core::TerminalLine>, u32, u32) {
+/// Everything pane %0 shows after `chunks` reach it as `%output` lines: the
+/// whole pane as the UI gets it (rows, cursor, title, modes, pictures), then
+/// what the output told the host on the way, one entry each however the
+/// steps grouped them: its pictures, in order, and its other notices
+/// (clipboard writes, messages), in order. Between the two kinds a step has
+/// its own order (pictures first, A1), so a cut can interleave them otherwise.
+fn pane_after(chunks: &[&[u8]]) -> (serde_json::Value, Vec<String>, Vec<String>) {
     let mut parser = Parser::new();
     let mut agg = seeded_aggregator();
+    let (mut pictures, mut told) = (Vec::new(), Vec::new());
     for chunk in chunks.iter().filter(|chunk| !chunk.is_empty()) {
         let mut line = b"%output %0 ".to_vec();
         line.extend(tmux_escape(chunk));
         if let Some(event) = parser.parse_line(line) {
-            agg.step(event);
+            for effect in agg.step(event).effects {
+                match effect {
+                    SideEffect::Notify(Notice::Images { images, .. }) => {
+                        pictures.extend(images.iter().map(|image| format!("{image:?}")));
+                    }
+                    SideEffect::Notify(notice) => told.push(format!("{notice:?}")),
+                    _ => {}
+                }
+            }
         }
     }
     let state = agg.to_tmux_state();
@@ -156,7 +175,25 @@ fn screen_after(chunks: &[&[u8]]) -> (Vec<tmuxy_core::TerminalLine>, u32, u32) {
         .into_iter()
         .find(|pane| pane.tmux_id.as_str() == "%0")
         .expect("pane %0");
-    (pane.content.to_vec(), pane.cursor_x, pane.cursor_y)
+    (
+        serde_json::to_value(pane).expect("a pane serializes"),
+        pictures,
+        told,
+    )
+}
+
+/// `bytes` cut at `cuts` (each an index into it, in any order).
+fn cut_at<'a>(bytes: &'a [u8], cuts: &[prop::sample::Index]) -> Vec<&'a [u8]> {
+    let mut points: Vec<usize> = cuts.iter().map(|cut| cut.index(bytes.len() + 1)).collect();
+    points.sort_unstable();
+    points.dedup();
+    let mut pieces = Vec::new();
+    let mut from = 0;
+    for point in points.into_iter().chain([bytes.len()]) {
+        pieces.push(&bytes[from..point]);
+        from = point;
+    }
+    pieces
 }
 
 /// A line inside a reply block: anything tmux could write, and often a
@@ -245,23 +282,21 @@ proptest! {
     }
 
     /// The same output split into `%output` lines at other places leaves the
-    /// same screen: what is carried across a line's end (an unfinished
+    /// same pane and tells the host the same things: what is carried across a line's end (an unfinished
     /// sequence, half a character, a held image start) is carried whole.
     #[test]
     fn the_same_output_split_differently_leaves_the_same_screen(
         bytes in hostile_bytes(),
         cuts in prop::collection::vec(any::<prop::sample::Index>(), 0..6),
     ) {
-        let mut points: Vec<usize> = cuts.iter().map(|cut| cut.index(bytes.len() + 1)).collect();
-        points.sort_unstable();
-        points.dedup();
-        let mut pieces = Vec::new();
-        let mut from = 0;
-        for point in points.into_iter().chain([bytes.len()]) {
-            pieces.push(&bytes[from..point]);
-            from = point;
-        }
-        prop_assert_eq!(screen_after(&[&bytes]), screen_after(&pieces));
+        prop_assert_eq!(pane_after(&[&bytes]), pane_after(&cut_at(&bytes, &cuts)));
+    }
+
+    /// One byte per `%output` line, the most a cut can do: the same pane.
+    #[test]
+    fn output_one_byte_per_line_leaves_the_same_pane(bytes in hostile_bytes()) {
+        let bytewise: Vec<&[u8]> = bytes.chunks(1).collect();
+        prop_assert_eq!(pane_after(&[&bytes]), pane_after(&bytewise));
     }
 
     /// Whatever a pane prints, split across `%output` lines any way, through
@@ -290,4 +325,20 @@ proptest! {
             prop_assert!(pane.content.len() <= pane.height as usize, "{} rows in {}", pane.content.len(), pane.height);
         }
     }
+}
+
+/// The pictures one output draws are told to the host in the order they were
+/// drawn, whole or cut: they came in the store's hash order, so the same
+/// output told them in another order depending on where tmux cut it. Found
+/// by `output_one_byte_per_line_leaves_the_same_pane`.
+#[test]
+fn pictures_are_told_in_the_order_they_were_drawn() {
+    let pictures: &[u8] = b"\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgo=\x07\
+        \x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgo=\x1b\\\
+        \x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgo=\x07";
+    let (_, told, _) = pane_after(&[pictures]);
+    let ids: Vec<&str> = told.iter().map(|image| &image[..3]).collect();
+    assert_eq!(ids, ["(0,", "(1,", "(2,"]);
+    let bytewise: Vec<&[u8]> = pictures.chunks(1).collect();
+    assert_eq!(pane_after(&bytewise).1, told);
 }

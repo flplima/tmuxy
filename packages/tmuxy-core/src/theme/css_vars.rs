@@ -50,6 +50,40 @@ fn a_value_reads_back_as_set_whichever_way_tmux_printed_it() {
     }
 }
 
+/// The value the corpus set (`tests/corpus/commands.txt`) reads back as set
+/// from the `show -g` line every recorded tmux printed for it (A11's oracle:
+/// bin/record-tmux-corpus).
+#[cfg(test)]
+#[test]
+fn a_value_reads_back_as_set_from_what_each_recorded_tmux_printed() {
+    let corpus = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/corpus");
+    let commands = std::fs::read_to_string(corpus.join("commands.txt")).unwrap();
+    let set = commands
+        .lines()
+        .find_map(|line| line.strip_prefix("set -g @corpus '")?.strip_suffix('\''))
+        .unwrap();
+    for dir in std::fs::read_dir(&corpus)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+    {
+        if !dir.is_dir() {
+            continue;
+        }
+        let transcript = std::fs::read(dir.join("control-mode.out")).unwrap();
+        let transcript = String::from_utf8_lossy(&transcript);
+        let printed = transcript
+            .lines()
+            .find_map(|line| line.strip_prefix("@corpus "))
+            .unwrap_or_else(|| panic!("{}: no `show -g @corpus` line", dir.display()));
+        assert_eq!(
+            unquote(printed),
+            set,
+            "{}: tmux printed {printed}",
+            dir.display()
+        );
+    }
+}
+
 /// `{ "name": "value" }`, the `--` dropped. A name that could end a
 /// declaration, or a value that could start another rule, is left out: the
 /// client writes these into one style rule, one declaration each.

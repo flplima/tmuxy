@@ -164,6 +164,10 @@ A new helper that starts a child process in `tests/cli/` takes its environment f
 
 `packages/tmuxy-core/tests/fuzz_parsers.rs` throws random, hostile input at the parsers that read what tmux writes and what a pane's program prints: the control-mode framing, the octal escapes of pane output, terminal sequences and OSC strings through the state aggregator, and image sequences. Each target states a property (no panic, nothing grows without bound, pane output never passes for tmux's framing, every pane keeps its size and its cursor), not one input. `cargo test` runs a few dozen cases each; `bin/fuzz` and the nightly fuzz workflow run tens of thousands under a time, memory and core cap. A failure is shrunk and saved to `fuzz_parsers.proptest-regressions`, which replays it first on every later run: commit it with the fix.
 
+### Real tmux as the oracle
+
+`bin/record-tmux-corpus` records every byte the local tmux writes on a control-mode connection, on a server and socket of its own, while a pane prints `tests/corpus/pane-output.bin` (then `pane-output-bytewise.bin` a byte at a time, so tmux cuts a character across `%output` lines) and the commands of `tests/corpus/commands.txt` go in one at a time. The transcript lands in `tests/corpus/tmux-<version>/control-mode.out`; `packages/tmuxy-core/tests/tmux_corpus.rs` replays each one and holds tmuxy to what tmux itself said: one reply per command with tmux's verdict, the pane's bytes whole, and the screen, cursor and title of tmux's own `capture-pane` and `display`. Record a corpus for a new tmux version by running the script with `TMUX_BIN` pointing at it, and commit the directory.
+
 ## Known Gaps
 
 | Gap | Evidence |

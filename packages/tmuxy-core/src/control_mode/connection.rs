@@ -1,6 +1,7 @@
 mod line_count;
 mod open_block;
 mod pty;
+mod read_line;
 mod spawn;
 
 use super::log::{LogKind, LogSink};
