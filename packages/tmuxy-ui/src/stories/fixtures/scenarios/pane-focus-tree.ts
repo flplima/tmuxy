@@ -21,7 +21,7 @@ const scenario: Scenario = {
     {
       state: 'tree-open',
       size: { cols: COLS - LEFT_SIDEBAR_COLS, rows: ROWS },
-      run: [toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: left }))],
+      run: [toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: left, panel: null }))],
     },
   ],
 };

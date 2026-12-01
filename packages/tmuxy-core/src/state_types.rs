@@ -290,6 +290,10 @@ pub struct TmuxWindow {
     /// existing no longer means the column is shown.
     #[serde(default, skip_serializing_if = "is_false")]
     pub sidebar_hidden: bool,
+    /// The `panel` item a sidebar column shows (from @tmuxy-sidebar-panel);
+    /// none means the first panel of its area.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sidebar_panel: Option<String>,
     /// True while the window keeps only the active pane's first-level row
     /// expanded (from @tmuxy-collapsible; see `layout.rs`).
     #[serde(default, skip_serializing_if = "is_false")]

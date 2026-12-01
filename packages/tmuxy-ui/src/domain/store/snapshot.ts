@@ -70,6 +70,7 @@ function preserveWindow(prev: TmuxWindow, next: TmuxWindow): TmuxWindow {
     Boolean(prev.floatMinimized) === Boolean(next.floatMinimized) &&
     (prev.sidebarCols ?? null) === (next.sidebarCols ?? null) &&
     Boolean(prev.sidebarHidden) === Boolean(next.sidebarHidden) &&
+    (prev.sidebarPanel ?? null) === (next.sidebarPanel ?? null) &&
     Boolean(prev.collapsible) === Boolean(next.collapsible) &&
     Boolean(prev.zoomed) === Boolean(next.zoomed) &&
     (prev.activePaneId ?? null) === (next.activePaneId ?? null) &&

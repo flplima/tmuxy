@@ -16,21 +16,14 @@ import { fixedGridSize } from '../../../domain/gridFit';
 import { fitWindowToSidebar } from '../../../infra/desktopWindow';
 import { toStore } from '../dispatch';
 import { isRunRequest, takeRunRequest } from './runRequest';
+import { selectOpeningPanel, selectShownPanel } from '../../selectors/sidebarPanels';
+import { isDrawnPanel } from '../../../domain/ui/panels';
 
 /** How long a sidebar may sit on "starting…" before the column reports a failure. */
 export const SIDEBAR_START_TIMEOUT_MS = 4000;
 
 /** Safety net: drop a resize preview the server never confirmed. */
 const SIDEBAR_PREVIEW_TIMEOUT_MS = 5000;
-
-/** Change `side`'s column, on top of whatever this step already changed. */
-function patchSidebar(enqueue: Enqueue, side: SidebarSide, patch: Partial<SidebarState>) {
-  enqueue(
-    assign(({ context }) => ({
-      sidebars: { ...context.sidebars, [side]: { ...context.sidebars[side], ...patch } },
-    })),
-  );
-}
 
 /** `context` with `side`'s column open or shut, for a selector asked about the layout to come. */
 function withOpen(context: Ctx, side: SidebarSide, open: boolean): Ctx {
@@ -77,6 +70,15 @@ function setHidden(context: Ctx, enqueue: Enqueue, side: SidebarSide, hidden: bo
       tag: 'sidebar-hidden',
       value: hidden ? '1' : null,
     }),
+  );
+}
+
+/** Change `side`'s column, on top of whatever this step already changed. */
+export function patchSidebar(enqueue: Enqueue, side: SidebarSide, patch: Partial<SidebarState>) {
+  enqueue(
+    assign(({ context }) => ({
+      sidebars: { ...context.sidebars, [side]: { ...context.sidebars[side], ...patch } },
+    })),
   );
 }
 
@@ -165,7 +167,13 @@ export const sidebarsActions = {
     }
     if (shut && !(side === 'right' && context.phoneLayout))
       patchSidebar(enqueue, side, { open: true });
-    takeKeyboard(enqueue, { kind: side, paneId: pane.tmuxId });
+    // Said only where it is not the side's default: the left's tree, the right's terminal.
+    const drawn = isDrawnPanel(selectShownPanel(context, side));
+    takeKeyboard(enqueue, {
+      kind: side,
+      paneId: pane.tmuxId,
+      ...(drawn !== (side === 'left') ? { drawn } : {}),
+    });
   }),
 
   sidebars_blur: act(({ event, enqueue }) => {
@@ -186,7 +194,11 @@ export const sidebarsActions = {
     enqueue(
       sendTo('tmux', {
         type: 'SEND_OP' as const,
-        op: TmuxOp.OpenSidebar({ side, splitFrom: context.activePaneId }),
+        op: TmuxOp.OpenSidebar({
+          side,
+          splitFrom: context.activePaneId,
+          panel: selectOpeningPanel(context, side),
+        }),
       }),
     );
     patchSidebar(enqueue, side, { starting: true, startFailed: false });

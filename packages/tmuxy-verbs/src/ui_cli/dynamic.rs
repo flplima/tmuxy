@@ -47,6 +47,7 @@ pub(super) fn set(layout: &Layout, answer: &Answer, args: SetArgs) {
         tooltip: args.tooltip,
         class: args.class,
         percentage: args.percentage,
+        rows: None,
     });
     let text = match &value {
         Some(value) => format!("{} shows {:?}", args.item, value.text),

@@ -30,7 +30,8 @@ use super::start::Sessions;
 use super::HostEvent;
 use crate::paths::{Dir, Layout};
 use crate::ui_layout::{
-    self, one_line, read_output, ItemValue, Kind, ResolvedLayout, RunRecord, USER_PREFIX,
+    self, one_line, read_output, read_rows, ItemValue, Kind, ResolvedLayout, RunRecord, View,
+    USER_PREFIX,
 };
 
 /// Seconds between runs when an item names no `interval`.
@@ -47,6 +48,32 @@ pub struct ExecSpec {
     /// Zero runs it once.
     pub interval: Duration,
     pub timeout: Duration,
+    pub output: Output,
+}
+
+/// What a run prints: one value (an `exec` item), or the rows of a `list`
+/// panel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Output {
+    Value,
+    Rows,
+}
+
+impl Output {
+    fn of(kind: Kind, view: Option<View>) -> Option<Self> {
+        match (kind, view) {
+            (Kind::Exec, _) => Some(Self::Value),
+            (Kind::Panel, Some(View::List)) => Some(Self::Rows),
+            _ => None,
+        }
+    }
+
+    fn read(self, stdout: &str) -> Result<ItemValue, String> {
+        match self {
+            Self::Value => read_output(stdout),
+            Self::Rows => read_rows(stdout),
+        }
+    }
 }
 
 /// Where an item's argv runs: the config dir for a `user.` item. Only
@@ -56,7 +83,8 @@ fn cwd_for(id: &str, config_dir: &Path) -> Option<PathBuf> {
         .then(|| config_dir.to_path_buf())
 }
 
-/// The `exec` items placed in some area of `layout`, each once.
+/// The `exec` items and `list` panels placed in some area of `layout`, each
+/// once.
 pub fn exec_specs(layout: &ResolvedLayout, config_dir: &Path) -> Vec<ExecSpec> {
     let mut specs: Vec<ExecSpec> = Vec::new();
     for (_, list) in &layout.areas {
@@ -64,7 +92,9 @@ pub fn exec_specs(layout: &ResolvedLayout, config_dir: &Path) -> Vec<ExecSpec> {
             let Some(item) = layout.items.get(&placed.id) else {
                 continue;
             };
-            let (Kind::Exec, Some(argv)) = (item.kind, item.def.exec.as_ref()) else {
+            let (Some(output), Some(argv)) =
+                (Output::of(item.kind, item.def.view), item.def.exec.as_ref())
+            else {
                 continue;
             };
             if argv.is_empty() || specs.iter().any(|spec| spec.id == placed.id) {
@@ -80,6 +110,7 @@ pub fn exec_specs(layout: &ResolvedLayout, config_dir: &Path) -> Vec<ExecSpec> {
                 cwd,
                 interval: Duration::from_secs(secs(item.def.interval, DEFAULT_INTERVAL_SECS)),
                 timeout: Duration::from_secs(secs(item.def.timeout, DEFAULT_TIMEOUT_SECS).max(1)),
+                output,
             });
         }
     }
@@ -179,13 +210,14 @@ impl Board {
         started_ms: u64,
         took: Duration,
         result: Result<String, String>,
+        output: Output,
     ) -> bool {
         let mut state = self.lock();
         let run = state.runs.entry(id.to_string()).or_default();
         run.runs += 1;
         run.last_run = Some(started_ms);
         run.duration_ms = Some(took.as_millis() as u64);
-        match result.and_then(|stdout| read_output(&stdout)) {
+        match result.and_then(|stdout| output.read(&stdout)) {
             Ok(value) => {
                 run.last_error = None;
                 run.source = Some(FROM_EXEC.to_string());
@@ -329,7 +361,7 @@ async fn run_item(
         let result = tokio::time::timeout(spec.timeout, runner.run(&spec))
             .await
             .unwrap_or_else(|_| Err(format!("timed out after {:?}", spec.timeout)));
-        let changed = board.record(&spec.id, started_ms, started.elapsed(), result);
+        let changed = board.record(&spec.id, started_ms, started.elapsed(), result, spec.output);
         on_run(changed);
         if spec.interval.is_zero() {
             return;

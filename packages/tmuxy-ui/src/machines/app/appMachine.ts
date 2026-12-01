@@ -34,6 +34,7 @@ import { groupsAndFloatsGlobalEvents, groupsAndFloatsIdleEvents } from './states
 import { groupsAndFloatsActions } from './actions/groupsAndFloats';
 import { sidebarsGlobalEvents, sidebarsIdleEvents } from './states/sidebars';
 import { sidebarsActions } from './actions/sidebars';
+import { sidebarPanelsActions } from './actions/sidebarPanels';
 import { layoutGlobalEvents, layoutState } from './states/layout';
 import { askState } from './states/ask';
 import { tabOverviewGlobalEvents } from './states/tabOverview';
@@ -123,6 +124,7 @@ export const appMachine = setup({
     ...groupsAndFloatsActions,
     ...keyboardActions,
     ...sidebarsActions,
+    ...sidebarPanelsActions,
     ...tabOverviewActions,
     ...phoneActions,
     ...gesturesActions,

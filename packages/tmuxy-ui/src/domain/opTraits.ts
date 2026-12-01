@@ -84,6 +84,7 @@ export const OP_TRAITS = {
   GroupLeave: NONE,
   OpenFloat: NONE,
   OpenSidebar: NONE,
+  PlaceSidebarPanel: NONE,
   NewSession: NONE,
   KillSession: NONE,
   SwitchClient: NONE,

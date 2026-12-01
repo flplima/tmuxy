@@ -7,7 +7,7 @@
 
 import type { AnyActorRef } from 'xstate';
 import { extractSelectedText } from '../../../domain/copyMode';
-import type { KeyContext } from '../../selectors/keyboard';
+import { ownerIsDrawn, type KeyContext } from '../../selectors/keyboard';
 import { focusGuiWindow, newGuiWindow } from '../../../infra/guiWindows';
 import { isTauri } from '../../../infra/platform';
 import { isReplayedPreviewKey } from '../../../infra/dom/replayedKeys';
@@ -144,7 +144,7 @@ export function handleModalOrCopyKeyDown(
 
   // Cmd+C / Ctrl+C: copy selection or send SIGINT
   if ((event.ctrlKey || event.metaKey) && event.key === 'c') {
-    if (keys.owner.kind === 'left') {
+    if (ownerIsDrawn(keys.owner)) {
       event.preventDefault();
       return true;
     }

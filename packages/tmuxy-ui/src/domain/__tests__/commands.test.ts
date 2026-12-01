@@ -224,12 +224,12 @@ const cases: Array<[TmuxOp, string]> = [
       "'echo' 'it'\\\\''s' '\\$HOME' '##1' >/dev/null 2>&1\"",
   ],
   [
-    TmuxOp.OpenSidebar({ side: 'left', splitFrom: pid('%1') }),
+    TmuxOp.OpenSidebar({ side: 'left', splitFrom: pid('%1'), panel: null }),
     "split-window -t %1 '$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-tree' \\; break-pane -d -n __sidebar-left \\; " +
       'set-option -w -t :__sidebar-left @tmuxy-window-type sidebar-left',
   ],
   [
-    TmuxOp.OpenSidebar({ side: 'right', splitFrom: null }),
+    TmuxOp.OpenSidebar({ side: 'right', splitFrom: null, panel: null }),
     'split-window \\; break-pane -d -n __sidebar-right \\; ' +
       'set-option -w -t :__sidebar-right @tmuxy-window-type sidebar-right',
   ],

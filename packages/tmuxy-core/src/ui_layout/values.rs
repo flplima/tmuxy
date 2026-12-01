@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::resolve::ResolvedLayout;
+use super::rows::ListRow;
 use super::{unknown, Kind};
 use crate::paths::{self, Layout};
 
@@ -36,6 +37,9 @@ pub struct ItemValue {
     /// 0 to 100.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub percentage: Option<u8>,
+    /// A `list` panel's rows, already made safe (`rows::read_rows`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rows: Option<Vec<ListRow>>,
 }
 
 /// Whether `class` is one word a theme can match: `[a-z0-9-]`, not empty.
@@ -77,6 +81,7 @@ impl ItemValue {
             tooltip: self.tooltip.map(|t| tooltip(&t)).filter(|t| !t.is_empty()),
             class: self.class.filter(|c| class_ok(c)),
             percentage: self.percentage.filter(|p| *p <= 100),
+            rows: self.rows,
         }
     }
 }
@@ -114,6 +119,7 @@ pub fn read_output(stdout: &str) -> Result<ItemValue, String> {
         tooltip: string("tooltip"),
         class: string("class"),
         percentage,
+        rows: None,
     }
     .cleaned())
 }

@@ -1,4 +1,4 @@
-import { realId, type PaneId } from './ids';
+import { realId, type PaneId, type WindowId } from './ids';
 import { isPluginName } from './plugins';
 // PASTE_BUFFER: named, so a paste never replaces the buffer the user last
 // yanked, and dropped again once pasted.
@@ -8,6 +8,7 @@ import {
   PASTE_BUFFER,
   SCRIPT_EFFECT_TAGS,
   SCRIPTS_DIR,
+  STASH_SESSION,
 } from './tmuxyConstants.gen';
 
 const LITERAL_CHUNK_SIZE = 500;
@@ -343,11 +344,17 @@ export function sidebarWindowCommand(
   name: string,
   run: string | null,
   splitFrom: PaneId | null,
+  panel?: { readonly startDir: string; readonly tag: string },
 ): string {
-  const from = realId(splitFrom) ? ` -t ${splitFrom}` : '';
+  const from = `${realId(splitFrom) ? ` -t ${splitFrom}` : ''}${panel?.startDir ?? ''}`;
   return list([
-    run === null ? `split-window${from}` : `split-window${from} ${quote(run)}`,
+    // A panel's command is the user's: after `--`, so a leading dash is no flag.
+    run === null
+      ? `split-window${from}`
+      : `split-window${from} ${panel ? operand(run) : quote(run)}`,
     `break-pane -d -n ${name}`,
+    // The window's only pane: the panel it runs, so a switch can park it.
+    ...(panel ? [`set-option -p -t :${name} @tmuxy-panel ${quote(panel.tag)}`] : []),
     `set-option -w -t :${name} @tmuxy-window-type sidebar-${side}`,
   ]);
 }
@@ -418,4 +425,61 @@ export const TMUX_VERSION_QUERY = "display-message -p '#{version}'";
 /** `format` expanded by tmux for `paneId`, as the query's answer. */
 export function expandFormat(paneId: PaneId, format: string): string {
   return `display-message -p -t ${paneId} ${quote(format)}`;
+}
+
+/** Where a sidebar panel's pane starts: the config dir, or the pane it splits from. */
+type PanelCwd = 'pane' | 'config';
+
+/** What a sidebar panel's pane runs: a shell command line (none: the default shell) and where. */
+export interface PanelRun {
+  readonly command: string | null;
+  readonly cwd: PanelCwd;
+}
+
+/** `split-window`'s start directory for `cwd`, a format tmux expands. */
+export function panelStartDir(cwd: PanelCwd): string {
+  return cwd === 'config' ? ` -c ${quote('#{@tmuxy-config-dir}')}` : '';
+}
+
+/** `side`'s column: with a `panel`, its pane runs it, tagged with its key; else the side's default. */
+export interface SidebarOpening {
+  readonly side: 'left' | 'right';
+  readonly splitFrom: PaneId | null;
+  readonly panel: { readonly run: PanelRun; readonly key: string } | null;
+}
+
+/** How to bring a panel's pane into its column (`domain/ui/panels.ts` `placePanelPane`). */
+export interface PanelPlacement {
+  readonly windowId: WindowId;
+  /** The pane in the column now, parked by the move. */
+  readonly current: PaneId;
+  /** The tag the current pane gets before it is parked, when it has none. */
+  readonly currentKey: string | null;
+  readonly key: string;
+  /** The parked pane to swap in, or null to start one. */
+  readonly parked: PaneId | null;
+  readonly run: PanelRun;
+  /** The stash session must be made first. */
+  readonly makeStash: boolean;
+}
+
+/**
+ * Park the column's pane, bring the panel's in: swap a parked one (`-d` keeps
+ * the current window), or split a new one and break the old into the stash.
+ */
+export function panelPlacementCommands(p: PanelPlacement): string[] {
+  const commands: string[] = [];
+  if (p.currentKey !== null) {
+    commands.push(`set-option -p -t ${p.current} @tmuxy-panel ${quote(p.currentKey)}`);
+  }
+  if (p.parked) {
+    commands.push(`swap-pane -d -s ${p.parked} -t ${p.current}`);
+    return commands;
+  }
+  if (p.makeStash) commands.push(`new-session -d -s ${STASH_SESSION} -n stash -x 80 -y 24`);
+  const split = `split-window -d -t ${p.current}${panelStartDir(p.run.cwd)}`;
+  commands.push(p.run.command === null ? split : `${split} ${operand(p.run.command)}`);
+  commands.push(`break-pane -d -s ${p.current} -t =${STASH_SESSION}:`);
+  commands.push(`set-option -p -t ${p.windowId} @tmuxy-panel ${quote(p.key)}`);
+  return commands;
 }

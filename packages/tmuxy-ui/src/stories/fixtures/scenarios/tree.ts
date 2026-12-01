@@ -17,7 +17,7 @@ const scenario: Scenario = {
     {
       state: 'open',
       size: { cols: COLS - LEFT_SIDEBAR_COLS, rows: ROWS },
-      run: [toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null }))],
+      run: [toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null, panel: null }))],
     },
     {
       state: 'hidden',

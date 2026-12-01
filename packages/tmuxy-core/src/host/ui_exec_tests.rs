@@ -55,6 +55,7 @@ fn spec(interval: u64, timeout: u64) -> ExecSpec {
         cwd: PathBuf::from("/"),
         interval: Duration::from_secs(interval),
         timeout: Duration::from_secs(timeout),
+        output: Output::Value,
     }
 }
 
@@ -240,7 +241,13 @@ fn a_run_after_a_push_wins_and_the_push_is_not_reapplied() {
     )]
     .into();
     board.apply_pushed(pushed.clone());
-    board.record("user.x", 0, Duration::ZERO, Ok("ran".to_string()));
+    board.record(
+        "user.x",
+        0,
+        Duration::ZERO,
+        Ok("ran".to_string()),
+        Output::Value,
+    );
     assert!(!board.apply_pushed(pushed));
     assert_eq!(board.values()["user.x"].text, "ran");
 }
@@ -308,6 +315,7 @@ async fn a_real_process_runs_in_its_cwd_and_is_killed_at_its_timeout() {
             cwd: dir.clone(),
             interval: Duration::ZERO,
             timeout: Duration::from_secs(timeout),
+            output: Output::Value,
         };
         async move { tokio::time::timeout(spec.timeout, ProcessRunner.run(&spec)).await }
     };
@@ -319,4 +327,57 @@ async fn a_real_process_runs_in_its_cwd_and_is_killed_at_its_timeout() {
     let failed = run(&["false"], 5).await.unwrap();
     assert!(failed.unwrap_err().contains("exit status"));
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_list_panel_runs_like_an_exec_item_and_reads_rows() {
+    let resolved = layout(
+        r#"
+[areas."sidebar.left"]
+add = ["user.git", "user.page"]
+[items."user.git"]
+kind = "panel"
+view = "list"
+exec = ["./git-rows.sh"]
+interval = 10
+[items."user.page"]
+kind = "panel"
+view = "pane"
+exec = ["lazygit"]
+"#,
+    );
+    let specs = exec_specs(&resolved, Path::new("/cfg"));
+    assert_eq!(
+        specs.len(),
+        1,
+        "a pane panel's exec is its program, not a run"
+    );
+    assert_eq!(specs[0].id, "user.git");
+    assert_eq!(specs[0].output, Output::Rows);
+    assert_eq!(specs[0].interval, Duration::from_secs(10));
+
+    let board = Board::default();
+    let rows = r#"[{"label": "main", "action": "core.tab.new"}]"#;
+    assert!(board.record(
+        "user.git",
+        0,
+        Duration::ZERO,
+        Ok(rows.to_string()),
+        Output::Rows
+    ));
+    let shown = board.values()["user.git"].rows.clone().unwrap();
+    assert_eq!(shown[0].label, "main");
+    assert_eq!(shown[0].action.as_deref(), Some("core.tab.new"));
+    assert!(
+        !board.record(
+            "user.git",
+            0,
+            Duration::ZERO,
+            Ok("not json".to_string()),
+            Output::Rows
+        ),
+        "a run that prints no array keeps the last rows"
+    );
+    assert_eq!(board.runs()["user.git"].failures, 1);
+    assert_eq!(board.values()["user.git"].rows.as_ref().unwrap().len(), 1);
 }

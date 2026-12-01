@@ -129,6 +129,16 @@ const RUNS: Record<Exclude<CoreActionId, OpActionId>, RunBuilder> = {
   'core.transparency.toggle': send({ type: 'TOGGLE_TRANSPARENCY' }),
   'core.sidebar.left.toggle': send({ type: 'TOGGLE_SIDEBAR', side: 'left' }),
   'core.sidebar.right.toggle': send({ type: 'TOGGLE_SIDEBAR', side: 'right' }),
+  'core.sidebar.left.show-panel': event((_t, a) => ({
+    type: 'SHOW_SIDEBAR_PANEL',
+    side: 'left',
+    id: argString(a, 'id'),
+  })),
+  'core.sidebar.right.show-panel': event((_t, a) => ({
+    type: 'SHOW_SIDEBAR_PANEL',
+    side: 'right',
+    id: argString(a, 'id'),
+  })),
   'core.keys.toggle': send({ type: 'TOGGLE_KEYS_VIEW' }),
   'core.menus.hide': event((_t, a) => ({
     type: 'EDIT_UI_LAYOUT',

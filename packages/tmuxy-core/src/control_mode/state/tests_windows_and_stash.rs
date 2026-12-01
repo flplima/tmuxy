@@ -24,6 +24,7 @@ fn a_window_whose_index_moved_is_in_the_delta() {
         float_minimized: false,
         sidebar_cols: None,
         sidebar_hidden: false,
+        sidebar_panel: None,
         collapsible: false,
         zoomed: false,
         active_pane_id: None,
@@ -74,12 +75,14 @@ fn list_windows_carries_the_sidebar_hidden_flag() {
             .set(WindowColumn::WindowType, "sidebar-right")
             .set(WindowColumn::SidebarCols, "35")
             .set(WindowColumn::SidebarHidden, "1")
+            .set(WindowColumn::SidebarPanel, "user.git")
             .build(),
     );
     let w = agg.windows.get("@4").expect("window parsed");
     assert_eq!(w.window_type, Some(WindowType::SidebarRight));
     assert_eq!(w.sidebar_cols, Some(35));
     assert!(w.sidebar_hidden);
+    assert_eq!(w.sidebar_panel.as_deref(), Some("user.git"));
     assert_eq!(w.name, "__sidebar-right");
 
     agg.parse_list_windows_line(
@@ -88,7 +91,9 @@ fn list_windows_carries_the_sidebar_hidden_flag() {
             .set(WindowColumn::SidebarCols, "35")
             .build(),
     );
-    assert!(!agg.windows.get("@4").expect("window parsed").sidebar_hidden);
+    let w = agg.windows.get("@4").expect("window parsed");
+    assert!(!w.sidebar_hidden);
+    assert_eq!(w.sidebar_panel, None);
 }
 
 /// The `__TMUXY_WIDGET__:` marker is pane OUTPUT, so the client

@@ -142,6 +142,7 @@
           },
           "sidebar_cols": 40,
           "sidebar_hidden": true,
+          "sidebar_panel": "core.panel.tree",
           "window_type": "sidebar-left",
           "zoomed": false
         },

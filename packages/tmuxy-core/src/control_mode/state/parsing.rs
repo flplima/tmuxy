@@ -180,6 +180,8 @@ impl StateAggregator {
         let zoomed = row.flag(WindowColumn::Zoomed);
         // The dock's own row count (see `tmux_options::SIDEBAR_ROWS`).
         let sidebar_rows = row.parse_field(WindowColumn::SidebarRows);
+        // The panel a sidebar column shows (see `tmux_options::SIDEBAR_PANEL`).
+        let sidebar_panel = Some(row.text(WindowColumn::SidebarPanel)).filter(|p| !p.is_empty());
 
         let window = self
             .windows
@@ -202,6 +204,7 @@ impl StateAggregator {
         window.sidebar_cols = sidebar_cols;
         window.sidebar_hidden = sidebar_hidden;
         window.sidebar_rows = sidebar_rows;
+        window.sidebar_panel = sidebar_panel;
         if window.collapsible && !collapsible {
             self.even_out_pending.push(window_id.clone());
         }

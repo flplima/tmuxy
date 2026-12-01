@@ -101,3 +101,43 @@ action = "core.tab.new"
         .unwrap()
         .contains("did you mean `user.mine`"));
 }
+
+#[test]
+fn list_rows_keep_what_is_safe_and_are_bounded() {
+    let value = read_rows(
+        r#"[
+          {"label": "main\nsecond", "icon": "branch", "description": "3 ahead",
+           "badge": "3", "action": "core.tab.new", "args": {"name": "x", "n": 2, "deep": {"a": 1}},
+           "children": [{"label": "child"}, {"no": "label"}]},
+          {"label": "bad", "icon": "<svg>", "action": "rm -rf"},
+          "not a row"
+        ]"#,
+    )
+    .unwrap();
+    let rows = value.rows.unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].label, "main");
+    assert_eq!(rows[0].icon.as_deref(), Some("branch"));
+    assert_eq!(rows[0].badge.as_deref(), Some("3"));
+    assert_eq!(rows[0].action.as_deref(), Some("core.tab.new"));
+    let args = rows[0].args.as_ref().unwrap();
+    assert_eq!(args.len(), 2, "a nested argument is dropped");
+    assert_eq!(rows[0].children.len(), 1);
+    assert_eq!(rows[1].icon, None);
+    assert_eq!(rows[1].action, None);
+    assert!(read_rows(r#"{"label": "x"}"#).is_err());
+
+    let many = format!("[{}]", vec![r#"{"label": "r"}"#; MAX_ROWS + 10].join(","));
+    assert_eq!(read_rows(&many).unwrap().rows.unwrap().len(), MAX_ROWS);
+    let mut deep = r#"{"label": "leaf"}"#.to_string();
+    for _ in 0..MAX_DEPTH + 2 {
+        deep = format!(r#"{{"label": "n", "children": [{deep}]}}"#);
+    }
+    let mut row = &read_rows(&format!("[{deep}]")).unwrap().rows.unwrap()[0];
+    let mut depth = 1;
+    while let Some(child) = row.children.first() {
+        row = child;
+        depth += 1;
+    }
+    assert_eq!(depth, MAX_DEPTH);
+}

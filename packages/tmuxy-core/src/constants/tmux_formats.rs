@@ -206,6 +206,8 @@ row_table! {
         Collapsible => Field::Var(tmux_options::COLLAPSIBLE),
         Zoomed => Field::Var("window_zoomed_flag"),
         SidebarRows => Field::Var(tmux_options::SIDEBAR_ROWS),
+        // Any client can set it: free text, so a comma shifts no field.
+        SidebarPanel => Field::Text(tmux_options::SIDEBAR_PANEL),
         Name => Field::Text("window_name"),
     }
 }
