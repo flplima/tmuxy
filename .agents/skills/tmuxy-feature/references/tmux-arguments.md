@@ -1,0 +1,19 @@
+# tmux argument rules
+
+Part of [tmuxy-feature](../SKILL.md). Background: `docs/TMUX.md`, `docs/TMUX-COMMAND-STRINGS.md`, `docs/TMUX-VERSION-BUGS.md`.
+
+| # | Rule | Helpers and files | Check |
+| --- | --- | --- | --- |
+| 1 | Free text standing where an operand goes (typed keys, a name, a buffer, a shell command) follows `--`, or a leading dash is read as a flag. A flag's own argument (`-n`, `-t`, `-T`) needs none. A paste in chunks puts `--` before every chunk | UI `operand` in `domain/commandHelpers.ts`; core `operands` in `packages/tmuxy-core/src/argv.rs`; CLI `operand` in `packages/tmuxy-cli/bin/tmuxy/_lib` | [enforced by `domain/__tests__/freeText.test.ts › … tmux reads every command it sends, and its text comes back`] UI ops only; Rust and shell are memory |
+| 2 | A session as a target is `=name` (`=name:` for its active pane): a bare name also matches a prefix, or a window of the current session | `sessionTarget`, `inputTarget` in `domain/commandHelpers.ts`; `exact_session_target` in `packages/tmuxy-core/src/session.rs` | [enforced by `packages/tmuxy-core/tests/session_targets.rs › a_session_is_found_by_its_whole_name_never_by_a_prefix`] the helpers' behaviour, not your new call site |
+| 3 | Name panes `%N` and windows `@N`, never an index. A command that acts on a pane in another window selects the window first | `docs/TMUX.md` § Targeting | [memory only] |
+| 4 | `\;` is the UI's separator between commands; the router rewrites it to the bare `;` control mode reads. Elsewhere build argv with `;` as its own word and render it (`control_list`), never join strings by hand | `packages/tmuxy-core/src/command_router.rs`, `packages/tmuxy-core/src/argv.rs` | [memory only] |
+| 5 | Quote a word for the reader it goes to: `tmux_word` for tmux's parser (a bare `#` starts a comment, a brace opens a block), `shquote` for a shell line under `run-shell` | `argv.rs`, `_lib` | [memory only] |
+| 6 | `run-shell` format-expands its whole string: write `##{…}` for a format meant for the inner command. `shquote` doubles `#` for values | `docs/TMUX-VERSION-BUGS.md` § run-shell expands its command string | [memory only] |
+| 7 | `#(…)` in anything tmux expands runs a shell. Never let pane output, a file or a user's string reach a format unescaped; `tmuxy run` refuses it, and so must a new path | `packages/tmuxy-core/src/command_router/cli_run.rs` | [memory only] outside `tmuxy run` |
+| 8 | `send-keys -l` may expand `#{…}`: split typed text at `#` and `{` | `split_format_literals` in `packages/tmuxy-core/src/tmux_compat.rs`, applied by the router | [memory only] for a path that skips the router |
+| 9 | `display-message -t %N` exits 0 for a pane that closed. Any read that decides something asks for `#{pane_id}` first and refuses another pane's answer. `display-message -p` strips the `%` escaping lists use | `ask::pane_read` in `packages/tmuxy-core/src/ask.rs`; `_pane_read` in `packages/tmuxy-cli/bin/tmuxy/_contract` | [memory only] |
+| 10 | The CLI's tmux client is unattached: every pane or window command names the caller's pane, and runs through `run-shell` as that pane. Pin it before anything else can move focus | `_run_safe`, `_run_as_caller` in `_lib`; `CALLER_T`; `packages/tmuxy-core/src/run_shell.rs` | [memory only] |
+| 11 | No `neww`: use `splitw ; breakp`, with `-t` naming the destination session in the CLI | `packages/tmuxy-core/src/tmux_command/new_tab.rs` | [memory only] client commands are rewritten by the router, scripts are not |
+| 12 | No added target on a client's pinned list: the untargeted command after a pin inherits it | `command_router.rs` header | [memory only] |
+| 13 | A pane in a mode takes keys; `run-shell` output opens view mode on 3.4. Redirect output to files as `_run_shell` does | `_lib` | [enforced by `tests/e2e-suites.json`] the `tmux-3.4` entry, for the suites it lists |

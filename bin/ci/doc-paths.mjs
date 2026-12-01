@@ -46,6 +46,15 @@ const JOB_DOCS = ['docs/CI-TRIAGE.md', 'docs/TESTS-LAYERS.md'];
 const JOB_COLUMN = /^(?:workflow job|ci job)$/i;
 const SHAPED_JOB = /^(?:[\w.-]+ \(.+\)|.+ \/ .+)$/;
 
+/** Whether the paths a file names are checked: the docs, the instruction files, the READMEs and the agent skills. */
+export function isCheckedDoc(file) {
+  return (
+    /^docs\/[^/]+\.md$/.test(file) ||
+    /(^|\/)(README|AGENTS|CONTRIBUTING)\.md$/.test(file) ||
+    /^\.agents\/skills\/.+\.md$/.test(file)
+  );
+}
+
 /** The token with the quoting and trailing punctuation a sentence adds taken off. */
 export function cleanToken(raw) {
   return raw
@@ -134,7 +143,7 @@ export function jobTokens(content) {
   return out;
 }
 
-function tracked(root, worktree) {
+export function tracked(root, worktree) {
   const git = (args) =>
     execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
       .split('\n')
@@ -165,8 +174,7 @@ function ignored(root, candidates) {
 }
 
 /**
- * The docs checked: every `docs/*.md`, plus the instruction files and the
- * folder READMEs. With `worktree`, untracked files count as present, so a doc
+ * The docs checked are those `isCheckedDoc` names. With `worktree`, untracked files count as present, so a doc
  * can name a file that is not yet staged.
  */
 export function checkDocPaths(root, addError, { worktree = false } = {}) {
@@ -177,9 +185,7 @@ export function checkDocPaths(root, addError, { worktree = false } = {}) {
       dirs.add(file.slice(0, i));
   }
   const exists = (p) => files.has(p) || dirs.has(p);
-  const docs = [...files].filter(
-    (f) => /^docs\/[^/]+\.md$/.test(f) || /(^|\/)(README|AGENTS|CONTRIBUTING)\.md$/.test(f),
-  );
+  const docs = [...files].filter(isCheckedDoc);
 
   const unresolved = [];
   for (const doc of docs) {
