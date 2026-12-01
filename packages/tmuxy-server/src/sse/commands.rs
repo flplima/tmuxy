@@ -8,9 +8,10 @@ use axum::{
 use serde::Serialize;
 use std::sync::Arc;
 use tmuxy_core::host::{
-    self, ClientCommand, HostCtx, HostEvent, RuntimeConfig, SessionRuntime, Sink,
+    self, not_here, ClientCommand, HostCtx, HostEvent, RuntimeConfig, SessionRuntime, Sink,
 };
-use tmuxy_core::session::SessionName;
+use tmuxy_core::session::{ConnectTarget, SessionName};
+use tmuxy_core::theme::ThemeSettings;
 use tmuxy_core::CommandError;
 
 use super::clients::open_client;
@@ -242,7 +243,7 @@ pub async fn trace_handler(headers: HeaderMap, body: Body) -> StatusCode {
 /// A command's view of the web host: the session's runtime, and the client
 /// when its stream is open. The web serves the socket it was started on, so
 /// it switches no servers, detaches no one and opens nothing on its own
-/// machine: those answer `unavailable` (`HostCtx`'s defaults).
+/// machine: those answer `unavailable`.
 struct WebCtx {
     runtime: Arc<SessionRuntime>,
     client: Option<u64>,
@@ -256,12 +257,34 @@ impl HostCtx for WebCtx {
     fn client(&self) -> Option<u64> {
         self.client
     }
+
+    fn switches_servers(&self) -> bool {
+        false
+    }
+
+    async fn connect(&self, _target: ConnectTarget) -> Result<(), CommandError> {
+        Err(not_here("connecting to another server"))
+    }
+
+    async fn detach(&self) -> Result<(), CommandError> {
+        Err(not_here("detaching"))
+    }
+
+    fn open_url(&self, _url: &str) -> Result<(), CommandError> {
+        Err(not_here("opening a link"))
+    }
+
+    fn open_path(&self, _path: &std::path::Path) -> Result<(), CommandError> {
+        Err(not_here("opening a file"))
+    }
 }
 
 struct Unwatched;
 
 impl Sink for Unwatched {
     fn emit(&self, _event: HostEvent) {}
+
+    fn appearance(&self, _settings: &ThemeSettings) {}
 }
 
 pub(super) async fn handle_command(

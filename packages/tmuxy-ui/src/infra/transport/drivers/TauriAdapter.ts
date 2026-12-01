@@ -1,4 +1,4 @@
-import type { SequencedDriver } from '../driver';
+import { Unsupported, type SequencedDriver } from '../driver';
 import { EventHub } from '../../eventHub';
 import { TransportEvent, type DriverEvent } from '../events';
 import { BACKEND_COMMANDS, backendCall, type BackendCall } from '../../../domain/backendCalls';
@@ -29,6 +29,9 @@ async function dispatch(call: BackendCall): Promise<unknown> {
 export class TauriAdapter implements SequencedDriver {
   readonly enumeratesSessions = true;
   readonly answersQueries = true;
+  /** The host runs each IPC call as its own task. */
+  readonly ordersSends = false;
+  readonly takesSizeWhileConnecting = false;
   private connected = false;
   private reconnectingState = false;
   private unlistenFns: (() => void)[] = [];
@@ -116,6 +119,21 @@ export class TauriAdapter implements SequencedDriver {
 
   send(call: BackendCall): Promise<unknown> {
     return dispatch(call);
+  }
+
+  /** The window's one client moves: the service sends `switch-client`. */
+  switchSession(): Unsupported {
+    return new Unsupported('the desktop moves its one client with switch-client');
+  }
+
+  /** The monitor runs in this process and reconnects on its own. */
+  reconnectNow(): Unsupported {
+    return new Unsupported('the desktop host reconnects its own monitor');
+  }
+
+  /** IPC is the one way to the host: the batch goes as `record_trace`. */
+  shipTrace(): Unsupported {
+    return new Unsupported('the desktop records a trace through record_trace');
   }
 
   /** Bumped per staged page, so each one is a new URL and the frame reloads. */

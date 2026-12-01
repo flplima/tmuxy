@@ -57,6 +57,9 @@ pub enum GaveUp {
 
 pub type Task = Pin<Box<dyn Future<Output = ()> + Send>>;
 
+/// What the monitor loop asks of the host running it (the web server, the
+/// desktop app). No method has a default: each host says what it does at
+/// every step, so a second host cannot inherit a step it never thought about.
 pub trait Host: Send {
     /// `ever_ran`: whether a connection has ever lived [`MIN_HEALTHY_RUN`].
     fn before_attempt(&mut self, ever_ran: bool) -> impl Future<Output = Attempt> + Send;
@@ -65,15 +68,11 @@ pub trait Host: Send {
     /// window the restore plan asked for in `config`. A host that would rather
     /// bring it into being another way does so here and clears
     /// `config.create_session`.
-    fn create_session(&mut self, _config: &mut MonitorConfig) -> impl Future<Output = ()> + Send {
-        async {}
-    }
+    fn create_session(&mut self, config: &mut MonitorConfig) -> impl Future<Output = ()> + Send;
 
     /// The connection is up and its channel published. `false` ends the loop
     /// (the host no longer wants this session).
-    fn connected(&mut self) -> impl Future<Output = bool> + Send {
-        async { true }
-    }
+    fn connected(&mut self) -> impl Future<Output = bool> + Send;
 
     fn ended(&mut self) -> impl Future<Output = Ended> + Send;
 
@@ -82,11 +81,9 @@ pub trait Host: Send {
     /// the failure.
     fn connect_failed(
         &mut self,
-        _error: &TmuxError,
-        _ever_ran: bool,
-    ) -> impl Future<Output = bool> + Send {
-        async { false }
-    }
+        error: &TmuxError,
+        ever_ran: bool,
+    ) -> impl Future<Output = bool> + Send;
 
     /// The loop has given up; `message` says why, for the user.
     fn gave_up(&mut self, message: String) -> impl Future<Output = GaveUp> + Send;

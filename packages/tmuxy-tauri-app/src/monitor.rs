@@ -6,6 +6,7 @@ use std::time::Duration;
 use tauri::AppHandle;
 use tmuxy_core::control_mode::MonitorConfig;
 use tmuxy_core::host::{self, Attempt, Ended, GaveUp, Host, HostEvent, SessionRuntime, Task};
+use tmuxy_core::TmuxError;
 
 use crate::windows::GuiWindow;
 
@@ -198,6 +199,19 @@ impl Host for DesktopHost {
             self.config.group_target = group;
         }
         Attempt::Connect(self.config.clone())
+    }
+
+    /// The monitor creates the session itself, as `config` says.
+    async fn create_session(&mut self, _config: &mut MonitorConfig) {}
+
+    async fn connected(&mut self) -> bool {
+        true
+    }
+
+    /// Every failure is counted: the desktop gives up only on the loop's own
+    /// limit, and parks.
+    async fn connect_failed(&mut self, _error: &TmuxError, _ever_ran: bool) -> bool {
+        false
     }
 
     async fn ended(&mut self) -> Ended {
