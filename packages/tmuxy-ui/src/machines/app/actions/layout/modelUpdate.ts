@@ -28,6 +28,7 @@ import { paneStatesMoved } from '../../../../domain/activity';
 import { TmuxOp } from '../../../../domain/commands';
 import { reconcileFloats } from '../groupsAndFloats';
 import { reconcileSidebars } from '../sidebars';
+import { reconcilePanels } from '../sidebarPanels';
 import { syncClientSize } from '../viewport';
 import { isSidebarWindow } from '../../../../domain/windows';
 
@@ -140,12 +141,9 @@ export const layoutModelUpdateActions = {
     floatPanes = keepLivePanes(floatPanes, currentPaneIdSet);
 
     reconcileFloats(context, { ...transformed, floatPanes }, enqueue);
-    reconcileSidebars(
-      context,
-      { ...context, windows: transformed.windows, panes: transformed.panes },
-      transformed.focusRequest,
-      enqueue,
-    );
+    const next = { ...context, windows: transformed.windows, panes: transformed.panes };
+    reconcileSidebars(context, next, transformed.focusRequest, enqueue);
+    reconcilePanels(context, next, enqueue);
 
     if (transformed.pluginsRev !== context.pluginsRev) {
       enqueue.raise({ type: 'PLUGINS_REV_CHANGED', rev: transformed.pluginsRev });

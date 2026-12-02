@@ -161,6 +161,26 @@
       },
       "user.build": {
         "text": "green"
+      },
+      "user.git": {
+        "rows": [
+          {
+            "action": "core.tab.new",
+            "args": {
+              "name": "x"
+            },
+            "badge": "2",
+            "children": [
+              {
+                "description": "dir",
+                "label": "src"
+              }
+            ],
+            "icon": "branch",
+            "label": "main"
+          }
+        ],
+        "text": ""
       }
     },
     "event": "ui-values"

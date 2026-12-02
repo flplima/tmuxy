@@ -22,7 +22,17 @@ export type BottomView = 'menu' | 'tree' | 'dock';
  */
 export type KeyboardOwner =
   | { readonly kind: 'panes' }
-  | { readonly kind: 'float' | SidebarSide; readonly paneId: PaneId };
+  | { readonly kind: 'float'; readonly paneId: PaneId }
+  | {
+      readonly kind: SidebarSide;
+      readonly paneId: PaneId;
+      /**
+       * The column shows a panel tmuxy draws (the tree, a list), which takes
+       * its own keys; none reach the pane. Unset: the left column's tree,
+       * the right column's terminal.
+       */
+      readonly drawn?: boolean;
+    };
 
 /**
  * A tab or pane of another session the client is on its way to: it switched
@@ -62,6 +72,12 @@ export interface SidebarState {
    * column takes the keyboard when it opens, as its key binding does.
    */
   readonly keepKeyboard?: boolean;
+  /**
+   * The panel this client picked (`core.sidebar.<side>.show-panel`), shown
+   * until the window's `@tmuxy-sidebar-panel` next changes: the echo of
+   * this pick, or another client's.
+   */
+  readonly panel?: string | null;
 }
 
 /** Drawer direction for float panes docked to an edge */

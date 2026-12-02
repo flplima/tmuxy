@@ -22,6 +22,8 @@ const KNOWN: &[&str] = &[
     o::FLOAT_NOHEADER,
     o::SIDEBAR_COLS,
     o::SIDEBAR_HIDDEN,
+    o::SIDEBAR_PANEL,
+    o::PANEL,
     o::FLOAT_MINIMIZED,
     o::COLLAPSIBLE,
     o::SIDEBAR_ROWS,

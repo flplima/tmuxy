@@ -20,7 +20,7 @@ const scenario: Scenario = {
       run: [
         'rename-window agents',
         'split-window -h',
-        toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null })),
+        toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null, panel: null })),
       ],
     },
     {

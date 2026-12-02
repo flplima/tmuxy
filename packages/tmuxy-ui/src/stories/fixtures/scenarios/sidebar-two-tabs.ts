@@ -27,7 +27,7 @@ const scenario: Scenario = {
     {
       state: 'open',
       size: { cols: COLS - LEFT_SIDEBAR_COLS, rows: ROWS },
-      run: [toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null }))],
+      run: [toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null, panel: null }))],
     },
     { state: 'one-active', run: ['select-window -t @0'] },
     { state: 'pane-picked', run: ['select-pane -t %0'] },

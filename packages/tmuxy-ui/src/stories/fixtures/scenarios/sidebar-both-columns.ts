@@ -18,12 +18,12 @@ const scenario: Scenario = {
     {
       state: 'left-open',
       size: { cols: COLS - LEFT_SIDEBAR_COLS, rows: ROWS },
-      run: [toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null }))],
+      run: [toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null, panel: null }))],
     },
     {
       state: 'both-open',
       size: { cols: COLS - LEFT_SIDEBAR_COLS - RIGHT_SIDEBAR_COLS, rows: ROWS },
-      run: [toTmuxCommand(TmuxOp.OpenSidebar({ side: 'right', splitFrom: null }))],
+      run: [toTmuxCommand(TmuxOp.OpenSidebar({ side: 'right', splitFrom: null, panel: null }))],
     },
     {
       state: 'right-open',

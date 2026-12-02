@@ -72,7 +72,11 @@ fn ui_show_prints_every_area_and_who_set_what() {
             "core.topbar.left-sidebar-title"
         ])
     );
-    assert_eq!(shown["areas"]["sidebar.left"], serde_json::json!([]));
+    assert_eq!(
+        shown["areas"]["sidebar.left"],
+        serde_json::json!(["core.panel.tree"])
+    );
+    assert_eq!(shown["areas"]["phone.bottom"], serde_json::json!([]));
     assert_eq!(shown["error"], serde_json::Value::Null);
     let text = stdout(&home.verb(&["ui", "show"]));
     assert!(text.contains("menu.app"), "{text}");

@@ -1,6 +1,7 @@
 import type { PushState } from '../../infra/pushNotifications';
 import type { ServerState, KeyBindings, Appearance, ProcessIcons } from '../../domain/wire';
 import type { UiLayout } from '../../domain/ui/layout';
+import type { PanelPaneRow } from '../../domain/ui/panels';
 import type { TextScopes, UiValues } from '../../domain/ui/itemValues';
 import type { PaneContent } from '../../domain/wireCells';
 import type {
@@ -220,6 +221,15 @@ export type AppMachineEvent =
   | { type: 'SIDEBAR_RESIZE_PREVIEW'; side: SidebarSide; cols: number | null }
   | { type: 'SIDEBAR_RESIZE_COMMIT'; side: SidebarSide; cols: number | null }
   | { type: 'SIDEBAR_PREVIEW_EXPIRE'; side: SidebarSide }
+  /** Show one of `side`'s panels (`core.sidebar.<side>.show-panel`). */
+  | { type: 'SHOW_SIDEBAR_PANEL'; side: SidebarSide; id: string }
+  /** The server's panes, read to bring `panelId`'s pane into `side`'s column. */
+  | {
+      type: 'PANEL_PANES_LOADED';
+      side: SidebarSide;
+      panelId: string;
+      rows: readonly PanelPaneRow[];
+    }
   | { type: 'PEEK_SIDEBAR'; side: SidebarSide }
   | { type: 'END_SIDEBAR_PEEK' }
   | { type: 'SET_BODY_SIZE'; width: number }

@@ -13,6 +13,8 @@ export const sidebarsGlobalEvents = {
   SIDEBAR_PREVIEW_EXPIRE: { actions: 'sidebars_sidebarPreviewExpire' },
   PEEK_SIDEBAR: { actions: 'sidebars_peekSidebar' },
   END_SIDEBAR_PEEK: { actions: 'sidebars_endSidebarPeek' },
+  SHOW_SIDEBAR_PANEL: { actions: 'sidebarPanels_show' },
+  PANEL_PANES_LOADED: { actions: 'sidebarPanels_place' },
 } as const;
 
 export const sidebarsIdleEvents = {

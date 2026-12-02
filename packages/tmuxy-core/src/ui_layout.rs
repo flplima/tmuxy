@@ -23,6 +23,7 @@ mod actions;
 mod file;
 mod parse;
 mod resolve;
+mod rows;
 mod store;
 mod values;
 
@@ -35,6 +36,7 @@ pub use parse::{parse, Lines, ParsedFile, Problem, MAX_LAYOUT_BYTES};
 pub use resolve::{
     resolve, Layer, LayerProblem, Origin, Placed, ResolvedItem, ResolvedLayout, UiLayoutPayload,
 };
+pub use rows::{read_rows, ListRow, MAX_DEPTH, MAX_ROWS};
 pub use store::{
     check, edit, load, schema, Edit, EditError, Loaded, Position, DEFAULTS_TOML, STATE_KEY,
 };

@@ -31,6 +31,14 @@ pub const SIDEBAR_COLS: &str = "@tmuxy-sidebar-cols";
 /// dock's shell, the tree's widget), so the window's existence does not
 /// mean "open".
 pub const SIDEBAR_HIDDEN: &str = "@tmuxy-sidebar-hidden";
+/// Window-scoped on a sidebar column: the id of the `panel` item the column
+/// shows (docs/CUSTOMIZATION.md). Unset: the first panel of its area.
+/// Shared by every client, so a switch made in one shows in all.
+pub const SIDEBAR_PANEL: &str = "@tmuxy-sidebar-panel";
+/// Pane-scoped on a sidebar panel's pane: `<side>/<panel id>/<session>`,
+/// the panel it runs. A hidden panel's pane is parked in the stash session
+/// and found again by this tag.
+pub const PANEL: &str = "@tmuxy-panel";
 /// Window-scoped flag on a float the user has minimized: `1` while it
 /// waits in the queue at the bottom of the tab, unset while it is shown.
 /// Its pane keeps running either way.

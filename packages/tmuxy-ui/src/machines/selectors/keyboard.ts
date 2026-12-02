@@ -37,9 +37,19 @@ function float(paneId: PaneId): KeyboardOwner {
   return { kind: 'float', paneId };
 }
 
-/** The pane a float or the dock holds the keyboard for, or null (the panes, the tree). */
+/**
+ * Whether a column holds the keyboard and draws what it shows (the tree, a
+ * list panel): its keys are its own and none reach a pane.
+ */
+export function ownerIsDrawn(owner: KeyboardOwner): boolean {
+  if (owner.kind !== 'left' && owner.kind !== 'right') return false;
+  return owner.drawn ?? owner.kind === 'left';
+}
+
+/** The pane a float or a column's pane holds the keyboard for, or null (the panes, a drawn panel). */
 export function overlayPaneId(owner: KeyboardOwner): PaneId | null {
-  return owner.kind === 'float' || owner.kind === 'right' ? owner.paneId : null;
+  if (owner.kind === 'panes' || ownerIsDrawn(owner)) return null;
+  return owner.paneId;
 }
 
 /** The keyboard is somewhere other than the tiled panes. */
@@ -63,7 +73,7 @@ export function selectSidebarHoldsKeyboard(
  */
 export function selectPaneHoldsKeyboard(context: AppMachineContext, paneId: PaneId): boolean {
   const owner = context.keyboardOwner;
-  if (owner.kind !== 'panes') return owner.kind !== 'left' && owner.paneId === paneId;
+  if (owner.kind !== 'panes') return !ownerIsDrawn(owner) && owner.paneId === paneId;
   const pane = context.panes.find((p) => p.tmuxId === paneId);
   return pane?.active === true && pane.windowId === context.activeWindowId;
 }
@@ -167,7 +177,7 @@ export interface KeyContext {
  */
 export function selectKeyFocusPane(context: AppMachineContext): PaneId | null {
   const owner = context.keyboardOwner;
-  return owner.kind === 'left' ? null : (overlayPaneId(owner) ?? context.activePaneId);
+  return ownerIsDrawn(owner) ? null : (overlayPaneId(owner) ?? context.activePaneId);
 }
 
 export function selectKeyContext(context: AppMachineContext): KeyContext {

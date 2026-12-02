@@ -83,8 +83,12 @@
     ],
     "phone.bottom": [],
     "phone.keys": [],
-    "sidebar.left": [],
-    "sidebar.right": [],
+    "sidebar.left": [
+      "core.panel.tree"
+    ],
+    "sidebar.right": [
+      "core.panel.shell"
+    ],
     "status.center": [
       "core.status.message"
     ],
@@ -387,6 +391,17 @@
     },
     "core.pane.zoom": {
       "kind": "action"
+    },
+    "core.panel.shell": {
+      "kind": "panel",
+      "title": "Terminal",
+      "view": "pane"
+    },
+    "core.panel.tree": {
+      "kind": "panel",
+      "title": "Tabs",
+      "icon": "tabs",
+      "view": "builtin"
     },
     "core.plugins.app": {
       "kind": "builtin",

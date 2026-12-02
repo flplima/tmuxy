@@ -412,6 +412,22 @@
       "key": "app prefix S"
     },
     {
+      "id": "core.sidebar.left.show-panel",
+      "title": "Show Left Sidebar Panel",
+      "scope": "none",
+      "args": {
+        "id": "string"
+      }
+    },
+    {
+      "id": "core.sidebar.right.show-panel",
+      "title": "Show Right Sidebar Panel",
+      "scope": "none",
+      "args": {
+        "id": "string"
+      }
+    },
+    {
       "id": "core.keys.toggle",
       "title": "Show Keys",
       "scope": "none",

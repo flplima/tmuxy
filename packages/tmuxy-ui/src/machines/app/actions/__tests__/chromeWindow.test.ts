@@ -15,7 +15,7 @@ describe('chrome window creation', () => {
   it('targets a sidebar by its fixed name, never by a guessed index', () => {
     // The client's indices may be stale (tmux has renumbered); a name target
     // does not care.
-    const cmd = toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null }));
+    const cmd = toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null, panel: null }));
     expect(cmd).toBe(
       [
         "split-window '$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-tree'",
@@ -27,7 +27,7 @@ describe('chrome window creation', () => {
   });
 
   it('starts the dock with the default shell', () => {
-    const cmd = toTmuxCommand(TmuxOp.OpenSidebar({ side: 'right', splitFrom: null }));
+    const cmd = toTmuxCommand(TmuxOp.OpenSidebar({ side: 'right', splitFrom: null, panel: null }));
     expect(cmd.startsWith('split-window \\; break-pane -d -n __sidebar-right')).toBe(true);
   });
 
@@ -35,7 +35,9 @@ describe('chrome window creation', () => {
     // Nothing in this list switches windows first, so an untargeted split runs
     // wherever tmux's current pane happens to be — which is how the tree came
     // up as a bare pane in the first tab.
-    const cmd = toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: pid('%31') }));
+    const cmd = toTmuxCommand(
+      TmuxOp.OpenSidebar({ side: 'left', splitFrom: pid('%31'), panel: null }),
+    );
     expect(
       cmd.startsWith("split-window -t %31 '$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-tree'"),
     ).toBe(true);
@@ -47,7 +49,7 @@ describe('chrome window creation', () => {
   it('falls back to the current pane when the id is a client-side placeholder', () => {
     // tmux has never heard of a placeholder, so naming one would fail the split.
     const cmd = toTmuxCommand(
-      TmuxOp.OpenSidebar({ side: 'left', splitFrom: placeholderPaneId('pane_1') }),
+      TmuxOp.OpenSidebar({ side: 'left', splitFrom: placeholderPaneId('pane_1'), panel: null }),
     );
     expect(cmd.startsWith("split-window '$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-tree'")).toBe(true);
   });

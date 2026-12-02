@@ -30,6 +30,10 @@ import {
   operand,
   quote,
   formatLiteral,
+  panelPlacementCommands,
+  panelStartDir,
+  type PanelPlacement,
+  type SidebarOpening,
 } from './commandHelpers';
 import { LEFT_SIDEBAR_WIDGET, SHELL_IN_FRONT, SIDEBAR_WINDOW_PREFIX } from './tmuxyConstants.gen';
 
@@ -67,6 +71,7 @@ export type WindowTag =
   | 'sidebar-hidden'
   | 'sidebar-rows'
   | 'sidebar-cols'
+  | 'sidebar-panel'
   | 'float-minimized';
 
 /** One step of a divider drag: grow or shrink `paneId` by `cells` toward `direction`. */
@@ -211,7 +216,9 @@ export type TmuxOp = Data.TaggedEnum<{
 
   /** A float running `command` (its words), over the tab `splitFrom` is in. */
   OpenFloat: { readonly command: readonly string[]; readonly splitFrom: PaneId | null };
-  OpenSidebar: { readonly side: 'left' | 'right'; readonly splitFrom: PaneId | null };
+  OpenSidebar: SidebarOpening;
+  /** Bring a panel's pane into its column: a parked one swapped in, or a new one (`placePanelPane`). */
+  PlaceSidebarPanel: PanelPlacement;
 
   NewSession: { readonly name: string };
   KillSession: { readonly name: string | null };
@@ -409,9 +416,12 @@ function spell(op: TmuxOp): string {
       return sidebarWindowCommand(
         op.side,
         SIDEBAR_WINDOW_NAME[op.side],
-        SIDEBAR_RUN[op.side],
+        op.panel ? op.panel.run.command : SIDEBAR_RUN[op.side],
         op.splitFrom,
+        op.panel ? { startDir: panelStartDir(op.panel.run.cwd), tag: op.panel.key } : undefined,
       );
+    case 'PlaceSidebarPanel':
+      return list(panelPlacementCommands(op));
     case 'NewSession':
       return `new-session -d -s ${target(formatLiteral(op.name))}`;
     case 'KillSession':

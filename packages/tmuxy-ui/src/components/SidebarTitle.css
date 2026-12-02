@@ -47,3 +47,40 @@
   color: var(--text-primary);
   background-color: var(--bg-medium);
 }
+
+/* The panels of a side with more than one: a row of small buttons before the name. */
+.sidebar-panel-switcher {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+  margin-inline-end: var(--spacing-md);
+}
+
+.sidebar-panel-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 22px;
+  padding: 0 2px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-subtle);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.sidebar-panel-tab:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-medium);
+}
+
+.sidebar-panel-tab[aria-selected='true'] {
+  color: var(--text-primary);
+  background-color: var(--bg-highlight);
+}

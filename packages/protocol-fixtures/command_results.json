@@ -179,6 +179,7 @@
           "name": "float",
           "sidebar_cols": 30,
           "sidebar_hidden": true,
+          "sidebar_panel": "user.git",
           "window_type": "float",
           "zoomed": false
         }

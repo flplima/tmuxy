@@ -9,7 +9,12 @@
 import { memo, useCallback, useMemo, type CSSProperties } from 'react';
 import { TerminalPane } from './terminal/TerminalPane';
 import { SidebarTree } from './SidebarTree';
+import { SidebarList } from './SidebarList';
+import { WidgetPane } from './WidgetPane';
+import { paneWidgetOf } from './widgets/registry';
 import { useAppSelector } from '../machines/appHooks';
+import { selectShownPanel } from '../machines/selectors/sidebarPanels';
+import type { SidebarPanel } from '../domain/ui/panels';
 import { selectSidebarCellMetrics } from '../machines/selectors/layout';
 import { cellMetricsStyle } from '../infra/dom/cellMetrics';
 import { SidebarResizeHandle } from './SidebarResizeHandle';
@@ -105,12 +110,18 @@ export function SidebarGlyph({ side }: { side: 'left' | 'right' }) {
   );
 }
 
-const START_COMMAND = { left: 'tmuxy widget tree', right: 'the default shell' } as const;
+/** What the failure state says the column's pane was asked to run. */
+function startCommand(panel: SidebarPanel): string {
+  if (panel.view === 'builtin' || panel.view === 'list') return 'tmuxy widget tree';
+  if (panel.view === 'page') return `tmuxy open ${panel.page ?? ''}`;
+  return panel.exec?.join(' ') ?? 'the default shell';
+}
 
 /**
- * A `sidebar-left` window IS the tree, so `SidebarTree` is rendered directly
- * instead of waiting for the `tree` widget's marker to reach the screen; the
- * registered widget is for a `tmuxy widget tree` run in an ordinary pane.
+ * What the column shows is its panel (docs/CUSTOMIZATION.md): the tree and a
+ * `list` are drawn here, whatever the window's pane runs, rather than waiting
+ * for a widget's marker to reach the screen; a `pane` or `page` panel is the
+ * window's pane, which a switch swaps in (`domain/ui/panels.ts`).
  */
 function SidebarPane({
   side,
@@ -130,16 +141,17 @@ function SidebarPane({
     () => ({ width: dock.cellWidth, height: dock.lineHeight }),
     [dock.cellWidth, dock.lineHeight],
   );
+  const panel = useAppSelector((ctx) => selectShownPanel(ctx, side));
 
   if (!pane) {
     if (startFailed) {
       return (
         <div className="sidebar-start-failed" role="alert" data-testid={`sidebar-${side}-failed`}>
           <p className="sidebar-start-failed-title">
-            The {side === 'left' ? 'tree' : 'terminal'} pane did not start.
+            The {panel.title ?? panel.id} pane did not start.
           </p>
           <p>
-            tmux was asked to run <code>{START_COMMAND[side]}</code> in a new pane and it exited at
+            tmux was asked to run <code>{startCommand(panel)}</code> in a new pane and it exited at
             once or never appeared. Check that the tmuxy CLI is on this server&apos;s PATH.
           </p>
           <button
@@ -158,16 +170,32 @@ function SidebarPane({
     return <div className="sidebar-placeholder">starting…</div>;
   }
 
-  if (side === 'left') return <SidebarTree focused={focused} />;
+  if (panel.view === 'builtin') return <SidebarTree side={side} focused={focused} />;
+  if (panel.view === 'list') return <SidebarList side={side} panel={panel} focused={focused} />;
 
+  const widget = panel.view === 'page' ? paneWidgetOf(pane) : null;
+  if (widget?.name === 'preview') {
+    return (
+      <div className="sidebar-terminal" data-pane-id={pane.tmuxId}>
+        <WidgetPane paneId={pane.tmuxId} widget={widget} />
+      </div>
+    );
+  }
+  // The right column draws its pane in the dock's own font; the left one in the grid's.
+  const right = side === 'right';
   return (
     // Pinned to the row count the backend sized the pane to.
     <div
       className="sidebar-terminal"
-      style={{ height: pane.height * dock.lineHeight }}
+      style={right ? { height: pane.height * dock.lineHeight } : undefined}
       data-pane-id={pane.tmuxId}
     >
-      <TerminalPane paneId={pane.tmuxId} chrome="none" isActive={focused} cellSize={dockCell} />
+      <TerminalPane
+        paneId={pane.tmuxId}
+        chrome="none"
+        isActive={focused}
+        {...(right ? { cellSize: dockCell } : {})}
+      />
     </div>
   );
 }

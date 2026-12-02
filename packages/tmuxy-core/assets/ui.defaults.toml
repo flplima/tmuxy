@@ -1,7 +1,7 @@
 # tmuxy's default layout of the menus, bars and panels (docs/CUSTOMIZATION.md).
 #
 # Every area is declared here. An area with no items is drawn by tmuxy's
-# built-in default for it (the sidebars and the phone's areas, for now).
+# built-in default for it (the phone's areas, for now).
 # Change any of it in ui.toml in your config dir, which is merged over this
 # file by id: `tmuxy ui show --origin` says which file set
 # what, and `tmuxy ui schema` prints the shape.
@@ -149,9 +149,15 @@ items = ["core.pane-header.marked", "core.pane-header.minimize", "core.pane-head
 [areas."overview.card"]
 items = ["core.overview.label", "core.overview.close"]
 
+# The sidebars: the panels each column can show. The first is shown until
+# another is picked; with more than one, the column's title shows a switcher.
+# The left column's tree is drawn by tmuxy, the right one's is a shell pane.
+
 [areas."sidebar.left"]
+items = ["core.panel.tree"]
 
 [areas."sidebar.right"]
+items = ["core.panel.shell"]
 
 [areas."phone.bottom"]
 
@@ -649,3 +655,16 @@ kind = "separator"
 
 [items."core.sep.debug-2"]
 kind = "separator"
+
+# The sidebars' panels.
+
+[items."core.panel.tree"]
+kind = "panel"
+view = "builtin"
+title = "Tabs"
+icon = "tabs"
+
+[items."core.panel.shell"]
+kind = "panel"
+view = "pane"
+title = "Terminal"

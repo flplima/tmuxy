@@ -1,0 +1,70 @@
+/* A `list` panel: rows a script printed, drawn in the tree's type and spacing. */
+.sidebar-list {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--spacing-lg) 0;
+  box-sizing: border-box;
+  font-family: var(--font-mono);
+  font-size: var(--tmuxy-small-font-size);
+  color: var(--term-foreground);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-light) transparent;
+}
+
+.sidebar-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  height: calc(var(--line-height-terminal) * 0.85);
+  margin-inline: var(--spacing-md);
+  padding-inline-end: var(--spacing-lg);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sidebar-list-row:hover {
+  background: color-mix(in srgb, var(--term-foreground) 5%, transparent);
+}
+
+.sidebar-column.is-focused .sidebar-list-row.is-selected {
+  background: var(--bg-highlight);
+  box-shadow: inset 2px 0 0 var(--theme-accent);
+  color: var(--text-primary);
+}
+
+.sidebar-list-twisty {
+  flex: 0 0 1ch;
+  color: var(--text-quiet);
+}
+
+.sidebar-list-label {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-list-description {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-quiet);
+}
+
+.sidebar-list-badge {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  padding: 0 var(--spacing-xs);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--term-foreground) 10%, transparent);
+  color: var(--text-quiet);
+}
+
+.sidebar-list-empty {
+  margin: 0;
+  padding: 0 var(--spacing-2xl);
+  color: var(--text-quiet);
+}

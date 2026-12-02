@@ -29,6 +29,7 @@ import { tabPaneStates } from '../domain/paneState';
 import { PaneContextMenu } from './PaneContextMenu';
 import { TabContextMenu } from './TabContextMenu';
 import type { PaneId, WindowId } from '../domain/ids';
+import type { SidebarSide } from '../machines/types/domain';
 import { useReorderDrag } from './useReorderDrag';
 import { tabWalksChrome } from '../infra/dom/chromeTab';
 import { isRealFormControl } from '../machines/actors/keyboard/keyFormatting';
@@ -74,7 +75,14 @@ function TreeTabGroup({
   );
 }
 
-export const SidebarTree = memo(function SidebarTree({ focused }: { focused: boolean }) {
+export const SidebarTree = memo(function SidebarTree({
+  side = 'left',
+  focused,
+}: {
+  /** The column it is drawn in. */
+  side?: SidebarSide;
+  focused: boolean;
+}) {
   const send = useAppSend();
   const windows = useAppSelectorShallow(selectVisibleWindows);
   const panes = useAppSelectorShallow(selectPanes);
@@ -128,7 +136,7 @@ export const SidebarTree = memo(function SidebarTree({ focused }: { focused: boo
           // The tab's active pane takes the keyboard, as SELECT_PANE gives it
           // to a pane row's pane.
           send({ type: 'SELECT_TAB', windowId: row.window.id });
-          send({ type: 'BLUR_SIDEBAR', side: 'left' });
+          send({ type: 'BLUR_SIDEBAR', side });
           return;
         case 'pane':
           // The machine switches the tab, or swaps a parked member in, as a
@@ -137,7 +145,7 @@ export const SidebarTree = memo(function SidebarTree({ focused }: { focused: boo
           return;
       }
     },
-    [send],
+    [send, side],
   );
 
   const toggleCollapse = useCallback(
@@ -215,7 +223,7 @@ export const SidebarTree = memo(function SidebarTree({ focused }: { focused: boo
           // The tree's own key, not a global one: a program pinned in the
           // other sidebar may need every key it gets.
           claim();
-          s({ type: 'TOGGLE_SIDEBAR', side: 'left' });
+          s({ type: 'TOGGLE_SIDEBAR', side });
           return;
         case 'l':
         case 'ArrowRight': {
@@ -226,7 +234,7 @@ export const SidebarTree = memo(function SidebarTree({ focused }: { focused: boo
             collapseTab(row.window.id);
             return;
           }
-          s({ type: 'BLUR_SIDEBAR', side: 'left' });
+          s({ type: 'BLUR_SIDEBAR', side });
           return;
         }
         case 'h':
@@ -255,7 +263,7 @@ export const SidebarTree = memo(function SidebarTree({ focused }: { focused: boo
     };
     window.addEventListener('keydown', handler, true);
     return () => window.removeEventListener('keydown', handler, true);
-  }, [focused, bindingOwnsKey]);
+  }, [focused, bindingOwnsKey, side]);
 
   const renamingWindowId = useAppSelector((c) =>
     c.renamingTab?.surface === 'tree' ? c.renamingTab.windowId : null,
@@ -283,9 +291,9 @@ export const SidebarTree = memo(function SidebarTree({ focused }: { focused: boo
   const openMenu = useCallback(
     (state: Exclude<MenuState, null>) => {
       setMenu(state);
-      send({ type: 'FOCUS_SIDEBAR', side: 'left' });
+      send({ type: 'FOCUS_SIDEBAR', side });
     },
-    [send],
+    [send, side],
   );
 
   const scrollToSelected = useCallback(() => {

@@ -25,7 +25,7 @@ import {
 } from './keyboard/keyFormatting';
 import { handleModalOrCopyKeyDown } from './keyboard/modalAndCopyKeys';
 import type { ContextView } from '../contextView';
-import { overlayPaneId, type KeyContext } from '../selectors/keyboard';
+import { overlayPaneId, ownerIsDrawn, type KeyContext } from '../selectors/keyboard';
 import { setupImeClipboardAndFocusListeners } from './keyboard/imeAndClipboard';
 import { isReplayedPreviewKey } from '../../infra/dom/replayedKeys';
 import { DEFAULT_PREFIX } from '../../domain/tmuxyConstants.gen';
@@ -85,7 +85,7 @@ function bindingMaps(kb: KeyBindings): BindingMaps {
 
 /** Where the page shows the keyboard is: `data-keyboard-target` on the hidden input. */
 function keyboardMark(keys: KeyContext): string {
-  if (keys.owner.kind === 'left') return 'left-sidebar';
+  if (ownerIsDrawn(keys.owner)) return `${keys.owner.kind}-sidebar`;
   return overlayPaneId(keys.owner) ?? keys.activePaneId ?? '';
 }
 
@@ -395,7 +395,7 @@ export function createKeyboardActor() {
       }
 
       if (replayed) return;
-      if (ctx.owner.kind === 'left') return;
+      if (ownerIsDrawn(ctx.owner)) return;
       if (hiddenInputText) return;
 
       const { target } = ctx;

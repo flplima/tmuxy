@@ -21,7 +21,7 @@ const scenario: Scenario = {
         'rename-window one',
         toTmuxCommand(TmuxOp.NewWindow()),
         'rename-window two',
-        toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null })),
+        toTmuxCommand(TmuxOp.OpenSidebar({ side: 'left', splitFrom: null, panel: null })),
       ],
     },
     {

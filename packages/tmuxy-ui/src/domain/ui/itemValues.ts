@@ -18,12 +18,35 @@ import { expandFormat } from '../commandHelpers';
 import type { PaneId } from '../ids';
 import { UiItemId, type UiAreaEntry } from './layout';
 
+/** One row of a `list` panel; mirrors `tmuxy_core::ui_layout::ListRow`. */
+export interface UiListRow {
+  readonly label: string;
+  readonly icon?: string;
+  readonly description?: string;
+  readonly badge?: string;
+  readonly action?: string;
+  readonly args?: { readonly [key: string]: unknown };
+  readonly children?: readonly UiListRow[];
+}
+
+export const UiListRow: Schema.Schema<UiListRow> = Schema.Struct({
+  label: Schema.String,
+  icon: Schema.optional(Schema.String),
+  description: Schema.optional(Schema.String),
+  badge: Schema.optional(Schema.String),
+  action: Schema.optional(Schema.String),
+  args: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.Unknown })),
+  children: Schema.optional(Schema.Array(Schema.suspend(() => UiListRow))),
+});
+
 /** One item's value; mirrors `tmuxy_core::ui_layout::ItemValue`. */
 export const UiItemValue = Schema.Struct({
-  text: Schema.String,
+  text: Schema.optionalWith(Schema.String, { default: () => '' }),
   tooltip: Schema.optional(Schema.String),
   class: Schema.optional(Schema.String),
   percentage: Schema.optional(Schema.Number),
+  /** A `list` panel's rows. */
+  rows: Schema.optional(Schema.Array(UiListRow)),
 });
 export type UiItemValue = Schema.Schema.Type<typeof UiItemValue>;
 

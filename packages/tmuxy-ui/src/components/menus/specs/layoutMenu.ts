@@ -75,7 +75,7 @@ const PLUGIN_MENUS: Readonly<Record<MenuArea, PluginMenu>> = {
 };
 
 /** An item's `args` the action can take: strings, numbers and booleans. */
-export function argsOf(item: UiItem): ActionArgs {
+export function argsOf(item: Pick<UiItem, 'args'>): ActionArgs {
   const args: Record<string, string | number | boolean> = {};
   for (const [key, value] of Object.entries(item.args ?? {})) {
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {

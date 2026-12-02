@@ -31,7 +31,7 @@ import { withoutControls } from '../../../domain/commandHelpers';
 import { isRealFormControl } from './keyFormatting';
 import { claimTypedText } from './modalAndCopyKeys';
 import type { ContextView } from '../../contextView';
-import { overlayPaneId, type KeyContext } from '../../selectors/keyboard';
+import { overlayPaneId, ownerIsDrawn, type KeyContext } from '../../selectors/keyboard';
 
 /** The pane the hidden input types into: the float or dock holding the keyboard, else the active one. */
 function inputPaneId(keys: KeyContext): PaneId | null {
@@ -78,7 +78,7 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
    */
   const reclaimKeyboard = () => {
     if (touchIsPrimary() || primaryPointerDown || hasNativeSelection()) return;
-    if (deps.keys.get().owner.kind === 'left') return;
+    if (ownerIsDrawn(deps.keys.get().owner)) return;
     // The palette's box holds the keyboard while it is open: giving it to a
     // pane's input would have what is typed, a composition above all, land
     // in the pane the palette is drawn over.
@@ -96,7 +96,7 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
   };
 
   const cleanupKeyboardInput = setupMobileKeyboard((typed, paneId) => {
-    if (!deps.keys.get().enabled || deps.keys.get().owner.kind === 'left') return;
+    if (!deps.keys.get().enabled || ownerIsDrawn(deps.keys.get().owner)) return;
     let text = claimTypedText(typed, deps.parent, deps.keys.get());
     if (!text) return;
     if (getLatches().ctrl !== 'off' || getLatches().alt !== 'off') {

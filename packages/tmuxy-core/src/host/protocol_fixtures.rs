@@ -232,6 +232,18 @@ fn every_other_event() -> Vec<HostEvent> {
                         tooltip: Some("charging".to_string()),
                         class: Some("ok".to_string()),
                         percentage: Some(81),
+                        rows: None,
+                    },
+                ),
+                (
+                    "user.git".to_string(),
+                    crate::ui_layout::ItemValue {
+                        rows: crate::ui_layout::read_rows(
+                            r#"[{"label": "main", "icon": "branch", "badge": "2", "action": "core.tab.new", "args": {"name": "x"}, "children": [{"label": "src", "description": "dir"}]}]"#,
+                        )
+                        .ok()
+                        .and_then(|value| value.rows),
+                        ..Default::default()
                     },
                 ),
                 (

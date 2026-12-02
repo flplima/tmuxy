@@ -192,7 +192,23 @@ export const ROWS = {
     op: () => TmuxOp.OpenFloat({ command: ['tmuxy', 'session', 'connect'], splitFrom: pid('%1') }),
     fields: { command: `${OWN_WORDS}, in a shell line that starts with the CLI's path` },
   },
-  OpenSidebar: { op: TmuxOp.OpenSidebar({ side: 'left', splitFrom: pid('%1') }) },
+  OpenSidebar: { op: TmuxOp.OpenSidebar({ side: 'left', splitFrom: pid('%1'), panel: null }) },
+  PlaceSidebarPanel: {
+    op: (text) =>
+      TmuxOp.PlaceSidebarPanel({
+        windowId: wid('@3'),
+        current: pid('%4'),
+        currentKey: text,
+        key: text,
+        parked: null,
+        run: { command: text, cwd: 'pane' },
+        makeStash: true,
+      }),
+    fields: {
+      currentKey: (sent) => operand(sent.filter((c) => c.verb === 'set-option')[0], 1),
+      key: (sent) => operand(sent.filter((c) => c.verb === 'set-option')[1], 1),
+    },
+  },
   // `-s` and `-t` take the next word whole.
   NewSession: {
     op: (text) => TmuxOp.NewSession({ name: text }),

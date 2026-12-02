@@ -14,6 +14,8 @@ import type { PaneId, WindowId } from '../../domain/ids';
 import type { PaneTree } from '../../domain/wire';
 import { sidebarWindow, stripTabs } from '../../domain/windows';
 import { previewInputs, selectPreviewPanes, selectSidebarCellMetrics } from './layout';
+import { selectShownPanel } from './sidebarPanels';
+import { TREE_PANEL } from '../../domain/ui/panels';
 
 /** The tabs the strip shows (`isStripTab`). */
 export const selectVisibleWindows = createMemoizedSelector(
@@ -115,7 +117,11 @@ export function selectTreeVisible(context: AppMachineContext): boolean {
       ? context.phoneBottomView !== 'menu'
       : context.phoneBottomView === 'tree';
   }
-  return context.sidebars.left.open || context.sidebarPeek === 'left';
+  return (['left', 'right'] as const).some(
+    (side) =>
+      (context.sidebars[side].open || context.sidebarPeek === side) &&
+      selectShownPanel(context, side).id === TREE_PANEL,
+  );
 }
 
 /** The member of a group shown in the active window. */
