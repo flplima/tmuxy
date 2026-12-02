@@ -396,6 +396,8 @@ pub fn named_restore(
 #[cfg(test)]
 pub(crate) mod tests_capture;
 #[cfg(test)]
+mod tests_panel;
+#[cfg(test)]
 mod tests_restore;
 #[cfg(test)]
 mod tests_storage;

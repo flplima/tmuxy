@@ -20,6 +20,7 @@ import {
   type SidebarPanel,
 } from '../../../domain/ui/panels';
 import { LEFT_SIDEBAR_WIDGET } from '../../../domain/tmuxyConstants.gen';
+import { EMPTY_UI_LAYOUT } from '../../../domain/ui/layout';
 import type { SidebarSide } from '../../types/domain';
 import { selectSidebarPane } from '../../selectors/panesAndSidebars';
 import { selectShownPanel, selectSidebarPanels } from '../../selectors/sidebarPanels';
@@ -104,6 +105,22 @@ function reconcilePanel(prev: Ctx, next: Ctx, side: SidebarSide, enqueue: Enqueu
   if (was) return;
   if (picked !== null) writePanelTag(next, enqueue, side, picked);
   requestPanelPane(enqueue, side, selectShownPanel(next, side));
+}
+
+/**
+ * The client's first layout has arrived: until now it knew only the
+ * defaults, so a column whose window was already here was read as showing
+ * its first panel, and a pick naming a `pane` or `page` panel never had its
+ * pane brought in. Bring it in now, as a window that appears is handed its.
+ * A later layout is no first sight of anything, and asks for nothing.
+ */
+export function reconcilePanelsOnFirstLayout(prev: Ctx, next: Ctx, enqueue: Enqueue) {
+  if (prev.uiLayout !== EMPTY_UI_LAYOUT) return;
+  for (const side of ['left', 'right'] as const) {
+    if (sidebarWindow(next.windows, side)) {
+      requestPanelPane(enqueue, side, selectShownPanel(next, side));
+    }
+  }
 }
 
 /** Both columns' panels against a model update (`prev` → `next`). */

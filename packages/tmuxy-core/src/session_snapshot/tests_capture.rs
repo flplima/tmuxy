@@ -12,13 +12,17 @@ fn query_windows_prints_the_options_in_name_order() {
         format!("#{{{}}}", tmux_options::WINDOW_TYPE),
         format!("#{{{}}}", tmux_options::FLOAT_PARENT),
     ];
-    expected.extend(WINDOW_OPTION_NAMES.iter().map(|n| format!("#{{{n}}}")));
+    expected.extend(
+        WINDOW_OPTION_NAMES
+            .iter()
+            .map(|n| capture::window_option_field(n).format()),
+    );
     let query = query_windows("s");
-    let fields: Vec<&str> = query[query.len() - 1]
-        .split(',')
-        .filter(|f| f.starts_with("#{@"))
-        .collect();
-    assert_eq!(fields, expected);
+    assert!(
+        query[query.len() - 1].contains(&expected.join(",")),
+        "{}",
+        query[query.len() - 1]
+    );
 }
 
 pub(super) fn window_line(
@@ -30,9 +34,9 @@ pub(super) fn window_line(
     layout: &str,
     name: &str,
 ) -> String {
-    // id, index, active, type, parent, nine empty options, layout, name
+    // id, index, active, type, parent, ten empty options, layout, name
     format!(
-        "{id},{index},{},{kind},{parent},,,,,,,,,,{layout},{name}",
+        "{id},{index},{},{kind},{parent},,,,,,,,,,,{layout},{name}",
         u8::from(active)
     )
 }
@@ -42,7 +46,7 @@ fn a_window_record_round_trips_its_tags_and_a_comma_in_its_name() {
     let out = [
         window_line("@1", 0, true, "", "", "a1b2%2C80x24%2C0%2C0%2C5", "main"),
         // A float, with a parent and a width; the name has a comma.
-        "@3,2,0,float,@1,120,40,,dim,1,,,,,b7c1%2C120x40%2C0%2C0%2C9,notes%2C today".to_string(),
+        "@3,2,0,float,@1,120,40,,dim,1,,,,,,b7c1%2C120x40%2C0%2C0%2C9,notes%2C today".to_string(),
     ]
     .join("\n");
     let windows = parse_windows(&out);

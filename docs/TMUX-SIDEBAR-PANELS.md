@@ -13,7 +13,7 @@ There are still two columns, each one chrome window holding one pane. What chang
 | `pane` | the pane's own program: the default shell without an `exec`, else the argv | that program |
 | `page` | the preview widget, as `tmuxy open` draws a page | the preview widget on the HTML file, run from the config dir |
 
-The panel a column shows is the window's `@tmuxy-sidebar-panel` ([TMUX-TAGS.md](TMUX-TAGS.md)), so every client shows the same one and it survives a reload. Unset, or naming a panel the area no longer has, it is the first. The client that picks a panel shows it at once and holds its pick until the tag changes (the echo of its write, or another client's pick). The pick is not saved with a session snapshot: a restored session shows each column's first panel.
+The panel a column shows is the window's `@tmuxy-sidebar-panel` ([TMUX-TAGS.md](TMUX-TAGS.md)), so every client shows the same one and it survives a reload. Unset, or naming a panel the area no longer has, it is the first. The client that picks a panel shows it at once and holds its pick until the tag changes (the echo of its write, or another client's pick). A session snapshot saves the pick with the column's window, and a restore puts the tag back: the column shows the panel it showed. A snapshot from before the pick was saved has no tag, so its columns show their first panel, and so does a pick the layout no longer has.
 
 ## The switcher
 
@@ -40,7 +40,7 @@ Showing a `pane` or `page` panel is two steps, both in band on the client's own 
 1. A query lists every pane on the server with its tag and whether it is parked (`PANEL_PANES_QUERY` in `domain/ui/panels.ts`).
 2. One command list (`PlaceSidebarPanel`, built by `panelPlacementCommands` in `domain/commandHelpers.ts`): when the panel's pane is parked, a `swap-pane -d` with the column's pane, which keeps the session's current window; otherwise a `split-window -d` beside the column's pane running the panel's command, a `break-pane -d` of the old pane into the stash (made first when it does not exist yet), and the new pane's tag. A column pane with no tag (one a restore or an older version made) is tagged as the side's default first, so it can be found again.
 
-The window keeps its id and its tags (`@tmuxy-sidebar-cols`, `@tmuxy-sidebar-hidden`, the pick) through all of it; only its pane changes. A column made while a `pane` panel is picked starts with that panel's pane.
+The window keeps its id and its tags (`@tmuxy-sidebar-cols`, `@tmuxy-sidebar-hidden`, the pick) through all of it; only its pane changes. A column made while a `pane` panel is picked starts with that panel's pane. A restored column is one of those: the snapshot holds the column's own pane (the tree widget, or the shell) and the pick, never the panel's program, and the client starts the program once it has both the window and its first layout (`reconcilePanelsOnFirstLayout`): before that layout it knows only the defaults, where the pick names no panel. One pane runs it. The restore makes the window a sidebar as its very last step, with the pick already on it: a client reads the pick at the moment the window turns into a column, and anything the restore did to the column after that would race the client's placement.
 
 What this does not do yet:
 

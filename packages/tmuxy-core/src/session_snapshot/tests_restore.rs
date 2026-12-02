@@ -128,7 +128,15 @@ fn an_offer_round_trips_through_its_payload() {
 #[test]
 fn an_unanswered_offer_survives_the_next_save_and_restore() {
     let offer = offer_payload("restore-0-1", "htop -d 5");
-    let windows = parse_windows("@1,0,1,,,,,,,,,,,,9c3a%2C80x24%2C0%2C0%2C5,main");
+    let windows = parse_windows(&window_line(
+        "@1",
+        0,
+        true,
+        "",
+        "",
+        "9c3a%2C80x24%2C0%2C0%2C5",
+        "main",
+    ));
     let panes = parse_panes(&format!("%5,@1,0,1,100,/dev/ttys001,/tmp,,,,{offer}"));
     assert_eq!(panes[0].offer.as_deref(), Some("htop -d 5"));
     let snap = assemble("work", 1, windows, panes, &HashMap::new());
@@ -143,7 +151,15 @@ fn an_unanswered_offer_survives_the_next_save_and_restore() {
     let mut running = HashMap::new();
     running.insert(pid("%5"), vec!["vim".to_string()]);
     let panes = parse_panes(&format!("%5,@1,0,1,100,/dev/ttys001,/tmp,,,,{offer}"));
-    let windows = parse_windows("@1,0,1,,,,,,,,,,,,9c3a%2C80x24%2C0%2C0%2C5,main");
+    let windows = parse_windows(&window_line(
+        "@1",
+        0,
+        true,
+        "",
+        "",
+        "9c3a%2C80x24%2C0%2C0%2C5",
+        "main",
+    ));
     let snap = assemble("work", 1, windows, panes, &running);
     assert_eq!(
         snap.windows[0].panes[0].offered_command().as_deref(),
