@@ -195,12 +195,16 @@ fn a_ui_toml_that_does_not_parse_is_left_out_and_said() {
 #[test]
 fn config_check_reports_ui_toml_with_file_and_line() {
     let layout = scratch("check");
-    assert!(check(&layout).is_none());
+    let actions = [core_actions(), vec![plugin_action("notes", "open", "Open")]].concat();
+    assert!(check(&layout, &actions).is_none());
     write_ui_toml(
         &layout,
-        "[areas.\"menu.app\"]\nadd = [\"user.nope\"]\n\n[items.\"user.x\"]\nkind = \"text\"\ntitel = \"x\"\n",
+        "[areas.\"menu.app\"]\nadd = [\"user.nope\"]\n\n[items.\"user.x\"]\nkind = \"text\"\ntitel = \"x\"\n\n\
+         [items.\"user.y\"]\nkind = \"action\"\naction = \"core.overview.toggel\"\n\n\
+         [items.\"user.z\"]\nkind = \"action\"\naction = \"notes.open\"\n\n\
+         [items.\"user.w\"]\nkind = \"action\"\n",
     );
-    let (file, problems) = check(&layout).unwrap();
+    let (file, problems) = check(&layout, &actions).unwrap();
     assert_eq!(file, layout.path(&paths::UI_FILE));
     let found: Vec<(Option<usize>, &str)> = problems
         .iter()
@@ -211,6 +215,11 @@ fn config_check_reports_ui_toml_with_file_and_line() {
         [
             (Some(2), "`user.nope` in `menu.app` names no item"),
             (Some(6), "unknown item key `titel`; did you mean `title`?"),
+            (
+                Some(8),
+                "`user.y`: tmuxy has no action `core.overview.toggel`; did you mean `core.overview.toggle`?"
+            ),
+            (Some(16), "`user.w`: an `action` item needs an `action`"),
         ]
     );
     assert!(problems

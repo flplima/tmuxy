@@ -84,7 +84,7 @@ export function specEntries<A>(
       if (node.kind === 'separator') header = null;
       else if (node.kind === 'header') header = node.label;
       else if (node.kind === 'submenu') {
-        if (!node.disabled) walk(node.children, [...path, node.label]);
+        if (!node.disabled && !seen.has(node.id)) walk(node.children, [...path, node.label]);
       } else if (node.kind !== 'predefined') {
         const detail = [...path, ...(header ? [header] : [])].join(PATH_SEPARATOR) || undefined;
         for (const [itemId, entry] of choicesOf(node)) {

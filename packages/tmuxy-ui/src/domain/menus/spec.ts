@@ -30,6 +30,8 @@ interface ItemBase {
   id: string;
   /** The action it runs: a registry id (`domain/actions/registry.ts`), or a plugin's `<plugin>.<id>`. */
   actionId?: string;
+  /** The layout item it is drawn for (`core.pane.zoom`, `user.deploy`), docs/CUSTOMIZATION.md. */
+  itemId?: string;
   label: string;
   disabled?: boolean;
   /** Right-aligned key hint (`ctrl+a x`), looked up from the live bindings. */
@@ -74,6 +76,8 @@ export type MenuNode<A> =
   | {
       kind: 'submenu';
       id: string;
+      /** The layout item it is drawn for. */
+      itemId?: string;
       label: string;
       disabled?: boolean;
       /** Dispatched when the submenu opens, for one whose contents are read on demand. */

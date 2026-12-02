@@ -418,6 +418,21 @@
       "key": "app prefix ?"
     },
     {
+      "id": "core.menus.hide",
+      "title": "Hide Menu Entry",
+      "scope": "none",
+      "menu": "hide-*",
+      "args": {
+        "id": "string"
+      }
+    },
+    {
+      "id": "core.menus.reset",
+      "title": "Reset Menus",
+      "scope": "none",
+      "menu": "menus-reset"
+    },
+    {
       "id": "core.trace.toggle",
       "title": "Enable Traces",
       "scope": "none",
@@ -538,6 +553,8 @@
     "menu-view",
     "menu-theme",
     "menu-profiles",
-    "menu-debug"
+    "menu-debug",
+    "menu-customize",
+    "menu-customize-hide"
   ]
 }

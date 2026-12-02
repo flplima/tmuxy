@@ -230,5 +230,13 @@
       "target": "%2"
     },
     "cmd": "run_close_guards"
+  },
+  {
+    "args": {
+      "area": "menu.pane",
+      "id": "core.pane.zoom",
+      "op": "hide"
+    },
+    "cmd": "edit_ui_layout"
   }
 ]

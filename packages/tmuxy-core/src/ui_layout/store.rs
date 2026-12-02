@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
+use super::actions::{unknown_actions, ActionInfo};
 use super::file::{AddAt, AddEntry, ItemDef, LayoutFile};
 use super::parse::{parse, Lines, Problem};
 use super::resolve::{resolve, Layer, LayerProblem, Origin, ResolvedLayout};
@@ -387,14 +388,16 @@ fn write_state(layout: &Layout, state: &LayoutFile) -> Result<(), EditError> {
 }
 
 /// What `tmuxy config check` says of `ui.toml`: `None` when there is no
-/// such file, else the file and every problem in it.
-pub fn check(layout: &Layout) -> Option<(PathBuf, Vec<ConfigProblem>)> {
+/// such file, else the file and every problem in it, an `action` that is
+/// none of `actions` among them.
+pub fn check(layout: &Layout, actions: &[ActionInfo]) -> Option<(PathBuf, Vec<ConfigProblem>)> {
     let file = layout.path(&paths::UI_FILE);
     if std::fs::symlink_metadata(&file).is_err() {
         return None;
     }
     let loaded = load(layout);
-    let problem = |line, message| ConfigProblem {
+    let wrong_actions = unknown_actions(&loaded.layout, actions);
+    let problem = |line: Option<usize>, message: String| ConfigProblem {
         file: file.clone(),
         line,
         kind: ProblemKind::Ui,
@@ -413,6 +416,14 @@ pub fn check(layout: &Layout) -> Option<(PathBuf, Vec<ConfigProblem>)> {
                 .map(|p| problem(p.line, p.message)),
         )
         .collect();
+    let lines = std::fs::read_to_string(&file)
+        .ok()
+        .and_then(|text| parse(&text).ok())
+        .map(|parsed| parsed.lines)
+        .unwrap_or_default();
+    for (id, message) in wrong_actions {
+        problems.push(problem(lines.item(&id), message));
+    }
     problems.sort_by_key(|p| p.line);
     Some((file, problems))
 }

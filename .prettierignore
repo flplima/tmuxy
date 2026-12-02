@@ -4,3 +4,5 @@
 packages/protocol-fixtures/*.json
 # Recorded from real tmux by packages/tmuxy-ui/scripts/record-story-fixtures.mjs.
 packages/tmuxy-ui/src/stories/fixtures/gen/
+# Written by tmuxy-core's generated_constants test and compared byte for byte.
+packages/tmuxy-ui/src/domain/ui/defaultLayout.gen.json

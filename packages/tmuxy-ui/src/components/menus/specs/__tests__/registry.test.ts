@@ -149,10 +149,11 @@ describe('the action registry', () => {
     expect(new Set(menus).size).toBe(menus.length);
   });
 
-  it('lists every submenu the menus open, the plugins’ aside', () => {
+  it('lists every submenu the menus open, the plugins’ and the Hide tree’s aside', () => {
     const named = new Set<string>(SUBMENU_IDS);
+    // The Hide tree mirrors the menus, one submenu per menu and submenu.
     const unlisted = [...new Set(submenus)].filter(
-      (id) => !named.has(id) && !id.endsWith('-plugins'),
+      (id) => !named.has(id) && !id.endsWith('-plugins') && !id.startsWith('hide-'),
     );
     expect(unlisted).toEqual([]);
     expect(SUBMENU_IDS.filter((id) => !submenus.includes(id))).toEqual([]);

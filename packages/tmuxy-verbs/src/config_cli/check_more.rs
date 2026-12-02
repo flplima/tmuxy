@@ -20,7 +20,8 @@ pub(super) fn check_more(
     if named {
         return;
     }
-    if let Some((file, problems)) = tmuxy_core::ui_layout::check(layout) {
+    let actions = crate::ui_cli::known_actions(layout);
+    if let Some((file, problems)) = tmuxy_core::ui_layout::check(layout, &actions) {
         report.files.push(file);
         report.problems.extend(problems);
     }

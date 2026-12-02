@@ -15,6 +15,7 @@ import { releaseKeyboard, sidebarStartTimeoutId, takeKeyboard } from '../helpers
 import { fixedGridSize } from '../../../domain/gridFit';
 import { fitWindowToSidebar } from '../../../infra/desktopWindow';
 import { toStore } from '../dispatch';
+import { isRunRequest, takeRunRequest } from './runRequest';
 
 /** How long a sidebar may sit on "starting…" before the column reports a failure. */
 export const SIDEBAR_START_TIMEOUT_MS = 4000;
@@ -339,6 +340,8 @@ export function reconcileSidebars(
   } else if (focusRequest === 'panes') {
     releaseKeyboard(enqueue, 'left');
     releaseKeyboard(enqueue, 'right');
+  } else if (isRunRequest(focusRequest)) {
+    for (const event of takeRunRequest(focusRequest)) enqueue.raise(event);
   }
   enqueue(
     sendTo('tmux', {

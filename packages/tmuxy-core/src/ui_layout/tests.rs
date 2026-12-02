@@ -269,6 +269,55 @@ fn the_shipped_defaults_declare_every_area_and_parse_clean() {
     assert_eq!(declared, every);
 }
 
+/// The menus come from the defaults: every id they place names an item of a
+/// kind its area takes, every submenu entry names an item, and every action
+/// an entry runs is one of tmuxy's.
+#[test]
+fn the_shipped_menus_resolve_clean_to_known_actions() {
+    let parsed = parse(DEFAULTS_TOML).unwrap();
+    let layout = resolve(&[Layer {
+        origin: Origin::Defaults,
+        file: parsed.file,
+        lines: parsed.lines,
+    }]);
+    assert_eq!(layout.problems, vec![]);
+    for area in ["menu.app", "menu.pane", "menu.tab", "menu.selection"] {
+        assert!(!layout.area(area).unwrap().is_empty(), "{area}");
+    }
+    let core: Vec<String> = core_actions().into_iter().map(|a| a.id).collect();
+    for (id, item) in &layout.items {
+        for entry in item.def.items.iter().flatten() {
+            assert!(layout.items.contains_key(entry), "{id} holds {entry}");
+        }
+        if let Some(action) = item_action(id, item.kind, item.def.action.as_deref()) {
+            assert!(core.contains(&action), "{id} runs {action}");
+        }
+    }
+}
+
+#[test]
+fn a_run_request_is_comma_free_base64_json() {
+    use base64::Engine;
+    let args: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_value(serde_json::json!({ "layout": "a,b" })).unwrap();
+    let request = run_request("core.layout.select", Some("%3"), &args, 7);
+    let encoded = request.strip_prefix(RUN_REQUEST_PREFIX).unwrap();
+    assert!(!encoded.contains(','));
+    let decoded = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(encoded)
+        .unwrap();
+    let value: serde_json::Value = serde_json::from_slice(&decoded).unwrap();
+    assert_eq!(
+        value,
+        serde_json::json!({
+            "action": "core.layout.select",
+            "paneId": "%3",
+            "args": { "layout": "a,b" },
+            "stamp": "7",
+        })
+    );
+}
+
 #[test]
 fn ids_need_a_prefix_and_the_charset() {
     assert_eq!(id_problem("core.split-right"), None);

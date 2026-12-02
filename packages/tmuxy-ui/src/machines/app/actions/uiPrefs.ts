@@ -174,6 +174,14 @@ export const uiPrefsActions = {
     enqueue(assign({ uiLayout: event.layout }));
   }),
 
+  // The backend writes the state layer and pushes the new layout back to
+  // every client, this one included (UI_LAYOUT_RECEIVED).
+  uiPrefs_editUiLayout: act(({ event, enqueue }) => {
+    if (event.type !== 'EDIT_UI_LAYOUT') return;
+    const args = event.id ? { op: event.op, id: event.id } : { op: event.op };
+    enqueue(sendTo('tmux', invokeEvent({ cmd: 'edit_ui_layout', args })));
+  }),
+
   // --- Terminal profiles (docs/PROFILES.md) --------------------------------
   // The backend switches the session and repaints it through the theme
   // settings it pushes; the menu renders the profiles it answers with.

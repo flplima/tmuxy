@@ -26,6 +26,9 @@
   "detach_client": [
     null
   ],
+  "edit_ui_layout": [
+    null
+  ],
   "get_initial_state": [
     {
       "active_pane_id": "%2",

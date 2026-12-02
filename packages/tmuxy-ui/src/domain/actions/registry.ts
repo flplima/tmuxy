@@ -415,6 +415,13 @@ export const CORE_ACTIONS = {
   'core.sidebar.left.toggle': { title: 'Toggle Tree Sidebar', scope: 'none' },
   'core.sidebar.right.toggle': { title: 'Toggle Terminal Sidebar', scope: 'none' },
   'core.keys.toggle': { title: 'Show Keys', scope: 'none' },
+  'core.menus.hide': {
+    title: 'Hide Menu Entry',
+    scope: 'none',
+    menu: 'hide-*',
+    args: { id: 'string' },
+  },
+  'core.menus.reset': { title: 'Reset Menus', scope: 'none', menu: 'menus-reset' },
 
   // Debug
   'core.trace.toggle': {

@@ -8,7 +8,7 @@
 
 import type { AppMachineContext } from '../../../machines/types/context';
 import { tidy, type MenuEnv } from '../../../domain/menus/spec';
-import { appItemsSpec, appMenuSpec, type AppMenuOptions } from './appMenu';
+import { appItemsSpec, appMenuParts, type AppMenuOptions } from './appMenu';
 import type { AppMenuAction, AppMenuNode, AppMenuSpec } from './actions';
 
 export function menuBarSpec(
@@ -23,14 +23,12 @@ export function menuBarSpec(
     children,
   });
   // The Window submenu goes after Edit here (HIG), not where the hamburger has it.
-  const submenus = appMenuSpec(ctx, env, { widgetItems: options.widgetItems }).filter(
-    (node) => node.kind === 'submenu',
-  );
+  const { submenus, own } = appMenuParts(ctx, env, { widgetItems: options.widgetItems });
   const debug = submenus.findIndex((node) => node.id === 'menu-debug');
   const before = debug === -1 ? submenus : submenus.slice(0, debug);
   const after = debug === -1 ? [] : submenus.slice(debug);
   return tidy<AppMenuAction>([
-    top('menu-app', 'tmuxy', appItemsSpec(env, 'native-bar')),
+    top('menu-app', 'tmuxy', appItemsSpec(env, 'native-bar', own)),
     ...before,
     // No Select All: over a terminal grid it selects the whole document,
     // which means nothing.
