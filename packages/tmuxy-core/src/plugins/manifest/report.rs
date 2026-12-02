@@ -25,6 +25,15 @@ pub(super) struct Report<'a> {
 }
 
 impl Report<'_> {
+    /// A problem known by its line alone.
+    pub(super) fn line(&mut self, line: Option<usize>, message: impl Into<String>) {
+        self.diagnostics.push(Diagnostic {
+            line,
+            column: None,
+            message: message.into(),
+        });
+    }
+
     pub(super) fn at(&mut self, span: std::ops::Range<usize>, message: impl Into<String>) {
         let (line, column) = line_col(self.text, span.start);
         self.diagnostics.push(Diagnostic {

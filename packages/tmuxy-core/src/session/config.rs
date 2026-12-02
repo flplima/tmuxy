@@ -398,8 +398,10 @@ pub fn config_stamps() -> ConfigStamps {
         conf: file_stamp(&layout.user_conf())
             .wrapping_add(file_stamp(&layout.user_plugin_manifest()))
             .wrapping_add(file_stamp(&layout.path(&paths::RELOAD_MARKER))),
+        // Installing or removing a plugin adds or drops its `[ui]` layer.
         ui: file_stamp(&layout.path(&paths::UI_FILE))
-            .wrapping_add(file_stamp(&layout.state_file())),
+            .wrapping_add(file_stamp(&layout.state_file()))
+            .wrapping_add(file_stamp(&layout.lockfile())),
         values: file_stamp(&layout.path(&paths::UI_VALUES)),
     }
 }

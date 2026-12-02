@@ -32,6 +32,8 @@ pub enum Trigger {
     Link,
     /// A `[[guards]]` command, before a pane or a tab closes.
     Guard,
+    /// An `exec` item or a `list` panel of the plugin's `[ui]` or presets.
+    Ui,
 }
 
 impl Trigger {
@@ -43,6 +45,7 @@ impl Trigger {
             Trigger::Key => "key",
             Trigger::Link => "link",
             Trigger::Guard => "guard",
+            Trigger::Ui => "ui",
         }
     }
 }

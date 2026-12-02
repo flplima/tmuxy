@@ -174,7 +174,7 @@ fn user_error(layout: &Layout, loaded: &ui_layout::Loaded) -> Option<String> {
 }
 
 fn show(layout: &Layout, answer: &Answer, origin: bool) {
-    let loaded = ui_layout::load(layout);
+    let loaded = tmuxy_core::plugins::ui::load(layout);
     let error = user_error(layout, &loaded);
     if answer.is_json() {
         let mut value = loaded.layout.to_json(origin);
@@ -220,7 +220,7 @@ fn show_text(layout: &ResolvedLayout, origin: bool) -> String {
 }
 
 fn items(layout: &Layout, answer: &Answer) {
-    let loaded = ui_layout::load(layout);
+    let loaded = tmuxy_core::plugins::ui::load(layout);
     let current = &loaded.layout;
     if answer.is_json() {
         let rows: Vec<serde_json::Value> = current
@@ -258,7 +258,7 @@ fn items(layout: &Layout, answer: &Answer) {
 }
 
 fn change(layout: &Layout, answer: &Answer, edit: Edit, text: &str) {
-    match ui_layout::edit(layout, edit) {
+    match tmuxy_core::plugins::ui::edit(layout, edit) {
         Ok(_) => answer.done(
             &[(
                 "file",

@@ -137,6 +137,7 @@ Commands:
   config      Re-apply tmuxy.conf (reload), check it (doctor) or change a setting
   keymap      Every key binding, and the file and line it comes from [--table T] [key]
   ui          The layout of the menus, bars and panels: show, items, hide, unhide, move, reset
+  preset      The looks plugins ship: list, apply, export
   plugin      Install, list, update and remove plugins; run their actions
   gui         Open the desktop GUI application
 
@@ -405,6 +406,11 @@ CEOF
     shift
     find_server_cmd || exit "$EXIT_FAILED"
     exec "${SERVER_CMD[@]}" ui "$@" ${server_json[@]+"${server_json[@]}"}
+    ;;
+  preset)
+    shift
+    find_server_cmd || exit "$EXIT_FAILED"
+    exec "${SERVER_CMD[@]}" preset "$@" ${server_json[@]+"${server_json[@]}"}
     ;;
   info)
     shift

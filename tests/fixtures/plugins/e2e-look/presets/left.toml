@@ -1,0 +1,5 @@
+[areas."status.left"]
+items = ["core.status.hints", "e2e-look.clock"]
+
+[areas."status.right"]
+hide = ["e2e-look.clock"]

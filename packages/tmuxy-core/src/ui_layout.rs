@@ -6,7 +6,7 @@
 //! | Layer | Where | Written by |
 //! | --- | --- | --- |
 //! | defaults | `ui.defaults.toml`, compiled in and mirrored to the data dir | tmuxy |
-//! | (plugins) | a manifest's `[ui]` table; not read yet | the plugin |
+//! | plugins | each manifest's `[ui]` table, in install order | the plugin |
 //! | state | key `ui` of `tmuxy.state.json` | the app and `tmuxy ui hide/unhide/move/reset` |
 //! | user | `ui.toml` in the config dir | the user, never tmuxy |
 //!
@@ -32,13 +32,15 @@ pub use actions::{
     ACTIONS_JSON, RUN_REQUEST_PREFIX,
 };
 pub use file::{AddAt, AddEntry, AreaPatch, ItemDef, LayoutFile, ITEM_KEYS};
-pub use parse::{parse, Lines, ParsedFile, Problem, MAX_LAYOUT_BYTES};
+pub use parse::{parse, parse_section, Lines, ParsedFile, Problem, MAX_LAYOUT_BYTES};
 pub use resolve::{
-    resolve, Layer, LayerProblem, Origin, Placed, ResolvedItem, ResolvedLayout, UiLayoutPayload,
+    named_ids, resolve, Layer, LayerProblem, Origin, Placed, ResolvedItem, ResolvedLayout,
+    UiLayoutPayload,
 };
 pub use rows::{read_rows, ListRow, MAX_DEPTH, MAX_ROWS};
 pub use store::{
-    check, edit, load, schema, Edit, EditError, Loaded, Position, DEFAULTS_TOML, STATE_KEY,
+    check, edit, load, load_with_state, replace_state, schema, Edit, EditError, Loaded, Position,
+    DEFAULTS_TOML, STATE_KEY,
 };
 pub use values::{
     class_ok, one_line, push, push_problem, read_output, read_pushed, read_runs, write_runs,

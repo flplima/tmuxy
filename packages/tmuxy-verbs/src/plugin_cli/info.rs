@@ -173,6 +173,11 @@ pub(super) fn check(dir: &Path, json: bool) -> Outcome {
                 .iter()
                 .map(|g| (format!("guard {}", g.id), &g.command)),
         );
+    let runs = m.ui_runs();
+    let commands = commands.chain(
+        runs.iter()
+            .map(|r| (format!("{} item {}", r.from, r.item), &r.argv)),
+    );
     for (what, command) in commands {
         if let Err(e) = registry::resolve_command(dir, command) {
             problems.push(format!("{shown}: {what}: {e}"));
@@ -214,6 +219,12 @@ pub(super) fn check(dir: &Path, json: bool) -> Outcome {
             message: problems.join("\n"),
         });
     }
+    let warnings = super::check_warn::warnings(dir, &m);
+    if !json {
+        for warning in &warnings {
+            eprintln!("warning: {warning}");
+        }
+    }
     say(
         json,
         format!(
@@ -230,6 +241,7 @@ pub(super) fn check(dir: &Path, json: bool) -> Outcome {
         "description": m.description,
         "platforms": m.platforms.as_ref().map(|p| p.iter().map(|p| p.as_str()).collect::<Vec<_>>()).unwrap_or_default(),
         "capabilities": m.capabilities(),
+        "warnings": warnings,
     }))
 }
 
@@ -260,15 +272,19 @@ pub(super) fn search(query: &[String], json: bool) -> Outcome {
     Ok(serde_json::json!({ "plugins": found }))
 }
 
-pub(super) fn new(name: &str, json: bool) -> Outcome {
+pub(super) fn new(name: &str, preset: bool, json: bool) -> Outcome {
     let cwd = std::env::current_dir()
         .map_err(|e| Failure::from(PluginError::io("reading the cwd", e)))?;
-    let dir = scaffold::create(&cwd, name)?;
+    let dir = scaffold::create(&cwd, name, preset)?;
     say(json, format!("created {}", dir.display()));
+    let then = match preset {
+        true => format!("tmuxy preset apply {name}:{name}"),
+        false => format!("tmuxy plugin action {name}:hello"),
+    };
     say(
         json,
         format!(
-            "try it:  tmuxy plugin install --path {} && tmuxy plugin action {name}:hello",
+            "try it:  tmuxy plugin install --path {} && {then}",
             dir.display()
         ),
     );

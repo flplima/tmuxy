@@ -18,7 +18,10 @@ moves. Record an addition with `node bin/ci/plugin-api.mjs --update`.
 
 `[plugin] api = 1`, and the schema in [PLUGINS.md](PLUGINS.md#the-manifest).
 A tmuxy refuses a manifest whose `api` it does not implement, and one whose
-`min_tmuxy` is newer than itself.
+`min_tmuxy` is newer than itself. `[ui]` and `[[presets]]`
+([PLUGINS-UI.md](PLUGINS-UI.md)) are additions: a plugin using them sets
+`min_tmuxy`. Their area ids, item keys and kinds are the ones
+[CUSTOMIZATION.md](CUSTOMIZATION.md) lists, and only grow.
 
 ## The environment of a command
 
@@ -36,6 +39,9 @@ Every action command gets:
 
 A `[[cli]]` verb's command (`tmuxy plugin <verb>`) gets the same variables (no selection), runs in
 the caller's working directory, and has `trigger: "cli"` in its context.
+An `exec` item's or a `list` panel's command gets them too, runs in the
+plugin's directory, has an empty `TMUXY_TARGET_PANE`, and has `trigger:
+"ui"` and `item` in its context.
 
 As every process in a tmuxy pane, a command also has `TMUX`, `TMUX_PANE` (the
 pane it runs in) and the `tmuxy` CLI.
@@ -58,7 +64,8 @@ pane it runs in) and the `tmuxy` CLI.
 
 | Field | Meaning |
 | --- | --- |
-| `trigger` | `menu` (a menu item), `action` (`tmuxy plugin action`), `cli` (`tmuxy plugin <verb>`), `key` (a `[[keys]]` binding), `link` (a `[[link_handlers]]` click), `guard` (a `[[guards]]` command). |
+| `trigger` | `menu` (a menu item), `action` (`tmuxy plugin action`), `cli` (`tmuxy plugin <verb>`), `key` (a `[[keys]]` binding), `link` (a `[[link_handlers]]` click), `guard` (a `[[guards]]` command), `ui` (an `exec` item or a `list` panel). |
+| `item` | Present only for `trigger: "ui"`: the item's id (`clock.time`). |
 | `action` | The action's id; absent for a verb. |
 | `pane` | The target pane, as tmux described it when the action opened. |
 | `selection_file` | Present only when there is a selection. |
@@ -111,6 +118,9 @@ A plugin may call any `tmuxy` verb a user may; these are the ones whose
 | `tmuxy plugin action <plugin>:<id> [--pane %N] [--wait] [-- args…]` | Run an action, this plugin's or another's. |
 | `tmuxy plugin path <name>` | The directory a plugin (a dependency) is installed in. |
 | `tmuxy plugin config <name> [<key> [<value>]] [--json]` | Read or set this plugin's settings. |
+| `tmuxy preset list --json` | Every installed preset, one object each: `plugin`, `id`, `title`, `theme` (`null` when none). |
+| `tmuxy preset apply <plugin>:<id> [--dry-run] --json` | `{"ok":true,"dryRun":…,"areas":[{"area","before","after"}],"theme":…,"pinned":[…]}`: each area that changes, the theme selected, what `ui.toml` or `tmuxy.conf` kept. |
+| `tmuxy preset export <name> [--dir D] --json` | `{"ok":true,"path":…,"theme":…,"depends":[…],"notes":[…]}`. |
 | `tmuxy plugin guard <pane.close\|tab.close> <target> [--json]` | Run every plugin's guards for a close: one objection a line (`--json`: `{"ok":…,"objections":[{"plugin","guard","message"}]}`); exit `1` when any objects. |
 
 Exit codes, for every verb: `0` ok, `1` failed (or declined), `2` bad command
@@ -131,6 +141,41 @@ after the preview ended goes nowhere. A markdown document's form controls
 type `{"input":<name>,"type":<type>,"value":<value>}` the same way.
 `tmuxy pane listen` prints every such line, one per line; a plugin must ignore
 an object whose key it does not know.
+
+## Themes
+
+A `[[themes]]` file may rely on the custom properties below, the root's
+mode classes, and the attributes tmuxy sets on every item it draws in a bar
+(the status line, the top bar, a tab, a pane header, an overview card).
+Class names, element names and the DOM are not API: `tmuxy plugin check`
+warns (and passes) when a theme's selector names anything else
+(`tmuxy_core::plugins::theme_contract`).
+
+| Selector part | Holds |
+| --- | --- |
+| `:root.theme-dark`, `:root.theme-light` | The mode a theme styles; it sets its tokens here |
+| `[data-item]` | The item's id (`core.status.host`, `clock.time`). A built-in's sits on a wrapper that draws no box: its part is a child (`[data-item="core.status.host"] > *`). |
+| `[data-area]` | The area the item is drawn in (`status.right`) |
+| `[data-class]` | The value's `class`, when it is one word of `[a-z0-9-]` |
+| `:hover`, `:focus`, `:focus-visible`, `:focus-within`, `:active`, `:first-child`, `:last-child`, `::before`, `::after`, `*`, `:not()`, `:is()`, `:where()`, `:has()` | Combined with the above |
+
+A value's `percentage` is the custom property `--item-percentage` (`0%` to
+`100%`) on its item, for a theme that draws a meter.
+
+| Token | Sets |
+| --- | --- |
+| `--term-background`, `--term-foreground` | The terminal's own colors |
+| `--term-black`, `--term-red`, `--term-green`, `--term-yellow`, `--term-blue`, `--term-magenta`, `--term-cyan`, `--term-white` | The ANSI palette |
+| `--term-bright-black`, `--term-bright-red`, `--term-bright-green`, `--term-bright-yellow`, `--term-bright-blue`, `--term-bright-magenta`, `--term-bright-cyan`, `--term-bright-white` | Its bright half |
+| `--cursor-bg`, `--cursor-text`, `--cursor-inactive` | The cursor |
+| `--bg-black`, `--bg-dark`, `--bg-dark-alt`, `--bg-medium`, `--bg-highlight`, `--bg-highlight-alt`, `--bg-elevated-alt`, `--window-bg-rgb`, `--tmux-status-bg` | Backgrounds (`--window-bg-rgb` is `r, g, b` for a see-through window) |
+| `--text-primary`, `--text-secondary`, `--text-muted`, `--text-subtle`, `--text-quiet`, `--text-dimmed`, `--text-dark`, `--pane-header-text-active`, `--pane-header-text-inactive` | Text |
+| `--border-light`, `--border-medium`, `--shadow-sm`, `--shadow-md`, `--shadow-lg` | Edges |
+| `--theme-accent`, `--accent-blue-light`, `--accent-blue-bg`, `--accent-blue-bg-hover`, `--accent-blue-bg-active`, `--accent-green`, `--accent-green-bg`, `--accent-orange`, `--error-color`, `--error-light` | Accents and states |
+| `--link-color`, `--link-hover`, `--link-active` | Links |
+| `--font-mono`, `--font-size-base`, `--font-size-md`, `--font-size-lg` | Type |
+
+In `tmuxy.conf`, `@tmuxy-css-<name>` sets the token `--<name>` over any theme.
 
 ## The tmux options
 
@@ -153,5 +198,6 @@ lockfile), `tmuxy_core::plugins` unit tests (manifest, context, tokens,
 guards), `plugin_features.rs`, `tests/cli/cli-pane.test.js` and
 `tests/18-plugin-guards.test.js` (guards: the CLI's, the app's),
 `tests/17-plugins.test.js` (the menus, every surface, the selection file),
+[PLUGINS-UI.md § Held by](PLUGINS-UI.md#held-by) (`[ui]`, presets, the theme contract),
 `previewBridge.test.ts` and `tests/14-widget-preview-emit.test.js` (`tmuxy.emit`)
 and `tests/cli/cli-pane-listen.test.js` (`pane listen`).

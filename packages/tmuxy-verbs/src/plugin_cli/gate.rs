@@ -12,7 +12,7 @@ use std::io::{BufRead, IsTerminal, Write};
 
 use tmuxy_core::plugins::keys;
 use tmuxy_core::plugins::manifest::{
-    Action, Dependency, Guard, Key, LinkHandler, LinkMatch, Manifest, Setting, Theme,
+    Action, Dependency, Guard, Key, LinkHandler, LinkMatch, Manifest, Setting, Theme, UiRun,
 };
 use tmuxy_core::plugins::registry::on_path;
 use tmuxy_core::plugins::PluginError;
@@ -153,6 +153,14 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
             "            guards run automatically, every time a pane or tab closes, and can stop the close",
         ));
     }
+    for (i, run) in m.ui_runs().iter().enumerate() {
+        let label = if i == 0 { "ui runs" } else { "" };
+        line(format!("  {label:<10}{}", describe_run(run)));
+    }
+    let areas = m.ui_areas();
+    if !areas.is_empty() {
+        line(format!("  {:<10}{}", "ui places", areas.join(", ")));
+    }
     for (i, d) in m.depends.iter().enumerate() {
         let label = if i == 0 { "depends" } else { "" };
         line(format!("  {label:<10}{}", describe_dependency(d)));
@@ -211,6 +219,12 @@ fn describe_theme(t: &Theme) -> String {
 
 fn describe_guard(g: &Guard) -> String {
     format!("{} on {}: {}", g.id, g.on.as_str(), g.command.join(" "))
+}
+
+/// An `exec` item or `list` panel: it runs on its interval while an app is
+/// attached, unasked, so the gate shows its argv.
+fn describe_run(run: &UiRun) -> String {
+    format!("{} ({}): {}", run.item, run.from, run.argv.join(" "))
 }
 
 fn describe_dependency(d: &Dependency) -> String {
@@ -321,10 +335,31 @@ pub fn diff(old: &Manifest, new: &Manifest) -> Vec<String> {
         |d| d.name.clone(),
         describe_dependency,
     );
+    diff_layout(&mut changes, old, new);
     if old.platforms != new.platforms {
         changes.push(format!("~ platforms {}", platforms(new)));
     }
     changes
+}
+
+/// What an update changes in what its layout runs, and where it places.
+fn diff_layout(changes: &mut Vec<String>, old: &Manifest, new: &Manifest) {
+    diff_entries(
+        changes,
+        "ui run",
+        &old.ui_runs(),
+        &new.ui_runs(),
+        |r| r.item.clone(),
+        describe_run,
+    );
+    diff_entries(
+        changes,
+        "ui area",
+        &old.ui_areas(),
+        &new.ui_areas(),
+        String::clone,
+        String::clone,
+    );
 }
 
 #[derive(Debug, Clone, Default)]

@@ -72,6 +72,7 @@ plugins -> run_shell
 plugins -> safe_git
 plugins -> session
 plugins -> stamp
+plugins -> ui_layout
 preview -> constants
 preview -> control_mode
 preview -> mime

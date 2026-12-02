@@ -53,6 +53,7 @@ fn spec(interval: u64, timeout: u64) -> ExecSpec {
         id: "user.x".to_string(),
         argv: vec!["x".to_string()],
         cwd: PathBuf::from("/"),
+        env: Vec::new(),
         interval: Duration::from_secs(interval),
         timeout: Duration::from_secs(timeout),
         output: Output::Value,
@@ -280,7 +281,7 @@ kind = "exec"
 exec = ["date"]
 "#,
     );
-    let specs = exec_specs(&resolved, Path::new("/cfg"));
+    let specs = exec_specs(&resolved, Path::new("/cfg"), &|_, _| None);
     assert_eq!(specs.len(), 2);
     assert_eq!(specs[0].id, "user.bat");
     assert_eq!(specs[0].cwd, PathBuf::from("/cfg"));
@@ -313,6 +314,7 @@ async fn a_real_process_runs_in_its_cwd_and_is_killed_at_its_timeout() {
             id: "user.p".to_string(),
             argv: argv.iter().map(|s| s.to_string()).collect(),
             cwd: dir.clone(),
+            env: Vec::new(),
             interval: Duration::ZERO,
             timeout: Duration::from_secs(timeout),
             output: Output::Value,
@@ -346,7 +348,7 @@ view = "pane"
 exec = ["lazygit"]
 "#,
     );
-    let specs = exec_specs(&resolved, Path::new("/cfg"));
+    let specs = exec_specs(&resolved, Path::new("/cfg"), &|_, _| None);
     assert_eq!(
         specs.len(),
         1,

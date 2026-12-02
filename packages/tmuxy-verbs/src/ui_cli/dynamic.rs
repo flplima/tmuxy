@@ -32,7 +32,7 @@ pub struct SetArgs {
 }
 
 pub(super) fn set(layout: &Layout, answer: &Answer, args: SetArgs) {
-    let loaded = ui_layout::load(layout);
+    let loaded = tmuxy_core::plugins::ui::load(layout);
     if let Some(problem) = ui_layout::push_problem(&loaded.layout, &args.item) {
         answer.exit(EXIT_TARGET, &format!("ui set: {problem}"));
     }
@@ -79,7 +79,7 @@ struct Row {
 }
 
 fn rows(layout: &Layout) -> Vec<Row> {
-    let loaded = ui_layout::load(layout);
+    let loaded = tmuxy_core::plugins::ui::load(layout);
     let current = &loaded.layout;
     let mut runs = ui_layout::read_runs(layout);
     let pushed = ui_layout::read_pushed(layout);

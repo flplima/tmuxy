@@ -20,7 +20,7 @@ const PLUGINS = `${CORE}/plugins`;
 const DOC = 'docs/PLUGIN-API.md';
 const CLI_PANE = 'packages/tmuxy-cli/bin/tmuxy/cli-pane.sh';
 
-const MANIFEST = ['manifest.rs', 'manifest/guards.rs', 'manifest/validate.rs'];
+const MANIFEST = ['manifest.rs', 'manifest/guards.rs', 'manifest/validate.rs', 'manifest/ui.rs'];
 /** The structs a plugin reads, as JSON: file → name. */
 const OUTPUTS = {
   'links.rs': ['LinkInfo'],

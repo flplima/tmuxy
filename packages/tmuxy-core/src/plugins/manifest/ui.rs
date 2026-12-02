@@ -1,0 +1,340 @@
+//! A manifest's `[ui]` table and its `[[presets]]` (docs/PLUGINS-UI.md).
+//!
+//! `[ui]` is the plugin's layer of the layout: the items it defines, all
+//! under its own prefix, and the areas it suggests for them (`add` only: a
+//! plugin never replaces or hides what others placed; a whole layout is a
+//! preset's). A preset is a layout file inside the plugin; the items it
+//! defines join the plugin's layer, and its areas are what `tmuxy preset
+//! apply` writes into the state layer.
+
+use std::collections::HashSet;
+use std::path::Path;
+
+use serde::Deserialize;
+use toml::Spanned;
+
+use super::report::{Diagnostic, Report};
+use super::{command_problem, is_label, Manifest, Theme};
+use crate::plugins::is_valid_name;
+use crate::ui_layout::{self, Kind, LayoutFile, Lines, View, MAX_LAYOUT_BYTES};
+
+/// The `[ui]` table as read: the layer, and where each part of it is.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UiTable {
+    pub file: LayoutFile,
+    pub lines: Lines,
+}
+
+/// A `[[presets]]` entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Preset {
+    pub id: String,
+    pub title: String,
+    /// A `.toml` layout file inside the plugin.
+    pub file: String,
+    /// A theme to select: one of the plugin's `[[themes]]` ids, or a theme
+    /// name (`nord`, `other__night`).
+    pub theme: Option<String>,
+    /// The file, read by [`Manifest::load`]; `None` from `parse` alone.
+    pub layout: Option<LayoutFile>,
+}
+
+/// Something a plugin's layout runs: an `exec` item's or a `list` panel's
+/// argv.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UiRun {
+    /// `ui`, or `preset <id>`.
+    pub from: String,
+    pub item: String,
+    pub argv: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct RawPreset {
+    id: Spanned<String>,
+    title: Spanned<String>,
+    file: Spanned<String>,
+    #[serde(default)]
+    theme: Option<Spanned<String>>,
+}
+
+/// The `[ui]` table of the manifest `report` reads, checked for `name`.
+pub(super) fn ui(
+    report: &mut Report<'_>,
+    name: &str,
+    actions: &HashSet<String>,
+) -> Option<UiTable> {
+    let parsed = match ui_layout::parse_section(report.text, "ui") {
+        Ok(parsed) => parsed?,
+        Err(problem) => {
+            report.line(problem.line, problem.message);
+            return None;
+        }
+    };
+    for problem in parsed.problems {
+        report.line(problem.line, format!("[ui]: {}", problem.message));
+    }
+    let mut problems = item_problems(&parsed.file, &parsed.lines, name, actions, false);
+    for (area, patch) in &parsed.file.areas {
+        let mut refuse = |field: &str, why: String| {
+            problems.push((parsed.lines.field(area, field), why));
+        };
+        if patch.items.is_some() {
+            refuse(
+                "items",
+                format!("[ui] `{area}`: a plugin suggests places with `add`; a whole list is a preset's"),
+            );
+        }
+        if !patch.hide.is_empty() {
+            refuse(
+                "hide",
+                format!("[ui] `{area}`: a plugin hides nothing; a preset can"),
+            );
+        }
+        for entry in &patch.add {
+            if !own(name, entry.id()) {
+                refuse(
+                    "add",
+                    format!(
+                        "[ui] `{area}`: `{}` is not one of `{name}.`'s items",
+                        entry.id()
+                    ),
+                );
+            }
+        }
+    }
+    for (line, message) in problems {
+        report.line(line, message);
+    }
+    Some(UiTable {
+        file: parsed.file,
+        lines: parsed.lines,
+    })
+}
+
+fn own(name: &str, id: &str) -> bool {
+    id.strip_prefix(name)
+        .is_some_and(|rest| rest.starts_with('.'))
+}
+
+/// What is wrong with the items a plugin's layout defines: another prefix,
+/// a `builtin`, a panel tmuxy cannot run for a plugin yet, a command outside
+/// the plugin, an action of its own it does not declare. With `changes`
+/// (a preset), an entry with no `kind` may change keys of anyone's item.
+fn item_problems(
+    file: &LayoutFile,
+    lines: &Lines,
+    name: &str,
+    actions: &HashSet<String>,
+    changes: bool,
+) -> Vec<(Option<usize>, String)> {
+    let mut problems = Vec::new();
+    for (id, def) in &file.items {
+        let mut problem = |why: String| problems.push((lines.item(id), format!("`{id}`: {why}")));
+        let change = changes && def.kind.is_none();
+        if !own(name, id) && !change {
+            problem(format!("a plugin defines `{name}.` items only"));
+            continue;
+        }
+        match def.kind {
+            Some(Kind::Builtin) => problem("only tmuxy's own items are `builtin`".into()),
+            Some(Kind::Panel) if def.view != Some(View::List) => {
+                problem("a plugin's panel is a `list` for now".into())
+            }
+            _ => {}
+        }
+        if let Some(why) = def.exec.as_deref().and_then(command_problem) {
+            problem(format!("exec: {why}"));
+        }
+        let declared = def
+            .action
+            .as_deref()
+            .and_then(|action| action.strip_prefix(name)?.strip_prefix('.'))
+            .is_none_or(|own_action| actions.contains(own_action));
+        if !declared {
+            problem("its `action` names no [[actions]] entry of this plugin".into());
+        }
+    }
+    problems
+}
+
+pub(super) fn presets(
+    raw: Vec<Spanned<RawPreset>>,
+    themes: &[Theme],
+    report: &mut Report<'_>,
+) -> Vec<Preset> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for raw in raw {
+        let p = raw.into_inner();
+        let id = p.id.get_ref().clone();
+        if !is_valid_name(&id) || !seen.insert(id.clone()) {
+            report.at(
+                p.id.span(),
+                format!("preset id {id:?} is malformed or declared twice"),
+            );
+        }
+        if !is_label(p.title.get_ref()) {
+            report.at(
+                p.title.span(),
+                "title must be one line of text, at most 80 characters",
+            );
+        }
+        let file = p.file.get_ref().clone();
+        let inside = Path::new(&file)
+            .components()
+            .all(|c| matches!(c, std::path::Component::Normal(_)));
+        if !inside || !file.ends_with(".toml") {
+            report.at(
+                p.file.span(),
+                format!("file {file:?}: a .toml file inside the plugin"),
+            );
+        }
+        let theme = p.theme.map(|theme| {
+            let name = theme.get_ref().clone();
+            let ok = themes.iter().any(|t| t.id == name) || crate::session::is_safe_css_name(&name);
+            if !ok {
+                report.at(theme.span(), format!("theme {name:?} is not a theme name"));
+            }
+            name
+        });
+        out.push(Preset {
+            id,
+            title: p.title.into_inner(),
+            file,
+            theme,
+            layout: None,
+        });
+    }
+    out
+}
+
+/// Read each preset's file under `root` into `manifest`, every problem with
+/// its file and line.
+pub(super) fn load_presets(root: &Path, manifest: &mut Manifest) -> Vec<Diagnostic> {
+    let actions: HashSet<String> = manifest.actions.iter().map(|a| a.id.clone()).collect();
+    let mut diagnostics = Vec::new();
+    for preset in &mut manifest.presets {
+        let file = preset.file.clone();
+        let mut problem = |line: Option<usize>, message: String| {
+            let at = line.map(|l| format!(":{l}")).unwrap_or_default();
+            diagnostics.push(Diagnostic {
+                line: None,
+                column: None,
+                message: format!("{file}{at}: {message}"),
+            });
+        };
+        let text = match read_inside(root, &file, MAX_LAYOUT_BYTES) {
+            Ok(text) => text,
+            Err(why) => {
+                problem(None, why);
+                continue;
+            }
+        };
+        let parsed = match ui_layout::parse(&text) {
+            Ok(parsed) => parsed,
+            Err(p) => {
+                problem(p.line, p.message);
+                continue;
+            }
+        };
+        for p in &parsed.problems {
+            problem(p.line, p.message.clone());
+        }
+        let found = item_problems(&parsed.file, &parsed.lines, &manifest.name, &actions, true);
+        for (line, message) in found {
+            problem(line, message);
+        }
+        preset.layout = Some(parsed.file);
+    }
+    diagnostics
+}
+
+/// A file inside `root`, read whole: a regular file whose real path stays
+/// inside, at most `cap` bytes.
+pub(super) fn read_inside(root: &Path, rel: &str, cap: usize) -> Result<String, String> {
+    let path = root.join(rel);
+    let real = path
+        .canonicalize()
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    let inside = root.canonicalize().is_ok_and(|r| real.starts_with(r));
+    if !inside {
+        return Err(format!("{} is outside the plugin", path.display()));
+    }
+    read_capped(&path, cap)
+}
+
+/// Refuses anything but a regular file (a symlink too), and reads at most one
+/// byte past `cap`, so an oversized file is refused by the caller's parser.
+pub(super) fn read_capped(path: &Path, cap: usize) -> Result<String, String> {
+    use std::io::Read;
+    let meta = std::fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    if !meta.is_file() {
+        return Err(format!("{} is not a regular file", path.display()));
+    }
+    let mut text = String::new();
+    std::fs::File::open(path)
+        .and_then(|f| f.take(cap as u64 + 1).read_to_string(&mut text))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(text)
+}
+
+impl Manifest {
+    /// Every argv its layout runs: the `[ui]` table's, then each preset's.
+    pub fn ui_runs(&self) -> Vec<UiRun> {
+        let ui = self.ui.iter().map(|ui| ("ui".to_string(), &ui.file));
+        let presets = self.presets.iter().filter_map(|p| {
+            let layout = p.layout.as_ref()?;
+            Some((format!("preset {}", p.id), layout))
+        });
+        ui.chain(presets)
+            .flat_map(|(from, file)| {
+                file.items.iter().filter_map(move |(id, def)| {
+                    Some(UiRun {
+                        from: from.clone(),
+                        item: id.clone(),
+                        argv: def.exec.clone()?,
+                    })
+                })
+            })
+            .collect()
+    }
+
+    /// The areas its `[ui]` places items in.
+    pub fn ui_areas(&self) -> Vec<String> {
+        self.ui
+            .iter()
+            .flat_map(|ui| ui.file.areas.iter())
+            .filter(|(_, patch)| !patch.add.is_empty())
+            .map(|(area, _)| area.clone())
+            .collect()
+    }
+
+    /// Its layer of the layout: the `[ui]` table, and the items its presets
+    /// define (placed only where `[ui]` or an applied preset puts them).
+    pub fn ui_layer(&self) -> LayoutFile {
+        let mut layer = self
+            .ui
+            .as_ref()
+            .map(|ui| ui.file.clone())
+            .unwrap_or_default();
+        for layout in self.presets.iter().filter_map(|p| p.layout.as_ref()) {
+            for (id, def) in &layout.items {
+                if own(&self.name, id) {
+                    layer.items.entry(id.clone()).or_insert_with(|| def.clone());
+                }
+            }
+        }
+        layer
+    }
+
+    /// The theme a preset selects, as the theme menu names it.
+    pub fn preset_theme(&self, preset: &Preset) -> Option<String> {
+        let theme = preset.theme.as_ref()?;
+        Some(match self.themes.iter().find(|t| &t.id == theme) {
+            Some(t) => crate::plugins::themes::theme_name(&self.name, &t.id),
+            None => theme.clone(),
+        })
+    }
+}

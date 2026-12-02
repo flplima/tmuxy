@@ -21,6 +21,7 @@ Commands:
   config     The config files tmuxy-core owns: `paths`, `reload`, `init`, `use-tmux-conf`, `doctor`. Backs `tmuxy config`
   keymap     Every key binding, and the file and line it comes from. Backs `tmuxy keymap`
   ui         The layout of the menus, bars and panels: show it, hide, unhide or move an item, reset the app's changes. Backs `tmuxy ui`
+  preset     The looks plugins ship: list them, apply one, export yours. Backs `tmuxy preset`
   skill      Print the agent guide (the tmuxy skill). Backs `tmuxy skill`
   help       Print this message or the help of the given subcommand(s)
 

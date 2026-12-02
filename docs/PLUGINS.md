@@ -38,7 +38,8 @@ What tmuxy does guarantee:
   out as plain files. The checkout's `.git` is dropped once its commit is
   verified (`tmuxy_core::plugins::fetch`).
 - **The gate asks a person.** It shows the commit, every action, verb,
-  link handler, key, setting, theme, dependency and required command, and
+  link handler, key, setting, theme, dependency and required command, what
+  its layout runs and the areas it places items in, and
   the warning above, and reads the answer from `/dev/tty`, never stdin.
   Without a terminal it prints the same table on stderr and fails closed
   unless given `--yes` with a `--sha <commit>` for every commit it shows (the
@@ -104,6 +105,9 @@ The Plugins submenu is the home of the actions nobody placed. A user's
 `ui.toml` can put any plugin action anywhere in the menus, as an item whose
 `action` is `<plugin>.<id>`; the Plugins submenu then leaves it out
 ([CUSTOMIZATION.md](CUSTOMIZATION.md)). `tmuxy ui actions` lists them all.
+
+A plugin can also put items in the menus, bars and sidebars with a `[ui]`
+table, and ship whole looks as `[[presets]]`: [PLUGINS-UI.md](PLUGINS-UI.md).
 
 Every surface's pane closes when its command exits. A command that exits
 with a failure keeps its pane open until Enter, so its error stays readable.

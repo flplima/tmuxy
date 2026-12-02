@@ -31,13 +31,15 @@ pub struct Loaded {
     pub state: LayoutFile,
 }
 
-/// Read every layer of `layout`'s dirs and merge them.
-pub fn load(layout: &Layout) -> Loaded {
-    load_over(layout, DEFAULTS_TOML)
+/// Read every layer of `layout`'s dirs and merge them, with `plugins` (each
+/// plugin's `[ui]`, `crate::plugins::ui::layers`) between the defaults and
+/// the state.
+pub fn load(layout: &Layout, plugins: &[Layer]) -> Loaded {
+    load_over(layout, DEFAULTS_TOML, plugins)
 }
 
 /// [`load`], over the defaults `defaults` says.
-pub(super) fn load_over(layout: &Layout, defaults: &str) -> Loaded {
+pub(super) fn load_over(layout: &Layout, defaults: &str, plugins: &[Layer]) -> Loaded {
     let mut problems = Vec::new();
     let state = match crate::session::read_state_key(layout, STATE_KEY) {
         Ok(Some(value)) => serde_json::from_value(value).unwrap_or_else(|e| {
@@ -71,7 +73,7 @@ pub(super) fn load_over(layout: &Layout, defaults: &str) -> Loaded {
             }),
         ),
     };
-    let mut resolved = resolve(&layers(defaults, state.clone(), user));
+    let mut resolved = resolve(&layers(defaults, plugins, state.clone(), user));
     problems.append(&mut resolved.problems);
     resolved.problems = problems;
     Loaded {
@@ -79,6 +81,27 @@ pub(super) fn load_over(layout: &Layout, defaults: &str) -> Loaded {
         user_error,
         state,
     }
+}
+
+/// [`load`], with `state` in place of the state file's layer: what the
+/// layout would be after a write of it.
+pub fn load_with_state(layout: &Layout, plugins: &[Layer], state: LayoutFile) -> Loaded {
+    let user = std::fs::read_to_string(layout.path(&paths::UI_FILE))
+        .ok()
+        .and_then(|text| parse(&text).ok())
+        .map(|parsed| (parsed.file, parsed.lines));
+    Loaded {
+        layout: resolve(&layers(DEFAULTS_TOML, plugins, state.clone(), user)),
+        user_error: None,
+        state,
+    }
+}
+
+/// Write `state` as the whole state layer (a preset applied).
+pub fn replace_state(layout: &Layout, state: &LayoutFile) -> Result<(), EditError> {
+    let mut state = state.clone();
+    prune(&mut state);
+    write_state(layout, &state)
 }
 
 fn at(origin: Origin, problem: Problem) -> LayerProblem {
@@ -89,22 +112,26 @@ fn at(origin: Origin, problem: Problem) -> LayerProblem {
     }
 }
 
-/// The layers, lowest first. Plugin layers (a manifest's `[ui]`) go between
-/// the defaults and the state when they exist.
-fn layers(defaults: &str, state: LayoutFile, user: Option<(LayoutFile, Lines)>) -> Vec<Layer> {
+/// The layers, lowest first: the defaults, the plugins', the state, the
+/// user's.
+fn layers(
+    defaults: &str,
+    plugins: &[Layer],
+    state: LayoutFile,
+    user: Option<(LayoutFile, Lines)>,
+) -> Vec<Layer> {
     let defaults = parse(defaults).unwrap_or_default();
-    let mut layers = vec![
-        Layer {
-            origin: Origin::Defaults,
-            file: defaults.file,
-            lines: defaults.lines,
-        },
-        Layer {
-            origin: Origin::State,
-            file: state,
-            lines: Lines::default(),
-        },
-    ];
+    let mut layers = vec![Layer {
+        origin: Origin::Defaults,
+        file: defaults.file,
+        lines: defaults.lines,
+    }];
+    layers.extend(plugins.iter().cloned());
+    layers.push(Layer {
+        origin: Origin::State,
+        file: state,
+        lines: Lines::default(),
+    });
     if let Some((file, lines)) = user {
         layers.push(Layer {
             origin: Origin::User,
@@ -165,17 +192,18 @@ impl std::fmt::Display for EditError {
 }
 
 /// Apply `change` to the state layer and hand back the layout it makes.
-pub fn edit(layout: &Layout, change: Edit) -> Result<ResolvedLayout, EditError> {
-    edit_over(layout, DEFAULTS_TOML, change)
+pub fn edit(layout: &Layout, plugins: &[Layer], change: Edit) -> Result<ResolvedLayout, EditError> {
+    edit_over(layout, DEFAULTS_TOML, plugins, change)
 }
 
 /// [`edit`], over the defaults `defaults` says.
 pub(super) fn edit_over(
     layout: &Layout,
     defaults: &str,
+    plugins: &[Layer],
     change: Edit,
 ) -> Result<ResolvedLayout, EditError> {
-    let loaded = load_over(layout, defaults);
+    let loaded = load_over(layout, defaults, plugins);
     if let Some(problem) = &loaded.user_error {
         return Err(EditError::Refused(format!(
             "ui.toml does not parse ({}); fix it first",
@@ -191,7 +219,7 @@ pub(super) fn edit_over(
         area: Some(area),
     } = &change
     {
-        let after = resolve(&layers(defaults, state.clone(), None));
+        let after = resolve(&layers(defaults, plugins, state.clone(), None));
         let shown = after
             .area(area)
             .is_some_and(|list| list.iter().any(|placed| &placed.id == id));
@@ -206,7 +234,7 @@ pub(super) fn edit_over(
     }
     prune(&mut state);
     write_state(layout, &state)?;
-    Ok(load_over(layout, defaults).layout)
+    Ok(load_over(layout, defaults, plugins).layout)
 }
 
 /// Refuse an edit of an unknown item or area, or of what `ui.toml` sets.
@@ -390,12 +418,16 @@ fn write_state(layout: &Layout, state: &LayoutFile) -> Result<(), EditError> {
 /// What `tmuxy config check` says of `ui.toml`: `None` when there is no
 /// such file, else the file and every problem in it, an `action` that is
 /// none of `actions` among them.
-pub fn check(layout: &Layout, actions: &[ActionInfo]) -> Option<(PathBuf, Vec<ConfigProblem>)> {
+pub fn check(
+    layout: &Layout,
+    plugins: &[Layer],
+    actions: &[ActionInfo],
+) -> Option<(PathBuf, Vec<ConfigProblem>)> {
     let file = layout.path(&paths::UI_FILE);
     if std::fs::symlink_metadata(&file).is_err() {
         return None;
     }
-    let loaded = load(layout);
+    let loaded = load(layout, plugins);
     let wrong_actions = unknown_actions(&loaded.layout, actions);
     let problem = |line: Option<usize>, message: String| ConfigProblem {
         file: file.clone(),

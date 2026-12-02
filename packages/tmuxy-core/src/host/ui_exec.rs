@@ -29,6 +29,8 @@ use super::bindings::{ConfigChange, CONFIG_POLL};
 use super::start::Sessions;
 use super::HostEvent;
 use crate::paths::{Dir, Layout};
+use crate::plugins::registry::Registry;
+use crate::plugins::ui::{layers_of, plugin_run, PluginRun};
 use crate::ui_layout::{
     self, one_line, read_output, read_rows, ItemValue, Kind, ResolvedLayout, RunRecord, View,
     USER_PREFIX,
@@ -45,6 +47,8 @@ pub struct ExecSpec {
     pub id: String,
     pub argv: Vec<String>,
     pub cwd: PathBuf,
+    /// Set for it on top of the host's: a plugin's environment.
+    pub env: Vec<(String, String)>,
     /// Zero runs it once.
     pub interval: Duration,
     pub timeout: Duration,
@@ -76,16 +80,32 @@ impl Output {
     }
 }
 
-/// Where an item's argv runs: the config dir for a `user.` item. Only
-/// `ui.toml` defines `exec` items today.
-fn cwd_for(id: &str, config_dir: &Path) -> Option<PathBuf> {
-    id.starts_with(USER_PREFIX)
-        .then(|| config_dir.to_path_buf())
+/// Where and how an item's argv runs: a `user.` item's in the config dir, a
+/// plugin's as `plugin` says (its directory and environment,
+/// `crate::plugins::ui::plugin_run`); `None` runs nothing.
+fn run_for(
+    id: &str,
+    argv: &[String],
+    config_dir: &Path,
+    plugin: &dyn Fn(&str, &[String]) -> Option<PluginRun>,
+) -> Option<PluginRun> {
+    if id.starts_with(USER_PREFIX) {
+        return Some(PluginRun {
+            cwd: config_dir.to_path_buf(),
+            argv: argv.to_vec(),
+            env: Vec::new(),
+        });
+    }
+    plugin(id, argv)
 }
 
 /// The `exec` items and `list` panels placed in some area of `layout`, each
 /// once.
-pub fn exec_specs(layout: &ResolvedLayout, config_dir: &Path) -> Vec<ExecSpec> {
+pub fn exec_specs(
+    layout: &ResolvedLayout,
+    config_dir: &Path,
+    plugin: &dyn Fn(&str, &[String]) -> Option<PluginRun>,
+) -> Vec<ExecSpec> {
     let mut specs: Vec<ExecSpec> = Vec::new();
     for (_, list) in &layout.areas {
         for placed in list {
@@ -100,14 +120,15 @@ pub fn exec_specs(layout: &ResolvedLayout, config_dir: &Path) -> Vec<ExecSpec> {
             if argv.is_empty() || specs.iter().any(|spec| spec.id == placed.id) {
                 continue;
             }
-            let Some(cwd) = cwd_for(&placed.id, config_dir) else {
+            let Some(run) = run_for(&placed.id, argv, config_dir, plugin) else {
                 continue;
             };
             let secs = |value: Option<u32>, default: u32| u64::from(value.unwrap_or(default));
             specs.push(ExecSpec {
                 id: placed.id.clone(),
-                argv: argv.clone(),
-                cwd,
+                argv: run.argv,
+                cwd: run.cwd,
+                env: run.env,
                 interval: Duration::from_secs(secs(item.def.interval, DEFAULT_INTERVAL_SECS)),
                 timeout: Duration::from_secs(secs(item.def.timeout, DEFAULT_TIMEOUT_SECS).max(1)),
                 output,
@@ -147,6 +168,7 @@ impl Runner for ProcessRunner {
             let output = crate::process::async_command(program_path(program, &spec.cwd))
                 .args(args)
                 .current_dir(&spec.cwd)
+                .envs(spec.env.iter().map(|(k, v)| (k, v)))
                 .stdin(std::process::Stdio::null())
                 .kill_on_drop(true)
                 .output()
@@ -377,11 +399,21 @@ async fn push_values<S: Sessions>(sessions: &S, values: BTreeMap<String, ItemVal
     }
 }
 
-/// The layout's `exec` items as `load` reads them now.
+/// The layout's `exec` items as `load` reads them now, the plugins' with
+/// them.
 async fn current_specs() -> Vec<ExecSpec> {
     tokio::task::spawn_blocking(|| {
         let layout = Layout::current();
-        exec_specs(&ui_layout::load(&layout).layout, layout.dir(Dir::Config))
+        let registry = Registry::load(&layout).unwrap_or_default();
+        let plugin = |id: &str, argv: &[String]| match plugin_run(&layout, &registry, id, argv)? {
+            Ok(run) => Some(run),
+            Err(e) => {
+                tracing::warn!(item = id, error = %e, "a plugin's exec item cannot run");
+                None
+            }
+        };
+        let loaded = ui_layout::load(&layout, &layers_of(&registry));
+        exec_specs(&loaded.layout, layout.dir(Dir::Config), &plugin)
     })
     .await
     .unwrap_or_default()
@@ -425,9 +457,10 @@ pub async fn serve<S: Sessions>(
                 attached_tx.send_if_modified(|was| std::mem::replace(was, any) != any);
             }
             Some(change) = changes.recv() => match change {
-                ConfigChange::Ui => scheduler.sync(current_specs().await),
+                // The user's own plugin is config: its `[ui]` can change.
+                ConfigChange::Ui | ConfigChange::Conf => scheduler.sync(current_specs().await),
                 ConfigChange::Values => on_run(board.apply_pushed(read_pushed().await)),
-                ConfigChange::Css | ConfigChange::Conf => {}
+                ConfigChange::Css => {}
             },
             Some(values_changed) = changed.recv() => {
                 let runs = board.runs();

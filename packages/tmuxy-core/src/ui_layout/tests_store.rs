@@ -50,7 +50,7 @@ fn ids(layout: &ResolvedLayout, area: &str) -> Vec<String> {
 }
 
 fn run(layout: &Layout, change: Edit) -> ResolvedLayout {
-    edit_over(layout, DEFAULTS, change).unwrap()
+    edit_over(layout, DEFAULTS, &[], change).unwrap()
 }
 
 fn hide(id: &str, area: Option<&str>) -> Edit {
@@ -143,7 +143,7 @@ fn an_edit_of_what_ui_toml_sets_is_refused() {
         hide("core.b", Some("menu.pane")),
         moved("core.c", "menu.app", Position::Last),
     ] {
-        match edit_over(&layout, DEFAULTS, change.clone()) {
+        match edit_over(&layout, DEFAULTS, &[], change.clone()) {
             Err(EditError::Pinned(message)) => assert!(message.contains("ui.toml"), "{message}"),
             other => panic!("{change:?}: {other:?}"),
         }
@@ -156,7 +156,7 @@ fn an_edit_of_what_ui_toml_sets_is_refused() {
 #[test]
 fn an_edit_names_a_known_item_area_and_place() {
     let layout = scratch("unknown");
-    let refused = |change| edit_over(&layout, DEFAULTS, change).unwrap_err();
+    let refused = |change| edit_over(&layout, DEFAULTS, &[], change).unwrap_err();
     assert_eq!(
         refused(hide("core.aa", None)),
         EditError::UnknownItem("unknown item `core.aa`; did you mean `core.a`?".into())
@@ -183,11 +183,11 @@ fn an_edit_names_a_known_item_area_and_place() {
 fn a_ui_toml_that_does_not_parse_is_left_out_and_said() {
     let layout = scratch("broken");
     write_ui_toml(&layout, "[areas.\"menu.app\"]\nitems = [\n");
-    let loaded = load_over(&layout, DEFAULTS);
+    let loaded = load_over(&layout, DEFAULTS, &[]);
     assert!(loaded.user_error.is_some());
     assert_eq!(ids(&loaded.layout, "menu.app"), ["core.a", "core.b"]);
     assert!(matches!(
-        edit_over(&layout, DEFAULTS, hide("core.a", None)),
+        edit_over(&layout, DEFAULTS, &[], hide("core.a", None)),
         Err(EditError::Refused(_))
     ));
 }
@@ -196,7 +196,7 @@ fn a_ui_toml_that_does_not_parse_is_left_out_and_said() {
 fn config_check_reports_ui_toml_with_file_and_line() {
     let layout = scratch("check");
     let actions = [core_actions(), vec![plugin_action("notes", "open", "Open")]].concat();
-    assert!(check(&layout, &actions).is_none());
+    assert!(check(&layout, &[], &actions).is_none());
     write_ui_toml(
         &layout,
         "[areas.\"menu.app\"]\nadd = [\"user.nope\"]\n\n[items.\"user.x\"]\nkind = \"text\"\ntitel = \"x\"\n\n\
@@ -204,7 +204,7 @@ fn config_check_reports_ui_toml_with_file_and_line() {
          [items.\"user.z\"]\nkind = \"action\"\naction = \"notes.open\"\n\n\
          [items.\"user.w\"]\nkind = \"action\"\n",
     );
-    let (file, problems) = check(&layout, &actions).unwrap();
+    let (file, problems) = check(&layout, &[], &actions).unwrap();
     assert_eq!(file, layout.path(&paths::UI_FILE));
     let found: Vec<(Option<usize>, &str)> = problems
         .iter()
