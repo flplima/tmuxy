@@ -266,6 +266,7 @@ pub struct AppState {
     pub live_streams: AtomicU64,
 
     pub preview_pages: Arc<tmuxy_core::preview::PreviewPages>,
+    pub paste_images: crate::paste_image::PasteImages,
 
     /// Whether a session this server creates is rebuilt from its snapshot
     /// (off for `--no-restore`).
@@ -300,6 +301,7 @@ impl Default for AppState {
             shutdown: CancellationToken::new(),
             live_streams: AtomicU64::new(0),
             preview_pages: Arc::default(),
+            paste_images: crate::paste_image::PasteImages::default(),
             restore: true,
             session_create_lock: Mutex::new(()),
             mcp_clients: crate::mcp::Clients::default(),
@@ -403,6 +405,7 @@ fn api_route_table() -> Vec<(&'static str, MethodRouter<Arc<AppState>>)> {
     vec![
         ("/events", get(crate::sse::sse_handler)),
         ("/commands", post(crate::sse::commands_handler)),
+        ("/api/paste-image", crate::paste_image::route()),
         ("/api/images/{pane_id}/{image_id}", get(image_handler)),
         ("/trace", post(crate::sse::trace_handler)),
         ("/mcp", post(crate::mcp::mcp_handler)),

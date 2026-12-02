@@ -44,6 +44,7 @@ tower-http = { version = "0.6", features = ["compression-gzip", "compression-br"
 async-stream = "0.3"
 tmuxy-verbs = { path = "../tmuxy-verbs" }
 regex = "1"
+tempfile = "3"
 
 [target.'cfg(unix)'.dependencies]
 nix = { workspace = true, features = ["signal"] }

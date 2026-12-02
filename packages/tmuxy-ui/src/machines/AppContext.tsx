@@ -30,6 +30,7 @@ import {
   AppRuntimeContext,
   type AppConfig,
 } from './appContexts';
+import { uploadPasteImage } from '../infra/pasteImage';
 
 export function AppProvider({
   children,
@@ -52,7 +53,7 @@ export function AppProvider({
       actors: {
         tmuxActor: createTmuxActor(runtime),
         tmuxStoreActor: createTmuxStoreActor(store, runtime),
-        keyboardActor: createKeyboardActor(),
+        keyboardActor: createKeyboardActor(transport || isTauri() ? undefined : uploadPasteImage),
         linkModifierActor: createLinkModifierActor(),
         jumpHintsActor: createJumpHintsActor(),
         // Trackpad gestures are the desktop app's (docs/DESKTOP.md): the web

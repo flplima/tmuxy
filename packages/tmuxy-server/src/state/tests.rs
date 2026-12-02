@@ -191,6 +191,7 @@ async fn a_session_name_that_would_split_the_command_line_is_refused() {
 const COVERED_ROUTES: &[(&str, &str)] = &[
     ("/events", "/events"),
     ("/commands", "/commands"),
+    ("/api/paste-image", "/api/paste-image"),
     ("/trace", "/trace"),
     ("/api/images/{pane_id}/{image_id}", "/api/images/1/0"),
     ("/api/preview/{pane_id}", "/api/preview/1"),
@@ -204,7 +205,7 @@ fn cross_origin_request_for(route: &str) -> Option<Request<Body>> {
     let (_, target) = COVERED_ROUTES.iter().find(|(name, _)| *name == route)?;
     let builder = if matches!(
         route,
-        "/commands" | "/trace" | "/mcp" | "/api/push/subscription"
+        "/commands" | "/trace" | "/mcp" | "/api/push/subscription" | "/api/paste-image"
     ) {
         Request::post(*target)
     } else {

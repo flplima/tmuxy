@@ -9,6 +9,7 @@
 mod auth;
 mod dev;
 mod mcp;
+mod paste_image;
 mod push;
 mod request_guard;
 pub mod server;
