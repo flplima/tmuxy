@@ -9,6 +9,7 @@
 
 import { Schema } from 'effect';
 import { UI_AREAS, UI_ITEM_KINDS } from '../tmuxyConstants.gen';
+import type { ActionArgs } from '../actions/registry';
 
 /** A named place that holds an ordered list of item ids. */
 export type UiAreaId = (typeof UI_AREAS)[number];
@@ -119,4 +120,15 @@ export function isUiItemPinned(layout: UiLayout, id: string): boolean {
 /** Whether `ui.toml` sets the whole list of `area`. */
 export function isUiAreaPinned(layout: UiLayout, area: UiAreaId): boolean {
   return layout.pinnedAreas.includes(area);
+}
+
+/** An item's `args` the action can take: strings, numbers and booleans. */
+export function argsOf(item: Pick<UiItem, 'args'>): ActionArgs {
+  const args: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(item.args ?? {})) {
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      args[key] = value;
+    }
+  }
+  return args;
 }

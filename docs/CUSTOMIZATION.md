@@ -94,8 +94,8 @@ Lowercase letters, digits, `.` and `-`.
 | `pane-header.left`, `pane-header.right` | Inside every pane header | `builtin`, `action`, `text` |
 | `overview.card` | Under each card of the tabs overview | `builtin`, `text` |
 | `sidebar.left`, `sidebar.right` | The panels of each sidebar. The first is shown, a switcher picks the others. | `panel` |
-| `phone.bottom` | The views of the phone's bottom sheet (not built yet) | `panel`, `builtin` |
-| `phone.keys` | The key row on a phone (not built yet) | `action` |
+| `phone.bottom` | The views of the phone's bottom sheet. A panel here is a `list` or the tree: the sheet has no pane for a `pane` or `page` panel. | `panel`, `builtin` |
+| `phone.keys` | The key row on a phone, in rows of six (held sideways, one row) | `action` |
 
 Rules that keep the terminal grid stable:
 
@@ -220,7 +220,7 @@ has the rules and the verbs.
 A theme styles items through documented tokens and `data-` attributes. Class
 names and the DOM are not API. These attributes are, on every item tmuxy
 draws in a bar (the status line, the top bar, a tab, a pane header, an
-overview card). A built-in carries them on a wrapper that draws no box, so a
+overview card, the phone's key row and its sheet's view tabs). A built-in carries them on a wrapper that draws no box, so a
 theme reaches its part as a child of it:
 
 | Attribute | Holds |
@@ -234,8 +234,7 @@ A value's `percentage` is set as the CSS custom property `--item-percentage`
 
 ## What exists today
 
-Every piece of this design ships except the phone areas (`phone.bottom`,
-`phone.keys`), which are declared but not built.
+Every piece of this design ships.
 [CUSTOMIZATION-STATUS.md](CUSTOMIZATION-STATUS.md) says, piece by piece, what
 works and what does not yet.
 

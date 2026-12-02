@@ -80,11 +80,12 @@ function windowFromMenu(
       return windows.setStyle(local.slug);
     case 'window-focus':
       return focusGuiWindow(local.index);
-    // The context menus' verbs: no app menu item carries them.
+    // The context menus' and the key row's verbs: no app menu item carries them.
     case 'rename':
     case 'copy-selection':
     case 'send-selection':
     case 'plugin-selection':
+    case 'phone-key':
       return;
     default: {
       // A new `MenuLocal` verb fails the type check here until it is answered.

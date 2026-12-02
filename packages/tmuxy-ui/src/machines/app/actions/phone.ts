@@ -14,6 +14,7 @@
  * keyboard while it is in front.
  */
 
+import { PHONE_DOCK_VIEW } from '../../../domain/ui/phoneAreas';
 import { assign } from 'xstate';
 import { act } from '../actionTypes';
 import { selectRightSidebarPane } from '../../selectors/panesAndSidebars';
@@ -46,7 +47,7 @@ export const phoneActions = {
     if (event.type !== 'SET_PHONE_BOTTOM_VIEW') return;
     if (event.view === context.phoneBottomView) return;
     enqueue(assign({ phoneBottomView: event.view }));
-    if (event.view !== 'dock') {
+    if (event.view !== PHONE_DOCK_VIEW) {
       releaseKeyboard(enqueue, 'right');
       return;
     }

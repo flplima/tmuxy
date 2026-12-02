@@ -35,6 +35,18 @@ export type ActionArgs = Readonly<Record<string, string | number | boolean | und
 /** View > Profiles' dialogs: a name to type, or a delete to confirm. */
 export type ProfileDialogKind = 'new' | 'duplicate' | 'rename' | 'delete';
 
+/**
+ * What a key of the phone's key row presses (`phone.keys`): a key as the
+ * keyboard would type it, a latch of ctrl or alt for the next key, the
+ * bindings' prefix, the phone's keyboard, or dictation.
+ */
+export type PhoneKeyPress =
+  | { kind: 'key'; key: string }
+  | { kind: 'modifier'; modifier: 'ctrl' | 'alt' }
+  | { kind: 'prefix' }
+  | { kind: 'keyboard' }
+  | { kind: 'mic' };
+
 /** Something the surface showing the menu does itself: a dialog, a field, a native call. */
 export type MenuLocal =
   /** Rename the pane or tab the menu is about, in the field the surface owns. */
@@ -54,7 +66,9 @@ export type MenuLocal =
   | { verb: 'copy-selection' }
   | { verb: 'send-selection' }
   /** A plugin's selection action: the selection menu sends the text with it. */
-  | { verb: 'plugin-selection'; plugin: string; action: string };
+  | { verb: 'plugin-selection'; plugin: string; action: string }
+  /** A key the phone's key row presses itself, through the keyboard path. */
+  | { verb: 'phone-key'; press: PhoneKeyPress };
 
 export interface ActionDef {
   readonly title: string;
@@ -425,6 +439,13 @@ export const CORE_ACTIONS = {
     args: { id: 'string' },
   },
   'core.keys.toggle': { title: 'Show Keys', scope: 'none' },
+  // The phone's key row: each presses through the keyboard path, so the
+  // prefix, the bindings and copy mode see a typed key.
+  'core.keys.send': { title: 'Press Key', scope: 'none', args: { key: 'string' } },
+  'core.keys.latch': { title: 'Latch Modifier', scope: 'none', args: { modifier: 'string' } },
+  'core.keys.prefix': { title: 'Press Prefix', scope: 'none' },
+  'core.keys.keyboard': { title: 'Toggle Keyboard', scope: 'none' },
+  'core.keys.dictate': { title: 'Dictate', scope: 'none' },
   'core.menus.hide': {
     title: 'Hide Menu Entry',
     scope: 'none',

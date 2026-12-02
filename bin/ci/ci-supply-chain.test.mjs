@@ -164,7 +164,7 @@ describe('the Claude review workflow runs on a trusted comment only', () => {
   it('hands the subscription token to the API proxy only, never to Claude', () => {
     expect(workflow).toMatch(/^permissions:\n\s+contents: read$/m);
     expect(workflow).toContain(
-      'uses: anthropics/claude-code-action@cc98b3ae241b0fcfb6a42a2690751afffecb4452 # v1',
+      'uses: anthropics/claude-code-action@eb56b6666facdbd501035f4a0269d8caee2e7a8b # v1',
     );
     expect(workflow).toContain('claude_code_oauth_token: held-by-the-proxy');
     expect(workflow.match(/secrets\.CLAUDE_CODE_OAUTH_TOKEN/g)).toHaveLength(1);

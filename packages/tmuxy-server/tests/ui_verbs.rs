@@ -76,11 +76,18 @@ fn ui_show_prints_every_area_and_who_set_what() {
         shown["areas"]["sidebar.left"],
         serde_json::json!(["core.panel.tree"])
     );
-    assert_eq!(shown["areas"]["phone.bottom"], serde_json::json!([]));
+    assert_eq!(
+        shown["areas"]["phone.bottom"],
+        serde_json::json!(["core.phone.menu", "core.phone.tree", "core.phone.dock"])
+    );
+    assert_eq!(shown["areas"]["phone.keys"][0], "core.phone.key.esc");
     assert_eq!(shown["error"], serde_json::Value::Null);
     let text = stdout(&home.verb(&["ui", "show"]));
     assert!(text.contains("menu.app"), "{text}");
-    assert!(text.contains("(built-in default)"), "{text}");
+    assert!(
+        text.contains("core.phone.key.esc, core.phone.key.tab"),
+        "{text}"
+    );
 
     home.ui_toml(CLOCK);
     let (_, shown) = home.json(&["ui", "show", "--origin", "--json"]);

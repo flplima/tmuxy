@@ -5,6 +5,7 @@ import { fakeTransport } from '../../../test/transport';
 import { createInitialContext } from '../../app/context';
 import { selectTreeVisible } from '../../selectors/panesAndSidebars';
 import type { AppMachineContext } from '../../types/context';
+import { PHONE_DOCK_VIEW, PHONE_MENU_VIEW, PHONE_TREE_VIEW } from '../../../domain/ui/phoneAreas';
 
 // Rows are tab-joined, matching the `-F` format the actor sends.
 const row = (...fields: string[]) => fields.join('\t');
@@ -106,16 +107,16 @@ describe('the poll’s gate and cadence', () => {
     expect(visible({ sidebars: left(true) })).toBe(true);
     expect(visible({ sidebars: left(false) })).toBe(false);
     expect(visible({ sidebars: left(false), sidebarPeek: 'left' })).toBe(true);
-    expect(visible({ phoneLayout: true, phoneBottomView: 'tree' })).toBe(true);
-    expect(visible({ phoneLayout: true, phoneBottomView: 'dock' })).toBe(false);
-    expect(visible({ phoneLayout: true, phoneBottomView: 'menu' })).toBe(false);
+    expect(visible({ phoneLayout: true, phoneBottomView: PHONE_TREE_VIEW })).toBe(true);
+    expect(visible({ phoneLayout: true, phoneBottomView: PHONE_DOCK_VIEW })).toBe(false);
+    expect(visible({ phoneLayout: true, phoneBottomView: PHONE_MENU_VIEW })).toBe(false);
     // Held sideways the tree is the left column, unless the menu has its place.
     const sideways = { phoneLayout: true, phoneLandscape: true };
-    expect(visible({ ...sideways, phoneBottomView: 'dock' })).toBe(true);
-    expect(visible({ ...sideways, phoneBottomView: 'menu' })).toBe(false);
-    expect(visible({ phoneLayout: false, phoneBottomView: 'tree', sidebars: left(false) })).toBe(
-      false,
-    );
+    expect(visible({ ...sideways, phoneBottomView: PHONE_DOCK_VIEW })).toBe(true);
+    expect(visible({ ...sideways, phoneBottomView: PHONE_MENU_VIEW })).toBe(false);
+    expect(
+      visible({ phoneLayout: false, phoneBottomView: PHONE_TREE_VIEW, sidebars: left(false) }),
+    ).toBe(false);
   });
 
   it('looks again soon until a listing comes back, then at the steady cadence', () => {

@@ -18,7 +18,7 @@ import type { SidebarSide } from '../machines/types/domain';
 import { sidebarShellTitle } from './paneTabDisplay';
 import { Tooltip } from './Tooltip';
 import { SessionMenu } from './SessionMenu';
-import { isIcon } from './menus/specs/layoutMenu';
+import { isIcon } from '../domain/menus/icons';
 import { MenuIcon } from './menus/MenuIcons';
 import './SidebarTitle.css';
 

@@ -9,6 +9,7 @@
 
 import { UI_AREA_TAKES } from '../tmuxyConstants.gen';
 import { actionDef, isCoreActionId } from '../actions/registry';
+import { phoneViewKind } from './phoneAreas';
 import {
   isUiAreaPinned,
   isUiItemPinned,
@@ -26,7 +27,7 @@ interface CustomizeGroup {
   readonly areas: readonly UiAreaId[];
 }
 
-/** The areas the panel offers, in the order it shows them. The phone's are not built yet. */
+/** The areas the panel offers, in the order it shows them. */
 export const CUSTOMIZE_GROUPS: readonly CustomizeGroup[] = [
   { title: 'Status Line', areas: ['status.left', 'status.center', 'status.right'] },
   { title: 'Top Bar', areas: ['topbar.left', 'topbar.actions', 'topbar.right'] },
@@ -34,6 +35,7 @@ export const CUSTOMIZE_GROUPS: readonly CustomizeGroup[] = [
   { title: 'Pane Headers', areas: ['pane-header.left', 'pane-header.right'] },
   { title: 'Overview Cards', areas: ['overview.card'] },
   { title: 'Sidebars', areas: ['sidebar.left', 'sidebar.right'] },
+  { title: 'Phone', areas: ['phone.bottom', 'phone.keys'] },
   { title: 'Menus', areas: ['menu.app', 'menu.pane', 'menu.tab', 'menu.selection'] },
 ];
 
@@ -83,9 +85,13 @@ function itemTitle(id: string, item: UiItem): string {
 /**
  * Whether `area` can take the item: its kind fits, and a built-in only goes
  * where tmuxy can draw it (`core.status.*` in the status line, and so on).
+ * The phone's sheet takes only what it can draw, and the phone's own items
+ * stay on the phone.
  */
 function fits(area: UiAreaId, id: string, item: UiItem): boolean {
   if (!areaTakes(area).includes(item.kind)) return false;
+  if (area === 'phone.bottom') return phoneViewKind(id, item) !== null;
+  if (id.startsWith('core.phone.')) return area.startsWith('phone.');
   if (item.kind !== 'builtin' || isMenuArea(area)) return true;
   const family = area.slice(0, area.indexOf('.'));
   return id.startsWith(`core.${family}.`);

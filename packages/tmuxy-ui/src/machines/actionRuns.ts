@@ -21,6 +21,7 @@ import {
   type CoreActionId,
   type MenuLocal,
   type OpActionId,
+  type PhoneKeyPress,
   type ProfileDialogKind,
 } from '../domain/actions/registry';
 
@@ -42,6 +43,10 @@ const send = (e: AppMachineEvent): RunBuilder => event(() => e);
 const local =
   (l: MenuLocal): RunBuilder =>
   () => ({ kind: 'local', local: l });
+
+const phoneKey =
+  (build: (args: ActionArgs) => PhoneKeyPress): RunBuilder =>
+  (_t, args) => ({ kind: 'local', local: { verb: 'phone-key', press: build(args) } });
 
 /** The pane a pane action names: the one given, or none for the active one. */
 const paneOf = (target: ActionTarget) => target.paneId ?? undefined;
@@ -140,6 +145,14 @@ const RUNS: Record<Exclude<CoreActionId, OpActionId>, RunBuilder> = {
     id: argString(a, 'id'),
   })),
   'core.keys.toggle': send({ type: 'TOGGLE_KEYS_VIEW' }),
+  'core.keys.send': phoneKey((a) => ({ kind: 'key', key: argString(a, 'key') })),
+  'core.keys.latch': phoneKey((a) => ({
+    kind: 'modifier',
+    modifier: argString(a, 'modifier') === 'alt' ? 'alt' : 'ctrl',
+  })),
+  'core.keys.prefix': phoneKey(() => ({ kind: 'prefix' })),
+  'core.keys.keyboard': phoneKey(() => ({ kind: 'keyboard' })),
+  'core.keys.dictate': phoneKey(() => ({ kind: 'mic' })),
   'core.menus.hide': event((_t, a) => ({
     type: 'EDIT_UI_LAYOUT',
     op: 'hide',

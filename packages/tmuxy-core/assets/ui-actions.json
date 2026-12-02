@@ -434,6 +434,37 @@
       "key": "app prefix ?"
     },
     {
+      "id": "core.keys.send",
+      "title": "Press Key",
+      "scope": "none",
+      "args": {
+        "key": "string"
+      }
+    },
+    {
+      "id": "core.keys.latch",
+      "title": "Latch Modifier",
+      "scope": "none",
+      "args": {
+        "modifier": "string"
+      }
+    },
+    {
+      "id": "core.keys.prefix",
+      "title": "Press Prefix",
+      "scope": "none"
+    },
+    {
+      "id": "core.keys.keyboard",
+      "title": "Toggle Keyboard",
+      "scope": "none"
+    },
+    {
+      "id": "core.keys.dictate",
+      "title": "Dictate",
+      "scope": "none"
+    },
+    {
       "id": "core.menus.hide",
       "title": "Hide Menu Entry",
       "scope": "none",

@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 
 use super::file::{kinds_for, AddEntry, AreaPatch, ItemDef, LayoutFile};
 use super::parse::Lines;
-use super::{Area, Kind, AREAS, CORE_PREFIX, USER_PREFIX};
+use super::{Area, Kind, View, AREAS, CORE_PREFIX, USER_PREFIX};
 
 /// Which layer set a value. Plugin layers (a manifest's `[ui]`) sit between
 /// [`Origin::Defaults`] and [`Origin::State`], in install order.
@@ -509,7 +509,7 @@ impl Merge<'_> {
                 item.kind.as_str(),
                 area.id
             )),
-            Some(_) => None,
+            Some(item) => sheet_view_problem(area, &placed.id, item),
         };
         let Some(why) = why else {
             return true;
@@ -522,4 +522,26 @@ impl Merge<'_> {
         self.report(placed.origin, line, why);
         false
     }
+}
+
+/// Why `area` cannot show `item` though it takes its kind: the phone's bottom
+/// sheet draws `list` panels and the tree, and a `pane` or `page` panel needs
+/// a pane of its own, which the sheet has not.
+fn sheet_view_problem(area: &Area, id: &str, item: &ResolvedItem) -> Option<String> {
+    if area.id != "phone.bottom" || item.kind != Kind::Panel {
+        return None;
+    }
+    let view = item.def.view.unwrap_or(if item.def.page.is_some() {
+        View::Page
+    } else {
+        View::Pane
+    });
+    let name = match view {
+        View::Pane => "pane",
+        View::Page => "page",
+        View::List | View::Builtin => return None,
+    };
+    Some(format!(
+        "`{id}` is a `{name}` panel, which `phone.bottom` does not take: the phone's sheet has no pane to run it in, only `list` panels and the tree"
+    ))
 }

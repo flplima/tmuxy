@@ -120,6 +120,10 @@ export const MENU_ICONS = {
 
 export type MenuIconName = keyof typeof MENU_ICONS;
 
+/** Whether `name` is an icon tmuxy draws. */
+export const isIcon = (name: string | undefined): name is MenuIconName =>
+  name !== undefined && Object.prototype.hasOwnProperty.call(MENU_ICONS, name);
+
 /** The icons named after a tmux command, so code elsewhere need not spell one. */
 export const COPY_MODE_ICON: MenuIconName = 'copy-mode';
 export const SEND_KEYS_ICON: MenuIconName = 'send-keys';

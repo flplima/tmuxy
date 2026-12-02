@@ -146,7 +146,8 @@
 
 .app-body-phone.is-landscape .key-row {
   grid-area: 2 / 1 / 3 / 4;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* One row of every key: twelve by default (KeyRow sets the count). */
+  grid-template-columns: repeat(var(--key-row-count, 12), minmax(0, 1fr));
 }
 
 /* The row's top hairline and its keys make `--phone-landscape-keys`. */

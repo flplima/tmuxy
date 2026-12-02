@@ -2,7 +2,7 @@ import { DEFAULT_FONT_SIZE, smallFontSize } from '../../infra/fontSizeManager';
 import { sidebarCellMetrics } from '../../infra/dom/cellMetrics';
 import { CHAR_HEIGHT } from '../../constants/layout';
 import type { AppMachineContext } from '../types/context';
-import type { BottomView } from '../types/domain';
+import { phoneBottomViews, shownPhoneView, type PhoneView } from '../../domain/ui/phoneAreas';
 import type { TmuxPane } from '../../domain/client';
 import { createMemoizedSelector } from './memoize';
 import type { TabDrop } from '../drag/tabStripDrop';
@@ -219,9 +219,18 @@ export function selectPhoneZoomed(context: AppMachineContext): boolean {
   return context.phoneZoom > 1;
 }
 
-/** What the phone shows under the keys: the menu, the tree or the dock. */
-export function selectPhoneBottomView(context: AppMachineContext): BottomView {
-  return context.phoneBottomView;
+/** The bottom sheet's views, in order (the area `phone.bottom`). */
+export function selectPhoneBottomViews(
+  context: Pick<AppMachineContext, 'uiLayout'>,
+): readonly PhoneView[] {
+  return phoneBottomViews(context.uiLayout);
+}
+
+/** The view in front of the phone's bottom sheet: the one picked, else the first; null for an empty sheet. */
+export function selectPhoneBottomView(
+  context: Pick<AppMachineContext, 'uiLayout' | 'phoneBottomView'>,
+): PhoneView | null {
+  return shownPhoneView(selectPhoneBottomViews(context), context.phoneBottomView);
 }
 
 /**
