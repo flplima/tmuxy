@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use super::{Kind, View};
 
 /// One layer of the layout: `ui.defaults.toml`, the state layer, `ui.toml`.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutFile {
     /// What each area holds, by area id (`menu.app`, `status.left`, ...).
@@ -26,7 +26,7 @@ impl LayoutFile {
 }
 
 /// What one layer does to one area: replace its list, then hide, then add.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AreaPatch {
     /// The whole ordered list. Replaces what lower layers put there.
@@ -47,7 +47,7 @@ impl AreaPatch {
 }
 
 /// One entry of an area's `add`: an id, or an id and where it goes.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum AddEntry {
     Id(String),
@@ -64,7 +64,7 @@ impl AddEntry {
 }
 
 /// An id, and one of `before`, `after` or `first`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AddAt {
     pub id: String,
@@ -78,7 +78,7 @@ pub struct AddAt {
 
 /// An item's keys. Every one is optional: a layer above the one that
 /// defines an item changes only the keys it names.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ItemDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]

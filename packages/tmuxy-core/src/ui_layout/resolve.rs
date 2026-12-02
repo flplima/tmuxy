@@ -10,24 +10,59 @@ use super::file::{kinds_for, AddEntry, AreaPatch, ItemDef, LayoutFile};
 use super::parse::Lines;
 use super::{Area, Kind, AREAS, CORE_PREFIX, USER_PREFIX};
 
-/// Which layer set a value. Plugin layers (a manifest's `[ui]`) will sit
-/// between [`Origin::Defaults`] and [`Origin::State`].
+/// Which layer set a value. Plugin layers (a manifest's `[ui]`) sit between
+/// [`Origin::Defaults`] and [`Origin::State`], in install order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Origin {
     Defaults,
+    /// A plugin's layer; holds its label, `plugin <name>` ([`Origin::plugin`]).
+    Plugin(&'static str),
     State,
     User,
 }
 
 impl Origin {
+    /// The layer of the plugin `name`.
+    pub fn plugin(name: &str) -> Self {
+        Self::Plugin(intern(format!("{PLUGIN_LABEL}{name}")))
+    }
+
+    /// The plugin whose layer this is.
+    pub fn plugin_name(self) -> Option<&'static str> {
+        match self {
+            Self::Plugin(label) => label.strip_prefix(PLUGIN_LABEL),
+            _ => None,
+        }
+    }
+
     /// How `--origin` and `config check` name the layer.
     pub fn label(self) -> &'static str {
         match self {
             Self::Defaults => "ui.defaults.toml",
+            Self::Plugin(label) => label,
             Self::State => "state",
             Self::User => "ui.toml",
         }
     }
+}
+
+const PLUGIN_LABEL: &str = "plugin ";
+
+/// One `&'static str` per distinct label, so an [`Origin`] stays `Copy`. The
+/// set grows with the plugins ever loaded by this process, not with loads.
+fn intern(label: String) -> &'static str {
+    static LABELS: std::sync::OnceLock<std::sync::Mutex<BTreeSet<&'static str>>> =
+        std::sync::OnceLock::new();
+    let mut labels = LABELS
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(known) = labels.get(label.as_str()) {
+        return known;
+    }
+    let leaked: &'static str = Box::leak(label.into_boxed_str());
+    labels.insert(leaked);
+    leaked
 }
 
 impl Serialize for Origin {
@@ -208,7 +243,7 @@ pub fn resolve(layers: &[Layer]) -> ResolvedLayout {
 }
 
 /// Every id an area patch names: its list, what it hides, what it adds.
-pub(super) fn named_ids(patch: &AreaPatch) -> impl Iterator<Item = &str> {
+pub fn named_ids(patch: &AreaPatch) -> impl Iterator<Item = &str> {
     patch
         .items
         .iter()
@@ -295,6 +330,10 @@ impl Merge<'_> {
             (Origin::Defaults, _) if !id.starts_with(CORE_PREFIX) => {
                 Some(format!("`{id}`: the defaults define `core.` items only"))
             }
+            (Origin::Plugin(_), _) => origin
+                .plugin_name()
+                .filter(|name| !id.starts_with(&format!("{name}.")))
+                .map(|name| format!("`{id}`: plugin `{name}` defines `{name}.` items only")),
             (Origin::State, _) => Some(format!("`{id}` names no item to change")),
             _ => None,
         };
@@ -435,6 +474,24 @@ impl Merge<'_> {
         );
     }
 
+    /// Why `id` in `area` names no item: when its prefix is a plugin with
+    /// no layer here, that the plugin is not installed.
+    fn missing(&self, id: &str, area: &str) -> String {
+        let prefix = id.split_once('.').map_or(id, |(prefix, _)| prefix);
+        let core_or_user = [CORE_PREFIX, USER_PREFIX]
+            .iter()
+            .any(|known| known.trim_end_matches('.') == prefix);
+        let has_layer = self
+            .layers
+            .iter()
+            .any(|layer| layer.origin.plugin_name() == Some(prefix));
+        if core_or_user || has_layer {
+            format!("`{id}` in `{area}` names no item")
+        } else {
+            format!("`{id}` in `{area}` names no item: plugin `{prefix}` is not installed here")
+        }
+    }
+
     /// Whether `placed` stays in `area`: it names an item, not hidden, of a
     /// kind the area takes.
     fn keeps(
@@ -444,7 +501,7 @@ impl Merge<'_> {
         items: &BTreeMap<String, ResolvedItem>,
     ) -> bool {
         let why = match items.get(&placed.id) {
-            None => Some(format!("`{}` in `{}` names no item", placed.id, area.id)),
+            None => Some(self.missing(&placed.id, area.id)),
             Some(item) if item.def.hidden == Some(true) => return false,
             Some(item) if !area.takes.contains(&item.kind) => Some(format!(
                 "`{}` is a `{}` item, which `{}` does not take",

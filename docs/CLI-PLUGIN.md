@@ -222,6 +222,7 @@ Arguments:
   <NAME>
 
 Options:
-  -j, --json  Answer in JSON
-  -h, --help  Print help
+      --preset  A preset plugin instead: a layout, a theme and an item that runs (`tmuxy preset apply <name>:<name>` once installed)
+  -j, --json    Answer in JSON
+  -h, --help    Print help
 ```

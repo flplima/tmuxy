@@ -12,6 +12,7 @@ use super::{is_valid_name, parse_version, API_VERSION};
 mod guards;
 mod report;
 pub mod sections;
+mod ui;
 mod validate;
 
 pub use guards::{Guard, GuardEvent};
@@ -20,6 +21,7 @@ use report::{line_col, Report};
 pub use sections::{
     Dependency, Key, KeyTable, LinkHandler, LinkMatch, Setting, SettingType, SettingValue, Theme,
 };
+pub use ui::{Preset, UiRun, UiTable};
 
 /// Larger than any honest manifest; checked before parsing.
 pub const MAX_MANIFEST_BYTES: usize = 64 * 1024;
@@ -41,6 +43,8 @@ pub struct Manifest {
     pub depends: Vec<Dependency>,
     pub themes: Vec<Theme>,
     pub guards: Vec<Guard>,
+    pub ui: Option<UiTable>,
+    pub presets: Vec<Preset>,
 }
 
 /// An `[[actions]]` entry: the unit everything else (menus, `tmuxy plugin
@@ -191,6 +195,11 @@ struct RawManifest {
     themes: Vec<Spanned<validate::RawTheme>>,
     #[serde(default)]
     guards: Vec<Spanned<guards::RawGuard>>,
+    /// Read again by `ui::ui`, with its lines.
+    #[serde(default)]
+    ui: Option<toml::Table>,
+    #[serde(default)]
+    presets: Vec<Spanned<ui::RawPreset>>,
 }
 
 #[derive(Deserialize)]
@@ -530,10 +539,20 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
     let depends = validate::depends(plugin.depends, plugin.name.get_ref(), report);
     let themes = validate::themes(raw.themes, report);
     let guards = guards::guards(raw.guards, report);
-    if actions.is_empty() && cli.is_empty() && themes.is_empty() && guards.is_empty() {
+    let ui = raw
+        .ui
+        .and_then(|_| ui::ui(report, plugin.name.get_ref(), &action_ids));
+    let presets = ui::presets(raw.presets, &themes, report);
+    let empty = [
+        actions.is_empty(),
+        cli.is_empty(),
+        themes.is_empty(),
+        guards.is_empty(),
+    ];
+    if empty.iter().all(|e| *e) && ui.is_none() && presets.is_empty() {
         report.at(
             plugin_span,
-            "the plugin declares nothing: add an [[actions]], [[cli]], [[themes]] or [[guards]] entry",
+            "the plugin declares nothing: add [ui], or an [[actions]], [[cli]], [[themes]], [[guards]] or [[presets]] entry",
         );
     }
 
@@ -555,20 +574,28 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
         depends,
         themes,
         guards,
+        ui,
+        presets,
     }
 }
 
 impl Manifest {
     pub fn load(root: &std::path::Path) -> Result<Manifest, Vec<Diagnostic>> {
         let path = root.join(super::MANIFEST_FILE);
-        let text = read_capped(&path).map_err(|message| {
+        let text = ui::read_capped(&path, MAX_MANIFEST_BYTES).map_err(|message| {
             vec![Diagnostic {
                 line: None,
                 column: None,
                 message,
             }]
         })?;
-        parse(&text)
+        let mut manifest = parse(&text)?;
+        let problems = ui::load_presets(root, &mut manifest);
+        if problems.is_empty() {
+            Ok(manifest)
+        } else {
+            Err(problems)
+        }
     }
 
     pub fn capabilities(&self) -> Vec<&'static str> {
@@ -581,6 +608,8 @@ impl Manifest {
             ("themes", !self.themes.is_empty()),
             ("depends", !self.depends.is_empty()),
             ("guards", !self.guards.is_empty()),
+            ("ui", self.ui.is_some()),
+            ("presets", !self.presets.is_empty()),
         ]
         .into_iter()
         .filter_map(|(name, has)| has.then_some(name))
@@ -604,22 +633,4 @@ pub fn runs_on(platforms: &Option<Vec<Platform>>) -> bool {
     platforms
         .as_ref()
         .is_none_or(|list| list.contains(&super::current_platform()))
-}
-
-/// Refuses anything but a regular file (a symlink too), and reads at most one
-/// byte past the cap so `parse` can refuse an oversized file.
-fn read_capped(path: &std::path::Path) -> Result<String, String> {
-    use std::io::Read;
-    let meta = std::fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    if !meta.is_file() {
-        return Err(format!("{} is not a regular file", path.display()));
-    }
-    let mut text = String::new();
-    std::fs::File::open(path)
-        .and_then(|f| {
-            f.take(MAX_MANIFEST_BYTES as u64 + 1)
-                .read_to_string(&mut text)
-        })
-        .map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(text)
 }

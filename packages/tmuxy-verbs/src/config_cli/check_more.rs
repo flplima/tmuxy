@@ -21,7 +21,7 @@ pub(super) fn check_more(
         return;
     }
     let actions = crate::ui_cli::known_actions(layout);
-    if let Some((file, problems)) = tmuxy_core::ui_layout::check(layout, &actions) {
+    if let Some((file, problems)) = tmuxy_core::plugins::ui::check(layout, &actions) {
         report.files.push(file);
         report.problems.extend(problems);
     }

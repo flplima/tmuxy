@@ -1,0 +1,36 @@
+# A plugin for the E2E suite (tests/16-personalization-plugins.test.js):
+# a status item and an app menu entry from [ui], and a preset that moves
+# the item to the other side of the line.
+[plugin]
+api = 1
+name = "e2e-look"
+version = "1.0.0"
+description = "A status item, an app menu entry and a preset"
+
+[[actions]]
+id = "hello"
+title = "E2E Look Hello"
+surface = "popup"
+command = ["bin/hello"]
+
+[ui.items."e2e-look.clock"]
+kind = "exec"
+title = "E2E look"
+exec = ["bin/clock"]
+interval = 1
+
+[ui.items."e2e-look.hello"]
+kind = "action"
+title = "E2E Look Hello"
+action = "e2e-look.hello"
+
+[ui.areas."status.right"]
+add = [{ id = "e2e-look.clock", first = true }]
+
+[ui.areas."menu.app"]
+add = [{ id = "e2e-look.hello", first = true }]
+
+[[presets]]
+id = "left"
+title = "The look's item on the left"
+file = "presets/left.toml"

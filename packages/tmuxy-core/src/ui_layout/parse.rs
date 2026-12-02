@@ -71,15 +71,44 @@ pub fn parse(text: &str) -> Result<ParsedFile, Problem> {
             ),
         });
     }
-    let root = DeTable::parse(text).map_err(|e| Problem {
+    let root = parse_root(text)?;
+    Ok(walk(text, root.get_ref()))
+}
+
+/// Read the layout held in the table `key` of a larger TOML file (a plugin
+/// manifest's `[ui]`), lines counted in the whole file. `Ok(None)` when the
+/// file has no such table.
+pub fn parse_section(text: &str, key: &str) -> Result<Option<ParsedFile>, Problem> {
+    let root = parse_root(text)?;
+    let found = root
+        .get_ref()
+        .iter()
+        .find(|(name, _)| name.get_ref().as_ref() == key);
+    let Some((_, value)) = found else {
+        return Ok(None);
+    };
+    let DeValue::Table(table) = value.get_ref() else {
+        return Err(Problem {
+            line: Some(line_of(text, value.span().start)),
+            message: format!("`{key}` must be a table"),
+        });
+    };
+    Ok(Some(walk(text, table)))
+}
+
+fn parse_root(text: &str) -> Result<Spanned<DeTable<'_>>, Problem> {
+    DeTable::parse(text).map_err(|e| Problem {
         line: e.span().map(|span| line_of(text, span.start)),
         message: e.message().trim().to_string(),
-    })?;
+    })
+}
+
+fn walk(text: &str, table: &DeTable<'_>) -> ParsedFile {
     let mut walk = Walk {
         text,
         parsed: ParsedFile::default(),
     };
-    for (key, value) in root.get_ref().iter() {
+    for (key, value) in table.iter() {
         match key.get_ref().as_ref() {
             "areas" => walk.areas(value),
             "items" => walk.items(value),
@@ -88,7 +117,7 @@ pub fn parse(text: &str) -> Result<ParsedFile, Problem> {
     }
     let mut parsed = walk.parsed;
     parsed.problems.sort_by_key(|problem| problem.line);
-    Ok(parsed)
+    parsed
 }
 
 /// 1-based line of a byte offset.

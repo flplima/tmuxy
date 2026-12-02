@@ -37,6 +37,7 @@ Commands:
   config      Re-apply tmuxy.conf (reload), check it (doctor) or change a setting
   keymap      Every key binding, and the file and line it comes from [--table T] [key]
   ui          The layout of the menus, bars and panels: show, items, hide, unhide, move, reset
+  preset      The looks plugins ship: list, apply, export
   plugin      Install, list, update and remove plugins; run their actions
   gui         Open the desktop GUI application
 
@@ -406,6 +407,68 @@ Options:
 The layout of the menus, bars and panels: show, items, hide, unhide, move, reset
 
 Its subcommands and flags are in [CLI-UI.md](CLI-UI.md).
+
+## `tmuxy preset`
+
+```text
+The looks plugins ship: list them, apply one, export yours. Backs `tmuxy preset`
+
+Usage: tmuxy-server preset [OPTIONS] <COMMAND>
+
+Commands:
+  list    Every preset the installed plugins ship: plugin, id, title, theme
+  apply   Apply a preset (<plugin>:<id>): print what changes in each area, then write it as the app's own changes (tmuxy ui reset undoes it) and select its theme. What ui.toml or tmuxy.conf sets is left alone, and named
+  export  Write a plugin, tmuxy-<name>/, holding the layout you have now (less the defaults) and your theme as a preset
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json  Answer in JSON
+  -h, --help  Print help
+```
+
+### `tmuxy preset list`
+
+```text
+Every preset the installed plugins ship: plugin, id, title, theme
+
+Usage: tmuxy-server preset list [OPTIONS]
+
+Options:
+      --json  Answer in JSON
+  -h, --help  Print help
+```
+
+### `tmuxy preset apply`
+
+```text
+Apply a preset (<plugin>:<id>): print what changes in each area, then write it as the app's own changes (tmuxy ui reset undoes it) and select its theme. What ui.toml or tmuxy.conf sets is left alone, and named
+
+Usage: tmuxy-server preset apply [OPTIONS] <TARGET>
+
+Arguments:
+  <TARGET>
+
+Options:
+      --dry-run  Print what would change; write nothing
+      --json     Answer in JSON
+  -h, --help     Print help
+```
+
+### `tmuxy preset export`
+
+```text
+Write a plugin, tmuxy-<name>/, holding the layout you have now (less the defaults) and your theme as a preset
+
+Usage: tmuxy-server preset export [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>
+
+Options:
+      --dir <DIR>  Where to write it (default: the current directory)
+      --json       Answer in JSON
+  -h, --help       Print help
+```
 
 ## `tmuxy plugin`
 

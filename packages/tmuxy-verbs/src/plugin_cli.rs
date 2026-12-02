@@ -15,6 +15,7 @@ use tmuxy_core::plugins::invoke::{self, OpenRequest, Trigger};
 use tmuxy_core::plugins::registry::Registry;
 use tmuxy_core::plugins::{log, PluginError};
 
+mod check_warn;
 mod config;
 mod gate;
 mod graph;
@@ -107,7 +108,13 @@ enum PluginCommand {
         dir: PathBuf,
     },
     /// Write a new plugin, tmuxy-<name>/, to start from.
-    New { name: String },
+    New {
+        name: String,
+        /// A preset plugin instead: a layout, a theme and an item that
+        /// runs (`tmuxy preset apply <name>:<name>` once installed).
+        #[arg(long)]
+        preset: bool,
+    },
     /// A plugin's settings: list them, read one, or set one (a secret with
     /// no value is read from the terminal).
     Config {
@@ -197,7 +204,7 @@ pub fn run(args: PluginArgs) {
         } => action(&dirs, &target, pane, wait, token, trigger, args, json),
         PluginCommand::Log { name, follow } => show_log(&dirs, &name, follow),
         PluginCommand::Check { dir } => check(&dir, json),
-        PluginCommand::New { name } => new(&name, json),
+        PluginCommand::New { name, preset } => new(&name, preset, json),
         PluginCommand::Config {
             name,
             key,

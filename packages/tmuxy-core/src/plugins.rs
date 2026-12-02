@@ -27,11 +27,14 @@ pub mod links;
 pub mod lockfile;
 pub mod log;
 pub mod manifest;
+pub mod presets;
 pub mod registry;
 pub mod scaffold;
 pub mod settings;
 pub mod source;
+pub mod theme_contract;
 pub mod themes;
+pub mod ui;
 
 #[cfg(test)]
 mod tests;
@@ -41,6 +44,8 @@ mod tests_guards;
 mod tests_invoke;
 #[cfg(test)]
 mod tests_links;
+#[cfg(test)]
+mod tests_ui;
 
 use std::path::Path;
 

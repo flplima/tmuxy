@@ -19,12 +19,11 @@ impl SessionRuntime {
     /// one without it, when there was none), and the client is told why, as
     /// it is for a `tmuxy.conf` that does not parse.
     pub async fn push_ui_layout(&self) {
-        let loaded =
-            tokio::task::spawn_blocking(
-                || crate::ui_layout::load(&crate::paths::Layout::current()),
-            )
-            .await
-            .unwrap_or_default();
+        let loaded = tokio::task::spawn_blocking(|| {
+            crate::plugins::ui::load(&crate::paths::Layout::current())
+        })
+        .await
+        .unwrap_or_default();
         for problem in &loaded.layout.problems {
             tracing::warn!(layer = problem.origin.label(), line = ?problem.line, "{}", problem.message);
         }

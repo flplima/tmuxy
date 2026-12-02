@@ -395,3 +395,42 @@ fn a_key_binding_command_line_parses() {
     let parsed = <Wrapper as clap::Parser>::try_parse_from(&argv);
     assert!(parsed.is_ok(), "{argv:?}: {:?}", parsed.err());
 }
+
+#[test]
+fn the_gate_lists_what_a_plugin_layout_runs_and_where_it_places() {
+    let with_ui = format!(
+        "{MANIFEST}\n[ui.items.\"devtools.port\"]\nkind = \"exec\"\nexec = [\"bin/port\", \"--short\"]\n\
+         [ui.areas.\"status.right\"]\nadd = [\"devtools.port\"]\n"
+    );
+    let m = parsed(&with_ui);
+    let subject = |previous| Subject {
+        manifest: &m,
+        source: "o/r",
+        sha: None,
+        previous,
+    };
+    let text = gate::render(&subject(None), false);
+    assert!(
+        text.contains("  ui runs   devtools.port (ui): bin/port --short"),
+        "{text}"
+    );
+    assert!(text.contains("  ui places status.right"), "{text}");
+    let old = parsed(MANIFEST);
+    let update = gate::render(&subject(Some((&old, None))), false);
+    assert!(
+        update.contains("+ ui run devtools.port (ui): bin/port --short"),
+        "{update}"
+    );
+    assert!(update.contains("+ ui area status.right"), "{update}");
+    let plain = gate::render(
+        &Subject {
+            manifest: &old,
+            ..subject(None)
+        },
+        false,
+    );
+    assert!(
+        !plain.contains("ui runs"),
+        "a plugin with no layout runs nothing there"
+    );
+}

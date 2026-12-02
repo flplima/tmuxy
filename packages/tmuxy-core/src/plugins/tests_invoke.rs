@@ -177,16 +177,16 @@ fn the_context_names_the_pane_and_the_selection_file() {
 #[test]
 fn a_new_plugin_passes_its_own_check() {
     let base = scratch("new");
-    let dir = scaffold::create(&base, "hello-world").unwrap();
+    let dir = scaffold::create(&base, "hello-world", false).unwrap();
     assert!(dir.ends_with("tmuxy-hello-world"));
     let m = manifest::Manifest::load(&dir).unwrap();
     assert_eq!(m.name, "hello-world");
     resolve_command(&dir, &m.actions[0].command).unwrap();
     assert!(
-        scaffold::create(&base, "hello-world").is_err(),
+        scaffold::create(&base, "hello-world", false).is_err(),
         "never over an existing dir"
     );
-    assert!(scaffold::create(&base, "Bad").is_err());
+    assert!(scaffold::create(&base, "Bad", false).is_err());
     std::fs::remove_dir_all(base).unwrap();
 }
 

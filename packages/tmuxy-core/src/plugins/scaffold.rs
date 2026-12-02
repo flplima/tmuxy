@@ -43,7 +43,8 @@ echo
 read -r -p "Press Enter to close. "
 "#;
 
-fn readme(name: &str) -> String {
+/// `try_it`: the line that runs what it scaffolded, with its comment.
+fn readme(name: &str, try_it: &str) -> String {
     format!(
         r#"# tmuxy-{name}
 
@@ -53,7 +54,7 @@ A [tmuxy](https://tmuxy.sh) plugin.
 
 ```sh
 tmuxy plugin install --path .      # a live link: edits apply without reinstalling
-tmuxy plugin action {name}:hello   # or the pane menu's Plugins submenu
+{try_it}
 tmuxy plugin log {name}            # what ran, and how it exited
 tmuxy plugin check .               # validate the manifest
 ```
@@ -80,8 +81,66 @@ exec "$(dirname "$0")/../dist/{name}-$(uname -s)-$(uname -m)" "$@"
     )
 }
 
-/// Write `tmuxy-<name>/` under `parent` and return its path.
-pub fn create(parent: &Path, name: &str) -> Result<PathBuf> {
+fn preset_manifest(name: &str) -> String {
+    format!(
+        r#"# A preset plugin: docs/PLUGINS-UI.md in the tmuxy repository lists every key.
+[plugin]
+api = 1
+min_tmuxy = "{TMUXY_VERSION}"
+name = "{name}"
+version = "0.1.0"
+description = "A look for tmuxy"
+
+[[themes]]
+id = "{name}"
+file = "themes/{name}.css"             # sets only the documented tokens (docs/PLUGIN-API.md)
+
+[[presets]]
+id = "{name}"
+title = "{name}"
+file = "presets/{name}.toml"            # a layout, in the shape of ui.toml
+theme = "{name}"                        # one of [[themes]], or any theme name ("nord")
+"#
+    )
+}
+
+fn preset_layout(name: &str) -> String {
+    format!(
+        r#"# Each area's whole list, in order: `tmuxy ui show` prints yours.
+[areas."status.right"]
+items = ["{name}.clock", "core.status.session", "core.status.host"]
+
+# A preset's own items take the plugin's prefix. An `exec` item runs its
+# argv, a file inside the plugin, in the plugin's directory.
+[items."{name}.clock"]
+kind = "exec"
+title = "Clock"
+exec = ["bin/clock"]
+interval = 30
+"#
+    )
+}
+
+const CLOCK: &str = "#!/bin/sh\n# One line of text, or one JSON object: {\"text\": \"...\", \"class\": \"ok\"}.\nexec date +%H:%M\n";
+
+const THEME: &str = r#"/* A theme sets the tokens of docs/PLUGIN-API.md, and may style any
+   item through [data-item], [data-area] and [data-class]. */
+:root.theme-dark {
+  --theme-accent: #c792ea;
+}
+
+:root.theme-light {
+  --theme-accent: #7e57c2;
+}
+
+[data-class='warn'] {
+  color: var(--accent-orange);
+}
+"#;
+
+/// Write `tmuxy-<name>/` under `parent` and return its path: an action to
+/// start from, or with `preset` a look (a layout, a theme).
+pub fn create(parent: &Path, name: &str, preset: bool) -> Result<PathBuf> {
     if !is_valid_name(name) {
         return Err(PluginError::Invalid(format!(
             "{name:?}: a plugin name is lowercase letters, digits and '-'"
@@ -103,15 +162,30 @@ pub fn create(parent: &Path, name: &str) -> Result<PathBuf> {
         crate::atomic_write::write_atomic(&path, text)
             .map_err(|e| PluginError::io(format!("writing {}", path.display()), e))
     };
-    write(super::MANIFEST_FILE, &manifest(name))?;
-    write("bin/hello", HELLO)?;
-    write("README.md", &readme(name))?;
+    let program = if preset {
+        write(super::MANIFEST_FILE, &preset_manifest(name))?;
+        write(&format!("presets/{name}.toml"), &preset_layout(name))?;
+        write(&format!("themes/{name}.css"), THEME)?;
+        write("bin/clock", CLOCK)?;
+        "bin/clock"
+    } else {
+        write(super::MANIFEST_FILE, &manifest(name))?;
+        write("bin/hello", HELLO)?;
+        "bin/hello"
+    };
+    let try_it = match preset {
+        true => format!(
+            "tmuxy preset apply {name}:{name} # its layout and theme; `tmuxy ui reset` undoes it"
+        ),
+        false => format!("tmuxy plugin action {name}:hello   # or the pane menu's Plugins submenu"),
+    };
+    write("README.md", &readme(name, &try_it))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let hello = dir.join("bin/hello");
-        std::fs::set_permissions(&hello, std::fs::Permissions::from_mode(0o755))
-            .map_err(|e| PluginError::io(format!("chmod {}", hello.display()), e))?;
+        let program = dir.join(program);
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))
+            .map_err(|e| PluginError::io(format!("chmod {}", program.display()), e))?;
     }
     Ok(dir)
 }

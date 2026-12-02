@@ -1,0 +1,111 @@
+# Plugins in the layout
+
+How a plugin adds items to tmuxy's menus, bars and sidebars, and ships whole
+looks as presets. The layout itself (areas, item kinds, the layers) is
+[CUSTOMIZATION.md](CUSTOMIZATION.md); the rest of a plugin is
+[PLUGINS.md](PLUGINS.md); what a plugin may rely on is
+[PLUGIN-API.md](PLUGIN-API.md).
+
+## The `[ui]` table
+
+A manifest's `[ui]` table has the shape of `ui.toml`: `[ui.items."<id>"]`
+defines an item, `[ui.areas."<area>"]` places it. It is the plugin's layer
+of the layout, between `ui.defaults.toml` and the app's own changes, in
+install order (your own plugin first). Every key is checked with its line by
+`tmuxy plugin check`.
+
+| Rule | Why |
+| --- | --- |
+| Every item it defines is `<plugin>.<id>` | One plugin cannot redefine another's items, or tmuxy's |
+| An area takes only `add`, and only the plugin's own ids | A plugin suggests where its items go; it never replaces or hides what others placed. A whole list is a preset's. |
+| No `builtin` item | Only tmuxy draws built-ins |
+| A panel is `view = "list"` | The server runs a list's command in the plugin; a `pane` or `page` panel of a plugin is not run yet |
+| An `exec` argv names a program inside the plugin | As every plugin command: resolved and checked at each run, never by a shell |
+| An `action` of the plugin's own prefix names one of its `[[actions]]` | A typo fails the check, not a click |
+
+A plugin using `[ui]` sets `min_tmuxy` to the release that reads it: an
+older tmuxy refuses the unknown table.
+
+You move or hide a plugin's items like any other: `tmuxy ui hide clock.time`,
+or a `hide` in `ui.toml`. Removing the plugin removes its items; a placement
+of one in `ui.toml` or the state is then skipped, and `tmuxy config check`
+says the plugin is not installed. A plugin that does not run on this
+platform has no layer here.
+
+### How its items run
+
+An `exec` item or a `list` panel of a plugin runs like your own (on its
+`interval`, one run at a time, only while a client is attached, only when
+placed), but in the plugin's directory and with the environment of an
+action command ([PLUGIN-API.md](PLUGIN-API.md#the-environment-of-a-command)):
+`TMUXY_TARGET_PANE` is empty, and the context has `trigger: "ui"` and
+`item`, the item's id. A program that is not a file inside the plugin is
+not run, and the server logs why.
+
+A layout is reread when `plugins.json` changes (install, update, remove)
+and when your own `tmuxy-plugin.toml` is saved. An edit to a linked
+plugin's `[ui]` shows at the next `tmuxy config reload`.
+
+## Presets
+
+A preset is a whole look to share: a layout file inside the plugin and,
+optionally, a theme.
+
+| Key of `[[presets]]` | Meaning |
+| --- | --- |
+| `id` | Unique in the plugin; `tmuxy preset apply <plugin>:<id>` names it |
+| `title` | One line, shown by `tmuxy preset list` |
+| `file` | A `.toml` file inside the plugin, in the shape of `ui.toml` |
+| `theme` | One of the plugin's `[[themes]]` ids, or any theme name (`nord`, `other__night`) |
+
+The plugins a preset places items of go in the manifest's `depends`, so
+installing it installs them; `tmuxy plugin check` warns about a preset
+that places a plugin it does not depend on.
+
+The file's `areas` may hold any ids, with `items`, `hide` and `add`. An item
+it defines (with a `kind`) takes the plugin's prefix and joins the plugin's
+layer: defined everywhere, placed only where an applied preset or `[ui]`
+puts it. An entry with no `kind` changes keys of an item that exists
+(a `title`, `hidden`), anyone's.
+
+### The verbs
+
+| Command | Does |
+| --- | --- |
+| `tmuxy preset list` | Every preset installed: plugin, id, title, theme |
+| `tmuxy preset apply <plugin>:<id> --dry-run` | Prints each area that would change, what it holds and what it would hold, and the theme |
+| `tmuxy preset apply <plugin>:<id>` | The same, then writes the preset as the state layer (what the app's own Hide writes; `tmuxy ui reset` undoes it) and selects the theme |
+| `tmuxy preset export <name> [--dir D]` | Writes `tmuxy-<name>/`: the layout you have now, less the defaults, as a preset, with your theme |
+| `tmuxy plugin new --preset <name>` | Writes a preset plugin to start from: a layout, a theme and an `exec` item |
+
+Every one takes `--json`.
+
+**Apply** replaces the state layer: the app's earlier changes go. What
+`ui.toml` sets is left alone (an area whose list it sets, an id it names),
+and so is a theme `tmuxy.conf` sets; the output names each one. The theme
+is remembered as the app's own choice and every running app reloads it.
+
+**Export** writes every area whose list differs from what the defaults and
+the plugins make, whole, and the keys you changed on other items. Your own
+`user.` items become `<name>.` items. An `exec` program that is a file in
+your config dir is copied in; any other is wrapped in a script under `bin/`.
+A plugin it places items of goes in `depends` when it was installed from a
+repository; a linked one is named in a note. The result passes
+`tmuxy plugin check`.
+
+## Trust
+
+A preset or `[ui]` with no `exec` item and no `list` panel is data: it
+cannot run anything. Those that run are capabilities, so the install gate
+lists every one with its argv (`ui runs`), from `[ui]` and from every preset
+file, and every area `[ui]` places items in (`ui places`). An update that
+adds or changes one shows it and asks again.
+
+## Held by
+
+`tmuxy_core::plugins` unit tests (`tests_ui.rs`: the rules, the layer in the
+merge, a run's directory and environment, apply, export; `theme_contract.rs`),
+`packages/tmuxy-server/tests/preset_verbs.rs` (the verbs, as the CLI runs
+them), `tests/cli/cli-preset.test.js` (the routing) and
+`tests/16-personalization-plugins.test.js` (a dev-linked plugin's item in
+the status line, a preset applied in the app, the plugin removed).

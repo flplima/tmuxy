@@ -1,0 +1,5 @@
+#!/bin/sh
+# Says which plugin ran it, and whether it ran in the plugin's directory.
+where=elsewhere
+[ -f tmuxy-plugin.toml ] && where=home
+printf '{"text": "E2E-%s-%s", "class": "ok"}\n' "$TMUXY_PLUGIN_NAME" "$where"

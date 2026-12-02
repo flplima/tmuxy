@@ -315,7 +315,7 @@ pub async fn handle(cmd: ClientCommand, ctx: &impl HostCtx) -> Result<Value, Com
                 _ => return Err(CommandError::invalid(format!("no layout edit `{op}`"))),
             };
             let edited = tokio::task::spawn_blocking(move || {
-                crate::ui_layout::edit(&crate::paths::Layout::current(), change)
+                crate::plugins::ui::edit(&crate::paths::Layout::current(), change)
             })
             .await
             .map_err(|e| CommandError::unavailable(e.to_string()))?;

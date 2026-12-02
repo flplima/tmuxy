@@ -26,6 +26,8 @@ mod keymap_cli;
 mod permissions_file;
 #[cfg(feature = "native")]
 mod plugin_cli;
+#[cfg(feature = "native")]
+mod preset_cli;
 mod report_cli;
 mod run_cli;
 mod send_cli;
@@ -72,6 +74,10 @@ pub enum Verb {
     /// move an item, reset the app's changes. Backs `tmuxy ui`.
     #[cfg(feature = "native")]
     Ui(ui_cli::UiArgs),
+    /// The looks plugins ship: list them, apply one, export yours. Backs
+    /// `tmuxy preset`.
+    #[cfg(feature = "native")]
+    Preset(preset_cli::PresetArgs),
     /// Type keys, or paste text, into a pane, asking the user there first
     /// when it is not the caller's own. Backs `tmuxy pane send` and
     /// `tmuxy pane paste`, which resolve the target and the caller.
@@ -147,6 +153,8 @@ pub async fn run(verb: Verb) {
         Verb::Keymap(args) => keymap_cli::run(args),
         #[cfg(feature = "native")]
         Verb::Ui(args) => ui_cli::run(args),
+        #[cfg(feature = "native")]
+        Verb::Preset(args) => preset_cli::run(args),
         Verb::Send(args) => send_cli::run(args).await,
         Verb::SendQueue(args) => send_cli::run_queue(args).await,
         Verb::Ask(args) => ask_cli::run(args).await,
