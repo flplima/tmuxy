@@ -8,7 +8,7 @@
 
 import { withTransport } from './withTransport';
 import { parseInventory, READ_PLUGINS_COMMAND } from '../../domain/plugins';
-import { parseTextItems } from '../../domain/ui/itemValues';
+import { parseTextItems, type TextScopes } from '../../domain/ui/itemValues';
 import type { AppMachineEvent } from '../types/events';
 import type { PromptRunners } from './promptActions';
 
@@ -16,7 +16,7 @@ export type ReadEvent =
   /** Read the plugin inventory (`@tmuxy-plugins`) and send PLUGINS_RECEIVED. */
   | { type: 'FETCH_PLUGINS' }
   /** Have tmux expand the layout's `text` items (`domain/ui/itemValues.ts`); answered as TEXT_ITEMS_LOADED. */
-  | { type: 'FETCH_TEXT_ITEMS'; command: string; ids: readonly string[] };
+  | { type: 'FETCH_TEXT_ITEMS'; command: string; ids: TextScopes<string> };
 
 export const isReadEvent = (event: { type: string }): event is ReadEvent =>
   event.type === 'FETCH_PLUGINS' || event.type === 'FETCH_TEXT_ITEMS';

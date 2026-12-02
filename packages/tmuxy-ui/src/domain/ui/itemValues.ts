@@ -5,7 +5,9 @@
  * - `exec` and pushed values come from the host (the `ui-values` event,
  *   `tmuxy_core::host::ui_exec`), by item id.
  * - `text` items are tmux format strings this client has tmux expand, in
- *   band, for its active pane: one `display-message -p` for all of them.
+ *   band, each for its scope (the active pane, a tab, a pane): one
+ *   `display-message -p` for all of them, the tabs and panes through tmux's
+ *   own `#{W:...}` and `#{P:...}` loops.
  *
  * Every value is untrusted: drawn as text, its class kept only when it is
  * one plain word.
@@ -55,35 +57,121 @@ function isSafeFormat(format: string): boolean {
   return !format.includes('#(');
 }
 
+/** An item id and its format. */
+type TextFormat = readonly [string, string];
+
 /** The `text` items of `entries` whose format tmux can expand, each once. */
-export function textFormats(entries: readonly UiAreaEntry[]): ReadonlyArray<[string, string]> {
+export function textFormats(entries: readonly UiAreaEntry[]): readonly TextFormat[] {
   const seen = new Set<string>();
-  const formats: Array<[string, string]> = [];
+  const formats: TextFormat[] = [];
   for (const { id, item } of entries) {
     if (item.kind !== 'text' || !item.text || !isSafeFormat(item.text) || seen.has(id)) continue;
     seen.add(id);
-    formats.push([id, item.text.split(SEP).join('')]);
+    formats.push([id, item.text]);
   }
   return formats;
 }
 
-/** The one query that expands every format for `paneId`. */
-export function textItemsQuery(
-  paneId: PaneId,
-  formats: ReadonlyArray<readonly [string, string]>,
-): string {
-  return expandFormat(paneId, formats.map(([, format]) => format).join(SEP));
+/**
+ * The formats one refresh expands, by the scope each is expanded for: the
+ * client's active pane (the status line, the top bar), every tab (for its
+ * own active pane), and every pane of every tab.
+ */
+export interface TextScopes<T> {
+  readonly active: readonly T[];
+  readonly tab: readonly T[];
+  readonly pane: readonly T[];
 }
 
-/** The answer to `textItemsQuery`, by item id: one line each, styling stripped. */
+/** Where a scoped value is kept: `<pane or window id>/<item id>`; the active scope's under the bare id. */
+export function textValueKey(id: string, scope?: string): string {
+  return scope ? `${scope}/${id}` : id;
+}
+
+/** Between a tab's or pane's id and its values, between two of them, and between the scopes. */
+const FIELD = '␟';
+const RECORD = '␜';
+const GROUP = '␝';
+const SEPARATORS = [SEP, FIELD, RECORD, GROUP];
+
+/**
+ * A format put inside a `#{W:...}` or `#{P:...}` loop: a comma or a closing
+ * brace outside any `#{...}` of its own would end the loop's argument, so
+ * each is escaped (`#,`, `#}`); tmux prints them as they were.
+ */
+function inLoop(format: string): string {
+  let depth = 0;
+  let out = '';
+  for (let i = 0; i < format.length; i++) {
+    const ch = format[i];
+    const next = format[i + 1];
+    if (ch === '#' && next !== undefined && ',#{}:'.includes(next)) {
+      if (next === '{') depth++;
+      out += ch + next;
+      i++;
+    } else if (ch === '}' && depth > 0) {
+      depth--;
+      out += ch;
+    } else {
+      out += depth === 0 && (ch === ',' || ch === '}') ? `#${ch}` : ch;
+    }
+  }
+  return out;
+}
+
+/** One tab's or pane's record: its id, then each format. */
+function record(id: string, formats: readonly TextFormat[]): string {
+  return `${id}${FIELD}${formats.map(([, format]) => inLoop(format)).join(SEP)}${RECORD}`;
+}
+
+/** The one query that expands every format, each in its scope, from `paneId`'s session. */
+export function textItemsQuery(paneId: PaneId, formats: TextScopes<TextFormat>): string {
+  const clean = (list: readonly TextFormat[]) =>
+    list.map(
+      ([id, format]): TextFormat => [
+        id,
+        SEPARATORS.reduce((text, sep) => text.split(sep).join(''), format),
+      ],
+    );
+  const tab = clean(formats.tab);
+  const pane = clean(formats.pane);
+  const groups = [
+    clean(formats.active)
+      .map(([, format]) => format)
+      .join(SEP),
+    tab.length > 0 ? `#{W:${record('#{window_id}', tab)}}` : '',
+    pane.length > 0 ? `#{W:#{P:${record('#{pane_id}', pane)}}}` : '',
+  ];
+  return expandFormat(paneId, groups.join(GROUP));
+}
+
+/** One expanded value: its first line, styling stripped. */
+const plain = (value: string | undefined) =>
+  (value ?? '').replace(STYLE_RUN, '').split('\n')[0] ?? '';
+
+/** The answer to `textItemsQuery`, by `textValueKey`. */
 export function parseTextItems(
-  ids: readonly string[],
+  ids: TextScopes<string>,
   output: string,
 ): Readonly<Record<string, string>> {
-  const parts = output.replace(/\n$/, '').split(SEP);
+  const [active = '', tabs = '', panes = ''] = output.replace(/\n$/, '').split(GROUP);
   const values: Record<string, string> = {};
-  ids.forEach((id, i) => {
-    values[id] = (parts[i] ?? '').replace(STYLE_RUN, '').split('\n')[0] ?? '';
+  const parts = active.split(SEP);
+  ids.active.forEach((id, i) => {
+    values[id] = plain(parts[i]);
   });
+  const readRecords = (text: string, scopedIds: readonly string[]) => {
+    for (const rec of text.split(RECORD)) {
+      const at = rec.indexOf(FIELD);
+      if (at < 0) continue;
+      const scope = rec.slice(0, at).trim();
+      const fields = rec.slice(at + FIELD.length).split(SEP);
+      scopedIds.forEach((id, i) => {
+        values[textValueKey(id, scope)] = plain(fields[i]);
+      });
+    }
+  };
+  readRecords(tabs, ids.tab);
+  readRecords(panes, ids.pane);
   return values;
 }

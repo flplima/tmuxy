@@ -65,3 +65,39 @@
   flex-shrink: 0;
   height: 100%;
 }
+
+/* A layout's own item in the top bar: a value (`text`, `exec`) or an action
+   button, one row high, in the bar's font. A theme styles it through its
+   data-item, data-area and data-class attributes. */
+.topbar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5ch;
+  flex-shrink: 0;
+  color: var(--text-dark);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 30ch;
+}
+
+.topbar-action {
+  appearance: none;
+  background: none;
+  border: none;
+  margin: 0;
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: var(--radius-md);
+  font: inherit;
+  cursor: pointer;
+}
+
+.topbar-action:hover {
+  color: var(--text-secondary);
+  background-color: var(--bg-medium);
+}
+
+.topbar-action svg {
+  width: 14px;
+  height: 14px;
+}

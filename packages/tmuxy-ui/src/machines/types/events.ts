@@ -1,7 +1,7 @@
 import type { PushState } from '../../infra/pushNotifications';
 import type { ServerState, KeyBindings, Appearance, ProcessIcons } from '../../domain/wire';
 import type { UiLayout } from '../../domain/ui/layout';
-import type { UiValues } from '../../domain/ui/itemValues';
+import type { TextScopes, UiValues } from '../../domain/ui/itemValues';
 import type { PaneContent } from '../../domain/wireCells';
 import type {
   ProfilesInfo,
@@ -410,9 +410,9 @@ export type AppMachineEvent =
   | { type: 'UI_LAYOUT_RECEIVED'; layout: UiLayout }
   /** What the layout's `exec` items and pushed values show (`ui-values`). */
   | { type: 'UI_VALUES_RECEIVED'; values: UiValues }
-  /** Have tmux expand the `text` items of the status line for the active pane. */
-  | { type: 'REFRESH_TEXT_ITEMS'; command: string; ids: readonly string[] }
-  /** tmux's expansion of the `text` items, by id. */
+  /** Have tmux expand the layout's `text` items, each for its scope (`domain/ui/itemValues.ts`). */
+  | { type: 'REFRESH_TEXT_ITEMS'; command: string; ids: TextScopes<string> }
+  /** tmux's expansion of the `text` items, by `textValueKey`. */
   | { type: 'TEXT_ITEMS_LOADED'; values: Readonly<Record<string, string>> }
   /** Change the layout's state layer, as `tmuxy ui hide` / `reset` do (docs/CUSTOMIZATION.md). */
   | { type: 'EDIT_UI_LAYOUT'; op: 'hide' | 'reset'; id?: string }

@@ -69,9 +69,18 @@
       "core.sep.tab-3",
       "core.tab.close"
     ],
-    "overview.card": [],
-    "pane-header.left": [],
-    "pane-header.right": [],
+    "overview.card": [
+      "core.overview.label",
+      "core.overview.close"
+    ],
+    "pane-header.left": [
+      "core.pane-header.menu"
+    ],
+    "pane-header.right": [
+      "core.pane-header.marked",
+      "core.pane-header.minimize",
+      "core.pane-header.close"
+    ],
     "phone.bottom": [],
     "phone.keys": [],
     "sidebar.left": [],
@@ -87,11 +96,29 @@
       "core.status.host",
       "core.status.session"
     ],
-    "tab.left": [],
-    "tab.right": [],
-    "topbar.actions": [],
-    "topbar.left": [],
-    "topbar.right": []
+    "tab.left": [
+      "core.tab.state-mark",
+      "core.tab.jump-hint"
+    ],
+    "tab.right": [
+      "core.tab.stacked-badge",
+      "core.tab.zoom-badge"
+    ],
+    "topbar.actions": [
+      "core.topbar.scroll",
+      "core.topbar.latency",
+      "core.topbar.new-tab",
+      "core.topbar.overview"
+    ],
+    "topbar.left": [
+      "core.topbar.menu",
+      "core.topbar.left-sidebar",
+      "core.topbar.left-sidebar-title"
+    ],
+    "topbar.right": [
+      "core.topbar.right-sidebar-title",
+      "core.topbar.right-sidebar"
+    ]
   },
   "items": {
     "core.activity.most-urgent": {
@@ -260,6 +287,14 @@
     "core.notify.toggle": {
       "kind": "action"
     },
+    "core.overview.close": {
+      "kind": "builtin",
+      "title": "Close Tab"
+    },
+    "core.overview.label": {
+      "kind": "builtin",
+      "title": "Tab Name"
+    },
     "core.overview.toggle": {
       "kind": "action"
     },
@@ -268,6 +303,22 @@
     },
     "core.palette.open": {
       "kind": "action"
+    },
+    "core.pane-header.close": {
+      "kind": "builtin",
+      "title": "Close Pane"
+    },
+    "core.pane-header.marked": {
+      "kind": "builtin",
+      "title": "Marked"
+    },
+    "core.pane-header.menu": {
+      "kind": "builtin",
+      "title": "Pane Menu"
+    },
+    "core.pane-header.minimize": {
+      "kind": "builtin",
+      "title": "Minimize"
     },
     "core.pane.clear": {
       "kind": "action"
@@ -471,6 +522,10 @@
     "core.tab.close": {
       "kind": "action"
     },
+    "core.tab.jump-hint": {
+      "kind": "builtin",
+      "title": "Jump Hint"
+    },
     "core.tab.last": {
       "kind": "action"
     },
@@ -489,6 +544,18 @@
     "core.tab.stack-toggle": {
       "kind": "action"
     },
+    "core.tab.stacked-badge": {
+      "kind": "builtin",
+      "title": "Stacked Panes"
+    },
+    "core.tab.state-mark": {
+      "kind": "builtin",
+      "title": "Tab State"
+    },
+    "core.tab.zoom-badge": {
+      "kind": "builtin",
+      "title": "Pane Zoom"
+    },
     "core.theme.list": {
       "kind": "builtin",
       "title": "Themes"
@@ -496,6 +563,42 @@
     "core.theme.modes": {
       "kind": "builtin",
       "title": "Theme Modes"
+    },
+    "core.topbar.latency": {
+      "kind": "builtin",
+      "title": "Link Latency"
+    },
+    "core.topbar.left-sidebar": {
+      "kind": "builtin",
+      "title": "Left Sidebar Toggle"
+    },
+    "core.topbar.left-sidebar-title": {
+      "kind": "builtin",
+      "title": "Left Sidebar Title"
+    },
+    "core.topbar.menu": {
+      "kind": "builtin",
+      "title": "App Menu"
+    },
+    "core.topbar.new-tab": {
+      "kind": "builtin",
+      "title": "New Tab"
+    },
+    "core.topbar.overview": {
+      "kind": "builtin",
+      "title": "Tabs Overview"
+    },
+    "core.topbar.right-sidebar": {
+      "kind": "builtin",
+      "title": "Right Sidebar Toggle"
+    },
+    "core.topbar.right-sidebar-title": {
+      "kind": "builtin",
+      "title": "Right Sidebar Title"
+    },
+    "core.topbar.scroll": {
+      "kind": "builtin",
+      "title": "Scroll Tabs"
     },
     "core.trace.copy": {
       "kind": "action"

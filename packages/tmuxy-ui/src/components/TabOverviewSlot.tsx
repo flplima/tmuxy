@@ -4,7 +4,7 @@ import type { overviewSlots } from '../domain/tabOverview';
 import type { useReorderDrag } from './useReorderDrag';
 import type { WindowId } from '../domain/ids';
 import { TabShot } from './TabShot';
-import { Tooltip } from './Tooltip';
+import { OverviewCardItems } from './bars/OverviewCardArea';
 
 interface TabOverviewSlotsProps {
   slots: ReturnType<typeof overviewSlots>;
@@ -80,25 +80,13 @@ export function TabOverviewSlots({
             onPointerCancel={reorder.handlePointerCancel}
           >
             <div className="tab-overview-slot-header">
-              <span className="tab-overview-slot-label">
-                {slot.position}:{slot.window.name || `Tab ${slot.position}`}
-              </span>
-              <Tooltip label="Close tab">
-                {/* An ARIA option may hold no control of its own, so this
-                      pointer shortcut for Delete is no button and is hidden
-                      from assistive technology. */}
-                <span
-                  className="tab-overview-slot-close"
-                  aria-hidden="true"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    send({ type: 'CLOSE_TAB', windowId: slot.window.id });
-                  }}
-                >
-                  ✕
-                </span>
-              </Tooltip>
+              <OverviewCardItems
+                scope={{
+                  window: slot.window,
+                  position: slot.position,
+                  onClose: () => send({ type: 'CLOSE_TAB', windowId: slot.window.id }),
+                }}
+              />
             </div>
             {/* The active tab's frame is the FLIP target: the live grid is
                 drawn over it, so its wireframe only shows through the

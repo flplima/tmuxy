@@ -118,8 +118,7 @@
   min-width: 0;
 }
 
-.pane-tab:first-child,
-.pane-header-icon-menu + .pane-tabs > .pane-tab {
+.pane-tab:first-child {
   padding-left: 4px;
 }
 
@@ -307,4 +306,39 @@
 .pane-header-minimize:hover {
   background-color: color-mix(in srgb, var(--term-white) 20%, transparent);
   opacity: 1;
+}
+
+/* A layout's own item in the header: a value (`text`) or an action button,
+   in the header's one row. A theme styles it through its data-item,
+   data-area and data-class attributes. */
+.pane-header-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5ch;
+  flex-shrink: 0;
+  max-width: 40ch;
+  height: 100%;
+  padding: 0 var(--spacing-md);
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+
+.pane-header-action {
+  appearance: none;
+  background: none;
+  border: none;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pane-header-action:hover {
+  color: var(--pane-header-text-active);
+}
+
+.pane-header-action svg {
+  width: 12px;
+  height: 12px;
 }

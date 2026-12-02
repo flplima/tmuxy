@@ -6,6 +6,7 @@ import {
   safePercentage,
   textFormats,
   textItemsQuery,
+  textValueKey,
 } from '../ui/itemValues';
 import type { UiAreaEntry } from '../ui/layout';
 
@@ -25,12 +26,35 @@ describe('text items', () => {
       entry('user.job', '#(date)'),
     ]);
     expect(formats.map(([id]) => id)).toEqual(['user.cmd', 'user.path']);
-    const query = textItemsQuery(pid('%3'), formats);
+    const query = textItemsQuery(pid('%3'), { active: formats, tab: [], pane: [] });
     expect(query).toBe(
-      "display-message -p -t %3 '#{pane_current_command}␞#{pane_current_path} it'\\''s'",
+      "display-message -p -t %3 '#{pane_current_command}␞#{pane_current_path} it'\\''s␝␝'",
     );
-    const values = parseTextItems(['user.cmd', 'user.path'], 'vim␞#[fg=red]/home/me#[default] x\n');
+    const ids = { active: ['user.cmd', 'user.path'], tab: [], pane: [] };
+    const values = parseTextItems(ids, 'vim␞#[fg=red]/home/me#[default] x␝␝\n');
     expect(values).toEqual({ 'user.cmd': 'vim', 'user.path': '/home/me x' });
+  });
+
+  it('expand a tab item for every tab and a pane item for every pane, in the same query', () => {
+    const query = textItemsQuery(pid('%3'), {
+      active: [],
+      tab: [['user.zoom', '#{?window_zoomed_flag,Z,}']],
+      pane: [['user.where', 'in #{pane_current_path}, ok}']],
+    });
+    // A loop's argument ends at a bare comma or brace: the user's are escaped,
+    // the ones inside their own #{...} are not.
+    expect(query).toBe(
+      "display-message -p -t %3 '␝#{W:#{window_id}␟#{?window_zoomed_flag,Z,}␜}" +
+        "␝#{W:#{P:#{pane_id}␟in #{pane_current_path}#, ok#}␜}}'",
+    );
+    const output = '␝@1␟Z␜@2␟␜␝%1␟in /a, ok}␜%4␟in /b, ok}␜\n';
+    const values = parseTextItems({ active: [], tab: ['user.zoom'], pane: ['user.where'] }, output);
+    expect(values).toEqual({
+      [textValueKey('user.zoom', '@1')]: 'Z',
+      [textValueKey('user.zoom', '@2')]: '',
+      [textValueKey('user.where', '%1')]: 'in /a, ok}',
+      [textValueKey('user.where', '%4')]: 'in /b, ok}',
+    });
   });
 });
 

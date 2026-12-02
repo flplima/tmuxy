@@ -1,29 +1,14 @@
-import { TabJumpHint } from './JumpHint';
 import { siblingShift, type useReorderDrag } from './useReorderDrag';
 import type { TmuxWindow } from '../domain/client';
-import { Tooltip } from './Tooltip';
 import { InlineRename } from './InlineRename';
 import type { WindowId } from '../domain/ids';
-import { PaneStateMark } from './PaneStateMark';
 import { tabIcon } from './paneTabDisplay';
+import { TabItems, type TabScope } from './bars/TabArea';
 import { useAppSelector } from '../machines/appHooks';
 import { selectKeyBindings } from '../machines/selectors/ui';
-import { TmuxOp } from '../domain/commands';
-import { keyHint, withKeyHint } from '../domain/keyLabels';
-import { actionKeyHint } from '../domain/actions/keys';
 import { type PaneStateName } from '../domain/paneState';
 import type { AppMachineEvent } from '../machines/types/events';
 import type { selectTabDrop } from '../machines/selectors/layout';
-
-/** What the tab's busiest pane is doing; while all are idle, the tab's icon. */
-function TabMark({ icon, state }: { icon: string; state: PaneStateName }) {
-  if (state !== 'idle') return <PaneStateMark state={state} className="tab-mark" />;
-  return (
-    <span className="tab-mark" aria-hidden="true">
-      {icon}
-    </span>
-  );
-}
 
 interface WindowTabItemProps {
   window: TmuxWindow;
@@ -41,8 +26,6 @@ interface WindowTabItemProps {
   handleContextMenu: (e: React.MouseEvent, windowId: WindowId) => void;
   send: (event: AppMachineEvent) => void;
 }
-
-const ZOOM_TOGGLE = TmuxOp.ZoomToggle({ paneId: null });
 
 export function WindowTabItem({
   window,
@@ -63,6 +46,14 @@ export function WindowTabItem({
   const keybindings = useAppSelector(selectKeyBindings);
   const { dragging, dropMarkerAt } = reorder;
   const visualIndex = idx + 1;
+  const { icon, label } = tabIcon(window.name, visualIndex);
+  const scope: TabScope = {
+    window,
+    position: visualIndex,
+    icon,
+    state: tabStates.get(window.id) ?? 'idle',
+    keybindings,
+  };
   const isDragged = dragging?.windowId === window.id;
   const shift = dragging && !isDragged ? siblingShift(dragging, idx) : 0;
   const style = isDragged
@@ -109,34 +100,12 @@ export function WindowTabItem({
           onCancel={() => send({ type: 'RENAME_TAB_COMMIT', windowId: window.id, name: null })}
         />
       ) : (
-        (() => {
-          const { icon, label } = tabIcon(window.name, visualIndex);
-          return (
-            <>
-              <TabMark icon={icon} state={tabStates.get(window.id) ?? 'idle'} />
-              <TabJumpHint position={visualIndex} />
-              <span className="tab-name-label">{label}</span>
-            </>
-          );
-        })()
+        <>
+          <TabItems area="tab.left" scope={scope} />
+          <span className="tab-name-label">{label}</span>
+        </>
       )}
-      {/* Window state, so a background tab shows them too. */}
-      {window.collapsible && (
-        <Tooltip
-          label={withKeyHint('Stacked Panes', actionKeyHint(keybindings, 'core.tab.stack-toggle'))}
-        >
-          <span className="tab-flag" aria-label="Stacked Panes">
-            {'\uf51e'}
-          </span>
-        </Tooltip>
-      )}
-      {window.zoomed && (
-        <Tooltip label={withKeyHint('Pane Zoom', keyHint(keybindings, ZOOM_TOGGLE))}>
-          <span className="tab-flag" aria-label="Pane Zoom">
-            ⛶
-          </span>
-        </Tooltip>
-      )}
+      <TabItems area="tab.right" scope={scope} />
     </span>
   );
 }

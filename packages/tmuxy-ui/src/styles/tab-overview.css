@@ -256,3 +256,15 @@
 .inline-rename::selection {
   background: color-mix(in srgb, var(--term-white) 35%, transparent);
 }
+
+/* A layout's own `text` item in a card's caption row, expanded for that
+   card's tab. A theme styles it through its data-item, data-area and
+   data-class attributes. */
+.tab-overview-item {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 20ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}

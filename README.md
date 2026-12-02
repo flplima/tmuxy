@@ -211,7 +211,7 @@ tmuxy widget tree                # the session/tab/pane tree, as a pane
 tmuxy open notes.md              # preview a markdown file or a page, following it as it changes
 ```
 
-### Your own status line
+### Your own status line and bars
 
 The status line at the bottom reads `~/.config/tmuxy/ui.toml`: move or hide
 its parts, and add your own. A `text` item is a tmux format, an `exec` item a
@@ -238,6 +238,29 @@ kind = "text"
 ```bash
 tmuxy ui set user.build --text "build ok" --class ok   # every app shows it at once
 tmuxy ui explain                                        # what each item shows, its runs and failures
+```
+
+The top bar, the tabs, the pane headers and the overview cards read the same
+file. A `text` item in a tab or a pane header is expanded for that tab or pane:
+
+```toml
+[areas."topbar.actions"]
+hide = ["core.topbar.latency"]
+
+[areas."pane-header.right"]
+add = [{ id = "user.where", first = true }]
+
+[areas."tab.right"]
+add = ["user.zoomed"]
+
+[items."user.where"]
+kind = "text"
+text = "#{pane_current_path}"
+
+[items."user.zoomed"]
+kind = "text"
+text = "Z"
+when = "tab.zoomed"
 ```
 
 [docs/CUSTOMIZATION.md](docs/CUSTOMIZATION.md) has the rest.

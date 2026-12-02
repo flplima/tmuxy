@@ -3,6 +3,10 @@
  * cluster as wide as each sidebar, the tabs over the pane grid — so the
  * dividers line up.
  *
+ * Its buttons are the items of three areas, `topbar.left`, `topbar.actions`
+ * and `topbar.right` (bars/TopBarArea.tsx); the tab list between them is
+ * not an item.
+ *
  * In the desktop app the bar is also the window's title bar
  * (infra/desktopWindow.ts). On macOS the native menu bar replaces the app
  * menu, room is kept for the traffic-light buttons, and the bar reports its
@@ -24,34 +28,29 @@ import {
 import { LogProfiler } from './renderLog';
 import { pressMovesWindow } from './titleBarPress';
 import { WindowTabs } from './WindowTabs';
-import { AppMenu } from './menus/AppMenu';
-import { SidebarToggle } from './SidebarToggle';
-import { TabOverviewToggle } from './TabOverviewToggle';
-import { NewTabButton } from './NewTabButton';
-import { TabStripScroll } from './TabStripScroll';
-import { LinkLatencyBadge } from './LinkLatencyBadge';
-import { SidebarTitle } from './SidebarTitle';
 import { useWindowStyle } from './useWindowStyle';
+import { TopBarItems, type TopBarScope } from './bars/TopBarArea';
+import { TOPBAR_AREAS } from './bars/areas';
+import { useBarAreas } from './bars/useBarAreas';
 import './StatusBar.css';
 
 /** A host's wrapper around the tab strip (the demo site frames it). */
 export type RenderTabline = (props: { children: ReactNode }) => ReactNode;
 
 /**
- * The tab strip's own buttons, at its right end. A phone's strip
- * (components/phone/PhoneTabStrip.tsx) leaves out the link's round trip: its
- * bottom view, or held sideways its left column, carries it.
+ * The tab strip's own buttons, at its right end: the `topbar.actions` area.
+ * By default paging the strip comes before the "+", since it is about the
+ * tabs already there, and a button that comes and goes must not push the
+ * ones that do not. A phone's strip (components/phone/PhoneTabStrip.tsx)
+ * leaves out the link's round trip: its bottom view, or held sideways its
+ * left column, carries it.
  */
 export function TabStripActions({ latency = true }: { latency?: boolean }) {
+  const entries = useBarAreas(TOPBAR_AREAS);
+  const scope: TopBarScope = { dockedLeft: false, dockedRight: false, latency };
   return (
     <div className="statusbar-actions">
-      {/* Before the "+": paging the strip is about the tabs already there,
-          and a button that comes and goes must not push the ones that do
-          not. */}
-      <TabStripScroll />
-      {latency && <LinkLatencyBadge />}
-      <NewTabButton />
-      <TabOverviewToggle />
+      <TopBarItems area="topbar.actions" entries={entries} scope={scope} />
     </div>
   );
 }
@@ -105,6 +104,8 @@ export const StatusBar = memo(function StatusBar({
   }, [dockedLeft, dockedRight]);
   const leftCluster = leftWidth - inset.left;
   const rightCluster = rightWidth - inset.right;
+  const entries = useBarAreas(TOPBAR_AREAS);
+  const scope: TopBarScope = { dockedLeft, dockedRight, latency: true };
 
   const defaultContent = (
     <>
@@ -116,14 +117,10 @@ export const StatusBar = memo(function StatusBar({
         style={dockedLeft ? { flex: `0 0 ${leftCluster}px`, width: leftCluster } : undefined}
       >
         {/* Room for the traffic lights — unless the No Title Bar style has
-            hidden them, when the bar starts at the window's edge. */}
-        {isMacTauri ? (
-          windowStyle !== 'no-title-bar' && <div className="traffic-light-spacer" />
-        ) : (
-          <AppMenu />
-        )}
-        <SidebarToggle side="left" />
-        {dockedLeft && <SidebarTitle side="left" />}
+            hidden them, when the bar starts at the window's edge. Not an
+            item: the window's own buttons sit there. */}
+        {isMacTauri && windowStyle !== 'no-title-bar' && <div className="traffic-light-spacer" />}
+        <TopBarItems area="topbar.left" entries={entries} scope={scope} />
       </div>
       <WindowTabs />
       {/* Tab-level actions at the strip's right end: they sit BEFORE the
@@ -136,8 +133,7 @@ export const StatusBar = memo(function StatusBar({
         }`}
         style={dockedRight ? { flex: `0 0 ${rightCluster}px`, width: rightCluster } : undefined}
       >
-        {dockedRight && <SidebarTitle side="right" />}
-        <SidebarToggle side="right" />
+        <TopBarItems area="topbar.right" entries={entries} scope={scope} />
       </div>
     </>
   );
