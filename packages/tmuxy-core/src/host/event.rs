@@ -13,8 +13,9 @@ use serde::Serialize;
 use super::KeyBindings;
 use crate::control_mode::LogKind;
 use crate::theme::ThemeSettings;
-use crate::ui_layout::UiLayoutPayload;
+use crate::ui_layout::{ItemValue, UiLayoutPayload};
 use crate::StateUpdate;
+use std::collections::BTreeMap;
 
 /// What a client is told when it connects, before anything else.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -68,6 +69,9 @@ pub enum HostEvent {
     /// The resolved layout of the chrome (`crate::ui_layout`): on attach,
     /// and whenever `ui.toml` or the state layer changes.
     UiLayout(Box<UiLayoutPayload>),
+    /// What the layout's `exec` items and pushed values show now, by item
+    /// id: on attach, and whenever one of them changes.
+    UiValues(Box<BTreeMap<String, ItemValue>>),
     Log {
         kind: LogKind,
         message: String,
@@ -115,6 +119,7 @@ impl HostEvent {
             Self::ThemeSettings(_) => "theme-settings",
             Self::CssChanged => "css-changed",
             Self::UiLayout(_) => "ui-layout",
+            Self::UiValues(_) => "ui-values",
             Self::Log { .. } => "log",
             Self::Fatal { .. } => "fatal",
             Self::Detached { .. } => "detached",
@@ -158,6 +163,7 @@ impl Serialize for EventData<'_> {
             HostEvent::ThemeSettings(settings) => settings.serialize(serializer),
             HostEvent::CssChanged => serializer.serialize_unit(),
             HostEvent::UiLayout(layout) => layout.serialize(serializer),
+            HostEvent::UiValues(values) => values.serialize(serializer),
             HostEvent::Log { kind, message } => {
                 let mut s = serializer.serialize_struct("Log", 2)?;
                 s.serialize_field("kind", kind)?;

@@ -359,6 +359,16 @@ pub const SERVER_LOG: File = File::state(
     false,
     "What the launchd agent `tmuxy server install` writes on macOS logs (systemd logs to the journal).",
 );
+pub const UI_VALUES: File = File::state(
+    "ui-values.json",
+    false,
+    "The values `tmuxy ui set` pushed into the layout's items.",
+);
+pub const UI_EXPLAIN: File = File::state(
+    "ui-explain.json",
+    false,
+    "The last run of every `exec` item, for `tmuxy ui explain`.",
+);
 pub const RELOAD_MARKER: File =
     File::state("config-reload", false, "Touched by `tmuxy config reload`.");
 pub const PLUGINS_STATE: File = File::state(
@@ -407,6 +417,8 @@ pub const FILES: &[File] = &[
     LAUNCHER,
     PID,
     SERVER_LOG,
+    UI_VALUES,
+    UI_EXPLAIN,
     RELOAD_MARKER,
     PLUGINS_STATE,
     SESSIONS,

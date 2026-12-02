@@ -10,6 +10,8 @@ import { asFixture } from '../stories/fixtures/FixtureAdapter';
 import panes from '../stories/fixtures/gen/panes.json';
 import { storyApp } from '../stories/storyApp';
 import type { AppHandle } from '../machines/testView';
+import type { UiItem, UiLayout } from '../domain/ui/layout';
+import { DEFAULT_UI_LAYOUT } from '../domain/ui/defaultLayout';
 
 type AppEvent = Parameters<AppHandle['send']>[0];
 
@@ -222,5 +224,112 @@ export const InboxCountsOnAPhone: Story = {
     expect(session.right).toBeLessThanOrEqual(bar.right);
     expect(rectOf(chip).height).toBeLessThanOrEqual(bar.height);
     phoneRule.remove();
+  },
+};
+
+/** The defaults with `areas` and `items` of a user's layer over them. */
+const userLayout = (
+  areas: Record<string, readonly string[]>,
+  items: Record<string, UiItem> = {},
+): UiLayout => ({
+  areas: { ...DEFAULT_UI_LAYOUT.areas, ...areas },
+  items: { ...DEFAULT_UI_LAYOUT.items, ...items },
+  pinned: [],
+  pinnedAreas: [],
+});
+
+/** Drawn on the line: within its width, its middle on the row (the segments' padding is clipped). */
+const inside = (inner: DOMRect, outer: DOMRect) =>
+  inner.width > 0 &&
+  inner.left >= outer.left &&
+  inner.right <= outer.right &&
+  (inner.top + inner.bottom) / 2 >= outer.top &&
+  (inner.top + inner.bottom) / 2 <= outer.bottom;
+
+/**
+ * A layout that moves the session left, hides the host, and adds a `text`,
+ * an `exec` and an `action` item: each drawn in its area, inside the line,
+ * with the attributes a theme reads, and an unsafe class left off.
+ */
+export const CustomItems: Story = {
+  render: () => (
+    <FixtureProvider height={60} fixture={{ ...PANES, hostname: 'gaphs04' }} start="one">
+      <TmuxStatusBar />
+    </FixtureProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => canvas.getByTestId('tmux-status-bar'), { timeout: 5000 });
+    storyApp().send({
+      type: 'UI_LAYOUT_RECEIVED',
+      layout: userLayout(
+        {
+          'status.left': ['core.status.session', 'user.cmd'],
+          'status.right': ['user.battery', 'user.bad', 'user.new-tab', 'core.status.inbox'],
+        },
+        {
+          'user.cmd': { kind: 'text', text: '#{pane_current_command}' },
+          'user.battery': { kind: 'exec', exec: ['./battery.sh'] },
+          'user.bad': { kind: 'exec', exec: ['./bad.sh'] },
+          'user.new-tab': { kind: 'action', action: 'core.tab.new', title: 'New Tab' },
+        },
+      ),
+    });
+    storyApp().send({ type: 'TEXT_ITEMS_LOADED', values: { 'user.cmd': 'vim' } });
+    storyApp().send({
+      type: 'UI_VALUES_RECEIVED',
+      values: {
+        'user.battery': { text: '81%', tooltip: 'charging', class: 'ok', percentage: 81 },
+        'user.bad': { text: '<b>x</b>', class: 'x" onclick="y' },
+      },
+    });
+    const item = (id: string) =>
+      waitFor(() => {
+        const el = canvasElement.querySelector<HTMLElement>(`[data-item="${id}"]`);
+        expect(el).not.toBeNull();
+        return el!;
+      });
+    // The layout's own items exist only once it has landed; the session
+    // is drawn again in its new area then, so it is read after them.
+    const newTab = await item('user.new-tab');
+    const cmd = await item('user.cmd');
+    const battery = await item('user.battery');
+    const bad = await item('user.bad');
+    const session = await item('core.status.session');
+    const bar = rectOf(canvas.getByTestId('tmux-status-bar'));
+    for (const el of [session, cmd, battery, bad, newTab]) {
+      expect(inside(rectOf(el), bar), el.dataset.item).toBe(true);
+    }
+    expect(session.dataset.area).toBe('status.left');
+    expect(rectOf(session).right).toBeLessThanOrEqual(rectOf(cmd).left);
+    expect(cmd).toHaveTextContent('vim');
+    expect(battery).toHaveTextContent('81%');
+    expect(battery.dataset.area).toBe('status.right');
+    expect(battery.dataset.class).toBe('ok');
+    expect(battery.title).toBe('charging');
+    expect(bad.textContent).toBe('<b>x</b>');
+    expect(bad.querySelector('b')).toBeNull();
+    expect(bad.hasAttribute('data-class')).toBe(false);
+    expect(newTab).toHaveAccessibleName('New Tab');
+    expect(canvasElement.querySelector('.statusline-host')).toBeNull();
+    expect(canvasElement.querySelector('[data-item="core.status.hints"]')).toBeNull();
+  },
+};
+
+/** Every area emptied: no line at all, so the terminal gets the row. */
+export const NoAreasNoLine: Story = {
+  render: () => (
+    <FixtureProvider height={60} fixture={PANES} start="one">
+      <TmuxStatusBar />
+    </FixtureProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => canvas.getByTestId('tmux-status-bar'), { timeout: 5000 });
+    storyApp().send({
+      type: 'UI_LAYOUT_RECEIVED',
+      layout: userLayout({ 'status.left': [], 'status.center': [], 'status.right': [] }),
+    });
+    await waitFor(() => expect(canvas.queryByTestId('tmux-status-bar')).toBeNull());
   },
 };

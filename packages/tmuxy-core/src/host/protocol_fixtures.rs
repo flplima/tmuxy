@@ -223,6 +223,28 @@ fn every_other_event() -> Vec<HostEvent> {
         HostEvent::ThemeSettings(Box::new(canonical_theme_settings())),
         HostEvent::CssChanged,
         HostEvent::UiLayout(Box::new(canonical_ui_layout())),
+        HostEvent::UiValues(Box::new(
+            [
+                (
+                    "user.battery".to_string(),
+                    crate::ui_layout::ItemValue {
+                        text: "81%".to_string(),
+                        tooltip: Some("charging".to_string()),
+                        class: Some("ok".to_string()),
+                        percentage: Some(81),
+                    },
+                ),
+                (
+                    "user.build".to_string(),
+                    crate::ui_layout::ItemValue {
+                        text: "green".to_string(),
+                        ..Default::default()
+                    },
+                ),
+            ]
+            .into_iter()
+            .collect(),
+        )),
         HostEvent::Log {
             kind: LogKind::Command,
             message: "tmux has-session -t tmuxy".to_string(),

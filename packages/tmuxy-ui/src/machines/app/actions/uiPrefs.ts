@@ -174,6 +174,31 @@ export const uiPrefsActions = {
     enqueue(assign({ uiLayout: event.layout }));
   }),
 
+  uiPrefs_acceptUiValues: act(({ event, enqueue }) => {
+    if (event.type !== 'UI_VALUES_RECEIVED') return;
+    enqueue(assign({ uiValues: event.values }));
+  }),
+
+  uiPrefs_refreshTextItems: act(({ event, enqueue }) => {
+    if (event.type !== 'REFRESH_TEXT_ITEMS') return;
+    enqueue(
+      sendTo('tmux', {
+        type: 'FETCH_TEXT_ITEMS' as const,
+        command: event.command,
+        ids: event.ids,
+      }),
+    );
+  }),
+
+  uiPrefs_acceptTextItems: act(({ event, context, enqueue }) => {
+    if (event.type !== 'TEXT_ITEMS_LOADED') return;
+    const same = Object.entries(event.values).every(([id, v]) => context.textItemValues[id] === v);
+    if (same && Object.keys(event.values).length === Object.keys(context.textItemValues).length) {
+      return;
+    }
+    enqueue(assign({ textItemValues: event.values }));
+  }),
+
   // The backend writes the state layer and pushes the new layout back to
   // every client, this one included (UI_LAYOUT_RECEIVED).
   uiPrefs_editUiLayout: act(({ event, enqueue }) => {

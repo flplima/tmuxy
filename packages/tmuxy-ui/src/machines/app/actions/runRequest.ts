@@ -47,9 +47,12 @@ export function parseRunRequest(value: string): RunRequest | null {
  * action. An action only a menu surface can run (a dialog, a field, a native
  * call) is said, not run.
  */
-export function runRequestEvents(request: RunRequest): AppMachineEvent[] {
-  const { action, paneId } = request;
-  const args: ActionArgs = request.args;
+export function runRequestEvents(request: {
+  action: string;
+  paneId: RunRequest['paneId'];
+  args: ActionArgs;
+}): AppMachineEvent[] {
+  const { action, paneId, args } = request;
   if (!isCoreActionId(action)) {
     const dot = action.indexOf('.');
     if (dot <= 0) return [];

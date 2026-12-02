@@ -153,6 +153,14 @@ The JSON object of an `exec` item, and the flags of `tmuxy ui set`:
 The last value stays until the next one arrives. A run that fails or times out
 keeps the last value and is counted in `tmuxy ui explain`.
 
+How each kind runs today:
+
+| Kind | Rule |
+| --- | --- |
+| `text` | Every client asks tmux once for all its `text` items, in band (`display-message -p` on its control connection, never a subprocess), for its active pane. It asks again when what it knows of that pane changes (the tab, the pane, its program, title, size or state) and at least every 5 seconds. tmux's `#[...]` style runs are stripped: the item is drawn in the line's own style. |
+| `exec` | The server runs it, once per server process for every session it serves, and only while a client is attached. Only an item placed in an area runs. A `user.` item runs in the config dir; a program named with a `/` (`./battery.sh`) is found there. |
+| pushed | `tmuxy ui set` writes `ui-values.json` in the state dir; every running server reads it within a second and tells its clients. A pushed value for a `text` item wins over tmux's expansion until `--clear`. For an `exec` item the newest value wins: the next run replaces a pushed one. |
+
 A `list` panel reads the same way: its `exec` prints one JSON array of rows,
 each with `label`, and optionally `icon`, `description`, `badge`, `action`,
 `args` and `children`.
@@ -190,7 +198,7 @@ each with `label`, and optionally `icon`, `description`, `badge`, `action`,
 | `tmuxy ui run <action>` | Runs an action in the attached app |
 | `tmuxy ui hide`, `unhide`, `move` | Changes the state layer, like the app's own "Hide". Refused for what `ui.toml` sets. |
 | `tmuxy ui reset [area]` | Forgets the state layer, for one area or all |
-| `tmuxy ui set <item>` | Pushes a value into an item |
+| `tmuxy ui set <item>` | Pushes a value into a `text` or `exec` item: `--text`, `--tooltip`, `--class`, `--percentage`, or `--clear` |
 | `tmuxy ui explain` | Each dynamic item: last value, source, time taken, failures |
 | `tmuxy ui schema` | The JSON Schema of a layout file, generated from the code |
 
@@ -207,8 +215,18 @@ plugins it needs. A plugin lists presets in its manifest, `tmuxy preset apply`
 shows what would change and writes the state layer, and `tmuxy preset export`
 writes a plugin from the layout you have now.
 
-A theme styles items through documented tokens and `data-` attributes (the
-item id, the area, the `class`). Class names and the DOM are not API.
+A theme styles items through documented tokens and `data-` attributes. Class
+names and the DOM are not API. These attributes are, on every item tmuxy
+draws in the status line:
+
+| Attribute | Holds |
+| --- | --- |
+| `data-item` | The item's id (`core.status.host`, `user.battery`) |
+| `data-area` | The area it is drawn in (`status.right`) |
+| `data-class` | The value's `class`, only when it is one word of `[a-z0-9-]` |
+
+A value's `percentage` is set as the CSS custom property `--item-percentage`
+(`0%` to `100%`), for a theme that draws a meter.
 
 ## What exists today
 
@@ -218,7 +236,7 @@ item id, the area, the `class`). Class names and the DOM are not API.
 | Action registry, `when`, context keys | In the UI. Every menu item, key hint and client key names a `core.*` action, listed in `packages/tmuxy-core/assets/ui-actions.json`. A menu entry's `when` gates it; an action's own `when` in the registry is not applied yet. In the app, `pane.path` is not filled yet, and `option.*` holds only the options the app already reads (theme, theme mode, cursor blink, send ask, transparency, notify). `tmuxy ui actions` lists the actions with their keys, the plugins' too. `tmuxy ui context` prints the keys tmux knows for a pane; the client-only ones (`desktop`, `web`, `phone`, `sidebar.*`, `selection`, `pane.state`, `pane.widget`) are left out. `tmuxy ui run` runs an action in every app attached to the session whose page is showing, through the session's `@tmuxy-focus-request`; an action only a menu surface can run (a dialog, a rename field, a native call) is refused there with a notice. |
 | `ui.toml`, the layers, reload, `config check`, schema | Works: the layers merge and reach every client as the `ui-layout` event; `tmuxy ui show`, `items`, `hide`, `unhide`, `move`, `reset`, `schema`. `config check` also checks every `action` ui.toml names against tmuxy's actions and the installed plugins'. Only the menu areas hold items. Plugin `[ui]` is not read. |
 | Menus as areas | Works. The four menus come from the layout, and so do the native menu bar, the phone menu and the palette, which draw the app menu. Every entry, submenu and separator is a `core.*` item in `ui.defaults.toml` (a separator is an item: one id per place); with no `ui.toml` the menus are what they were. `ui.toml` and the state layer hide, reorder, rename (`title`), gate (`when`) and add entries, separators and submenus; an entry names any action with `args`, a plugin's (`<plugin>.<id>`) included, and the Plugins submenu then leaves that action out. The app menu's Pane and Tab submenus show `menu.pane` and `menu.tab`. Next/Previous and the swaps draw only there, Rename only in a context menu, the platform's own items (macOS Quit, the desktop's Window menu) where they are today. View > Customize Menus hides any entry through the state layer (as `tmuxy ui hide <id>` does) and Reset Menus forgets every change the app made; an entry `ui.toml` sets shows "(set in ui.toml)" there instead. Hiding from the app takes an entry out everywhere it is drawn; `tmuxy ui hide --area` takes a top-level entry out of one menu. |
-| Status line areas, `text`, `exec` and pushed items | Planned |
+| Status line areas, `text`, `exec` and pushed items | Works. The line's parts are `core.status.*` items (`hints`, `message`, `inbox`, `host`, `session`) that `ui.defaults.toml` places as before; `ui.toml` and `tmuxy ui hide/move` hide, reorder and move them between the three areas. With all three areas empty the line is not drawn and the terminal gets the row (the command prompt then floats over the last row). An `action` item is a button with its icon and title; it runs what `tmuxy ui run` runs, so an action only a menu can run says so. `text`, `exec` and pushed items work as "How each kind runs today" says, and `tmuxy ui set` and `tmuxy ui explain` exist. A value is drawn as text, with the attributes above. While the prefix or a key table is on, `status.right` is hidden for the longer hints, as before. Not yet: plugin items (no plugin `[ui]`), the `percentage` drawn as a meter by tmuxy itself, and tmux's own `status-left`/`status-right`. |
 | Top bar, tab, pane header and overview areas | Planned |
 | Sidebar panels, phone areas | Planned |
 | Plugin `[ui]`, presets, theme contract | Planned |

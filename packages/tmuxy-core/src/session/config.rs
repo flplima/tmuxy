@@ -365,6 +365,8 @@ pub struct ConfigStamps {
     /// The layout's files: `ui.toml`, and the state file the app and
     /// `tmuxy ui hide/move/reset` write the state layer into.
     pub ui: u128,
+    /// The values `tmuxy ui set` pushed.
+    pub values: u128,
 }
 
 fn file_stamp(path: &Path) -> u128 {
@@ -398,5 +400,6 @@ pub fn config_stamps() -> ConfigStamps {
             .wrapping_add(file_stamp(&layout.path(&paths::RELOAD_MARKER))),
         ui: file_stamp(&layout.path(&paths::UI_FILE))
             .wrapping_add(file_stamp(&layout.state_file())),
+        values: file_stamp(&layout.path(&paths::UI_VALUES)),
     }
 }

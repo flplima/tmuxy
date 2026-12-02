@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::bindings::watch_config;
-use super::{socket_watch, SessionRuntime};
+use super::{socket_watch, ui_exec, SessionRuntime};
 
 /// The sessions a host serves.
 pub trait Sessions: Send + Sync + 'static {
@@ -19,7 +19,8 @@ pub struct Started<F> {
     /// Every pane on the socket, read once for everything that follows them
     /// (the agent-dialog correction, the web's push).
     pub panes: socket_watch::Rows,
-    /// The socket watch, the config watch and the diff's turn watch, until
+    /// The socket watch, the config watch, the layout's `exec` items and the
+    /// diff's turn watch, until
     /// dropped: a saved stylesheet is announced to every client, a saved
     /// `tmuxy.conf` sourced into every session.
     pub background: F,
@@ -35,7 +36,10 @@ pub fn start<S: Sessions>(
     crate::trace::init(trace, dev);
     let (panes_tx, panes) = socket_watch::channel();
     let background = async move {
+        let (changes_tx, changes) = tokio::sync::mpsc::unbounded_channel();
+        let values = ui_exec::serve(Arc::clone(&sessions), changes);
         let config = watch_config(move |change| {
+            let _ = changes_tx.send(change);
             let sessions = Arc::clone(&sessions);
             tokio::spawn(async move {
                 for runtime in sessions.runtimes().await {
@@ -43,7 +47,7 @@ pub fn start<S: Sessions>(
                 }
             });
         });
-        tokio::join!(socket_watch::run(panes_tx), config);
+        tokio::join!(socket_watch::run(panes_tx), config, values);
     };
     Started { panes, background }
 }
