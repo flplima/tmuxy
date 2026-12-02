@@ -101,9 +101,14 @@ describe('the Customize panel model', () => {
       'topbar.left',
       'topbar.right',
     ]);
-    expect(moveTargets(DEFAULT_UI_LAYOUT, 'sidebar.left', 'core.panel.tree')).toEqual([
-      'sidebar.right',
-    ]);
+    expect(
+      moveTargets(DEFAULT_UI_LAYOUT, 'sidebar.left', 'core.panel.tree'),
+      'the tree draws on the phone’s sheet too',
+    ).toEqual(['sidebar.right', 'phone.bottom']);
+    expect(
+      moveTargets(DEFAULT_UI_LAYOUT, 'sidebar.right', 'core.panel.shell'),
+      'a pane panel does not',
+    ).toEqual(['sidebar.left']);
     expect(
       moveTargets(DEFAULT_UI_LAYOUT, 'menu.app', 'core.menu.view'),
       'a menu entry only hides',

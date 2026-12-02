@@ -15,11 +15,11 @@ import { PhoneMenu } from './PhoneMenu';
 import { MenuGlyph } from '../menus/AppMenu';
 import { LinkLatencyBadge } from '../LinkLatencyBadge';
 import { useAppSelector, useAppSend } from '../../machines/appHooks';
-import { selectPhoneBottomView } from '../../machines/selectors/layout';
+import { PHONE_MENU_VIEW, PHONE_TREE_VIEW } from '../../domain/ui/phoneAreas';
 
 export const PhoneLeftSide = memo(function PhoneLeftSide() {
   const send = useAppSend();
-  const menu = useAppSelector(selectPhoneBottomView) === 'menu';
+  const menu = useAppSelector((ctx) => ctx.phoneBottomView === PHONE_MENU_VIEW);
   return (
     <>
       <div className="phone-side-strip">
@@ -28,7 +28,9 @@ export const PhoneLeftSide = memo(function PhoneLeftSide() {
           className={`app-menu-button phone-menu-toggle${menu ? ' is-open' : ''}`}
           aria-label="Menu"
           aria-expanded={menu}
-          onClick={() => send({ type: 'SET_PHONE_BOTTOM_VIEW', view: menu ? 'tree' : 'menu' })}
+          onClick={() =>
+            send({ type: 'SET_PHONE_BOTTOM_VIEW', view: menu ? PHONE_TREE_VIEW : PHONE_MENU_VIEW })
+          }
         >
           <MenuGlyph />
         </button>

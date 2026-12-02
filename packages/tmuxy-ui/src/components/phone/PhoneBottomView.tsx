@@ -1,25 +1,27 @@
 /**
-/**
- * PhoneBottomView — under the bar below the key row (PhoneDivider), three
- * views side by side: the app menu (PhoneMenu), the tabs/panes tree, and the
- * side pane (PhoneDock). The tab bar along the top picks one, and a sideways
- * swipe slides to the view beside as a swipe between tabs does
- * (components/phone/bottomSlide.ts). The track moves on an inline transform
+ * PhoneBottomView — under the bar below the key row (PhoneDivider), the views
+ * of the area `phone.bottom` side by side, in its order: by default the app
+ * menu (PhoneMenu), the tabs/panes tree and the side pane (PhoneDock), and
+ * any `list` panel the layout adds (SidebarList). The tab bar along the top
+ * picks one, and a sideways swipe slides to the view beside as a swipe
+ * between tabs does (components/phone/bottomSlide.ts); the swipe is the
+ * sheet's, not a view's. The track moves on an inline transform
  * while the finger has it; React only mounts and unmounts the view riding
  * beside. While the phone's keyboard is up it is the part that gives.
  */
 
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SidebarTree } from '../SidebarTree';
+import { SidebarList } from '../SidebarList';
+import { MenuIcon } from '../menus/MenuIcons';
 import { PhoneMenu } from './PhoneMenu';
 import { PhoneDock } from './PhoneDock';
 import { LinkLatencyBadge } from '../LinkLatencyBadge';
 import { useAppSelector, useAppSend } from '../../machines/appHooks';
-import { selectPhoneBottomView } from '../../machines/selectors/layout';
-import type { BottomView } from '../../machines/types/domain';
+import { selectPhoneBottomView, selectPhoneBottomViews } from '../../machines/selectors/layout';
+import type { PhoneView, PhoneViewKind } from '../../domain/ui/phoneAreas';
 import { SWIPE_EASING } from '../../machines/gestures/gestures';
 import {
-  BOTTOM_VIEWS,
   neighborSide,
   neighborView,
   releaseBottomSlide,
@@ -31,9 +33,14 @@ import { decideIntent, releaseSpeed, type TouchIntent, type TouchPoint } from '.
 /** Recent samples of a slide, for the speed it is released at. */
 const SPEED_SAMPLES = 4;
 
+const AREA = 'phone.bottom';
+
 export const PhoneBottomView = memo(function PhoneBottomView() {
   const send = useAppSend();
-  const view = useAppSelector(selectPhoneBottomView);
+  const views = useAppSelector(selectPhoneBottomViews);
+  const shown = useAppSelector(selectPhoneBottomView);
+  const view = shown?.id ?? '';
+  const ids = useMemo(() => views.map((v) => v.id), [views]);
   const trackRef = useRef<HTMLDivElement>(null);
   const startRef = useRef<TouchPoint | null>(null);
   const intentRef = useRef<TouchIntent>('undecided');
@@ -99,9 +106,9 @@ export const PhoneBottomView = memo(function PhoneBottomView() {
       samples.push(now);
       if (samples.length > SPEED_SAMPLES) samples.splice(0, samples.length - SPEED_SAMPLES);
       setNeighbor((side) => neighborSide(dx) ?? side);
-      moveTrack(trackOffset(view, dx), 'none');
+      moveTrack(trackOffset(ids, view, dx), 'none');
     },
-    [view],
+    [ids, view],
   );
 
   const onTouchEnd = useCallback(
@@ -112,6 +119,7 @@ export const PhoneBottomView = memo(function PhoneBottomView() {
       const t = e.changedTouches[0];
       const dx = t ? t.clientX - start.x : dxRef.current;
       const { target, next, settleMs } = releaseBottomSlide(
+        ids,
         view,
         dx,
         releaseSpeed(samplesRef.current),
@@ -127,30 +135,19 @@ export const PhoneBottomView = memo(function PhoneBottomView() {
         setSettling(false);
       }, settleMs);
     },
-    [send, view],
+    [send, ids, view],
   );
 
-  const panel = (which: BottomView) => {
-    switch (which) {
-      case 'menu':
-        return <PhoneMenu />;
-      case 'tree':
-        return (
-          <div className="phone-tree">
-            <SidebarTree focused={false} />
-          </div>
-        );
-      case 'dock':
-        return <PhoneDock />;
-    }
-  };
-  const beside = neighbor ? neighborView(view, neighbor) : null;
+  const besideId = neighbor ? neighborView(ids, view, neighbor) : null;
+  const beside = views.find((v) => v.id === besideId) ?? null;
 
   return (
     <div
-      className={`phone-bottom phone-bottom-${view}`}
+      className={`phone-bottom${shown ? ` phone-bottom-${shown.kind}` : ''}`}
       data-testid="phone-bottom"
-      data-view={view}
+      data-view={shown?.kind}
+      data-item={shown?.id}
+      data-area={AREA}
       data-sliding={neighbor ? (settling ? 'settling' : 'tracking') : undefined}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
@@ -158,15 +155,20 @@ export const PhoneBottomView = memo(function PhoneBottomView() {
       onTouchCancel={onTouchEnd}
     >
       <PhoneTabs
+        views={views}
         view={view}
         onPick={(picked) => send({ type: 'SET_PHONE_BOTTOM_VIEW', view: picked })}
       />
       <div className="phone-bottom-stage">
         <div ref={trackRef} className="phone-bottom-track">
-          <div className="phone-bottom-panel">{panel(view)}</div>
+          {shown && (
+            <div className="phone-bottom-panel">
+              <ViewBody view={shown} />
+            </div>
+          )}
           {neighbor && beside && (
             <div className={`phone-bottom-panel phone-bottom-panel-${neighbor}`} aria-hidden="true">
-              {panel(beside)}
+              <ViewBody view={beside} />
             </div>
           )}
         </div>
@@ -175,9 +177,28 @@ export const PhoneBottomView = memo(function PhoneBottomView() {
   );
 });
 
-const TAB_LABELS: Record<BottomView, string> = { menu: 'Menu', tree: 'Tree', dock: 'Side pane' };
+/** What a view draws. */
+function ViewBody({ view }: { view: PhoneView }) {
+  switch (view.kind) {
+    case 'menu':
+      return <PhoneMenu />;
+    case 'tree':
+      return (
+        <div className="phone-tree">
+          <SidebarTree focused={false} />
+        </div>
+      );
+    case 'dock':
+      return <PhoneDock />;
+    case 'list':
+      return view.panel ? (
+        <SidebarList side={null} area={AREA} panel={view.panel} focused={false} />
+      ) : null;
+  }
+}
 
-function TabIcon({ view }: { view: BottomView }) {
+/** A built-in view's own glyph; a `list` with no icon of its own draws the list's. */
+function TabIcon({ view }: { view: PhoneViewKind }) {
   return (
     <svg
       className="phone-tab-icon"
@@ -206,26 +227,37 @@ function TabIcon({ view }: { view: BottomView }) {
           <path d="M4.5 6.5L6.5 8l-2 1.5M8.5 10h3" />
         </>
       )}
+      {view === 'list' && <path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.5M2.5 8h.5M2.5 12h.5" />}
     </svg>
   );
 }
 
 /** The tab bar over the views: an icon beside a name for each, the one in front underlined; after them, the link's round trip when it is slow. */
-function PhoneTabs({ view, onPick }: { view: BottomView; onPick: (view: BottomView) => void }) {
+function PhoneTabs({
+  views,
+  view,
+  onPick,
+}: {
+  views: readonly PhoneView[];
+  view: string;
+  onPick: (view: string) => void;
+}) {
   return (
     <div className="phone-tabs" role="tablist" aria-label="Views">
-      {BOTTOM_VIEWS.map((v) => (
+      {views.map((v) => (
         <button
-          key={v}
+          key={v.id}
           type="button"
           role="tab"
-          className={`phone-tab${v === view ? ' is-active' : ''}`}
-          aria-selected={v === view}
-          data-view={v}
-          onClick={() => onPick(v)}
+          className={`phone-tab${v.id === view ? ' is-active' : ''}`}
+          aria-selected={v.id === view}
+          data-view={v.kind}
+          data-item={v.id}
+          data-area={AREA}
+          onClick={() => onPick(v.id)}
         >
-          <TabIcon view={v} />
-          <span className="phone-tab-label">{TAB_LABELS[v]}</span>
+          {v.icon ? <MenuIcon name={v.icon} /> : <TabIcon view={v.kind} />}
+          <span className="phone-tab-label">{v.title}</span>
         </button>
       ))}
       <LinkLatencyBadge explainOnTap />

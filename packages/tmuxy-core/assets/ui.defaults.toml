@@ -1,7 +1,6 @@
 # tmuxy's default layout of the menus, bars and panels (docs/CUSTOMIZATION.md).
 #
-# Every area is declared here. An area with no items is drawn by tmuxy's
-# built-in default for it (the phone's areas, for now).
+# Every area is declared here.
 # Change any of it in ui.toml in your config dir, which is merged over this
 # file by id: `tmuxy ui show --origin` says which file set
 # what, and `tmuxy ui schema` prints the shape.
@@ -159,9 +158,30 @@ items = ["core.panel.tree"]
 [areas."sidebar.right"]
 items = ["core.panel.shell"]
 
+# The phone. Its bottom sheet's views, picked by the tab bar over them or a
+# sideways swipe: the app menu, the tree and the side pane; a `list` panel
+# can join them. The key row under the terminal, in rows of six (held
+# sideways, one row): each key is an `action` item, and an empty row is not
+# drawn.
+
 [areas."phone.bottom"]
+items = ["core.phone.menu", "core.phone.tree", "core.phone.dock"]
 
 [areas."phone.keys"]
+items = [
+  "core.phone.key.esc",
+  "core.phone.key.tab",
+  "core.phone.key.ctrl",
+  "core.phone.key.alt",
+  "core.phone.key.prefix",
+  "core.phone.key.keyboard",
+  "core.phone.key.left",
+  "core.phone.key.up",
+  "core.phone.key.down",
+  "core.phone.key.right",
+  "core.phone.key.enter",
+  "core.phone.key.mic",
+]
 
 # The submenus of the app menu.
 
@@ -700,3 +720,86 @@ icon = "tabs"
 kind = "panel"
 view = "pane"
 title = "Terminal"
+
+# The phone's bottom sheet and key row.
+
+[items."core.phone.menu"]
+kind = "builtin"
+title = "Menu"
+
+[items."core.phone.tree"]
+kind = "builtin"
+title = "Tree"
+
+[items."core.phone.dock"]
+kind = "builtin"
+title = "Side pane"
+
+[items."core.phone.key.esc"]
+kind = "action"
+title = "esc"
+action = "core.keys.send"
+args = { key = "Escape" }
+
+[items."core.phone.key.tab"]
+kind = "action"
+title = "tab"
+action = "core.keys.send"
+args = { key = "Tab" }
+
+[items."core.phone.key.ctrl"]
+kind = "action"
+title = "ctrl"
+action = "core.keys.latch"
+args = { modifier = "ctrl" }
+
+[items."core.phone.key.alt"]
+kind = "action"
+title = "alt"
+action = "core.keys.latch"
+args = { modifier = "alt" }
+
+[items."core.phone.key.prefix"]
+kind = "action"
+title = "prefix"
+action = "core.keys.prefix"
+
+[items."core.phone.key.keyboard"]
+kind = "action"
+title = "⌨"
+action = "core.keys.keyboard"
+
+[items."core.phone.key.left"]
+kind = "action"
+title = "←"
+action = "core.keys.send"
+args = { key = "ArrowLeft" }
+
+[items."core.phone.key.up"]
+kind = "action"
+title = "↑"
+action = "core.keys.send"
+args = { key = "ArrowUp" }
+
+[items."core.phone.key.down"]
+kind = "action"
+title = "↓"
+action = "core.keys.send"
+args = { key = "ArrowDown" }
+
+[items."core.phone.key.right"]
+kind = "action"
+title = "→"
+action = "core.keys.send"
+args = { key = "ArrowRight" }
+
+[items."core.phone.key.enter"]
+kind = "action"
+title = "⏎"
+action = "core.keys.send"
+args = { key = "Enter" }
+
+[items."core.phone.key.mic"]
+kind = "action"
+title = "mic"
+action = "core.keys.dictate"

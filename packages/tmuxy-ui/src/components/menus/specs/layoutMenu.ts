@@ -8,15 +8,10 @@
  */
 
 import { separator, tidy } from '../../../domain/menus/spec';
-import { MENU_ICONS, type MenuIconName } from '../../../domain/menus/icons';
-import {
-  actionDef,
-  isCoreActionId,
-  type ActionArgs,
-  type ActionTarget,
-} from '../../../domain/actions/registry';
+import { isIcon } from '../../../domain/menus/icons';
+import { actionDef, isCoreActionId, type ActionTarget } from '../../../domain/actions/registry';
 import type { PluginMenu } from '../../../domain/plugins';
-import type { UiItem } from '../../../domain/ui/layout';
+import { argsOf, type UiItem } from '../../../domain/ui/layout';
 import {
   event,
   actionItem,
@@ -73,20 +68,6 @@ const PLUGIN_MENUS: Readonly<Record<MenuArea, PluginMenu>> = {
   'menu.tab': 'pane',
   'menu.selection': 'selection',
 };
-
-/** An item's `args` the action can take: strings, numbers and booleans. */
-export function argsOf(item: Pick<UiItem, 'args'>): ActionArgs {
-  const args: Record<string, string | number | boolean> = {};
-  for (const [key, value] of Object.entries(item.args ?? {})) {
-    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-      args[key] = value;
-    }
-  }
-  return args;
-}
-
-export const isIcon = (name: string | undefined): name is MenuIconName =>
-  name !== undefined && Object.prototype.hasOwnProperty.call(MENU_ICONS, name);
 
 /** The pane or tab an action item acts on in this menu. */
 function targetOf(scope: MenuScope): ActionTarget {

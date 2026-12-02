@@ -1,3 +1,5 @@
+import { PHONE_DOCK_VIEW } from '../../../domain/ui/phoneAreas';
+import { selectPhoneBottomView } from '../../selectors/layout';
 import { assign, sendTo } from 'xstate';
 import { sidebarWindow } from '../../../domain/windows';
 import { act, type Ctx, type Enqueue } from '../actionTypes';
@@ -292,7 +294,8 @@ function reconcileSidebar(prev: Ctx, next: Ctx, side: SidebarSide, enqueue: Enqu
   const state = prev.sidebars[side];
   if (!was && now) {
     // The desktop's column, or for the dock the phone's bottom view, asked for it.
-    const requested = state.open || (side === 'right' && prev.phoneBottomView === 'dock');
+    const requested =
+      state.open || (side === 'right' && selectPhoneBottomView(prev)?.id === PHONE_DOCK_VIEW);
     enqueue.cancel(sidebarStartTimeoutId(side));
     patchSidebar(enqueue, side, { starting: false, startFailed: false });
     if (state.starting && !requested && !hidden) {

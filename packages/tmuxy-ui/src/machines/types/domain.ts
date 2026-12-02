@@ -9,11 +9,10 @@ import type { GridOffset } from '../../domain/paneGeometry';
 export type SidebarSide = 'left' | 'right';
 
 /**
- * What the phone shows under the keys: the app menu, the tabs/panes tree, or
- * the pinned terminal (the dock). The order the views are laid out in, left
- * to right, is the bottom view's (components/phone/bottomSlide.ts).
+ * The view the phone's bottom sheet was last turned to: an item id of the
+ * area `phone.bottom` (`domain/ui/phoneAreas.ts`), which also orders them.
  */
-export type BottomView = 'menu' | 'tree' | 'dock';
+export type BottomView = string;
 
 /**
  * Who holds the keyboard: the tiled panes (the active pane), or one surface

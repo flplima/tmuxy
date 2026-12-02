@@ -20,7 +20,8 @@ import {
   type ListStep,
   type ShownListRow,
 } from '../domain/ui/listRows';
-import { argsOf, isIcon } from './menus/specs/layoutMenu';
+import { argsOf } from '../domain/ui/layout';
+import { isIcon } from '../domain/menus/icons';
 import { MenuIcon } from './menus/MenuIcons';
 import '../styles/sidebar-list.css';
 
@@ -29,7 +30,7 @@ const NO_ROWS: readonly never[] = [];
 /** While `focused`, the list's keys are worked out by `listStep` and handed to `apply`. */
 function useListKeys(
   focused: boolean,
-  side: SidebarSide,
+  side: SidebarSide | null,
   state: { rows: readonly ShownListRow[]; selected: number },
   apply: (step: ListStep) => void,
 ) {
@@ -37,7 +38,7 @@ function useListKeys(
   const ref = useRef({ state, apply });
   ref.current = { state, apply };
   useEffect(() => {
-    if (!focused) return;
+    if (!focused || !side) return;
     // Capture phase, so it runs before the keyboard actor.
     const handler = (e: KeyboardEvent) => {
       if (bindingOwnsKey(e.key) || isRealFormControl(e.target)) return;
@@ -60,10 +61,14 @@ function useListKeys(
 
 export const SidebarList = memo(function SidebarList({
   side,
+  area,
   panel,
   focused,
 }: {
-  side: SidebarSide;
+  /** The column it is drawn in, whose keys it reads; null on the phone's sheet. */
+  side: SidebarSide | null;
+  /** The area it is placed in, for its `data-area`. */
+  area: string;
   panel: SidebarPanel;
   focused: boolean;
 }) {
@@ -97,8 +102,8 @@ export const SidebarList = memo(function SidebarList({
     if (step.kind === 'select') setSelectedKey(step.key);
     else if (step.kind === 'run') run(step.row);
     else if (step.kind === 'fold') setOpen((was) => withKey(was, step.key, step.open));
-    else if (step.kind === 'leave') send({ type: 'BLUR_SIDEBAR', side });
-    else if (step.kind === 'close') send({ type: 'TOGGLE_SIDEBAR', side });
+    else if (step.kind === 'leave' && side) send({ type: 'BLUR_SIDEBAR', side });
+    else if (step.kind === 'close' && side) send({ type: 'TOGGLE_SIDEBAR', side });
   });
 
   return (
@@ -108,7 +113,7 @@ export const SidebarList = memo(function SidebarList({
       aria-label={panel.title ?? panel.id}
       data-testid="sidebar-list"
       data-item={panel.id}
-      data-area={`sidebar.${side}`}
+      data-area={area}
       data-focused={focused}
     >
       {!value && <p className="sidebar-list-empty">Loading…</p>}

@@ -29,7 +29,9 @@ import {
   selectGridType,
   selectPhoneZoom,
   selectPhoneZoomed,
+  selectPhoneBottomView,
 } from './machines/selectors/layout';
+import { PHONE_DOCK_VIEW } from './domain/ui/phoneAreas';
 import {
   selectError,
   selectFatalError,
@@ -117,7 +119,9 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
   // While the side pane types, the terminal above folds away and the keys
   // stay (styles/phone.css).
   const dockTyping = useAppSelector(
-    (ctx) => ctx.phoneBottomView === 'dock' && selectSidebarHoldsKeyboard(ctx, 'right'),
+    (ctx) =>
+      selectPhoneBottomView(ctx)?.id === PHONE_DOCK_VIEW &&
+      selectSidebarHoldsKeyboard(ctx, 'right'),
   );
   useVisualViewport(phone);
   useCursorInView(ptyRef, phone, cursorKey, phoneZoomed ? zoomRef : null);

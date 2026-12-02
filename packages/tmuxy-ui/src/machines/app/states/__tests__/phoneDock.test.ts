@@ -10,6 +10,11 @@ import type { TmuxOp } from '../../../../domain/commands';
 import { pid, wid } from '../../../../test/wire';
 import { recorder, startApp } from '../../../../test/app';
 import type { AppMachineContext } from '../../../types/context';
+import {
+  PHONE_DOCK_VIEW,
+  PHONE_MENU_VIEW,
+  PHONE_TREE_VIEW,
+} from '../../../../domain/ui/phoneAreas';
 
 const withDock = {
   activePaneId: pid('%1'),
@@ -58,14 +63,14 @@ describe('the bottom view', () => {
   it('gives the dock the keyboard in front and takes it back for the menu and the tree', () => {
     const { actor } = mount({ ...withDock, phoneLayout: true });
     const ctx = () => actor.getSnapshot().context;
-    actor.send({ type: 'SET_PHONE_BOTTOM_VIEW', view: 'dock' });
-    expect(ctx().phoneBottomView).toBe('dock');
+    actor.send({ type: 'SET_PHONE_BOTTOM_VIEW', view: PHONE_DOCK_VIEW });
+    expect(ctx().phoneBottomView).toBe(PHONE_DOCK_VIEW);
     expect(ctx().keyboardOwner).toMatchObject({ kind: 'right', paneId: pid('%9') });
-    actor.send({ type: 'SET_PHONE_BOTTOM_VIEW', view: 'menu' });
-    expect(ctx().phoneBottomView).toBe('menu');
+    actor.send({ type: 'SET_PHONE_BOTTOM_VIEW', view: PHONE_MENU_VIEW });
+    expect(ctx().phoneBottomView).toBe(PHONE_MENU_VIEW);
     expect(ctx().keyboardOwner.kind).toBe('panes');
-    actor.send({ type: 'SET_PHONE_BOTTOM_VIEW', view: 'dock' });
-    actor.send({ type: 'SET_PHONE_BOTTOM_VIEW', view: 'tree' });
+    actor.send({ type: 'SET_PHONE_BOTTOM_VIEW', view: PHONE_DOCK_VIEW });
+    actor.send({ type: 'SET_PHONE_BOTTOM_VIEW', view: PHONE_TREE_VIEW });
     expect(ctx().keyboardOwner.kind).toBe('panes');
   });
 });

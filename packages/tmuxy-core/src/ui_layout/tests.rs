@@ -269,6 +269,65 @@ fn the_shipped_defaults_declare_every_area_and_parse_clean() {
     assert_eq!(declared, every);
 }
 
+/// The phone's sheet takes `list` panels and the tree; a `pane` or `page`
+/// panel needs a pane of its own and is refused with its line.
+#[test]
+fn the_phone_sheet_refuses_a_pane_or_page_panel() {
+    let defaults = parse(DEFAULTS_TOML).unwrap();
+    let user = layer(
+        Origin::User,
+        r#"[areas."phone.bottom"]
+add = ["user.todo", "user.shell", "user.site", "core.panel.tree"]
+
+[items."user.todo"]
+kind = "panel"
+view = "list"
+exec = ["./todo"]
+
+[items."user.shell"]
+kind = "panel"
+view = "pane"
+
+[items."user.site"]
+kind = "panel"
+page = "site.html"
+"#,
+    );
+    let layout = resolve(&[
+        Layer {
+            origin: Origin::Defaults,
+            file: defaults.file,
+            lines: defaults.lines,
+        },
+        user,
+    ]);
+    assert_eq!(
+        ids(&layout, "phone.bottom"),
+        [
+            "core.phone.menu",
+            "core.phone.tree",
+            "core.phone.dock",
+            "user.todo",
+            "core.panel.tree"
+        ]
+    );
+    let messages: Vec<(Option<usize>, &str)> = layout
+        .problems
+        .iter()
+        .map(|p| (p.line, p.message.as_str()))
+        .collect();
+    let refused = |id: &str, view: &str| {
+        format!("`{id}` is a `{view}` panel, which `phone.bottom` does not take: the phone's sheet has no pane to run it in, only `list` panels and the tree")
+    };
+    assert_eq!(
+        messages,
+        [
+            (Some(2), refused("user.shell", "pane").as_str()),
+            (Some(2), refused("user.site", "page").as_str()),
+        ]
+    );
+}
+
 /// The menus come from the defaults: every id they place names an item of a
 /// kind its area takes, every submenu entry names an item, and every action
 /// an entry runs is one of tmuxy's.

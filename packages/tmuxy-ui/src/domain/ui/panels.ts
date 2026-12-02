@@ -60,7 +60,7 @@ function drawable(id: string, view: PanelView, item: UiItem): boolean {
 }
 
 /** The panel `item` is, or null when it is none tmuxy can draw. */
-function panelOf(id: string, item: UiItem): SidebarPanel | null {
+export function panelOf(id: string, item: UiItem): SidebarPanel | null {
   if (item.kind !== 'panel') return null;
   const view = item.view ?? (item.page ? 'page' : 'pane');
   if (!drawable(id, view, item)) return null;

@@ -77,6 +77,10 @@ export function runRequestEvents(request: {
       ];
     case 'event':
       return [run.event];
+    case 'local': {
+      const where = run.local.verb === 'phone-key' ? "the phone's key row" : 'its menu';
+      return [{ type: 'NOTIFY', text: `${action} runs from ${where} only`, kind: 'error' }];
+    }
     default:
       return [{ type: 'NOTIFY', text: `${action} runs from its menu only`, kind: 'error' }];
   }

@@ -16,7 +16,8 @@ import {
   textValueKey,
   type UiItemValue,
 } from '../../domain/ui/itemValues';
-import { argsOf, isIcon } from '../menus/specs/layoutMenu';
+import { argsOf } from '../../domain/ui/layout';
+import { isIcon } from '../../domain/menus/icons';
 import { itemAction } from '../menus/specs/menuScope';
 import { runRequestEvents } from '../../machines/app/actions/runRequest';
 import { MenuIcon } from '../menus/MenuIcons';

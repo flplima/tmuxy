@@ -171,7 +171,9 @@ function SidebarPane({
   }
 
   if (panel.view === 'builtin') return <SidebarTree side={side} focused={focused} />;
-  if (panel.view === 'list') return <SidebarList side={side} panel={panel} focused={focused} />;
+  if (panel.view === 'list') {
+    return <SidebarList side={side} area={`sidebar.${side}`} panel={panel} focused={focused} />;
+  }
 
   const widget = panel.view === 'page' ? paneWidgetOf(pane) : null;
   if (widget?.name === 'preview') {

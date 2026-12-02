@@ -1,3 +1,4 @@
+import { PHONE_TREE_VIEW } from '../../domain/ui/phoneAreas';
 import { pushSupported } from '../../infra/pushNotifications';
 import type { AppMachineContext } from '../types/context';
 import { DEFAULT_COLS, DEFAULT_ROWS, DEFAULT_CHAR_WIDTH, DEFAULT_CHAR_HEIGHT } from '../constants';
@@ -237,7 +238,7 @@ export function createInitialContext(): AppMachineContext {
     phoneZoom: split.zoom,
     phoneZoomAt: null,
     phoneCollapsed: split.collapsed,
-    phoneBottomView: 'tree',
+    phoneBottomView: PHONE_TREE_VIEW,
     phoneDockView: null,
     enableAnimations: false,
     ...appearancePrefs(undefined),

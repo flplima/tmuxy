@@ -81,8 +81,25 @@
       "core.pane-header.minimize",
       "core.pane-header.close"
     ],
-    "phone.bottom": [],
-    "phone.keys": [],
+    "phone.bottom": [
+      "core.phone.menu",
+      "core.phone.tree",
+      "core.phone.dock"
+    ],
+    "phone.keys": [
+      "core.phone.key.esc",
+      "core.phone.key.tab",
+      "core.phone.key.ctrl",
+      "core.phone.key.alt",
+      "core.phone.key.prefix",
+      "core.phone.key.keyboard",
+      "core.phone.key.left",
+      "core.phone.key.up",
+      "core.phone.key.down",
+      "core.phone.key.right",
+      "core.phone.key.enter",
+      "core.phone.key.mic"
+    ],
     "sidebar.left": [
       "core.panel.tree"
     ],
@@ -411,6 +428,105 @@
       "title": "Tabs",
       "icon": "tabs",
       "view": "builtin"
+    },
+    "core.phone.dock": {
+      "kind": "builtin",
+      "title": "Side pane"
+    },
+    "core.phone.key.alt": {
+      "kind": "action",
+      "title": "alt",
+      "action": "core.keys.latch",
+      "args": {
+        "modifier": "alt"
+      }
+    },
+    "core.phone.key.ctrl": {
+      "kind": "action",
+      "title": "ctrl",
+      "action": "core.keys.latch",
+      "args": {
+        "modifier": "ctrl"
+      }
+    },
+    "core.phone.key.down": {
+      "kind": "action",
+      "title": "↓",
+      "action": "core.keys.send",
+      "args": {
+        "key": "ArrowDown"
+      }
+    },
+    "core.phone.key.enter": {
+      "kind": "action",
+      "title": "⏎",
+      "action": "core.keys.send",
+      "args": {
+        "key": "Enter"
+      }
+    },
+    "core.phone.key.esc": {
+      "kind": "action",
+      "title": "esc",
+      "action": "core.keys.send",
+      "args": {
+        "key": "Escape"
+      }
+    },
+    "core.phone.key.keyboard": {
+      "kind": "action",
+      "title": "⌨",
+      "action": "core.keys.keyboard"
+    },
+    "core.phone.key.left": {
+      "kind": "action",
+      "title": "←",
+      "action": "core.keys.send",
+      "args": {
+        "key": "ArrowLeft"
+      }
+    },
+    "core.phone.key.mic": {
+      "kind": "action",
+      "title": "mic",
+      "action": "core.keys.dictate"
+    },
+    "core.phone.key.prefix": {
+      "kind": "action",
+      "title": "prefix",
+      "action": "core.keys.prefix"
+    },
+    "core.phone.key.right": {
+      "kind": "action",
+      "title": "→",
+      "action": "core.keys.send",
+      "args": {
+        "key": "ArrowRight"
+      }
+    },
+    "core.phone.key.tab": {
+      "kind": "action",
+      "title": "tab",
+      "action": "core.keys.send",
+      "args": {
+        "key": "Tab"
+      }
+    },
+    "core.phone.key.up": {
+      "kind": "action",
+      "title": "↑",
+      "action": "core.keys.send",
+      "args": {
+        "key": "ArrowUp"
+      }
+    },
+    "core.phone.menu": {
+      "kind": "builtin",
+      "title": "Menu"
+    },
+    "core.phone.tree": {
+      "kind": "builtin",
+      "title": "Tree"
     },
     "core.plugins.app": {
       "kind": "builtin",

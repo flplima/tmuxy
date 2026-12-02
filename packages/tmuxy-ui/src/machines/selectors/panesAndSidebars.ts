@@ -1,3 +1,5 @@
+import { PHONE_MENU_VIEW } from '../../domain/ui/phoneAreas';
+import { selectPhoneBottomView } from './layout';
 import { paneJumpOrder } from '../../domain/jumpHints';
 import { CONTAINER_PADDING_X } from '../../constants/layout';
 import type { AppMachineContext } from '../types/context';
@@ -114,8 +116,8 @@ export function selectSidebarHidden(context: AppMachineContext, side: SidebarSid
 export function selectTreeVisible(context: AppMachineContext): boolean {
   if (context.phoneLayout) {
     return context.phoneLandscape
-      ? context.phoneBottomView !== 'menu'
-      : context.phoneBottomView === 'tree';
+      ? context.phoneBottomView !== PHONE_MENU_VIEW
+      : selectPhoneBottomView(context)?.kind === 'tree';
   }
   return (['left', 'right'] as const).some(
     (side) =>
