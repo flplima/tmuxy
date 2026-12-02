@@ -308,10 +308,21 @@ pub async fn handle(cmd: ClientCommand, ctx: &impl HostCtx) -> Result<Value, Com
             let events: Vec<HostEvent> = runtime.greeting(ctx.client().unwrap_or_default());
             to_json(events, "greeting")
         }
-        ClientCommand::EditUiLayout { op, id, area } => {
-            let change = match (op.as_str(), id) {
-                ("hide", Some(id)) => crate::ui_layout::Edit::Hide { id, area },
-                ("reset", _) => crate::ui_layout::Edit::Reset { area },
+        ClientCommand::EditUiLayout {
+            op,
+            id,
+            area,
+            before,
+            after,
+            first,
+        } => {
+            use crate::ui_layout::{Edit, Position};
+            let position = Position::from_flags(before, after, first);
+            let change = match (op.as_str(), id, area) {
+                ("hide", Some(id), area) => Edit::Hide { id, area },
+                ("unhide", Some(id), area) => Edit::Unhide { id, area },
+                ("move", Some(id), Some(area)) => Edit::Move { id, area, position },
+                ("reset", _, area) => Edit::Reset { area },
                 _ => return Err(CommandError::invalid(format!("no layout edit `{op}`"))),
             };
             let edited = tokio::task::spawn_blocking(move || {

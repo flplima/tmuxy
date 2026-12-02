@@ -1,0 +1,15 @@
+# tmux classic: the status line carries it all, as tmux's own does
+# (`tmuxy preset apply core:tmux-classic`): the session on the left, the
+# window list in the middle, the host and a clock on the right.
+
+[areas."status.left"]
+items = ["core.status.session", "core.status.message"]
+
+[areas."status.center"]
+items = ["core.status.windows"]
+
+[areas."status.right"]
+items = ["core.status.host", "core.status.clock"]
+
+[areas."topbar.actions"]
+items = ["core.topbar.scroll", "core.topbar.new-tab"]

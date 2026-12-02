@@ -12,6 +12,7 @@ import { Pane } from './components/Pane';
 import { FloatContainer } from './components/FloatPane';
 import { CloseConfirm } from './components/CloseConfirm';
 import { KeysView } from './components/KeysView';
+import { CustomizePanel } from './components/customize/CustomizePanel';
 import { ActivityInbox } from './components/ActivityInbox';
 import { Sidebar } from './components/Sidebar';
 import { TabOverview } from './components/TabOverview';
@@ -188,6 +189,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
         </>
       )}
       {showLayout && <KeysView />}
+      {showLayout && <CustomizePanel />}
       {showLayout && <ActivityInbox />}
       {showLayout && <CloseConfirm />}
       {overlayMode && (

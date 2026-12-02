@@ -203,7 +203,7 @@ export const uiPrefsActions = {
   // every client, this one included (UI_LAYOUT_RECEIVED).
   uiPrefs_editUiLayout: act(({ event, enqueue }) => {
     if (event.type !== 'EDIT_UI_LAYOUT') return;
-    const args = event.id ? { op: event.op, id: event.id } : { op: event.op };
+    const { type: _type, ...args } = event;
     enqueue(sendTo('tmux', invokeEvent({ cmd: 'edit_ui_layout', args })));
   }),
 

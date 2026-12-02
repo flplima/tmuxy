@@ -1,6 +1,7 @@
 //! Presets (docs/PLUGINS-UI.md): a whole look a plugin ships, a layout file
-//! and a theme. `apply` writes the layout into the state layer and selects
-//! the theme; `export` writes a plugin holding the look you have now.
+//! and a theme, or one tmuxy ships itself (`core:<id>`). `apply` writes the
+//! layout into the state layer and selects the theme; `export` writes a
+//! plugin holding the look you have now.
 
 use std::collections::BTreeMap;
 
@@ -11,22 +12,64 @@ use crate::paths::Layout;
 use crate::session::{self, ManagedOption};
 use crate::ui_layout::{self, Layer, LayoutFile, ResolvedLayout};
 
+pub mod builtin;
 mod export;
 pub use export::export;
 
-/// `<plugin>:<id>` and the preset it names.
-pub fn find<'a>(registry: &'a Registry, target: &str) -> Result<(&'a Installed, &'a Preset)> {
+/// A preset and who ships it: a plugin, or tmuxy ([`builtin::OWNER`]).
+#[derive(Debug, Clone, Copy)]
+pub struct Chosen<'a> {
+    pub owner: &'a str,
+    pub preset: &'a Preset,
+}
+
+impl Chosen<'_> {
+    /// The theme it selects, as a theme name.
+    pub fn theme(&self, registry: &Registry) -> Option<String> {
+        if self.owner == builtin::OWNER {
+            return self.preset.theme.clone();
+        }
+        let plugin = registry.plugins.iter().find(|p| p.name == self.owner)?;
+        plugin.manifest.preset_theme(self.preset)
+    }
+}
+
+/// Every preset on offer: tmuxy's own, then each usable plugin's.
+pub fn all(registry: &Registry) -> Vec<Chosen<'_>> {
+    let own = builtin::all().iter().map(|preset| Chosen {
+        owner: builtin::OWNER,
+        preset,
+    });
+    let plugins = registry
+        .plugins
+        .iter()
+        .filter(|p| p.manifest.runs_here())
+        .flat_map(|p: &Installed| {
+            p.manifest.presets.iter().map(move |preset| Chosen {
+                owner: &p.name,
+                preset,
+            })
+        });
+    own.chain(plugins).collect()
+}
+
+/// `<plugin>:<id>` and the preset it names; `core:<id>` is tmuxy's own.
+pub fn find<'a>(registry: &'a Registry, target: &str) -> Result<Chosen<'a>> {
     let (name, id) = target.split_once(':').ok_or_else(|| {
         PluginError::Invalid(format!("{target:?}: name a preset as <plugin>:<id>"))
     })?;
-    let plugin = registry.require(name)?;
-    let preset = plugin
-        .manifest
-        .presets
+    let (owner, presets): (&str, &[Preset]) = match name {
+        builtin::OWNER => (builtin::OWNER, builtin::all()),
+        _ => {
+            let plugin = registry.require(name)?;
+            (&plugin.name, &plugin.manifest.presets)
+        }
+    };
+    let preset = presets
         .iter()
         .find(|p| p.id == id)
-        .ok_or_else(|| PluginError::NotFound(format!("plugin {name:?} has no preset {id:?}")))?;
-    Ok((plugin, preset))
+        .ok_or_else(|| PluginError::NotFound(format!("{name:?} has no preset {id:?}")))?;
+    Ok(Chosen { owner, preset })
 }
 
 /// One area a preset changes.
@@ -52,16 +95,16 @@ pub struct Plan {
     pub state: LayoutFile,
 }
 
-/// What applying `preset` of `plugin` would do, over `layers` (the
-/// plugins').
-pub fn plan(dirs: &Layout, layers: &[Layer], plugin: &Installed, preset: &Preset) -> Plan {
+/// What applying `chosen` would do, over `layers` (the plugins').
+pub fn plan(dirs: &Layout, layers: &[Layer], registry: &Registry, chosen: Chosen<'_>) -> Plan {
     let current = ui_layout::load(dirs, layers).layout;
-    let mut state = preset.layout.clone().unwrap_or_default();
+    let mut state = chosen.preset.layout.clone().unwrap_or_default();
+    let own = format!("{}.", chosen.owner);
     let mut pinned = Vec::new();
     state.items.retain(|id, def| {
         // A preset's own items are defined in its plugin's layer; the state
         // only changes keys of items that exist.
-        if def.kind.is_some() && id.starts_with(&format!("{}.", plugin.name)) {
+        if def.kind.is_some() && id.starts_with(&own) {
             return false;
         }
         let free = !current.pinned.contains(id);
@@ -82,7 +125,7 @@ pub fn plan(dirs: &Layout, layers: &[Layer], plugin: &Installed, preset: &Preset
     });
     let after = ui_layout::load_with_state(dirs, layers, state.clone()).layout;
     let theme_pinned = conf_pins(dirs, ManagedOption::Theme);
-    let theme = plugin.manifest.preset_theme(preset);
+    let theme = chosen.theme(registry);
     if theme.is_some() && theme_pinned {
         pinned.push("the theme (set in tmuxy.conf)".to_string());
     }

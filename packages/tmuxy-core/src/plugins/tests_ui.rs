@@ -255,12 +255,12 @@ fn a_preset_plans_applies_and_leaves_what_ui_toml_pins() {
     )
     .unwrap();
     let registry = Registry::load(&dirs).unwrap();
-    let (plugin, preset) = presets::find(&registry, "clock:compact").unwrap();
+    let chosen = presets::find(&registry, "clock:compact").unwrap();
     assert!(presets::find(&registry, "clock:nope").is_err());
     assert!(presets::find(&registry, "nope").is_err());
     let layers = layers_of(&registry);
 
-    let plan = presets::plan(&dirs, &layers, plugin, preset);
+    let plan = presets::plan(&dirs, &layers, &registry, chosen);
     assert_eq!(plan.theme.as_deref(), Some("nord"));
     assert_eq!(plan.pinned, ["the list of `status.left`"]);
     let right = plan
@@ -369,4 +369,31 @@ fn a_new_preset_plugin_passes_its_own_check() {
     let css = std::fs::read_to_string(dir.join("themes/dusk.css")).unwrap();
     assert_eq!(super::theme_contract::selector_warnings(&css), vec![]);
     std::fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
+fn every_built_in_preset_parses_clean_and_places_only_core_items() {
+    let defaults = ui_layout::parse(ui_layout::DEFAULTS_TOML).unwrap().file;
+    let names: Vec<&str> = presets::builtin::sources().map(|(id, _)| id).collect();
+    assert_eq!(names, ["minimal", "tmux-classic", "cockpit"]);
+    for (id, text) in presets::builtin::sources() {
+        let parsed = ui_layout::parse(text).unwrap();
+        assert!(parsed.problems.is_empty(), "{id}: {:?}", parsed.problems);
+        assert!(parsed.file.items.is_empty(), "{id} defines no item");
+        for (area, patch) in &parsed.file.areas {
+            for named in ui_layout::named_ids(patch) {
+                let item = defaults.items.get(named);
+                let kind = item.and_then(|def| def.kind);
+                let takes = ui_layout::find_area(area).unwrap().takes;
+                assert!(
+                    kind.is_some_and(|k| takes.contains(&k)),
+                    "{id}: `{named}` in `{area}`"
+                );
+            }
+        }
+    }
+    let registry = Registry::default();
+    let chosen = presets::find(&registry, "core:cockpit").unwrap();
+    assert_eq!(chosen.owner, "core");
+    assert!(presets::find(&registry, "core:nope").is_err());
 }

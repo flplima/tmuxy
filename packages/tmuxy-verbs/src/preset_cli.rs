@@ -24,9 +24,10 @@ pub struct PresetArgs {
 
 #[derive(clap::Subcommand, Debug)]
 enum PresetVerb {
-    /// Every preset the installed plugins ship: plugin, id, title, theme.
+    /// Every preset: tmuxy's own (core:minimal, core:tmux-classic,
+    /// core:cockpit), then the installed plugins': plugin, id, title, theme.
     List,
-    /// Apply a preset (<plugin>:<id>): print what changes in each area,
+    /// Apply a preset (<plugin>:<id>, or core:<id> for tmuxy's own): print what changes in each area,
     /// then write it as the app's own changes (tmuxy ui reset undoes it) and
     /// select its theme. What ui.toml or tmuxy.conf sets is left alone, and
     /// named.
@@ -96,27 +97,20 @@ fn code(e: &PluginError) -> i32 {
 }
 
 fn list(registry: &Registry, answer: &Answer) {
-    let rows: Vec<serde_json::Value> = registry
-        .plugins
-        .iter()
-        .filter(|p| p.manifest.runs_here())
-        .flat_map(|p| {
-            p.manifest.presets.iter().map(|preset| {
-                serde_json::json!({
-                    "plugin": p.name,
-                    "id": preset.id,
-                    "title": preset.title,
-                    "theme": p.manifest.preset_theme(preset),
-                })
+    let rows: Vec<serde_json::Value> = presets::all(registry)
+        .into_iter()
+        .map(|chosen| {
+            serde_json::json!({
+                "plugin": chosen.owner,
+                "id": chosen.preset.id,
+                "title": chosen.preset.title,
+                "theme": chosen.theme(registry),
             })
         })
         .collect();
     if answer.is_json() {
         println!("{}", serde_json::Value::Array(rows));
         return;
-    }
-    if rows.is_empty() {
-        println!("No installed plugin ships a preset.");
     }
     for row in &rows {
         let theme = row["theme"]
@@ -133,11 +127,11 @@ fn list(registry: &Registry, answer: &Answer) {
 }
 
 fn apply(layout: &Layout, registry: &Registry, answer: &Answer, target: &str, dry_run: bool) {
-    let (plugin, preset) = match presets::find(registry, target) {
+    let chosen = match presets::find(registry, target) {
         Ok(found) => found,
         Err(e) => answer.exit(code(&e), &format!("preset apply: {e}")),
     };
-    let plan = presets::plan(layout, &layers_of(registry), plugin, preset);
+    let plan = presets::plan(layout, &layers_of(registry), registry, chosen);
     if !dry_run {
         if let Err(e) = presets::apply(layout, &plan) {
             answer.exit(EXIT_FAILED, &format!("preset apply: {e}"));

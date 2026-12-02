@@ -449,6 +449,12 @@
       "menu": "menus-reset"
     },
     {
+      "id": "core.customize.toggle",
+      "title": "Customize…",
+      "scope": "none",
+      "menu": "view-customize"
+    },
+    {
       "id": "core.trace.toggle",
       "title": "Enable Traces",
       "scope": "none",

@@ -1,0 +1,242 @@
+/**
+ * Customize (`core.customize.toggle`, View > Customize…): every area of the
+ * chrome, the items in it and the ones it could take. Each button sends one
+ * `EDIT_UI_LAYOUT`, the edit `tmuxy ui hide`, `unhide`, `move` and `reset`
+ * make; the host writes the state layer and pushes the new layout, which
+ * redraws both the chrome and this panel. What `ui.toml` sets is shown as
+ * such and has no buttons. Escape closes it, from anywhere in the panel.
+ */
+
+import { useEffect, useRef } from 'react';
+import { useAppSelector, useAppSend } from '../../machines/appHooks';
+import { layoutOrDefaults } from '../../domain/ui/defaultLayout';
+import type { UiAreaId, UiLayout, UiLayoutEdit } from '../../domain/ui/layout';
+import {
+  addEdit,
+  customizeArea,
+  CUSTOMIZE_GROUPS,
+  hideEdit,
+  isMenuArea,
+  moveEdit,
+  moveTargets,
+  resetEdit,
+  showEdit,
+  stepEdit,
+  type CustomizeRow,
+} from '../../domain/ui/customize';
+import './CustomizePanel.css';
+
+type Edit = (edit: UiLayoutEdit | null) => void;
+
+const PINNED = 'set in ui.toml';
+
+function Button({ label, title, onClick }: { label: string; title: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="customize-button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+    >
+      {label}
+    </button>
+  );
+}
+
+function MoveTo({
+  layout,
+  area,
+  id,
+  edit,
+}: {
+  layout: UiLayout;
+  area: UiAreaId;
+  id: string;
+  edit: Edit;
+}) {
+  const targets = moveTargets(layout, area, id);
+  if (targets.length === 0) return null;
+  return (
+    <select
+      className="customize-move"
+      aria-label={`Move ${id} to`}
+      value=""
+      onChange={(e) => edit(moveEdit(e.target.value as UiAreaId, id))}
+    >
+      <option value="">Move to…</option>
+      {targets.map((t) => (
+        <option key={t} value={t}>
+          {t}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+interface RowProps {
+  layout: UiLayout;
+  area: UiAreaId;
+  rows: readonly CustomizeRow[];
+  index: number;
+  edit: Edit;
+}
+
+function PlacedRow({ layout, area, rows, index, edit }: RowProps) {
+  const row = rows[index];
+  if (!row) return null;
+  const menu = isMenuArea(area);
+  return (
+    <li
+      className="customize-row"
+      data-customize-item={row.id}
+      data-hidden={row.hidden || undefined}
+    >
+      <span className="customize-title">{row.title}</span>
+      <span className="customize-id">{row.id}</span>
+      {row.locked ? (
+        <span className="customize-pinned">{PINNED}</span>
+      ) : row.hidden ? (
+        <Button
+          label="Show"
+          title={`Show ${row.title}`}
+          onClick={() => edit(showEdit(area, row.id))}
+        />
+      ) : (
+        <>
+          {!menu && (
+            <>
+              <Button
+                label="↑"
+                title={`Move ${row.title} up`}
+                onClick={() => edit(stepEdit(area, rows, index, -1))}
+              />
+              <Button
+                label="↓"
+                title={`Move ${row.title} down`}
+                onClick={() => edit(stepEdit(area, rows, index, 1))}
+              />
+              <MoveTo layout={layout} area={area} id={row.id} edit={edit} />
+            </>
+          )}
+          <Button
+            label="Hide"
+            title={`Hide ${row.title}`}
+            onClick={() => edit(hideEdit(area, row.id))}
+          />
+        </>
+      )}
+    </li>
+  );
+}
+
+function Unplaced({
+  area,
+  rows,
+  edit,
+}: {
+  area: UiAreaId;
+  rows: readonly CustomizeRow[];
+  edit: Edit;
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <details className="customize-unplaced">
+      <summary>Add an item ({rows.length})</summary>
+      <ul className="customize-list">
+        {rows.map((row) => (
+          <li key={row.id} className="customize-row" data-customize-item={row.id}>
+            <span className="customize-title">{row.title}</span>
+            <span className="customize-id">
+              {row.elsewhere ? `${row.id} · in ${row.elsewhere}` : row.id}
+            </span>
+            {row.locked ? (
+              <span className="customize-pinned">{PINNED}</span>
+            ) : (
+              <Button
+                label="Add"
+                title={`Add ${row.title} to ${area}`}
+                onClick={() => edit(addEdit(area, row))}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function AreaSection({ layout, area, edit }: { layout: UiLayout; area: UiAreaId; edit: Edit }) {
+  const model = customizeArea(layout, area);
+  return (
+    <section className="customize-area" data-customize-area={area} aria-label={area}>
+      <header className="customize-area-head">
+        <h4>{area}</h4>
+        {model.pinned ? (
+          <span className="customize-pinned">{PINNED}</span>
+        ) : (
+          <Button label="Reset" title={`Reset ${area}`} onClick={() => edit(resetEdit(area))} />
+        )}
+      </header>
+      <ul className="customize-list">
+        {model.rows.map((row, index) => (
+          <PlacedRow
+            key={row.id}
+            layout={layout}
+            area={area}
+            rows={model.rows}
+            index={index}
+            edit={edit}
+          />
+        ))}
+      </ul>
+      <Unplaced area={area} rows={model.unplaced} edit={edit} />
+    </section>
+  );
+}
+
+export function CustomizePanel() {
+  const open = useAppSelector((ctx) => ctx.customizeOpen);
+  const hostLayout = useAppSelector((ctx) => ctx.uiLayout);
+  const send = useAppSend();
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Focus moves into the panel, so its buttons take the keys at once.
+  useEffect(() => {
+    if (open) panelRef.current?.focus();
+  }, [open]);
+  if (!open) return null;
+  const layout = layoutOrDefaults(hostLayout);
+  const edit: Edit = (change) => {
+    if (change) send({ type: 'EDIT_UI_LAYOUT', ...change });
+  };
+  const close = () => send({ type: 'TOGGLE_CUSTOMIZE' });
+  return (
+    <div className="customize" data-testid="customize-panel" role="dialog" aria-label="Customize">
+      <div className="customize-scrim" onClick={close} />
+      <div
+        ref={panelRef}
+        className="customize-panel"
+        tabIndex={-1}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return;
+          e.preventDefault();
+          close();
+        }}
+      >
+        <header className="customize-head">
+          <h3>Customize</h3>
+          <Button label="Reset All" title="Reset every area" onClick={() => edit(resetEdit())} />
+          <Button label="Close" title="Close Customize" onClick={close} />
+        </header>
+        {CUSTOMIZE_GROUPS.map((group) => (
+          <section key={group.title} className="customize-group">
+            <h3 className="customize-group-title">{group.title}</h3>
+            {group.areas.map((area) => (
+              <AreaSection key={area} layout={layout} area={area} edit={edit} />
+            ))}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

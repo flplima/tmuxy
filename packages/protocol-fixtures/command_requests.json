@@ -233,9 +233,12 @@
   },
   {
     "args": {
+      "after": "core.pane.split-right",
       "area": "menu.pane",
+      "before": "core.pane.split-below",
+      "first": true,
       "id": "core.pane.zoom",
-      "op": "hide"
+      "op": "move"
     },
     "cmd": "edit_ui_layout"
   }

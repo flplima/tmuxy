@@ -1,0 +1,15 @@
+# Cockpit: for watching agents (`tmuxy preset apply core:cockpit`). The
+# inbox counts and the active pane's state lead the status line, and every
+# pane header says what its pane is doing.
+
+[areas."status.left"]
+items = ["core.status.inbox", "core.status.pane-state", "core.status.command"]
+
+[areas."status.center"]
+items = ["core.status.message"]
+
+[areas."status.right"]
+items = ["core.status.session"]
+
+[areas."pane-header.left"]
+items = ["core.pane-header.menu", "core.pane-header.state"]

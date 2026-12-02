@@ -78,6 +78,10 @@ export const commandUiActions = {
     keysViewOpen: !context.keysViewOpen,
   })),
 
+  commandUi_toggleCustomize: assignCtx(({ context }) => ({
+    customizeOpen: !context.customizeOpen,
+  })),
+
   commandUi_holdClose: assignCtx(({ event }) => {
     if (event.type !== 'REQUEST_CLOSE_CONFIRM') return {};
     return { pendingClose: event.pending };

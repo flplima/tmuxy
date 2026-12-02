@@ -51,6 +51,22 @@ export const UiLayout = Schema.Struct({
 });
 export type UiLayout = Schema.Schema.Type<typeof UiLayout>;
 
+/**
+ * One change to the state layer, as `tmuxy ui hide`, `unhide`, `move` and
+ * `reset` make it (`edit_ui_layout`): `hide` and `unhide` an `id` in `area`
+ * or everywhere, `move` an `id` into `area` (`first`, `before` or `after`
+ * an id, else last), `reset` one `area` or all of it.
+ */
+export const UiLayoutEdit = Schema.Struct({
+  op: Schema.Literal('hide', 'unhide', 'move', 'reset'),
+  id: Schema.optional(Schema.String),
+  area: Schema.optional(Schema.String),
+  before: Schema.optional(Schema.String),
+  after: Schema.optional(Schema.String),
+  first: Schema.optional(Schema.Boolean),
+});
+export type UiLayoutEdit = Schema.Schema.Type<typeof UiLayoutEdit>;
+
 /** Before the host has said anything, and on a host that has no layout: every surface draws its default. */
 export const EMPTY_UI_LAYOUT: UiLayout = { areas: {}, items: {}, pinned: [], pinnedAreas: [] };
 

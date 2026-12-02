@@ -432,6 +432,11 @@ export const CORE_ACTIONS = {
     args: { id: 'string' },
   },
   'core.menus.reset': { title: 'Reset Menus', scope: 'none', menu: 'menus-reset' },
+  'core.customize.toggle': {
+    title: 'Customize…',
+    scope: 'none',
+    menu: 'view-customize',
+  },
 
   // Debug
   'core.trace.toggle': {

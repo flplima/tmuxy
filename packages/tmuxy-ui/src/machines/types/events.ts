@@ -1,6 +1,6 @@
 import type { PushState } from '../../infra/pushNotifications';
 import type { ServerState, KeyBindings, Appearance, ProcessIcons } from '../../domain/wire';
-import type { UiLayout } from '../../domain/ui/layout';
+import type { UiLayout, UiLayoutEdit } from '../../domain/ui/layout';
 import type { PanelPaneRow } from '../../domain/ui/panels';
 import type { TextScopes, UiValues } from '../../domain/ui/itemValues';
 import type { PaneContent } from '../../domain/wireCells';
@@ -107,6 +107,7 @@ export type AppMachineEvent =
   | { type: 'KEY_TABLE_CHANGE'; table: string | null }
   /** Open or close the keys view (`prefix ?`). */
   | { type: 'TOGGLE_KEYS_VIEW' }
+  | { type: 'TOGGLE_CUSTOMIZE' }
   /** Open or close the activity inbox (every pane that said something, by urgency). */
   | { type: 'TOGGLE_ACTIVITY' }
   /** Read the panes again: the inbox asks while it is open. */
@@ -425,7 +426,7 @@ export type AppMachineEvent =
   /** tmux's expansion of the `text` items, by `textValueKey`. */
   | { type: 'TEXT_ITEMS_LOADED'; values: Readonly<Record<string, string>> }
   /** Change the layout's state layer, as `tmuxy ui hide` / `reset` do (docs/CUSTOMIZATION.md). */
-  | { type: 'EDIT_UI_LAYOUT'; op: 'hide' | 'reset'; id?: string }
+  | ({ type: 'EDIT_UI_LAYOUT' } & UiLayoutEdit)
   | { type: 'GESTURE_PINCH'; scale: number; paneId: PaneId | null }
   | { type: 'GESTURE_PINCH_END' }
   | { type: 'GESTURE_SWIPE'; dx: number }

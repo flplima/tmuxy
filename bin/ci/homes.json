@@ -158,7 +158,8 @@
         "packages/tmuxy-core/src/constants/tmux_options.rs",
         "packages/tmuxy-core/src/host/socket_watch.rs",
         "packages/tmuxy-ui/src/domain/commands.ts",
-        "packages/tmuxy-ui/src/domain/tmuxyConstants.gen.ts"
+        "packages/tmuxy-ui/src/domain/tmuxyConstants.gen.ts",
+        "packages/tmuxy-ui/src/domain/ui/defaultLayout.gen.json"
       ]
     },
     {
