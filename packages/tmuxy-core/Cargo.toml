@@ -44,6 +44,9 @@ tokio = { workspace = true, optional = true }
 pty-process = { version = "0.5", features = ["async"], optional = true }
 # `native`: plugin manifests (`plugins::manifest`).
 toml = { version = "1", optional = true }
+# `native`: the JSON Schema of a `ui.toml` (`ui_layout`), generated from its
+# types so `tmuxy ui schema` cannot drift from the parser.
+schemars = { version = "0.8", optional = true }
 # `native`: plugin link handlers (`plugins::links`): URLs checked as parsed,
 # text patterns matched in linear time.
 url = { version = "2", optional = true }
@@ -71,7 +74,7 @@ default = ["native"]
 cli = ["dep:dirs", "dep:tokio"]
 # The async/pty transport (monitor, connection, transport, snapshots, trace)
 # on top of `cli`. Off for the wasm build.
-native = ["cli", "dep:nix", "dep:pty-process", "dep:tracing-subscriber", "dep:toml", "dep:url", "dep:regex"]
+native = ["cli", "dep:nix", "dep:pty-process", "dep:tracing-subscriber", "dep:toml", "dep:schemars", "dep:url", "dep:regex"]
 
 [lints]
 workspace = true

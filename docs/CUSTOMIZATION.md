@@ -188,7 +188,7 @@ each with `label`, and optionally `icon`, `description`, `badge`, `action`,
 | `tmuxy ui actions` | Every action: id, title, key, source |
 | `tmuxy ui context` | The context keys and their values |
 | `tmuxy ui run <action>` | Runs an action in the attached app |
-| `tmuxy ui hide`, `show`, `move` | Changes the state layer, like the app's own "Hide" |
+| `tmuxy ui hide`, `unhide`, `move` | Changes the state layer, like the app's own "Hide". Refused for what `ui.toml` sets. |
 | `tmuxy ui reset [area]` | Forgets the state layer, for one area or all |
 | `tmuxy ui set <item>` | Pushes a value into an item |
 | `tmuxy ui explain` | Each dynamic item: last value, source, time taken, failures |
@@ -216,7 +216,7 @@ item id, the area, the `class`). Class names and the DOM are not API.
 | --- | --- |
 | This design | Written |
 | Action registry, `when`, context keys | In the UI. Every menu item, key hint and client key names a `core.*` action, listed in `packages/tmuxy-core/assets/ui-actions.json`. The `when` evaluator and the context keys exist and are tested, but nothing hides an item by `when` yet. `pane.path` is not filled yet, and `option.*` holds only the options the app already reads (theme, theme mode, cursor blink, send ask, transparency, notify). `tmuxy ui actions`, `context` and `run` are planned. |
-| `ui.toml`, the layers, reload, `config check`, schema | Planned |
+| `ui.toml`, the layers, reload, `config check`, schema | Works: the layers merge and reach every client as the `ui-layout` event; `tmuxy ui show`, `items`, `hide`, `unhide`, `move`, `reset`, `schema`. The defaults hold no items yet and no surface reads the layout, so nothing on screen changes. Plugin `[ui]` is not read. |
 | Menus as areas | Planned |
 | Status line areas, `text`, `exec` and pushed items | Planned |
 | Top bar, tab, pane header and overview areas | Planned |

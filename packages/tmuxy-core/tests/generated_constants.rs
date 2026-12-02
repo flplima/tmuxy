@@ -27,6 +27,8 @@ mod guest_keys;
 mod open_url;
 #[path = "generated/ts_literal.rs"]
 mod ts_literal;
+#[path = "generated/ui_layout.rs"]
+mod ui_layout;
 #[path = "generated/wire_fields.rs"]
 mod wire_fields;
 
@@ -40,8 +42,7 @@ fn packages() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
-/// A string as a single-quoted literal, in TypeScript and in shell alike: no
-/// value written here holds a quote or a backslash.
+/// A single-quoted literal, in TypeScript and shell alike.
 fn quoted(value: &str) -> String {
     assert!(
         !value.contains('\'') && !value.contains('\\'),
@@ -209,6 +210,7 @@ fn typescript() -> String {
          export const CLI_PATH = {};",
         quoted(&tmuxy_core::paths::cli_by_env())
     );
+    ui_layout::names(&mut out);
     ui_shared(&mut out);
     out
 }

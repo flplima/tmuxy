@@ -16,10 +16,12 @@ Settings:
   check [file] [--json]    What is wrong with your config, with file and line,
                            found without applying it: a line tmux cannot
                            parse, an option it does not have, a source-file
-                           whose file is not there. Reads your tmuxy.conf
-                           (and ~/.tmux.conf when it is sourced) and what they
-                           source, or the file you name. Exit 1 when there is
-                           anything.
+                           whose file is not there, a problem in ui.toml.
+                           Warns of an @tmuxy-* option tmuxy does not have
+                           or a value it would not read. Reads your
+                           tmuxy.conf (and ~/.tmux.conf when it is sourced)
+                           and what they source, and ui.toml, or the file you
+                           name. Exit 1 when there is anything but warnings.
   use-tmux-conf [on|off]   Source your own ~/.tmux.conf on tmuxy's socket.
                            With no value, prints the current setting.
   init                     Write the starter tmuxy.conf into the config dir.

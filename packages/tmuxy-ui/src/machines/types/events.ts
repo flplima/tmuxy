@@ -1,5 +1,6 @@
 import type { PushState } from '../../infra/pushNotifications';
 import type { ServerState, KeyBindings, Appearance, ProcessIcons } from '../../domain/wire';
+import type { UiLayout } from '../../domain/ui/layout';
 import type { PaneContent } from '../../domain/wireCells';
 import type {
   ProfilesInfo,
@@ -404,6 +405,8 @@ export type AppMachineEvent =
   | { type: 'PROFILE_CALL'; call: ProfileCall }
   | { type: 'PROFILES_RECEIVED'; profiles: ProfilesInfo }
   | { type: 'CSS_CHANGED' }
+  /** The host's layout of the chrome (`ui-layout`). */
+  | { type: 'UI_LAYOUT_RECEIVED'; layout: UiLayout }
   | { type: 'GESTURE_PINCH'; scale: number; paneId: PaneId | null }
   | { type: 'GESTURE_PINCH_END' }
   | { type: 'GESTURE_SWIPE'; dx: number }

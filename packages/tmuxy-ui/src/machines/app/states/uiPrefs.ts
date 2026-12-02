@@ -13,6 +13,7 @@ export const uiPrefsState = {
     PROFILE_CALL: { actions: 'uiPrefs_profileCall' },
     PROFILES_RECEIVED: { actions: 'uiPrefs_acceptProfiles' },
     CSS_CHANGED: { actions: 'uiPrefs_reloadCss' },
+    UI_LAYOUT_RECEIVED: { actions: 'uiPrefs_acceptUiLayout' },
     INCREASE_FONT_SIZE: { actions: 'uiPrefs_increaseFontSize' },
     DECREASE_FONT_SIZE: { actions: 'uiPrefs_decreaseFontSize' },
     RESET_FONT_SIZE: { actions: 'uiPrefs_resetFontSize' },

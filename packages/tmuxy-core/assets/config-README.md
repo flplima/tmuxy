@@ -25,19 +25,21 @@ machine (`--json` for a script).
 | `themes/<name>.css` | config | you | yes | yes | Your themes. A name of a built-in replaces that built-in; any other name adds a theme. |
 | `icons/<name>.svg` | config | you | yes | yes | SVG icons an `@tmuxy-icon-<process>` option names (`claude.svg`). |
 | `permissions.json` | config | you | yes | yes | Rules for what a caller may type into another pane's shell. Absent until you write it. |
+| `ui.toml` | config | you | yes | yes | Your layout of the menus, bars and panels (see The layout below). Absent until you write it. |
 | `tmuxy-plugin.toml` | config | you | yes | yes | Your own actions and verbs: the `user` plugin (see Plugins below). |
 | `plugins.json` | config | you | yes | yes | The plugins installed, each pinned to a commit. Sync it; `tmuxy plugin install` reinstalls exactly that. |
 | `plugins/<name>/` | config | you | yes | yes | Each plugin's `settings.toml` (`tmuxy plugin config`) and credentials; kept unless `remove --purge`. |
 | `server.env` | config | you | yes | yes | The web server `tmuxy server install` keeps running reads `TMUXY_PASSWORD=…` from here. Create it with mode 0600. |
 | `tmuxy.defaults.conf` | data | tmuxy | no | no | tmuxy's taste: prefix, status line, bindings, the `@tmuxy-*` defaults. |
 | `tmuxy.essentials.conf` | data | tmuxy | no | no | The settings tmuxy cannot work without, sourced first and last. |
+| `ui.defaults.toml` | data | tmuxy | no | no | The default layout of the menus, bars and panels, which `ui.toml` changes. |
 | `tmuxy.conf.example` | data | tmuxy | no | no | The starter `tmuxy.conf`; `tmuxy config init` copies it into the config dir. |
 | `themes/<built-in>.css` | data | tmuxy | no | no | The bundled themes, to read or copy. |
 | `bin/` | data | tmuxy | no | no | The `tmuxy` CLI and its helper scripts. |
 | `README.md` | data | tmuxy | no | no | This file. |
 | `tmuxy.entry.conf` | state | tmuxy | no | no | The chain tmux starts with, built from your files and this machine's choices. |
 | `tmuxy.adopted.conf` | state | tmuxy | no | no | The chain for your own tmux server when tmuxy attaches to it: only what tmuxy cannot work without. |
-| `tmuxy.state.json` | state | tmuxy | no | no | Choices made in the app's menus (theme, mode, cursor blink, `use-tmux-conf`). |
+| `tmuxy.state.json` | state | tmuxy | no | no | Choices made in the app's menus (theme, mode, cursor blink, `use-tmux-conf`), and the layout changes of `tmuxy ui hide/unhide/move`. |
 | `servers.json` | state | tmuxy | yes | no | The servers `tmuxy session connect` saved; ssh hosts as this machine reaches them. |
 | `trace.json` | state | tmuxy | yes | no | The Debug menu's trace switch. |
 | `trace.ndjson` | state | tmuxy | no | no | The action trace, written only while tracing is on (`tmuxy trace` reads it). |
@@ -222,12 +224,34 @@ To turn them off (tmux 3.5 and later), in `tmuxy.conf`:
 
 A program already running keeps what it had until it asks again.
 
+## The layout
+
+Which items the menus, bars and panels hold, in order, comes from layout
+files merged by id: `ui.defaults.toml` in the data dir, then the app's own
+changes (key `ui` of `tmuxy.state.json`), then your `ui.toml`, which wins.
+Each holds `[areas.<area>]` tables (`items` replaces a list, `hide` and `add`
+change it) and `[items.<id>]` tables. Today the defaults declare every area
+with no items, so each surface draws its built-in default.
+
+| Command | Does |
+| --- | --- |
+| `tmuxy ui show [--origin]` | The resolved layout; `--origin` names the file that set each value |
+| `tmuxy ui items` | Every item: id, kind, source, the areas it is in |
+| `tmuxy ui hide <item> [--area A]`, `unhide`, `move <item> --area A` | Change the app's layer; refused for what `ui.toml` sets |
+| `tmuxy ui reset [area]` | Forget the app's changes |
+| `tmuxy ui schema` | The JSON Schema of `ui.toml` |
+| `tmuxy config check` | Every problem in `ui.toml`, with its line and the nearest valid name |
+
+tmuxy never writes `ui.toml`. A save applies within a second; a file that does
+not parse changes nothing, and the app says why.
+
 ## Applying a change
 
 | You changed | What applies it |
 | --- | --- |
 | a file in `themes/`, `custom.css` | nothing — saving the file repaints every open window |
 | `tmuxy.conf` | saving the file, or `tmuxy config reload` — the whole chain is re-sourced |
+| `ui.toml` | saving the file |
 | the theme or mode | the Theme menu, or `set -g @tmuxy-theme <name>` in `tmuxy.conf` (a pin) |
 | `use-tmux-conf` | the next connect to tmuxy's tmux server |
 

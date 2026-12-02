@@ -35,6 +35,8 @@ mod session_cli;
 mod state_cli;
 #[cfg(feature = "native")]
 mod trace_view;
+#[cfg(feature = "native")]
+mod ui_cli;
 
 use clap::Subcommand;
 
@@ -66,6 +68,10 @@ pub enum Verb {
     /// Every key binding, and the file and line it comes from. Backs
     /// `tmuxy keymap`.
     Keymap(keymap_cli::KeymapArgs),
+    /// The layout of the menus, bars and panels: show it, hide, unhide or
+    /// move an item, reset the app's changes. Backs `tmuxy ui`.
+    #[cfg(feature = "native")]
+    Ui(ui_cli::UiArgs),
     /// Type keys, or paste text, into a pane, asking the user there first
     /// when it is not the caller's own. Backs `tmuxy pane send` and
     /// `tmuxy pane paste`, which resolve the target and the caller.
@@ -139,6 +145,8 @@ pub async fn run(verb: Verb) {
         Verb::Plugin(args) => plugin_cli::run(args),
         Verb::Config(args) => config_cli::run(args),
         Verb::Keymap(args) => keymap_cli::run(args),
+        #[cfg(feature = "native")]
+        Verb::Ui(args) => ui_cli::run(args),
         Verb::Send(args) => send_cli::run(args).await,
         Verb::SendQueue(args) => send_cli::run_queue(args).await,
         Verb::Ask(args) => ask_cli::run(args).await,
@@ -205,6 +213,8 @@ mod tests {
             &["session", "snapshots", "--json"],
             &["agent", "status", "--json"],
             &["config", "paths", "--json"],
+            &["ui", "show", "--json"],
+            &["ui", "hide", "core.x", "--json"],
             &["plugin", "list", "--json"],
             &["run", "--json", "--", "list-panes"],
             &["new-tab", "--json"],

@@ -309,18 +309,40 @@ pub(crate) fn edit_session_profiles_in(
     layout: &Layout,
     edit: impl FnOnce(&mut std::collections::BTreeMap<String, String>),
 ) -> std::io::Result<()> {
+    edit_state_key(layout, SESSION_PROFILES_KEY, |value| {
+        let mut map: std::collections::BTreeMap<String, String> = value
+            .map(serde_json::from_value)
+            .transpose()?
+            .unwrap_or_default();
+        edit(&mut map);
+        // An empty map is no key at all.
+        Ok((!map.is_empty())
+            .then(|| serde_json::to_value(map))
+            .transpose()?)
+    })
+}
+
+/// The value of one key of the state file, as the file has it: `None` when
+/// the file or the key is not there, an error when the file does not parse.
+pub fn read_state_key(layout: &Layout, key: &str) -> std::io::Result<Option<serde_json::Value>> {
+    Ok(read_object(layout)?.remove(key))
+}
+
+/// Rewrite one key of the state file: `edit` gets its value and returns the
+/// new one, `None` to drop the key. Every other key stays as the file has it,
+/// and a file that does not parse is left alone and the write refused.
+pub fn edit_state_key(
+    layout: &Layout,
+    key: &str,
+    edit: impl FnOnce(Option<serde_json::Value>) -> std::io::Result<Option<serde_json::Value>>,
+) -> std::io::Result<()> {
     let _writing = WRITING
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     std::fs::create_dir_all(&layout.state)?;
     let mut object = read_object(layout)?;
-    let mut map = read_strict(layout)?.session_profiles;
-    edit(&mut map);
-    // Only this key is rewritten; every other stays as the file has it.
-    if map.is_empty() {
-        object.remove(SESSION_PROFILES_KEY);
-    } else {
-        object.insert(SESSION_PROFILES_KEY.to_string(), serde_json::to_value(map)?);
+    if let Some(value) = edit(object.remove(key))? {
+        object.insert(key.to_string(), value);
     }
     write_object(layout, object).map(drop)
 }

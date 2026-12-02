@@ -100,6 +100,59 @@
   },
   {
     "data": {
+      "areas": {
+        "menu.app": [
+          "core.split",
+          "core.sessions"
+        ],
+        "menu.pane": [],
+        "menu.selection": [],
+        "menu.tab": [],
+        "overview.card": [],
+        "pane-header.left": [],
+        "pane-header.right": [],
+        "phone.bottom": [],
+        "phone.keys": [],
+        "sidebar.left": [],
+        "sidebar.right": [],
+        "status.center": [],
+        "status.left": [],
+        "status.right": [
+          "user.clock"
+        ],
+        "tab.left": [],
+        "tab.right": [],
+        "topbar.actions": [],
+        "topbar.left": [],
+        "topbar.right": []
+      },
+      "items": {
+        "core.sessions": {
+          "kind": "builtin"
+        },
+        "core.split": {
+          "action": "pane.split",
+          "args": {
+            "direction": "right"
+          },
+          "kind": "action",
+          "title": "Split"
+        },
+        "user.clock": {
+          "kind": "text",
+          "text": "#{t:window_activity}",
+          "when": "desktop"
+        }
+      },
+      "pinned": [
+        "user.clock"
+      ],
+      "pinnedAreas": []
+    },
+    "event": "ui-layout"
+  },
+  {
+    "data": {
       "kind": "command",
       "message": "tmux has-session -t tmuxy"
     },

@@ -21,6 +21,11 @@ pub(super) const DEFAULT_ESSENTIALS_CONF: &str = include_str!("../../assets/tmux
 /// `tmuxy config init`.
 pub(super) const DEFAULT_USER_CONF: &str = include_str!("../../assets/tmuxy.conf");
 
+/// The default layout of the chrome (`crate::ui_layout`): every area, and
+/// the items of each surface that has moved to the layout. Mirrored to the
+/// data dir as `ui.defaults.toml`, for the user to read beside `ui.toml`.
+pub const DEFAULT_UI_LAYOUT: &str = include_str!("../../assets/ui.defaults.toml");
+
 /// The guide to personalizing tmuxy: every file, who owns it, where it lives,
 /// every option. Mirrored to the data dir as `README.md`.
 const CONFIG_README: &str = include_str!("../../assets/config-README.md");
@@ -127,6 +132,11 @@ pub(super) fn ensure_config_in(layout: &Layout) -> PathBuf {
     write_generated(
         &layout.path(&paths::ESSENTIALS_CONF),
         &format!("{header}{DEFAULT_ESSENTIALS_CONF}"),
+        false,
+    );
+    write_generated(
+        &layout.path(&paths::UI_DEFAULTS),
+        &format!("{header}{}", DEFAULT_UI_LAYOUT),
         false,
     );
     write_generated(
@@ -352,6 +362,9 @@ pub fn request_reload(layout: &Layout) -> std::io::Result<()> {
 pub struct ConfigStamps {
     pub css: u128,
     pub conf: u128,
+    /// The layout's files: `ui.toml`, and the state file the app and
+    /// `tmuxy ui hide/move/reset` write the state layer into.
+    pub ui: u128,
 }
 
 fn file_stamp(path: &Path) -> u128 {
@@ -383,5 +396,7 @@ pub fn config_stamps() -> ConfigStamps {
         conf: file_stamp(&layout.user_conf())
             .wrapping_add(file_stamp(&layout.user_plugin_manifest()))
             .wrapping_add(file_stamp(&layout.path(&paths::RELOAD_MARKER))),
+        ui: file_stamp(&layout.path(&paths::UI_FILE))
+            .wrapping_add(file_stamp(&layout.state_file())),
     }
 }

@@ -61,3 +61,4 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | K6 | Animations | — | — | — | — | no: the person's settings | `@tmuxy-animations` | — |
 | K7 | Profiles: named sets of the menus' settings, one per session | — | `menu-profiles` `profile-use-*` `profile-*` | — | — | no: the person's settings | — | `tests/29-profiles.test.js` |
 | K8 | Where every key binding comes from | — | — | — | `tmuxy keymap` | no: the person's settings | — | `tests/cli/cli-keymap.test.js` |
+| K9 | The layout of the menus, bars and panels, from a file, read and changed from the CLI | — | — | — | `tmuxy ui` `tmuxy ui show` `tmuxy ui items` `tmuxy ui hide` `tmuxy ui unhide` `tmuxy ui move` `tmuxy ui reset` `tmuxy ui schema` | no: the person's settings | `~/.config/tmuxy/ui.toml` | `ui_verbs.rs › ui_show_prints_every_area_and_who_set_what`, `› ui_edits_refuse_what_ui_toml_sets_and_name_what_is_not_there` |

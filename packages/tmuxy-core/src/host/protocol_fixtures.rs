@@ -165,6 +165,44 @@ fn canonical_theme_settings() -> crate::theme::ThemeSettings {
     }
 }
 
+/// A layout with an item of each shape the client reads: a builtin, an
+/// action with arguments, a `text`, a hidden one, and an id `ui.toml` pins.
+fn canonical_ui_layout() -> crate::ui_layout::UiLayoutPayload {
+    let defaults = r#"
+[areas."menu.app"]
+items = ["core.split", "core.sessions"]
+[areas."status.right"]
+[items."core.split"]
+kind = "action"
+title = "Split"
+action = "pane.split"
+args = { direction = "right" }
+[items."core.sessions"]
+kind = "builtin"
+"#;
+    let user = r##"
+[areas."status.right"]
+add = ["user.clock"]
+[items."user.clock"]
+kind = "text"
+text = "#{t:window_activity}"
+when = "desktop"
+"##;
+    let layer = |origin, text| {
+        let parsed = crate::ui_layout::parse(text).unwrap();
+        crate::ui_layout::Layer {
+            origin,
+            file: parsed.file,
+            lines: parsed.lines,
+        }
+    };
+    crate::ui_layout::resolve(&[
+        layer(crate::ui_layout::Origin::Defaults, defaults),
+        layer(crate::ui_layout::Origin::User, user),
+    ])
+    .payload()
+}
+
 /// Every event other than `state-update`. One list, so the fixture and the
 /// client's table of names can never disagree about what a host can emit.
 fn every_other_event() -> Vec<HostEvent> {
@@ -184,6 +222,7 @@ fn every_other_event() -> Vec<HostEvent> {
         HostEvent::KeyBindings(canonical_bindings()),
         HostEvent::ThemeSettings(Box::new(canonical_theme_settings())),
         HostEvent::CssChanged,
+        HostEvent::UiLayout(Box::new(canonical_ui_layout())),
         HostEvent::Log {
             kind: LogKind::Command,
             message: "tmux has-session -t tmuxy".to_string(),

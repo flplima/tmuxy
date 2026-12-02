@@ -36,6 +36,7 @@ Commands:
   trace       Inspect/export a local action-trace file (docs/TRACING.md)
   config      Re-apply tmuxy.conf (reload), check it (doctor) or change a setting
   keymap      Every key binding, and the file and line it comes from [--table T] [key]
+  ui          The layout of the menus, bars and panels: show, items, hide, unhide, move, reset
   plugin      Install, list, update and remove plugins; run their actions
   gui         Open the desktop GUI application
 
@@ -399,6 +400,12 @@ Options:
       --json           Answer in JSON
   -h, --help           Print help
 ```
+
+## `tmuxy ui`
+
+The layout of the menus, bars and panels: show, items, hide, unhide, move, reset
+
+Its subcommands and flags are in [CLI-UI.md](CLI-UI.md).
 
 ## `tmuxy plugin`
 

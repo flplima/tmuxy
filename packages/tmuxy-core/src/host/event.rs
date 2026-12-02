@@ -13,6 +13,7 @@ use serde::Serialize;
 use super::KeyBindings;
 use crate::control_mode::LogKind;
 use crate::theme::ThemeSettings;
+use crate::ui_layout::UiLayoutPayload;
 use crate::StateUpdate;
 
 /// What a client is told when it connects, before anything else.
@@ -64,6 +65,9 @@ pub enum HostEvent {
     /// A theme file or `custom.css` under the config dir was saved: the
     /// client re-fetches its stylesheets and the themes list.
     CssChanged,
+    /// The resolved layout of the chrome (`crate::ui_layout`): on attach,
+    /// and whenever `ui.toml` or the state layer changes.
+    UiLayout(Box<UiLayoutPayload>),
     Log {
         kind: LogKind,
         message: String,
@@ -110,6 +114,7 @@ impl HostEvent {
             Self::KeyBindings(_) => "keybindings",
             Self::ThemeSettings(_) => "theme-settings",
             Self::CssChanged => "css-changed",
+            Self::UiLayout(_) => "ui-layout",
             Self::Log { .. } => "log",
             Self::Fatal { .. } => "fatal",
             Self::Detached { .. } => "detached",
@@ -152,6 +157,7 @@ impl Serialize for EventData<'_> {
             HostEvent::KeyBindings(bindings) => bindings.serialize(serializer),
             HostEvent::ThemeSettings(settings) => settings.serialize(serializer),
             HostEvent::CssChanged => serializer.serialize_unit(),
+            HostEvent::UiLayout(layout) => layout.serialize(serializer),
             HostEvent::Log { kind, message } => {
                 let mut s = serializer.serialize_struct("Log", 2)?;
                 s.serialize_field("kind", kind)?;

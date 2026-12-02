@@ -6,6 +6,9 @@ use tmuxy_core::permissions::{self, Decision, Loaded};
 
 use crate::cli_json::{self, Answer, EXIT_FAILED};
 
+mod check_more;
+use check_more::check_more;
+
 #[derive(clap::Args, Debug)]
 pub struct ConfigArgs {
     #[command(subcommand)]
@@ -26,10 +29,12 @@ enum ConfigVerb {
     Reload,
     /// What is wrong with your config, found without applying it: a line
     /// tmux cannot parse, an option it does not have, a `source-file` whose
-    /// file is not there. Exit 1 when there is anything.
+    /// file is not there, a problem in ui.toml. Warns of an @tmuxy-* option
+    /// tmuxy does not have or a value it would not read. Exit 1 when there
+    /// is anything but warnings.
     Check {
         /// A config file to check, with what it sources (default: your
-        /// tmuxy.conf, and ~/.tmux.conf when it is sourced).
+        /// tmuxy.conf, ~/.tmux.conf when it is sourced, and ui.toml).
         file: Option<std::path::PathBuf>,
     },
     /// Write the starter tmuxy.conf into the config dir; refuses to
@@ -167,10 +172,11 @@ fn problems_json(problems: &[tmuxy_core::session::ConfigProblem]) -> String {
         .iter()
         .map(|p| {
             format!(
-                r#"{{"file":{},"line":{},"kind":{},"message":{}}}"#,
+                r#"{{"file":{},"line":{},"kind":{},"severity":{},"message":{}}}"#,
                 cli_json::string(&p.file.display().to_string()),
                 p.line.map_or("null".to_string(), |line| line.to_string()),
                 cli_json::string(p.kind.as_str()),
+                cli_json::string(severity(p)),
                 cli_json::string(&p.message)
             )
         })
@@ -178,10 +184,21 @@ fn problems_json(problems: &[tmuxy_core::session::ConfigProblem]) -> String {
     format!("[{}]", items.join(","))
 }
 
+fn severity(problem: &tmuxy_core::session::ConfigProblem) -> &'static str {
+    if problem.kind.is_warning() {
+        "warning"
+    } else {
+        "error"
+    }
+}
+
 fn problems_text(problems: &[tmuxy_core::session::ConfigProblem]) -> String {
     problems
         .iter()
-        .map(ToString::to_string)
+        .map(|p| match p.kind.is_warning() {
+            true => format!("warning: {p}"),
+            false => p.to_string(),
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -198,10 +215,14 @@ fn check(layout: &Layout, answer: &Answer, file: Option<&std::path::Path>) -> i3
     }
     // A relative path is the caller's; the report names files in full.
     let file = file.map(|file| std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf()));
-    let report = match tmuxy_core::session::check_config(layout, file.as_deref()) {
+    let mut report = match tmuxy_core::session::check_config(layout, file.as_deref()) {
         Ok(report) => report,
         Err(e) => return answer.fail(EXIT_FAILED, &format!("config check: {e}")),
     };
+    check_more(layout, file.is_some(), &mut report);
+    report
+        .problems
+        .sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
     let files = format!(
         "[{}]",
         report
@@ -230,18 +251,30 @@ fn check(layout: &Layout, answer: &Answer, file: Option<&std::path::Path>) -> i3
         answer.done(&[("files", files), ("problems", "[]".to_string())], &text);
         return 0;
     }
-    answer.fail_with(
-        EXIT_FAILED,
-        &format!("{} problem(s) in the config", report.problems.len()),
-        &[
-            ("files", files),
-            ("problems", problems_json(&report.problems)),
-        ],
-    );
+    let errors = report
+        .problems
+        .iter()
+        .filter(|p| !p.kind.is_warning())
+        .count();
+    let warnings = report.problems.len() - errors;
+    let fields = [
+        ("files", files),
+        ("problems", problems_json(&report.problems)),
+    ];
+    let code = if errors == 0 {
+        answer.done(&fields, &format!("{warnings} warning(s) in the config"));
+        0
+    } else {
+        answer.fail_with(
+            EXIT_FAILED,
+            &format!("{errors} problem(s) in the config"),
+            &fields,
+        )
+    };
     if !answer.is_json() {
         eprintln!("{}", problems_text(&report.problems));
     }
-    EXIT_FAILED
+    code
 }
 
 /// `tmuxy config doctor [--fix]`, and its exit code: 0 for a clean file (or

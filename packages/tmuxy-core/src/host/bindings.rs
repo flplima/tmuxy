@@ -314,6 +314,8 @@ pub enum ConfigChange {
     Css,
     /// `tmuxy.conf`: the host sources it and pushes the settings it changed.
     Conf,
+    /// `ui.toml` or the state file: the host pushes the layout again.
+    Ui,
 }
 
 /// How often the config dir is looked at. A save shows within this.
@@ -333,6 +335,9 @@ pub async fn watch_config(mut on_change: impl FnMut(ConfigChange)) {
         }
         if now.conf != last.conf {
             on_change(ConfigChange::Conf);
+        }
+        if now.ui != last.ui {
+            on_change(ConfigChange::Ui);
         }
         last = now;
     }

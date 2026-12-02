@@ -61,10 +61,12 @@ Settings:
   check [file] [--json]    What is wrong with your config, with file and line,
                            found without applying it: a line tmux cannot
                            parse, an option it does not have, a source-file
-                           whose file is not there. Reads your tmuxy.conf
-                           (and ~/.tmux.conf when it is sourced) and what they
-                           source, or the file you name. Exit 1 when there is
-                           anything.
+                           whose file is not there, a problem in ui.toml.
+                           Warns of an @tmuxy-* option tmuxy does not have
+                           or a value it would not read. Reads your
+                           tmuxy.conf (and ~/.tmux.conf when it is sourced)
+                           and what they source, and ui.toml, or the file you
+                           name. Exit 1 when there is anything but warnings.
   use-tmux-conf [on|off]   Source your own ~/.tmux.conf on tmuxy's socket.
                            With no value, prints the current setting.
   init                     Write the starter tmuxy.conf into the config dir.
@@ -162,9 +164,11 @@ cmd_config_check() {
       --help|-h)
         echo "Usage: tmuxy config check [file] [--json]"
         echo "What is wrong with your config, with file and line, found without applying it"
-        echo "(exit 1 if anything): a line tmux cannot parse, an option it does not have, a"
-        echo "source-file whose file is not there. Reads your tmuxy.conf (and ~/.tmux.conf"
-        echo "when it is sourced) and what they source, or the file you name."
+        echo "(exit 1 if anything but warnings): a line tmux cannot parse, an option it does"
+        echo "not have, a source-file whose file is not there, a problem in ui.toml. Warns of"
+        echo "an @tmuxy-* option tmuxy does not have or a value it would not read. Reads your"
+        echo "tmuxy.conf (and ~/.tmux.conf when it is sourced), what they source and ui.toml,"
+        echo "or the file you name."
         return 0
         ;;
       -*) _die_usage "invalid argument '$arg'" ;;
