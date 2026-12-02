@@ -99,3 +99,34 @@ describe('showing a sidebar panel', () => {
     expect(tmux.ops().some((op) => op._tag === 'SetWindowTag')).toBe(false);
   });
 });
+
+/**
+ * A column whose window says a `pane` panel is shown (a restored session, a
+ * reload) gets that panel's pane whichever reaches a fresh client first: the
+ * window, or the layout that names the panel. Before its first layout the
+ * client knows only the defaults, where the pick is no panel at all.
+ */
+describe('a column a fresh client finds showing a pane panel', () => {
+  const fetched = (tmux: ReturnType<typeof recorder>) =>
+    tmux.received.filter((e) => e.type === 'FETCH_PANEL_PANES');
+
+  it('has its pane brought in when the layout arrives after the window', () => {
+    const tmux = recorder();
+    const actor = startApp({ actors: { tmuxActor: tmux.logic } });
+    actor.send(state('user.top'));
+    expect(fetched(tmux)).toEqual([]);
+    actor.send({ type: 'UI_LAYOUT_RECEIVED', layout });
+    expect(fetched(tmux)).toEqual([expect.objectContaining({ side: 'left', panelId: 'user.top' })]);
+    // A later layout is not a first sight: it asks for nothing again.
+    actor.send({ type: 'UI_LAYOUT_RECEIVED', layout: { ...layout } });
+    expect(fetched(tmux)).toHaveLength(1);
+  });
+
+  it('has its pane brought in when the window arrives after the layout', () => {
+    const tmux = recorder();
+    const actor = startApp({ actors: { tmuxActor: tmux.logic } });
+    actor.send({ type: 'UI_LAYOUT_RECEIVED', layout });
+    actor.send(state('user.top'));
+    expect(fetched(tmux)).toEqual([expect.objectContaining({ side: 'left', panelId: 'user.top' })]);
+  });
+});

@@ -106,3 +106,39 @@ fn a_pick_the_layout_no_longer_has_restores_without_failing() {
         "nothing else is made for it: {lines:?}"
     );
 }
+
+/// A client takes a column over the moment its window turns into a sidebar:
+/// it reads the pick and brings a `pane` panel's pane into the window. So
+/// the type is the restore's last word on the column, after its pick, its
+/// other tags, the widget typed into its pane and its focus; a step that
+/// came later would land on whatever pane the client put there, and a pick
+/// that came later would be read as the first panel's.
+#[test]
+fn a_sidebar_turns_into_one_only_once_the_restore_is_done_with_it() {
+    let lines = joined(&plan(
+        &saved_with_panel("user.job"),
+        &RestoreOptions::default(),
+    ));
+    let typed = format!(
+        "run: set-option -w -t s:1 {} sidebar-left",
+        tmux_options::WINDOW_TYPE
+    );
+    let at = lines
+        .iter()
+        .position(|l| *l == typed)
+        .unwrap_or_else(|| panic!("the column is made a sidebar: {lines:?}"));
+    let touches_column = |l: &String| l.contains(" s:1 ") || l.contains(" s:1.");
+    let last_touch = lines
+        .iter()
+        .rposition(|l| touches_column(l) && *l != typed)
+        .unwrap();
+    assert!(
+        last_touch < at,
+        "`{}` comes after the column is a sidebar: {lines:?}",
+        lines[last_touch]
+    );
+    assert!(lines[..at].iter().any(|l| l.contains(PANEL_TAG)));
+    assert!(lines[..at]
+        .iter()
+        .any(|l| l.contains(LEFT_SIDEBAR_WIDGET) && l.contains("s:1.0")));
+}

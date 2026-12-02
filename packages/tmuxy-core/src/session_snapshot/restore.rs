@@ -133,6 +133,8 @@ fn argv(words: &[&str]) -> TmuxArgv {
 ///     number of panes takes its old layout exactly.
 ///   * `@tmuxy-float-parent` is a window ID, which does not survive. It is
 ///     looked up (`Ask`) by the parent's index after every window exists.
+///   * A sidebar's window type is set last (`sidebar_steps`): the client
+///     takes the column over once it sees it.
 ///   * Each offered command is offered (`offer_steps`), not typed or run;
 ///     `run` types it and adds the Enter. A program that was running is not
 ///     proof it should run again.
@@ -150,7 +152,47 @@ pub fn plan(snapshot: &Snapshot, options: &RestoreOptions) -> Vec<Step> {
     float_parent_steps(snapshot, &mut steps);
     content_steps(snapshot, options, &mut steps);
     focus_steps(snapshot, &mut steps);
+    sidebar_steps(snapshot, &mut steps);
     steps
+}
+
+/// The `@tmuxy-window-type` step of a window, when the snapshot names one
+/// tmuxy itself sets; a snapshot naming another is not one it wrote.
+fn type_step(session: &str, w: &WindowSnapshot) -> Option<Step> {
+    let kind = w.window_type.as_ref().filter(|k| {
+        WindowType::parse(k).is_some_and(|t| t == WindowType::Float || t.is_sidebar())
+    })?;
+    Some(Step::Run(argv(&[
+        "set-option",
+        "-w",
+        "-t",
+        &target(session, w.index),
+        tmux_options::WINDOW_TYPE,
+        kind,
+    ])))
+}
+
+fn is_sidebar(w: &WindowSnapshot) -> bool {
+    w.window_type
+        .as_deref()
+        .and_then(WindowType::parse)
+        .is_some_and(|t| t.is_sidebar())
+}
+
+/// Each sidebar column becomes one, last: a client takes the column over the
+/// moment it sees the type (it brings a `pane` panel's pane into the window),
+/// so by then the window carries every tag, its pick among them, and the
+/// restore is done typing into its pane and focusing it. A step after this
+/// one would race the client's placement.
+fn sidebar_steps(snapshot: &Snapshot, steps: &mut Vec<Step>) {
+    let s = &snapshot.session;
+    steps.extend(
+        snapshot
+            .windows
+            .iter()
+            .filter(|w| is_sidebar(w))
+            .filter_map(|w| type_step(s, w)),
+    );
 }
 
 fn first_cwd(w: &WindowSnapshot, options: &RestoreOptions) -> String {
@@ -264,24 +306,6 @@ fn pane_steps(snapshot: &Snapshot, options: &RestoreOptions, steps: &mut Vec<Ste
         // Only what capture writes is put back: a snapshot is a file on
         // disk, and a window option like `pane-border-format` set to `#(…)`
         // would run a shell command on every redraw.
-        if let Some(kind) = w
-            .window_type
-            .as_ref()
-            // The window types tmuxy itself sets; a snapshot naming another
-            // is not one it wrote.
-            .filter(|k| {
-                WindowType::parse(k).is_some_and(|t| t == WindowType::Float || t.is_sidebar())
-            })
-        {
-            steps.push(Step::Run(argv(&[
-                "set-option",
-                "-w",
-                "-t",
-                &target(s, w.index),
-                tmux_options::WINDOW_TYPE,
-                kind,
-            ])));
-        }
         for (name, value) in w
             .options
             .iter()
@@ -295,6 +319,10 @@ fn pane_steps(snapshot: &Snapshot, options: &RestoreOptions, steps: &mut Vec<Ste
                 name,
                 value,
             ])));
+        }
+        // A sidebar becomes one last (`sidebar_steps`); a float here.
+        if let Some(step) = type_step(s, w).filter(|_| !is_sidebar(w)) {
+            steps.push(step);
         }
         for p in &w.panes {
             let pane = pane_target(s, w.index, p.index);
@@ -474,7 +502,8 @@ fn content_steps(snapshot: &Snapshot, options: &RestoreOptions, steps: &mut Vec<
     }
 }
 
-/// Focus, last: the active pane of every window, then the active window.
+/// Focus, last but for the sidebars (`sidebar_steps`): the active pane of
+/// every window, then the active window.
 fn focus_steps(snapshot: &Snapshot, steps: &mut Vec<Step>) {
     let s = &snapshot.session;
     for w in &snapshot.windows {

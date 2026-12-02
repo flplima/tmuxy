@@ -1,4 +1,5 @@
 import { appearancePrefs } from '../appearance';
+import { reconcilePanelsOnFirstLayout } from './sidebarPanels';
 import { assign, sendTo } from 'xstate';
 import { act, assignCtx } from '../actionTypes';
 import { invokeEvent } from '../../actors/tmuxActor';
@@ -169,9 +170,10 @@ export const uiPrefsActions = {
     enqueue(sendTo('tmux', { type: 'FETCH_THEMES_LIST' as const }));
   }),
 
-  uiPrefs_acceptUiLayout: act(({ event, enqueue }) => {
+  uiPrefs_acceptUiLayout: act(({ context, event, enqueue }) => {
     if (event.type !== 'UI_LAYOUT_RECEIVED') return;
     enqueue(assign({ uiLayout: event.layout }));
+    reconcilePanelsOnFirstLayout(context, { ...context, uiLayout: event.layout }, enqueue);
   }),
 
   uiPrefs_acceptUiValues: act(({ event, enqueue }) => {
