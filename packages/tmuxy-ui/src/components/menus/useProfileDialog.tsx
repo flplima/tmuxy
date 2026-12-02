@@ -7,7 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppSend, useAppSelector } from '../../machines/appHooks';
 import { ProfileDialog } from './ProfileDialog';
-import type { ProfileDialogKind } from './specs/actions';
+import type { ProfileDialogKind } from '../../domain/actions/registry';
 
 export function useProfileDialog(): {
   open: (kind: ProfileDialogKind) => void;

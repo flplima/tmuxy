@@ -9,12 +9,8 @@ import type { KeyBindings } from '../domain/wire';
 import { renameWindowPrompt, TmuxOp, type PaneDirection } from '../domain/commands';
 import { script } from '../domain/commandHelpers';
 import { formatKey, tableKeysFor } from '../domain/keyLabels';
-import {
-  CLIENT_KEYS,
-  splitTableSwitch,
-  TAB_POSITION_CHORDS,
-  type ClientKey,
-} from '../domain/keyTables';
+import { CLIENT_KEYS, splitTableSwitch, TAB_POSITION_CHORDS } from '../domain/keyTables';
+import type { CoreActionId } from '../domain/actions/registry';
 import { tabPosition } from '../domain/store/parseCommand';
 
 export interface Hint {
@@ -39,10 +35,11 @@ const bound =
     ops.map((op) => tableKeysFor(keybindings, table, op)[0]);
 
 const client =
-  (...keys: ClientKey[]): HintSpec['keys'] =>
+  (...actions: CoreActionId[]): HintSpec['keys'] =>
   (_, table) =>
-    keys.map(
-      (key) => Object.entries(CLIENT_KEYS[table] ?? {}).find(([, bound]) => bound === key)?.[0],
+    actions.map(
+      (action) =>
+        Object.entries(CLIENT_KEYS[table] ?? {}).find(([, bound]) => bound === action)?.[0],
     );
 
 const entering =
@@ -76,7 +73,11 @@ const MODE_HINTS: Readonly<Record<string, readonly HintSpec[]>> = {
     { keys: bound(TmuxOp.NewWindow()), label: 'new tab' },
     { keys: entering('pane'), label: 'pane' },
     { keys: entering('tab'), label: 'tab' },
-    { keys: client('left-sidebar', 'right-sidebar'), label: 'sidebars', joined: '/' },
+    {
+      keys: client('core.sidebar.left.toggle', 'core.sidebar.right.toggle'),
+      label: 'sidebars',
+      joined: '/',
+    },
   ],
   pane: [
     { keys: bound(...NAV_DIRECTIONS.map(navigate)), label: 'focus' },

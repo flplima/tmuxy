@@ -19,13 +19,16 @@ describe('the capability catalog', () => {
     expect(errors).toEqual([]);
   });
 
-  it('reads menu ids, op-table keys and the prefixes of ids built at run time', () => {
-    const ids = menuIds([
-      "{ kind: 'item', id: 'pane-close', label: 'Close' }",
-      "const OPS = {\n  'pane-split-below': TmuxOp.Split({}),\n};",
-      'id: `theme-mode-${mode}`,',
-    ]);
-    expect([...ids].sort()).toEqual(['pane-close', 'pane-split-below', 'theme-mode-*']);
+  it('reads menu ids from the action manifest: items, families and submenus', () => {
+    const ids = menuIds({
+      actions: [
+        { id: 'core.pane.close', menu: 'pane-close' },
+        { id: 'core.theme.mode', menu: 'theme-mode-*' },
+        { id: 'core.keys.toggle' },
+      ],
+      submenus: ['menu-pane'],
+    });
+    expect([...ids].sort()).toEqual(['menu-pane', 'pane-close', 'theme-mode-*']);
   });
 
   it('reads each binding as its table and key', () => {

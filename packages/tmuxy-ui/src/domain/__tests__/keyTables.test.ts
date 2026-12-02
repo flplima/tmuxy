@@ -31,14 +31,14 @@ describe('splitTableSwitch', () => {
 
 describe('clientKeyFor', () => {
   it('answers the keys the client has always taken, bound in tmux or not', () => {
-    expect(clientKeyFor('prefix', 's', true)).toBe('left-sidebar');
-    expect(clientKeyFor('prefix', 'w', false)).toBe('tab-overview');
-    expect(clientKeyFor('tab', 'o', true)).toBe('tab-overview');
+    expect(clientKeyFor('prefix', 's', true)).toBe('core.sidebar.left.toggle');
+    expect(clientKeyFor('prefix', 'w', false)).toBe('core.overview.toggle');
+    expect(clientKeyFor('tab', 'o', true)).toBe('core.overview.toggle');
   });
 
   it('answers the palette keys only while nothing is bound on them', () => {
-    expect(clientKeyFor('prefix', 'P', false)).toBe('command-palette');
-    expect(clientKeyFor('prefix', 'g', false)).toBe('go-to');
+    expect(clientKeyFor('prefix', 'P', false)).toBe('core.palette.open');
+    expect(clientKeyFor('prefix', 'g', false)).toBe('core.palette.go-to');
     expect(clientKeyFor('prefix', 'P', true)).toBeUndefined();
     expect(clientKeyFor('prefix', 'g', true)).toBeUndefined();
   });

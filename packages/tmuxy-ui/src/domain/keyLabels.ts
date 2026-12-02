@@ -14,8 +14,8 @@ import {
   CLIENT_KEYS,
   clientKeyFor,
   splitTableSwitch,
-  type ClientKey,
 } from './keyTables';
+import type { CoreActionId } from './actions/registry';
 import { PLUGIN_KEY_MARKER } from './tmuxyConstants.gen';
 
 /** `text`, followed by the key that does it when one is bound: `Zoom (ctrl+a z)`. */
@@ -124,25 +124,29 @@ export function keyHint(keybindings: KeyBindings | null, op: TmuxOp): string | u
   return undefined;
 }
 
+/**
+ * The key the client answers itself for `action`: its chord (cmd+k for the
+ * palette on a Mac), else its key in a table, unless the user or a plugin
+ * bound that key. Undefined for an action no client key runs.
+ */
 export function clientKeyHint(
   keybindings: KeyBindings | null,
-  clientKey: ClientKey,
+  action: CoreActionId,
   isMac = false,
 ): string | undefined {
-  const chord =
-    isMac && clientKey === 'command-palette' ? PALETTE_CHORD_MAC : CLIENT_CHORDS[clientKey];
+  const chord = isMac && action === 'core.palette.open' ? PALETTE_CHORD_MAC : CLIENT_CHORDS[action];
   if (chord || !keybindings) return chord;
   for (const [table, keys] of Object.entries(CLIENT_KEYS)) {
     const bindings = tables(keybindings).find(([name]) => name === table)?.[1] ?? [];
     for (const [key, bound] of Object.entries(keys)) {
-      if (bound !== clientKey) continue;
+      if (bound !== action) continue;
       // A key the user or a plugin bound is theirs, not the client's.
       if (
         clientKeyFor(
           table,
           key,
           bindings.some((b) => b.key === key),
-        ) !== clientKey
+        ) !== action
       )
         continue;
       const label = tableKeyLabel(keybindings, table, key);

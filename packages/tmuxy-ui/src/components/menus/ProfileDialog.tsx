@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Modal } from '../Modal';
 import { profileRequest, type ProfileCall } from '../../domain/backendCalls';
 import type { ProfilesInfo } from '../../domain/wireSettings';
-import type { ProfileDialogKind } from './specs/actions';
+import type { ProfileDialogKind } from '../../domain/actions/registry';
 
 const TEXT: Record<ProfileDialogKind, { title: string; action: string }> = {
   new: { title: 'New Profile', action: 'Create' },

@@ -1,0 +1,543 @@
+{
+  "pluginActions": "<plugin>.<id>",
+  "actions": [
+    {
+      "id": "core.pane.rename",
+      "title": "Rename Pane",
+      "scope": "pane",
+      "menu": "pane-rename"
+    },
+    {
+      "id": "core.pane.split-below",
+      "title": "Split Pane Below",
+      "scope": "pane",
+      "menu": "pane-split-below",
+      "key": "prefix -"
+    },
+    {
+      "id": "core.pane.split-right",
+      "title": "Split Pane Right",
+      "scope": "pane",
+      "menu": "pane-split-right",
+      "key": "prefix |"
+    },
+    {
+      "id": "core.pane.next",
+      "title": "Next Pane",
+      "scope": "pane",
+      "menu": "pane-next"
+    },
+    {
+      "id": "core.pane.previous",
+      "title": "Previous Pane",
+      "scope": "pane",
+      "menu": "pane-previous"
+    },
+    {
+      "id": "core.pane.swap-previous",
+      "title": "Swap with Previous",
+      "scope": "pane",
+      "menu": "pane-swap-prev",
+      "key": "prefix <"
+    },
+    {
+      "id": "core.pane.swap-next",
+      "title": "Swap with Next",
+      "scope": "pane",
+      "menu": "pane-swap-next",
+      "key": "prefix >"
+    },
+    {
+      "id": "core.pane.mark",
+      "title": "Mark Pane",
+      "scope": "pane",
+      "menu": "pane-mark",
+      "key": "pane m"
+    },
+    {
+      "id": "core.pane.unmark",
+      "title": "Unmark Pane",
+      "scope": "pane",
+      "menu": "pane-unmark"
+    },
+    {
+      "id": "core.pane.swap-marked",
+      "title": "Swap with Marked Pane",
+      "scope": "pane",
+      "menu": "pane-swap-marked"
+    },
+    {
+      "id": "core.pane.join-marked",
+      "title": "Join Marked Pane Here",
+      "scope": "pane",
+      "menu": "pane-join-marked"
+    },
+    {
+      "id": "core.pane.move-to-new-tab",
+      "title": "Move to New Tab",
+      "scope": "pane",
+      "menu": "pane-move-new-tab",
+      "key": "pane b"
+    },
+    {
+      "id": "core.pane.group-add",
+      "title": "Add Pane to Group",
+      "scope": "pane",
+      "menu": "pane-add-to-group",
+      "key": "prefix ="
+    },
+    {
+      "id": "core.pane.copy-mode",
+      "title": "Copy Mode",
+      "scope": "pane",
+      "menu": "pane-copy-mode"
+    },
+    {
+      "id": "core.pane.paste",
+      "title": "Paste",
+      "scope": "pane",
+      "menu": "pane-paste"
+    },
+    {
+      "id": "core.pane.clear",
+      "title": "Clear Screen",
+      "scope": "pane",
+      "menu": "pane-clear"
+    },
+    {
+      "id": "core.pane.zoom",
+      "title": "Zoom Pane",
+      "scope": "pane",
+      "menu": "view-zoom",
+      "key": "pane z"
+    },
+    {
+      "id": "core.pane.prompt-previous",
+      "title": "Previous Prompt",
+      "scope": "pane",
+      "menu": "pane-prompt-previous"
+    },
+    {
+      "id": "core.pane.prompt-next",
+      "title": "Next Prompt",
+      "scope": "pane",
+      "menu": "pane-prompt-next"
+    },
+    {
+      "id": "core.pane.copy-last-output",
+      "title": "Copy Last Output",
+      "scope": "pane",
+      "menu": "pane-copy-last-output"
+    },
+    {
+      "id": "core.pane.close",
+      "title": "Close Pane",
+      "scope": "pane",
+      "menu": "pane-close",
+      "key": "pane x"
+    },
+    {
+      "id": "core.pane.revive",
+      "title": "Revive Agent Session",
+      "scope": "pane",
+      "menu": "pane-revive"
+    },
+    {
+      "id": "core.preview.close",
+      "title": "Close Preview",
+      "scope": "pane",
+      "menu": "widget:preview-close",
+      "key": "app ctrl+c"
+    },
+    {
+      "id": "core.tab.new",
+      "title": "New Tab",
+      "scope": "none",
+      "menu": "tab-new",
+      "key": "prefix c"
+    },
+    {
+      "id": "core.overview.toggle",
+      "title": "Show All Tabs",
+      "scope": "none",
+      "menu": "tab-overview",
+      "key": "app ctrl+0"
+    },
+    {
+      "id": "core.tab.next",
+      "title": "Next Tab",
+      "scope": "none",
+      "menu": "tab-next",
+      "key": "root C-Tab"
+    },
+    {
+      "id": "core.tab.previous",
+      "title": "Previous Tab",
+      "scope": "none",
+      "menu": "tab-previous",
+      "key": "root C-S-Tab"
+    },
+    {
+      "id": "core.tab.last",
+      "title": "Last Tab",
+      "scope": "none",
+      "menu": "tab-last"
+    },
+    {
+      "id": "core.tab.stack-toggle",
+      "title": "Stacked Panes",
+      "scope": "tab",
+      "menu": "tab-stack-toggle",
+      "key": "pane S"
+    },
+    {
+      "id": "core.tab.rename",
+      "title": "Rename Tab",
+      "scope": "tab",
+      "menu": "tab-rename",
+      "key": "tab ,"
+    },
+    {
+      "id": "core.tab.close",
+      "title": "Close Tab",
+      "scope": "tab",
+      "menu": "tab-close",
+      "key": "tab x"
+    },
+    {
+      "id": "core.tab.move-left",
+      "title": "Move Tab Left",
+      "scope": "none",
+      "key": "app tab <"
+    },
+    {
+      "id": "core.tab.move-right",
+      "title": "Move Tab Right",
+      "scope": "none",
+      "key": "app tab >"
+    },
+    {
+      "id": "core.session.new",
+      "title": "New Session",
+      "scope": "none",
+      "menu": "session-new",
+      "args": {
+        "name": "string"
+      }
+    },
+    {
+      "id": "core.session.rename",
+      "title": "Rename Session",
+      "scope": "none",
+      "menu": "session-rename"
+    },
+    {
+      "id": "core.session.detach",
+      "title": "Detach Session",
+      "scope": "none",
+      "menu": "session-detach"
+    },
+    {
+      "id": "core.session.kill",
+      "title": "Kill Session…",
+      "scope": "none",
+      "menu": "session-kill"
+    },
+    {
+      "id": "core.session.switch",
+      "title": "Switch to Session",
+      "scope": "none",
+      "menu": "session:*",
+      "args": {
+        "name": "string"
+      }
+    },
+    {
+      "id": "core.session.restore",
+      "title": "Restore Session",
+      "scope": "none",
+      "menu": "restore:*",
+      "args": {
+        "name": "string"
+      }
+    },
+    {
+      "id": "core.server.connect",
+      "title": "Connect to Server",
+      "scope": "none",
+      "menu": "server:*",
+      "args": {
+        "id": "string"
+      }
+    },
+    {
+      "id": "core.server.connect-ssh",
+      "title": "Connect over SSH…",
+      "scope": "none",
+      "menu": "session-connect",
+      "when": "desktop"
+    },
+    {
+      "id": "core.config.reload",
+      "title": "Reload Config",
+      "scope": "none",
+      "menu": "session-reload-config"
+    },
+    {
+      "id": "core.palette.open",
+      "title": "Command Palette…",
+      "scope": "none",
+      "menu": "view-palette",
+      "key": "app ctrl+shift+k"
+    },
+    {
+      "id": "core.palette.go-to",
+      "title": "Go to Session, Tab or Pane…",
+      "scope": "none",
+      "menu": "view-go-to",
+      "key": "app prefix g"
+    },
+    {
+      "id": "core.theme.mode",
+      "title": "Theme Mode",
+      "scope": "none",
+      "menu": "theme-mode-*",
+      "args": {
+        "mode": "string"
+      }
+    },
+    {
+      "id": "core.theme.set",
+      "title": "Theme",
+      "scope": "none",
+      "menu": "theme-set-*",
+      "args": {
+        "name": "string"
+      }
+    },
+    {
+      "id": "core.profile.use",
+      "title": "Use Profile",
+      "scope": "none",
+      "menu": "profile-use-*",
+      "args": {
+        "name": "string"
+      }
+    },
+    {
+      "id": "core.profile.dialog",
+      "title": "Edit Profiles…",
+      "scope": "none",
+      "menu": "profile-*",
+      "args": {
+        "dialog": "string"
+      }
+    },
+    {
+      "id": "core.activity.toggle",
+      "title": "Activity",
+      "scope": "none",
+      "menu": "view-activity",
+      "key": "app prefix A"
+    },
+    {
+      "id": "core.activity.most-urgent",
+      "title": "Go to the Pane That Needs You",
+      "scope": "none",
+      "menu": "view-activity-most-urgent",
+      "key": "app prefix U"
+    },
+    {
+      "id": "core.layout.select",
+      "title": "Layout",
+      "scope": "tab",
+      "menu": "view-layout-*",
+      "args": {
+        "layout": "string"
+      }
+    },
+    {
+      "id": "core.font.bigger",
+      "title": "Make Text Bigger",
+      "scope": "none",
+      "menu": "view-font-bigger"
+    },
+    {
+      "id": "core.font.smaller",
+      "title": "Make Text Smaller",
+      "scope": "none",
+      "menu": "view-font-smaller"
+    },
+    {
+      "id": "core.font.reset",
+      "title": "Make Text Normal Size",
+      "scope": "none",
+      "menu": "view-font-reset"
+    },
+    {
+      "id": "core.cursor-blink.toggle",
+      "title": "Blinking Cursor",
+      "scope": "none",
+      "menu": "view-cursor-blink"
+    },
+    {
+      "id": "core.send-ask.toggle",
+      "title": "Ask Before Sending Keys",
+      "scope": "none",
+      "menu": "view-send-ask"
+    },
+    {
+      "id": "core.notify.toggle",
+      "title": "Notify When a Pane Needs You",
+      "scope": "none",
+      "menu": "view-notify"
+    },
+    {
+      "id": "core.transparency.toggle",
+      "title": "Enable Window Transparency",
+      "scope": "none",
+      "menu": "view-transparency",
+      "when": "desktop && platform == macos"
+    },
+    {
+      "id": "core.sidebar.left.toggle",
+      "title": "Toggle Tree Sidebar",
+      "scope": "none",
+      "key": "app prefix s"
+    },
+    {
+      "id": "core.sidebar.right.toggle",
+      "title": "Toggle Terminal Sidebar",
+      "scope": "none",
+      "key": "app prefix S"
+    },
+    {
+      "id": "core.keys.toggle",
+      "title": "Show Keys",
+      "scope": "none",
+      "key": "app prefix ?"
+    },
+    {
+      "id": "core.trace.toggle",
+      "title": "Enable Traces",
+      "scope": "none",
+      "menu": "trace-enabled",
+      "args": {
+        "enabled": "boolean"
+      }
+    },
+    {
+      "id": "core.trace.level",
+      "title": "Trace Level",
+      "scope": "none",
+      "menu": "trace-level",
+      "args": {
+        "level": "string"
+      }
+    },
+    {
+      "id": "core.trace.open",
+      "title": "Open trace.ndjson",
+      "scope": "none",
+      "menu": "trace-open",
+      "when": "desktop"
+    },
+    {
+      "id": "core.trace.copy",
+      "title": "Copy Trace…",
+      "scope": "none",
+      "menu": "trace-copy-share"
+    },
+    {
+      "id": "core.trace.copy-path",
+      "title": "Copy trace.ndjson Path",
+      "scope": "none",
+      "menu": "trace-copy-path"
+    },
+    {
+      "id": "core.debug.copy-report",
+      "title": "Copy Bug Report Snippet",
+      "scope": "none",
+      "menu": "debug-copy-report"
+    },
+    {
+      "id": "core.debug.copy-state",
+      "title": "Copy App State",
+      "scope": "none",
+      "menu": "debug-copy-state"
+    },
+    {
+      "id": "core.app.restart",
+      "title": "Restart App",
+      "scope": "none",
+      "menu": "restart-app",
+      "when": "desktop"
+    },
+    {
+      "id": "core.app.quit",
+      "title": "Quit",
+      "scope": "none",
+      "menu": "quit",
+      "when": "desktop && platform != macos"
+    },
+    {
+      "id": "core.window.new",
+      "title": "New Window",
+      "scope": "none",
+      "menu": "window-new",
+      "when": "desktop"
+    },
+    {
+      "id": "core.window.style",
+      "title": "Window Style",
+      "scope": "none",
+      "menu": "window-style-*",
+      "args": {
+        "slug": "string"
+      },
+      "when": "desktop"
+    },
+    {
+      "id": "core.window.close",
+      "title": "Close Window",
+      "scope": "none",
+      "menu": "window-close",
+      "when": "desktop"
+    },
+    {
+      "id": "core.window.focus",
+      "title": "Focus Window",
+      "scope": "none",
+      "menu": "window-focus-*",
+      "args": {
+        "index": "number"
+      },
+      "when": "desktop"
+    },
+    {
+      "id": "core.selection.copy",
+      "title": "Copy",
+      "scope": "selection",
+      "menu": "selection-copy"
+    },
+    {
+      "id": "core.selection.send-keys",
+      "title": "Send keys",
+      "scope": "selection",
+      "menu": "selection-send-keys"
+    }
+  ],
+  "submenus": [
+    "menu-app",
+    "menu-pane",
+    "menu-tab",
+    "menu-session",
+    "menu-edit",
+    "menu-window",
+    "menu-window-style",
+    "menu-view",
+    "menu-theme",
+    "menu-profiles",
+    "menu-debug"
+  ]
+}

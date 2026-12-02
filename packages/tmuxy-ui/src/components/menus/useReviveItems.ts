@@ -13,20 +13,12 @@ import { TmuxOp } from '../../domain/commands';
 import type { PaneId } from '../../domain/ids';
 import { TmuxTransport } from '../../infra/transport/TmuxTransport';
 import { useAppRuntime } from '../../machines/appHooks';
-import { op, type AppMenuSpec } from './specs/actions';
+import { actionItem, type AppMenuSpec } from './specs/actions';
 
 /** The item, from the check's answer: only an `ok` offers it. */
 export function reviveItems(paneId: PaneId, answer: string | null): AppMenuSpec {
   if (answer?.trim() !== 'ok') return [];
-  return [
-    {
-      kind: 'item',
-      id: 'pane-revive',
-      label: 'Revive Agent Session',
-      icon: 'restart',
-      action: op(TmuxOp.ReviveAgent({ paneId })),
-    },
-  ];
+  return [actionItem(null, 'core.pane.revive', { target: { paneId } })];
 }
 
 export function useReviveItems(paneId: PaneId): AppMenuSpec {

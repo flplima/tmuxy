@@ -9,7 +9,9 @@ import { fromCallback, type AnyActorRef, type EventObject } from 'xstate';
 import type { KeyBindings } from '../../domain/wire';
 import { getMobileInput, markKeyboardTarget } from '../../infra/dom/mobileKeyboard';
 import { TmuxOp } from '../../domain/commands';
-import { clientKeyFor, type ClientKey, splitTableSwitch } from '../../domain/keyTables';
+import { clientKeyFor, splitTableSwitch } from '../../domain/keyTables';
+import type { CoreActionId } from '../../domain/actions/registry';
+import { actionRun } from '../actionRuns';
 import { activatesChromeButton, tabWalksChrome } from '../../infra/dom/chromeTab';
 import {
   bindingKeyOf,
@@ -154,29 +156,11 @@ export function createKeyboardActor() {
       input.parent.send({ type: 'KEY_TABLE_CHANGE', table });
     };
 
-    const runClientKey = (key: ClientKey) => {
-      switch (key) {
-        case 'left-sidebar':
-          return input.parent.send({ type: 'TOGGLE_SIDEBAR', side: 'left' });
-        case 'right-sidebar':
-          return input.parent.send({ type: 'TOGGLE_SIDEBAR', side: 'right' });
-        case 'tab-overview':
-          return input.parent.send({ type: 'TOGGLE_TAB_OVERVIEW' });
-        case 'keys-view':
-          return input.parent.send({ type: 'TOGGLE_KEYS_VIEW' });
-        case 'activity':
-          return input.parent.send({ type: 'TOGGLE_ACTIVITY' });
-        case 'activity-most-urgent':
-          return input.parent.send({ type: 'ACTIVITY_GO_MOST_URGENT' });
-        case 'tab-left':
-          return input.parent.send({ type: 'MOVE_ACTIVE_TAB', by: -1 });
-        case 'tab-right':
-          return input.parent.send({ type: 'MOVE_ACTIVE_TAB', by: 1 });
-        case 'command-palette':
-          return input.parent.send({ type: 'TOGGLE_PALETTE', mode: 'all' });
-        case 'go-to':
-          return input.parent.send({ type: 'TOGGLE_PALETTE', mode: 'go' });
-      }
+    // The keys the client answers itself run registry actions, every one an
+    // app machine event (a test beside the registry holds that).
+    const runClientKey = (action: CoreActionId) => {
+      const run = actionRun(action);
+      if (run.kind === 'event') input.parent.send(run.event);
     };
 
     const notifyKeyPress = (event: KeyboardEvent) =>
@@ -234,7 +218,7 @@ export function createKeyboardActor() {
         event.preventDefault();
         prefixMode.exit();
         setKeyTable(null);
-        input.parent.send({ type: 'TOGGLE_PALETTE', mode: 'all' });
+        runClientKey('core.palette.open');
         return;
       }
       // While it is open the keys are its field's (a real form control, which
@@ -392,7 +376,7 @@ export function createKeyboardActor() {
         /^[0-9]$/.test(event.key)
       ) {
         if (event.key === '0') {
-          input.parent.send({ type: 'TOGGLE_TAB_OVERVIEW' });
+          runClientKey('core.overview.toggle');
         } else {
           input.parent.send({ type: 'SELECT_TAB_BY_POSITION', position: Number(event.key) });
         }

@@ -28,6 +28,8 @@ export type PredefinedItem =
 interface ItemBase {
   /** Stable id: the React key, what tests click by, and the native item's id. */
   id: string;
+  /** The action it runs: a registry id (`domain/actions/registry.ts`), or a plugin's `<plugin>.<id>`. */
+  actionId?: string;
   label: string;
   disabled?: boolean;
   /** Right-aligned key hint (`ctrl+a x`), looked up from the live bindings. */
@@ -57,6 +59,8 @@ export type MenuNode<A> =
   | {
       kind: 'radio-group';
       id: string;
+      /** The registry action every option runs, with the option's value as its arg. */
+      actionId?: string;
       value: string;
       options: ReadonlyArray<{
         value: string;

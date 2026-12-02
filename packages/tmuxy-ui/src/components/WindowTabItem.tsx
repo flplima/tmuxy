@@ -10,7 +10,7 @@ import { useAppSelector } from '../machines/appHooks';
 import { selectKeyBindings } from '../machines/selectors/ui';
 import { TmuxOp } from '../domain/commands';
 import { keyHint, withKeyHint } from '../domain/keyLabels';
-import { commandHint } from './menus/specs/actions';
+import { actionKeyHint } from '../domain/actions/keys';
 import { type PaneStateName } from '../domain/paneState';
 import type { AppMachineEvent } from '../machines/types/events';
 import type { selectTabDrop } from '../machines/selectors/layout';
@@ -122,7 +122,9 @@ export function WindowTabItem({
       )}
       {/* Window state, so a background tab shows them too. */}
       {window.collapsible && (
-        <Tooltip label={withKeyHint('Stacked Panes', commandHint(keybindings, 'tab-stack-toggle'))}>
+        <Tooltip
+          label={withKeyHint('Stacked Panes', actionKeyHint(keybindings, 'core.tab.stack-toggle'))}
+        >
           <span className="tab-flag" aria-label="Stacked Panes">
             {'\uf51e'}
           </span>

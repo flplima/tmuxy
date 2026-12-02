@@ -465,6 +465,9 @@ export const renameWindowPrompt = (): TmuxOp =>
     template: `rename-window ${PROMPT_RESPONSE}`,
   });
 
+/** Detach this client: what the default binding runs (`prefix d`). */
+export const detachClient = (): TmuxOp => TmuxOp.RawCommand({ command: 'detach-client' });
+
 export const renameSessionPrompt = (): TmuxOp =>
   TmuxOp.CommandPrompt({
     prompt: null,

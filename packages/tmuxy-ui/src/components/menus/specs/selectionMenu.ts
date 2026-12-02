@@ -6,24 +6,12 @@
 import type { PluginInfo } from '../../../domain/plugins';
 import { pluginItems } from './pluginMenu';
 import { separator, tidy } from '../../../domain/menus/spec';
-import { local, type AppMenuSpec } from './actions';
+import { actionItem, type AppMenuSpec } from './actions';
 
 export function selectionMenuSpec(plugins: ReadonlyArray<PluginInfo> = []): AppMenuSpec {
   return tidy([
-    {
-      kind: 'item',
-      id: 'selection-copy',
-      label: 'Copy',
-      icon: 'copy',
-      action: local({ verb: 'copy-selection' }),
-    },
-    {
-      kind: 'item',
-      id: 'selection-send-keys',
-      label: 'Send keys',
-      icon: 'send-keys',
-      action: local({ verb: 'send-selection' }),
-    },
+    actionItem(null, 'core.selection.copy'),
+    actionItem(null, 'core.selection.send-keys'),
     separator,
     ...pluginItems(plugins, 'selection', null),
   ]);

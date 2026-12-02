@@ -120,6 +120,10 @@ export const MENU_ICONS = {
 
 export type MenuIconName = keyof typeof MENU_ICONS;
 
+/** The icons named after a tmux command, so code elsewhere need not spell one. */
+export const COPY_MODE_ICON: MenuIconName = 'copy-mode';
+export const SEND_KEYS_ICON: MenuIconName = 'send-keys';
+
 export function menuIconSvg(name: MenuIconName, color: string, size: number): string {
   const shapes = (MENU_ICONS[name] as readonly Shape[]).map((shape) => {
     switch (shape[0]) {

@@ -16,10 +16,9 @@ import path from 'node:path';
  * invariant-enforcers.mjs, which reads FEATURES*.md as it reads INVARIANTS*.md.
  */
 
-const MENU_SOURCES = [
-  'packages/tmuxy-ui/src/components/menus/specs',
-  'packages/tmuxy-ui/src/components/widgets/preview/definition.ts',
-];
+// The UI's action registry as data (`domain/actions/manifest.ts`), held
+// current by a unit test beside it.
+const UI_ACTIONS = 'packages/tmuxy-core/assets/ui-actions.json';
 const DEFAULTS_CONF = 'packages/tmuxy-core/assets/tmuxy.defaults.conf';
 const CLI_DISPATCH = 'packages/tmuxy-cli/bin/tmuxy-cli';
 const CLI_SCRIPTS = 'packages/tmuxy-cli/bin/tmuxy';
@@ -38,15 +37,9 @@ function filesUnder(root, rel, pattern) {
     .map((e) => path.join(rel, e.name));
 }
 
-/** Menu item ids, and `prefix*` for the ids built at run time. */
-export function menuIds(sources) {
-  const ids = new Set();
-  for (const text of sources) {
-    for (const [, id] of text.matchAll(/\bid: '([^']+)'/g)) ids.add(id);
-    for (const [, id] of text.matchAll(/^\s+'([a-z][a-z-]+)': TmuxOp\./gm)) ids.add(id);
-    for (const [, prefix] of text.matchAll(/\bid: `([a-z][a-z:-]*)\$\{/g)) ids.add(`${prefix}*`);
-  }
-  return ids;
+/** Menu item ids from the action manifest, `prefix*` for a family, and the submenus' ids. */
+export function menuIds(manifest) {
+  return new Set([...manifest.actions.flatMap((a) => a.menu ?? []), ...manifest.submenus]);
 }
 
 /** `<table> <key>` for each default binding: `prefix -`, `root C-h`, `pane x`. */
@@ -172,11 +165,7 @@ export function checkFeaturesCatalog(root, addError) {
   const rows = catalogRows(docs);
   const named = (column) => new Set(rows.flatMap((r) => r.tokens[column]));
 
-  const menu = menuIds(
-    MENU_SOURCES.flatMap((rel) => filesUnder(root, rel, /\.ts$/))
-      .filter((f) => !f.includes('__tests__'))
-      .map(read),
-  );
+  const menu = menuIds(JSON.parse(read(UI_ACTIONS)));
   const conf = read(DEFAULTS_CONF);
   const keys = bindings(conf);
   const { commands, nouns } = cliCommands(

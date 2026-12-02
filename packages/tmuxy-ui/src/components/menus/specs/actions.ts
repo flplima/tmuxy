@@ -1,118 +1,93 @@
 /**
- * What choosing an app menu item does. An app verb's `MENU_COMMANDS` entry holds
- * both what it runs and the binding its key hint names, so the two cannot
- * disagree.
+ * What choosing an app menu item does: the `ActionRun` of the registry action
+ * the item names (`domain/actions/registry.ts`). `actionItem` and
+ * `actionCheckbox` build an item from its action, so its id, label, icon,
+ * key hint and run all come from one entry. The constructors below are for
+ * what is not an action: a submenu's `onOpen`, a plugin's own action.
  */
 
-import { restartApp } from '../../../infra/guiWindows';
 import type { AppMachineEvent } from '../../../machines/types/events';
-import { renameWindowPrompt, TmuxOp } from '../../../domain/commands';
+import type { TmuxOp } from '../../../domain/commands';
 import type { KeyBindings } from '../../../domain/wire';
-import { clientKeyHint, keyHint } from '../../../domain/keyLabels';
-import type { ClientKey } from '../../../domain/keyTables';
-import { script } from '../../../domain/commandHelpers';
 import type { MenuNode, MenuSpec } from '../../../domain/menus/spec';
-import type { WindowStyleSlug } from '../../../domain/guiWindows';
+import type { MenuIconName } from '../../../domain/menus/icons';
+import { actionKeyHint } from '../../../domain/actions/keys';
+import {
+  actionDef,
+  type ActionArgs,
+  type ActionTarget,
+  type CoreActionId,
+  type MenuLocal,
+} from '../../../domain/actions/registry';
+import { actionRun, type ActionRun } from '../../../machines/actionRuns';
 
-type Send = (event: AppMachineEvent) => void;
-
-/** Something the surface showing the menu does itself: a dialog, a field, a native call. */
-/** View > Profiles' dialogs: a name to type, or a delete to confirm. */
-export type ProfileDialogKind = 'new' | 'duplicate' | 'rename' | 'delete';
-
-export type MenuLocal =
-  /** Rename the pane or tab the menu is about, in the field the surface owns. */
-  | { verb: 'rename' }
-  | { verb: 'confirm-kill-session' }
-  | { verb: 'profile-dialog'; dialog: ProfileDialogKind }
-  | { verb: 'copy-app-state' }
-  | { verb: 'copy-trace' }
-  | { verb: 'copy-bug-report' }
-  | { verb: 'copy-trace-path' }
-  | { verb: 'quit' }
-  | { verb: 'window-refresh' }
-  | { verb: 'window-new' }
-  | { verb: 'window-close' }
-  | { verb: 'window-style'; slug: WindowStyleSlug }
-  | { verb: 'window-focus'; index: number }
-  | { verb: 'copy-selection' }
-  | { verb: 'send-selection' }
-  /** A plugin's selection action: the selection menu sends the text with it. */
-  | { verb: 'plugin-selection'; plugin: string; action: string };
-
-export type AppMenuAction =
-  | { kind: 'op'; op: TmuxOp }
-  | { kind: 'command'; id: MenuCommandId }
-  | { kind: 'event'; event: AppMachineEvent }
-  | { kind: 'local'; local: MenuLocal };
-
+export type AppMenuAction = ActionRun;
 export type AppMenuNode = MenuNode<AppMenuAction>;
 export type AppMenuSpec = MenuSpec<AppMenuAction>;
 
 export const op = (op: TmuxOp): AppMenuAction => ({ kind: 'op', op });
-export const command = (id: MenuCommandId): AppMenuAction => ({ kind: 'command', id });
 export const event = (event: AppMachineEvent): AppMenuAction => ({ kind: 'event', event });
 export const local = (local: MenuLocal): AppMenuAction => ({ kind: 'local', local });
 
-interface MenuCommand {
-  run: (send: Send) => void;
-  /** What tmux binds the same thing to, for the item's key hint. */
-  keyOp?: TmuxOp;
-  /** The client's own key for it, when tmux has none. */
-  clientKey?: ClientKey;
+export interface ActionItemOptions {
+  target?: ActionTarget;
+  args?: ActionArgs;
+  /** The item id, for a family whose id is built from its args (`theme-set-dracula`). */
+  id?: string;
+  label?: string;
+  icon?: MenuIconName;
+  disabled?: boolean;
+  /** Set (even to undefined) to replace the hint the action's key gives. */
+  keyHint?: string;
+  accelerator?: string;
+  /** The palette's ⌘K beside ctrl+shift+k: the platform the hint is for. */
+  isMac?: boolean;
+  data?: Record<string, string>;
+  className?: string;
+  testId?: string;
 }
 
-const sendEvent =
-  (event: AppMachineEvent): MenuCommand['run'] =>
-  (send) =>
-    send(event);
+type ItemNode = Extract<AppMenuNode, { kind: 'item' }>;
+type CheckboxNode = Extract<AppMenuNode, { kind: 'checkbox' }>;
 
-export const MENU_COMMANDS = {
-  'tab-new': { run: sendEvent({ type: 'CREATE_TAB' }), keyOp: TmuxOp.NewWindow() },
-  'tab-overview': { run: sendEvent({ type: 'TOGGLE_TAB_OVERVIEW' }), clientKey: 'tab-overview' },
-  'view-activity': { run: sendEvent({ type: 'TOGGLE_ACTIVITY' }), clientKey: 'activity' },
-  'view-activity-most-urgent': {
-    run: sendEvent({ type: 'ACTIVITY_GO_MOST_URGENT' }),
-    clientKey: 'activity-most-urgent',
-  },
-  // The item renames in the strip, where the name is; the binding (`prefix ,`)
-  // still opens tmux's prompt, and the hint names the binding.
-  'tab-rename': { run: sendEvent({ type: 'RENAME_ACTIVE_TAB' }), keyOp: renameWindowPrompt() },
-  // The binding (`prefix p S`) runs the stack script; the hint names it.
-  'tab-stack-toggle': {
-    run: sendEvent({ type: 'TOGGLE_STACKED_PANES' }),
-    keyOp: TmuxOp.RawCommand({ command: script('stack', 'toggle', '#{window_id}') }),
-  },
-  palette: {
-    run: sendEvent({ type: 'TOGGLE_PALETTE', mode: 'all' }),
-    clientKey: 'command-palette',
-  },
-  'palette-go-to': { run: sendEvent({ type: 'TOGGLE_PALETTE', mode: 'go' }), clientKey: 'go-to' },
-  'restart-app': { run: () => restartApp() },
-  'session-new': { run: sendEvent({ type: 'NEW_SESSION' }) },
-  // DETACH_CLIENT, not a raw `detach-client`: the backend must know the detach
-  // was deliberate, or its monitor treats the ended connection as a flap and
-  // reattaches.
-  'session-detach': {
-    run: sendEvent({ type: 'DETACH_CLIENT' }),
-    keyOp: TmuxOp.RawCommand({ command: 'detach-client' }),
-  },
-} as const satisfies Record<string, MenuCommand>;
-
-export type MenuCommandId = keyof typeof MENU_COMMANDS;
-
-export function executeMenuCommand(send: Send, id: MenuCommandId): void {
-  MENU_COMMANDS[id].run(send);
-}
-
-/** The key hint of a command: the binding its `keyOp` names, else the client's own key. */
-export function commandHint(
+function base(
   keybindings: KeyBindings | null,
-  id: MenuCommandId,
-): string | undefined {
-  const entry: MenuCommand = MENU_COMMANDS[id];
-  return (
-    (entry.keyOp && keyHint(keybindings, entry.keyOp)) ??
-    (entry.clientKey && clientKeyHint(keybindings, entry.clientKey))
-  );
+  actionId: CoreActionId,
+  options: ActionItemOptions,
+): Omit<ItemNode, 'kind' | 'icon'> {
+  const def = actionDef(actionId);
+  const { target, args, isMac, id, label, keyHint: _hint, icon: _icon, ...rest } = options;
+  const keyHint =
+    'keyHint' in options ? options.keyHint : actionKeyHint(keybindings, actionId, args, isMac);
+  return {
+    id: id ?? def.menu ?? actionId,
+    actionId,
+    label: label ?? def.title,
+    keyHint,
+    ...(def.accelerator ? { accelerator: def.accelerator } : {}),
+    ...(def.destructive ? { destructive: true } : {}),
+    ...rest,
+    action: actionRun(actionId, target, args),
+  };
+}
+
+/** A menu item that runs `actionId`. */
+export function actionItem(
+  keybindings: KeyBindings | null,
+  actionId: CoreActionId,
+  options: ActionItemOptions = {},
+): ItemNode {
+  const icon = options.icon ?? actionDef(actionId).icon;
+  return { kind: 'item', ...base(keybindings, actionId, options), ...(icon ? { icon } : {}) };
+}
+
+/** A checkbox item that runs `actionId`. */
+export function actionCheckbox(
+  keybindings: KeyBindings | null,
+  actionId: CoreActionId,
+  checked: boolean,
+  options: ActionItemOptions = {},
+): CheckboxNode {
+  const node = base(keybindings, actionId, options);
+  return { kind: 'checkbox', ...node, checked };
 }
