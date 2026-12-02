@@ -72,11 +72,20 @@ puts it. An entry with no `kind` changes keys of an item that exists
 
 | Command | Does |
 | --- | --- |
-| `tmuxy preset list` | Every preset installed: plugin, id, title, theme |
+| `tmuxy preset list` | Every preset: tmuxy's own first, then each installed plugin's; plugin, id, title, theme |
 | `tmuxy preset apply <plugin>:<id> --dry-run` | Prints each area that would change, what it holds and what it would hold, and the theme |
 | `tmuxy preset apply <plugin>:<id>` | The same, then writes the preset as the state layer (what the app's own Hide writes; `tmuxy ui reset` undoes it) and selects the theme |
 | `tmuxy preset export <name> [--dir D]` | Writes `tmuxy-<name>/`: the layout you have now, less the defaults, as a preset, with your theme |
 | `tmuxy plugin new --preset <name>` | Writes a preset plugin to start from: a layout, a theme and an `exec` item |
+
+tmuxy ships three presets of its own under the name `core`, as if a plugin
+called `core` held them: `core:minimal`, `core:tmux-classic` and
+`core:cockpit`. They are layout files compiled into tmuxy
+(`packages/tmuxy-core/assets/presets/`, `plugins/presets/builtin.rs`), with
+no theme and no `exec`, and they place only `core.` items, so they apply with
+no plugin installed. The few they need beyond the defaults' placed items
+(a clock, a window list, the pane's state and command) are defined, unplaced,
+in `ui.defaults.toml`.
 
 Every one takes `--json`.
 

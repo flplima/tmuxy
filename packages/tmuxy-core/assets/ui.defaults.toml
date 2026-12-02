@@ -215,6 +215,7 @@ items = [
   "core.notify.toggle",
   "core.transparency.toggle",
   "core.sep.view-6",
+  "core.customize.toggle",
   "core.menu.customize",
 ]
 
@@ -295,6 +296,34 @@ title = "Inbox Counts"
 [items."core.status.host"]
 kind = "builtin"
 title = "Host"
+
+# Text items tmuxy ships unplaced: the built-in presets and the app's
+# Customize panel place them.
+
+[items."core.status.clock"]
+kind = "text"
+title = "Clock"
+text = "%H:%M"
+
+[items."core.status.windows"]
+kind = "text"
+title = "Window List"
+text = "#{W:#{?window_active,[#I:#W],#I:#W} }"
+
+[items."core.status.pane-state"]
+kind = "text"
+title = "Pane State"
+text = "#{@tmuxy-pane-state}"
+
+[items."core.status.command"]
+kind = "text"
+title = "Pane Command"
+text = "#{pane_current_command}"
+
+[items."core.pane-header.state"]
+kind = "text"
+title = "Pane State"
+text = "#{@tmuxy-pane-state}"
 
 [items."core.status.session"]
 kind = "builtin"
@@ -491,6 +520,9 @@ kind = "action"
 kind = "action"
 
 [items."core.palette.open"]
+kind = "action"
+
+[items."core.customize.toggle"]
 kind = "action"
 
 [items."core.palette.go-to"]

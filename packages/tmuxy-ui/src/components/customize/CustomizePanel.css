@@ -1,0 +1,126 @@
+/* The Customize panel (`core.customize.toggle`). */
+
+.customize {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-keys-view);
+  display: flex;
+  justify-content: center;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+.customize-scrim {
+  position: absolute;
+  inset: 0;
+  background-color: color-mix(in srgb, var(--term-background) 70%, transparent);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.customize-panel {
+  position: relative;
+  width: min(90ch, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  font-size: var(--font-size-md);
+  line-height: 1.5;
+  outline: none;
+}
+
+.customize-head,
+.customize-area-head {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+}
+
+.customize-head h3 {
+  flex: 1;
+  margin: 0;
+}
+
+.customize-group-title {
+  margin: 12px 0 4px;
+  font-size: inherit;
+  color: var(--theme-accent);
+}
+
+.customize-area {
+  margin: 0 0 8px 1ch;
+}
+
+.customize-area-head h4 {
+  flex: 1;
+  margin: 0;
+  font-size: inherit;
+  font-weight: normal;
+  color: var(--text-secondary);
+}
+
+.customize-list {
+  margin: 0;
+  padding: 0 0 0 1ch;
+  list-style: none;
+}
+
+.customize-row {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  min-height: 24px;
+}
+
+.customize-row[data-hidden] .customize-title {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.customize-title {
+  white-space: nowrap;
+}
+
+.customize-id {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.9em;
+}
+
+.customize-pinned {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.customize-button,
+.customize-move {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--text-secondary) 50%, transparent);
+  border-radius: 3px;
+  padding: 0 0.75ch;
+  cursor: pointer;
+}
+
+.customize-button:hover,
+.customize-button:focus-visible,
+.customize-move:focus-visible {
+  border-color: var(--theme-accent);
+  outline: none;
+}
+
+.customize-move option {
+  color: var(--text-primary);
+  background: var(--term-background);
+}
+
+.customize-unplaced summary {
+  padding-left: 1ch;
+  color: var(--text-secondary);
+  cursor: pointer;
+}

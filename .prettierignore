@@ -6,3 +6,4 @@ packages/protocol-fixtures/*.json
 packages/tmuxy-ui/src/stories/fixtures/gen/
 # Written by tmuxy-core's generated_constants test and compared byte for byte.
 packages/tmuxy-ui/src/domain/ui/defaultLayout.gen.json
+packages/tmuxy-ui/src/stories/fixtures/presets/

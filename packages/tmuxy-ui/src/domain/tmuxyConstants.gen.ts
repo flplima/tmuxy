@@ -134,6 +134,29 @@ export const UI_ITEM_KINDS = [
   'panel',
 ] as const;
 
+/** The kinds of item each area takes (`ui_layout::Area::takes`). */
+export const UI_AREA_TAKES = {
+  'menu.app': ['action', 'submenu', 'separator', 'builtin'],
+  'menu.pane': ['action', 'submenu', 'separator', 'builtin'],
+  'menu.tab': ['action', 'submenu', 'separator', 'builtin'],
+  'menu.selection': ['action', 'submenu', 'separator', 'builtin'],
+  'status.left': ['builtin', 'action', 'text', 'exec'],
+  'status.center': ['builtin', 'action', 'text', 'exec'],
+  'status.right': ['builtin', 'action', 'text', 'exec'],
+  'topbar.left': ['builtin', 'action', 'text', 'exec'],
+  'topbar.actions': ['builtin', 'action', 'text', 'exec'],
+  'topbar.right': ['builtin', 'action', 'text', 'exec'],
+  'tab.left': ['builtin', 'text'],
+  'tab.right': ['builtin', 'text'],
+  'pane-header.left': ['builtin', 'action', 'text'],
+  'pane-header.right': ['builtin', 'action', 'text'],
+  'overview.card': ['builtin', 'text'],
+  'sidebar.left': ['panel'],
+  'sidebar.right': ['panel'],
+  'phone.bottom': ['panel', 'builtin'],
+  'phone.keys': ['action'],
+} as const;
+
 /** What `tmuxy ui run` puts before its request in `@tmuxy-focus-request` (`ui_layout::RUN_REQUEST_PREFIX`). */
 export const UI_RUN_REQUEST_PREFIX = 'run:';
 

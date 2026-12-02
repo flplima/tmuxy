@@ -1,0 +1,27 @@
+# Minimal: no status line, a bare top bar (`tmuxy preset apply core:minimal`).
+# Every area the status line has is empty, so the line is not drawn and the
+# terminal gets the row. `tmuxy ui reset` brings the default back.
+
+[areas."status.left"]
+items = []
+
+[areas."status.center"]
+items = []
+
+[areas."status.right"]
+items = []
+
+[areas."topbar.left"]
+items = ["core.topbar.menu"]
+
+[areas."topbar.actions"]
+items = []
+
+[areas."topbar.right"]
+items = []
+
+[areas."tab.left"]
+items = ["core.tab.state-mark"]
+
+[areas."tab.right"]
+items = []

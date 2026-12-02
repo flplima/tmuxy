@@ -1,0 +1,647 @@
+{
+  "areas": {
+    "menu.app": [
+      "core.menu.pane",
+      "core.menu.tab",
+      "core.menu.session",
+      "core.menu.window",
+      "core.menu.view",
+      "core.plugins.app",
+      "core.menu.debug",
+      "core.sep.app-1",
+      "core.config.reload",
+      "core.app.restart",
+      "core.app.quit"
+    ],
+    "menu.pane": [
+      "core.pane.revive-items",
+      "core.sep.pane-1",
+      "core.pane.widget-items",
+      "core.sep.pane-2",
+      "core.pane.rename",
+      "core.sep.pane-3",
+      "core.pane.split-below",
+      "core.pane.split-right",
+      "core.sep.pane-4",
+      "core.pane.next",
+      "core.pane.previous",
+      "core.sep.pane-5",
+      "core.pane.swap-previous",
+      "core.pane.swap-next",
+      "core.sep.pane-6",
+      "core.pane.mark",
+      "core.pane.swap-marked",
+      "core.pane.join-marked",
+      "core.sep.pane-7",
+      "core.pane.move-to-new-tab",
+      "core.pane.group-add",
+      "core.sep.pane-8",
+      "core.pane.copy-mode",
+      "core.pane.paste",
+      "core.pane.clear",
+      "core.sep.pane-9",
+      "core.pane.prompt-previous",
+      "core.pane.prompt-next",
+      "core.pane.copy-last-output",
+      "core.sep.pane-10",
+      "core.plugins.pane",
+      "core.sep.pane-11",
+      "core.pane.zoom",
+      "core.sep.pane-12",
+      "core.pane.close"
+    ],
+    "menu.selection": [
+      "core.selection.copy",
+      "core.selection.send-keys",
+      "core.sep.selection-1",
+      "core.plugins.selection"
+    ],
+    "menu.tab": [
+      "core.tab.new",
+      "core.overview.toggle",
+      "core.sep.tab-1",
+      "core.tab.next",
+      "core.tab.previous",
+      "core.tab.last",
+      "core.sep.tab-2",
+      "core.tab.stack-toggle",
+      "core.tab.rename",
+      "core.sep.tab-3",
+      "core.tab.close"
+    ],
+    "overview.card": [
+      "core.overview.label",
+      "core.overview.close"
+    ],
+    "pane-header.left": [
+      "core.pane-header.menu"
+    ],
+    "pane-header.right": [
+      "core.pane-header.marked",
+      "core.pane-header.minimize",
+      "core.pane-header.close"
+    ],
+    "phone.bottom": [],
+    "phone.keys": [],
+    "sidebar.left": [
+      "core.panel.tree"
+    ],
+    "sidebar.right": [
+      "core.panel.shell"
+    ],
+    "status.center": [],
+    "status.left": [],
+    "status.right": [],
+    "tab.left": [
+      "core.tab.state-mark"
+    ],
+    "tab.right": [],
+    "topbar.actions": [],
+    "topbar.left": [
+      "core.topbar.menu"
+    ],
+    "topbar.right": []
+  },
+  "items": {
+    "core.activity.most-urgent": {
+      "kind": "action"
+    },
+    "core.activity.toggle": {
+      "kind": "action"
+    },
+    "core.app.quit": {
+      "kind": "action"
+    },
+    "core.app.restart": {
+      "kind": "action"
+    },
+    "core.config.reload": {
+      "kind": "action"
+    },
+    "core.cursor-blink.toggle": {
+      "kind": "action"
+    },
+    "core.customize.toggle": {
+      "kind": "action"
+    },
+    "core.debug.copy-report": {
+      "kind": "action"
+    },
+    "core.debug.copy-state": {
+      "kind": "action"
+    },
+    "core.font.bigger": {
+      "kind": "action"
+    },
+    "core.font.reset": {
+      "kind": "action"
+    },
+    "core.font.smaller": {
+      "kind": "action"
+    },
+    "core.layout.even-horizontal": {
+      "kind": "action",
+      "title": "Even Horizontal",
+      "icon": "layout-even-horizontal",
+      "action": "core.layout.select",
+      "args": {
+        "layout": "even-horizontal"
+      }
+    },
+    "core.layout.even-vertical": {
+      "kind": "action",
+      "title": "Even Vertical",
+      "icon": "layout-even-vertical",
+      "action": "core.layout.select",
+      "args": {
+        "layout": "even-vertical"
+      }
+    },
+    "core.layout.main-horizontal": {
+      "kind": "action",
+      "title": "Main Horizontal",
+      "icon": "layout-main-horizontal",
+      "action": "core.layout.select",
+      "args": {
+        "layout": "main-horizontal"
+      }
+    },
+    "core.layout.main-vertical": {
+      "kind": "action",
+      "title": "Main Vertical",
+      "icon": "layout-main-vertical",
+      "action": "core.layout.select",
+      "args": {
+        "layout": "main-vertical"
+      }
+    },
+    "core.layout.tiled": {
+      "kind": "action",
+      "title": "Tiled",
+      "icon": "layout-tiled",
+      "action": "core.layout.select",
+      "args": {
+        "layout": "tiled"
+      }
+    },
+    "core.menu.customize": {
+      "kind": "builtin",
+      "title": "Customize Menus"
+    },
+    "core.menu.debug": {
+      "kind": "submenu",
+      "title": "Debug",
+      "items": [
+        "core.trace.toggle",
+        "core.sep.debug-1",
+        "core.trace.level",
+        "core.sep.debug-2",
+        "core.trace.open",
+        "core.trace.copy",
+        "core.trace.copy-path",
+        "core.debug.copy-report",
+        "core.debug.copy-state"
+      ]
+    },
+    "core.menu.pane": {
+      "kind": "builtin",
+      "title": "Pane"
+    },
+    "core.menu.profiles": {
+      "kind": "builtin",
+      "title": "Profiles"
+    },
+    "core.menu.session": {
+      "kind": "submenu",
+      "title": "Session",
+      "items": [
+        "core.session.new",
+        "core.session.rename",
+        "core.session.detach",
+        "core.session.kill"
+      ]
+    },
+    "core.menu.tab": {
+      "kind": "builtin",
+      "title": "Tab"
+    },
+    "core.menu.theme": {
+      "kind": "submenu",
+      "title": "Theme",
+      "items": [
+        "core.theme.modes",
+        "core.sep.theme-1",
+        "core.theme.list"
+      ]
+    },
+    "core.menu.view": {
+      "kind": "submenu",
+      "title": "View",
+      "items": [
+        "core.palette.open",
+        "core.palette.go-to",
+        "core.sep.view-1",
+        "core.menu.theme",
+        "core.menu.profiles",
+        "core.sep.view-2",
+        "core.activity.toggle",
+        "core.activity.most-urgent",
+        "core.sep.view-3",
+        "core.layout.even-horizontal",
+        "core.layout.even-vertical",
+        "core.layout.main-horizontal",
+        "core.layout.main-vertical",
+        "core.layout.tiled",
+        "core.sep.view-4",
+        "core.font.bigger",
+        "core.font.smaller",
+        "core.font.reset",
+        "core.sep.view-5",
+        "core.cursor-blink.toggle",
+        "core.send-ask.toggle",
+        "core.notify.toggle",
+        "core.transparency.toggle",
+        "core.sep.view-6",
+        "core.customize.toggle",
+        "core.menu.customize"
+      ]
+    },
+    "core.menu.window": {
+      "kind": "builtin",
+      "title": "Window"
+    },
+    "core.notify.toggle": {
+      "kind": "action"
+    },
+    "core.overview.close": {
+      "kind": "builtin",
+      "title": "Close Tab"
+    },
+    "core.overview.label": {
+      "kind": "builtin",
+      "title": "Tab Name"
+    },
+    "core.overview.toggle": {
+      "kind": "action"
+    },
+    "core.palette.go-to": {
+      "kind": "action"
+    },
+    "core.palette.open": {
+      "kind": "action"
+    },
+    "core.pane-header.close": {
+      "kind": "builtin",
+      "title": "Close Pane"
+    },
+    "core.pane-header.marked": {
+      "kind": "builtin",
+      "title": "Marked"
+    },
+    "core.pane-header.menu": {
+      "kind": "builtin",
+      "title": "Pane Menu"
+    },
+    "core.pane-header.minimize": {
+      "kind": "builtin",
+      "title": "Minimize"
+    },
+    "core.pane-header.state": {
+      "kind": "text",
+      "title": "Pane State",
+      "text": "#{@tmuxy-pane-state}"
+    },
+    "core.pane.clear": {
+      "kind": "action"
+    },
+    "core.pane.close": {
+      "kind": "action"
+    },
+    "core.pane.copy-last-output": {
+      "kind": "action"
+    },
+    "core.pane.copy-mode": {
+      "kind": "action"
+    },
+    "core.pane.group-add": {
+      "kind": "action"
+    },
+    "core.pane.join-marked": {
+      "kind": "action"
+    },
+    "core.pane.mark": {
+      "kind": "action"
+    },
+    "core.pane.move-to-new-tab": {
+      "kind": "action"
+    },
+    "core.pane.next": {
+      "kind": "action"
+    },
+    "core.pane.paste": {
+      "kind": "action"
+    },
+    "core.pane.previous": {
+      "kind": "action"
+    },
+    "core.pane.prompt-next": {
+      "kind": "action"
+    },
+    "core.pane.prompt-previous": {
+      "kind": "action"
+    },
+    "core.pane.rename": {
+      "kind": "action"
+    },
+    "core.pane.revive-items": {
+      "kind": "builtin",
+      "title": "Revive Agent Session"
+    },
+    "core.pane.split-below": {
+      "kind": "action"
+    },
+    "core.pane.split-right": {
+      "kind": "action"
+    },
+    "core.pane.swap-marked": {
+      "kind": "action"
+    },
+    "core.pane.swap-next": {
+      "kind": "action"
+    },
+    "core.pane.swap-previous": {
+      "kind": "action"
+    },
+    "core.pane.widget-items": {
+      "kind": "builtin",
+      "title": "Widget Actions"
+    },
+    "core.pane.zoom": {
+      "kind": "action"
+    },
+    "core.panel.shell": {
+      "kind": "panel",
+      "title": "Terminal",
+      "view": "pane"
+    },
+    "core.panel.tree": {
+      "kind": "panel",
+      "title": "Tabs",
+      "icon": "tabs",
+      "view": "builtin"
+    },
+    "core.plugins.app": {
+      "kind": "builtin",
+      "title": "Plugins"
+    },
+    "core.plugins.pane": {
+      "kind": "builtin",
+      "title": "Plugins"
+    },
+    "core.plugins.selection": {
+      "kind": "builtin",
+      "title": "Plugin Actions"
+    },
+    "core.selection.copy": {
+      "kind": "action"
+    },
+    "core.selection.send-keys": {
+      "kind": "action"
+    },
+    "core.send-ask.toggle": {
+      "kind": "action"
+    },
+    "core.sep.app-1": {
+      "kind": "separator"
+    },
+    "core.sep.debug-1": {
+      "kind": "separator"
+    },
+    "core.sep.debug-2": {
+      "kind": "separator"
+    },
+    "core.sep.pane-1": {
+      "kind": "separator"
+    },
+    "core.sep.pane-10": {
+      "kind": "separator"
+    },
+    "core.sep.pane-11": {
+      "kind": "separator"
+    },
+    "core.sep.pane-12": {
+      "kind": "separator"
+    },
+    "core.sep.pane-2": {
+      "kind": "separator"
+    },
+    "core.sep.pane-3": {
+      "kind": "separator"
+    },
+    "core.sep.pane-4": {
+      "kind": "separator"
+    },
+    "core.sep.pane-5": {
+      "kind": "separator"
+    },
+    "core.sep.pane-6": {
+      "kind": "separator"
+    },
+    "core.sep.pane-7": {
+      "kind": "separator"
+    },
+    "core.sep.pane-8": {
+      "kind": "separator"
+    },
+    "core.sep.pane-9": {
+      "kind": "separator"
+    },
+    "core.sep.selection-1": {
+      "kind": "separator"
+    },
+    "core.sep.tab-1": {
+      "kind": "separator"
+    },
+    "core.sep.tab-2": {
+      "kind": "separator"
+    },
+    "core.sep.tab-3": {
+      "kind": "separator"
+    },
+    "core.sep.theme-1": {
+      "kind": "separator"
+    },
+    "core.sep.view-1": {
+      "kind": "separator"
+    },
+    "core.sep.view-2": {
+      "kind": "separator"
+    },
+    "core.sep.view-3": {
+      "kind": "separator"
+    },
+    "core.sep.view-4": {
+      "kind": "separator"
+    },
+    "core.sep.view-5": {
+      "kind": "separator"
+    },
+    "core.sep.view-6": {
+      "kind": "separator"
+    },
+    "core.session.detach": {
+      "kind": "action"
+    },
+    "core.session.kill": {
+      "kind": "action"
+    },
+    "core.session.new": {
+      "kind": "action"
+    },
+    "core.session.rename": {
+      "kind": "action"
+    },
+    "core.status.clock": {
+      "kind": "text",
+      "title": "Clock",
+      "text": "%H:%M"
+    },
+    "core.status.command": {
+      "kind": "text",
+      "title": "Pane Command",
+      "text": "#{pane_current_command}"
+    },
+    "core.status.hints": {
+      "kind": "builtin",
+      "title": "Key Hints"
+    },
+    "core.status.host": {
+      "kind": "builtin",
+      "title": "Host"
+    },
+    "core.status.inbox": {
+      "kind": "builtin",
+      "title": "Inbox Counts"
+    },
+    "core.status.message": {
+      "kind": "builtin",
+      "title": "Status Message"
+    },
+    "core.status.pane-state": {
+      "kind": "text",
+      "title": "Pane State",
+      "text": "#{@tmuxy-pane-state}"
+    },
+    "core.status.session": {
+      "kind": "builtin",
+      "title": "Session"
+    },
+    "core.status.windows": {
+      "kind": "text",
+      "title": "Window List",
+      "text": "#{W:#{?window_active,[#I:#W],#I:#W} }"
+    },
+    "core.tab.close": {
+      "kind": "action"
+    },
+    "core.tab.jump-hint": {
+      "kind": "builtin",
+      "title": "Jump Hint"
+    },
+    "core.tab.last": {
+      "kind": "action"
+    },
+    "core.tab.new": {
+      "kind": "action"
+    },
+    "core.tab.next": {
+      "kind": "action"
+    },
+    "core.tab.previous": {
+      "kind": "action"
+    },
+    "core.tab.rename": {
+      "kind": "action"
+    },
+    "core.tab.stack-toggle": {
+      "kind": "action"
+    },
+    "core.tab.stacked-badge": {
+      "kind": "builtin",
+      "title": "Stacked Panes"
+    },
+    "core.tab.state-mark": {
+      "kind": "builtin",
+      "title": "Tab State"
+    },
+    "core.tab.zoom-badge": {
+      "kind": "builtin",
+      "title": "Pane Zoom"
+    },
+    "core.theme.list": {
+      "kind": "builtin",
+      "title": "Themes"
+    },
+    "core.theme.modes": {
+      "kind": "builtin",
+      "title": "Theme Modes"
+    },
+    "core.topbar.latency": {
+      "kind": "builtin",
+      "title": "Link Latency"
+    },
+    "core.topbar.left-sidebar": {
+      "kind": "builtin",
+      "title": "Left Sidebar Toggle"
+    },
+    "core.topbar.left-sidebar-title": {
+      "kind": "builtin",
+      "title": "Left Sidebar Title"
+    },
+    "core.topbar.menu": {
+      "kind": "builtin",
+      "title": "App Menu"
+    },
+    "core.topbar.new-tab": {
+      "kind": "builtin",
+      "title": "New Tab"
+    },
+    "core.topbar.overview": {
+      "kind": "builtin",
+      "title": "Tabs Overview"
+    },
+    "core.topbar.right-sidebar": {
+      "kind": "builtin",
+      "title": "Right Sidebar Toggle"
+    },
+    "core.topbar.right-sidebar-title": {
+      "kind": "builtin",
+      "title": "Right Sidebar Title"
+    },
+    "core.topbar.scroll": {
+      "kind": "builtin",
+      "title": "Scroll Tabs"
+    },
+    "core.trace.copy": {
+      "kind": "action"
+    },
+    "core.trace.copy-path": {
+      "kind": "action"
+    },
+    "core.trace.level": {
+      "kind": "builtin",
+      "title": "Trace Level"
+    },
+    "core.trace.open": {
+      "kind": "action"
+    },
+    "core.trace.toggle": {
+      "kind": "action"
+    },
+    "core.transparency.toggle": {
+      "kind": "action"
+    }
+  },
+  "pinned": [],
+  "pinnedAreas": []
+}

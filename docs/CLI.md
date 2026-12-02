@@ -416,8 +416,8 @@ The looks plugins ship: list them, apply one, export yours. Backs `tmuxy preset`
 Usage: tmuxy-server preset [OPTIONS] <COMMAND>
 
 Commands:
-  list    Every preset the installed plugins ship: plugin, id, title, theme
-  apply   Apply a preset (<plugin>:<id>): print what changes in each area, then write it as the app's own changes (tmuxy ui reset undoes it) and select its theme. What ui.toml or tmuxy.conf sets is left alone, and named
+  list    Every preset: tmuxy's own (core:minimal, core:tmux-classic, core:cockpit), then the installed plugins': plugin, id, title, theme
+  apply   Apply a preset (<plugin>:<id>, or core:<id> for tmuxy's own): print what changes in each area, then write it as the app's own changes (tmuxy ui reset undoes it) and select its theme. What ui.toml or tmuxy.conf sets is left alone, and named
   export  Write a plugin, tmuxy-<name>/, holding the layout you have now (less the defaults) and your theme as a preset
   help    Print this message or the help of the given subcommand(s)
 
@@ -429,7 +429,7 @@ Options:
 ### `tmuxy preset list`
 
 ```text
-Every preset the installed plugins ship: plugin, id, title, theme
+Every preset: tmuxy's own (core:minimal, core:tmux-classic, core:cockpit), then the installed plugins': plugin, id, title, theme
 
 Usage: tmuxy-server preset list [OPTIONS]
 
@@ -441,7 +441,7 @@ Options:
 ### `tmuxy preset apply`
 
 ```text
-Apply a preset (<plugin>:<id>): print what changes in each area, then write it as the app's own changes (tmuxy ui reset undoes it) and select its theme. What ui.toml or tmuxy.conf sets is left alone, and named
+Apply a preset (<plugin>:<id>, or core:<id> for tmuxy's own): print what changes in each area, then write it as the app's own changes (tmuxy ui reset undoes it) and select its theme. What ui.toml or tmuxy.conf sets is left alone, and named
 
 Usage: tmuxy-server preset apply [OPTIONS] <TARGET>
 

@@ -186,9 +186,12 @@ fn every_request() -> Vec<ClientCommand> {
             target: s("%2"),
         },
         C::EditUiLayout {
-            op: s("hide"),
+            op: s("move"),
             id: Some(s("core.pane.zoom")),
             area: Some(s("menu.pane")),
+            before: Some(s("core.pane.split-below")),
+            after: Some(s("core.pane.split-right")),
+            first: true,
         },
     ]
 }

@@ -88,9 +88,30 @@ fn a_preset_is_listed_shown_applied_and_undone() {
     let home = Home::new("apply");
     let (code, list) = home.json(&["preset", "list", "--json"]);
     assert_eq!(code, Some(0));
+    let rows = list.as_array().unwrap();
+    let named: Vec<String> = rows
+        .iter()
+        .map(|r| {
+            format!(
+                "{}:{}",
+                r["plugin"].as_str().unwrap(),
+                r["id"].as_str().unwrap()
+            )
+        })
+        .collect();
     assert_eq!(
-        list,
-        serde_json::json!([{ "plugin": "look", "id": "calm", "title": "Calm", "theme": "nord" }])
+        named,
+        [
+            "core:minimal",
+            "core:tmux-classic",
+            "core:cockpit",
+            "look:calm"
+        ],
+        "tmuxy's own first"
+    );
+    assert_eq!(
+        rows[3],
+        serde_json::json!({ "plugin": "look", "id": "calm", "title": "Calm", "theme": "nord" })
     );
     assert!(stdout(&home.verb(&["preset", "list"])).contains("look:calm  Calm  (theme nord)"));
     let before = home.status_right();
@@ -179,4 +200,32 @@ fn an_export_is_a_plugin_that_passes_its_check() {
     assert!(preset.contains("look.clock"), "{preset}");
     let (code, _) = home.json(&["preset", "export", "mine", "--dir", dir, "--json"]);
     assert_eq!(code, Some(1), "never over an existing dir");
+}
+
+#[test]
+fn a_built_in_preset_applies_with_no_plugin_and_resets() {
+    let home = Home::new("builtin");
+    let (code, _) = home.json(&["preset", "apply", "core:minimal", "--json"]);
+    assert_eq!(code, Some(0));
+    let (_, shown) = home.json(&["ui", "show", "--json"]);
+    for area in ["status.left", "status.center", "status.right"] {
+        assert_eq!(shown["areas"][area], serde_json::json!([]), "{area}");
+    }
+    assert_eq!(
+        shown["areas"]["topbar.left"],
+        serde_json::json!(["core.topbar.menu"])
+    );
+
+    let (code, _) = home.json(&["preset", "apply", "core:tmux-classic", "--json"]);
+    assert_eq!(code, Some(0));
+    assert_eq!(
+        home.status_right(),
+        serde_json::json!(["core.status.host", "core.status.clock"]),
+        "an apply replaces the whole state layer"
+    );
+    home.json(&["ui", "reset", "--json"]);
+    assert_eq!(home.status_right().as_array().unwrap().len(), 4);
+
+    let (code, _) = home.json(&["preset", "apply", "core:loud", "--json"]);
+    assert_eq!(code, Some(3));
 }

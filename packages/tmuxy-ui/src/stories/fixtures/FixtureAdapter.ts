@@ -22,6 +22,7 @@ import type { PaneId } from '../../domain/ids';
 import type { CommandFailure, KeyBindings, ServerStateEncoded } from '../../domain/wire';
 import type { Types } from 'effect';
 import type { TraceSettings } from '../../domain/wireSettings';
+import type { UiLayoutEdit } from '../../domain/ui/layout';
 import { answerThemeCall, isThemeCall } from '../../infra/prefs';
 import { TmuxOp, toTmuxCommand } from '../../domain/commands';
 
@@ -112,6 +113,8 @@ export class FixtureAdapter implements TransportDriver {
   private current: string;
   /** Every command the app sent, in order. */
   readonly commands: string[] = [];
+  /** Every change to the layout's state layer the app asked for (`edit_ui_layout`), in order. */
+  readonly layoutEdits: UiLayoutEdit[] = [];
   /**
    * What the plugins' guards say to a close (`run_close_guards`), when a
    * story installs some; the answer waits for `gate`, so a story can show
@@ -229,6 +232,10 @@ export class FixtureAdapter implements TransportDriver {
         if (!this.closeGuards) return noAnswer(call.cmd);
         await this.closeGuards.gate;
         return { objections: this.closeGuards.objections };
+      // A recording has no layout to write: the edit is kept for the story.
+      case 'edit_ui_layout':
+        this.layoutEdits.push(call.args);
+        return null;
       case 'get_trace_settings':
         return { ...this.traceSettings };
       case 'get_trace_share':

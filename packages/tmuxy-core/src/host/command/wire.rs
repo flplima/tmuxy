@@ -188,15 +188,23 @@ pub enum ClientCommand {
     /// stream's first frames; a desktop webview, which may start listening
     /// after the first events went out, asks.
     Greeting,
-    /// Change the layout's state layer as `tmuxy ui hide` and `reset` do:
-    /// `op` is `hide` (an `id`, out of every area) or `reset` (an `area`,
-    /// or all of it). Refused for what ui.toml sets.
+    /// Change the layout's state layer as `tmuxy ui hide`, `unhide`, `move`
+    /// and `reset` do: `op` is `hide` or `unhide` (an `id`, in `area` or in
+    /// every area), `move` (an `id` into `area`, `first`, `before` or
+    /// `after` an id, else last) or `reset` (an `area`, or all of it).
+    /// Refused for what ui.toml sets.
     EditUiLayout {
         op: String,
         #[serde(default)]
         id: Option<String>,
         #[serde(default)]
         area: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        before: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        after: Option<String>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        first: bool,
     },
 }
 

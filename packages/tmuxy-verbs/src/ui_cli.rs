@@ -126,12 +126,7 @@ pub fn run(args: UiArgs) {
             after,
             first,
         } => {
-            let position = match (before, after) {
-                (Some(x), _) => Position::Before(x),
-                (_, Some(x)) => Position::After(x),
-                _ if first => Position::First,
-                _ => Position::Last,
-            };
+            let position = Position::from_flags(before, after, first);
             let text = format!("Moved {item} to {area}");
             let edit = Edit::Move {
                 id: item,

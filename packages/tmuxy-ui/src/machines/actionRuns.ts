@@ -146,6 +146,7 @@ const RUNS: Record<Exclude<CoreActionId, OpActionId>, RunBuilder> = {
     id: argString(a, 'id'),
   })),
   'core.menus.reset': send({ type: 'EDIT_UI_LAYOUT', op: 'reset' }),
+  'core.customize.toggle': send({ type: 'TOGGLE_CUSTOMIZE' }),
 
   'core.trace.toggle': event((_t, a) => ({
     type: 'SET_TRACE_ENABLED',

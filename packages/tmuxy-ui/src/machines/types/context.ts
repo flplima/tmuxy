@@ -330,6 +330,8 @@ export interface AppMachineContext {
   keyTable: string | null;
   /** Whether the keys view (`prefix ?`) is open. */
   keysViewOpen: boolean;
+  /** Whether the Customize panel (`core.customize.toggle`) is open. */
+  customizeOpen: boolean;
   /** The activity inbox is up. */
   activityOpen: boolean;
   /** Every pane that declared a state, most urgent first, as last read. */

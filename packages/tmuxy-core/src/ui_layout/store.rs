@@ -151,6 +151,19 @@ pub enum Position {
     After(String),
 }
 
+impl Position {
+    /// From `--before`, `--after` and `--first`, in that order of weight;
+    /// none of them is last.
+    pub fn from_flags(before: Option<String>, after: Option<String>, first: bool) -> Self {
+        match (before, after) {
+            (Some(x), _) => Self::Before(x),
+            (_, Some(x)) => Self::After(x),
+            _ if first => Self::First,
+            _ => Self::Last,
+        }
+    }
+}
+
 /// A change to the state layer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Edit {

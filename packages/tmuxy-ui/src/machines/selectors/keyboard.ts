@@ -156,6 +156,8 @@ export interface KeyContext {
   readonly bindingPin: string;
   readonly keybindings: KeyBindings | null;
   readonly keysViewOpen: boolean;
+  /** The Customize panel is open: its buttons take the keys, none reaches a pane. */
+  readonly customizeOpen: boolean;
   /** A close is waiting for the user's answer (Enter closes, Escape keeps). */
   readonly closePending: boolean;
   /** The command palette is open: its own field takes the keys. */
@@ -192,6 +194,7 @@ export function selectKeyContext(context: AppMachineContext): KeyContext {
     bindingPin: bindingPin(context),
     keybindings: context.keybindings,
     keysViewOpen: context.keysViewOpen,
+    customizeOpen: context.customizeOpen,
     closePending: context.pendingClose !== null,
     paletteOpen: context.palette !== null,
     focusPaneId,

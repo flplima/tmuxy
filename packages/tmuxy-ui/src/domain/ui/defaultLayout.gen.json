@@ -143,6 +143,9 @@
     "core.cursor-blink.toggle": {
       "kind": "action"
     },
+    "core.customize.toggle": {
+      "kind": "action"
+    },
     "core.debug.copy-report": {
       "kind": "action"
     },
@@ -281,6 +284,7 @@
         "core.notify.toggle",
         "core.transparency.toggle",
         "core.sep.view-6",
+        "core.customize.toggle",
         "core.menu.customize"
       ]
     },
@@ -323,6 +327,11 @@
     "core.pane-header.minimize": {
       "kind": "builtin",
       "title": "Minimize"
+    },
+    "core.pane-header.state": {
+      "kind": "text",
+      "title": "Pane State",
+      "text": "#{@tmuxy-pane-state}"
     },
     "core.pane.clear": {
       "kind": "action"
@@ -514,6 +523,16 @@
     "core.session.rename": {
       "kind": "action"
     },
+    "core.status.clock": {
+      "kind": "text",
+      "title": "Clock",
+      "text": "%H:%M"
+    },
+    "core.status.command": {
+      "kind": "text",
+      "title": "Pane Command",
+      "text": "#{pane_current_command}"
+    },
     "core.status.hints": {
       "kind": "builtin",
       "title": "Key Hints"
@@ -530,9 +549,19 @@
       "kind": "builtin",
       "title": "Status Message"
     },
+    "core.status.pane-state": {
+      "kind": "text",
+      "title": "Pane State",
+      "text": "#{@tmuxy-pane-state}"
+    },
     "core.status.session": {
       "kind": "builtin",
       "title": "Session"
+    },
+    "core.status.windows": {
+      "kind": "text",
+      "title": "Window List",
+      "text": "#{W:#{?window_active,[#I:#W],#I:#W} }"
     },
     "core.tab.close": {
       "kind": "action"
