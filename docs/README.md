@@ -89,6 +89,7 @@ Every file in this directory. A doc that outgrew the size cap (below) continues 
 
 | Document | What it covers | When to read it |
 | --- | --- | --- |
+| [CUSTOMIZATION.md](CUSTOMIZATION.md) | The design for config-driven chrome: items, areas, actions, `when`, the layout layers and `ui.toml`, and which pieces exist today | Changing what a menu, bar, tab, pane header or sidebar holds; adding an area, an item kind or a context key |
 | [PLUGINS.md](PLUGINS.md) | Plugins: the manifest, the install gate, how an action runs | Writing or installing a plugin |
 | [PLUGIN-API.md](PLUGIN-API.md) | The plugin API — the one surface that only grows (a change needs `api = 2`) | Changing anything a plugin can call |
 | [MCP.md](MCP.md) | The `/mcp` endpoint (`tmuxy mcp`) and its tools | An agent driving a session |
