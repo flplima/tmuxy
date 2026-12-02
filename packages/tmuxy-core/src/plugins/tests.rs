@@ -149,6 +149,28 @@ command = ["/abs"]
 }
 
 #[test]
+fn a_reserved_name_is_refused_with_why() {
+    let named = |name: &str| {
+        format!("[plugin]\napi = 1\nname = \"{name}\"\nversion = \"1\"\n\n[[actions]]\nid = \"x\"\ntitle = \"X\"\ncommand = [\"bin/x\"]\n")
+    };
+    let refused = errors(&named("core")).join("\n");
+    assert!(refused.contains("name \"core\" is reserved"), "{refused}");
+    assert!(refused.contains("`core:<id>`"), "{refused}");
+    // The user's own manifest is named `user`, so it parses.
+    assert!(manifest::parse(&named("user")).is_ok());
+
+    let base = scratch("reserved");
+    for name in ["core", "user"] {
+        let refused = scaffold::create(&base, name, false)
+            .unwrap_err()
+            .to_string();
+        assert!(refused.contains("is reserved"), "{refused}");
+        assert!(!base.join(format!("tmuxy-{name}")).exists());
+    }
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
 fn a_manifest_that_declares_nothing_is_refused() {
     let errs = errors("[plugin]\napi = 1\nname = \"x\"\nversion = \"1\"\n");
     assert!(errs[0].contains("declares nothing"), "{errs:?}");

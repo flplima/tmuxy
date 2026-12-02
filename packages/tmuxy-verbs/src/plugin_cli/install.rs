@@ -5,7 +5,9 @@ use tmuxy_core::plugins::lockfile::{Entry, EntrySource, Lockfile};
 use tmuxy_core::plugins::manifest::Manifest;
 use tmuxy_core::plugins::registry::{self, Kind, Registry};
 use tmuxy_core::plugins::source::{self, InstallSource, RepoSource};
-use tmuxy_core::plugins::{fetch, satisfies_min_tmuxy, PluginError, RESERVED_VERBS, USER_PLUGIN};
+use tmuxy_core::plugins::{
+    fetch, reserved_name_problem, satisfies_min_tmuxy, PluginError, RESERVED_VERBS,
+};
 
 use super::gate::{self, Answer, Subject};
 use super::graph;
@@ -42,10 +44,8 @@ pub(super) fn admissible(
     replacing: Option<&str>,
 ) -> Result<(), Failure> {
     let refuse = |message: String| Failure { code: 1, message };
-    if m.name == USER_PLUGIN {
-        return Err(refuse(format!(
-            "{USER_PLUGIN:?} is your own plugin's name (~/.config/tmuxy/tmuxy-plugin.toml); a plugin cannot take it"
-        )));
+    if let Some(problem) = reserved_name_problem(&m.name) {
+        return Err(refuse(problem));
     }
     if !m.runs_here() {
         return Err(refuse(format!(

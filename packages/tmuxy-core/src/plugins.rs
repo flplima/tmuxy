@@ -57,6 +57,22 @@ pub use crate::paths::PLUGIN_MANIFEST_FILE as MANIFEST_FILE;
 /// nobody, gated by nothing, its commands relative to the config dir.
 pub const USER_PLUGIN: &str = "user";
 
+/// Who tmuxy's own presets (`core:<id>`) and ids (`core.<…>`) belong to.
+pub const CORE_NAME: &str = "core";
+
+/// The names no plugin may take, each with why. Only the user's own manifest
+/// carries [`USER_PLUGIN`].
+pub const RESERVED_NAMES: &[(&str, &str)] = &[
+    (
+        CORE_NAME,
+        "tmuxy's own presets (`core:<id>`) and item and action ids (`core.<id>`) use it",
+    ),
+    (
+        USER_PLUGIN,
+        "it is your own config dir's manifest (~/.config/tmuxy/tmuxy-plugin.toml)",
+    ),
+];
+
 /// The plugin API this build implements (`[plugin] api`, docs/PLUGIN-API.md).
 pub const API_VERSION: u32 = 1;
 
@@ -83,6 +99,31 @@ pub fn is_valid_name(name: &str) -> bool {
         && bytes
             .iter()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-')
+}
+
+/// Why a plugin may not be called `name`, when it is reserved.
+pub fn reserved_name_problem(name: &str) -> Option<String> {
+    RESERVED_NAMES
+        .iter()
+        .find(|(reserved, _)| *reserved == name)
+        .map(|(_, why)| format!("name {name:?} is reserved: {why}"))
+}
+
+/// What is wrong with the name of a plugin about to be written.
+pub fn new_name_problem(name: &str) -> Option<String> {
+    if is_valid_name(name) {
+        return reserved_name_problem(name);
+    }
+    Some(format!(
+        "name {name:?}: use lowercase letters, digits and '-' (at most 40), e.g. \"chrome-devtools\""
+    ))
+}
+
+/// What is wrong with a manifest's `[plugin] name`. [`USER_PLUGIN`] parses,
+/// since the user's own manifest has it: `check` and the install gate refuse
+/// it anywhere else.
+pub fn manifest_name_problem(name: &str) -> Option<String> {
+    new_name_problem(name).filter(|_| name != USER_PLUGIN)
 }
 
 /// A full 40-hex commit id, lowercase.

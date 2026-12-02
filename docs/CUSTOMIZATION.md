@@ -78,6 +78,8 @@ be changed, the rest can.
 | `<plugin>.` | The plugin of that name. A manifest that defines another prefix is refused. |
 | `user.` | You, in `ui.toml` |
 
+No plugin may be named `core` or `user`, so neither prefix can be claimed.
+
 Lowercase letters, digits, `.` and `-`.
 
 ## Areas

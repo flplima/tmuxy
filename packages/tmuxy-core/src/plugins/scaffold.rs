@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{is_valid_name, PluginError, Result, TMUXY_VERSION};
+use super::{new_name_problem, PluginError, Result, TMUXY_VERSION};
 
 fn manifest(name: &str) -> String {
     format!(
@@ -141,10 +141,8 @@ const THEME: &str = r#"/* A theme sets the tokens of docs/PLUGIN-API.md, and may
 /// Write `tmuxy-<name>/` under `parent` and return its path: an action to
 /// start from, or with `preset` a look (a layout, a theme).
 pub fn create(parent: &Path, name: &str, preset: bool) -> Result<PathBuf> {
-    if !is_valid_name(name) {
-        return Err(PluginError::Invalid(format!(
-            "{name:?}: a plugin name is lowercase letters, digits and '-'"
-        )));
+    if let Some(problem) = new_name_problem(name) {
+        return Err(PluginError::Invalid(problem));
     }
     let dir = parent.join(format!("tmuxy-{name}"));
     if dir.exists() {

@@ -316,6 +316,43 @@ fn a_subdir_plugin_installs_and_a_bad_manifest_names_its_line() {
     );
 }
 
+/// `core` is tmuxy's own and `user` the config dir's manifest: `new`, `check`
+/// and the install gate refuse both, saying why.
+#[test]
+fn a_reserved_name_is_refused_everywhere() {
+    let s = Scratch::new("reserved");
+    std::fs::create_dir_all(s.path("home/.config/tmuxy")).unwrap();
+    for (name, why) in [
+        ("core", "tmuxy's own presets"),
+        ("user", "your own config dir"),
+    ] {
+        let dir = s.path(&format!("fixture-{name}"));
+        std::fs::create_dir_all(dir.join("bin")).unwrap();
+        std::fs::write(
+            dir.join("tmuxy-plugin.toml"),
+            MANIFEST.replace("name = \"hostile\"", &format!("name = \"{name}\"")),
+        )
+        .unwrap();
+        std::fs::write(dir.join("bin/hello"), "#!/bin/sh\n").unwrap();
+        let dir = dir.to_str().unwrap();
+        for args in [
+            vec!["new", name],
+            vec!["check", dir],
+            vec!["install", "--path", dir, "--yes"],
+        ] {
+            let out = s.tmuxy(&args);
+            let said = stderr(&out);
+            assert_eq!(out.status.code(), Some(1), "{args:?}: {said}");
+            assert!(
+                said.contains(&format!("name \"{name}\" is reserved")) && said.contains(why),
+                "{args:?}: {said}"
+            );
+        }
+        assert!(!s.path(&format!("home/tmuxy-{name}")).exists());
+    }
+    assert!(!s.path("home/.config/tmuxy/plugins.json").exists());
+}
+
 #[test]
 fn a_new_plugin_links_checks_and_lists() {
     let s = Scratch::new("new");
