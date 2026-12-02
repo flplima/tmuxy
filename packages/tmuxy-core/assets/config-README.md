@@ -228,29 +228,25 @@ A program already running keeps what it had until it asks again.
 
 ## The layout
 
-Which items the menus, bars and panels hold, in order, comes from layout
-files merged by id: `ui.defaults.toml` in the data dir, then the app's own
-changes (key `ui` of `tmuxy.state.json`), then your `ui.toml`, which wins.
-Each holds `[areas.<area>]` tables (`items` replaces a list, `hide` and `add`
-change it) and `[items.<id>]` tables. Today the four menus come from it
-(`menu.app`, `menu.pane`, `menu.tab`, `menu.selection`); every other area is
-empty, so its surface draws its built-in default. `ui.defaults.toml` lists
-every menu entry by id.
+Which items the menus, the status line, the top bar, the tabs, the pane
+headers, the overview cards and the sidebars hold, in order, comes from
+layout files merged by id: `ui.defaults.toml` in the data dir, each plugin's
+`[ui]`, then the app's own changes (key `ui` of `tmuxy.state.json`), then your
+`ui.toml`, which wins. Each holds `[areas.<area>]` tables (`items` replaces a
+list, `hide` and `add` change it) and `[items.<id>]` tables.
+`ui.defaults.toml` lists every built-in by id, and defines a few `text` items
+it places nowhere: a clock, a window list, the pane's state and its command.
 
-A worked example: this `ui.toml` takes Debug out of the app menu and puts a
-Tools submenu first, holding one entry that tiles the panes.
+View > Customize… lists every area, what it holds and what it could take:
+hide, show, reorder, move an item to another area, reset one area or all. It
+writes the app's layer, as `tmuxy ui hide`, `move` and `reset` do. What
+`ui.toml` sets says "set in ui.toml" there and has no buttons.
 
-| Table | Keys |
-| --- | --- |
-| `[areas."menu.app"]` | `hide = ["core.menu.debug"]`, `add = [{ id = "user.tools", first = true }]` |
-| `[items."user.tools"]` | `kind = "submenu"`, `title = "Tools"`, `items = ["user.tile"]` |
-| `[items."user.tile"]` | `kind = "action"`, `title = "Tile Panes"`, `action = "core.layout.select"`, `args = { layout = "tiled" }` |
-
-An entry can also take a `when` (`when = "pane.command == 'vim'"`), and a
-`title` renames any entry, `core.*` ones too. A plugin's action goes anywhere
-as an item whose `action` is `<plugin>.<id>`; the Plugins submenu keeps the
-ones nobody placed. View > Customize Menus hides an entry from the app, and
-Reset Menus forgets what the app hid.
+A preset is a whole look. tmuxy ships `core:minimal` (no status line, a bare
+top bar), `core:tmux-classic` (session, window list, host and clock in the
+status line) and `core:cockpit` (inbox counts and pane state first); a plugin
+can ship more. `tmuxy preset apply core:minimal` writes the app's layer, and
+`tmuxy ui reset` undoes it.
 
 | Command | Does |
 | --- | --- |
@@ -258,14 +254,40 @@ Reset Menus forgets what the app hid.
 | `tmuxy ui items` | Every item: id, kind, source, the areas it is in |
 | `tmuxy ui hide <item> [--area A]`, `unhide`, `move <item> --area A` | Change the app's layer; refused for what `ui.toml` sets |
 | `tmuxy ui reset [area]` | Forget the app's changes |
-| `tmuxy ui actions` | Every action an entry can name, with its key |
+| `tmuxy ui actions` | Every action an item can name, with its key |
 | `tmuxy ui context [--pane %N]` | The keys a `when` reads, as tmux knows them |
 | `tmuxy ui run <action> [key=value…]` | Run an action in the attached app; a tmux `bind-key … run-shell` can call it |
 | `tmuxy ui schema` | The JSON Schema of `ui.toml` |
+| `tmuxy preset list`, `apply <name>`, `export <name>` | The looks on offer, applied or written as a plugin |
 | `tmuxy config check` | Every problem in `ui.toml`, with its line and the nearest valid name |
 
 tmuxy never writes `ui.toml`. A save applies within a second; a file that does
 not parse changes nothing, and the app says why.
+
+## Changing the layout
+
+The loop an agent follows when asked to change the chrome:
+
+| Step | Do |
+| --- | --- |
+| See what exists | `tmuxy ui items --json` (every item, its kind, its areas) and `tmuxy ui actions --json` (every action an item can name) |
+| Learn the shape | `tmuxy ui schema`; `tmuxy ui show --origin` says who set what |
+| Edit | `ui.toml` in the config dir. Define only `user.` ids; change any id's keys. |
+| Check | `tmuxy config check --json`: each problem with its line and the nearest valid name |
+| Look | The app redraws within a second. `tmuxy ui explain` shows an `exec` item's runs. |
+| Undo | Delete the lines you added; `tmuxy ui reset` forgets what the app or a preset changed |
+
+Trust: an `exec` item and a panel's command run as the user, in the config
+dir, with the trust `tmuxy.conf` has. Write one only when asked, and say what
+it runs. A layout with no `exec` runs nothing.
+
+Three worked examples, each a `ui.toml`:
+
+| Want | Tables |
+| --- | --- |
+| A repo's git branch in the status line | `[items."user.branch"]`: `kind = "exec"`, `exec = ["git", "-C", "/path/to/repo", "branch", "--show-current"]`, `interval = 10`. `[areas."status.right"]`: `add = [{ id = "user.branch", first = true }]` |
+| Debug out of the app menu | `[areas."menu.app"]`: `hide = ["core.menu.debug"]` |
+| A list panel in the right sidebar | `[items."user.todo"]`: `kind = "panel"`, `view = "list"`, `title = "Todo"`, `exec = ["./todo.sh"]`. `[areas."sidebar.right"]`: `add = ["user.todo"]`. The script prints one JSON array of rows, each with a `label` and optionally an `action` and `args`. |
 
 ## Applying a change
 

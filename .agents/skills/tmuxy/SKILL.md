@@ -170,6 +170,33 @@ the tmux config. In short:
 - An option set in `tmuxy.conf` is pinned: the menus cannot change it.
 - A saved theme or `custom.css` repaints every open window by itself.
 
+## Changing the layout
+
+The menus, status line, top bar, tabs, pane headers, overview cards and
+sidebars are areas holding item ids. Your edits go in `~/.config/tmuxy/ui.toml`
+(tmuxy never writes it; it wins over everything). The data dir's `README.md`
+has the full guide, under "Changing the layout". The loop:
+
+1. `tmuxy ui items --json` and `tmuxy ui actions --json`: what items and
+   actions exist; `tmuxy ui schema` for the file's shape.
+2. Edit `ui.toml`. Define only `user.` ids; change any id's keys.
+3. `tmuxy config check --json`: fix every problem it names.
+4. Look at the app (it redraws within a second); `tmuxy ui explain` for an
+   `exec` item's runs.
+5. Undo: delete the lines you added. `tmuxy ui reset` forgets what the app's
+   View > Customize… or `tmuxy preset apply` changed, never `ui.toml`.
+
+An `exec` item or a panel's command runs as the user, with `tmuxy.conf`'s
+trust: write one only when asked, and say what it runs. Whole looks:
+`tmuxy preset list` (`core:minimal`, `core:tmux-classic`, `core:cockpit`, and
+the plugins').
+
+| Want | `ui.toml` |
+| --- | --- |
+| A repo's branch in the status line | `[items."user.branch"]` `kind = "exec"`, `exec = ["git", "-C", "<repo>", "branch", "--show-current"]`, `interval = 10`; `[areas."status.right"]` `add = ["user.branch"]` |
+| Hide a menu entry | `[areas."menu.app"]` `hide = ["core.menu.debug"]` |
+| A list panel | `[items."user.todo"]` `kind = "panel"`, `view = "list"`, `exec = ["./todo.sh"]` (prints a JSON array of `{label, action?, args?}`); `[areas."sidebar.right"]` `add = ["user.todo"]` |
+
 ## Plugins
 
 A plugin adds menu actions and `tmuxy plugin <verb>` commands. Its commands run

@@ -153,6 +153,10 @@ The **Default Profile** is not a file and changes nothing. A session on it gets 
 
 A change made from the menus in a profiled session is saved into that profile. Asking before a send is never part of a profile, so a profile cannot loosen it. Sessions are matched by name, so a renamed session loses its profile.
 
+## The menus, bars and sidebars
+
+What the menus, the status line, the top bar, the tabs, the pane headers and the sidebars hold is a layout: View > Customize… changes it from the app, `~/.config/tmuxy/ui.toml` sets it in a file, and `tmuxy preset apply core:minimal` (or `core:tmux-classic`, `core:cockpit`) applies a whole look. `tmuxy ui reset` undoes what the app or a preset changed. The `README.md` in tmuxy's data dir has the guide, with worked examples.
+
 ## Environment variables
 
 | Variable                             | What it does                                                                                                                                                              |
