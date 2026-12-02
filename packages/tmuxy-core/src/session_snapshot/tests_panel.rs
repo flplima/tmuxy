@@ -55,7 +55,7 @@ fn the_picked_panel_is_saved_and_put_back_on_its_column() {
         column.panes[0].restore_command.as_deref(),
         Some(LEFT_SIDEBAR_WIDGET)
     );
-    assert!(snapshot.windows[0].options.get(PANEL_TAG).is_none());
+    assert!(!snapshot.windows[0].options.contains_key(PANEL_TAG));
 }
 
 /// A pick the tag was given by hand, comma and all, keeps the window in the
@@ -87,7 +87,8 @@ fn a_snapshot_without_the_pick_restores_its_column_as_before() {
     }"#;
     let snapshot = parse(old).unwrap();
     assert!(panel_lines(&snapshot).is_empty());
-    assert!(saved_with_panel("").windows[1].options.get(PANEL_TAG).is_none());
+    let unpicked = saved_with_panel("");
+    assert!(!unpicked.windows[1].options.contains_key(PANEL_TAG));
 }
 
 /// A pick naming a panel the layout no longer has is put back as it was:
@@ -99,7 +100,9 @@ fn a_pick_the_layout_no_longer_has_restores_without_failing() {
     let lines = joined(&plan(&snapshot, &RestoreOptions::default()));
     assert!(lines.contains(&"run: set-option -w -t s:1 @tmuxy-sidebar-panel user.gone".into()));
     assert!(
-        !lines.iter().any(|l| l.contains("gone") && !l.contains(PANEL_TAG)),
+        !lines
+            .iter()
+            .any(|l| l.contains("gone") && !l.contains(PANEL_TAG)),
         "nothing else is made for it: {lines:?}"
     );
 }

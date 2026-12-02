@@ -101,9 +101,17 @@ describe('Scenario 31f: the picked sidebar panel in a session snapshot', () => {
       .split('\n')
       .filter((line) => line.endsWith(` ${PANEL_TAG}`));
 
-  /** The sessions tmux has a client (the server's monitor for a page) attached to. */
-  const attachedTo = () =>
-    srv.cli(['run', 'list-clients -F "#{client_session}"']).split('\n').filter(Boolean);
+  /**
+   * The sessions tmux has a client (the server's monitor for a page) attached
+   * to; none while the first page is still starting the tmux server.
+   */
+  const attachedTo = () => {
+    try {
+      return srv.cli(['run', 'list-clients -F "#{client_session}"']).split('\n').filter(Boolean);
+    } catch {
+      return [];
+    }
+  };
 
   /** Show `session` in the page: attached, with its windows drawn. */
   async function show(session) {
@@ -135,15 +143,23 @@ describe('Scenario 31f: the picked sidebar panel in a session snapshot', () => {
         );
       },
       30000,
-      () =>
-        `${what}\nswitcher: ${JSON.stringify(tabs)}\nterminal: ${JSON.stringify(term)}\nserver: ${srv.serverLog()}`,
+      async () =>
+        `${what}\nswitcher: ${JSON.stringify(tabs)}\nterminal: ${JSON.stringify(term)}\ncolumn: ${await page.evaluate(
+          () => {
+            const column = document.querySelector('.sidebar-column-left');
+            const box = (el) => el && JSON.stringify(el.getBoundingClientRect());
+            return `${box(column)} ${box(column?.querySelector('.sidebar-terminal'))} ${column?.innerHTML.slice(0, 600)}`;
+          },
+        )}\npanes: ${srv.cli(['run', 'list-panes -a -F "#{pane_id} #{session_name} #{@tmuxy-panel} #{pane_current_command}"'])}`,
     );
     return term;
   }
 
   test('the panel picked from the switcher comes back after save, kill and restore', async () => {
-    srv.asOperator(`new-session -d -s ${SESSION}`);
+    // The tmux server starts with the first page's session.
     page = await browser.newPage();
+    await show('main');
+    srv.asOperator(`new-session -d -s ${SESSION}`);
     await show(SESSION);
 
     // 1. Pick the second panel from the switcher.
