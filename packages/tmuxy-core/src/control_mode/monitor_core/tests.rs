@@ -342,7 +342,7 @@ fn a_callers_command_is_answered_by_its_reply_or_its_timeout() {
     let expired = core.tick(now + REPLY_TIMEOUT);
     assert!(expired.iter().any(|a| matches!(
         a,
-        Action::Answer("second", reply) if reply.error.as_deref() == Some("tmux did not answer in time")
+        Action::Answer("second", reply) if reply.error.as_deref() == Some(REPLY_TIMED_OUT)
     )));
 
     let lost = core.command("display -p lost", Some("third"), now);

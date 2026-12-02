@@ -30,6 +30,9 @@ export const APP_PANE_TITLE = '#{?#{==:#{pane_title},#{host}},,#{pane_title}}';
 /** True while a pane runs the preview widget (`preview::pane_previews_format`). */
 export const PANE_PREVIEWS = '#{==:#{@tmuxy-pane-widget},preview}';
 
+/** The core's error for a command tmux did not answer in time (`monitor_core::REPLY_TIMED_OUT`). */
+export const REPLY_TIMED_OUT = 'tmux did not answer in time';
+
 /** Shells, by the basename of the program a pane runs (`constants::SHELLS`). */
 export const SHELLS = [
   'sh',

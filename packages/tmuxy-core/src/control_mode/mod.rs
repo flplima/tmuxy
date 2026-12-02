@@ -37,7 +37,7 @@ pub use log::{LogKind, LogSink};
 pub use monitor::{MonitorCommand, MonitorCommandSender, MonitorConfig, StateEmitter, TmuxMonitor};
 pub use monitor_core::{
     command_reports_failure, Action, AttachConfig, CommandReply, LinkReads, MonitorCore, Outgoing,
-    ReadPacing,
+    ReadPacing, REPLY_TIMED_OUT,
 };
 pub use octal::decode_octal;
 pub use parser::{ControlModeEvent, Parser};

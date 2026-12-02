@@ -7,6 +7,11 @@
  * (`previewResourcePath`). Symlinks are not resolved as the server resolves
  * them: the guest is the visitor's own machine, holding nothing but itself.
  *
+ * A guest is slow, a loaded visitor's machine slower: tmux answering past
+ * the core's reply timeout is not tmux refusing, so a read that timed out is
+ * asked again. Read as an empty answer, it was "not a preview", or an empty
+ * document, and the widget, which asks once a rev, kept that for good.
+ *
  * A markdown document renders in the app. A page needs a frame loading it
  * from a URL served under its own sandboxing policy, which only a server can
  * stage, so a page preview is refused with that reason rather than left
@@ -21,9 +26,11 @@ import {
   type PreviewResource,
 } from '../../../../domain/preview';
 import { isPaneId } from '../../../../domain/ids';
+import { REPLY_TIMED_OUT } from '../../../../domain/tmuxyConstants.gen';
+import type { Reply } from './controlMode';
 
-/** `GuestEngine.query`. */
-type Query = (command: string) => Promise<string>;
+/** `GuestEngine.ask`. */
+type Ask = (command: string) => Promise<Reply>;
 
 const MIME: Record<string, string> = {
   css: 'text/css',
@@ -48,6 +55,21 @@ function refused(error: string): CommandFailure {
   return { error, kind: 'forbidden' };
 }
 
+/** tmux's answer to `command`, however long the guest takes to give it. */
+async function answer(ask: Ask, command: string): Promise<Reply> {
+  for (;;) {
+    const reply = await ask(command);
+    if (reply.error !== REPLY_TIMED_OUT) return reply;
+  }
+}
+
+/** A run-shell's output; its failure rejects the read. */
+async function shell(ask: Ask, command: string): Promise<string> {
+  const reply = await answer(ask, runShell(command));
+  if (reply.error !== null) throw { error: reply.error, kind: 'tmux' } satisfies CommandFailure;
+  return reply.output;
+}
+
 /** POSIX `sh -c` single-quoting, distinct from tmux command-line quoting. */
 function shSingleQuote(value: string): string {
   return `'${value.replace(/'/g, "'\\''")}'`;
@@ -60,28 +82,31 @@ function shSingleQuote(value: string): string {
  */
 const CHUNK_BYTES = 48_000;
 
-async function readBase64(query: Query, file: string): Promise<string> {
+async function readBase64(ask: Ask, file: string): Promise<string> {
   let data = '';
   for (let skip = 0; ; skip++) {
     const read = `dd if=${shSingleQuote(file)} bs=${CHUNK_BYTES} skip=${skip} count=1 2>/dev/null | base64`;
-    const chunk = (await query(runShell(read))).replace(/\s+/g, '');
+    const chunk = (await shell(ask, read)).replace(/\s+/g, '');
     data += chunk;
     if (chunk.length < (CHUNK_BYTES / 3) * 4) return data;
   }
 }
 
 export async function readGuestPreview(
-  query: Query,
+  ask: Ask,
   paneId: string,
   path: string | undefined,
 ): Promise<PreviewDocument | PreviewResource> {
   if (!isPaneId(paneId)) throw refused('this pane is not showing a preview');
-  const answer = await query(
+  const tags = await answer(
+    ask,
     ['@tmuxy-pane-widget', '@tmuxy-pane-preview', '@tmuxy-pane-preview-net']
       .map((option) => `display-message -p -t ${paneId} '#{${option}}'`)
       .join(' ; '),
   );
-  const [widget = '', document = '', net = ''] = answer.split('\n').map((line) => line.trim());
+  const [widget = '', document = '', net = ''] = (tags.error === null ? tags.output : '')
+    .split('\n')
+    .map((line) => line.trim());
   if (widget !== 'preview' || !document.startsWith('/') || /[\r\n\0]/.test(document)) {
     throw refused('this pane is not showing a preview');
   }
@@ -95,7 +120,7 @@ export async function readGuestPreview(
     return {
       kind,
       name: document.slice(document.lastIndexOf('/') + 1),
-      text: await query(runShell(`cat -- ${shSingleQuote(document)}`)),
+      text: await shell(ask, `cat -- ${shSingleQuote(document)}`),
       net: net === '1',
     };
   }
@@ -107,6 +132,6 @@ export async function readGuestPreview(
     mime:
       MIME[relative.slice(relative.lastIndexOf('.') + 1).toLowerCase()] ??
       'application/octet-stream',
-    data: await readBase64(query, file),
+    data: await readBase64(ask, file),
   };
 }
