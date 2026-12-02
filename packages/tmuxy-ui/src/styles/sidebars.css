@@ -171,7 +171,11 @@
   overflow: hidden;
 }
 
+/* The column's whole body: the pane inside fills its parent, so a terminal
+   with no height of its own draws none. The right column pins its own to
+   the dock's rows. */
 .sidebar-terminal {
+  height: 100%;
   overflow: hidden;
   background: transparent;
   font-family: var(--font-mono);
