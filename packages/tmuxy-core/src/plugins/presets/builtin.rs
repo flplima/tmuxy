@@ -9,7 +9,7 @@ use super::super::manifest::Preset;
 use crate::ui_layout;
 
 /// The owner a built-in preset is named under.
-pub const OWNER: &str = "core";
+pub const OWNER: &str = crate::plugins::CORE_NAME;
 
 const FILES: &[(&str, &str, &str)] = &[
     (

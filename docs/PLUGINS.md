@@ -337,6 +337,11 @@ plugins in subdirectories: `tmuxy plugin install owner/repo/plugins/one`.
 binary for the platform (`uname -s`, `uname -m`); `tmuxy plugin new` writes one
 into its README.
 
+**Reserved names.** No plugin may be called `core` (tmuxy's own presets and
+`core.` ids) or `user` ([your own manifest](#your-own-plugin)): `new`,
+`check`, `install` and `tmuxy preset export` refuse both and say why. The
+plugin API grows this refusal for names that never worked properly.
+
 **Ref and commit.** `owner/repo@v1.2` follows a tag or branch: `update` moves
 to its latest commit. `owner/repo@<40-hex>` pins a commit.
 

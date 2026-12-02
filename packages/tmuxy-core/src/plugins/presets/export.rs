@@ -10,7 +10,7 @@ use std::path::{Component, Path, PathBuf};
 
 use super::super::registry::{Kind as Source, Registry};
 use super::super::ui::layers_of;
-use super::super::{is_valid_name, PluginError, Result, MANIFEST_FILE, TMUXY_VERSION};
+use super::super::{new_name_problem, PluginError, Result, MANIFEST_FILE, TMUXY_VERSION};
 use crate::paths::Layout;
 use crate::ui_layout::{
     self, AreaPatch, ItemDef, Layer, LayoutFile, Origin, ResolvedLayout, CORE_PREFIX, USER_PREFIX,
@@ -30,10 +30,8 @@ pub struct Exported {
 
 /// Write `<parent>/tmuxy-<name>/` from the layout and theme in force.
 pub fn export(dirs: &Layout, registry: &Registry, name: &str, parent: &Path) -> Result<Exported> {
-    if !is_valid_name(name) || name == super::super::USER_PLUGIN {
-        return Err(PluginError::Invalid(format!(
-            "{name:?}: a plugin name is lowercase letters, digits and '-', and not \"user\""
-        )));
+    if let Some(problem) = new_name_problem(name) {
+        return Err(PluginError::Invalid(problem));
     }
     let dir = parent.join(format!("tmuxy-{name}"));
     if dir.exists() {

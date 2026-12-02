@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 use toml::Spanned;
 
-use super::{is_valid_name, parse_version, API_VERSION};
+use super::{is_valid_name, manifest_name_problem, parse_version, API_VERSION};
 
 mod guards;
 mod report;
@@ -371,14 +371,8 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
             );
         }
     }
-    if !is_valid_name(plugin.name.get_ref()) {
-        report.at(
-            plugin.name.span(),
-            format!(
-                "name {:?}: use lowercase letters, digits and '-' (at most 40), e.g. \"chrome-devtools\"",
-                plugin.name.get_ref()
-            ),
-        );
+    if let Some(problem) = manifest_name_problem(plugin.name.get_ref()) {
+        report.at(plugin.name.span(), problem);
     }
     if plugin.version.get_ref().trim().is_empty()
         || plugin.version.get_ref().chars().any(char::is_control)

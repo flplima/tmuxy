@@ -4,7 +4,7 @@ use tmuxy_core::paths::Layout;
 use tmuxy_core::plugins::manifest::Manifest;
 use tmuxy_core::plugins::registry::{self, Kind, Registry};
 use tmuxy_core::plugins::{
-    log, satisfies_min_tmuxy, scaffold, PluginError, RESERVED_VERBS, USER_PLUGIN,
+    log, reserved_name_problem, satisfies_min_tmuxy, scaffold, PluginError, RESERVED_VERBS,
 };
 
 use super::{say, usage, Failure, Outcome};
@@ -198,12 +198,9 @@ pub(super) fn check(dir: &Path, json: bool) -> Outcome {
             ));
         }
     }
-    if m.name == USER_PLUGIN
-        && dir.canonicalize().ok() != tmuxy_core::paths::config_dir().canonicalize().ok()
-    {
-        problems.push(format!(
-            "{shown}: name {USER_PLUGIN:?} is reserved for your own config dir's manifest"
-        ));
+    let own_dir = dir.canonicalize().ok() == tmuxy_core::paths::config_dir().canonicalize().ok();
+    if let Some(problem) = reserved_name_problem(&m.name).filter(|_| !own_dir) {
+        problems.push(format!("{shown}: {problem}"));
     }
     if let Some(min) = &m.min_tmuxy {
         if !satisfies_min_tmuxy(min) {
