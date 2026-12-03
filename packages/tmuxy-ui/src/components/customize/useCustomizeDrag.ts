@@ -3,8 +3,9 @@
  * pixels of travel, and the row is held. The area under the pointer and the
  * slot in its list come from the DOM; whether it takes the row and the edit a
  * drop makes come from `domain/ui/customizeDrag`. Escape, a lost pointer or a
- * drop outside every list puts the row back unchanged. Near the panel's top
- * or bottom edge the panel scrolls, so a long list can be crossed.
+ * drop outside every list (or outside the pane) puts the row back unchanged.
+ * Near the top or bottom edge of the pane's box the panel scrolls, so a long
+ * list can be crossed.
  */
 
 import {
@@ -43,15 +44,16 @@ interface Press {
 const EDGE_PX = 40;
 const EDGE_STEP_PX = 12;
 
-/** The area at a point, when it is a list of the panel. */
-function areaAt(x: number, y: number): UiAreaId | null {
+/** The area at a point, when it is a list of this panel (not another pane's). */
+function areaAt(panel: HTMLElement, x: number, y: number): UiAreaId | null {
   const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-customize-area]');
-  return (el?.dataset.customizeArea as UiAreaId | undefined) ?? null;
+  if (!el || !panel.contains(el)) return null;
+  return (el.dataset.customizeArea as UiAreaId | undefined) ?? null;
 }
 
 /** The vertical centres of `area`'s placed rows, the held one left out. */
-function rowCenters(area: UiAreaId, heldId: string): number[] {
-  const rows = document.querySelectorAll<HTMLElement>(
+function rowCenters(panel: HTMLElement, area: UiAreaId, heldId: string): number[] {
+  const rows = panel.querySelectorAll<HTMLElement>(
     `[data-customize-area="${area}"] > [data-drop-list] > [data-customize-item]`,
   );
   return Array.from(rows)
@@ -62,12 +64,17 @@ function rowCenters(area: UiAreaId, heldId: string): number[] {
     });
 }
 
-function overAt(source: DragSource, x: number, y: number): CustomizeDragView['over'] {
-  const area = areaAt(x, y);
-  return area ? { area, slot: slotAt(rowCenters(area, source.row.id), y) } : null;
+function overAt(
+  panel: HTMLElement | null,
+  source: DragSource,
+  x: number,
+  y: number,
+): CustomizeDragView['over'] {
+  const area = panel && areaAt(panel, x, y);
+  return area ? { area, slot: slotAt(rowCenters(panel, area, source.row.id), y) } : null;
 }
 
-/** Escape lets go of the held row before the panel sees the key (which would close it). */
+/** Escape lets go of the held row, and does nothing else: the pane stays. */
 function useEscapeLetsGo(held: boolean, cancel: () => void) {
   useEffect(() => {
     if (!held) return;
@@ -101,7 +108,7 @@ function useEdgeScroll(
           p.y < box.top + EDGE_PX ? -EDGE_STEP_PX : p.y > box.bottom - EDGE_PX ? EDGE_STEP_PX : 0;
         if (step !== 0) {
           panel.scrollTop += step;
-          update({ ...p.view, over: overAt(p.source, p.x, p.y) });
+          update({ ...p.view, over: overAt(panel, p.source, p.x, p.y) });
         }
       }
       frame = requestAnimationFrame(tick);
@@ -158,7 +165,8 @@ export function useCustomizeDrag({ layout, panelRef, edit }: Options) {
     const travel = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
     if (!p.view && travel < DRAG_THRESHOLD_PX) return;
     const takes = p.view?.takes ?? dropTargets(layout, p.source);
-    update({ source: p.source, takes, over: overAt(p.source, e.clientX, e.clientY) });
+    const over = overAt(panelRef.current, p.source, e.clientX, e.clientY);
+    update({ source: p.source, takes, over });
   };
 
   const onPointerUp = (e: ReactPointerEvent<HTMLElement>) => {

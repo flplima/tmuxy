@@ -72,7 +72,8 @@ async function makeHome(root) {
   // …and the tmux it drives, wherever this machine keeps it.
   const tmuxDir = dirname(execFileSync('sh', ['-c', 'command -v tmux']).toString().trim());
   // A pane's shell, or the command tmux hands it (`-c '<command>'`): a clean
-  // environment but for what tmux sets to name the pane.
+  // environment but for what tmux sets to name the pane, and the data dir a
+  // bundled script is named under (`$TMUXY_DATA_DIR`, a widget's).
   const shell = join(root, 'fixture-shell');
   await writeFile(
     shell,
@@ -80,7 +81,7 @@ async function makeHome(root) {
       '#!/bin/sh',
       `cd "${home}"`,
       '[ $# -gt 0 ] || set -- -i',
-      `exec env -i HOME="${home}" PATH="${bin}:${tmuxDir}:/usr/bin:/bin" TERM="\${TERM:-xterm-256color}" LANG=en_US.UTF-8 TMUX="$TMUX" TMUX_PANE="$TMUX_PANE" BASH_SILENCE_DEPRECATION_WARNING=1 PS1='$ ' /bin/bash --norc --noprofile "$@"`,
+      `exec env -i HOME="${home}" PATH="${bin}:${tmuxDir}:/usr/bin:/bin" TERM="\${TERM:-xterm-256color}" LANG=en_US.UTF-8 TMUX="$TMUX" TMUX_PANE="$TMUX_PANE" TMUXY_DATA_DIR="$TMUXY_DATA_DIR" BASH_SILENCE_DEPRECATION_WARNING=1 PS1='$ ' /bin/bash --norc --noprofile "$@"`,
       '',
     ].join('\n'),
   );

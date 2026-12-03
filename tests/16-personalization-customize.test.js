@@ -1,13 +1,23 @@
 /**
- * Customize from the app (docs/CUSTOMIZATION.md): View > Customize… opens
- * the panel; hiding a status item and moving a top-bar item change the
- * chrome, the change outlives a reload (it is the state layer, which `tmuxy
- * ui hide` and `move` write too), and Reset All brings the default back. A
- * server with scratch config, data and state dirs of its own is what makes
- * the state file safe to write.
+ * Customize from the app (docs/CUSTOMIZATION.md): View > Customize… opens a
+ * tab named Customize whose pane is the panel, a pane like any other. Hiding
+ * a status item and moving a top-bar item change the chrome; the pane splits
+ * with both halves live, closes with its ✕, opens again, and draws again
+ * after a reload, where the changes outlive it (the state layer, which `tmuxy
+ * ui hide` and `move` write too); Reset All brings the default back. A server
+ * with scratch config, data and state dirs of its own is what makes the state
+ * file safe to write.
  */
 
-const { describeE2E, openSession, waitForCondition, clickMenuItem } = require('./helpers');
+const {
+  describeE2E,
+  openSession,
+  waitForCondition,
+  clickMenuItem,
+  runCommand,
+  splitPaneKeyboard,
+  windowCount,
+} = require('./helpers');
 const { CONFIG_URL, startConfigServer, unsetConfigVariable } = require('./helpers/config-server');
 const { waitUntil, settled } = require('./helpers/wait');
 
@@ -60,20 +70,47 @@ async function waitForGone(page, id, why) {
   );
 }
 
-/** Open Customize from the View menu; wait for the panel to be on screen. */
-async function openCustomize(page) {
-  await clickMenuItem(page, ['View', 'Customize…']);
+const PANEL = '[data-testid="customize-panel"]';
+
+/**
+ * Where the panel is drawn: its pane, whether its box is inside that pane's,
+ * and the active tab's name. Null while no panel is on screen.
+ */
+const panelSeen = (page) =>
+  page.evaluate((sel) => {
+    const panel = document.querySelector(sel);
+    const pane = panel?.closest('[data-pane-id]');
+    const r = panel?.getBoundingClientRect();
+    if (!pane || !r || r.width === 0 || r.height === 0) return null;
+    const b = pane.getBoundingClientRect();
+    const tab = document
+      .querySelector('[role="tab"][aria-selected="true"]')
+      ?.getAttribute('aria-label');
+    return {
+      paneId: pane.getAttribute('data-pane-id'),
+      inside: r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom,
+      width: r.width,
+      tab: tab?.replace(/^Tab \d+: /, '').replace(/ \(active\)$/, '') ?? null,
+      panels: document.querySelectorAll(sel).length,
+    };
+  }, PANEL);
+
+/** Wait until the panel is drawn inside its pane, in the active tab named Customize. */
+async function waitForPanel(page, why) {
+  let seen = null;
   await waitForCondition(
     page,
-    () =>
-      page.evaluate(() => {
-        const panel = document.querySelector('[data-testid="customize-panel"] .customize-panel');
-        const r = panel?.getBoundingClientRect();
-        return !!r && r.width > 0 && r.height > 0;
-      }),
-    5000,
-    'the Customize panel to open',
+    async () => (seen = await panelSeen(page))?.inside === true && seen.tab === 'Customize',
+    15000,
+    () => `${why} (last: ${JSON.stringify(seen)})`,
   );
+  return seen;
+}
+
+/** Open Customize from the View menu; wait for its tab and the panel in its pane. */
+async function openCustomize(page) {
+  await clickMenuItem(page, ['View', 'Customize…']);
+  return waitForPanel(page, 'the Customize tab to open with the panel in its pane');
 }
 
 /** The panel's row for `id` in `area`, as a locator. */
@@ -100,7 +137,7 @@ const dragSaid = (page) =>
  */
 const centreBetween = (page, selectors) =>
   page.evaluate((sels) => {
-    const panel = document.querySelector('.customize-panel');
+    const panel = document.querySelector('[data-testid="customize-panel"]');
     const ys = sels.map((sel) => document.querySelector(sel).getBoundingClientRect());
     const mid = (Math.min(...ys.map((r) => r.top)) + Math.max(...ys.map((r) => r.bottom))) / 2;
     const box = panel.getBoundingClientRect();
@@ -145,7 +182,7 @@ describeE2E('Scenario 31f: customize the chrome from the app', {}, (ctx) => {
     unsetConfigVariable();
   }, ctx.hookTimeout);
 
-  test('hide a status item and move a top-bar item, keep them over a reload, reset', async () => {
+  test('a Customize tab: edit the bars, select it again, split it, close it, open it, reload, reset', async () => {
     unsetConfigVariable();
     stopServer = await startConfigServer();
     const page = ctx.page;
@@ -160,7 +197,12 @@ describeE2E('Scenario 31f: customize the chrome from the app', {}, (ctx) => {
       'the new-tab button right after the tabs by default',
     );
 
-    await openCustomize(page);
+    const tabs = await windowCount(page);
+    const first = await openCustomize(page);
+    const opened = await settled(() => windowCount(page), {
+      what: 'the tabs once Customize opened',
+    });
+    expect(opened).toBe(tabs + 1);
     await panelRow(page, 'status.right', 'core.status.host')
       .getByRole('button', { name: 'Hide Host' })
       .click();
@@ -176,15 +218,50 @@ describeE2E('Scenario 31f: customize the chrome from the app', {}, (ctx) => {
       'the new-tab button to move to the far end of the top bar',
     );
     expect(moved.left).toBeGreaterThan(before.right);
-    await page.getByRole('button', { name: 'Close Customize' }).click();
+
+    // From another tab, the action selects the Customize pane there is.
+    await page.locator('[role="tab"][aria-label^="Tab 1:"]').click();
     await waitForCondition(
       page,
-      async () => (await page.$('[data-testid="customize-panel"]')) === null,
+      async () => (await panelSeen(page)) === null,
       5000,
-      'the panel to close',
+      'the first tab to be shown',
     );
+    const again = await openCustomize(page);
+    expect(again.paneId).toBe(first.paneId);
+    expect(again.panels).toBe(1);
+    const still = await settled(() => windowCount(page), { what: 'the tabs once it was selected' });
+    expect(still).toBe(tabs + 1);
+
+    // Split: a shell beside the panel, each half live.
+    await splitPaneKeyboard(page, 'vertical');
+    await runCommand(page, 'echo beside-customize', 'beside-customize');
+    const half = await waitForPanel(page, 'the panel to stay in its narrower pane');
+    expect(half.width).toBeLessThan(first.width);
+    // A hidden item leaves its list for Add an item; the area's Reset brings it back.
+    await page
+      .locator('[data-customize-area="status.right"]')
+      .getByRole('button', { name: 'Reset status.right' })
+      .click();
+    await waitForDrawn(page, 'core.status.host', 'status.right', STATUS, 'Reset from the half');
+
+    // The pane's own ✕ closes it; the action then opens a new one.
+    await page.click(`[data-pane-id="${first.paneId}"] .pane-header-close`);
+    await waitForCondition(
+      page,
+      async () => (await panelSeen(page)) === null,
+      10000,
+      'the Customize pane to close',
+    );
+    const reopened = await openCustomize(page);
+    expect(reopened.paneId).not.toBe(first.paneId);
+    await panelRow(page, 'status.right', 'core.status.host')
+      .getByRole('button', { name: 'Hide Host' })
+      .click();
+    await waitForGone(page, 'core.status.host', 'the host to leave again');
 
     await page.reload();
+    await waitForPanel(page, 'the Customize pane to draw again after a reload');
     await page.waitForSelector('.pane-layout-item.pane-active', { timeout: 15000 });
     await waitForDrawn(
       page,
@@ -196,7 +273,6 @@ describeE2E('Scenario 31f: customize the chrome from the app', {}, (ctx) => {
     await waitForDrawn(page, 'core.status.session', 'status.right', STATUS, 'the line to draw');
     await waitForGone(page, 'core.status.host', 'the host to stay hidden after a reload');
 
-    await openCustomize(page);
     await page.getByRole('button', { name: 'Reset every area' }).click();
     await waitForDrawn(page, 'core.status.host', 'status.right', STATUS, 'the host to come back');
     await waitForDrawn(

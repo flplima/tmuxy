@@ -9,7 +9,7 @@ import {
   pageChord,
   readBridgeMessage,
 } from '../previewBridge';
-import { asciiJson } from '../../../../domain/commandHelpers';
+import { asciiJson } from '../../../../domain/textEscapes';
 
 const TOKEN = 'a1b2c3';
 const wrap = (m: unknown) => ({ tmuxyPreview: m, token: TOKEN });

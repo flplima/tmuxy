@@ -5,7 +5,7 @@ export const commandUiState = {
     PREFIX_MODE_CHANGE: { actions: 'commandUi_setPrefixActive' },
     KEY_TABLE_CHANGE: { actions: 'commandUi_setKeyTable' },
     TOGGLE_KEYS_VIEW: { actions: 'commandUi_toggleKeysView' },
-    TOGGLE_CUSTOMIZE: { actions: 'commandUi_toggleCustomize' },
+    OPEN_CUSTOMIZE: { actions: 'commandUi_openCustomize' },
     REQUEST_CLOSE_CONFIRM: { actions: 'commandUi_holdClose' },
     CANCEL_CLOSE: { actions: 'commandUi_dropPendingClose' },
     OPEN_COMMAND_PROMPT: { actions: 'commandUi_openCommandPrompt' },

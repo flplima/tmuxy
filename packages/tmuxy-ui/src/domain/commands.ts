@@ -32,9 +32,9 @@ import {
   formatLiteral,
   panelPlacementCommands,
   panelStartDir,
-  type PanelPlacement,
-  type SidebarOpening,
+  customizeTab,
 } from './commandHelpers';
+import type { PanelPlacement, SidebarOpening } from './panelTypes';
 import { LEFT_SIDEBAR_WIDGET, SHELL_IN_FRONT, SIDEBAR_WINDOW_PREFIX } from './tmuxyConstants.gen';
 
 /** tmuxy's config chain (the server sources its own); never `~/.tmux.conf`. */
@@ -214,6 +214,8 @@ export type TmuxOp = Data.TaggedEnum<{
   GroupJoin: { readonly paneId: PaneId; readonly anchorPaneId: PaneId; readonly index: number };
   GroupLeave: { readonly paneId: PaneId; readonly to: LeaveDestination };
 
+  /** The Customize widget in a tab of its own, unless the session has one (`customizeTab`). */
+  OpenCustomize: { readonly splitFrom: PaneId | null };
   /** A float running `command` (its words), over the tab `splitFrom` is in. */
   OpenFloat: { readonly command: readonly string[]; readonly splitFrom: PaneId | null };
   OpenSidebar: SidebarOpening;
@@ -256,18 +258,6 @@ export type TmuxOp = Data.TaggedEnum<{
 export const TmuxOp = Data.taggedEnum<TmuxOp>();
 
 export type TmuxOpOf<T extends TmuxOp['_tag']> = Extract<TmuxOp, { readonly _tag: T }>;
-
-/**
- * The pin a binding is prefixed with so it runs where the user is looking:
- * the window (which is what steers tmux's current target), then the pane.
- */
-export function pinPrefix(windowId: WindowId | null, paneId: PaneId | null): string {
-  const pins = [
-    ...(windowId ? [`select-window -t ${windowId}`] : []),
-    ...(paneId ? [`select-pane -t ${paneId}`] : []),
-  ];
-  return list([...pins, '']);
-}
 
 /**
  * The command line(s) for `op`, or nothing when they would name a pane or
@@ -410,6 +400,8 @@ function spell(op: TmuxOp): string {
       return op.to.kind === 'tab'
         ? script('pane-group', 'leave', op.paneId, '--tab')
         : script('pane-group', 'leave', op.paneId, '--beside', op.to.target, op.to.side);
+    case 'OpenCustomize':
+      return customizeTab(op.splitFrom);
     case 'OpenFloat':
       return openFloat(op);
     case 'OpenSidebar':

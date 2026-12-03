@@ -224,6 +224,42 @@ fn a_restore_keeps_the_programs_word_and_runs_the_chrome() {
         .any(|l| l.contains("-t work:3.0 @tmuxy-pane-restore")));
 }
 
+/// A Customize pane is tmuxy's own, in any tab: it runs again without
+/// asking, and keeps its word so the save after the restore still has it.
+#[test]
+fn a_restore_runs_a_customize_pane_and_keeps_its_word() {
+    let mut snapshot = fixture();
+    snapshot.windows.push(WindowSnapshot {
+        index: 3,
+        name: "Customize".into(),
+        active: false,
+        layout: "bd23,80x24,0,0,6".into(),
+        window_type: None,
+        float_parent_index: None,
+        options: BTreeMap::new(),
+        panes: vec![PaneSnapshot {
+            index: 0,
+            active: true,
+            cwd: "/tmp".into(),
+            command: Some(vec!["sleep".into(), "3600".into()]),
+            restore_command: Some(CUSTOMIZE_WIDGET.into()),
+            options: BTreeMap::new(),
+            scrollback: None,
+            offer: None,
+        }],
+    });
+    let lines = joined(&plan(&snapshot, &RestoreOptions::default()));
+    assert!(lines.contains(&format!(
+        "run: set-option -p -t work:3.0 @tmuxy-pane-restore {CUSTOMIZE_WIDGET}"
+    )));
+    let i_widget = lines
+        .iter()
+        .position(|l| l == &format!("run: send-keys -t work:3.0 -l -- {CUSTOMIZE_WIDGET}"))
+        .expect("the widget is typed, not offered");
+    assert_eq!(lines[i_widget + 1], "run: send-keys -t work:3.0 Enter");
+    assert!(!lines.iter().any(|l| l.contains("-t work:3.0 @tmuxy-ask")));
+}
+
 /// A sidebar's pane says what the client runs there, never what `ps` saw
 /// the widget sleeping in.
 #[test]

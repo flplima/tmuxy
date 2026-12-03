@@ -126,7 +126,6 @@ export const FIELD_OWNERS = {
   prefixRepeatOnly: 'commandUi',
   keyTable: 'commandUi',
   keysViewOpen: 'commandUi',
-  customizeOpen: 'commandUi',
   pendingClose: 'commandUi',
   renamingPaneId: 'commandUi',
 
@@ -276,7 +275,6 @@ export function createInitialContext(): AppMachineContext {
     prefixRepeatOnly: null,
     keyTable: null,
     keysViewOpen: false,
-    customizeOpen: false,
     activityOpen: false,
     activityRows: [],
     pendingClose: null,

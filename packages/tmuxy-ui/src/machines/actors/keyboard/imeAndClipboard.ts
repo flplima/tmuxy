@@ -27,7 +27,7 @@ import { PANE_SURFACE } from '../../../infra/dom/terminalDom';
 import { copiedMessage, copyAndSay, type CopyNotice } from '../../../infra/clipboard';
 import { isModelPaneId, realId, type PaneId } from '../../../domain/ids';
 import { TmuxOp } from '../../../domain/commands';
-import { withoutControls } from '../../../domain/commandHelpers';
+import { withoutControls } from '../../../domain/textEscapes';
 import { isRealFormControl } from './keyFormatting';
 import { claimTypedText } from './modalAndCopyKeys';
 import type { ContextView } from '../../contextView';

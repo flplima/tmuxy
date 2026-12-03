@@ -8,9 +8,7 @@
       "id": "paths-ignore",
       "why": "the filter that decides which commits CI never runs on",
       "home": "bin/ci/ci-changes.mjs reads it (workflowFilter); ask it",
-      "literals": [
-        "paths-ignore"
-      ],
+      "literals": ["paths-ignore"],
       "scope": [
         ".agents/",
         ".github/",
@@ -137,7 +135,8 @@
       ],
       "allow": [
         "packages/tmuxy-cli/bin/tmuxy/_options",
-        "packages/tmuxy-core/src/constants/tmux_options.rs"
+        "packages/tmuxy-core/src/constants/tmux_options.rs",
+        "packages/tmuxy-ui/src/domain/tmuxyConstants.gen.ts"
       ]
     },
     {

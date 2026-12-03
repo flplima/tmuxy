@@ -11,7 +11,8 @@
  * pane says which panel it runs with `@tmuxy-panel` (`panelPaneKey`).
  */
 
-import { listEveryPane, type PanelPlacement, type PanelRun } from '../commandHelpers';
+import { listEveryPane } from '../commandHelpers';
+import type { PanelPlacement, PanelRun } from '../panelTypes';
 import { CLI_PATH, SCRIPTS_DIR, STASH_SESSION } from '../tmuxyConstants.gen';
 import type { PaneId, WindowId } from '../ids';
 import { layoutOrDefaults, DEFAULT_UI_LAYOUT } from './defaultLayout';

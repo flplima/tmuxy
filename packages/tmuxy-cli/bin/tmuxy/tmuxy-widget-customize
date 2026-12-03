@@ -1,0 +1,9 @@
+#!/bin/bash
+# The Customize widget (View > Customize…): the app draws the panel from the
+# layout it already holds and sends its edits itself, so this only declares
+# the widget and keeps the pane alive, as `tmuxy-widget-tree` does. The app
+# starts it in a tab of its own (`OpenCustomize` in domain/commands.ts).
+
+set -euo pipefail
+
+{ while true; do sleep 3600; done; } | "${0%/*}/tmuxy-widget" customize Customize

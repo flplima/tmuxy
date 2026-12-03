@@ -1,9 +1,14 @@
 import { realId, type PaneId, type WindowId } from './ids';
+import type { PanelCwd, PanelPlacement } from './panelTypes';
+import { asciiJson, withoutControls } from './textEscapes';
+import { CUSTOMIZE_TAB_NAME, CUSTOMIZE_WIDGET_NAME } from './paneWidget';
 import { isPluginName } from './plugins';
 // PASTE_BUFFER: named, so a paste never replaces the buffer the user last
 // yanked, and dropped again once pasted.
 import {
   CLI_PATH,
+  CUSTOMIZE_WIDGET,
+  PANE_OPTIONS,
   PANE_PREVIEWS,
   PASTE_BUFFER,
   SCRIPT_EFFECT_TAGS,
@@ -137,6 +142,41 @@ export function list(commands: ReadonlyArray<string>): string {
 }
 
 /**
+ * The pin a binding is prefixed with so it runs where the user is looking:
+ * the window (which is what steers tmux's current target), then the pane.
+ */
+export function pinPrefix(windowId: WindowId | null, paneId: PaneId | null): string {
+  const pins = [
+    ...(windowId ? [`select-window -t ${windowId}`] : []),
+    ...(paneId ? [`select-pane -t ${paneId}`] : []),
+  ];
+  return list([...pins, '']);
+}
+
+/** True while no pane of the session is tagged as the Customize widget. */
+const NO_CUSTOMIZE_PANE = `#{==:#{W:#{P:#{?#{==:#{${PANE_OPTIONS.widget}},${CUSTOMIZE_WIDGET_NAME}},1,}}},}`;
+
+/**
+ * The Customize widget in a new tab named Customize, split from `splitFrom`
+ * and broken out (`new-window` crashes tmux 3.5a). One a session, decided by
+ * tmux: a `tmuxy ui run` reaches every client, and the second of two that
+ * found none checks after the first's pane is tagged. So the pane is tagged
+ * as it is made, before its widget tags it again, and given the word a
+ * restore runs it by (`session_snapshot::CUSTOMIZE_WIDGET`).
+ */
+export function customizeTab(splitFrom: PaneId | null): string {
+  const from = realId(splitFrom) ? ` -t ${splitFrom}` : '';
+  const run = quote(CUSTOMIZE_WIDGET);
+  const make = [
+    `split-window${from} ${run}`,
+    `set-option -p ${PANE_OPTIONS.widget} ${CUSTOMIZE_WIDGET_NAME}`,
+    `set-option -p ${PANE_OPTIONS.restore} ${run}`,
+    `break-pane -n ${CUSTOMIZE_TAB_NAME}`,
+  ];
+  return `if-shell -F '${NO_CUSTOMIZE_PANE}' { ${make.join(' ; ')} }`;
+}
+
+/**
  * The command lines that type `text` into `to` literally, one per line.
  *
  * Control mode reads one command per line, so a newline inside a quoted
@@ -164,34 +204,6 @@ export function literalText(to: string, text: string): string {
     if (i < lines.length - 1) commands.push(`send-keys -t ${at} Enter`);
   });
   return commands.join('\n');
-}
-
-const PASTE_CONTROLS = new Set(['\t', '\n', '\r']);
-
-/** C0 (NUL and ESC among them), DEL, and C1 (U+0080–U+009F, where U+009B is CSI). */
-function isPasteControl(ch: string): boolean {
-  const code = ch.codePointAt(0) ?? 0;
-  return (code < 0x20 || (code >= 0x7f && code <= 0x9f)) && !PASTE_CONTROLS.has(ch);
-}
-
-/**
- * `text` with every control character but tab, newline and carriage return
- * removed.
- *
- * Removing the two bracketed-paste markers is not enough: a program that parses
- * its input as ECMA-48 reads `ESC [ 0201 ~`, or the C1 CSI `U+009B 201 ~`, as the
- * end of the paste just as well, and runs what follows as typed keys. Without
- * ESC and C1 nothing in the text can start an escape sequence, so no spelling
- * of the end marker survives. tmux 3.7 and later make an ESC in a pasted
- * buffer visible (`^[`) on their own, but pass U+009B through as the UTF-8
- * character it is, and older tmux passes both. Plain text from a clipboard
- * has no use for the rest of C0 either, so those go too rather than being
- * argued one by one.
- */
-export function withoutControls(text: string): string {
-  return Array.from(text)
-    .filter((ch) => !isPasteControl(ch))
-    .join('');
 }
 
 const PLAIN_IN_DOUBLE_QUOTES = /^[A-Za-z0-9 !%&'()*+,\-./:<=>?@[\]^_`|]$/;
@@ -259,18 +271,6 @@ function staged(buffer: string, text: string): string[] {
     commands.push(`set-buffer ${append}-b ${buffer} ${operand(chunk, tmuxDoubleQuoted)}`);
   }
   return commands;
-}
-
-/**
- * `json` as one line of printable ASCII: every other character a `\uXXXX`
- * escape. The same JSON value, since JSON text has such a character only
- * inside a string, where the escape means the character itself.
- */
-export function asciiJson(json: string): string {
-  return json.replace(
-    /[^\x20-\x7e]/g,
-    (ch) => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'),
-  );
 }
 
 /**
@@ -427,40 +427,9 @@ export function expandFormat(paneId: PaneId, format: string): string {
   return `display-message -p -t ${paneId} ${quote(format)}`;
 }
 
-/** Where a sidebar panel's pane starts: the config dir, or the pane it splits from. */
-type PanelCwd = 'pane' | 'config';
-
-/** What a sidebar panel's pane runs: a shell command line (none: the default shell) and where. */
-export interface PanelRun {
-  readonly command: string | null;
-  readonly cwd: PanelCwd;
-}
-
 /** `split-window`'s start directory for `cwd`, a format tmux expands. */
 export function panelStartDir(cwd: PanelCwd): string {
   return cwd === 'config' ? ` -c ${quote('#{@tmuxy-config-dir}')}` : '';
-}
-
-/** `side`'s column: with a `panel`, its pane runs it, tagged with its key; else the side's default. */
-export interface SidebarOpening {
-  readonly side: 'left' | 'right';
-  readonly splitFrom: PaneId | null;
-  readonly panel: { readonly run: PanelRun; readonly key: string } | null;
-}
-
-/** How to bring a panel's pane into its column (`domain/ui/panels.ts` `placePanelPane`). */
-export interface PanelPlacement {
-  readonly windowId: WindowId;
-  /** The pane in the column now, parked by the move. */
-  readonly current: PaneId;
-  /** The tag the current pane gets before it is parked, when it has none. */
-  readonly currentKey: string | null;
-  readonly key: string;
-  /** The parked pane to swap in, or null to start one. */
-  readonly parked: PaneId | null;
-  readonly run: PanelRun;
-  /** The stash session must be made first. */
-  readonly makeStash: boolean;
 }
 
 /**

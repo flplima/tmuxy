@@ -14,11 +14,13 @@ export const PREVIEW_LINES = {
   rev: '__REV__:',
 } as const;
 
-/** The pane options of a pane's state, its program's words and its label (`tmux_options`). */
+/** The pane options of a pane's state, its program's words, its label, its widget and its restore word (`tmux_options`). */
 export const PANE_OPTIONS = {
   state: '@tmuxy-pane-state',
   status: '@tmuxy-pane-status',
   label: '@tmuxy-label',
+  widget: '@tmuxy-pane-widget',
+  restore: '@tmuxy-pane-restore',
 } as const;
 
 /** The session parked pane-group members live in (`STASH_SESSION`). */
@@ -87,6 +89,9 @@ export const MANAGED_OPTIONS = {
 
 /** What a left sidebar runs, and a restore recognises (`session_snapshot::LEFT_SIDEBAR_WIDGET`). */
 export const LEFT_SIDEBAR_WIDGET = '$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-tree';
+
+/** What a Customize pane runs, and a restore recognises (`session_snapshot::CUSTOMIZE_WIDGET`). */
+export const CUSTOMIZE_WIDGET = '$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-customize';
 
 /** The name prefix a sidebar window is recognised by (`constants::SIDEBAR_WINDOW_PREFIX`). */
 export const SIDEBAR_WINDOW_PREFIX = '__sidebar-';

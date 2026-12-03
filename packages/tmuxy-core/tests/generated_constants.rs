@@ -14,7 +14,7 @@ use tmuxy_core::constants::tmux_formats::APP_PANE_TITLE;
 use tmuxy_core::constants::{SIDEBAR_WINDOW_PREFIX, STASH_SESSION};
 use tmuxy_core::paths::Layout;
 use tmuxy_core::session::ManagedOption;
-use tmuxy_core::session_snapshot::LEFT_SIDEBAR_WIDGET;
+use tmuxy_core::session_snapshot::{CUSTOMIZE_WIDGET, LEFT_SIDEBAR_WIDGET};
 use tmuxy_core::{PaneStateName, WindowType};
 
 #[path = "generated/crate_graph.rs"]
@@ -147,6 +147,12 @@ fn typescript() -> String {
         "\n/** What a left sidebar runs, and a restore recognises (`session_snapshot::LEFT_SIDEBAR_WIDGET`). */\n\
          export const LEFT_SIDEBAR_WIDGET = {};",
         quoted(LEFT_SIDEBAR_WIDGET)
+    );
+    let _ = writeln!(
+        out,
+        "\n/** What a Customize pane runs, and a restore recognises (`session_snapshot::CUSTOMIZE_WIDGET`). */\n\
+         export const CUSTOMIZE_WIDGET = {};",
+        quoted(CUSTOMIZE_WIDGET)
     );
     let _ = writeln!(
         out,

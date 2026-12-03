@@ -10,6 +10,7 @@ import '../builtins';
 // a stand-in here renders for real, and still has to land in the frame.
 vi.mock('../TmuxyTree', () => ({ TmuxyTree: () => <p>drawn</p> }));
 vi.mock('../preview/PreviewWidgetLoader', () => ({ PreviewWidgetLoader: () => <p>drawn</p> }));
+vi.mock('../../customize/CustomizeWidget', () => ({ CustomizeWidget: () => <p>drawn</p> }));
 
 const widgetNamed = (name: string) => {
   const marker = [...`__TMUXY_WIDGET__:${name}`].map((c) => ({ c }));
@@ -32,7 +33,7 @@ const renderNamed = (name: string) => {
 describe('the widget frame', () => {
   it('holds every registered widget', () => {
     const names = registeredWidgetNames();
-    expect(names).toEqual(expect.arrayContaining(['tree', 'preview']));
+    expect(names).toEqual(expect.arrayContaining(['tree', 'preview', 'customize']));
     for (const name of names) {
       const { container, unmount } = renderNamed(name);
       const frame = container.firstElementChild;

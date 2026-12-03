@@ -199,7 +199,7 @@ each with `label`, and optionally `icon`, `description`, `badge`, `action`,
 | `tmuxy ui actions` | Every action: id, title, key, source |
 | `tmuxy ui context` | The context keys and their values |
 | `tmuxy ui run <action>` | Runs an action in the attached app |
-| `tmuxy ui hide`, `unhide`, `move` | Changes the state layer, as the app's View > Customize… does. Refused for what `ui.toml` sets. |
+| `tmuxy ui hide`, `unhide`, `move` | Changes the state layer, as Customize does (View > Customize…, a pane in a tab of its own). Refused for what `ui.toml` sets. |
 | `tmuxy ui reset [area]` | Forgets the state layer, for one area or all |
 | `tmuxy ui set <item>` | Pushes a value into a `text` or `exec` item: `--text`, `--tooltip`, `--class`, `--percentage`, or `--clear` |
 | `tmuxy ui explain` | Each dynamic item: last value, source, time taken, failures |
