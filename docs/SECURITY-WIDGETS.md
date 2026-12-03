@@ -1,6 +1,6 @@
 # Security: What a Widget Reads
 
-The files a preview reads: tmux decides what may be read, and what is read is untrusted. Part of [SECURITY.md](SECURITY.md), beside [SECURITY-CONTENT.md](SECURITY-CONTENT.md).
+The files a preview reads: tmux decides what may be read, and what is read is untrusted. Then what a pane may do by showing Customize. Part of [SECURITY.md](SECURITY.md), beside [SECURITY-CONTENT.md](SECURITY-CONTENT.md).
 
 ## A Preview Reads One File
 
@@ -35,3 +35,14 @@ The files a preview reads: tmux decides what may be read, and what is read is un
 **A sidebar's `page` panel is a preview.** A `page` panel in `ui.toml` ([CUSTOMIZATION.md](CUSTOMIZATION.md)) runs `tmuxy-widget-preview` on its file in a pane of its own, started in the config dir, and the column draws that pane's widget. A plugin's `page` panel does the same on an HTML file inside the plugin, its real path checked at each start ([PLUGINS-UI.md](PLUGINS-UI.md)), never with `--net`. It gets nothing a preview does not: the same tags written out of band, the same reads held to the file's folder, the same frame and policy.
 
 **What a preview does not protect.** A document opened with `--net` can tell a remote host anything it can read — which, by the rules above, is its own folder's pages, styles, scripts and pictures. A page's scripts run, in an opaque origin, which is what local reports and charts need. And a preview shows the user what the file says: a convincing fake prompt drawn by a page is a page, in a pane whose header names the file. Nor does a listener learn who wrote a line: anything that types a `{…}` line into the pane (the user, a `tmuxy pane send` they allowed) reads to it as the page's.
+
+## Customize Acts Only on the User's Clicks
+
+Customize is an app-drawn widget (`customize`, [ARCHITECTURE-WIDGETS.md](ARCHITECTURE-WIDGETS.md#customize-a-widget-the-app-draws)): the pane runs `tmuxy-widget-customize`, which prints the marker and sleeps, and the app draws the panel in the pane's box. Like any widget it is drawn only when the pane's `@tmuxy-pane-widget` tag names it and the marker is on screen, so output alone (a `cat` of a crafted file) cannot raise it. A program in a pane can still ask for it: it may run the script, or set the tag and print the marker, just as it may run `tmuxy widget tree`. That is accepted, because of what the panel can do once drawn.
+
+| Risk | What holds it |
+| ---- | ------------- |
+| The pane feeds the panel what to show or do | The panel reads nothing from the pane: not its lines below the marker, not its title. It draws the layout the app already holds |
+| The panel edits the layout by itself | Every edit is a click, a key or a drop by the user on one of its controls; nothing runs on mount, on focus or on a message. An edit is the one `edit_ui_layout` the CLI's `tmuxy ui hide`, `unhide`, `move` and `reset` make, so a program that could raise the panel could already make it, and `tmuxy ui reset` undoes it |
+| A fake panel over a real pane | The panel draws in its own pane's box and under that pane's header, which names it Customize, like any widget. A pane that only looks like Customize is a terminal, and its buttons are text |
+| Keys typed for a shell go to the panel | Only while the Customize pane holds the keyboard; a plain key then reaches no shell and no pane |

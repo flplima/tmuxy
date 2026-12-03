@@ -107,7 +107,8 @@ export type AppMachineEvent =
   | { type: 'KEY_TABLE_CHANGE'; table: string | null }
   /** Open or close the keys view (`prefix ?`). */
   | { type: 'TOGGLE_KEYS_VIEW' }
-  | { type: 'TOGGLE_CUSTOMIZE' }
+  /** Select the session's Customize pane, or open one in a new tab (`core.customize.toggle`). */
+  | { type: 'OPEN_CUSTOMIZE' }
   /** Open or close the activity inbox (every pane that said something, by urgency). */
   | { type: 'TOGGLE_ACTIVITY' }
   /** Read the panes again: the inbox asks while it is open. */

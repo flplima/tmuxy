@@ -4,14 +4,15 @@
  * phone has always drawn; a `ui.toml` that hides a view, reorders the keys
  * and adds a key of the user's own changes both, and a tap on that key runs
  * its action. Held sideways, an empty key row leaves its height to the
- * terminal. A server with scratch config, data and state dirs of its own
- * is what makes the config dir safe to write.
+ * terminal. Customize opens on the phone as a tab of its own, and a tap
+ * there edits the key row. A server with scratch config, data and state
+ * dirs of its own is what makes the config dir safe to write.
  */
 
 const fs = require('fs');
 const path = require('path');
 const { PHONE, phoneContext, waitForPhoneGrid } = require('./helpers/phone');
-const { describeE2E, openSession, waitForCondition } = require('./helpers');
+const { describeE2E, openSession, waitForCondition, tmuxyCli } = require('./helpers');
 const {
   CONFIG_URL,
   CONFIG_DIR,
@@ -203,6 +204,58 @@ describeE2E(
         10000,
         'the new key to open a tab',
       );
+    });
+
+    test('Customize opens as a tab of its own, and a tap there hides a key', async () => {
+      unsetConfigVariable();
+      stopServer = await startConfigServer();
+      const page = ctx.page;
+      await openSession(page, ctx.session.name, CONFIG_URL);
+      await waitForPhoneGrid(page);
+      const keys = [
+        'esc',
+        'tab',
+        'ctrl',
+        'alt',
+        'prefix',
+        'keyboard',
+        'left',
+        'up',
+        'down',
+        'right',
+        'enter',
+        'mic',
+      ].map((k) => `core.phone.key.${k}`);
+      await waitForItems(page, 'phone.keys', KEYS, keys, 'the twelve keys by default');
+
+      const pane = await page.evaluate(() => window.app?.view().activePaneId);
+      tmuxyCli(['ui', 'run', 'core.customize.toggle', '--pane', pane]);
+      let seen = null;
+      await waitForCondition(
+        page,
+        async () => {
+          seen = await page.evaluate(() => {
+            const r = document
+              .querySelector('[data-testid="customize-panel"]')
+              ?.getBoundingClientRect();
+            const tab = document
+              .querySelector('[role="tab"][aria-selected="true"]')
+              ?.getAttribute('aria-label');
+            return r ? { left: r.left, right: r.right, width: r.width, tab } : null;
+          });
+          return !!seen && seen.width > 0 && seen.left >= 0 && seen.right <= PHONE.width + 0.5;
+        },
+        15000,
+        () => `the Customize panel across the phone (last: ${JSON.stringify(seen)})`,
+      );
+
+      const hide = page
+        .locator('[data-customize-area="phone.keys"] [data-customize-item="core.phone.key.mic"]')
+        .getByRole('button', { name: 'Hide mic' });
+      await hide.scrollIntoViewIfNeeded();
+      const box = await hide.boundingBox();
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await waitForItems(page, 'phone.keys', KEYS, keys.slice(0, -1), 'the mic key to go');
     });
 
     test('held sideways, an emptied key row leaves its height to the terminal', async () => {

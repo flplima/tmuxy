@@ -22,7 +22,7 @@
  * plausible the user pressed it (see `HtmlPreview`).
  */
 
-import { asciiJson } from '../../../domain/commandHelpers';
+import { asciiJson } from '../../../domain/textEscapes';
 
 export type BridgeMessage =
   | { type: 'scroll'; x: number; y: number }

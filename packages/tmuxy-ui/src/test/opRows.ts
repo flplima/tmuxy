@@ -9,7 +9,7 @@
 
 import { expect } from 'vitest';
 import { renameWindowPrompt, TmuxOp, toTmuxCommand, type TmuxOpOf } from '../domain/commands';
-import { asciiJson, withoutControls } from '../domain/commandHelpers';
+import { asciiJson, withoutControls } from '../domain/textEscapes';
 import { flagOf, tmuxCommands, type TmuxCommand } from './tmuxArgs';
 import { pid, wid } from './wire';
 
@@ -188,6 +188,7 @@ export const ROWS = {
   GroupMove: { op: TmuxOp.GroupMove({ paneId: pid('%1'), index: 2 }) },
   GroupJoin: { op: TmuxOp.GroupJoin({ paneId: pid('%1'), anchorPaneId: pid('%2'), index: 0 }) },
   GroupLeave: { op: TmuxOp.GroupLeave({ paneId: pid('%1'), to: { kind: 'tab' } }) },
+  OpenCustomize: { op: TmuxOp.OpenCustomize({ splitFrom: pid('%1') }) },
   OpenFloat: {
     op: () => TmuxOp.OpenFloat({ command: ['tmuxy', 'session', 'connect'], splitFrom: pid('%1') }),
     fields: { command: `${OWN_WORDS}, in a shell line that starts with the CLI's path` },

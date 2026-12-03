@@ -6,14 +6,8 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import {
-  pinPrefix,
-  renameSessionPrompt,
-  renameWindowPrompt,
-  TmuxOp,
-  toTmuxCommand,
-} from '../commands';
-import { quote } from '../commandHelpers';
+import { renameSessionPrompt, renameWindowPrompt, TmuxOp, toTmuxCommand } from '../commands';
+import { pinPrefix, quote } from '../commandHelpers';
 import { PANE_PREVIEWS, SHELL_IN_FRONT } from '../tmuxyConstants.gen';
 import { pid, wid } from '../../test/wire';
 
@@ -222,6 +216,15 @@ const cases: Array<[TmuxOp, string]> = [
     TmuxOp.OpenFloat({ command: ['echo', "it's", '$HOME', '#1'], splitFrom: null }),
     'run-shell -b "\\"$TMUXY_DATA_DIR/bin/tmuxy-cli\\" pane float --detach ' +
       "'echo' 'it'\\\\''s' '\\$HOME' '##1' >/dev/null 2>&1\"",
+  ],
+  // One Customize tab a session, tmux's check: tagged as it is made.
+  [
+    TmuxOp.OpenCustomize({ splitFrom: pid('%1') }),
+    "if-shell -F '#{==:#{W:#{P:#{?#{==:#{@tmuxy-pane-widget},customize},1,}}},}' { " +
+      "split-window -t %1 '$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-customize' ; " +
+      'set-option -p @tmuxy-pane-widget customize ; ' +
+      "set-option -p @tmuxy-pane-restore '$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-customize' ; " +
+      'break-pane -n Customize }',
   ],
   [
     TmuxOp.OpenSidebar({ side: 'left', splitFrom: pid('%1'), panel: null }),

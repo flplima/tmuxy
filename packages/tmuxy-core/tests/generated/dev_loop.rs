@@ -20,11 +20,13 @@ pub fn typescript(out: &mut String) {
     );
     let _ = writeln!(
         out,
-        "\n/** The pane options of a pane's state, its program's words and its label (`tmux_options`). */\n\
-         export const PANE_OPTIONS = {{\n  state: {},\n  status: {},\n  label: {},\n}} as const;",
+        "\n/** The pane options of a pane's state, its program's words, its label, its widget and its restore word (`tmux_options`). */\n\
+         export const PANE_OPTIONS = {{\n  state: {},\n  status: {},\n  label: {},\n  widget: {},\n  restore: {},\n}} as const;",
         quoted(tmux_options::PANE_STATE),
         quoted(tmux_options::PANE_STATUS),
-        quoted(tmux_options::PANE_LABEL)
+        quoted(tmux_options::PANE_LABEL),
+        quoted(tmux_options::PANE_WIDGET),
+        quoted(tmux_options::PANE_RESTORE)
     );
 }
 

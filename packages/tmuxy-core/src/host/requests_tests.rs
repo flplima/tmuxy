@@ -196,7 +196,8 @@ fn source_file_is_seen_anywhere_tmux_would_run_it() {
 /// variables the chain publishes; a rename on one side would leave the
 /// server sourcing nothing it recognises, and every script command naming a
 /// directory that is not there. The scripts dir reaches the client
-/// generated; the sidebar's widget, a literal a snapshot stores, must be in it.
+/// generated; the sidebar's and Customize's widgets, literals a snapshot stores,
+/// must be in it.
 #[test]
 fn the_client_names_the_chain_and_the_scripts_by_the_published_variables() {
     let commands = include_str!("../../../tmuxy-ui/src/domain/commands.ts");
@@ -207,6 +208,10 @@ fn the_client_names_the_chain_and_the_scripts_by_the_published_variables() {
     assert_eq!(
         crate::session_snapshot::LEFT_SIDEBAR_WIDGET,
         format!("{}/tmuxy-widget-tree", crate::paths::scripts_by_env())
+    );
+    assert_eq!(
+        crate::session_snapshot::CUSTOMIZE_WIDGET,
+        format!("{}/tmuxy-widget-customize", crate::paths::scripts_by_env())
     );
 }
 

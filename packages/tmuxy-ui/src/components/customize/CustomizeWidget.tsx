@@ -1,12 +1,13 @@
 /**
- * Customize (`core.customize.toggle`, View > Customize…): every area of the
- * chrome, the items in it and the ones it could take. Each button sends one
- * `EDIT_UI_LAYOUT`, the edit `tmuxy ui hide`, `unhide`, `move` and `reset`
- * make; the host writes the state layer and pushes the new layout, which
- * redraws both the chrome and this panel. What `ui.toml` sets is shown as
- * such and has no buttons. Escape closes it, from anywhere in the panel.
- * A row's grip drags it to another place or area: the drop sends the edit
- * the buttons and `tmuxy ui move` send (useCustomizeDrag).
+ * Customize, the `customize` widget (View > Customize…, `core.customize.toggle`,
+ * opens it in a tab of its own): every area of the chrome, the items in it and
+ * the ones it could take. Each button sends one `EDIT_UI_LAYOUT`, the edit
+ * `tmuxy ui hide`, `unhide`, `move` and `reset` make; the host writes the
+ * state layer and pushes the new layout, which redraws both the chrome and
+ * this panel. What `ui.toml` sets is shown as such and has no buttons. It
+ * closes as any pane does. A row's grip drags it to another place or area:
+ * the drop sends the edit the buttons and `tmuxy ui move` send
+ * (useCustomizeDrag).
  */
 
 import { Fragment, useEffect, useRef } from 'react';
@@ -35,7 +36,10 @@ import {
   type CustomizeDragView,
 } from './useCustomizeDrag';
 import { Grip, type GripProps } from './CustomizeDragParts';
-import './CustomizePanel.css';
+import { useSwallowedTyping } from '../widgets/useSwallowedTyping';
+import { selectPaneHoldsKeyboard } from '../../machines/selectors/keyboard';
+import type { WidgetProps } from '../widgets/registry';
+import './CustomizeWidget.css';
 
 type Edit = (edit: UiLayoutEdit | null) => void;
 
@@ -252,9 +256,15 @@ function AreaSection({ layout, area, edit, drag }: AreaProps) {
   );
 }
 
-export function CustomizePanel() {
-  const open = useAppSelector((ctx) => ctx.customizeOpen);
+/**
+ * The panel, drawn in its pane's box: it scrolls there, a drag's edge scroll
+ * is that box's edges, and while the pane holds the keyboard the focus is in
+ * the panel, so Tab walks its controls and Enter presses them; a plain key
+ * reaches no shell (useSwallowedTyping), a chord still reaches the app.
+ */
+export function CustomizeWidget({ paneId }: WidgetProps) {
   const hostLayout = useAppSelector((ctx) => ctx.uiLayout);
+  const active = useAppSelector((ctx) => selectPaneHoldsKeyboard(ctx, paneId));
   const send = useAppSend();
   const panelRef = useRef<HTMLDivElement>(null);
   const layout = layoutOrDefaults(hostLayout);
@@ -262,47 +272,37 @@ export function CustomizePanel() {
     if (change) send({ type: 'EDIT_UI_LAYOUT', ...change });
   };
   const drag = useCustomizeDrag({ layout, panelRef, edit });
-  // Focus moves into the panel, so its buttons take the keys at once.
+  useSwallowedTyping(active);
   useEffect(() => {
-    if (open) panelRef.current?.focus();
-  }, [open]);
-  if (!open) return null;
-  const close = () => send({ type: 'TOGGLE_CUSTOMIZE' });
+    const panel = panelRef.current;
+    if (active && panel && !panel.contains(document.activeElement)) {
+      panel.focus({ preventScroll: true });
+    }
+  }, [active]);
   return (
     <div
+      ref={panelRef}
       className="customize"
       data-testid="customize-panel"
-      role="dialog"
+      role="region"
       aria-label="Customize"
+      tabIndex={-1}
       data-dragging={drag.view ? true : undefined}
     >
-      <div className="customize-scrim" onClick={close} />
-      <div
-        ref={panelRef}
-        className="customize-panel"
-        tabIndex={-1}
-        onKeyDown={(e) => {
-          if (e.key !== 'Escape') return;
-          e.preventDefault();
-          close();
-        }}
-      >
-        <header className="customize-head">
-          <h3>Customize</h3>
-          <Button label="Reset All" title="Reset every area" onClick={() => edit(resetEdit())} />
-          <Button label="Close" title="Close Customize" onClick={close} />
-        </header>
-        {CUSTOMIZE_GROUPS.map((group) => (
-          <section key={group.title} className="customize-group">
-            <h3 className="customize-group-title">{group.title}</h3>
-            {group.areas.map((area) => (
-              <AreaSection key={area} layout={layout} area={area} edit={edit} drag={drag} />
-            ))}
-          </section>
-        ))}
-        <div className="customize-said" aria-live="polite">
-          {dragSentence(drag.view)}
-        </div>
+      <div className="customize-head">
+        <h3>Customize</h3>
+        <Button label="Reset All" title="Reset every area" onClick={() => edit(resetEdit())} />
+      </div>
+      {CUSTOMIZE_GROUPS.map((group) => (
+        <section key={group.title} className="customize-group">
+          <h3 className="customize-group-title">{group.title}</h3>
+          {group.areas.map((area) => (
+            <AreaSection key={area} layout={layout} area={area} edit={edit} drag={drag} />
+          ))}
+        </section>
+      ))}
+      <div className="customize-said" aria-live="polite">
+        {dragSentence(drag.view)}
       </div>
     </div>
   );

@@ -48,6 +48,10 @@ pub const MIN_FOREGROUND_AGE_SECS: u64 = 2;
 /// at once and takes the column's window with it. The pane's shell expands
 /// `$TMUXY_DATA_DIR` (`session::DATA_DIR_ENV`).
 pub const LEFT_SIDEBAR_WIDGET: &str = "$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-tree";
+/// What a Customize pane runs (`OpenCustomize` in domain/commands.ts), and
+/// the word the client tags it with to be brought back. Like the sidebar, it is
+/// tmuxy's own program, so a restore runs it rather than offering it.
+pub const CUSTOMIZE_WIDGET: &str = "$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-customize";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Snapshot {

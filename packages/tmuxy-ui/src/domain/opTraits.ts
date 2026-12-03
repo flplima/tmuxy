@@ -82,6 +82,7 @@ export const OP_TRAITS = {
   GroupMove: { predicts: 'layout', multiStep: false, focus: null },
   GroupJoin: NONE,
   GroupLeave: NONE,
+  OpenCustomize: NONE,
   OpenFloat: NONE,
   OpenSidebar: NONE,
   PlaceSidebarPanel: NONE,

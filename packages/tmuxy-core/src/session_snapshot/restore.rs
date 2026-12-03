@@ -479,11 +479,14 @@ fn content_steps(snapshot: &Snapshot, options: &RestoreOptions, steps: &mut Vec<
                 }
             }
             if let Some(cmd) = p.offered_command() {
-                // tmuxy's own sidebar widget runs without asking; any other
-                // command a snapshot names, in a sidebar or not, is offered.
-                let chrome = w.window_type.as_deref() == Some(WindowType::SidebarLeft.as_str())
+                // tmuxy's own sidebar widget and Customize pane run without
+                // asking; any other command a snapshot names, in a sidebar or
+                // not, is offered. The sidebar is known by its window, so its
+                // pane keeps no word; a Customize pane keeps its own.
+                let sidebar = w.window_type.as_deref() == Some(WindowType::SidebarLeft.as_str())
                     && cmd == LEFT_SIDEBAR_WIDGET;
-                if let (Some(word), false) = (&p.restore_command, chrome) {
+                let chrome = sidebar || cmd == CUSTOMIZE_WIDGET;
+                if let (Some(word), false) = (&p.restore_command, sidebar) {
                     // The program's own word outlives the offer: typed and
                     // not run, it would otherwise be gone from the next save.
                     steps.push(Step::Run(argv(&[

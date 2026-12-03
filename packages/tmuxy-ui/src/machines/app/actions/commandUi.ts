@@ -1,6 +1,7 @@
 import { assign, cancel, raise } from 'xstate';
 import { act, assignCtx } from '../actionTypes';
 import { TmuxOp } from '../../../domain/commands';
+import { CUSTOMIZE_WIDGET_NAME } from '../../../domain/paneWidget';
 import { STATUS_MESSAGE_DURATION, STATUS_MESSAGE_CLEAR_ID } from '../helpers';
 
 const utf8 = new TextEncoder();
@@ -78,9 +79,22 @@ export const commandUiActions = {
     keysViewOpen: !context.keysViewOpen,
   })),
 
-  commandUi_toggleCustomize: assignCtx(({ context }) => ({
-    customizeOpen: !context.customizeOpen,
-  })),
+  /**
+   * Customize is a pane, one a session: the one there is, selected as a click
+   * on its tree row selects it (its tab, or swapped in from its group), or a
+   * new one in a tab of its own, beside the pane the user is in.
+   */
+  commandUi_openCustomize: act(({ context, enqueue }) => {
+    const open = context.panes.find((p) => p.paneWidget === CUSTOMIZE_WIDGET_NAME);
+    if (open) {
+      enqueue.raise({ type: 'SELECT_PANE', paneId: open.tmuxId });
+      return;
+    }
+    enqueue.raise({
+      type: 'DISPATCH_OP',
+      op: TmuxOp.OpenCustomize({ splitFrom: context.activePaneId }),
+    });
+  }),
 
   commandUi_holdClose: assignCtx(({ event }) => {
     if (event.type !== 'REQUEST_CLOSE_CONFIRM') return {};

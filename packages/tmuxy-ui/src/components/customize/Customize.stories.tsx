@@ -1,5 +1,5 @@
 /**
- * The Customize panel over the whole app, and the built-in presets
+ * The Customize widget in its tab, opened from View > Customize…, and the built-in presets
  * (`tmuxy preset apply core:<id>`) drawn by the real chrome: together the
  * visual regression of the config-driven chrome. A preset's layout is the
  * one `tmuxy-core` resolves for it (`fixtures/presets/*.gen.json`, held
@@ -13,6 +13,7 @@ import { TmuxyApp } from '../../lib';
 import { FixtureProvider } from '../../stories/FixtureHarness';
 import { asFixture, adapterHolder } from '../../stories/fixtures/FixtureAdapter';
 import panes from '../../stories/fixtures/gen/panes.json';
+import customize from '../../stories/fixtures/gen/customize.json';
 import minimal from '../../stories/fixtures/presets/minimal.gen.json';
 import tmuxClassic from '../../stories/fixtures/presets/tmux-classic.gen.json';
 import cockpit from '../../stories/fixtures/presets/cockpit.gen.json';
@@ -21,6 +22,7 @@ import { DEFAULT_UI_LAYOUT } from '../../domain/ui/defaultLayout';
 import type { UiLayout } from '../../domain/ui/layout';
 
 const PANES = asFixture(panes);
+const CUSTOMIZE = asFixture(customize);
 const held = adapterHolder();
 
 const meta: Meta = {
@@ -40,6 +42,42 @@ const App = () => (
     <TmuxyApp />
   </FixtureProvider>
 );
+
+/**
+ * One pane; the View menu's Customize… opens the recorded Customize tab (the
+ * command the app sends is the one the recording was made with).
+ */
+const CustomizeApp = ({ start }: { start: 'closed' | 'open' }) => (
+  <FixtureProvider
+    height={520}
+    fixture={{ ...CUSTOMIZE, hostname: 'gaphs04' }}
+    start={start}
+    transitions={[{ match: /^if-shell -F .*tmuxy-widget-customize/, to: 'open' }]}
+    onAdapterReady={held.keep}
+  >
+    <TmuxyApp />
+  </FixtureProvider>
+);
+
+/** The Customize panel, drawn inside its widget pane's box. */
+async function customizePanel(root: HTMLElement): Promise<HTMLElement> {
+  return waitFor(
+    () => {
+      const panel = within(root).getByTestId('customize-panel');
+      const pane = panel.closest<HTMLElement>('[role="group"][aria-label^="Widget pane"]');
+      expect(pane).not.toBeNull();
+      const inner = panel.getBoundingClientRect();
+      const box = pane!.getBoundingClientRect();
+      expect(inner.width).toBeGreaterThan(0);
+      expect(inner.left).toBeGreaterThanOrEqual(box.left);
+      expect(inner.right).toBeLessThanOrEqual(box.right);
+      expect(inner.top).toBeGreaterThanOrEqual(box.top);
+      expect(inner.bottom).toBeLessThanOrEqual(box.bottom);
+      return panel;
+    },
+    { timeout: 8000 },
+  );
+}
 
 /** What `el` draws: its box, or its children's (a built-in's wrapper draws no box of its own). */
 function rectOf(el: Element): DOMRect {
@@ -68,15 +106,22 @@ async function withLayout(root: HTMLElement, layout: UiLayout) {
 }
 
 /**
- * Customize lists each area's items; Hide, Up and Move send the edit
- * `tmuxy ui hide`/`move` make, and an item `ui.toml` pins has no buttons.
+ * View > Customize… opens a tab named Customize whose pane is the panel. It
+ * lists each area's items; Hide, Up and Move send the edit `tmuxy ui
+ * hide`/`move` make, and an item `ui.toml` pins has no buttons. Escape leaves
+ * the pane where it is: it closes as a pane does.
  */
 export const Panel: Story = {
-  render: () => <App />,
+  render: () => <CustomizeApp start="closed" />,
   play: async ({ canvasElement }) => {
     await withLayout(canvasElement, { ...DEFAULT_UI_LAYOUT, pinned: ['core.status.session'] });
-    storyApp().send({ type: 'TOGGLE_CUSTOMIZE' });
-    const panel = await waitFor(() => within(canvasElement).getByTestId('customize-panel'));
+    storyApp().send({ type: 'OPEN_CUSTOMIZE' });
+    const panel = await customizePanel(canvasElement);
+    await waitFor(() =>
+      expect(
+        within(canvasElement).getByRole('tab', { name: /^Tab \d+: Customize \(active\)$/ }),
+      ).toBeVisible(),
+    );
     const right = panel.querySelector<HTMLElement>('[data-customize-area="status.right"]')!;
     expect(shown(right)).toBe(true);
     const host = right.querySelector<HTMLElement>('[data-customize-item="core.status.host"]')!;
@@ -98,7 +143,7 @@ export const Panel: Story = {
       ]),
     );
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(within(canvasElement).queryByTestId('customize-panel')).toBeNull());
+    expect(within(canvasElement).getByTestId('customize-panel')).toBeVisible();
   },
 };
 
@@ -137,11 +182,10 @@ function holdAt(grip: HTMLElement, x: number, y: number) {
  * held, mid-drag, for the eye.
  */
 export const Dragging: Story = {
-  render: () => <App />,
+  render: () => <CustomizeApp start="open" />,
   play: async ({ canvasElement }) => {
     await withLayout(canvasElement, DEFAULT_UI_LAYOUT);
-    storyApp().send({ type: 'TOGGLE_CUSTOMIZE' });
-    const panel = await waitFor(() => within(canvasElement).getByTestId('customize-panel'));
+    const panel = await customizePanel(canvasElement);
     const area = (id: string) => panel.querySelector<HTMLElement>(`[data-customize-area="${id}"]`)!;
     const hostRow = () =>
       area('status.right').querySelector('[data-customize-item="core.status.host"]')!;

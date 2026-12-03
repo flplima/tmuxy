@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { pid, wid } from '../../../../test/wire';
 import { modelPane, modelUpdate, modelWindow } from '../../../../test/model';
-import { startApp } from '../../../../test/app';
+import { recorder, startApp } from '../../../../test/app';
+import { TmuxOp } from '../../../../domain/commands';
 import { fillTemplate } from '../commandUi';
 
 describe('fillTemplate & command prompt expansion', () => {
@@ -34,5 +35,42 @@ describe('fillTemplate & command prompt expansion', () => {
     expect(mode?.prompt).toBe("(sess-$&-$$/win-$&-$'):");
     expect(mode?.input).toBe("win-$&-$' in sess-$&-$$");
     actor.stop();
+  });
+});
+
+/**
+ * View > Customize… (`core.customize.toggle`): the session's Customize pane
+ * is selected when there is one, or one is opened in a new tab, split from
+ * the pane the user is in.
+ */
+describe('opening Customize', () => {
+  const TABS = [modelWindow(wid('@1'), 0, { active: true }), modelWindow(wid('@2'), 1)];
+  const at = { paneId: pid('%1'), windowId: wid('@1') };
+  const shell = modelPane(pid('%1'), wid('@1'), { height: 23, y: 1, active: true });
+
+  function opened(panes: ReturnType<typeof modelPane>[]) {
+    const tmux = recorder();
+    const actor = startApp({ actors: { tmuxActor: tmux.logic, tmuxStoreActor: tmux.logic } });
+    actor.send(modelUpdate(panes, TABS, at));
+    tmux.received.length = 0;
+    actor.send({ type: 'OPEN_CUSTOMIZE' });
+    actor.stop();
+    return tmux.ops();
+  }
+
+  it('opens one in a new tab when the session has none', () => {
+    const ops = opened([shell]);
+    expect(ops).toEqual([TmuxOp.OpenCustomize({ splitFrom: pid('%1') })]);
+  });
+
+  it('selects the one there is, in its own tab, and opens no second', () => {
+    const customize = modelPane(pid('%2'), wid('@2'), {
+      height: 23,
+      y: 1,
+      paneWidget: 'customize',
+    });
+    const ops = opened([shell, customize]);
+    expect(ops.some((op) => op._tag === 'OpenCustomize')).toBe(false);
+    expect(ops.map((op) => op._tag)).toContain('SelectPane');
   });
 });

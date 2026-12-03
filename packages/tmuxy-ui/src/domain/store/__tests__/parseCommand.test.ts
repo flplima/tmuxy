@@ -8,7 +8,8 @@ import {
   stripPin,
   tabPosition,
 } from '../parseCommand';
-import { pinPrefix, TmuxOp, toTmuxCommand } from '../../commands';
+import { TmuxOp, toTmuxCommand } from '../../commands';
+import { pinPrefix } from '../../commandHelpers';
 import { pid, wid } from '../../../test/wire';
 
 const S = '$TMUXY_DATA_DIR/bin/tmuxy';

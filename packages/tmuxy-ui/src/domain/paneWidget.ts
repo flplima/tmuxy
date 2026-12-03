@@ -6,6 +6,10 @@
 import type { PaneContent } from './wireCells';
 import { WIDGET_MARKER } from './tmuxyConstants.gen';
 
+/** The Customize widget's name (`tmuxy-widget-customize`), and its tab's. */
+export const CUSTOMIZE_WIDGET_NAME = 'customize';
+export const CUSTOMIZE_TAB_NAME = 'Customize';
+
 export interface PaneWidget {
   name: string;
   lines: string[];

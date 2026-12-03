@@ -80,10 +80,6 @@ export function handleModalOrCopyKeyDown(
     return true;
   }
 
-  // The Customize panel: the browser moves focus and presses its buttons,
-  // and the panel closes itself on Escape; nothing typed reaches a pane.
-  if (keys.customizeOpen && !prefixActive) return true;
-
   // Modal keys view (`prefix ?`)
   if (keys.keysViewOpen && !event.ctrlKey && !event.metaKey && !event.altKey && !prefixActive) {
     event.preventDefault();

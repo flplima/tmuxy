@@ -7,6 +7,9 @@
 import { registerWidget } from './registry';
 import { TmuxyTree } from './TmuxyTree';
 import { previewWidget } from './preview/definition';
+import { customizeWidget } from '../customize/definition';
+import { CUSTOMIZE_WIDGET_NAME } from '../../domain/paneWidget';
 
 registerWidget('tree', { component: TmuxyTree });
 registerWidget('preview', previewWidget);
+registerWidget(CUSTOMIZE_WIDGET_NAME, customizeWidget);
