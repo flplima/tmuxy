@@ -2,15 +2,15 @@
  * The first preview waits, so a pointer crossing the strip shows nothing.
  * While one is up, moving along the strip is browsing: ONE card slides to the
  * next button and swaps its picture. Leaving the strip ends the browse.
+ * The card is the picture and nothing else: closing a tab is the strip's ✕.
  * Right-clicking the tab turns this card into the tab's menu (`WindowTabs`).
  */
 
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useAppSend, useAppSelector, useAppSelectorShallow } from '../machines/appHooks';
+import { useAppSelector, useAppSelectorShallow } from '../machines/appHooks';
 import { selectPanes, selectCharSize, selectContainerSize } from '../machines/selectors/layout';
 import { selectAnimationsAllowed } from '../machines/selectors/ui';
-import { Tooltip } from './Tooltip';
 import { slotBoxes } from '../domain/tabOverview';
 import { useTabStill } from './useTabStill';
 import { TabShot } from './TabShot';
@@ -26,6 +26,7 @@ const WIDTH_PX = 280;
 
 interface TabPreviewProps {
   windowId: WindowId | null;
+  /** The tab's number and name: what the card, a picture, is called. */
   label: string;
   onPointerEnter: () => void;
   onPointerLeave: () => void;
@@ -42,7 +43,6 @@ export function TabPreview({
   onActivate,
   onDismiss,
 }: TabPreviewProps) {
-  const send = useAppSend();
   const panes = useAppSelectorShallow(selectPanes);
   const animations = useAppSelector(selectAnimationsAllowed);
   const { charWidth, charHeight } = useAppSelector(selectCharSize);
@@ -97,6 +97,7 @@ export function TabPreview({
       ref={rootRef}
       className={`floating-surface tab-preview${leaving ? ' is-leaving' : ''}`}
       role="tooltip"
+      aria-label={card.label}
       data-testid="tab-preview"
       data-window-id={card.windowId}
       onPointerEnter={onPointerEnter}
@@ -111,22 +112,6 @@ export function TabPreview({
         } as React.CSSProperties
       }
     >
-      <div className="tab-preview-bar">
-        <Tooltip label="Close tab">
-          <button
-            type="button"
-            className="tab-preview-close"
-            aria-label={`Close ${card.label}`}
-            data-testid="tab-preview-close"
-            onClick={(e) => {
-              e.stopPropagation();
-              send({ type: 'CLOSE_TAB', windowId: card.windowId });
-            }}
-          >
-            ✕
-          </button>
-        </Tooltip>
-      </div>
       <div className="tab-preview-frame" aria-hidden="true">
         <TabShot
           boxes={boxes}
