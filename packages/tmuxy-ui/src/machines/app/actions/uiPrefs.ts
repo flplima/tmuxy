@@ -19,6 +19,7 @@ import { applyAppearance } from '../../../infra/appearanceManager';
 import { DEFAULT_THEME, saveFontSizePref, saveThemePref } from '../../../infra/prefs';
 import { DEFAULT_SIZE_POLICY, sameSizePolicy } from '../../../domain/gridFit';
 import { PINNABLE } from '../../../domain/pins';
+import { phoneKeys } from '../../../domain/ui/phoneAreas';
 import {
   disablePush,
   enablePush,
@@ -173,6 +174,7 @@ export const uiPrefsActions = {
   uiPrefs_acceptUiLayout: act(({ context, event, enqueue }) => {
     if (event.type !== 'UI_LAYOUT_RECEIVED') return;
     enqueue(assign({ uiLayout: event.layout }));
+    enqueue(sendTo('size', { type: 'SET_KEY_ROW', shown: phoneKeys(event.layout).length > 0 }));
     reconcilePanelsOnFirstLayout(context, { ...context, uiLayout: event.layout }, enqueue);
   }),
 

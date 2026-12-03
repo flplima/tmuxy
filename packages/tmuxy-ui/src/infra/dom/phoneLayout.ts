@@ -81,7 +81,7 @@ export function phoneCell(containerWidth: number, advancePerPx: number): PhoneCe
 
 /**
  * The cell for a phone held sideways: 24 rows of grid, the status line, the
- * container's padding and the keys' row fill `height`, and the 80 columns
+ * container's padding and the keys' row (when there is one) fill `height`, and the 80 columns
  * that gives are as wide as they come — unless that would leave either column
  * beside them narrower than [`PHONE_SIDE_MIN`], when the cell is the one that
  * fits the width left.
@@ -90,9 +90,15 @@ export function phoneCell(containerWidth: number, advancePerPx: number): PhoneCe
  * keyboard scrolls the terminal (App's cursor follow), it does not shrink
  * the type.
  */
-export function phoneLandscapeCell(width: number, height: number, advancePerPx: number): PhoneCell {
+export function phoneLandscapeCell(
+  width: number,
+  height: number,
+  advancePerPx: number,
+  keyRow = true,
+): PhoneCell {
   const rows = PHONE_ROWS;
-  const chrome = PHONE_CONTAINER_PADDING + PHONE_STATUS_HEIGHT + PHONE_LANDSCAPE_KEYS;
+  const keys = keyRow ? PHONE_LANDSCAPE_KEYS : 0;
+  const chrome = PHONE_CONTAINER_PADDING + PHONE_STATUS_HEIGHT + keys;
   let fontSize = Math.floor(((height - chrome) / rows / ROW_RATIO) * 10) / 10;
   while (fontSize > 1 && Math.round(fontSize * ROW_RATIO) * rows + chrome > height) {
     fontSize = Math.round((fontSize - 0.1) * 10) / 10;

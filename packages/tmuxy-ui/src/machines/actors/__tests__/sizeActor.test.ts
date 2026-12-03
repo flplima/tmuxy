@@ -178,6 +178,31 @@ describe('sizeActor', () => {
     actor.stop();
   });
 
+  it('held sideways, cuts the cell again when the key row empties or comes back', () => {
+    vi.stubGlobal('ResizeObserver', RecordingObserver);
+    vi.stubGlobal('innerWidth', 844);
+    vi.stubGlobal('innerHeight', 354);
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: new Promise(() => {}) },
+    });
+    const sent: Array<Record<string, unknown>> = [];
+    const parent = { send: (e: Record<string, unknown>) => sent.push(e) } as unknown as AnyActorRef;
+    const sizeActor = createSizeActor(() => ({ advance: 9, cellWidth: 9, cellGap: 0 }), {
+      phoneLayout: true,
+    });
+    const actor = createActor(sizeActor, { input: { parent } }).start();
+    const cell = () => sent.filter((e) => e.type === 'SET_CHAR_SIZE').slice(-1)[0];
+    const withKeys = cell();
+
+    actor.send({ type: 'SET_KEY_ROW', shown: false });
+    expect(cell().charHeight).toBeGreaterThan(withKeys.charHeight as number);
+
+    actor.send({ type: 'SET_KEY_ROW', shown: true });
+    expect(cell()).toEqual(withKeys);
+    actor.stop();
+  });
+
   /** A desktop client in a 960x480 container of 8px cells, with what it sent the machine. */
   function observedDesktop() {
     vi.stubGlobal('ResizeObserver', RecordingObserver);

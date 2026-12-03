@@ -24,6 +24,8 @@ export type SizeActorEvent =
    * machine asks tmux for has changed.
    */
   | { type: 'RESEND_SIZE' }
+  /** Whether the layout draws a key row: a phone held sideways leaves room for it. */
+  | { type: 'SET_KEY_ROW'; shown: boolean }
   | { type: 'REMEASURE' };
 
 export interface SizeActorInput {
@@ -94,6 +96,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     };
     const sideways = () => options.phoneLandscape ?? screenWidth > screenHeight;
     let landscape = sideways();
+    let keyRow = true;
     const sendLayout = () => input.parent.send({ type: 'SET_PHONE_LAYOUT', phone, landscape });
     sendLayout();
 
@@ -109,7 +112,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
       const cell = !phone
         ? null
         : landscape
-          ? phoneLandscapeCell(screenWidth, screenHeight, advance)
+          ? phoneLandscapeCell(screenWidth, screenHeight, advance, keyRow)
           : containerWidth
             ? phoneCell(containerWidth, advance)
             : null;
@@ -240,6 +243,10 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
         }
       }
       if (event.type === 'RESEND_SIZE') updateTargetSize(true);
+      if (event.type === 'SET_KEY_ROW') {
+        keyRow = event.shown;
+        if (phone) sendCharSize();
+      }
       if (event.type === 'REMEASURE') {
         remeasure();
       }
