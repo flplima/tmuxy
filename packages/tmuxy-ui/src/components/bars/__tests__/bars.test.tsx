@@ -142,7 +142,7 @@ describe('the top bar areas', () => {
 });
 
 describe('the tab areas', () => {
-  it('draw the mark and hint before the title and the badges after, and a text item per tab', () => {
+  it('draw the icon and hint before the title and the badges after, and a text item per tab', () => {
     const layout = userLayer(
       { 'tab.right': ['core.tab.zoom-badge', 'user.zoomed'] },
       { 'user.zoomed': { kind: 'text', text: '#{window_zoomed_flag}', when: 'tab.zoomed' } },
@@ -155,9 +155,9 @@ describe('the tab areas', () => {
       },
     });
     const [one, two] = view.container.querySelectorAll('[role="tab"]');
-    expect(itemIds(one!)).toEqual(['core.tab.state-mark', 'core.tab.jump-hint']);
-    expect(controlsInOrder(two!, ['tab-mark', 'tab-name-label', 'tab-flag', 'tab-item'])).toEqual([
-      'tab-mark',
+    expect(itemIds(one!)).toEqual(['core.tab.icon', 'core.tab.jump-hint']);
+    expect(controlsInOrder(two!, ['tab-icon', 'tab-name-label', 'tab-flag', 'tab-item'])).toEqual([
+      'tab-icon',
       'tab-name-label',
       'tab-flag',
       'tab-item',

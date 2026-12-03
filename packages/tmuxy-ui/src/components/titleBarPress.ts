@@ -10,10 +10,12 @@ const CONTROLS =
 /**
  * A lone tab is a title, not a control: with nothing to switch to, pressing on
  * it should move the window like the header around it. Its buttons (the `+`
- * beside it) stay controls.
+ * beside it, its own close button) stay controls.
  */
 const isControl = (target: Element) => {
-  if (target.closest('.tab-list-single .tab-name') && !target.closest('button')) return false;
+  if (target.closest('.tab-list-single .tab-name') && !target.closest('button, .tab-close')) {
+    return false;
+  }
   return target.closest(CONTROLS) !== null;
 };
 

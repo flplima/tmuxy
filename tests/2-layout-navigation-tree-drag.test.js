@@ -229,8 +229,9 @@ describeE2E('Scenario 6k: A coding agent’s state on its tree row', {}, (ctx) =
           `${what} to be ${expected.state ?? 'idle'} (now ${JSON.stringify(await mark(selector))})`,
       );
 
-    // Working: the same text spinner on the tree row, the tab (in place of its
-    // number) and the pane's header (in place of its icon) — and it turns.
+    // Working: the same text spinner on the tree row, the tab (at its end, in
+    // place of its close button) and the pane's header (in place of its icon)
+    // — and it turns.
     await waitForMark(rowMark, { state: 'working', text: SPINNER }, 'the tree row');
     await waitForMark(tabMark, { state: 'working', text: SPINNER }, 'the tab');
     await waitForMark(headerMark, { state: 'working', text: SPINNER }, 'the pane header');
@@ -247,10 +248,11 @@ describeE2E('Scenario 6k: A coding agent’s state on its tree row', {}, (ctx) =
 
     // The agent finishes while the user is in the other pane: idle at once,
     // with nothing left to dismiss. No mark on the row, the tab shows its
-    // number again, and the pane's header wears its process icon.
+    // close button again, and the pane's header wears its process icon.
     fs.writeFileSync(go, '');
     await waitForMark(rowMark, { state: null }, 'the tree row');
-    await waitForMark(tabMark, { state: null, text: '➊' }, 'the tab');
+    await waitForMark(tabMark, { state: null }, 'the tab');
+    await waitForMark('.tab-name-active .tab-icon', { state: null, text: '➊' }, 'the tab icon');
     await waitForCondition(
       ctx.page,
       async () =>

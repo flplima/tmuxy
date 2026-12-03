@@ -10,7 +10,7 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | T2 | Switch tabs | click a tab; swipe on a trackpad | `tab-next` `tab-previous` `tab-last` | `root C-Tab` `root C-S-Tab` `tab h` `tab l` `tab 1` `tab 2` `tab 3` `tab 4` `tab 5` `tab 6` `tab 7` `tab 8` `tab 9` `app ctrl+1-9` | `tmuxy tab select` `tmuxy tab next` `tmuxy tab prev` | no: nothing moves the user's focus | `@tmuxy-gesture-swipe-tabs` | `tests/2-layout-navigation-overview.test.js` |
 | T3 | The tab key table | — | — | `prefix t` | — | no: tmux key tables, for a keyboard | — | `tests/2-layout-navigation-tree-drag.test.js` |
 | T4 | Rename a tab | rename in the strip | `tab-rename` | `tab ,` | `tmuxy tab rename` | — | — | `tests/2-layout-navigation-group-drag.test.js` |
-| T5 | Close a tab | the tab's ✕ | `tab-close` | `tab x` | `tmuxy tab kill` | — | — | `packages/tmuxy-ui/src/stories/TabActions.stories.tsx` |
+| T5 | Close a tab | the ✕ at the tab's end (T13), its card's ✕ in the overview | `tab-close` | `tab x` | `tmuxy tab kill` | — | — | `packages/tmuxy-ui/src/stories/TabActions.stories.tsx` |
 | T6 | Reorder tabs | drag a tab along the strip | — | `app tab <` `app tab >` | — | no: view of the tab strip | — | `tests/2-layout-navigation.test.js` |
 | T7 | Tab overview, every tab at once | the grid button; pinch in on a trackpad | `tab-overview` | `app prefix w` `app tab o` `app ctrl+0` | — | no: view of the tab strip | `@tmuxy-tab-overview-cols` `@tmuxy-gesture-pinch-overview` | `tests/2-layout-navigation-overview.test.js` |
 | T8 | Preset layouts | — | `view-layout-*` | — | `tmuxy tab layout` | — | — | `tests/cli/cli-tab.test.js` |
@@ -18,6 +18,7 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | T10 | The tab menu | right-click a tab | `menu-tab` | — | — | no: a menu on screen | — | `packages/tmuxy-ui/src/stories/TabActions.stories.tsx` |
 | T11 | A tab's preview on hover | hover a tab | — | — | — | no: view of the tab strip | — | `packages/tmuxy-ui/src/stories/TabPreview.stories.tsx` |
 | T12 | The command palette: run any menu item by name, or go to a session, tab or pane | — | `view-palette` `view-go-to` | `app ctrl+shift+k` `app prefix P` `app prefix g` | — | no: a menu on screen | — | `tests/2-layout-navigation-palette.test.js › Ctrl+Shift+K opens it …`, `› a pane in another session: the palette lists it…` |
+| T13 | A close button at every tab's end: dimmed until the pointer is on the tab; while the tab is working, waiting or failed, its state mark holds that slot and the pointer on the tab brings the button back; `ui.toml` hides it (`core.tab.close-button`) | click the ✕ at a tab's end | — | — | — | no: a pointer shortcut on the strip; T5 closes a tab | — | `tests/2-layout-navigation-tab-close.test.js › dimmed at rest, lit on the tab, replaced by the state, and a click closes that tab only` |
 
 ## Sessions
 

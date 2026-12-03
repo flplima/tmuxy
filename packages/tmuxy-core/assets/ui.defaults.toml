@@ -122,15 +122,21 @@ items = [
 [areas."topbar.right"]
 items = ["core.topbar.right-sidebar-title", "core.topbar.right-sidebar"]
 
-# Inside every tab, around its title: what its panes are doing (or its
-# icon) and the jump hint before it, the stacked and zoom badges after.
-# A `text` item here is expanded for that tab.
+# Inside every tab, around its title: its icon and the jump hint before
+# it, the stacked and zoom badges after, then one slot at the end that holds
+# the close button, or what its panes are doing while they are doing
+# something. A `text` item here is expanded for that tab.
 
 [areas."tab.left"]
-items = ["core.tab.state-mark", "core.tab.jump-hint"]
+items = ["core.tab.icon", "core.tab.jump-hint"]
 
 [areas."tab.right"]
-items = ["core.tab.stacked-badge", "core.tab.zoom-badge"]
+items = [
+  "core.tab.stacked-badge",
+  "core.tab.zoom-badge",
+  "core.tab.state-mark",
+  "core.tab.close-button",
+]
 
 # Inside every pane header, around the pane's title: the pane menu before
 # it, the marked flag and the minimize and close buttons after. A `text`
@@ -385,6 +391,10 @@ title = "Right Sidebar Title"
 kind = "builtin"
 title = "Right Sidebar Toggle"
 
+[items."core.tab.icon"]
+kind = "builtin"
+title = "Tab Icon"
+
 [items."core.tab.state-mark"]
 kind = "builtin"
 title = "Tab State"
@@ -400,6 +410,10 @@ title = "Stacked Panes"
 [items."core.tab.zoom-badge"]
 kind = "builtin"
 title = "Pane Zoom"
+
+[items."core.tab.close-button"]
+kind = "builtin"
+title = "Close Button"
 
 [items."core.pane-header.menu"]
 kind = "builtin"
