@@ -38,6 +38,19 @@ const meta: Meta<typeof FixtureApp> = {
 export default meta;
 type Story = StoryObj<typeof FixtureApp>;
 
+const keyRowGround = (root: Element) =>
+  getComputedStyle(root.querySelector('.key-row')!).backgroundColor;
+
+/** The theme's terminal background as the browser paints it. */
+function terminalGround(root: Element): string {
+  const probe = document.createElement('div');
+  probe.style.backgroundColor = 'var(--term-background)';
+  root.querySelector('.app-container')!.appendChild(probe);
+  const ground = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return ground;
+}
+
 export const PhoneKeyboardDown: Story = {
   parameters: {
     docs: {
@@ -132,6 +145,8 @@ export const PhoneKeyboardDown: Story = {
     expect(radius('.phone-top', 'border-top-left-radius')).toBe(0);
     expect(radius('.phone-lower', 'border-top-right-radius')).toBeGreaterThan(0);
     expect(radius('.phone-lower', 'border-bottom-right-radius')).toBe(0);
+    // The key row is on the terminal's own background.
+    expect(keyRowGround(canvasElement)).toEqual(terminalGround(canvasElement));
     // The tree is the chrome's size, not the terminal's shrunken one.
     const row = canvasElement.querySelector('.phone-tree [role="treeitem"]');
     expect(row).not.toBeNull();
@@ -249,6 +264,7 @@ export const LandscapeAndTheKeyboard: Story = {
     expect(new Set(tops).size).toBe(1);
     // The row and its top hairline are PHONE_LANDSCAPE_KEYS tall.
     expect(keys.height).toBeCloseTo(PHONE_LANDSCAPE_KEYS, 0);
+    expect(keyRowGround(canvasElement)).toEqual(terminalGround(canvasElement));
     expect(canvasElement.querySelector('[data-testid="phone-divider"]')).toBeNull();
     expect(canvasElement.querySelector('[data-testid="phone-bottom"]')).toBeNull();
     // The side pane is the desktop's column: no header, the window's background.
