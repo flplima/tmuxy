@@ -342,3 +342,25 @@ fn pictures_are_told_in_the_order_they_were_drawn() {
     let bytewise: Vec<&[u8]> = pictures.chunks(1).collect();
     assert_eq!(pane_after(&bytewise).1, told);
 }
+
+/// Two clipboard writes in one output, each cut short by the next ESC (which
+/// ends an OSC, as in tmux): whole, the step kept the last write; one byte per
+/// line, the first went out and the rate limit dropped the second. The first
+/// is the one kept, however the output is cut. Found by
+/// `output_one_byte_per_line_leaves_the_same_pane`.
+#[test]
+fn the_first_clipboard_write_of_an_output_wins_however_it_is_cut() {
+    let output: &[u8] = b"\x1b]52;c;\x1b]7501;\x1b]52;c;aGVsbG8=\x1b]133;A\x07\x1b]7501;";
+    let (pane, pictures, told) = pane_after(&[output]);
+    assert_eq!(
+        told,
+        [r#"Clipboard { pane_id: Some(PaneId("%0")), text: "" }"#]
+    );
+    let bytewise: Vec<&[u8]> = output.chunks(1).collect();
+    assert_eq!(
+        pane_after(&bytewise),
+        (pane.clone(), pictures.clone(), told.clone())
+    );
+    let (first, rest) = output.split_at(20);
+    assert_eq!(pane_after(&[first, rest]), (pane, pictures, told));
+}

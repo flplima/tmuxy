@@ -56,8 +56,11 @@ impl vt100::Callbacks for OscRequests {
             .ok()
             .and_then(crate::control_mode::images::base64_decode)
             .and_then(|bytes| String::from_utf8(bytes).ok());
+        // The first write since the last take is the one kept, as the pane's
+        // rate limit keeps the first of an interval: the same output then
+        // writes the same text however tmux cut it into lines.
         if let Some(text) = decoded {
-            self.clipboard = Some(text);
+            self.clipboard.get_or_insert(text);
         }
     }
 
@@ -93,7 +96,7 @@ impl vt100::Callbacks for OscRequests {
 }
 
 impl OscRequests {
-    /// The last OSC 52 clipboard write, if one came since the last call.
+    /// The first OSC 52 clipboard write since the last call, if one came.
     pub(crate) fn take_clipboard(&mut self) -> Option<String> {
         self.clipboard.take()
     }

@@ -277,7 +277,7 @@ impl PaneState {
         commands
     }
 
-    /// The OSC 52 clipboard write the output since the last call asked for.
+    /// The first OSC 52 clipboard write the output since the last call asked for.
     pub(in crate::control_mode::state) fn take_clipboard(&mut self) -> Option<String> {
         self.terminal.callbacks_mut().take_clipboard()
     }
