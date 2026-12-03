@@ -110,9 +110,11 @@
     "status.left": [],
     "status.right": [],
     "tab.left": [
+      "core.tab.icon"
+    ],
+    "tab.right": [
       "core.tab.state-mark"
     ],
-    "tab.right": [],
     "topbar.actions": [],
     "topbar.left": [
       "core.topbar.menu"
@@ -659,6 +661,14 @@
     },
     "core.tab.close": {
       "kind": "action"
+    },
+    "core.tab.close-button": {
+      "kind": "builtin",
+      "title": "Close Button"
+    },
+    "core.tab.icon": {
+      "kind": "builtin",
+      "title": "Tab Icon"
     },
     "core.tab.jump-hint": {
       "kind": "builtin",

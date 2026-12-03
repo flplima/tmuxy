@@ -118,12 +118,14 @@
       "core.status.clock"
     ],
     "tab.left": [
-      "core.tab.state-mark",
+      "core.tab.icon",
       "core.tab.jump-hint"
     ],
     "tab.right": [
       "core.tab.stacked-badge",
-      "core.tab.zoom-badge"
+      "core.tab.zoom-badge",
+      "core.tab.state-mark",
+      "core.tab.close-button"
     ],
     "topbar.actions": [
       "core.topbar.scroll",
@@ -679,6 +681,14 @@
     },
     "core.tab.close": {
       "kind": "action"
+    },
+    "core.tab.close-button": {
+      "kind": "builtin",
+      "title": "Close Button"
+    },
+    "core.tab.icon": {
+      "kind": "builtin",
+      "title": "Tab Icon"
     },
     "core.tab.jump-hint": {
       "kind": "builtin",

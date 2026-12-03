@@ -107,7 +107,7 @@ describeE2E('Scenario 5: Pane Groups', {}, (ctx) => {
     const tabLabels = () =>
       ctx.page.evaluate(() =>
         [...document.querySelectorAll('.tab-list .tab-name')].map((el) =>
-          (el.querySelector('.tab-mark')?.textContent || '').trim(),
+          (el.querySelector('.tab-icon')?.textContent || '').trim(),
         ),
       );
     await waitForCondition(
