@@ -1,5 +1,5 @@
 //! The order of the tmux commands the runtime sends for one side effect —
-//! M2 and M3 in `docs/INVARIANTS.md`.
+//! M2 and M3 in `docs/INVARIANTS-MONITOR.md`.
 //!
 //! The monitor talks to a real `tmux -CC` and cannot be driven here, so the
 //! command lists it sends are built by pure functions in `control_mode::state`

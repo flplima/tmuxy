@@ -156,7 +156,7 @@ pub struct TmuxMonitor<C: ControlLink = ControlModeConnection> {
 
 /// The control-mode link the monitor drives: the `tmux -CC` PTY, or a
 /// scripted one in a test, so the order the dispatcher sends commands in
-/// (M1 in `docs/INVARIANTS.md`) can be read back without a tmux.
+/// (M1 in `docs/INVARIANTS-MONITOR.md`) can be read back without a tmux.
 pub trait ControlLink: Send {
     /// Write `commands`, one control-mode line each, in one flush.
     fn send_commands<S: AsRef<str> + Sync>(

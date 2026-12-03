@@ -202,7 +202,7 @@ impl Markers {
     }
 
     /// The re-list a window add or close needs, and the initial sync sends:
-    /// panes BEFORE windows (M2 in `docs/INVARIANTS.md`). A window emitted
+    /// panes BEFORE windows (M2 in `docs/INVARIANTS-MONITOR.md`). A window emitted
     /// before its panes are listed is a window with panes missing; the stash
     /// list is independent of that order and goes last.
     pub fn window_relist_commands(&self) -> [String; 3] {
@@ -223,7 +223,7 @@ impl Markers {
     }
 
     /// The batch that refreshes `queued` panes: `list-panes` BEFORE every
-    /// `capture-pane` (M3 in `docs/INVARIANTS.md`), so the cursor positions the
+    /// `capture-pane` (M3 in `docs/INVARIANTS-MONITOR.md`), so the cursor positions the
     /// captures are placed against are the ones tmux reports now.
     pub fn pane_refresh_commands(&self, queued: &[PaneId]) -> Vec<String> {
         let mut commands = vec![

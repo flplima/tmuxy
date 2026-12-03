@@ -47,7 +47,7 @@ How the core's reads (the re-lists and pane captures that refresh its picture of
 
 ### TmuxMonitor — the native host
 
-Connects, waits on the control-mode link, its emission timers, the core's deadline and the command channel, and runs what the core says: one dispatcher (`control_mode/monitor/event_loop.rs`, `dispatch`), each action before the next (M1 in [INVARIANTS.md](INVARIANTS.md)). Its own policy is how state is emitted: output throttled under load and debounced otherwise, layout changes coalesced, everything else at once (`RunState`).
+Connects, waits on the control-mode link, its emission timers, the core's deadline and the command channel, and runs what the core says: one dispatcher (`control_mode/monitor/event_loop.rs`, `dispatch`), each action before the next (M1 in [INVARIANTS-MONITOR.md](INVARIANTS-MONITOR.md)). Its own policy is how state is emitted: output throttled under load and debounced otherwise, layout changes coalesced, everything else at once (`RunState`).
 
 The reconnect loop re-creates the monitor on disconnect: one loop, `host::supervise` in `tmuxy-core/src/host/supervise.rs` (connect, serve, back off, give up after five failures in a row, restore a snapshot before a session is created, autosave while connected), with what differs per host — who may stop it, how a session is brought into being, what giving up means — behind the `Host` trait; the command channel it publishes, and how a command waits for it, are the session's `SessionRuntime`'s that `tmuxy-server/src/sse/monitor.rs` and `tmuxy-tauri-app/src/monitor.rs` each implement. The monitor reads the system clock and hands the core the instant; the core's and `RunState`'s tests drive time themselves, without a tmux.
 
