@@ -5,8 +5,9 @@
    cut short and scrolled to keep the cursor's row in view
    (components/phone/usePhoneViewport.ts). Raised (`is-collapsed`, or
    `--phone-sheet-lift` while a finger has the handle), the sheet rises over
-   the page by a negative margin, so the page keeps its size, and the page
-   fades to the black under it by `--phone-sheet-cover`. The rounding is the
+   the page and the tab strip, to the top of the screen under any safe-area
+   inset, by a negative margin, so the page keeps its size, and both fade to
+   black under it by `--phone-sheet-cover`. The rounding is the
    phone's alone: every other corner of the app is square. App.tsx sets the
    grid's geometry (`--phone-rows`, `--phone-container-padding`,
    `--phone-status-row`, `--phone-landscape-keys`) on the app body. */
@@ -38,15 +39,39 @@
   height: calc(var(--tmuxy-font-size, 15px) * 1.27 + 2 * var(--spacing-md));
 }
 
-.app-body-phone:not(.is-landscape) {
+/* The sheet's lift and fade are the app container's, upright: the strip is
+   outside the body and fades with the page. */
+.app-container:has(> .app-body-phone:not(.is-landscape)) {
   --phone-sheet-lift: 0px;
   --phone-sheet-cover: 0;
   --phone-sheet-settle: 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.app-body-phone.is-collapsed:not(.is-landscape) {
-  --phone-sheet-lift: var(--phone-top-height, 0px);
+.app-container:has(> .app-body-phone.is-collapsed:not(.is-landscape)) {
+  --phone-sheet-lift: var(--phone-sheet-rise, 0px);
   --phone-sheet-cover: 1;
+}
+
+/* The strip goes to the black the terminal fades to, its tabs fading into it,
+   and lies under the sheet: its own stacking never rises above it. */
+.app-container:has(> .app-body-phone:not(.is-landscape)) > .phone-tab-strip {
+  position: relative;
+  z-index: 0;
+  background: color-mix(
+    in srgb,
+    var(--term-black) calc(var(--phone-sheet-cover) * 100%),
+    transparent
+  );
+  transition: background-color var(--phone-sheet-settle);
+}
+
+.app-container:has(> .app-body-phone:not(.is-landscape)) > .phone-tab-strip .statusbar-inner {
+  opacity: calc(1 - var(--phone-sheet-cover));
+  transition: opacity var(--phone-sheet-settle);
+}
+
+.app-container:has(> .app-body-phone.is-collapsed:not(.is-landscape)) > .phone-tab-strip {
+  pointer-events: none;
 }
 
 .phone-top {
@@ -80,13 +105,19 @@
 
 /* The finger moves them; the transitions settle a release. */
 .app-body-phone[data-sheet-dragging] :is(.phone-top, .phone-lower),
-.app-no-animations .app-body-phone :is(.phone-top, .phone-lower) {
-  transition: none;
+.app-container:has(> [data-sheet-dragging]) > .phone-tab-strip,
+.app-container:has(> [data-sheet-dragging]) > .phone-tab-strip .statusbar-inner,
+.app-no-animations .app-body-phone :is(.phone-top, .phone-lower),
+.app-no-animations > .phone-tab-strip,
+.app-no-animations > .phone-tab-strip .statusbar-inner {
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-body-phone :is(.phone-top, .phone-lower) {
-    transition: none;
+  .app-body-phone :is(.phone-top, .phone-lower),
+  .phone-tab-strip,
+  .phone-tab-strip .statusbar-inner {
+    transition: none !important;
   }
 }
 
