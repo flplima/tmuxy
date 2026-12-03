@@ -143,13 +143,13 @@ export const LeavingTheStripEndsIt: Story = {
   },
 };
 
-export const TheCardCanBeReachedAndClosesTheTab: Story = {
+export const TheCardCanBeReachedAndIsOnlyThePicture: Story = {
   parameters: {
     docs: {
       story: { inline: false, iframeHeight: 600 },
       description: {
         story:
-          'Moving onto the card does not dismiss it — reaching for a control must not be what takes it away — and the ✕ in its corner closes the tab it is showing. The card sits below the strip, so the pointer has a gap to cross on the way; a short grace period covers the crossing.',
+          'Moving onto the card does not dismiss it: reaching for it must not be what takes it away. The card sits below the strip, so the pointer has a gap to cross on the way; a short grace period covers the crossing. It holds no close button and keeps no row for one: the picture starts at the card’s padding, the same above as at the side. Closing is the strip’s ✕ and the tab menu, which a right-click on the tab opens out of this card.',
       },
     },
   },
@@ -161,9 +161,8 @@ export const TheCardCanBeReachedAndClosesTheTab: Story = {
     );
 
     const bravo = tabButton(canvasElement, 'bravo');
-    const doomed = bravo.dataset.windowId as string;
     await userEvent.hover(bravo);
-    const card = await waitForPreview(doomed);
+    const card = await waitForPreview(bravo.dataset.windowId);
 
     const style = getComputedStyle(card);
     expect(parseFloat(style.paddingTop)).toBeGreaterThanOrEqual(8);
@@ -174,25 +173,23 @@ export const TheCardCanBeReachedAndClosesTheTab: Story = {
     await new Promise((r) => setTimeout(r, 600));
     expect(preview(), 'the card went away as the pointer reached it').not.toBeNull();
 
-    const close = canvasElement.ownerDocument.querySelector<HTMLElement>(
-      '[data-testid="tab-preview-close"]',
+    expect(card.querySelector('button')).toBeNull();
+    expect(card.textContent).not.toContain('✕');
+    // Layout offsets, not rects: the card may still be sliding in.
+    const frame = card.querySelector<HTMLElement>('.tab-preview-frame')!;
+    expect(frame.offsetTop).toBeCloseTo(parseFloat(style.paddingTop), 0);
+    expect(frame.offsetLeft).toBeCloseTo(parseFloat(style.paddingLeft), 0);
+    expect(card.clientHeight - frame.offsetTop - frame.offsetHeight).toBeCloseTo(
+      parseFloat(style.paddingBottom),
+      0,
     );
-    expect(close).not.toBeNull();
-    const closeBox = close!.getBoundingClientRect();
-    const cardBox = card.getBoundingClientRect();
-    const frameBox = card.querySelector('.tab-preview-frame')!.getBoundingClientRect();
-    expect(closeBox.right).toBeLessThanOrEqual(cardBox.right + 1);
-    expect(closeBox.top).toBeGreaterThanOrEqual(cardBox.top - 1);
-    expect(closeBox.bottom, 'the ✕ overlaps the picture').toBeLessThanOrEqual(frameBox.top + 1);
 
-    await userEvent.click(close!);
+    const doomed = bravo.dataset.windowId as string;
+    await userEvent.pointer({ keys: '[MouseRight]', target: bravo });
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByText('Close Tab', undefined, { timeout: 5000 }));
     await waitFor(
-      () =>
-        expect(
-          [...canvasElement.querySelectorAll<HTMLElement>('.tab-name[data-window-id]')].map(
-            (t) => t.dataset.windowId,
-          ),
-        ).not.toContain(doomed),
+      () => expect(canvasElement.querySelector(`.tab-name[data-window-id="${doomed}"]`)).toBeNull(),
       { timeout: 6000 },
     );
   },
@@ -244,7 +241,7 @@ export const ClickingTheCardOpensThatTab: Story = {
       story: { inline: false, iframeHeight: 600 },
       description: {
         story:
-          'The card is the tab’s button drawn larger, so it does what that button does: clicking it switches to that tab and puts the card away. Anything else would make you aim back at a strip of small targets to act on the thing you are already looking at. Its ✕ is the one part that means something else.',
+          'The card is the tab’s button drawn larger, so it does what that button does: clicking it switches to that tab and puts the card away. Anything else would make you aim back at a strip of small targets to act on the thing you are already looking at.',
       },
     },
   },

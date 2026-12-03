@@ -32,7 +32,10 @@ function readTab(page, windowId) {
       closeColor: style(close)?.color ?? null,
       closeOpacity: Number(style(close)?.opacity ?? 0),
       state: slot?.getAttribute('data-state') ?? null,
-      mark: mark ? { cls: mark.className, opacity: Number(style(mark).opacity) } : null,
+      mark: mark
+        ? { cls: mark.className, opacity: Number(style(mark).opacity), color: style(mark).color }
+        : null,
+      active: tab.getAttribute('aria-selected') === 'true',
     };
   }, windowId);
 }
@@ -55,6 +58,7 @@ describeE2E('Scenario: the close button at the end of a tab', {}, (ctx) => {
     await createWindowKeyboard(page);
     await waitForWindowCount(page, 2);
     const second = await page.evaluate(() => window.app?.view().activeTabId);
+    const secondPane = await page.evaluate(() => window.app?.view().activePaneId);
     // The pointer rests on the terminal, the middle of the page.
     const restAway = async () => {
       const size =
@@ -96,6 +100,26 @@ describeE2E('Scenario: the close button at the end of a tab', {}, (ctx) => {
     );
     await restAway();
 
+    // The active tab's busy spinner is as dim as a resting close button,
+    // not the active tab's accent.
+    tmuxyCli(['pane', 'state', 'working', secondPane]);
+    await waitUntil(
+      async () => {
+        const t = await readTab(page, second);
+        return (
+          t?.active &&
+          t.state === 'working' &&
+          t.mark.opacity === 1 &&
+          t.mark.color === rest.closeColor
+        );
+      },
+      {
+        what: "the active tab's spinner in the resting button's colour",
+        saw: async () => JSON.stringify([rest.closeColor, await readTab(page, second)]),
+      },
+    );
+    tmuxyCli(['pane', 'state', 'idle', secondPane]);
+
     // A state takes the slot, in the same room; the pointer brings the button back.
     tmuxyCli(['pane', 'state', 'error', firstPane]);
     const marked = await waitUntil(
@@ -113,6 +137,9 @@ describeE2E('Scenario: the close button at the end of a tab', {}, (ctx) => {
         saw: async () => JSON.stringify(await readTab(page, first)),
       },
     );
+    // A failure is not dimmed: it has to be seen.
+    expect(alpha(marked.mark.color)).toBe(1);
+    expect(marked.mark.color).not.toBe(rest.closeColor);
     expect(marked.slot.width).toBeCloseTo(rest.slot.width, 0);
     expect(marked.tab.width).toBeCloseTo(rest.tab.width, 0);
     await page.hover(`.tab-name[data-window-id="${first}"] .tab-name-label`);

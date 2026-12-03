@@ -120,6 +120,12 @@ export const CloseButtonAndState: Story = {
       expect(getComputedStyle(close).pointerEvents).toBe('none');
       expect(slot.getBoundingClientRect().width).toBeCloseTo(idleWidth, 1);
     }
+    // The busy spinner is as quiet as a resting button; a failure keeps its
+    // own colour. The active tab's spinner is the E2E's.
+    const colorOf = (name: string) => getComputedStyle(tabParts(canvasElement, name).mark!).color;
+    expect(colorOf('build')).toBe(restColor);
+    expect(colorOf('tests')).not.toBe(restColor);
+
     // The left side is the tab's icon, never its state.
     expect(tabParts(canvasElement, 'build').tab.firstElementChild).not.toContainElement(
       tabParts(canvasElement, 'build').mark,

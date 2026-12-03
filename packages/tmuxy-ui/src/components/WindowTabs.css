@@ -81,8 +81,16 @@
   font-size: 1em;
 }
 
-/* Dimmed at rest: the strip's icon-button colour (the + beside it) at half
-   strength, the full colour once the pointer is on the tab, and the
+/* Dimmed: the strip's icon-button colour (the + beside it) at half
+   strength. The close button wears it at rest, and the busy spinner always,
+   the active tab's too: it moves, and needs no more than that. The marks
+   that ask for you (error, needs input) keep their own colours. */
+.tab-close,
+.tab-mark.is-working {
+  color: color-mix(in srgb, var(--text-subtle) 50%, transparent);
+}
+
+/* At rest dimmed, the full colour once the pointer is on the tab, and the
    icon-button hover on the icon itself. */
 .tab-close {
   display: inline-flex;
@@ -95,7 +103,6 @@
   background: transparent;
   border: none;
   border-radius: var(--radius-md);
-  color: color-mix(in srgb, var(--text-subtle) 50%, transparent);
   font-size: 0.8em;
   cursor: pointer;
   transition:
