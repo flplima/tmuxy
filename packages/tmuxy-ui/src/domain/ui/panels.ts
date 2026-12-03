@@ -12,7 +12,7 @@
  */
 
 import { listEveryPane, type PanelPlacement, type PanelRun } from '../commandHelpers';
-import { SCRIPTS_DIR, STASH_SESSION } from '../tmuxyConstants.gen';
+import { CLI_PATH, SCRIPTS_DIR, STASH_SESSION } from '../tmuxyConstants.gen';
 import type { PaneId, WindowId } from '../ids';
 import { layoutOrDefaults, DEFAULT_UI_LAYOUT } from './defaultLayout';
 import { uiAreaItems, type UiItem, type UiLayout } from './layout';
@@ -30,7 +30,7 @@ export interface SidebarPanel {
   readonly icon?: string;
   /** For `pane`: the argv it runs, none for the default shell. For `list`: the run that prints its rows. */
   readonly exec?: readonly string[];
-  /** For `page`: an HTML file, relative to the config dir. */
+  /** For `page`: an HTML file, relative to the config dir (a plugin's: to the plugin). */
   readonly page?: string;
 }
 
@@ -114,6 +114,9 @@ export function isDrawnPanel(panel: SidebarPanel): boolean {
   return panel.view === 'builtin' || panel.view === 'list';
 }
 
+/** A `@tmuxy-panel` value: side, panel id, session (`panelPaneKey`). */
+const PANE_KEY = /^(left|right)\/([^/]+)\/(.*)$/;
+
 /** The `@tmuxy-panel` of the pane that runs `panelId` for `side` of `session`. */
 export function panelPaneKey(side: SidebarSide, panelId: string, session: string): string {
   return `${side}/${panelId}/${session}`;
@@ -129,13 +132,24 @@ function shellWord(word: string): string {
   return /^[\w./=:@%+-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`;
 }
 
+/** Whether `id` is a plugin's item (`<plugin>.<name>`): neither tmuxy's own nor the user's. */
+function isPluginItem(id: string): boolean {
+  const prefix = id.split('.', 1)[0];
+  return prefix !== id && prefix !== 'core' && prefix !== 'user';
+}
+
 /**
  * What runs in `panel`'s pane. A drawn panel's pane runs the tree widget,
  * which only holds the column's place. A page runs the preview widget on its
- * file, from the config dir; so does a program named relative to it.
+ * file, from the config dir; so does a program named relative to it. A
+ * plugin's panel runs `tmuxy ui panel-run` with its id alone, which reads
+ * what to run from the plugin itself, in the plugin's directory.
  */
 export function panelRun(panel: SidebarPanel, hostCommand: string): PanelRun {
   if (isDrawnPanel(panel)) return { command: hostCommand, cwd: 'pane' };
+  if (isPluginItem(panel.id)) {
+    return { command: `"${CLI_PATH}" ui panel-run ${shellWord(panel.id)}`, cwd: 'pane' };
+  }
   if (panel.view === 'page' && panel.page) {
     return {
       command: `${SCRIPTS_DIR}/tmuxy-widget-preview ${shellWord(panel.page)}`,
@@ -168,6 +182,32 @@ export function parsePanelPanes(raw: string): PanelPaneRow[] {
       rows.push({ paneId: match[1] as PaneId, parked: match[2] === 'stash', key: match[3] });
   }
   return rows;
+}
+
+/**
+ * The panes, shown or parked, of the plugin panels the layout no longer has
+ * (their plugin was removed), for the side and session of `key`: every one
+ * whose key is not among `live` (the keys of the panels the column can
+ * show). A `user.` panel's pane is kept, so an edit of `ui.toml` kills
+ * nothing.
+ */
+export function gonePanes(
+  rows: readonly PanelPaneRow[],
+  key: string,
+  live: readonly string[],
+): PaneId[] {
+  const own = PANE_KEY.exec(key);
+  if (!own) return [];
+  return rows.flatMap((row) => {
+    const match = PANE_KEY.exec(row.key);
+    const gone =
+      match !== null &&
+      match[1] === own[1] &&
+      match[3] === own[3] &&
+      isPluginItem(match[2]) &&
+      !live.includes(row.key);
+    return gone ? [row.paneId] : [];
+  });
 }
 
 /**

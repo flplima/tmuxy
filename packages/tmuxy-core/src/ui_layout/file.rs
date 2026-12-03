@@ -123,6 +123,18 @@ pub struct ItemDef {
     pub page: Option<String>,
 }
 
+impl ItemDef {
+    /// How a panel shows: its `view`, else `page` when it names a page, else
+    /// `pane`.
+    pub fn panel_view(&self) -> View {
+        self.view.unwrap_or(if self.page.is_some() {
+            View::Page
+        } else {
+            View::Pane
+        })
+    }
+}
+
 const ALL: &[Kind] = &Kind::ALL;
 const RUNS: &[Kind] = &[Kind::Action, Kind::Text, Kind::Exec];
 const EXEC_PANEL: &[Kind] = &[Kind::Exec, Kind::Panel];

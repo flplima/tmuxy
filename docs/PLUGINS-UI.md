@@ -19,7 +19,7 @@ install order (your own plugin first). Every key is checked with its line by
 | Every item it defines is `<plugin>.<id>` | One plugin cannot redefine another's items, or tmuxy's |
 | An area takes only `add`, and only the plugin's own ids | A plugin suggests where its items go; it never replaces or hides what others placed. A whole list is a preset's. |
 | No `builtin` item | Only tmuxy draws built-ins |
-| A panel is `view = "list"` | The server runs a list's command in the plugin; a `pane` or `page` panel of a plugin is not run yet |
+| A panel is a `list`, `pane` or `page` | A `list` and a `pane` name their `exec` (a plugin opens no bare shell); a `page` names an `.html` file inside the plugin. No `builtin` panel. |
 | An `exec` argv names a program inside the plugin | As every plugin command: resolved and checked at each run, never by a shell |
 | An `action` of the plugin's own prefix names one of its `[[actions]]` | A typo fails the check, not a click |
 
@@ -41,6 +41,32 @@ action command ([PLUGIN-API.md](PLUGIN-API.md#the-environment-of-a-command)):
 `TMUXY_TARGET_PANE` is empty, and the context has `trigger: "ui"` and
 `item`, the item's id. A program that is not a file inside the plugin is
 not run, and the server logs why.
+
+### Its `pane` and `page` panels
+
+A `pane` or `page` panel goes in `sidebar.left` or `sidebar.right` like a
+`list`, and the column's switcher shows it. Its pane runs `tmuxy ui
+panel-run <id>`: the client's command line carries the panel's id and
+nothing else. That process reads the plugin's own manifest at every start,
+so `ui.toml` cannot change what a plugin panel runs, and a plugin removed
+since starts nothing (a restored pick of one included).
+
+| View | What runs in its pane |
+| --- | --- |
+| `pane` | Its `exec`, as an `exec` item runs (the program a file inside the plugin, symlinks resolved; the plugin's directory and environment), in a terminal of its own |
+| `page` | The preview widget on its file, as `tmuxy open` shows a page. The file is checked again at each start: a regular file whose real path stays inside the plugin. |
+
+A plugin page is a preview like any other
+([SECURITY-WIDGETS.md](SECURITY-WIDGETS.md)): a sandboxed frame with an
+opaque origin, no network (no `--net`), resources read only from the
+page's own folder, and `tmuxy.emit` to its own pane as its one way out. It
+cannot reach the app's document, its API or another pane. A remote URL is
+not a page: the contract names an HTML file for `ui.toml` too.
+
+Removing the plugin takes its panels out of the switcher. A column that
+showed one shows the side's first panel again, and the panes the removed
+panels ran, shown or parked, are killed. A `user.` panel's pane is never
+killed this way: an edit of `ui.toml` stops nothing.
 
 A layout is reread when `plugins.json` changes (install, update, remove)
 and when your own `tmuxy-plugin.toml` is saved. An edit to a linked
@@ -104,17 +130,22 @@ repository; a linked one is named in a note. The result passes
 
 ## Trust
 
-A preset or `[ui]` with no `exec` item and no `list` panel is data: it
-cannot run anything. Those that run are capabilities, so the install gate
-lists every one with its argv (`ui runs`), from `[ui]` and from every preset
-file, and every area `[ui]` places items in (`ui places`). An update that
-adds or changes one shows it and asks again.
+A preset or `[ui]` with no `exec` item and no `list`, `pane` or `page`
+panel is data: it cannot run anything. Those that run are capabilities, so
+the install gate lists every one with its argv (`ui runs`: an `exec` item,
+a `list` or a `pane` panel), every page a panel shows (`ui pages`), from
+`[ui]` and from every preset file, and every area `[ui]` places items in
+(`ui places`). An update that adds or changes one shows it and asks again.
 
 ## Held by
 
 `tmuxy_core::plugins` unit tests (`tests_ui.rs`: the rules, the layer in the
-merge, a run's directory and environment, apply, export; `theme_contract.rs`),
+merge, a run's directory and environment, apply, export; `tests_ui_panels.rs`:
+a `pane` and a `page` panel's rules, their lines, how each starts and that a
+removed plugin's starts nothing; `theme_contract.rs`),
 `packages/tmuxy-server/tests/preset_verbs.rs` (the verbs, as the CLI runs
-them), `tests/cli/cli-preset.test.js` (the routing) and
+them), `tests/cli/cli-preset.test.js` (the routing),
 `tests/16-personalization-plugins.test.js` (a dev-linked plugin's item in
-the status line, a preset applied in the app, the plugin removed).
+the status line, a preset applied in the app, the plugin removed) and
+`tests/16-personalization-plugin-panels.test.js` (its `pane` panel's output
+and its page in the right column, the plugin removed).

@@ -434,3 +434,43 @@ fn the_gate_lists_what_a_plugin_layout_runs_and_where_it_places() {
         "a plugin with no layout runs nothing there"
     );
 }
+
+#[test]
+fn the_gate_lists_a_plugin_panel_and_shows_it_changed() {
+    let panels = |argv: &str| {
+        format!(
+            "{MANIFEST}\n[ui.items.\"devtools.top\"]\nkind = \"panel\"\nview = \"pane\"\nexec = {argv}\n\
+             [ui.items.\"devtools.site\"]\nkind = \"panel\"\npage = \"pages/site.html\"\n\
+             [ui.areas.\"sidebar.right\"]\nadd = [\"devtools.top\", \"devtools.site\"]\n"
+        )
+    };
+    let m = parsed(&panels("[\"bin/top\"]"));
+    let subject = |manifest, previous| Subject {
+        manifest,
+        source: "o/r",
+        sha: None,
+        previous,
+    };
+    let text = gate::render(&subject(&m, None), false);
+    assert!(
+        text.contains("  ui runs   devtools.top (ui): bin/top"),
+        "{text}"
+    );
+    assert!(
+        text.contains("  ui pages  devtools.site (ui): pages/site.html"),
+        "{text}"
+    );
+    assert!(text.contains("  ui places sidebar.right"), "{text}");
+    let changed = parsed(&panels("[\"bin/top\", \"--all\"]"));
+    let update = gate::render(&subject(&changed, Some((&m, None))), false);
+    assert!(
+        update.contains("~ ui run devtools.top (ui): bin/top --all"),
+        "{update}"
+    );
+    let old = parsed(MANIFEST);
+    let update = gate::render(&subject(&m, Some((&old, None))), false);
+    assert!(
+        update.contains("+ ui page devtools.site (ui): pages/site.html"),
+        "{update}"
+    );
+}

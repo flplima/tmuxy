@@ -1,0 +1,7 @@
+#!/bin/sh
+# Says which plugin ran it, and whether it ran in the plugin's directory,
+# then stays, as a panel's program does.
+where=elsewhere
+[ -f tmuxy-plugin.toml ] && where=home
+printf 'PANEL-%s-%s\n' "$TMUXY_PLUGIN_NAME" "$where"
+exec sleep 600

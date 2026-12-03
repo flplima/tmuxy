@@ -39,8 +39,8 @@ Every action command gets:
 
 A `[[cli]]` verb's command (`tmuxy plugin <verb>`) gets the same variables (no selection), runs in
 the caller's working directory, and has `trigger: "cli"` in its context.
-An `exec` item's or a `list` panel's command gets them too, runs in the
-plugin's directory, has an empty `TMUXY_TARGET_PANE`, and has `trigger:
+An `exec` item's, or a `list` or `pane` panel's, command gets them too,
+runs in the plugin's directory, has an empty `TMUXY_TARGET_PANE`, and has `trigger:
 "ui"` and `item` in its context.
 
 As every process in a tmuxy pane, a command also has `TMUX`, `TMUX_PANE` (the
@@ -64,7 +64,7 @@ pane it runs in) and the `tmuxy` CLI.
 
 | Field | Meaning |
 | --- | --- |
-| `trigger` | `menu` (a menu item), `action` (`tmuxy plugin action`), `cli` (`tmuxy plugin <verb>`), `key` (a `[[keys]]` binding), `link` (a `[[link_handlers]]` click), `guard` (a `[[guards]]` command), `ui` (an `exec` item or a `list` panel). |
+| `trigger` | `menu` (a menu item), `action` (`tmuxy plugin action`), `cli` (`tmuxy plugin <verb>`), `key` (a `[[keys]]` binding), `link` (a `[[link_handlers]]` click), `guard` (a `[[guards]]` command), `ui` (an `exec` item, or a `list` or `pane` panel). |
 | `item` | Present only for `trigger: "ui"`: the item's id (`clock.time`). |
 | `action` | The action's id; absent for a verb. |
 | `pane` | The target pane, as tmux described it when the action opened. |

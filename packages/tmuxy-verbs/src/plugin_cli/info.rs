@@ -183,6 +183,11 @@ pub(super) fn check(dir: &Path, json: bool) -> Outcome {
             problems.push(format!("{shown}: {what}: {e}"));
         }
     }
+    for page in m.ui_pages() {
+        if let Err(e) = tmuxy_core::plugins::manifest::resolve_page(dir, &page.page) {
+            problems.push(format!("{shown}: {} item {}: {e}", page.from, page.item));
+        }
+    }
     let installed = Registry::load(&Layout::current()).unwrap_or_default();
     for c in &m.cli {
         if let Some((other, _)) = installed.verb(&c.verb).filter(|(p, _)| p.name != m.name) {

@@ -531,12 +531,7 @@ fn sheet_view_problem(area: &Area, id: &str, item: &ResolvedItem) -> Option<Stri
     if area.id != "phone.bottom" || item.kind != Kind::Panel {
         return None;
     }
-    let view = item.def.view.unwrap_or(if item.def.page.is_some() {
-        View::Page
-    } else {
-        View::Pane
-    });
-    let name = match view {
+    let name = match item.def.panel_view() {
         View::Pane => "pane",
         View::Page => "page",
         View::List | View::Builtin => return None,

@@ -1,0 +1,22 @@
+# A plugin for the E2E suite (tests/16-personalization-plugin-panels.test.js):
+# a `pane` panel and a `page` panel in the right sidebar, from [ui].
+[plugin]
+api = 1
+name = "e2e-panels"
+version = "1.0.0"
+description = "A pane panel and a page panel in the right sidebar"
+
+[ui.items."e2e-panels.top"]
+kind = "panel"
+view = "pane"
+title = "Top"
+exec = ["bin/top"]
+
+[ui.items."e2e-panels.site"]
+kind = "panel"
+view = "page"
+title = "Site"
+page = "pages/site.html"
+
+[ui.areas."sidebar.right"]
+add = ["e2e-panels.top", "e2e-panels.site"]

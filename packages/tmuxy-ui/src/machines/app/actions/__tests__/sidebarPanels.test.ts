@@ -130,3 +130,52 @@ describe('a column a fresh client finds showing a pane panel', () => {
     expect(fetched(tmux)).toEqual([expect.objectContaining({ side: 'left', panelId: 'user.top' })]);
   });
 });
+
+/**
+ * A plugin removed while its panel is shown: the next layout has no such
+ * panel, so the column shows the first one left and asks for the server's
+ * panes, to bring that one's pane back and let the lost one's go. A layout
+ * that keeps the shown panel asks for nothing.
+ */
+describe("a column showing a removed plugin's panel", () => {
+  const withPlugin: UiLayout = {
+    ...layout,
+    areas: { ...layout.areas, 'sidebar.left': ['core.panel.tree', 'views.top'] },
+    items: { ...layout.items, 'views.top': { kind: 'panel', view: 'pane', exec: ['bin/top'] } },
+  };
+  const fetched = (tmux: ReturnType<typeof recorder>) =>
+    tmux.received.filter((e) => e.type === 'FETCH_PANEL_PANES');
+
+  it('falls back to the first panel and asks to bring its pane back', () => {
+    const tmux = recorder();
+    const actor = startApp({ actors: { tmuxActor: tmux.logic } });
+    actor.send({ type: 'UI_LAYOUT_RECEIVED', layout: withPlugin });
+    actor.send(state('views.top'));
+    expect(fetched(tmux)).toHaveLength(1);
+    actor.send({ type: 'UI_LAYOUT_RECEIVED', layout: { ...withPlugin } });
+    expect(fetched(tmux)).toHaveLength(1);
+    actor.send({ type: 'UI_LAYOUT_RECEIVED', layout: DEFAULT_UI_LAYOUT });
+    expect(selectShownPanel(actor.getSnapshot().context, 'left').id).toBe('core.panel.tree');
+    expect(fetched(tmux)).toEqual([
+      expect.objectContaining({ panelId: 'views.top' }),
+      expect.objectContaining({ side: 'left', panelId: 'core.panel.tree' }),
+    ]);
+    // The column holds the lost panel's pane: the host's comes back, and it goes.
+    actor.send({
+      type: 'PANEL_PANES_LOADED',
+      side: 'left',
+      panelId: 'core.panel.tree',
+      rows: [
+        { paneId: pid('%1'), parked: false, key: 'left/views.top/main' },
+        { paneId: pid('%7'), parked: true, key: 'left/host/main' },
+      ],
+    });
+    const ops = tmux.ops();
+    expect(ops).toContainEqual(
+      expect.objectContaining({ _tag: 'PlaceSidebarPanel', current: pid('%1'), parked: pid('%7') }),
+    );
+    expect(ops[ops.length - 1]).toEqual(
+      expect.objectContaining({ _tag: 'KillPane', paneId: pid('%1') }),
+    );
+  });
+});

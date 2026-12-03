@@ -3,6 +3,7 @@ import { Either, Schema } from 'effect';
 import type { UiLayout } from '../ui/layout';
 import { DEFAULT_UI_LAYOUT } from '../ui/defaultLayout';
 import {
+  gonePanes,
   HOST_PANEL,
   isDrawnPanel,
   panelRun,
@@ -65,6 +66,25 @@ describe('sidebar panels', () => {
     expect(paneKeyFor('left', panels[2], 'work')).toBe('left/user.lazygit/work');
   });
 
+  it("of a plugin run tmuxy's launcher with the panel's id, never the plugin's argv or path", () => {
+    const layout = withSidebars(
+      { 'sidebar.right': ['views.top', 'views.site'] },
+      {
+        'views.top': { kind: 'panel', view: 'pane', exec: ['bin/top', '-d', '1'] },
+        'views.site': { kind: 'panel', page: 'pages/site.html' },
+      },
+    );
+    const [top, site] = sidebarPanels(layout, 'right');
+    expect(panelRun(top, 'tree')).toEqual({
+      command: '"$TMUXY_DATA_DIR/bin/tmuxy-cli" ui panel-run views.top',
+      cwd: 'pane',
+    });
+    expect(site.view).toBe('page');
+    expect(panelRun(site, 'tree').command).toBe(
+      '"$TMUXY_DATA_DIR/bin/tmuxy-cli" ui panel-run views.site',
+    );
+  });
+
   it('fall back to the default when the area holds none tmuxy can draw', () => {
     const layout = withSidebars({ 'sidebar.right': [] }, {});
     expect(sidebarPanels(layout, 'right').map((p) => p.id)).toEqual(['core.panel.shell']);
@@ -110,6 +130,27 @@ describe("a pane panel's pane", () => {
       'new-session -d -s __tmuxy_stash -n stash -x 80 -y 24',
       "split-window -d -t %4 -c '#{@tmuxy-config-dir}'",
     ]);
+  });
+});
+
+describe("a removed plugin's panel pane", () => {
+  it('is named for killing, shown or parked, and a user panel, the other side or session is kept', () => {
+    const rows = parsePanelPanes(
+      [
+        '%4 - right/views.top/work',
+        '%5 stash right/views.site/work',
+        '%6 stash right/user.htop/work',
+        '%7 stash right/views.top/other',
+        '%8 stash left/views.top/work',
+        '%9 stash right/core.panel.shell/work',
+        '%10 stash right/views.kept/work',
+      ].join('\n'),
+    );
+    const live = ['right/core.panel.shell/work', 'right/views.kept/work'];
+    expect(gonePanes(rows, 'right/core.panel.shell/work', live)).toEqual(['%4', '%5']);
+    expect(
+      gonePanes(rows, 'right/core.panel.shell/work', [...live, 'right/views.top/work']),
+    ).toEqual(['%5']);
   });
 });
 

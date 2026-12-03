@@ -12,6 +12,7 @@ import { TmuxOp } from '../../../domain/commands';
 import { sidebarWindow } from '../../../domain/windows';
 import {
   DEFAULT_PANE_PANEL,
+  gonePanes,
   isDrawnPanel,
   panelPaneKey,
   paneKeyFor,
@@ -26,9 +27,18 @@ import { selectSidebarPane } from '../../selectors/panesAndSidebars';
 import { selectShownPanel, selectSidebarPanels } from '../../selectors/sidebarPanels';
 import { patchSidebar } from './sidebars';
 
-/** Ask for the server's panes, to bring a `pane` or `page` panel's pane into the column. */
-function requestPanelPane(enqueue: Enqueue, side: SidebarSide, panel: SidebarPanel) {
-  if (isDrawnPanel(panel)) return;
+/**
+ * Ask for the server's panes, to bring a `pane` or `page` panel's pane into
+ * the column. A drawn panel needs none, unless the column's pane is one the
+ * layout lost (`always`).
+ */
+function requestPanelPane(
+  enqueue: Enqueue,
+  side: SidebarSide,
+  panel: SidebarPanel,
+  always = false,
+) {
+  if (isDrawnPanel(panel) && !always) return;
   enqueue(sendTo('tmux', { type: 'FETCH_PANEL_PANES' as const, side, panelId: panel.id }));
 }
 
@@ -71,8 +81,11 @@ export const sidebarPanelsActions = {
     const { side } = event;
     const panel = selectShownPanel(context, side);
     const pane = selectSidebarPane(context, side);
-    if (panel.id !== event.panelId || isDrawnPanel(panel) || !pane?.windowId) return;
+    if (panel.id !== event.panelId || !pane?.windowId) return;
     const session = context.sessionName;
+    const key = paneKeyFor(side, panel, session);
+    const live = selectSidebarPanels(context, side).map((p) => paneKeyFor(side, p, session));
+    const gone = gonePanes(event.rows, key, live);
     const placement = placePanelPane(
       event.rows,
       {
@@ -80,11 +93,17 @@ export const sidebarPanelsActions = {
         current: pane.tmuxId,
         fallbackKey: panelPaneKey(side, DEFAULT_PANE_PANEL[side], session),
       },
-      paneKeyFor(side, panel, session),
+      key,
       panelRun(panel, LEFT_SIDEBAR_WIDGET),
     );
-    if (!placement) return;
+    // A drawn panel is drawn over whatever the column runs; its pane is
+    // brought back only to replace one whose plugin was removed.
+    if (!placement || (isDrawnPanel(panel) && !gone.includes(pane.tmuxId))) return;
     enqueue(sendTo('tmux', { type: 'SEND_OP' as const, op: TmuxOp.PlaceSidebarPanel(placement) }));
+    // Then the removed plugins' panes go, the one just moved out included.
+    for (const paneId of gone) {
+      enqueue(sendTo('tmux', { type: 'SEND_OP' as const, op: TmuxOp.KillPane({ paneId }) }));
+    }
   }),
 };
 
@@ -108,17 +127,26 @@ function reconcilePanel(prev: Ctx, next: Ctx, side: SidebarSide, enqueue: Enqueu
 }
 
 /**
- * The client's first layout has arrived: until now it knew only the
+ * A layout has arrived. The first: until now the client knew only the
  * defaults, so a column whose window was already here was read as showing
  * its first panel, and a pick naming a `pane` or `page` panel never had its
  * pane brought in. Bring it in now, as a window that appears is handed its.
- * A later layout is no first sight of anything, and asks for nothing.
+ * A later one asks only for a column whose shown panel it took away (its
+ * plugin removed): the column shows the next one, and the lost one's pane
+ * goes.
  */
-export function reconcilePanelsOnFirstLayout(prev: Ctx, next: Ctx, enqueue: Enqueue) {
-  if (prev.uiLayout !== EMPTY_UI_LAYOUT) return;
+export function reconcilePanelsOnLayout(prev: Ctx, next: Ctx, enqueue: Enqueue) {
+  const first = prev.uiLayout === EMPTY_UI_LAYOUT;
   for (const side of ['left', 'right'] as const) {
-    if (sidebarWindow(next.windows, side)) {
-      requestPanelPane(enqueue, side, selectShownPanel(next, side));
+    if (!sidebarWindow(next.windows, side)) continue;
+    const shown = selectShownPanel(next, side);
+    if (first) {
+      requestPanelPane(enqueue, side, shown);
+      continue;
+    }
+    const was = selectShownPanel(prev, side).id;
+    if (!selectSidebarPanels(next, side).some((p) => p.id === was)) {
+      requestPanelPane(enqueue, side, shown, true);
     }
   }
 }

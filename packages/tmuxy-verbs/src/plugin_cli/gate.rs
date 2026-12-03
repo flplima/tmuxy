@@ -12,7 +12,7 @@ use std::io::{BufRead, IsTerminal, Write};
 
 use tmuxy_core::plugins::keys;
 use tmuxy_core::plugins::manifest::{
-    Action, Dependency, Guard, Key, LinkHandler, LinkMatch, Manifest, Setting, Theme, UiRun,
+    Action, Dependency, Guard, Key, LinkHandler, LinkMatch, Manifest, Setting, Theme, UiPage, UiRun,
 };
 use tmuxy_core::plugins::registry::on_path;
 use tmuxy_core::plugins::PluginError;
@@ -157,6 +157,10 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
         let label = if i == 0 { "ui runs" } else { "" };
         line(format!("  {label:<10}{}", describe_run(run)));
     }
+    for (i, page) in m.ui_pages().iter().enumerate() {
+        let label = if i == 0 { "ui pages" } else { "" };
+        line(format!("  {label:<10}{}", describe_page(page)));
+    }
     let areas = m.ui_areas();
     if !areas.is_empty() {
         line(format!("  {:<10}{}", "ui places", areas.join(", ")));
@@ -225,6 +229,10 @@ fn describe_guard(g: &Guard) -> String {
 /// attached, unasked, so the gate shows its argv.
 fn describe_run(run: &UiRun) -> String {
     format!("{} ({}): {}", run.item, run.from, run.argv.join(" "))
+}
+
+fn describe_page(page: &UiPage) -> String {
+    format!("{} ({}): {}", page.item, page.from, page.page)
 }
 
 fn describe_dependency(d: &Dependency) -> String {
@@ -351,6 +359,14 @@ fn diff_layout(changes: &mut Vec<String>, old: &Manifest, new: &Manifest) {
         &new.ui_runs(),
         |r| r.item.clone(),
         describe_run,
+    );
+    diff_entries(
+        changes,
+        "ui page",
+        &old.ui_pages(),
+        &new.ui_pages(),
+        |p| p.item.clone(),
+        describe_page,
     );
     diff_entries(
         changes,
