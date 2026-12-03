@@ -33,6 +33,11 @@ function navigableItems(panel: HTMLElement): HTMLElement[] {
   );
 }
 
+/** The menu's first entry, or the column itself when it has none to land on. */
+function focusFirst(panel: HTMLElement): void {
+  (navigableItems(panel)[0] ?? panel).focus({ preventScroll: true });
+}
+
 export interface MenuPanelProps {
   id: string;
   anchor: SurfaceAnchor;
@@ -201,11 +206,18 @@ function MenuSurface({
   // draws it: a passive effect runs a task later, and a key landing in between
   // would close the column before the late focus pulls the cursor back into it.
   useLayoutEffect(() => {
-    const panel = surfaceRef.current;
-    if (!panel) return;
-    const first = navigableItems(panel)[0];
-    (first ?? panel).focus({ preventScroll: true });
+    if (surfaceRef.current) focusFirst(surfaceRef.current);
   }, [surfaceRef]);
+
+  // The entries can change under an open menu (a layout push: a ui.toml save,
+  // a plugin install). When the focused one is taken away the browser drops
+  // the focus on the body, where Escape and the arrows no longer reach the
+  // menu: take it back. Checked on every commit, the one that removed it too.
+  useLayoutEffect(() => {
+    const panel = surfaceRef.current;
+    const active = document.activeElement;
+    if (panel && (active === null || active === document.body)) focusFirst(panel);
+  });
 
   useEffect(() => {
     if (parent) return;
