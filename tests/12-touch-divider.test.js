@@ -4,15 +4,35 @@
  * zooms the terminal — the panes, their headers and tmux's status line as one
  * picture, from the top-left corner — as far as the sheet gives room, and the
  * zoom is kept for the next load. Dragged back up it settles on the
- * terminal's own size; up past that, the sheet rises over the terminal and
- * the keys, which keep their size and fade to dark, and covers the screen
- * under the tab strip; down again, it goes back under the keys.
+ * terminal's own size; up past that, the sheet rises over the tab strip, the
+ * terminal and the keys, which keep their size and fade to dark, to the top
+ * of the screen; down again, it goes back under the keys and the strip's
+ * tabs take a tap again. The key row is on the terminal's background.
  *
- * Every assertion is about boxes on screen.
+ * Every assertion but the colours is about boxes on screen.
  */
 
 const { PHONE, phoneContext, drag, boxOf, waitForPhoneGrid } = require('./helpers/phone');
 const { describeE2E, waitForCondition } = require('./helpers');
+const { tmuxWindow } = require('./helpers/tmux-read');
+const { settled } = require('./helpers/wait');
+
+/** The strip's tabs on screen, each with whether a finger on it would reach it or the sheet. */
+const stripTabs = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.phone-tab-strip .tab-name[data-window-id]')].map((el) => {
+      const r = el.getBoundingClientRect();
+      const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const hit = document.elementFromPoint(at.x, at.y);
+      return {
+        ...at,
+        id: el.dataset.windowId,
+        active: el.getAttribute('aria-selected') === 'true',
+        reached: el.contains(hit),
+        covered: hit?.closest('.phone-lower') != null,
+      };
+    }),
+  );
 
 /** What the split draws: the handle, the picture, the keys, the sheet. */
 const splitState = (page) =>
@@ -32,6 +52,9 @@ const splitState = (page) =>
       lower: box('.phone-lower'),
       tabs: box('.phone-tabs'),
       strip: box('[data-testid="phone-tab-strip"]'),
+      stripFade: Number(
+        getComputedStyle(document.querySelector('.phone-tab-strip .statusbar-inner')).opacity,
+      ),
       fade: Number(getComputedStyle(document.querySelector('[data-testid="phone-top"]')).opacity),
     };
   });
@@ -40,7 +63,7 @@ describeE2E(
   'Phone width (390px) with a touchscreen: the bottom sheet under the keys',
   { context: phoneContext(PHONE) },
   (ctx) => {
-    test('a drag down zooms the terminal as one picture and is kept for the next load; back up it settles; up past it raises the sheet over the fading terminal; down lowers it', async () => {
+    test('a drag down zooms the terminal as one picture and is kept for the next load; back up it settles; up past it raises the sheet over the tab strip and the fading terminal; down lowers it', async () => {
       await ctx.setupPage();
       await waitForPhoneGrid(ctx.page);
       const page = ctx.page;
@@ -57,6 +80,35 @@ describeE2E(
         const from = { x: bar.left + bar.width / 2, y: bar.top + bar.height / 2 };
         await drag(page, from, { x: from.x, y: from.y + dy });
       };
+
+      // A second tab, by the strip's +, to be tapped once the sheet has gone.
+      const add = await boxOf(page, '.phone-tab-strip .tab-add');
+      await page.touchscreen.tap(add.left + add.width / 2, add.top + add.height / 2);
+      let tabs = [];
+      await waitForCondition(
+        page,
+        async () => {
+          tabs = await stripTabs(page);
+          return tabs.length === 2 && tabs[1].active && /^@\d+$/.test(tabs[1].id);
+        },
+        15000,
+        () => `a second tab, current (last: ${JSON.stringify(tabs)})`,
+      );
+      await waitForPhoneGrid(page);
+
+      // The key row is on the terminal's own background, black in the default theme.
+      const colours = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        probe.style.backgroundColor = 'var(--term-background)';
+        document.querySelector('.app-container').appendChild(probe);
+        const terminal = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return {
+          terminal,
+          keys: getComputedStyle(document.querySelector('.key-row')).backgroundColor,
+        };
+      });
+      expect(colours).toEqual({ terminal: 'rgb(0, 0, 0)', keys: 'rgb(0, 0, 0)' });
 
       // 0. At rest: the terminal at its own size, the sheet and its handle
       //    right under the keys, the tab bar right under the handle.
@@ -100,28 +152,52 @@ describeE2E(
         'the own size',
       );
 
-      // 4. Up from its own size: the sheet rises over the terminal and the
-      //    keys, which keep their size and fade out, and covers the screen
-      //    under the tab strip.
+      // 4. Up from its own size: the sheet rises over the tab strip, the
+      //    terminal and the keys, which keep their size and fade out, to the
+      //    top of the screen (no safe-area inset here). A finger where a tab
+      //    was reaches the sheet, and tmux is told of no new size.
+      const cells = () => {
+        const { width, height } = tmuxWindow(tabs[1].id);
+        return { width, height };
+      };
+      const sized = cells();
+      // The release above is still easing the sheet home when its boxes first
+      // read as at rest, and a finger down then can miss the handle.
+      await settled(() => splitState(page), { what: 'the split at rest' });
       await dragBar(-300);
       await until(
-        (s) => s.fade === 0 && Math.abs(s.lower.top - s.strip.bottom) < 1,
-        'the sheet over the page',
+        (s) => s.fade === 0 && s.stripFade === 0 && Math.abs(s.lower.top) < 1,
+        'the sheet over the page and the strip',
       );
+      expect(rest.strip.top).toBeCloseTo(0, 0);
+      const under = await settled(() => stripTabs(page), { what: "the strip's tabs" });
+      expect(under.map((t) => t.covered)).toEqual([true, true]);
+      expect(cells()).toEqual(sized);
       expect(state.top.height).toBeCloseTo(rest.top.height, 0);
       expect(state.grid.height).toBeCloseTo(rest.grid.height, 0);
       expect(state.bar.top).toBeCloseTo(state.lower.top, 0);
       expect(state.lower.bottom).toBeCloseTo(PHONE.height, 0);
       expect(state.tabs.top).toBeCloseTo(state.bar.bottom, 0);
 
-      // 5. Down again: back under the keys, the page as at rest.
+      // 5. Down again: back under the keys, the page as at rest, and a tap on
+      //    the first tab switches to it.
       await dragBar(300);
       await until(
-        (s) => s.fade === 1 && Math.abs(s.lower.top - rest.lower.top) < 1,
+        (s) => s.fade === 1 && s.stripFade === 1 && Math.abs(s.lower.top - rest.lower.top) < 1,
         'the sheet back under the keys',
       );
       expect(state.grid.height).toBeCloseTo(rest.grid.height, 0);
       expect(state.keys.top).toBeCloseTo(rest.keys.top, 0);
+      expect(cells()).toEqual(sized);
+      const [first] = await settled(() => stripTabs(page), { what: "the strip's tabs" });
+      expect(first.reached).toBe(true);
+      await page.touchscreen.tap(first.x, first.y);
+      await waitForCondition(
+        page,
+        async () => (await stripTabs(page))[0].active,
+        15000,
+        'the first tab, tapped, current',
+      );
     }, 120000);
   },
 );

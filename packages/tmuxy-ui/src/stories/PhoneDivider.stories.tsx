@@ -3,8 +3,8 @@
  * phone's width (components/phone/PhoneDivider.tsx, domain/phoneSplit.ts):
  * dragged down it zooms the terminal — the panes, their headers and tmux's
  * status line as one picture — as far as the sheet gives room; dragged up
- * from the terminal's own size it raises the sheet over the page, which
- * keeps its size and fades to dark, and down again lowers it. The split is
+ * from the terminal's own size it raises the sheet over the tab strip and the
+ * page, which keep their size and fade to dark, and down again lowers it. The split is
  * kept for the device's next load.
  */
 
@@ -69,7 +69,7 @@ export const DragTheBarToZoomOrFold: Story = {
       story: { inline: false, iframeHeight: 844 },
       description: {
         story:
-          'Dragged down 150px, the handle zooms the terminal by the height it gives it: the grid and tmux’s status line grow together from the top-left corner, the keys stay under them and the sheet gives up the room. Dragged back up, the terminal settles on its own size; dragged up past that, the sheet rises over the terminal and the keys, which keep their size and fade to dark, and covers the screen under the tab strip; dragged down again, it goes back under the keys. Each release is kept for the next load.',
+          'Dragged down 150px, the handle zooms the terminal by the height it gives it: the grid and tmux’s status line grow together from the top-left corner, the keys stay under them and the sheet gives up the room. Dragged back up, the terminal settles on its own size; dragged up past that, the sheet rises over the tab strip, the terminal and the keys, which keep their size and fade to dark, to the top of the screen; dragged down again, it goes back under the keys. Each release is kept for the next load.',
       },
     },
   },
@@ -120,8 +120,11 @@ export const DragTheBarToZoomOrFold: Story = {
         expect(box(bar).top).toBeCloseTo(barTop, 0);
       });
 
-      // 3. Up from its own size: the sheet rises over the page, which keeps
-      //    its size and fades out, and covers the screen under the tab strip.
+      // 3. Up from its own size: the sheet rises over the strip and the page,
+      //    which keep their size and fade out, to the top of the screen.
+      const strip = q('[data-testid="phone-tab-strip"]');
+      const stripContent = () =>
+        getComputedStyle(canvasElement.querySelector('.phone-tab-strip .statusbar-inner')!).opacity;
       const page = q('.phone-top');
       const keys = q('.key-row');
       await dragBar(bar, -300);
@@ -131,7 +134,13 @@ export const DragTheBarToZoomOrFold: Story = {
         expect(q('.phone-pty .pane-container').height).toBeCloseTo(grid.height, 0);
         const fade = getComputedStyle(canvasElement.querySelector('.phone-top')!).opacity;
         expect(Number(fade)).toBe(0);
-        expect(q('.phone-lower').top).toBeCloseTo(q('[data-testid="phone-tab-strip"]').bottom, 0);
+        expect(Number(stripContent())).toBe(0);
+        expect(q('.phone-lower').top).toBeCloseTo(screen.top, 0);
+        const under = document.elementFromPoint(
+          strip.left + strip.width / 4,
+          strip.top + strip.height / 2,
+        );
+        expect(under?.closest('.phone-lower')).not.toBeNull();
         expect(box(bar).top).toBeCloseTo(q('.phone-lower').top, 0);
         expect(q('.phone-lower').bottom).toBeCloseTo(screen.bottom, 0);
         expect(q('.phone-tabs').top).toBeCloseTo(box(bar).bottom, 0);
@@ -146,6 +155,7 @@ export const DragTheBarToZoomOrFold: Story = {
         expect(Number(getComputedStyle(canvasElement.querySelector('.phone-top')!).opacity)).toBe(
           1,
         );
+        expect(Number(stripContent())).toBe(1);
       });
     } finally {
       forgetPhoneSplitPref();

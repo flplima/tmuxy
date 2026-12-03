@@ -11,20 +11,28 @@ import {
   dragSplit,
   parsePhoneSplit,
   releaseSplit,
+  sheetRise,
   SNAP_PX,
   toggleZoom,
   type PhoneSplit,
 } from '../phoneSplit';
 import { SHEET_CLOSE_SHARE } from '../sheetSwipe';
 
-/** A 312px terminal and its keys (a 400px page) over a 360px sheet. */
+/** A 30px tab strip over a 312px terminal and its keys (a 370px page), over a 360px sheet. */
 const drag = (start: PhoneSplit = DEFAULT_SPLIT) => ({
   start,
   base: 312,
   room: 312 + 360,
-  cover: 400,
+  page: 370,
+  strip: 30,
 });
 const COVERED: PhoneSplit = { zoom: 1, collapsed: true };
+
+describe('sheetRise', () => {
+  it('reaches the top of the screen: the page and the tab strip above it', () => {
+    expect(sheetRise(drag())).toBe(400);
+  });
+});
 
 describe('dragSplit', () => {
   it('zooms the terminal by the height it is dragged down, no further than the room', () => {
@@ -36,7 +44,7 @@ describe('dragSplit', () => {
     );
   });
 
-  it('raises the sheet by the height dragged up past the own size, no further than the page', () => {
+  it('raises the sheet by the height dragged up past the own size, no further than the top of the strip', () => {
     expect(dragSplit(drag(), -30)).toEqual({ zoom: 1, lift: 30 });
     expect(dragSplit(drag({ zoom: 1.5, collapsed: false }), -200)).toEqual({ zoom: 1, lift: 44 });
     expect(dragSplit(drag(), -1000)).toEqual({ zoom: 1, lift: 400 });

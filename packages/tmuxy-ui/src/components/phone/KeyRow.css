@@ -1,8 +1,9 @@
 /* Rows of six, two by default (held sideways, one row of them all: styles/phone.css),
    edge to edge: each key draws its right and bottom hairline and the row its
    top, so the screen's width all goes to the keys. In the chrome's own type
-   size, whatever the terminal's cell shrank to. A key has no background of
-   its own; pressed (under the finger, or latched for the next key) it is the
+   size, whatever the terminal's cell shrank to. The row is on the terminal's
+   own background, black in the default theme; a key has none of its own;
+   pressed (under the finger, or latched for the next key) it is the
    theme's accent with its terminal background as the text, black on green by
    default. */
 
@@ -13,6 +14,7 @@
   gap: 0;
   padding: 0;
   border-top: 1px solid var(--border-medium);
+  background-color: var(--term-background);
   font-family: var(--font-mono);
   font-size: 14px;
 }

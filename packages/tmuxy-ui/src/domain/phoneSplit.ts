@@ -7,10 +7,11 @@
  * as one picture: the panes, their headers and tmux's status line scale
  * together from the top-left corner, the keys and the sheet moving down with
  * them, as far as the sheet has room to give. Dragged up from the terminal's
- * own size, the sheet rises over the page, which keeps its size and fades to
- * dark under it; released past a quarter of the way, or flicked, it covers
- * the page (`collapsed`), anything less goes back down. Covered, a drag down
- * lowers it, by the same rule the other way.
+ * own size, the sheet rises over the page and the tab strip above it, which
+ * keep their size and fade to dark under it; released past a quarter of the
+ * way, or flicked, it covers them to the top of the screen (`collapsed`),
+ * anything less goes back down. Covered, a drag down lowers it, by the same
+ * rule the other way.
  *
  * The zoom is the one a double tap sets (twice the size, or back), so the
  * handle moves with it. Both are kept per device (infra/prefs.ts). */
@@ -26,7 +27,7 @@ export const SNAP_PX = 12;
 export interface PhoneSplit {
   /** The terminal's scale: 1 is its own size, the 80 columns across the screen. */
   zoom: number;
-  /** The sheet raised over the whole page, the terminal and the keys under it. */
+  /** The sheet raised over the whole page: the tab strip, the terminal and the keys under it. */
   collapsed: boolean;
 }
 
@@ -39,9 +40,14 @@ export interface SplitDrag {
   base: number;
   /** The most the terminal can grow to: its height and the sheet's, px. */
   room: number;
-  /** The page's height (the terminal and the keys): how far the sheet rises, px. */
-  cover: number;
+  /** The page's height: the terminal and the keys, px. */
+  page: number;
+  /** The tab strip's height, above the page, px. */
+  strip: number;
 }
+
+/** How far the sheet rises: over the page and the tab strip, to the top of the screen, px. */
+export const sheetRise = ({ page, strip }: Pick<SplitDrag, 'page' | 'strip'>) => page + strip;
 
 /** Where the handle is while a finger has it. */
 export interface SplitPosition {
@@ -56,7 +62,8 @@ const placeOf = (split: PhoneSplit, base: number, cover: number) =>
 
 /** Where the handle is `dy` px below where the finger landed. */
 export function dragSplit(drag: SplitDrag, dy: number): SplitPosition {
-  const { start, base, room, cover } = drag;
+  const { start, base, room } = drag;
+  const cover = sheetRise(drag);
   if (base <= 0) return { zoom: start.zoom, lift: start.collapsed ? cover : 0 };
   const most = Math.max(0, room - base);
   const at = Math.min(most, Math.max(-cover, placeOf(start, base, cover) + dy));
@@ -69,7 +76,8 @@ export function dragSplit(drag: SplitDrag, dy: number): SplitPosition {
  * on the terminal's own size when it is that close.
  */
 export function releaseSplit(drag: SplitDrag, pos: SplitPosition, speed: number): PhoneSplit {
-  const { start, base, cover } = drag;
+  const { start, base } = drag;
+  const cover = sheetRise(drag);
   if (pos.lift > 0) {
     const covers = start.collapsed
       ? !sheetCloses(cover - pos.lift, speed, cover)
