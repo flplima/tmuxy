@@ -190,8 +190,9 @@ pub enum ClientCommand {
     Greeting,
     /// Change the layout's state layer as `tmuxy ui hide`, `unhide`, `move`
     /// and `reset` do: `op` is `hide` or `unhide` (an `id`, in `area` or in
-    /// every area), `move` (an `id` into `area`, `first`, `before` or
-    /// `after` an id, else last) or `reset` (an `area`, or all of it).
+    /// every area; an `unhide` into `area` takes the place `move` does),
+    /// `move` (an `id` into `area`, `first`, `before` or `after` an id, else
+    /// last) or `reset` (an `area`, or all of it).
     /// Refused for what ui.toml sets.
     EditUiLayout {
         op: String,

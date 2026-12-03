@@ -117,7 +117,17 @@ pub fn run(args: UiArgs) {
         }
         UiVerb::Unhide { item, area } => {
             let text = format!("Showed {item} again");
-            change(&layout, &answer, Edit::Unhide { id: item, area }, &text);
+            let position = Position::Last;
+            change(
+                &layout,
+                &answer,
+                Edit::Unhide {
+                    id: item,
+                    area,
+                    position,
+                },
+                &text,
+            );
         }
         UiVerb::Move {
             item,

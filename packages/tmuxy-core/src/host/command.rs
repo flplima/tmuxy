@@ -320,7 +320,7 @@ pub async fn handle(cmd: ClientCommand, ctx: &impl HostCtx) -> Result<Value, Com
             let position = Position::from_flags(before, after, first);
             let change = match (op.as_str(), id, area) {
                 ("hide", Some(id), area) => Edit::Hide { id, area },
-                ("unhide", Some(id), area) => Edit::Unhide { id, area },
+                ("unhide", Some(id), area) => Edit::Unhide { id, area, position },
                 ("move", Some(id), Some(area)) => Edit::Move { id, area, position },
                 ("reset", _, area) => Edit::Reset { area },
                 _ => return Err(CommandError::invalid(format!("no layout edit `{op}`"))),
