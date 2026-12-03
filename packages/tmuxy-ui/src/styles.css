@@ -197,8 +197,6 @@
   --z-pane-chrome: 60;
   /* Floats and modal widgets, over every pane. */
   --z-float: 1000;
-  /* The keys view, over floats. */
-  --z-keys-view: 1150;
   /* The Tab Overview, and the live grid lifted over it while it is open. */
   --z-tab-overview: 1200;
   --z-tab-overview-grid: 1201;
@@ -206,9 +204,13 @@
      dimming the rest of it (Sidebar.tsx, useSidebarPeek). */
   --z-sidebar-peek-backdrop: 1210;
   --z-sidebar-peek: 1211;
-  /* The one cursor and the copy blink: on whatever surface holds the keyboard. */
+  /* The one cursor and the copy blink: on whatever surface holds the keyboard.
+     What covers that surface is above these two, or the cursor shows through. */
   --z-cursor: 1250;
   --z-copy-flash: 1260;
+  /* The keys view and the activity list, over floats; then the dialogs. */
+  --z-keys-view: 1265;
+  --z-dialog: 1270;
   /* The command palette, over the panes, the columns and the cursor. */
   --z-palette: 1280;
   /* The connection overlay covers the whole app; the snackbar speaks over it. */
