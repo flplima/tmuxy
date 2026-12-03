@@ -57,6 +57,14 @@ describe('phoneLandscapeCell', () => {
     );
   });
 
+  it('gives the keys’ height to the grid when there is no key row', () => {
+    const withKeys = phoneLandscapeCell(844, 390, 0.6);
+    const cell = phoneLandscapeCell(844, 390, 0.6, false);
+    expect(cell.rowHeight).toBeGreaterThan(withKeys.rowHeight);
+    expect(cell.rowHeight * 24 + CHROME - PHONE_LANDSCAPE_KEYS).toBeLessThanOrEqual(390);
+    expect(cell.rowHeight * 24 + CHROME - PHONE_LANDSCAPE_KEYS).toBeGreaterThan(390 - 25);
+  });
+
   it('cuts to the width instead when the height would leave the sides too narrow', () => {
     const cell = phoneLandscapeCell(640, 390, 0.6);
     expect(cell.cellWidth * PHONE_COLS).toBeCloseTo(
