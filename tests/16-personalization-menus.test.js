@@ -173,14 +173,17 @@ describeE2E('Scenario 31b: the menus from ui.toml and from the app', {}, (ctx) =
       'the overview to close',
     );
 
-    // Removed, the defaults are back.
+    // Removed with the menu open, its focused first entry the user's submenu:
+    // the defaults come back under it, and one Escape still closes it.
+    await openAppMenu(page);
+    await waitUntil(() => entryBox(page, 'E2E Tools'), { what: 'E2E Tools in the open menu' });
     fs.rmSync(file);
-    await waitForCondition(
-      page,
-      () => appMenuShows(page, 'Debug'),
-      15000,
-      'Debug to come back once ui.toml was removed',
-    );
+    await waitUntil(() => entryBox(page, 'Debug'), {
+      what: 'Debug back in the open menu once ui.toml was removed',
+      deadline: 15000,
+    });
+    await page.keyboard.press('Escape');
+    await waitForCondition(page, () => noMenuOpen(page), 5000, 'one Escape to close the menu');
     const toolsShown = await settled(() => appMenuShows(page, 'E2E Tools'), {
       what: 'whether the app menu shows E2E Tools',
     });

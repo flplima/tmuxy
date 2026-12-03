@@ -82,3 +82,25 @@ describe('a submenu opened by hovering its item', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a menu whose entries change while it is open', () => {
+  it('still closes on Escape when the focused entry is taken away', () => {
+    const onClose = vi.fn();
+    const menu = (labels: string[]) => (
+      <FloatingMenu id="menu" anchor={{ kind: 'point', x: 0, y: 0 }} onClose={onClose}>
+        {labels.map((label) => (
+          <MenuItem key={label}>{label}</MenuItem>
+        ))}
+      </FloatingMenu>
+    );
+    const { rerender } = render(menu(['Tools', 'Debug']));
+    expect(document.activeElement?.textContent).toContain('Tools');
+
+    // A layout push (a ui.toml save, a plugin install) rebuilds the entries.
+    rerender(menu(['Debug', 'Help']));
+
+    expect(document.activeElement?.closest('[role="menu"]')).not.toBeNull();
+    press('Escape');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
