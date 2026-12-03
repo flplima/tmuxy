@@ -5,9 +5,11 @@
  * make; the host writes the state layer and pushes the new layout, which
  * redraws both the chrome and this panel. What `ui.toml` sets is shown as
  * such and has no buttons. Escape closes it, from anywhere in the panel.
+ * A row's grip drags it to another place or area: the drop sends the edit
+ * the buttons and `tmuxy ui move` send (useCustomizeDrag).
  */
 
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { useAppSelector, useAppSend } from '../../machines/appHooks';
 import { layoutOrDefaults } from '../../domain/ui/defaultLayout';
 import type { UiAreaId, UiLayout, UiLayoutEdit } from '../../domain/ui/layout';
@@ -24,11 +26,29 @@ import {
   stepEdit,
   type CustomizeRow,
 } from '../../domain/ui/customize';
+import {
+  dragSentence,
+  dropLineAt,
+  isHeld,
+  landsIn,
+  useCustomizeDrag,
+  type CustomizeDragView,
+} from './useCustomizeDrag';
+import { Grip, type GripProps } from './CustomizeDragParts';
 import './CustomizePanel.css';
 
 type Edit = (edit: UiLayoutEdit | null) => void;
 
+/** A drag in progress, and the handlers of every grip. */
+interface Drag {
+  view: CustomizeDragView | null;
+  gripProps: GripProps;
+}
+
 const PINNED = 'set in ui.toml';
+
+/** Where a held row would land. */
+const DROP_LINE = <li className="customize-drop-line" aria-hidden="true" />;
 
 function Button({ label, title, onClick }: { label: string; title: string; onClick: () => void }) {
   return (
@@ -80,9 +100,10 @@ interface RowProps {
   rows: readonly CustomizeRow[];
   index: number;
   edit: Edit;
+  drag: Drag;
 }
 
-function PlacedRow({ layout, area, rows, index, edit }: RowProps) {
+function PlacedRow({ layout, area, rows, index, edit, drag }: RowProps) {
   const row = rows[index];
   if (!row) return null;
   const menu = isMenuArea(area);
@@ -91,7 +112,9 @@ function PlacedRow({ layout, area, rows, index, edit }: RowProps) {
       className="customize-row"
       data-customize-item={row.id}
       data-hidden={row.hidden || undefined}
+      data-held={isHeld(drag.view, area, row.id, true) || undefined}
     >
+      {!menu && <Grip area={area} row={row} placed {...drag} />}
       <span className="customize-title">{row.title}</span>
       <span className="customize-id">{row.id}</span>
       {row.locked ? (
@@ -134,10 +157,12 @@ function Unplaced({
   area,
   rows,
   edit,
+  drag,
 }: {
   area: UiAreaId;
   rows: readonly CustomizeRow[];
   edit: Edit;
+  drag: Drag;
 }) {
   if (rows.length === 0) return null;
   return (
@@ -145,7 +170,13 @@ function Unplaced({
       <summary>Add an item ({rows.length})</summary>
       <ul className="customize-list">
         {rows.map((row) => (
-          <li key={row.id} className="customize-row" data-customize-item={row.id}>
+          <li
+            key={row.id}
+            className="customize-row"
+            data-customize-item={row.id}
+            data-held={isHeld(drag.view, area, row.id, false) || undefined}
+          >
+            <Grip area={area} row={row} placed={false} {...drag} />
             <span className="customize-title">{row.title}</span>
             <span className="customize-id">
               {row.elsewhere ? `${row.id} · in ${row.elsewhere}` : row.id}
@@ -166,10 +197,32 @@ function Unplaced({
   );
 }
 
-function AreaSection({ layout, area, edit }: { layout: UiLayout; area: UiAreaId; edit: Edit }) {
+interface AreaProps {
+  layout: UiLayout;
+  area: UiAreaId;
+  edit: Edit;
+  drag: Drag;
+}
+
+/** While a row is held: whether this area takes it, and whether it is the one under the pointer. */
+function dropState(view: CustomizeDragView | null, area: UiAreaId) {
+  if (!view) return {};
+  return {
+    'data-drop': view.takes.includes(area) ? 'takes' : 'refuses',
+    'data-drop-over': landsIn(view, area) || undefined,
+  };
+}
+
+function AreaSection({ layout, area, edit, drag }: AreaProps) {
   const model = customizeArea(layout, area);
+  const line = dropLineAt(drag.view, area, model.rows);
   return (
-    <section className="customize-area" data-customize-area={area} aria-label={area}>
+    <section
+      className="customize-area"
+      data-customize-area={area}
+      aria-label={area}
+      {...dropState(drag.view, area)}
+    >
       <header className="customize-area-head">
         <h4>{area}</h4>
         {model.pinned ? (
@@ -178,19 +231,23 @@ function AreaSection({ layout, area, edit }: { layout: UiLayout; area: UiAreaId;
           <Button label="Reset" title={`Reset ${area}`} onClick={() => edit(resetEdit(area))} />
         )}
       </header>
-      <ul className="customize-list">
+      <ul className="customize-list" data-drop-list>
         {model.rows.map((row, index) => (
-          <PlacedRow
-            key={row.id}
-            layout={layout}
-            area={area}
-            rows={model.rows}
-            index={index}
-            edit={edit}
-          />
+          <Fragment key={row.id}>
+            {index === line && DROP_LINE}
+            <PlacedRow
+              layout={layout}
+              area={area}
+              rows={model.rows}
+              index={index}
+              edit={edit}
+              drag={drag}
+            />
+          </Fragment>
         ))}
+        {line === model.rows.length && DROP_LINE}
       </ul>
-      <Unplaced area={area} rows={model.unplaced} edit={edit} />
+      <Unplaced area={area} rows={model.unplaced} edit={edit} drag={drag} />
     </section>
   );
 }
@@ -200,18 +257,25 @@ export function CustomizePanel() {
   const hostLayout = useAppSelector((ctx) => ctx.uiLayout);
   const send = useAppSend();
   const panelRef = useRef<HTMLDivElement>(null);
+  const layout = layoutOrDefaults(hostLayout);
+  const edit: Edit = (change) => {
+    if (change) send({ type: 'EDIT_UI_LAYOUT', ...change });
+  };
+  const drag = useCustomizeDrag({ layout, panelRef, edit });
   // Focus moves into the panel, so its buttons take the keys at once.
   useEffect(() => {
     if (open) panelRef.current?.focus();
   }, [open]);
   if (!open) return null;
-  const layout = layoutOrDefaults(hostLayout);
-  const edit: Edit = (change) => {
-    if (change) send({ type: 'EDIT_UI_LAYOUT', ...change });
-  };
   const close = () => send({ type: 'TOGGLE_CUSTOMIZE' });
   return (
-    <div className="customize" data-testid="customize-panel" role="dialog" aria-label="Customize">
+    <div
+      className="customize"
+      data-testid="customize-panel"
+      role="dialog"
+      aria-label="Customize"
+      data-dragging={drag.view ? true : undefined}
+    >
       <div className="customize-scrim" onClick={close} />
       <div
         ref={panelRef}
@@ -232,10 +296,13 @@ export function CustomizePanel() {
           <section key={group.title} className="customize-group">
             <h3 className="customize-group-title">{group.title}</h3>
             {group.areas.map((area) => (
-              <AreaSection key={area} layout={layout} area={area} edit={edit} />
+              <AreaSection key={area} layout={layout} area={area} edit={edit} drag={drag} />
             ))}
           </section>
         ))}
+        <div className="customize-said" aria-live="polite">
+          {dragSentence(drag.view)}
+        </div>
       </div>
     </div>
   );

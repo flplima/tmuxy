@@ -169,8 +169,13 @@ impl Position {
 pub enum Edit {
     /// Out of `area`, or with none, out of every area (`hidden = true`).
     Hide { id: String, area: Option<String> },
-    /// Undo a hide: shown again where it was, or put back into `area`.
-    Unhide { id: String, area: Option<String> },
+    /// Undo a hide: shown again where it was, or put back into `area`, at
+    /// `position` there when it is not last.
+    Unhide {
+        id: String,
+        area: Option<String>,
+        position: Position,
+    },
     /// Into `area` at `position`, out of every other area.
     Move {
         id: String,
@@ -230,6 +235,7 @@ pub(super) fn edit_over(
     if let Edit::Unhide {
         id,
         area: Some(area),
+        ..
     } = &change
     {
         let after = resolve(&layers(defaults, plugins, state.clone(), None));
@@ -275,10 +281,19 @@ fn validate(current: &ResolvedLayout, change: &Edit, ui_toml: &Path) -> Result<(
     if current.pinned.contains(id) {
         return Err(refuse(format!("`{id}`")));
     }
-    let Edit::Move { area, position, .. } = change else {
-        return Ok(());
+    let (area, position) = match change {
+        Edit::Move { area, position, .. } => (area, position),
+        Edit::Unhide {
+            area: Some(area),
+            position,
+            ..
+        } if *position != Position::Last => (area, position),
+        _ => return Ok(()),
     };
     check_move(current, id, area, position)?;
+    if !matches!(change, Edit::Move { .. }) {
+        return Ok(());
+    }
     match current
         .areas_of(id)
         .into_iter()
@@ -292,7 +307,7 @@ fn validate(current: &ResolvedLayout, change: &Edit, ui_toml: &Path) -> Result<(
 /// The item and the areas an edit names.
 fn targets(change: &Edit) -> (Option<&str>, Vec<&str>) {
     match change {
-        Edit::Hide { id, area } | Edit::Unhide { id, area } => {
+        Edit::Hide { id, area } | Edit::Unhide { id, area, .. } => {
             (Some(id.as_str()), area.iter().map(String::as_str).collect())
         }
         Edit::Move { id, area, .. } => (Some(id.as_str()), vec![area.as_str()]),
@@ -358,7 +373,7 @@ fn apply(state: &mut LayoutFile, change: &Edit, current: &ResolvedLayout) {
                 patch.hide.push(id.clone());
             }
         }
-        Edit::Unhide { id, area } => {
+        Edit::Unhide { id, area, position } => {
             if let Some(item) = state.items.get_mut(id) {
                 item.hidden = None;
             }
@@ -366,6 +381,11 @@ fn apply(state: &mut LayoutFile, change: &Edit, current: &ResolvedLayout) {
                 if area.as_ref().is_none_or(|area| area == name) {
                     patch.hide.retain(|hidden| hidden != id);
                 }
+            }
+            if let Some(area) = area.as_ref().filter(|_| *position != Position::Last) {
+                let patch = state.areas.entry(area.clone()).or_default();
+                patch.add.retain(|entry| entry.id() != id);
+                patch.add.push(add_entry(id, position));
             }
         }
         Edit::Move { id, area, position } => {

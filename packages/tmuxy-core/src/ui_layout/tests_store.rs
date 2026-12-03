@@ -64,6 +64,7 @@ fn unhide(id: &str, area: Option<&str>) -> Edit {
     Edit::Unhide {
         id: id.to_string(),
         area: area.map(str::to_string),
+        position: Position::Last,
     }
 }
 
@@ -106,6 +107,17 @@ fn edits_round_trip_through_the_state_file_and_keep_its_other_keys() {
     // A hidden item put back into an area it was never in goes last there.
     let after = run(&layout, unhide("core.b", Some("status.left")));
     assert_eq!(ids(&after, "status.left"), ["core.b"]);
+    // Put back at a place, it goes there.
+    run(&layout, hide("core.c", Some("menu.app")));
+    let after = run(
+        &layout,
+        Edit::Unhide {
+            id: "core.c".into(),
+            area: Some("menu.app".into()),
+            position: Position::After("core.b".into()),
+        },
+    );
+    assert_eq!(ids(&after, "menu.app"), ["core.b", "core.c", "core.a"]);
 
     let state: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(layout.state_file()).unwrap()).unwrap();

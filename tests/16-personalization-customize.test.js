@@ -9,6 +9,7 @@
 
 const { describeE2E, openSession, waitForCondition, clickMenuItem } = require('./helpers');
 const { CONFIG_URL, startConfigServer, unsetConfigVariable } = require('./helpers/config-server');
+const { waitUntil, settled } = require('./helpers/wait');
 
 /**
  * Where the chrome draws item `id` in `area`: the box of what it draws (a
@@ -78,6 +79,62 @@ async function openCustomize(page) {
 /** The panel's row for `id` in `area`, as a locator. */
 const panelRow = (page, area, id) =>
   page.locator(`[data-customize-area="${area}"] [data-customize-item="${id}"]`);
+
+/** What the status line draws, area by area, in order: the reading a cancelled drag must leave alone. */
+const statusOrder = (page) =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-area^="status."][data-item]')).map(
+      (el) => `${el.getAttribute('data-area')} ${el.getAttribute('data-item')}`,
+    ),
+  );
+
+/** The panel's sentence for the drag (its aria-live text). */
+const dragSaid = (page) =>
+  page.evaluate(
+    () => document.querySelector('[data-testid="customize-panel"] .customize-said')?.textContent,
+  );
+
+/**
+ * Scroll the panel so the rows `selectors` name sit around its middle, away
+ * from the edges where a held row scrolls it.
+ */
+const centreBetween = (page, selectors) =>
+  page.evaluate((sels) => {
+    const panel = document.querySelector('.customize-panel');
+    const ys = sels.map((sel) => document.querySelector(sel).getBoundingClientRect());
+    const mid = (Math.min(...ys.map((r) => r.top)) + Math.max(...ys.map((r) => r.bottom))) / 2;
+    const box = panel.getBoundingClientRect();
+    panel.scrollTop += mid - (box.top + box.height / 2);
+  }, selectors);
+
+/**
+ * Press the grip of `id` in `area` and move the mouse, in steps, to the top
+ * (`edge: 'top'`) or bottom edge of the row `over` of `overArea`, until the
+ * panel says `says`. The mouse is left down.
+ */
+async function holdOver(page, { area, id, overArea, over, edge, says }) {
+  await centreBetween(page, [
+    `[data-customize-area="${area}"] [data-customize-item="${id}"]`,
+    `[data-customize-area="${overArea}"] [data-customize-item="${over}"]`,
+  ]);
+  const grip = await panelRow(page, area, id).locator('.customize-grip').boundingBox();
+  const target = await panelRow(page, overArea, over).boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  const y = edge === 'top' ? target.y + 2 : target.y + target.height - 2;
+  await page.mouse.move(target.x + 60, y, { steps: 10 });
+  await waitUntil(async () => (await dragSaid(page))?.includes(says), {
+    what: `the panel to say "${says}"`,
+    saw: () => dragSaid(page),
+  });
+}
+
+/** Release the held row where it is, then wait for nothing to change in the status line. */
+async function letGoAndSettle(page, before, why) {
+  await page.mouse.up();
+  const after = await settled(() => statusOrder(page), { what: why });
+  expect(after).toEqual(before);
+}
 
 describeE2E('Scenario 31f: customize the chrome from the app', {}, (ctx) => {
   let stopServer = () => {};
@@ -149,5 +206,83 @@ describeE2E('Scenario 31f: customize the chrome from the app', {}, (ctx) => {
       TOP_BAR,
       'the new-tab button to go back after the tabs',
     );
+  });
+
+  test('drag rows by their grip: reorder a bar, move to another bar, refuse, cancel, keep over a reload', async () => {
+    unsetConfigVariable();
+    stopServer = await startConfigServer();
+    const page = ctx.page;
+    await openSession(page, ctx.session.name, CONFIG_URL);
+    await page.waitForSelector('.pane-layout-item.pane-active', { timeout: 15000 });
+    await waitForDrawn(page, 'core.status.session', 'status.right', STATUS, 'the line to draw');
+    await openCustomize(page);
+    await holdOver(page, {
+      area: 'status.right',
+      id: 'core.status.host',
+      overArea: 'status.right',
+      over: 'core.status.session',
+      edge: 'bottom',
+      says: 'Drop Host in status.right at place 3.',
+    });
+    await page.mouse.up();
+    const hostAfterSession = async () => {
+      const host = await drawnIn(page, 'core.status.host', 'status.right', STATUS);
+      const session = await drawnIn(page, 'core.status.session', 'status.right', STATUS);
+      return host?.inside && session?.inside && host.left >= session.right;
+    };
+    await waitUntil(hostAfterSession, { what: 'the host to be drawn after the session' });
+
+    await holdOver(page, {
+      area: 'topbar.actions',
+      id: 'core.topbar.new-tab',
+      overArea: 'topbar.right',
+      over: 'core.topbar.right-sidebar-title',
+      edge: 'top',
+      says: 'Drop New Tab in topbar.right at place 1.',
+    });
+    await page.mouse.up();
+    const newTabFirstRight = async () => {
+      const newTab = await drawnIn(page, 'core.topbar.new-tab', 'topbar.right', TOP_BAR);
+      const toggle = await drawnIn(page, 'core.topbar.right-sidebar', 'topbar.right', TOP_BAR);
+      return newTab?.inside && toggle?.inside && newTab.right <= toggle.left;
+    };
+    await waitUntil(newTabFirstRight, { what: 'the new-tab button first at the far end' });
+
+    const before = await settled(() => statusOrder(page), {
+      what: 'the status line after the drops',
+    });
+    await holdOver(page, {
+      area: 'status.right',
+      id: 'core.status.session',
+      overArea: 'topbar.left',
+      over: 'core.topbar.menu',
+      edge: 'bottom',
+      says: 'topbar.left does not take Session.',
+    });
+    await letGoAndSettle(page, before, 'the status line after a drop the top bar refused');
+
+    await holdOver(page, {
+      area: 'status.right',
+      id: 'core.status.session',
+      overArea: 'status.center',
+      over: 'core.status.message',
+      edge: 'top',
+      says: 'Drop Session in status.center at place 1.',
+    });
+    await page.keyboard.press('Escape');
+    await waitUntil(() => page.evaluate(() => !document.querySelector('.customize [data-held]')), {
+      what: 'Escape to let go of the row',
+    });
+    await letGoAndSettle(page, before, 'the status line after Escape');
+    const open = await settled(
+      () => page.evaluate(() => !!document.querySelector('[data-testid="customize-panel"]')),
+      { what: 'the panel after Escape let go of a row' },
+    );
+    expect(open).toBe(true);
+
+    await page.reload();
+    await page.waitForSelector('.pane-layout-item.pane-active', { timeout: 15000 });
+    await waitUntil(hostAfterSession, { what: 'the host to stay after the session over a reload' });
+    await waitUntil(newTabFirstRight, { what: 'the new-tab button to stay at the far end' });
   });
 });

@@ -102,6 +102,96 @@ export const Panel: Story = {
   },
 };
 
+/** A pointer event of the mouse (pointer 1, always live, so the grip can capture it). */
+const mouse = (type: string, x: number, y: number) =>
+  new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: y,
+    button: 0,
+    buttons: type === 'pointerup' ? 0 : 1,
+    pointerId: 1,
+    pointerType: 'mouse',
+    isPrimary: true,
+  });
+
+const centre = (el: Element) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+
+/** Press the grip, travel past the threshold, and hold the row at (x, y). */
+function holdAt(grip: HTMLElement, x: number, y: number) {
+  const from = centre(grip);
+  grip.dispatchEvent(mouse('pointerdown', from.x, from.y));
+  grip.dispatchEvent(mouse('pointermove', from.x + 4, from.y + 10));
+  grip.dispatchEvent(mouse('pointermove', x, y));
+}
+
+/**
+ * Drag Host by its grip: over the status line's left list the line shows
+ * where it lands, the row held is dimmed, a top-bar list (which a status
+ * built-in cannot go to) is dimmed as refusing it. Escape lets go with no
+ * edit; a drop sends the one `move` `tmuxy ui move --after` sends. It ends
+ * held, mid-drag, for the eye.
+ */
+export const Dragging: Story = {
+  render: () => <App />,
+  play: async ({ canvasElement }) => {
+    await withLayout(canvasElement, DEFAULT_UI_LAYOUT);
+    storyApp().send({ type: 'TOGGLE_CUSTOMIZE' });
+    const panel = await waitFor(() => within(canvasElement).getByTestId('customize-panel'));
+    const area = (id: string) => panel.querySelector<HTMLElement>(`[data-customize-area="${id}"]`)!;
+    const hostRow = () =>
+      area('status.right').querySelector('[data-customize-item="core.status.host"]')!;
+    const grip = within(hostRow() as HTMLElement).getByRole('button', { name: 'Drag Host' });
+    const hints = area('status.left').querySelector('[data-customize-item="core.status.hints"]')!;
+    const said = panel.querySelector('[aria-live]')!;
+    const overHints = () => {
+      const r = hints.getBoundingClientRect();
+      holdAt(grip, r.left + 40, r.bottom - 2);
+    };
+    const heldOverLeft = () =>
+      waitFor(() => {
+        const line = area('status.left').querySelector('.customize-drop-line');
+        expect(shown(line)).toBe(true);
+        expect(line!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+          hints.getBoundingClientRect().bottom - 2,
+        );
+        expect(getComputedStyle(hostRow()).opacity).toBe('0.4');
+        expect(area('topbar.left').dataset.drop).toBe('refuses');
+        expect(getComputedStyle(area('topbar.left')).opacity).toBe('0.4');
+        expect(said).toHaveTextContent('Drop Host in status.left at place 2.');
+      });
+
+    overHints();
+    await heldOverLeft();
+    const menu = area('topbar.left').querySelector('[data-customize-item]')!;
+    grip.dispatchEvent(mouse('pointermove', centre(menu).x, centre(menu).y));
+    await waitFor(() => expect(said).toHaveTextContent('topbar.left does not take Host.'));
+    expect(panel.querySelector('.customize-drop-line')).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(panel.querySelector('[data-held]')).toBeNull());
+    grip.dispatchEvent(mouse('pointerup', centre(menu).x, centre(menu).y));
+    expect(within(canvasElement).getByTestId('customize-panel')).toBeVisible();
+    expect(held.adapter!.layoutEdits).toEqual([]);
+
+    overHints();
+    await heldOverLeft();
+    await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+    const at = hints.getBoundingClientRect();
+    grip.dispatchEvent(mouse('pointerup', at.left + 40, at.bottom - 2));
+    await waitFor(() =>
+      expect(held.adapter!.layoutEdits).toEqual([
+        { op: 'move', id: 'core.status.host', area: 'status.left', after: 'core.status.hints' },
+      ]),
+    );
+    overHints();
+    await heldOverLeft();
+  },
+};
+
 /** No status line at all, and a top bar with only the app menu. */
 export const PresetMinimal: Story = {
   render: () => <App />,
