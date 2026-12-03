@@ -80,6 +80,19 @@ const unsetConfigVariable = () => {
   for (const name of iconsSet.splice(0)) tmuxRunAsOperator(`set-option -gu @tmuxy-icon-${name}`);
 };
 
+/**
+ * Point the panes tmux starts from now on at this server's config and state
+ * dirs, and back at the suite's (`toSuite`). The suite's tmux server is
+ * shared with the main server, which started it, so a pane inherits the main
+ * server's dirs; a lone server's panes have its own. A process a pane runs
+ * that reads them (`tmuxy ui panel-run`) needs the scratch server's.
+ */
+const paneDirs = ({ toSuite = false } = {}) => {
+  const dirs = toSuite ? tmuxEnv() : env();
+  tmuxRunAsOperator(`set-environment -g XDG_CONFIG_HOME '${dirs.XDG_CONFIG_HOME}'`);
+  tmuxRunAsOperator(`set-environment -g TMUXY_STATE_DIR '${dirs.TMUXY_STATE_DIR}'`);
+};
+
 /** The processes a test gave an `@tmuxy-icon-*`, for `unsetConfigVariable` to clear. */
 const iconsSet = [];
 const iconSetFor = (name) => iconsSet.push(name);
@@ -96,4 +109,5 @@ module.exports = {
   useTmuxConf,
   unsetConfigVariable,
   iconSetFor,
+  paneDirs,
 };

@@ -8,7 +8,7 @@
 //! apply` writes into the state layer.
 
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 use toml::Spanned;
@@ -16,7 +16,7 @@ use toml::Spanned;
 use super::report::{Diagnostic, Report};
 use super::{command_problem, is_label, Manifest, Theme};
 use crate::plugins::is_valid_name;
-use crate::ui_layout::{self, Kind, LayoutFile, Lines, View, MAX_LAYOUT_BYTES};
+use crate::ui_layout::{self, ItemDef, Kind, LayoutFile, Lines, View, MAX_LAYOUT_BYTES};
 
 /// The `[ui]` table as read: the layer, and where each part of it is.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -39,14 +39,23 @@ pub struct Preset {
     pub layout: Option<LayoutFile>,
 }
 
-/// Something a plugin's layout runs: an `exec` item's or a `list` panel's
-/// argv.
+/// Something a plugin's layout runs: an `exec` item's, or a `list` or
+/// `pane` panel's, argv.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UiRun {
     /// `ui`, or `preset <id>`.
     pub from: String,
     pub item: String,
     pub argv: Vec<String>,
+}
+
+/// A page a plugin's layout shows: a `page` panel's file, inside the plugin.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UiPage {
+    /// `ui`, or `preset <id>`.
+    pub from: String,
+    pub item: String,
+    pub page: String,
 }
 
 #[derive(Deserialize)]
@@ -119,7 +128,7 @@ fn own(name: &str, id: &str) -> bool {
 }
 
 /// What is wrong with the items a plugin's layout defines: another prefix,
-/// a `builtin`, a panel tmuxy cannot run for a plugin yet, a command outside
+/// a `builtin`, a panel without what it shows, a command or page outside
 /// the plugin, an action of its own it does not declare. With `changes`
 /// (a preset), an entry with no `kind` may change keys of anyone's item.
 fn item_problems(
@@ -139,8 +148,10 @@ fn item_problems(
         }
         match def.kind {
             Some(Kind::Builtin) => problem("only tmuxy's own items are `builtin`".into()),
-            Some(Kind::Panel) if def.view != Some(View::List) => {
-                problem("a plugin's panel is a `list` for now".into())
+            Some(Kind::Panel) => {
+                if let Some(why) = panel_problem(def) {
+                    problem(why);
+                }
             }
             _ => {}
         }
@@ -157,6 +168,66 @@ fn item_problems(
         }
     }
     problems
+}
+
+/// What a plugin's panel lacks: a `list` and a `pane` run an `exec` of the
+/// plugin (a plugin opens no bare shell), a `page` is an HTML file inside it.
+fn panel_problem(def: &ItemDef) -> Option<String> {
+    match def.panel_view() {
+        View::Builtin => Some("only tmuxy's own panels are `builtin`".into()),
+        View::List | View::Pane if def.exec.is_none() => {
+            Some("a plugin's `list` or `pane` panel runs its `exec`".into())
+        }
+        View::List | View::Pane => None,
+        View::Page => match def.page.as_deref() {
+            None => Some("a `page` panel names its `page` file".into()),
+            Some(file) => page_problem(file).map(|why| format!("page: {why}")),
+        },
+    }
+}
+
+/// What is wrong with a plugin page's path, before the file is looked at.
+fn page_problem(file: &str) -> Option<String> {
+    let path = Path::new(file);
+    let inside = !file.is_empty()
+        && path
+            .components()
+            .all(|c| matches!(c, std::path::Component::Normal(_)));
+    if !inside {
+        return Some(format!(
+            "{file:?} must be a path inside the plugin (e.g. \"pages/view.html\"): not absolute, no `..` or `.`"
+        ));
+    }
+    let html = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("html") || e.eq_ignore_ascii_case("htm"));
+    (!html).then(|| format!("{file:?} is not an .html file"))
+}
+
+/// The page `file` of the plugin at `root`: a regular file whose real path
+/// stays inside the plugin, symlinks resolved. Checked again at every start.
+pub fn resolve_page(root: &Path, file: &str) -> Result<PathBuf, String> {
+    if let Some(why) = page_problem(file) {
+        return Err(why);
+    }
+    let root = root
+        .canonicalize()
+        .map_err(|e| format!("resolving {}: {e}", root.display()))?;
+    let real = root
+        .join(file)
+        .canonicalize()
+        .map_err(|e| format!("page {file:?} is missing from the plugin ({e})"))?;
+    if !real.starts_with(&root) {
+        return Err(format!(
+            "page {file:?} resolves outside the plugin, to {}",
+            real.display()
+        ));
+    }
+    if !real.is_file() {
+        return Err(format!("page {file:?} is not a file"));
+    }
+    Ok(real)
 }
 
 pub(super) fn presets(
@@ -281,20 +352,44 @@ pub(super) fn read_capped(path: &Path, cap: usize) -> Result<String, String> {
 }
 
 impl Manifest {
-    /// Every argv its layout runs: the `[ui]` table's, then each preset's.
-    pub fn ui_runs(&self) -> Vec<UiRun> {
+    /// The `[ui]` table, then each preset's file, with where each is from
+    /// (`ui`, or `preset <id>`).
+    fn layouts(&self) -> impl Iterator<Item = (String, &LayoutFile)> {
         let ui = self.ui.iter().map(|ui| ("ui".to_string(), &ui.file));
         let presets = self.presets.iter().filter_map(|p| {
             let layout = p.layout.as_ref()?;
             Some((format!("preset {}", p.id), layout))
         });
         ui.chain(presets)
+    }
+
+    /// Every argv its layout runs (`exec` items, `list` and `pane` panels):
+    /// the `[ui]` table's, then each preset's.
+    pub fn ui_runs(&self) -> Vec<UiRun> {
+        self.layouts()
             .flat_map(|(from, file)| {
                 file.items.iter().filter_map(move |(id, def)| {
                     Some(UiRun {
                         from: from.clone(),
                         item: id.clone(),
                         argv: def.exec.clone()?,
+                    })
+                })
+            })
+            .collect()
+    }
+
+    /// Every page its layout shows in a panel, in the order of [`Self::ui_runs`].
+    pub fn ui_pages(&self) -> Vec<UiPage> {
+        self.layouts()
+            .flat_map(|(from, file)| {
+                file.items.iter().filter_map(move |(id, def)| {
+                    let page = (def.kind == Some(Kind::Panel) && def.panel_view() == View::Page)
+                        .then(|| def.page.clone())??;
+                    Some(UiPage {
+                        from: from.clone(),
+                        item: id.clone(),
+                        page,
                     })
                 })
             })

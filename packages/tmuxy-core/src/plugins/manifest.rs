@@ -21,7 +21,7 @@ use report::{line_col, Report};
 pub use sections::{
     Dependency, Key, KeyTable, LinkHandler, LinkMatch, Setting, SettingType, SettingValue, Theme,
 };
-pub use ui::{Preset, UiRun, UiTable};
+pub use ui::{resolve_page, Preset, UiPage, UiRun, UiTable};
 
 /// Larger than any honest manifest; checked before parsing.
 pub const MAX_MANIFEST_BYTES: usize = 64 * 1024;

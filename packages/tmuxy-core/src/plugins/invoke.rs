@@ -249,6 +249,21 @@ fn run_waiting(cmd: &mut std::process::Command) -> std::io::Result<i32> {
     Ok(status.code().unwrap_or(1))
 }
 
+/// The command a plugin's sidebar panel runs in its pane: `argv` in `cwd`
+/// with `env`, as `ui::panel_start` resolved them. `tmuxy ui panel-run`
+/// `exec`s it.
+pub fn panel_command(
+    argv: &[String],
+    cwd: &Path,
+    env: &[(String, String)],
+) -> std::process::Command {
+    let mut cmd = crate::process::command(&argv[0]);
+    cmd.args(&argv[1..])
+        .current_dir(cwd)
+        .envs(env.iter().cloned());
+    cmd
+}
+
 /// The command a `[[cli]]` verb runs, with the plugin's environment, in the
 /// caller's working directory (the verb is the user's own command, run from
 /// their shell). The CLI `exec`s it.

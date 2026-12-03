@@ -172,8 +172,9 @@ each with `label`, and optionally `icon`, `description`, `badge`, `action`,
 - A layout with no `exec` and no `panel` command is data. It cannot run
   anything.
 - `ui.toml` is yours, like `tmuxy.conf`: tmuxy runs what it names.
-- A plugin's `exec` and panel commands are listed by the install gate, with the
-  rest of what the plugin can run ([PLUGINS.md](PLUGINS.md)).
+- A plugin's `exec` and panel commands, and its panels' pages, are listed by
+  the install gate, with the rest of what the plugin can run
+  ([PLUGINS.md](PLUGINS.md)).
 - The client treats every value as untrusted: text is drawn as text, a `class`
   must be a plain word, an icon must resolve to a known icon or a sanitized
   file.

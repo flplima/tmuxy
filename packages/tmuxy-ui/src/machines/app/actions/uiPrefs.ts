@@ -1,5 +1,5 @@
 import { appearancePrefs } from '../appearance';
-import { reconcilePanelsOnFirstLayout } from './sidebarPanels';
+import { reconcilePanelsOnLayout } from './sidebarPanels';
 import { assign, sendTo } from 'xstate';
 import { act, assignCtx } from '../actionTypes';
 import { invokeEvent } from '../../actors/tmuxActor';
@@ -175,7 +175,7 @@ export const uiPrefsActions = {
     if (event.type !== 'UI_LAYOUT_RECEIVED') return;
     enqueue(assign({ uiLayout: event.layout }));
     enqueue(sendTo('size', { type: 'SET_KEY_ROW', shown: phoneKeys(event.layout).length > 0 }));
-    reconcilePanelsOnFirstLayout(context, { ...context, uiLayout: event.layout }, enqueue);
+    reconcilePanelsOnLayout(context, { ...context, uiLayout: event.layout }, enqueue);
   }),
 
   uiPrefs_acceptUiValues: act(({ event, enqueue }) => {

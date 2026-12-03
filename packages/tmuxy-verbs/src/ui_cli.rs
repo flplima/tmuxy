@@ -10,6 +10,7 @@ use crate::cli_json::{self, Answer, EXIT_FAILED, EXIT_TARGET};
 
 mod act;
 mod dynamic;
+mod panel;
 pub(crate) use act::known_actions;
 
 #[derive(clap::Args, Debug)]
@@ -97,6 +98,10 @@ enum UiVerb {
     /// defined, and for an `exec` item its last run, how long it took and
     /// how often it failed.
     Explain,
+    /// Run a plugin's `pane` or `page` panel in the pane the app opened for
+    /// it. Internal.
+    #[command(hide = true)]
+    PanelRun { id: String },
 }
 
 pub fn run(args: UiArgs) {
@@ -154,6 +159,7 @@ pub fn run(args: UiArgs) {
         }
         UiVerb::Set(set) => dynamic::set(&layout, &answer, set),
         UiVerb::Explain => dynamic::explain(&layout, &answer),
+        UiVerb::PanelRun { id } => panel::panel_run(&layout, &id),
     }
 }
 

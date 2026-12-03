@@ -46,6 +46,8 @@ mod tests_invoke;
 mod tests_links;
 #[cfg(test)]
 mod tests_ui;
+#[cfg(test)]
+mod tests_ui_panels;
 
 use std::path::Path;
 
