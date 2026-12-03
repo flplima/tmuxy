@@ -7,9 +7,11 @@
  * terminal's own size; up past that, the sheet rises over the tab strip, the
  * terminal and the keys, which keep their size and fade to dark, to the top
  * of the screen; down again, it goes back under the keys and the strip's
- * tabs take a tap again. The key row is on the terminal's background.
+ * tabs take a tap again. The key row is on the terminal's background. The
+ * terminal's cursor is covered with the terminal; the side pane's, which is
+ * on the sheet, stays.
  *
- * Every assertion but the colours is about boxes on screen.
+ * Every assertion but the colours is about what is on screen.
  */
 
 const { PHONE, phoneContext, drag, boxOf, waitForPhoneGrid } = require('./helpers/phone');
@@ -33,6 +35,27 @@ const stripTabs = (page) =>
       };
     }),
   );
+
+/**
+ * The cursor holding the keyboard under `scope`: whether it is drawn, and what
+ * is on top at its centre. The overlay takes no pointer, so for the length of
+ * the hit test its block does, and `elementFromPoint` answers in paint order.
+ */
+const cursorAt = (page, scope) =>
+  page.evaluate((sel) => {
+    const anchor = document.querySelector(`${sel} .terminal-cursor`);
+    const shape = document.querySelector('.smooth-cursor-shape');
+    if (!anchor) return { drawn: false, onTop: null };
+    const r = anchor.getBoundingClientRect();
+    shape.style.pointerEvents = 'auto';
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    shape.style.pointerEvents = '';
+    const onTop = hit === shape ? 'cursor' : hit?.closest('.phone-lower') ? 'sheet' : 'other';
+    return {
+      drawn: document.querySelector('.smooth-cursor').style.opacity === '1',
+      onTop,
+    };
+  }, scope);
 
 /** What the split draws: the handle, the picture, the keys, the sheet. */
 const splitState = (page) =>
@@ -164,6 +187,19 @@ describeE2E(
       // The release above is still easing the sheet home when its boxes first
       // read as at rest, and a finger down then can miss the handle.
       await settled(() => splitState(page), { what: 'the split at rest' });
+      let cursor = null;
+      const cursorOnTop = (scope, onTop) =>
+        waitForCondition(
+          page,
+          async () => {
+            cursor = await cursorAt(page, scope);
+            return cursor.drawn && cursor.onTop === onTop;
+          },
+          10000,
+          () => `${onTop} on top of the ${scope} cursor (last: ${JSON.stringify(cursor)})`,
+        );
+      // The probe sees the cursor while nothing is over the terminal.
+      await cursorOnTop('.phone-pty', 'cursor');
       await dragBar(-300);
       await until(
         (s) => s.fade === 0 && s.stripFade === 0 && Math.abs(s.lower.top) < 1,
@@ -178,6 +214,8 @@ describeE2E(
       expect(state.bar.top).toBeCloseTo(state.lower.top, 0);
       expect(state.lower.bottom).toBeCloseTo(PHONE.height, 0);
       expect(state.tabs.top).toBeCloseTo(state.bar.bottom, 0);
+      // The terminal's cursor is covered with it.
+      await cursorOnTop('.phone-pty', 'sheet');
 
       // 5. Down again: back under the keys, the page as at rest, and a tap on
       //    the first tab switches to it.
@@ -191,6 +229,7 @@ describeE2E(
       expect(cells()).toEqual(sized);
       const [first] = await settled(() => stripTabs(page), { what: "the strip's tabs" });
       expect(first.reached).toBe(true);
+      await cursorOnTop('.phone-pty', 'cursor');
       await page.touchscreen.tap(first.x, first.y);
       await waitForCondition(
         page,
@@ -198,6 +237,21 @@ describeE2E(
         15000,
         'the first tab, tapped, current',
       );
+
+      // 6. The side pane's cursor lives on the sheet: with the keyboard there,
+      //    a raised sheet shows it.
+      const tapCentre = async (selector) => {
+        await page.waitForSelector(selector);
+        const box = await settled(() => boxOf(page, selector), { what: selector });
+        await page.touchscreen.tap(box.left + box.width / 2, box.top + box.height / 2);
+      };
+      await tapCentre('.phone-tab:last-child');
+      await tapCentre('[data-testid="phone-dock"] .pane-content');
+      await cursorOnTop('[data-testid="phone-dock"]', 'cursor');
+      await settled(() => splitState(page), { what: 'the split with the side pane' });
+      await dragBar(-300);
+      await until((s) => s.fade === 0 && Math.abs(s.lower.top) < 1, 'the sheet raised again');
+      await cursorOnTop('[data-testid="phone-dock"]', 'cursor');
     }, 120000);
   },
 );
