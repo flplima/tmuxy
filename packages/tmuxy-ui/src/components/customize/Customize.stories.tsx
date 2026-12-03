@@ -18,6 +18,7 @@ import minimal from '../../stories/fixtures/presets/minimal.gen.json';
 import tmuxClassic from '../../stories/fixtures/presets/tmux-classic.gen.json';
 import cockpit from '../../stories/fixtures/presets/cockpit.gen.json';
 import { storyApp } from '../../stories/storyApp';
+import { tabButton, waitForPreview } from '../../stories/tabPreviewHelpers';
 import { DEFAULT_UI_LAYOUT } from '../../domain/ui/defaultLayout';
 import type { UiLayout } from '../../domain/ui/layout';
 
@@ -144,6 +145,37 @@ export const Panel: Story = {
     );
     await userEvent.keyboard('{Escape}');
     expect(within(canvasElement).getByTestId('customize-panel')).toBeVisible();
+  },
+};
+
+/**
+ * Resting on the Customize tab: the app draws the widget, so its pane has no
+ * screen for the card to scale. The card shows the widget's cog and title,
+ * readable, inside the pane's box, never an empty picture.
+ */
+export const TabPreviewShowsTheWidget: Story = {
+  render: () => <CustomizeApp start="open" />,
+  play: async ({ canvasElement }) => {
+    await withLayout(canvasElement, DEFAULT_UI_LAYOUT);
+    await customizePanel(canvasElement);
+    const tab = tabButton(canvasElement, 'Customize');
+    await userEvent.hover(tab);
+    const card = await waitForPreview(tab.dataset.windowId);
+    await waitFor(() => {
+      const mark = card.querySelector<HTMLElement>('[data-testid="tab-shot-widget"]');
+      expect(mark, 'the card drew no widget mark').not.toBeNull();
+      const box = mark!.closest('.tab-overview-box')!.getBoundingClientRect();
+      const title = mark!.querySelector('.tab-shot-widget-title')!.getBoundingClientRect();
+      const icon = mark!.querySelector('.tab-shot-widget-icon')!.getBoundingClientRect();
+      expect(mark!.textContent).toContain('Customize');
+      for (const r of [title, icon]) {
+        expect(r.height).toBeGreaterThan(8);
+        expect(r.left).toBeGreaterThanOrEqual(box.left);
+        expect(r.right).toBeLessThanOrEqual(box.right);
+        expect(r.top).toBeGreaterThanOrEqual(box.top);
+        expect(r.bottom).toBeLessThanOrEqual(box.bottom);
+      }
+    });
   },
 };
 

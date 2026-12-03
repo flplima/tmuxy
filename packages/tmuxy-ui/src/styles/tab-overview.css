@@ -158,6 +158,37 @@
   text-overflow: ellipsis;
 }
 
+/* A widget pane's mark: the app draws the widget, so there is no screen to
+   scale. Drawn at the card's size, centred on the pane's background. */
+.tab-shot-widget {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px;
+  font-family: var(--font-mono);
+  color: var(--text-dimmed);
+  pointer-events: none;
+}
+
+.tab-shot-widget-icon {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--theme-accent);
+}
+
+.tab-shot-widget-title {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .tab-overview-slot-new {
   border-style: dashed;
   background: transparent;

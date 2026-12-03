@@ -24,8 +24,8 @@ export interface SlotBox {
   top: number;
   width: number;
   height: number;
-  /** The pane's screen, drawn to scale inside the box. */
-  content: TmuxPane['content'];
+  /** The pane: its screen is drawn to scale inside the box, a widget's mark in its place. */
+  pane: TmuxPane;
   cols: number;
   rows: number;
 }
@@ -60,7 +60,7 @@ export function slotBoxes(panes: readonly TmuxPane[], windowId: WindowId): SlotB
     top: ((p.y - minY) / height) * 100,
     width: (p.width / width) * 100,
     height: (p.height / height) * 100,
-    content: p.content,
+    pane: p,
     cols: p.width,
     rows: p.height,
   }));
