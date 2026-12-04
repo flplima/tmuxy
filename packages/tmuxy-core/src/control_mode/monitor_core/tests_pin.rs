@@ -1,7 +1,8 @@
 //! A window selected by id is pinned to this client's session (X13), as
-//! tmux last told this client it is.
+//! tmux last told this client it is; and the window another session selects
+//! is not this one's (M9).
 
-use super::tests::{core, Core};
+use super::tests::{core, with_a_pane, Core};
 use super::*;
 
 /// X13. A window selected by id is selected in this client's session, by
@@ -59,4 +60,39 @@ fn a_window_selected_by_id_is_pinned_to_the_clients_session_through_a_rename_and
         .lines
         .join("\n")
         .contains("select-window -t @3"));
+}
+
+/// M9. tmux tells every control client of every session's current window, and
+/// in a session group every member holds the same windows: the desktop's
+/// second window (`app+2`) took a tab clicked in the first for its own and drew
+/// it until the next re-list, half a second later, put it back.
+#[test]
+fn another_sessions_current_window_leaves_this_ones_tab() {
+    let (mut core, now) = core("app+2");
+    let changed = |session: &str, window: &str| ControlModeEvent::SessionWindowChanged {
+        session_id: session.to_string(),
+        window_id: window.parse().unwrap(),
+    };
+    let emits = |actions: &[Action<&str>]| actions.iter().any(|a| matches!(a, Action::Emit(_)));
+    core.step(
+        ControlModeEvent::SessionChanged {
+            session_id: "$1".to_string(),
+            session_name: "app+2".to_string(),
+        },
+        now,
+    );
+    with_a_pane(&mut core, now);
+    core.step(
+        ControlModeEvent::WindowAdd {
+            window_id: "@1".parse().unwrap(),
+        },
+        now,
+    );
+    let active = |core: &mut Core| core.aggregator_mut().to_tmux_state().active_window_id;
+    let at = |id: &str| Some(id.parse().unwrap());
+
+    assert!(!emits(&core.step(changed("$0", "@1"), now)));
+    assert_eq!(active(&mut core), at("@0"), "the other member's pick");
+    assert!(emits(&core.step(changed("$1", "@1"), now)));
+    assert_eq!(active(&mut core), at("@1"), "this member's own pick");
 }
