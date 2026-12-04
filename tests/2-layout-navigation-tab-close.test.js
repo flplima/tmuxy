@@ -27,6 +27,7 @@ function readTab(page, windowId) {
     return {
       tab: box(tab),
       label: box(tab.querySelector('.tab-name-label')),
+      labelColor: style(tab.querySelector('.tab-name-label'))?.color ?? null,
       slot: box(slot),
       close: box(close),
       closeColor: style(close)?.color ?? null,
@@ -100,8 +101,8 @@ describeE2E('Scenario: the close button at the end of a tab', {}, (ctx) => {
     );
     await restAway();
 
-    // The active tab's busy spinner is as dim as a resting close button,
-    // not the active tab's accent.
+    // The active tab's busy spinner is the colour of the tab's name, not the
+    // dim of a resting close button.
     tmuxyCli(['pane', 'state', 'working', secondPane]);
     await waitUntil(
       async () => {
@@ -110,11 +111,12 @@ describeE2E('Scenario: the close button at the end of a tab', {}, (ctx) => {
           t?.active &&
           t.state === 'working' &&
           t.mark.opacity === 1 &&
-          t.mark.color === rest.closeColor
+          t.mark.color === t.labelColor &&
+          t.mark.color !== rest.closeColor
         );
       },
       {
-        what: "the active tab's spinner in the resting button's colour",
+        what: "the active tab's spinner in the colour of its name",
         saw: async () => JSON.stringify([rest.closeColor, await readTab(page, second)]),
       },
     );
