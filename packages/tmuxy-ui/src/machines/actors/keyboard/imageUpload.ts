@@ -23,10 +23,18 @@ const WORDS: Record<ImageArrival, { done: string; verb: string; again: string }>
   drop: { done: 'dropped here', verb: 'Drop', again: 'Drop them again.' },
 };
 
+/**
+ * Stores the image on the system clipboard and answers its path, or null
+ * when it holds none: for the desktop app on Linux, whose paste event
+ * carries no image (WebKitGTK).
+ */
+export type PasteClipboardImage = () => Promise<string | null>;
+
 export interface ImageUploadDeps {
   parent: AnyActorRef;
   keys: ContextView<KeyContext>;
   uploadImage: UploadImage;
+  pasteClipboardImage?: PasteClipboardImage;
 }
 
 /** Whether `paneId` can be handed text from outside the keyboard now. */
@@ -34,7 +42,12 @@ export function paneTakesImages(keys: KeyContext, paneId: PaneId): boolean {
   return !keys.paletteOpen && !keys.refusesPaste(paneId);
 }
 
-export function createImageUpload({ parent, keys, uploadImage }: ImageUploadDeps) {
+export function createImageUpload({
+  parent,
+  keys,
+  uploadImage,
+  pasteClipboardImage,
+}: ImageUploadDeps) {
   let upload: AbortController | null = null;
   const say = (text: string) => parent.send({ type: 'NOTIFY', text });
 
@@ -51,6 +64,30 @@ export function createImageUpload({ parent, keys, uploadImage }: ImageUploadDeps
       say(`${words.verb} at most ${MAX_PASTED_IMAGES} images at once.`);
       return;
     }
+    store(images.length, target, arrival, (signal) => uploadInTurn(images, signal));
+  };
+
+  /**
+   * Paste the system clipboard's image into `target`, when the paste event
+   * brought no files: nothing happens where there is no such reader, or the
+   * clipboard holds no image.
+   */
+  const sendClipboard = (target: PaneId | null) => {
+    if (!pasteClipboardImage) return;
+    const read = pasteClipboardImage;
+    store(1, target, 'paste', async () => {
+      const path = await read();
+      return path === null ? [] : [path];
+    });
+  };
+
+  /** Run `save`, one batch at a time, and paste the paths it answers into `target`. */
+  const store = (
+    count: number,
+    target: PaneId | null,
+    arrival: ImageArrival,
+    save: (signal: AbortSignal) => Promise<string[]>,
+  ) => {
     const { sessionName } = keys.get();
     if (!target || !paneTakesImages(keys.get(), target)) return;
     if (upload) {
@@ -59,13 +96,13 @@ export function createImageUpload({ parent, keys, uploadImage }: ImageUploadDeps
     }
     upload = new AbortController();
     const { signal } = upload;
-    const endUploadNotice = noticeSlowUpload(signal, images.length);
-    void uploadInTurn(images, signal)
+    const endUploadNotice = noticeSlowUpload(parent, signal, count);
+    void save(signal)
       .then(
         (paths) => {
-          if (signal.aborted) return;
+          if (signal.aborted || paths.length === 0) return;
           if (keys.get().sessionName !== sessionName) {
-            say(`Session changed while uploading. ${words.again}`);
+            say(`Session changed while uploading. ${WORDS[arrival].again}`);
             return;
           }
           parent.send({
@@ -94,30 +131,30 @@ export function createImageUpload({ parent, keys, uploadImage }: ImageUploadDeps
     return paths;
   };
 
-  /**
-   * Say that the images are uploading, once it has taken long enough to
-   * wonder about. The returned call, or an abort, ends it: no notice if it was
-   * not said yet, and the one on screen taken down if it was.
-   */
-  const noticeSlowUpload = (signal: AbortSignal, count: number) => {
-    const text = count === 1 ? 'Uploading the screenshot…' : `Uploading ${count} images…`;
-    let said = false;
-    const timer = {};
-    scheduleOnce(timer, UPLOAD_NOTICE_DELAY_MS, () => {
-      said = true;
-      parent.send({ type: 'NOTIFY', text, kind: 'info', sticky: true });
-    });
-    const end = () => {
-      signal.removeEventListener('abort', end);
-      cancelScheduled(timer);
-      if (said) parent.send({ type: 'WITHDRAW_NOTIFICATION', text });
-      said = false;
-    };
-    signal.addEventListener('abort', end);
-    return end;
-  };
-
-  return { send, abort: () => upload?.abort() };
+  return { send, sendClipboard, abort: () => upload?.abort() };
 }
 
 export type ImageUpload = ReturnType<typeof createImageUpload>;
+
+/**
+ * Say that the images are uploading, once it has taken long enough to
+ * wonder about. The returned call, or an abort, ends it: no notice if it was
+ * not said yet, and the one on screen taken down if it was.
+ */
+function noticeSlowUpload(parent: AnyActorRef, signal: AbortSignal, count: number) {
+  const text = count === 1 ? 'Uploading the screenshot…' : `Uploading ${count} images…`;
+  let said = false;
+  const timer = {};
+  scheduleOnce(timer, UPLOAD_NOTICE_DELAY_MS, () => {
+    said = true;
+    parent.send({ type: 'NOTIFY', text, kind: 'info', sticky: true });
+  });
+  const end = () => {
+    signal.removeEventListener('abort', end);
+    cancelScheduled(timer);
+    if (said) parent.send({ type: 'WITHDRAW_NOTIFICATION', text });
+    said = false;
+  };
+  signal.addEventListener('abort', end);
+  return end;
+}

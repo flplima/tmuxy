@@ -19,7 +19,7 @@
 #                                         tmux-build-head  the same, for tmux master
 #                                         bash32-build     what build-bash32 builds with
 #                                         webkit-dev       the headers the desktop crate links
-#                                         desktop-test     Xvfb and the WebKit WebDriver
+#                                         desktop-test     Xvfb, xclip and the WebKit WebDriver
 #                                         chromium-fonts   the faces headless Chromium renders with
 #   bin/toolchain build-tmux [<version>|HEAD]
 #                                       build tmux from source (the pin by default) and
@@ -79,7 +79,8 @@ packages() {
       if has_candidate webkitgtk-webdriver; then
         webdriver=webkitgtk-webdriver
       fi
-      echo xvfb x11-utils "$webdriver"
+      # xclip puts a real image on the X clipboard for the paste test.
+      echo xvfb x11-utils xclip "$webdriver"
       ;;
     # The list Playwright's own install-deps uses for Chromium. Without the CJK
     # and emoji faces headless Chromium measures a fullwidth glyph as a 1-cell

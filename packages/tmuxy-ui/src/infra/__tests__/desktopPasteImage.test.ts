@@ -8,7 +8,7 @@ import { describe, it, expect, vi } from 'vitest';
 const invoke = vi.fn();
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
 
-const { desktopPasteImage } = await import('../desktopPasteImage');
+const { desktopPasteClipboardImage, desktopPasteImage } = await import('../desktopPasteImage');
 
 const BYTES = [0x89, 0x50, 0x4e, 0x47];
 
@@ -39,6 +39,24 @@ describe('desktopPasteImage', () => {
 
     await expect(desktopPasteImage(image(), new AbortController().signal)).rejects.toThrow(
       'Image paste requires a local tmux server.',
+    );
+  });
+});
+
+describe('desktopPasteClipboardImage', () => {
+  it('asks paste_clipboard_image and answers its path, or null for no image', async () => {
+    invoke.mockResolvedValueOnce('/tmp/tmuxy-paste-x/screenshot-2.png').mockResolvedValueOnce(null);
+
+    expect(await desktopPasteClipboardImage()).toBe('/tmp/tmuxy-paste-x/screenshot-2.png');
+    expect(await desktopPasteClipboardImage()).toBeNull();
+    expect(invoke).toHaveBeenLastCalledWith('paste_clipboard_image', {});
+  });
+
+  it("rejects with the command's own words when it refuses", async () => {
+    invoke.mockRejectedValueOnce({ error: 'The image exceeds the 10 MiB upload limit.' });
+
+    await expect(desktopPasteClipboardImage()).rejects.toThrow(
+      'The image exceeds the 10 MiB upload limit.',
     );
   });
 });

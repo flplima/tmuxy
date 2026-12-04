@@ -1,5 +1,5 @@
 name: Install the desktop test dependencies
-description: What the desktop suites drive the Linux app with — the WebKitGTK headers it builds against, Xvfb, the WebKit WebDriver and tauri-driver.
+description: What the desktop suites drive the Linux app with — the WebKitGTK headers it builds against, Xvfb, xclip, the WebKit WebDriver and tauri-driver.
 # Package names and the tauri-driver pin are bin/toolchain's: the WebDriver's
 # package is named differently on the 22.04 images build-app.yml packages on.
 inputs:

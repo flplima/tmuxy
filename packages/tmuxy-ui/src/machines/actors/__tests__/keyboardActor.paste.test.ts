@@ -99,3 +99,68 @@ describe('keyboardActor — image paste', () => {
     expect(upload).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('keyboardActor — a paste whose event carries no image (WebKitGTK)', () => {
+  const spawn = (read = vi.fn(async (): Promise<string | null> => '/tmp/screenshot-a.png')) => {
+    const upload = vi.fn(async (_image: File, _signal: AbortSignal) => '/tmp/uploaded');
+    const handle = spawnKeyboardActor(pid('%3'), {}, upload, read);
+    handle.events.length = 0;
+    return { ...handle, read, upload };
+  };
+
+  it("pastes the path of the system clipboard's image into that pane alone", async () => {
+    const { events, read, upload } = spawn();
+    pasteFiles([]);
+    await vi.waitFor(() =>
+      expect(events).toEqual([
+        {
+          type: 'DISPATCH_OP',
+          op: TmuxOp.PasteText({
+            target: pid('%3'),
+            text: '/tmp/screenshot-a.png',
+            singlePane: true,
+          }),
+        },
+      ]),
+    );
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('pastes text once and leaves the clipboard image alone', () => {
+    const { events, read } = spawn();
+    pasteText('ls');
+    expect(sendCommands(events)).toEqual([
+      `set-buffer -b tmuxy-paste -- "ls"\n${pasteBufferInto('%3')}`,
+    ]);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('uploads the files an event does carry, without reading the clipboard', async () => {
+    const { events, read, upload } = spawn();
+    pasteFiles([new File(['image'], 'shot', { type: 'image/png' })]);
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('pastes nothing and says nothing when the clipboard holds no image', async () => {
+    const { events, read } = spawn(vi.fn(async () => null));
+    pasteFiles([]);
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+    await new Promise((done) => setTimeout(done, 0));
+    expect(events).toEqual([]);
+  });
+
+  it("says why when the clipboard's image is refused", async () => {
+    const { events } = spawn(
+      vi.fn(async () => {
+        throw new Error('Paste a PNG, JPEG, WebP or GIF image.');
+      }),
+    );
+    pasteFiles([]);
+    await vi.waitFor(() =>
+      expect(events).toEqual([{ type: 'NOTIFY', text: 'Paste a PNG, JPEG, WebP or GIF image.' }]),
+    );
+  });
+});
