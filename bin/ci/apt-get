@@ -6,9 +6,11 @@
 # killed (SIGKILL 30s after SIGTERM, if apt ignores that) and tried again on
 # fresh connections. Four, because the largest install here takes half a
 # minute on a healthy mirror, and three attempts have to fit a 20 minute job:
-# at ten, a mirror that trickled spent the lint job's whole budget on two. Every attempt first finishes whatever dpkg a killed
-# install left half-configured (a no-op otherwise), or apt would refuse to
-# start. APT_ATTEMPTS (default 3) is 1 for a fast path with its own fallback.
+# at ten, a mirror that trickled spent the lint job's whole budget on two.
+# Every attempt first finishes whatever dpkg a killed install left
+# half-configured (a no-op otherwise), or apt would refuse to start, and
+# every retry moves to the runner's next mirror (apt-next-mirror).
+# APT_ATTEMPTS (default 3) is 1 for a fast path with its own fallback.
 set -euo pipefail
 attempts=${APT_ATTEMPTS:-3}
 for ((attempt = 1; attempt <= attempts; attempt++)); do
@@ -18,6 +20,7 @@ for ((attempt = 1; attempt <= attempts; attempt++)); do
     exit 0
   fi
   echo "apt-get $* failed (attempt $attempt of $attempts)" >&2
+  "$(dirname "$0")/apt-next-mirror"
   if [ "$attempt" -lt "$attempts" ]; then sleep $((attempt * 15)); fi
 done
 exit 1
