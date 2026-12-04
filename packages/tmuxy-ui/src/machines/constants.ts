@@ -22,6 +22,12 @@ export const DEFAULT_ROWS = 24;
 export const RECONNECT_NOTICE_DELAY_MS = 2000;
 
 /**
+ * How long a pasted screenshot uploads in silence: one that lands inside this
+ * window says nothing, so a fast upload never flashes a notice.
+ */
+export const UPLOAD_NOTICE_DELAY_MS = 400;
+
+/**
  * Width of the left sidebar column (the tab/pane tree widget), in columns.
  *
  * Both sidebars are REAL tmux panes, so these numbers are also the width tmux

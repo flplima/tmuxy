@@ -345,7 +345,10 @@ export type AppMachineEvent =
   | { type: 'COMMAND_MODE_CANCEL' }
   | { type: 'SHOW_STATUS_MESSAGE'; text: string }
   | { type: 'CLEAR_STATUS_MESSAGE' }
-  | { type: 'NOTIFY'; text: string; kind?: NotificationKind; openUrl?: string }
+  /** `sticky` stays on screen until withdrawn or closed, instead of ageing out. */
+  | { type: 'NOTIFY'; text: string; kind?: NotificationKind; openUrl?: string; sticky?: boolean }
+  /** Take a notice down by its text: what it reported is over. */
+  | { type: 'WITHDRAW_NOTIFICATION'; text: string }
   | { type: 'DISMISS_NOTIFICATION'; id: number }
 
   // Focus events

@@ -4,7 +4,8 @@
  * early cancels the timer and a stack never dismisses the wrong entry. The
  * same text arriving while it is still on screen refreshes the existing entry
  * (and its timer) instead of stacking a duplicate — a failing command sent
- * on every keystroke must not fill the corner.
+ * on every keystroke must not fill the corner. A `sticky` one reports work
+ * still under way: it has no timer, and its sender withdraws it by its text.
  */
 
 import { assign, cancel, raise } from 'xstate';
@@ -45,12 +46,20 @@ export const notificationsActions = {
       }),
     );
     enqueue(cancel(timerId(entry.id)));
+    if (event.sticky) return;
     enqueue(
       raise(
         { type: 'DISMISS_NOTIFICATION', id: entry.id },
         { delay: NOTIFICATION_DURATION, id: timerId(entry.id) },
       ),
     );
+  }),
+
+  notifications_withdraw: act(({ event, context, enqueue }) => {
+    if (event.type !== 'WITHDRAW_NOTIFICATION') return;
+    const withdrawn = context.notifications.filter((n) => n.text === event.text);
+    for (const n of withdrawn) enqueue(cancel(timerId(n.id)));
+    enqueue(assign({ notifications: context.notifications.filter((n) => !withdrawn.includes(n)) }));
   }),
 
   notifications_dismiss: act(({ event, context, enqueue }) => {
