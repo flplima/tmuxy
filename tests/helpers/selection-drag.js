@@ -210,7 +210,27 @@ async function screenPixels(page, points) {
   );
 }
 
+/**
+ * The colour pair selected text wears, worked out from the theme rather than
+ * read off the variables that paint it: the theme's background as text, on a
+ * grey of three quarters its foreground over its background, 99% opaque.
+ */
+async function selectionPair(page) {
+  return await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.backgroundColor =
+      'color-mix(in srgb, color-mix(in srgb, var(--term-foreground) 75%, var(--term-background)) 99%, transparent)';
+    probe.style.color = 'var(--term-background)';
+    document.body.appendChild(probe);
+    const style = getComputedStyle(probe);
+    const pair = { bg: style.backgroundColor, fg: style.color };
+    probe.remove();
+    return pair;
+  });
+}
+
 module.exports = {
+  selectionPair,
   runRect,
   shownRunRect,
   dragSelect,

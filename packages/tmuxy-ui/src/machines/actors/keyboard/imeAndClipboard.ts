@@ -30,7 +30,7 @@ import { TmuxOp } from '../../../domain/commands';
 import { withoutControls } from '../../../domain/textEscapes';
 import { isRealFormControl } from './keyFormatting';
 import { claimTypedText } from './modalAndCopyKeys';
-import { UPLOAD_NOTICE_DELAY_MS } from '../../constants';
+import { MAX_PASTED_IMAGES, PASTE_IMAGE_TYPES, UPLOAD_NOTICE_DELAY_MS } from '../../constants';
 import { cancelScheduled, scheduleOnce } from '../../../infra/generation';
 import type { ContextView } from '../../contextView';
 import { overlayPaneId, ownerIsDrawn, type KeyContext } from '../../selectors/keyboard';
@@ -158,42 +158,43 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
   };
 
   const handleImagePaste = (files: FileList, keys: KeyContext) => {
-    if (!deps.uploadImage) return;
-    const images = Array.from(files).filter((file) => file.type.startsWith('image/'));
+    const { uploadImage } = deps;
+    if (!uploadImage) return;
+    const images = Array.from(files);
     if (images.length === 0) return;
-    const image = images[0];
-    if (images.length !== 1 || image?.type !== 'image/png') {
-      say({ text: 'Paste one PNG screenshot at a time.' });
+    if (!images.every((file) => PASTE_IMAGE_TYPES.includes(file.type))) {
+      say({ text: 'Only PNG, JPEG, WebP and GIF images can be pasted.' });
+      return;
+    }
+    if (images.length > MAX_PASTED_IMAGES) {
+      say({ text: `Paste at most ${MAX_PASTED_IMAGES} images at once.` });
       return;
     }
     const target = realId(keys.focusPaneId);
     if (!target || keys.ask || keys.copy?.mode === 'copy' || keys.paletteOpen) return;
     if (upload) {
-      say({ text: 'A screenshot is already uploading.' });
+      say({ text: 'An image is already uploading.' });
       return;
     }
     upload = new AbortController();
     const { signal } = upload;
-    const endUploadNotice = noticeSlowUpload(signal);
-    void deps
-      .uploadImage(image, signal)
+    const endUploadNotice = noticeSlowUpload(signal, images.length);
+    void uploadInTurn(uploadImage, images, signal)
       .then(
-        (path) => {
+        (paths) => {
           if (signal.aborted) return;
           if (deps.keys.get().sessionName !== keys.sessionName) {
-            say({ text: 'Session changed while uploading. Paste the screenshot again.' });
+            say({ text: 'Session changed while uploading. Paste again.' });
             return;
           }
           deps.parent.send({
             type: 'DISPATCH_OP',
-            op: TmuxOp.PasteText({ target, text: path, singlePane: true }),
+            op: TmuxOp.PasteText({ target, text: paths.join(' '), singlePane: true }),
           });
         },
         (error: unknown) => {
           if (!signal.aborted)
-            say({
-              text: error instanceof Error ? error.message : 'Could not upload the screenshot.',
-            });
+            say({ text: error instanceof Error ? error.message : 'Could not upload the image.' });
         },
       )
       .finally(() => {
@@ -202,13 +203,27 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
       });
   };
 
+  /** The paths of `images`, uploaded one at a time: the server takes one a request. */
+  const uploadInTurn = async (
+    uploadImage: NonNullable<ImeClipboardDeps['uploadImage']>,
+    images: File[],
+    signal: AbortSignal,
+  ) => {
+    const paths: string[] = [];
+    for (const image of images) {
+      signal.throwIfAborted();
+      paths.push(await uploadImage(image, signal));
+    }
+    return paths;
+  };
+
   /**
-   * Say that the screenshot is uploading, once it has taken long enough to
+   * Say that the paste is uploading, once it has taken long enough to
    * wonder about. The returned call, or an abort, ends it: no notice if it was
    * not said yet, and the one on screen taken down if it was.
    */
-  const noticeSlowUpload = (signal: AbortSignal) => {
-    const text = 'Uploading the screenshot…';
+  const noticeSlowUpload = (signal: AbortSignal, count: number) => {
+    const text = count === 1 ? 'Uploading the screenshot…' : `Uploading ${count} images…`;
     let said = false;
     const timer = {};
     scheduleOnce(timer, UPLOAD_NOTICE_DELAY_MS, () => {

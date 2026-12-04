@@ -1,21 +1,83 @@
-/** A screenshot pasted into the browser, and its path appearing in a pane. */
+/** Images pasted into the browser, and their paths appearing in a pane. */
 
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { waitForCondition } = require('./browser');
 const { runRect } = require('./selection-drag');
 
 const ONE_PIXEL_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
 
-/** A browser paste of one PNG, given as base64, into whatever holds the focus. */
-async function pastePng(page, base64) {
-  await page.evaluate((encoded) => {
+/** A 2×2 red JPEG. */
+const TINY_JPEG =
+  '/9j/4AAQSkZJRgABAgAAAQABAAD//gAPTGF2YzYzLjEuMTAyAP/bAEMACBQUFxQXGxsbGxsbIB4gISEhICAgICEhISQkJCoqKiQkJCEhJCQoKCoqLi8uKysqKy8vMjIyPDw5OUZGSFZWZ//EAEwAAQEAAAAAAAAAAAAAAAAAAAAGAQEBAAAAAAAAAAAAAAAAAAAGBxABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIAAIAAgMBIgACEQADEQD/2gAMAwEAAhEDEQA/AIsATX9//9k=';
+
+/**
+ * Run `body` with a file of each image's bytes, for the pane's shell to
+ * compare what was uploaded against; the files go when it is done.
+ */
+async function withExpectedFiles(images, body) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-test-paste-'));
+  try {
+    const files = images.map(({ base64 }, index) => {
+      const file = path.join(dir, `expected-${index}`);
+      fs.writeFileSync(file, Buffer.from(base64, 'base64'));
+      return file;
+    });
+    await body(files);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** A browser paste of image files, in order, into whatever holds the focus. */
+async function pasteImages(page, images) {
+  await page.evaluate((files) => {
     const clipboardData = new DataTransfer();
-    const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
-    clipboardData.items.add(new File([bytes], 'screenshot.png', { type: 'image/png' }));
+    for (const { base64, type } of files) {
+      const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+      clipboardData.items.add(new File([bytes], 'image', { type }));
+    }
     document.activeElement.dispatchEvent(
       new ClipboardEvent('paste', { bubbles: true, clipboardData }),
     );
-  }, base64);
+  }, images);
+}
+
+/** A browser paste of one PNG, given as base64. */
+async function pastePng(page, base64) {
+  await pasteImages(page, [{ base64, type: 'image/png' }]);
+}
+
+/**
+ * Wait for a JPEG's path then a PNG's, a space between, to be on screen. Read
+ * across the lines inside the viewport: a long path wraps onto the next one.
+ */
+async function shownJpegAndPngPaths(page) {
+  await waitForCondition(
+    page,
+    () =>
+      page.evaluate(() => {
+        const shown = [...document.querySelectorAll('.pane-layout-item .terminal-line')]
+          .filter((line) => {
+            const r = line.getBoundingClientRect();
+            return (
+              r.width > 0 &&
+              r.height > 0 &&
+              r.left >= 0 &&
+              r.top >= 0 &&
+              r.right <= window.innerWidth &&
+              r.bottom <= window.innerHeight
+            );
+          })
+          .map((line) => line.textContent)
+          .join('');
+        return /screenshot-\w+\.jpg \S*screenshot-\w+\.png/.test(shown);
+      }),
+    10000,
+    'the JPEG path then the PNG path to appear in the terminal',
+  );
 }
 
 /** Wait for the pasted screenshot's path to be on screen in a pane. */
@@ -39,4 +101,12 @@ async function shownScreenshotPath(page) {
   );
 }
 
-module.exports = { ONE_PIXEL_PNG, pastePng, shownScreenshotPath };
+module.exports = {
+  ONE_PIXEL_PNG,
+  TINY_JPEG,
+  withExpectedFiles,
+  pasteImages,
+  pastePng,
+  shownScreenshotPath,
+  shownJpegAndPngPaths,
+};
