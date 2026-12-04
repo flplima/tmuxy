@@ -1,37 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AnyActorRef } from 'xstate';
 import { pid } from '../../../test/wire';
-import { setupImeClipboardAndFocusListeners } from '../keyboard/imeAndClipboard';
 import { UPLOAD_NOTICE_DELAY_MS } from '../../constants';
-import type { KeyContext } from '../../selectors/keyboard';
-import { pasteFiles } from './keyboardHarness';
+import { pasteFiles, spawnKeyboardActor } from './keyboardHarness';
 
 const UPLOADING = 'Uploading the screenshot…';
 
 describe('keyboardActor — the notice of a slow screenshot upload', () => {
-  let events: Array<{ type: string; [k: string]: unknown }>;
-  let listeners: ReturnType<typeof setupImeClipboardAndFocusListeners>;
+  let events: ReturnType<typeof spawnKeyboardActor>['events'];
+  let actor: ReturnType<typeof spawnKeyboardActor>['actor'];
   let resolve: (path: string) => void;
   let reject: (error: Error) => void;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    events = [];
-    const keys = { enabled: true, focusPaneId: pid('%3'), sessionName: 'main' } as KeyContext;
-    listeners = setupImeClipboardAndFocusListeners({
-      parent: {
-        send: (event: (typeof events)[number]) => events.push(event),
-      } as unknown as AnyActorRef,
-      keys: { get: () => keys, subscribe: () => () => {} },
-      uploadImage: () =>
+    ({ events, actor } = spawnKeyboardActor(
+      pid('%3'),
+      {},
+      () =>
         new Promise((done, fail) => {
           resolve = done;
           reject = fail;
         }),
-    });
+    ));
+    events.length = 0;
   });
   afterEach(() => {
-    listeners.cleanup();
+    actor.stop();
     vi.useRealTimers();
   });
 
@@ -92,9 +86,9 @@ describe('keyboardActor — the notice of a slow screenshot upload', () => {
     ]);
   });
 
-  it('says nothing once the listeners are gone', async () => {
+  it('says nothing once the keyboard actor is gone', async () => {
     paste();
-    listeners.cleanup();
+    actor.stop();
     await vi.advanceTimersByTimeAsync(UPLOAD_NOTICE_DELAY_MS);
     expect(notices()).toEqual([]);
   });

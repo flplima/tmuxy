@@ -296,6 +296,25 @@
 
 /* Where the dragged pane would land: the theme's accent, faint, with a
    dotted edge. */
+/* The pane that image files dragged over the window would drop into
+   (actors/keyboard/imageDrop.ts). Drawn over its content and header. */
+.pane-layout-item[data-image-drop]::after,
+.float-container[data-image-drop]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 2px dashed var(--theme-accent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--theme-accent) 20%, transparent);
+  pointer-events: none;
+  z-index: var(--z-pane-chrome);
+}
+
+.float-container[data-image-drop] {
+  position: relative;
+}
+
 .pane-drag-ghost {
   border: 1px dotted var(--theme-accent);
   background: color-mix(in srgb, var(--theme-accent) 25%, var(--term-background));

@@ -166,6 +166,8 @@ export interface KeyContext {
   readonly copy: CopyModeState | undefined;
   /** That pane's pending question. */
   readonly ask: PaneAsk | null;
+  /** `paneId` has a question over it or is in copy mode: no paste or drop reaches it. */
+  readonly refusesPaste: (paneId: PaneId) => boolean;
   /** Some pane on screen has a send waiting for an answer (Cmd+Enter allows them all). */
   readonly sendPendingOnScreen: boolean;
 }
@@ -197,6 +199,9 @@ export function selectKeyContext(context: AppMachineContext): KeyContext {
     focusPaneId,
     copy: focusPaneId ? context.copyModeStates[focusPaneId] : undefined,
     ask: focusPaneId ? paneAskFor(context.panes.find((p) => p.tmuxId === focusPaneId)) : null,
+    refusesPaste: (paneId) =>
+      context.copyModeStates[paneId]?.mode === 'copy' ||
+      paneAskFor(context.panes.find((p) => p.tmuxId === paneId)) !== null,
     sendPendingOnScreen: selectVisibleSendAsks(context).length > 0,
   };
 }

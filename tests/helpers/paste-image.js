@@ -1,4 +1,4 @@
-/** Images pasted into the browser, and their paths appearing in a pane. */
+/** Images pasted into or dropped on the browser, and their paths appearing in a pane. */
 
 const fs = require('fs');
 const os = require('os');
@@ -51,6 +51,40 @@ async function pastePng(page, base64) {
 }
 
 /**
+ * A drag of files from outside the browser, driven through the browser's own
+ * input pipeline: it does the hit testing and dispatches the drag events, and
+ * a drop the page does not take is its to open. `files` are paths on disk;
+ * `type` is `dragEnter`, `dragOver`, `drop` or `dragCancel`.
+ */
+async function fileDrag(page, files) {
+  const cdp = await page.context().newCDPSession(page);
+  const data = { items: [], files, dragOperationsMask: 1 };
+  return (type, { x, y }) => cdp.send('Input.dispatchDragEvent', { type, x, y, data });
+}
+
+/** The text of the lines on screen inside `selector`, joined so a wrapped path reads whole. */
+async function shownText(page, selector) {
+  return await page.evaluate(
+    (sel) =>
+      [...document.querySelectorAll(`${sel} .terminal-line`)]
+        .filter((line) => {
+          const r = line.getBoundingClientRect();
+          return (
+            r.width > 0 &&
+            r.height > 0 &&
+            r.left >= 0 &&
+            r.top >= 0 &&
+            r.right <= window.innerWidth &&
+            r.bottom <= window.innerHeight
+          );
+        })
+        .map((line) => line.textContent)
+        .join(''),
+    selector,
+  );
+}
+
+/**
  * Wait for a JPEG's path then a PNG's, a space between, to be on screen. Read
  * across the lines inside the viewport: a long path wraps onto the next one.
  */
@@ -58,23 +92,9 @@ async function shownJpegAndPngPaths(page) {
   await waitForCondition(
     page,
     () =>
-      page.evaluate(() => {
-        const shown = [...document.querySelectorAll('.pane-layout-item .terminal-line')]
-          .filter((line) => {
-            const r = line.getBoundingClientRect();
-            return (
-              r.width > 0 &&
-              r.height > 0 &&
-              r.left >= 0 &&
-              r.top >= 0 &&
-              r.right <= window.innerWidth &&
-              r.bottom <= window.innerHeight
-            );
-          })
-          .map((line) => line.textContent)
-          .join('');
-        return /screenshot-\w+\.jpg \S*screenshot-\w+\.png/.test(shown);
-      }),
+      shownText(page, '.pane-layout-item').then((shown) =>
+        /screenshot-\w+\.jpg \S*screenshot-\w+\.png/.test(shown),
+      ),
     10000,
     'the JPEG path then the PNG path to appear in the terminal',
   );
@@ -107,6 +127,8 @@ module.exports = {
   withExpectedFiles,
   pasteImages,
   pastePng,
+  fileDrag,
+  shownText,
   shownScreenshotPath,
   shownJpegAndPngPaths,
 };
