@@ -96,6 +96,11 @@ describe('the icon an application announces', () => {
     expect(getTabLabel(shell)).toBe('zsh');
   });
 
+  it('gives a pane running ssh the icon a shell has', () => {
+    const remote = getTabIcon(pane({ command: 'ssh', title: 'ssh' }));
+    expect(remote).toBe(getTabIcon(pane({ command: 'bash', title: 'bash' })));
+  });
+
   it('knows claude by its process name, and wears its mark over its title glyph', () => {
     // The backend normalises the version-pinned launcher's command name, so a
     // freshly started pane is `claude` here even before it announces a title.
