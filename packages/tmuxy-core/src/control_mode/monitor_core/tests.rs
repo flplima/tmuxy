@@ -454,49 +454,6 @@ fn a_session_event_about_another_session_changes_nothing() {
     assert_eq!(core.aggregator_mut().to_tmux_state().session_name, "app2");
 }
 
-/// X13. A window selected by id is selected in this client's session, by
-/// the name tmux gave until it gave the id, by the id after, which a rename
-/// leaves: the name the monitor was made for went stale on a rename, and
-/// `=app:@3` then named no session, so the click failed.
-#[test]
-fn a_window_selected_by_id_is_pinned_to_the_clients_session_through_a_rename() {
-    let (mut app, now) = core("app");
-    let sent = |core: &mut Core, command: &str| core.command(command, None, now).lines.join("\n");
-    assert!(
-        sent(&mut app, "select-window -t @3").contains("select-window -t '=app:@3'"),
-        "by name before the id is known"
-    );
-    app.step(
-        ControlModeEvent::SessionChanged {
-            session_id: "$4".to_string(),
-            session_name: "app".to_string(),
-        },
-        now,
-    );
-    app.step(
-        ControlModeEvent::SessionRenamed {
-            session_id: "$4".to_string(),
-            name: "app2".to_string(),
-        },
-        now,
-    );
-    let pinned = sent(
-        &mut app,
-        "select-window -t @3 ; select-pane -t %5 ; splitw -h",
-    );
-    assert!(
-        pinned.contains("select-window -t '$4:@3' ; select-pane -t %5 ; splitw -h"),
-        "{pinned}"
-    );
-    // A monitor that knows no session yet has nothing to pin to.
-    let (mut fresh, now) = core("");
-    assert!(fresh
-        .command("select-window -t @3", None, now)
-        .lines
-        .join("\n")
-        .contains("select-window -t @3"));
-}
-
 /// A tab and three floats over it, as the lists report them.
 fn with_floats(core: &mut Core, now: Instant) {
     let window = |id: &str, index: u32, kind: &str| {

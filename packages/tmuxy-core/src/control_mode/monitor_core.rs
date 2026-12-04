@@ -336,6 +336,8 @@ impl<W> MonitorCore<W> {
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_pin;
+#[cfg(test)]
 mod tests_reads;
 #[cfg(test)]
 mod tests_rounds;
