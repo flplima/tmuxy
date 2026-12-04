@@ -14,8 +14,26 @@ export async function desktopPasteImage(image: File, signal: AbortSignal): Promi
       headers: { 'Tmuxy-Image-Type': image.type },
     });
   } catch (error: unknown) {
-    const refused =
-      typeof error === 'object' && error !== null && 'error' in error ? error.error : undefined;
-    throw new Error(typeof refused === 'string' ? refused : 'Could not save the image.');
+    throw refusal(error);
   }
+}
+
+/**
+ * The system clipboard's image, saved by the shell's `paste_clipboard_image`
+ * command, and its path; null when the clipboard holds no image. For a paste
+ * whose event carries no file: WebKitGTK's never carries the clipboard's.
+ */
+export async function desktopPasteClipboardImage(): Promise<string | null> {
+  try {
+    return await desktopInvoke<string | null>('paste_clipboard_image');
+  } catch (error: unknown) {
+    throw refusal(error);
+  }
+}
+
+/** The command's own words for why it refused, or a general one. */
+function refusal(error: unknown): Error {
+  const refused =
+    typeof error === 'object' && error !== null && 'error' in error ? error.error : undefined;
+  return new Error(typeof refused === 'string' ? refused : 'Could not save the image.');
 }

@@ -14,6 +14,10 @@ use format::ImageFormat;
 
 mod format;
 
+/// The types a pasted image may be, in the order a clipboard offering
+/// several is read in.
+pub const CONTENT_TYPES: [&str; 4] = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+
 /// The largest image a paste may carry.
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;
 const MAX_FILES: usize = 32;

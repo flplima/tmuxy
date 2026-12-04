@@ -27,7 +27,11 @@ import { handleModalOrCopyKeyDown } from './keyboard/modalAndCopyKeys';
 import type { ContextView } from '../contextView';
 import { overlayPaneId, ownerIsDrawn, type KeyContext } from '../selectors/keyboard';
 import { setupImeClipboardAndFocusListeners } from './keyboard/imeAndClipboard';
-import { createImageUpload, type UploadImage } from './keyboard/imageUpload';
+import {
+  createImageUpload,
+  type PasteClipboardImage,
+  type UploadImage,
+} from './keyboard/imageUpload';
 import { setupImageDropListeners } from './keyboard/imageDrop';
 import { isReplayedPreviewKey } from '../../infra/dom/replayedKeys';
 import { DEFAULT_PREFIX } from '../../domain/tmuxyConstants.gen';
@@ -93,7 +97,10 @@ function keyboardMark(keys: KeyContext): string {
 
 const PREFIX_TIMEOUT_MS = 8000;
 
-export function createKeyboardActor(uploadImage?: UploadImage) {
+export function createKeyboardActor(
+  uploadImage?: UploadImage,
+  pasteClipboardImage?: PasteClipboardImage,
+) {
   return fromCallback<EventObject, KeyboardActorInput>(({ input }) => {
     const { keys } = input;
     let bindingsSource: KeyBindings | null = null;
@@ -107,7 +114,7 @@ export function createKeyboardActor(uploadImage?: UploadImage) {
     };
 
     const imageUpload = uploadImage
-      ? createImageUpload({ parent: input.parent, keys, uploadImage })
+      ? createImageUpload({ parent: input.parent, keys, uploadImage, pasteClipboardImage })
       : undefined;
     const cleanupImageDrop = imageUpload && setupImageDropListeners(keys, imageUpload);
     const imeClipboard = setupImeClipboardAndFocusListeners({

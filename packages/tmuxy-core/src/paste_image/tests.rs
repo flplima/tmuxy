@@ -130,6 +130,16 @@ fn each_header_check_takes_its_format_up_to_forty_megapixels() {
 }
 
 #[test]
+fn every_content_type_a_clipboard_is_read_for_is_one_a_paste_takes() {
+    for content_type in CONTENT_TYPES {
+        assert!(
+            ImageFormat::from_content_type(content_type).is_some(),
+            "{content_type}"
+        );
+    }
+}
+
+#[test]
 fn a_header_of_another_type_than_declared_is_refused() {
     for declared in ["image/png", "image/jpeg", "image/gif", "image/webp"] {
         for (content_type, small, ..) in headers() {

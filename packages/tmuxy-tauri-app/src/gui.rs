@@ -178,6 +178,7 @@ pub fn run() {
             commands::restart_app,
             // An image pasted into a pane, saved where the pane can read it.
             commands::paste_image::paste_image,
+            commands::paste_image::paste_clipboard_image,
         ])
         .build(tauri::generate_context!());
     let app = match run {

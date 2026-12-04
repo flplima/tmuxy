@@ -29,9 +29,10 @@ export function spawnKeyboardActor(
   activePaneId: PaneId | null = pid('%3'),
   overrides: Partial<AppMachineContext> = {},
   uploadImage?: Parameters<typeof createKeyboardActor>[0],
+  pasteClipboardImage?: Parameters<typeof createKeyboardActor>[1],
 ) {
   const events: Array<{ type: string; [k: string]: unknown }> = [];
-  const keyboardActor = createKeyboardActor(uploadImage);
+  const keyboardActor = createKeyboardActor(uploadImage, pasteClipboardImage);
   const parent = createMachine({
     types: {} as {
       context: AppMachineContext;
@@ -132,7 +133,7 @@ export function lastSendCommand(
 export function pasteText(text: string) {
   const event = new Event('paste', { bubbles: true, cancelable: true });
   Object.defineProperty(event, 'clipboardData', {
-    value: { getData: (type: string) => (type === 'text/plain' ? text : '') },
+    value: { getData: (type: string) => (type === 'text/plain' ? text : ''), files: [] },
   });
   window.dispatchEvent(event);
 }
