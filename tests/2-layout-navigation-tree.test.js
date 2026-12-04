@@ -411,4 +411,41 @@ describeE2E('Scenario 6d: Sidebar Tree View', {}, (ctx) => {
       });
     }
   }, 90000);
+
+  test('the tree on screen asks the web server only what it answers: no server-picker request, no refused one', async () => {
+    await ctx.setupPage();
+
+    // Every command the page posts, and every one the server refuses.
+    const posted = [];
+    const refused = [];
+    const onRequest = (request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/commands') {
+        posted.push(JSON.parse(request.postData() ?? '{}').cmd);
+      }
+    };
+    const onResponse = (response) => {
+      const { pathname } = new URL(response.url());
+      if (pathname === '/commands' && response.status() >= 400) {
+        refused.push(`${response.status()} ${response.request().postData()}`);
+      }
+    };
+    ctx.page.on('request', onRequest);
+    ctx.page.on('response', onResponse);
+    try {
+      await openSidebarKeyboard(ctx.page, 'left');
+      // The tree's poll asks for the snapshots on every look: three of them
+      // are three looks, whatever the machine's speed.
+      await waitForCondition(
+        ctx.page,
+        async () => posted.filter((cmd) => cmd === 'list_snapshots').length >= 3,
+        30000,
+        'three looks of the tree poll',
+      );
+    } finally {
+      ctx.page.off('request', onRequest);
+      ctx.page.off('response', onResponse);
+    }
+    expect(posted.filter((cmd) => cmd === 'list_servers')).toEqual([]);
+    expect(refused).toEqual([]);
+  }, 90000);
 });

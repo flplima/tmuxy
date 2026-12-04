@@ -28,6 +28,7 @@ async function dispatch(call: BackendCall): Promise<unknown> {
 
 export class TauriAdapter implements SequencedDriver {
   readonly enumeratesSessions = true;
+  readonly switchesServers = true;
   readonly answersQueries = true;
   /** The host runs each IPC call as its own task. */
   readonly ordersSends = false;

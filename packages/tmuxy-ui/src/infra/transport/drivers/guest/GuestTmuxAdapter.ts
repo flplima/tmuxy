@@ -69,6 +69,7 @@ export interface GuestTmuxAdapterOptions {
 export class GuestTmuxAdapter implements TransportDriver {
   /** One session in one machine: nothing to enumerate. */
   readonly enumeratesSessions = false;
+  readonly switchesServers = false;
   readonly answersQueries = true;
   readonly ordersSends = true;
   /** The machine boots for a second and more, and the app measures its

@@ -157,20 +157,26 @@ export function createServersActor(runtime: AppRuntime) {
     // the host, say) just leaves the previous repositories in place.
     let lastDiscovery = 0;
     /**
-     * The saved servers. Only the desktop switches servers; the web answers
-     * `list_servers` unavailable and the list stays empty, which is right
-     * there: a web client always uses its launch socket.
+     * The saved servers. Only the desktop switches servers: the web is never
+     * asked (its server refuses the call) and its list stays empty, which is
+     * right there: a web client always uses its launch socket.
      */
     const listServers = (): Effect.Effect<void, never, TmuxTransport> =>
-      TmuxTransport.pipe(Effect.flatMap((t) => t.call('list_servers', {}))).pipe(
-        Effect.flatMap((result) =>
-          Effect.sync(() =>
-            parent.send({
-              type: 'SERVERS_UPDATED',
-              servers: result.servers,
-              currentServerId: result.currentId,
-            }),
-          ),
+      TmuxTransport.pipe(
+        Effect.flatMap((t) =>
+          t.switchesServers()
+            ? t.call('list_servers', {}).pipe(
+                Effect.flatMap((result) =>
+                  Effect.sync(() =>
+                    parent.send({
+                      type: 'SERVERS_UPDATED',
+                      servers: result.servers,
+                      currentServerId: result.currentId,
+                    }),
+                  ),
+                ),
+              )
+            : Effect.void,
         ),
         Effect.ignore,
       );

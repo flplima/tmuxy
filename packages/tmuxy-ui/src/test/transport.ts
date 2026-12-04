@@ -20,6 +20,7 @@ export function bareCapabilities(): DriverCapabilities {
   const none = () => new Unsupported('a test double');
   return {
     enumeratesSessions: false,
+    switchesServers: false,
     ordersSends: false,
     takesSizeWhileConnecting: false,
     answersQueries: false,

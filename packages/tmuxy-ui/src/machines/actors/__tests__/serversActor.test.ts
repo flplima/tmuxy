@@ -223,4 +223,30 @@ describe('the poll', () => {
     expect(transport.invocations.map((call) => call.cmd)).toContain('query_tmux');
     actor.stop();
   });
+
+  it.each([
+    ['the web, whose server keeps no saved servers', false, 0],
+    ['the desktop', true, 3],
+  ])('asks %s for its saved servers on every look, or never', async (_, switchesServers, asks) => {
+    vi.useFakeTimers();
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    const transport = fakeTransport({
+      enumeratesSessions: true,
+      answersQueries: true,
+      switchesServers,
+    });
+    transport.setNextResult({ kind: 'ok', value: '' });
+    const parent = { send: () => {} } as unknown as AnyActorRef;
+    const treeVisible = { get: () => true, subscribe: () => () => {} };
+    const actor = createActor(createServersActor(transport.runtime), {
+      input: { parent, treeVisible },
+    }).start();
+
+    // Three looks: the first, then two steady intervals.
+    await vi.advanceTimersByTimeAsync(2 * nextPollDelay(true) + 1);
+    const cmds = transport.invocations.map((call) => call.cmd);
+    expect(cmds.filter((cmd) => cmd === 'list_snapshots')).toHaveLength(3);
+    expect(cmds.filter((cmd) => cmd === 'list_servers')).toHaveLength(asks);
+    actor.stop();
+  });
 });
