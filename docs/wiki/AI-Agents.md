@@ -94,7 +94,7 @@ How the hooks map to states:
 | A failed turn                     | `error`       |
 | The session ends                  | cleared       |
 
-tmuxy also reads the screen of a hooked agent's pane every 1.5 seconds for an approval dialog. A dialog on screen reads as `needs-input`. A turn you interrupt with Esc in Claude Code fires no hook, so the pane stays `working` until the next prompt.
+tmuxy also reads the screen of a hooked agent's pane every 1.5 seconds. A dialog on screen reads as `needs-input`. A turn you cancel with Esc in Claude Code fires no hook, so a `working` Claude Code pane whose screen holds still for about five seconds goes `idle`. A running turn never holds still: its spinner and timer move every second. Codex has a hook of its own for a cancelled turn.
 
 A program can also declare its own state in its output, with the OSC 7501 escape sequence. See [[Rich Rendering and Previews]].
 

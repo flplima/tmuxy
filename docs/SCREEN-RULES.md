@@ -4,7 +4,7 @@ An agent tmuxy installs hooks for (Claude Code, Codex, Antigravity) says what it
 
 ## Which panes
 
-A pane whose foreground command is `gemini`, `aider`, `cursor-agent`, `amp`, `opencode`, `pi` or `crush`. An agent run by an interpreter is found by the script it runs: tmux names an npm or pip bin script's pane `node` or `python3`, so for an interpreter the foreground process's arguments are read from `/proc` (`tmuxy-core/src/host/socket_watch/agent_rules/program.rs`), and `node ~/.npm/bin/gemini` counts as `gemini`, `python3 -m aider` as `aider`. Off Linux the arguments come from `ps`, which joins them with spaces, so a script path with a space in it is cut short there. The agents with hooks are not read here; their hooks own their state, and a separate reader only watches their screens for approval dialogs ([TMUX-TAGS.md](TMUX-TAGS.md)).
+A pane whose foreground command is `gemini`, `aider`, `cursor-agent`, `amp`, `opencode`, `pi` or `crush`. An agent run by an interpreter is found by the script it runs: tmux names an npm or pip bin script's pane `node` or `python3`, so for an interpreter the foreground process's arguments are read from `/proc` (`tmuxy-core/src/host/socket_watch/agent_rules/program.rs`), and `node ~/.npm/bin/gemini` counts as `gemini`, `python3 -m aider` as `aider`. Off Linux the arguments come from `ps`, which joins them with spaces, so a script path with a space in it is cut short there. The agents with hooks are not read here; their hooks own their state, and a separate reader only watches their screens for approval dialogs and a cancelled Claude Code turn ([TMUX-TAGS.md](TMUX-TAGS.md)).
 
 ## The signs
 

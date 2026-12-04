@@ -131,3 +131,125 @@ fn the_agents_are_known_by_their_process_names() {
     assert!(is_agent("claude") && is_agent("antigravity") && is_agent("2.1.30"));
     assert!(!is_agent("zsh"));
 }
+
+/// Claude Code mid-turn, its spinner's timer at `secs`: the spinner turns
+/// and the timer ticks, so no two reads 1.5 s apart are the same.
+fn claude_running(secs: u32) -> String {
+    let glyph = ['✻', '✽', '✶', '✳'][secs as usize % 4];
+    format!(
+        "\
+● Bash(cargo test --workspace)
+  ⎿  Running…
+
+{glyph} Percolating… ({secs}s · ↓ 3.4k tokens · thought for 2s)
+
+────────────────────────────────────────────────────────────
+>
+────────────────────────────────────────────────────────────
+  ? for shortcuts
+"
+    )
+}
+
+/// The same turn after Esc: no hook fires, and the screen stops.
+const CLAUDE_INTERRUPTED: &str = "\
+● Bash(cargo test --workspace)
+  ⎿  Interrupted · What should Claude do instead?
+
+────────────────────────────────────────────────────────────
+>
+────────────────────────────────────────────────────────────
+  ? for shortcuts
+";
+
+fn claude(state: &str) -> PaneRow {
+    PaneRow {
+        command: "2.1.30".into(),
+        ..row(state)
+    }
+}
+
+/// What the corrector makes of each read of a pane's screen.
+fn settled(
+    corrector: &mut Corrector,
+    pane: &PaneRow,
+    screens: &[&str],
+) -> Vec<Option<&'static str>> {
+    screens
+        .iter()
+        .map(|screen| corrector.settle(pane, screen))
+        .collect()
+}
+
+#[test]
+fn a_claude_turn_cancelled_with_esc_goes_idle_once_its_screen_holds_still() {
+    let mut corrector = Corrector::default();
+    let running: Vec<String> = (10..14).map(claude_running).collect();
+    let running: Vec<&str> = running.iter().map(String::as_str).collect();
+    assert_eq!(
+        settled(&mut corrector, &claude("working"), &running),
+        [None; 4]
+    );
+    assert_eq!(
+        settled(&mut corrector, &claude("working"), &[CLAUDE_INTERRUPTED; 4]),
+        [None, None, None, Some("idle")]
+    );
+}
+
+#[test]
+fn a_running_claude_turn_is_never_settled() {
+    let mut corrector = Corrector::default();
+    let ticking: Vec<String> = (0..40).map(claude_running).collect();
+    for screen in &ticking {
+        assert_eq!(corrector.settle(&claude("working"), screen), None);
+    }
+    // A version that prints the hint holds the turn even on a still screen.
+    for _ in 0..10 {
+        assert_eq!(corrector.settle(&claude("working"), CLAUDE_WORKING), None);
+    }
+}
+
+#[test]
+fn only_a_working_claude_pane_is_settled_and_a_hook_resets_the_count() {
+    let mut corrector = Corrector::default();
+    let still = [CLAUDE_INTERRUPTED; 6];
+    // The hooks own every other state, and Codex has its own Interrupt hook.
+    for state in ["idle", "needs-input", "error"] {
+        assert_eq!(settled(&mut corrector, &claude(state), &still), [None; 6]);
+    }
+    let codex = PaneRow {
+        command: "codex".into(),
+        ..row("working")
+    };
+    assert_eq!(settled(&mut corrector, &codex, &still), [None; 6]);
+    let asking = PaneRow {
+        asking: true,
+        ..claude("working")
+    };
+    assert_eq!(settled(&mut corrector, &asking, &still), [None; 6]);
+    // A hook that leaves `working` between reads starts the count again.
+    assert_eq!(
+        settled(&mut corrector, &claude("working"), &still[..3]),
+        [None; 3]
+    );
+    assert_eq!(corrector.settle(&claude("idle"), CLAUDE_INTERRUPTED), None);
+    assert_eq!(
+        settled(&mut corrector, &claude("working"), &still[..4]),
+        [None, None, None, Some("idle")]
+    );
+}
+
+#[test]
+fn the_screens_write_holds_only_while_the_state_it_read_does() {
+    assert_eq!(
+        guarded_set("%7", "working", "idle"),
+        [
+            "if-shell",
+            "-F",
+            "-t",
+            "%7",
+            "#{==:#{@tmuxy-pane-state},working}",
+            "set-option -p -t %7 @tmuxy-pane-state idle",
+        ]
+    );
+}

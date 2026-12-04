@@ -77,30 +77,44 @@ fn hash(screen: &str) -> u64 {
     hasher.finish()
 }
 
+impl Track {
+    /// A screen seen for the first time.
+    pub fn new(screen: &str) -> Track {
+        Track {
+            hash: hash(screen),
+            still: 0,
+        }
+    }
+
+    /// The next read of the screen: how many reads in a row it has now held
+    /// still for (0 when it changed).
+    pub fn see(&mut self, screen: &str) -> u32 {
+        let now = hash(screen);
+        if self.hash == now {
+            self.still = self.still.saturating_add(1);
+        } else {
+            self.hash = now;
+            self.still = 0;
+        }
+        self.still
+    }
+}
+
 /// The state the screen says, given what it was doing: `None` while it has
 /// not settled into a sign yet (first sight, or still for too short a time).
 pub fn judge(track: &mut Option<Track>, screen: &str) -> Option<(PaneStateName, Why)> {
-    let now = hash(screen);
     let dialog = super::agent_screen::shows_dialog(screen)
         .then_some((PaneStateName::NeedsInput, Why::Dialog));
     let Some(seen) = track else {
         // First sight: nothing to compare with yet.
-        *track = Some(Track {
-            hash: now,
-            still: 0,
-        });
+        *track = Some(Track::new(screen));
         return dialog;
     };
-    if seen.hash == now {
-        seen.still = seen.still.saturating_add(1);
-    } else {
-        seen.hash = now;
-        seen.still = 0;
-    }
+    let still = seen.see(screen);
     if dialog.is_some() {
         return dialog;
     }
-    match seen.still {
+    match still {
         0 => Some((PaneStateName::Working, Why::Changed)),
         n if n >= STILL_PASSES => Some((PaneStateName::Idle, Why::Still)),
         _ => None,

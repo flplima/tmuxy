@@ -101,7 +101,7 @@ beside one as a read tmux allows (every site goes through `tmux_command()` / `tm
 | `has-session`, `list-sessions` | `session.rs`, `control_mode/connection/spawn.rs`, the desktop's attach dialog (`tmuxy-tauri-app/src/windows/attach.rs`) | Read-only: which sessions exist, before connecting |
 | `tmux -CC new-session -A` | `control_mode/connection/spawn.rs` | The control-mode connection itself, which creates the session when it is missing. A further session is created over an existing connection (`create_session_via` in `tmuxy-core/src/host.rs` sends `new-session -d`) |
 | `load-buffer -` | the `send` verb's `--paste` (`tmuxy-verbs/src/send_cli.rs`, behind `pane paste`) | Reads its payload from stdin, which `run-shell` cannot supply; touches only the paste buffer. The `paste-buffer` that follows goes through `run-shell` |
-| `capture-pane -p` | `host/socket_watch/agent_screen.rs` | A read-only look at the bottom of an agent's pane for an approval dialog; its one write is a `run-shell -b` |
+| `capture-pane -p` | `host/socket_watch/agent_screen.rs` | A read-only look at the bottom of an agent's pane for an approval dialog or a cancelled turn; its one write is a `run-shell -b` |
 
 `session::tmux_output` also runs the CLI's own verbs (`tmuxy-verbs`), which tmux executes inside
 `run-shell`; `kill-session` is one of them (`session forget --force`,
