@@ -30,8 +30,7 @@ import { TmuxOp } from '../../../domain/commands';
 import { withoutControls } from '../../../domain/textEscapes';
 import { isRealFormControl } from './keyFormatting';
 import { claimTypedText } from './modalAndCopyKeys';
-import { MAX_PASTED_IMAGES, PASTE_IMAGE_TYPES, UPLOAD_NOTICE_DELAY_MS } from '../../constants';
-import { cancelScheduled, scheduleOnce } from '../../../infra/generation';
+import type { ImageUpload } from './imageUpload';
 import type { ContextView } from '../../contextView';
 import { overlayPaneId, ownerIsDrawn, type KeyContext } from '../../selectors/keyboard';
 
@@ -43,7 +42,8 @@ function inputPaneId(keys: KeyContext): PaneId | null {
 export interface ImeClipboardDeps {
   parent: AnyActorRef;
   keys: ContextView<KeyContext>;
-  uploadImage?: (file: File, signal: AbortSignal) => Promise<string>;
+  /** Where pasted images go; absent where there is no upload (the desktop app). */
+  imageUpload?: ImageUpload;
 }
 
 export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
@@ -154,93 +154,10 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
       pasteText(keys.target, text);
       return;
     }
-    if (event.clipboardData) handleImagePaste(event.clipboardData.files, keys);
+    if (event.clipboardData)
+      deps.imageUpload?.send(event.clipboardData.files, realId(keys.focusPaneId));
   };
 
-  const handleImagePaste = (files: FileList, keys: KeyContext) => {
-    const { uploadImage } = deps;
-    if (!uploadImage) return;
-    const images = Array.from(files);
-    if (images.length === 0) return;
-    if (!images.every((file) => PASTE_IMAGE_TYPES.includes(file.type))) {
-      say({ text: 'Only PNG, JPEG, WebP and GIF images can be pasted.' });
-      return;
-    }
-    if (images.length > MAX_PASTED_IMAGES) {
-      say({ text: `Paste at most ${MAX_PASTED_IMAGES} images at once.` });
-      return;
-    }
-    const target = realId(keys.focusPaneId);
-    if (!target || keys.ask || keys.copy?.mode === 'copy' || keys.paletteOpen) return;
-    if (upload) {
-      say({ text: 'An image is already uploading.' });
-      return;
-    }
-    upload = new AbortController();
-    const { signal } = upload;
-    const endUploadNotice = noticeSlowUpload(signal, images.length);
-    void uploadInTurn(uploadImage, images, signal)
-      .then(
-        (paths) => {
-          if (signal.aborted) return;
-          if (deps.keys.get().sessionName !== keys.sessionName) {
-            say({ text: 'Session changed while uploading. Paste again.' });
-            return;
-          }
-          deps.parent.send({
-            type: 'DISPATCH_OP',
-            op: TmuxOp.PasteText({ target, text: paths.join(' '), singlePane: true }),
-          });
-        },
-        (error: unknown) => {
-          if (!signal.aborted)
-            say({ text: error instanceof Error ? error.message : 'Could not upload the image.' });
-        },
-      )
-      .finally(() => {
-        endUploadNotice();
-        upload = null;
-      });
-  };
-
-  /** The paths of `images`, uploaded one at a time: the server takes one a request. */
-  const uploadInTurn = async (
-    uploadImage: NonNullable<ImeClipboardDeps['uploadImage']>,
-    images: File[],
-    signal: AbortSignal,
-  ) => {
-    const paths: string[] = [];
-    for (const image of images) {
-      signal.throwIfAborted();
-      paths.push(await uploadImage(image, signal));
-    }
-    return paths;
-  };
-
-  /**
-   * Say that the paste is uploading, once it has taken long enough to
-   * wonder about. The returned call, or an abort, ends it: no notice if it was
-   * not said yet, and the one on screen taken down if it was.
-   */
-  const noticeSlowUpload = (signal: AbortSignal, count: number) => {
-    const text = count === 1 ? 'Uploading the screenshot…' : `Uploading ${count} images…`;
-    let said = false;
-    const timer = {};
-    scheduleOnce(timer, UPLOAD_NOTICE_DELAY_MS, () => {
-      said = true;
-      deps.parent.send({ type: 'NOTIFY', text, kind: 'info', sticky: true });
-    });
-    const end = () => {
-      signal.removeEventListener('abort', end);
-      cancelScheduled(timer);
-      if (said) deps.parent.send({ type: 'WITHDRAW_NOTIFICATION', text });
-      said = false;
-    };
-    signal.addEventListener('abort', end);
-    return end;
-  };
-
-  let upload: AbortController | null = null;
   const pasteText = (target: string, text: string) => {
     deps.parent.send({ type: 'DISPATCH_OP', op: TmuxOp.PasteText({ target, text }) });
   };
@@ -346,7 +263,6 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
   document.addEventListener('selectionchange', handleSelectionChange);
 
   const cleanup = () => {
-    upload?.abort();
     cleanupKeyboardInput();
     window.removeEventListener('focusin', handleFocusIn);
     window.removeEventListener('focus', reclaimKeyboard);

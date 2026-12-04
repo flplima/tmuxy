@@ -26,10 +26,9 @@ import {
 import { handleModalOrCopyKeyDown } from './keyboard/modalAndCopyKeys';
 import type { ContextView } from '../contextView';
 import { overlayPaneId, ownerIsDrawn, type KeyContext } from '../selectors/keyboard';
-import {
-  setupImeClipboardAndFocusListeners,
-  type ImeClipboardDeps,
-} from './keyboard/imeAndClipboard';
+import { setupImeClipboardAndFocusListeners } from './keyboard/imeAndClipboard';
+import { createImageUpload, type UploadImage } from './keyboard/imageUpload';
+import { setupImageDropListeners } from './keyboard/imageDrop';
 import { isReplayedPreviewKey } from '../../infra/dom/replayedKeys';
 import { DEFAULT_PREFIX } from '../../domain/tmuxyConstants.gen';
 import { copyPageSelection } from '../../infra/clipboard';
@@ -94,7 +93,7 @@ function keyboardMark(keys: KeyContext): string {
 
 const PREFIX_TIMEOUT_MS = 8000;
 
-export function createKeyboardActor(uploadImage?: ImeClipboardDeps['uploadImage']) {
+export function createKeyboardActor(uploadImage?: UploadImage) {
   return fromCallback<EventObject, KeyboardActorInput>(({ input }) => {
     const { keys } = input;
     let bindingsSource: KeyBindings | null = null;
@@ -107,10 +106,14 @@ export function createKeyboardActor(uploadImage?: ImeClipboardDeps['uploadImage'
       return bindings;
     };
 
+    const imageUpload = uploadImage
+      ? createImageUpload({ parent: input.parent, keys, uploadImage })
+      : undefined;
+    const cleanupImageDrop = imageUpload && setupImageDropListeners(keys, imageUpload);
     const imeClipboard = setupImeClipboardAndFocusListeners({
       parent: input.parent,
       keys,
-      uploadImage,
+      imageUpload,
     });
 
     let prefixActive = false;
@@ -429,6 +432,8 @@ export function createKeyboardActor(uploadImage?: ImeClipboardDeps['uploadImage'
     return () => {
       unsubscribe();
       imeClipboard.cleanup();
+      cleanupImageDrop?.();
+      imageUpload?.abort();
       prefixMode.exit(false);
       window.removeEventListener('keydown', handleKeyDown);
     };

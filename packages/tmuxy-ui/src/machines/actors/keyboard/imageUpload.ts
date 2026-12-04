@@ -1,0 +1,114 @@
+/**
+ * Images on their way into a pane, however they came (a paste, a drop): what
+ * is refused, the upload, the notices about it and the paste of the paths.
+ * One batch uploads at a time.
+ */
+
+import type { AnyActorRef } from 'xstate';
+import { TmuxOp } from '../../../domain/commands';
+import type { PaneId } from '../../../domain/ids';
+import { cancelScheduled, scheduleOnce } from '../../../infra/generation';
+import { MAX_PASTED_IMAGES, PASTE_IMAGE_TYPES, UPLOAD_NOTICE_DELAY_MS } from '../../constants';
+import type { ContextView } from '../../contextView';
+import type { KeyContext } from '../../selectors/keyboard';
+
+/** Stores one image on the tmux server's machine and answers its path. */
+export type UploadImage = (file: File, signal: AbortSignal) => Promise<string>;
+
+export interface ImageUploadDeps {
+  parent: AnyActorRef;
+  keys: ContextView<KeyContext>;
+  uploadImage: UploadImage;
+}
+
+/** Whether `paneId` can be handed text from outside the keyboard now. */
+export function paneTakesImages(keys: KeyContext, paneId: PaneId): boolean {
+  return !keys.paletteOpen && !keys.refusesPaste(paneId);
+}
+
+export function createImageUpload({ parent, keys, uploadImage }: ImageUploadDeps) {
+  let upload: AbortController | null = null;
+  const say = (text: string) => parent.send({ type: 'NOTIFY', text });
+
+  /** Upload `files` and paste their paths into `target`, that pane alone. */
+  const send = (files: FileList, target: PaneId | null) => {
+    const images = Array.from(files);
+    if (images.length === 0) return;
+    if (!images.every((file) => PASTE_IMAGE_TYPES.includes(file.type))) {
+      say('Only PNG, JPEG, WebP and GIF images can be pasted.');
+      return;
+    }
+    if (images.length > MAX_PASTED_IMAGES) {
+      say(`Paste at most ${MAX_PASTED_IMAGES} images at once.`);
+      return;
+    }
+    const { sessionName } = keys.get();
+    if (!target || !paneTakesImages(keys.get(), target)) return;
+    if (upload) {
+      say('An image is already uploading.');
+      return;
+    }
+    upload = new AbortController();
+    const { signal } = upload;
+    const endUploadNotice = noticeSlowUpload(signal, images.length);
+    void uploadInTurn(images, signal)
+      .then(
+        (paths) => {
+          if (signal.aborted) return;
+          if (keys.get().sessionName !== sessionName) {
+            say('Session changed while uploading. Paste again.');
+            return;
+          }
+          parent.send({
+            type: 'DISPATCH_OP',
+            op: TmuxOp.PasteText({ target, text: paths.join(' '), singlePane: true }),
+          });
+        },
+        (error: unknown) => {
+          if (!signal.aborted)
+            say(error instanceof Error ? error.message : 'Could not upload the image.');
+        },
+      )
+      .finally(() => {
+        endUploadNotice();
+        upload = null;
+      });
+  };
+
+  /** The paths of `images`, uploaded one at a time: the server takes one a request. */
+  const uploadInTurn = async (images: File[], signal: AbortSignal) => {
+    const paths: string[] = [];
+    for (const image of images) {
+      signal.throwIfAborted();
+      paths.push(await uploadImage(image, signal));
+    }
+    return paths;
+  };
+
+  /**
+   * Say that the images are uploading, once it has taken long enough to
+   * wonder about. The returned call, or an abort, ends it: no notice if it was
+   * not said yet, and the one on screen taken down if it was.
+   */
+  const noticeSlowUpload = (signal: AbortSignal, count: number) => {
+    const text = count === 1 ? 'Uploading the screenshot…' : `Uploading ${count} images…`;
+    let said = false;
+    const timer = {};
+    scheduleOnce(timer, UPLOAD_NOTICE_DELAY_MS, () => {
+      said = true;
+      parent.send({ type: 'NOTIFY', text, kind: 'info', sticky: true });
+    });
+    const end = () => {
+      signal.removeEventListener('abort', end);
+      cancelScheduled(timer);
+      if (said) parent.send({ type: 'WITHDRAW_NOTIFICATION', text });
+      said = false;
+    };
+    signal.addEventListener('abort', end);
+    return end;
+  };
+
+  return { send, abort: () => upload?.abort() };
+}
+
+export type ImageUpload = ReturnType<typeof createImageUpload>;
