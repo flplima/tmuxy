@@ -422,23 +422,25 @@ describe('selection, session switcher and window menus', () => {
     });
     expect(find([node], 'window-close')).toMatchObject({
       kind: 'item',
-      accelerator: 'CmdOrCtrl+Shift+W',
+      accelerator: 'Cmd+Shift+W',
     });
   });
 
   it('a window shortcut’s native accelerator is the key its hint names, off a Mac too', () => {
     const windows = [{ index: 2, title: 'two', focused: false }];
     const keys = (env: MenuEnv) =>
-      ['window-new', 'window-focus-2'].map((id) => {
+      ['window-new', 'window-close', 'window-focus-2'].map((id) => {
         const item = find([windowMenuSpec(env, { style: 'normal', windows })], id);
         return item && 'accelerator' in item ? [item.keyHint, item.accelerator] : null;
       });
     expect(keys(LINUX)).toEqual([
       ['ctrl+shift+n', 'Ctrl+Shift+N'],
+      ['ctrl+shift+q', 'Ctrl+Shift+Q'],
       ['ctrl+shift+2', 'Ctrl+Shift+2'],
     ]);
     expect(keys(MAC)).toEqual([
       ['cmd+n', 'Cmd+N'],
+      ['cmd+shift+w', 'Cmd+Shift+W'],
       ['cmd+2', 'Cmd+2'],
     ]);
   });

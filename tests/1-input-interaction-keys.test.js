@@ -14,6 +14,7 @@ const {
   typeInTerminal,
   pressEnter,
   waitForPaneCount,
+  waitForWindowCount,
   splitPaneKeyboard,
   killPaneKeyboard,
   resizePaneKeyboard,
@@ -28,6 +29,7 @@ const {
   stopMouseCapture,
   ensureMouseCaptureStopped,
 } = require('./helpers');
+const { settled } = require('./helpers/wait');
 
 // ==================== Touch Scroll Helpers ====================
 
@@ -76,6 +78,66 @@ describeE2E('Scenario 8a: typed text reaches the shell verbatim', {}, (ctx) => {
       'the printed line to come back as typed',
     );
     expect(await getTerminalText(ctx.page)).not.toMatch(/LIT%\d+END/);
+  });
+});
+
+// ==================== Scenario 8b: the app's own shortcuts ====================
+
+describeE2E("Scenario 8b: the app's shortcuts on the Linux chords", {}, (ctx) => {
+  // docs/DESKTOP.md, "App shortcuts": Ctrl+Shift+<key> runs the app's action,
+  // and none of it is typed into the pane; a plain Ctrl key is the program's.
+  test('Ctrl+Shift+T opens a tab → Ctrl+Shift+D splits it → Ctrl+Shift+W closes the pane, then the tab', async () => {
+    await ctx.setupPage();
+    const page = ctx.page;
+    await waitForShellPrompt(page);
+    const firstTab = await page.evaluate(() => window.app?.view().activeTabId);
+
+    await page.keyboard.press('Control+Shift+T');
+    await waitForWindowCount(page, 2);
+    await waitForCondition(
+      page,
+      async () => (await page.evaluate(() => window.app?.view().activeTabId)) !== firstTab,
+      5000,
+      'the new tab to come to the front',
+    );
+    await waitForShellPrompt(page);
+
+    await page.keyboard.press('Control+Shift+D');
+    await waitForPaneCount(page, 2);
+    await assertLayoutInvariants(page);
+
+    // Two closes: the pane, then the tab with its last pane. The first tab
+    // stays, with its shell.
+    await page.keyboard.press('Control+Shift+W');
+    await waitForPaneCount(page, 1);
+    await page.keyboard.press('Control+Shift+W');
+    await waitForWindowCount(page, 1);
+    await waitForCondition(
+      page,
+      async () => (await page.evaluate(() => window.app?.view().activeTabId)) === firstTab,
+      5000,
+      'the first tab to be the one left in front',
+    );
+
+    // Plain Ctrl+W is the shell's (readline's word erase), not a close.
+    await typeInTerminal(page, 'echo KEEP DROPME');
+    await page.keyboard.press('Control+w');
+    await pressEnter(page);
+    await waitForCondition(
+      page,
+      async () => /^KEEP\s*$/m.test(await getTerminalText(page)),
+      5000,
+      'Ctrl+W to erase the last word at the prompt',
+    );
+    // Nothing closed: still the first tab, with its one pane, once it holds still.
+    const after = await settled(
+      async () => ({
+        tab: await page.evaluate(() => window.app?.view().activeTabId),
+        panes: await getUIPaneCount(page),
+      }),
+      { what: 'the tab and its panes after Ctrl+W' },
+    );
+    expect(after).toEqual({ tab: firstTab, panes: 1 });
   });
 });
 

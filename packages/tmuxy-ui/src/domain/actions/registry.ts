@@ -93,8 +93,6 @@ export interface ActionDef {
   readonly keyOp?: 'op' | TmuxOp;
   /** A fixed key the surface answers itself, when tmux has no binding for it. */
   readonly chord?: string;
-  /** A native menu accelerator (`CmdOrCtrl+T`). */
-  readonly accelerator?: string;
   /** It ends something that does not come back, and asks nothing first. */
   readonly destructive?: boolean;
 }
@@ -208,7 +206,6 @@ export const CORE_ACTIONS = {
     scope: 'none',
     menu: 'tab-new',
     keyOp: TmuxOp.NewWindow(),
-    accelerator: 'CmdOrCtrl+T',
   },
   'core.overview.toggle': {
     title: 'Show All Tabs',
@@ -260,7 +257,6 @@ export const CORE_ACTIONS = {
     menu: 'tab-close',
     op: (target) => TmuxOp.KillWindow({ windowId: target.windowId ?? null }),
     keyOp: 'op',
-    accelerator: 'CmdOrCtrl+W',
     destructive: true,
   },
   'core.tab.move-left': { title: 'Move Tab Left', scope: 'none' },
@@ -389,21 +385,18 @@ export const CORE_ACTIONS = {
     icon: 'text-bigger',
     scope: 'none',
     menu: 'view-font-bigger',
-    accelerator: 'CmdOrCtrl+=',
   },
   'core.font.smaller': {
     title: 'Make Text Smaller',
     icon: 'text-smaller',
     scope: 'none',
     menu: 'view-font-smaller',
-    accelerator: 'CmdOrCtrl+-',
   },
   'core.font.reset': {
     title: 'Make Text Normal Size',
     icon: 'text-normal',
     scope: 'none',
     menu: 'view-font-reset',
-    accelerator: 'CmdOrCtrl+0',
   },
   'core.cursor-blink.toggle': {
     title: 'Blinking Cursor',
@@ -519,7 +512,6 @@ export const CORE_ACTIONS = {
     scope: 'none',
     when: 'desktop && platform != macos',
     menu: 'quit',
-    accelerator: 'Ctrl+Q',
     destructive: true,
   },
   'core.window.new': {
@@ -536,14 +528,13 @@ export const CORE_ACTIONS = {
     menu: 'window-style-*',
     args: { slug: 'string' },
   },
-  // Not the predefined item: its accelerator is Cmd+W, which is Close Tab's.
+  // Not the predefined item: its Cmd+W is the pane's (`appShortcuts.ts`).
   'core.window.close': {
     title: 'Close Window',
     icon: 'close',
     scope: 'none',
     when: 'desktop',
     menu: 'window-close',
-    accelerator: 'CmdOrCtrl+Shift+W',
     destructive: true,
   },
   'core.window.focus': {

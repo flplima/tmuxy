@@ -8,12 +8,13 @@
 import type { AnyActorRef } from 'xstate';
 import { extractSelectedText } from '../../../domain/copyMode';
 import { ownerIsDrawn, type KeyContext } from '../../selectors/keyboard';
-import { focusGuiWindow, newGuiWindow } from '../../../infra/guiWindows';
+import { focusGuiWindow } from '../../../infra/guiWindows';
 import { isTauri } from '../../../infra/platform';
 import { isReplayedPreviewKey } from '../../../infra/dom/replayedKeys';
 import { hasNativeSelection } from '../../../infra/dom/nativeSelection';
 import { isModifierOnlyKey, windowShortcut } from './keyFormatting';
 import { copyPageSelection } from '../../../infra/clipboard';
+import { runAppShortcut } from './appShortcutKeys';
 
 /**
  * `true` when the keydown has been handled here and must not go on to the
@@ -27,43 +28,21 @@ export function handleModalOrCopyKeyDown(
     prefixActive: boolean;
     /** Copies a client-drawn selection and says how many characters went. */
     copySelection: (text: string) => void;
+    /** Whether the root table binds this tmux key name. */
+    rootBound: (key: string) => boolean;
   },
 ): boolean {
-  const { keys, prefixActive, copySelection } = state;
+  const { keys, prefixActive, copySelection, rootBound } = state;
 
   const replayed = isReplayedPreviewKey(event);
 
-  // Font size shortcuts (CmdOrCtrl + = / + / - / 0)
-  if (!replayed && (event.ctrlKey || event.metaKey) && !event.altKey) {
-    if (event.key === '=' || event.key === '+') {
-      event.preventDefault();
-      parent.send({ type: 'INCREASE_FONT_SIZE' });
-      return true;
-    }
-    if (event.key === '-' || event.key === '_') {
-      event.preventDefault();
-      parent.send({ type: 'DECREASE_FONT_SIZE' });
-      return true;
-    }
-    if (event.key === '0' && event.metaKey) {
-      event.preventDefault();
-      parent.send({ type: 'RESET_FONT_SIZE' });
-      return true;
-    }
-  }
-
-  // Desktop app OS windows: Cmd+N and Cmd+1…9 on Mac, Ctrl+Shift+N and Ctrl+Shift+1…9 elsewhere.
+  // Desktop app OS windows: Cmd+1…9 on Mac, Ctrl+Shift+1…9 elsewhere.
   // Only from the user's real keyboard — never a synthetic or preview-replayed event.
   if (isTauri() && event.isTrusted !== false && !replayed && windowShortcut(event)) {
     const digit = /^Digit([1-9])$/.exec(event.code);
     if (digit) {
       event.preventDefault();
       focusGuiWindow(Number(digit[1]));
-      return true;
-    }
-    if (event.code === 'KeyN') {
-      event.preventDefault();
-      newGuiWindow();
       return true;
     }
   }
@@ -79,6 +58,12 @@ export function handleModalOrCopyKeyDown(
     else if (event.key === 'Escape') parent.send({ type: 'CANCEL_CLOSE' });
     return true;
   }
+
+  // The app's shortcuts (`domain/appShortcuts.ts`): Cmd+T, Cmd+W, Cmd+D… on a
+  // Mac, Ctrl+Shift+T, Ctrl+Shift+W, Ctrl+Shift+D… elsewhere. The key runs its
+  // action and goes no further, so nothing of it is typed into the pane. A
+  // root binding on the key tmux would get (the user's or a plugin's) wins.
+  if (!replayed && runAppShortcut(event, parent, rootBound)) return true;
 
   // Modal keys view (`prefix ?`)
   if (keys.keysViewOpen && !event.ctrlKey && !event.metaKey && !event.altKey && !prefixActive) {

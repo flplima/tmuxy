@@ -243,6 +243,7 @@ export function createKeyboardActor(uploadImage?: ImeClipboardDeps['uploadImage'
           keys: ctx,
           prefixActive: prefixMode.active,
           copySelection: imeClipboard.copySelection,
+          rootBound: (key) => currentBindings(ctx.keybindings).root.has(key),
         })
       ) {
         return;

@@ -129,20 +129,31 @@ Search, and `[` and `]` for prompts, are on main, not in a release yet.
 
 ## App keys, and macOS equivalents
 
-| Action                               | Linux and web                                 | macOS                |
-| ------------------------------------ | --------------------------------------------- | -------------------- |
-| Go to tab 1 to 9                     | `Ctrl+1` to `Ctrl+9`                          | `Ctrl+1` to `Ctrl+9` |
-| Tab overview                         | `Ctrl+0`                                      | `Ctrl+0`             |
-| Command palette                      | `Ctrl+Shift+K`                                | `Cmd+K`              |
-| Bigger / smaller text                | `Ctrl` and `+` / `-`, or `Ctrl` and the wheel | `Cmd` and `+` / `-`  |
-| Reset text size                      |                                               | `Cmd+0`              |
-| Select the scrollback                | `Ctrl+Shift+A`                                | `Cmd+A`              |
-| Copy the selection                   | `Ctrl+Shift+C`                                | `Cmd+C`              |
-| Paste                                | `Ctrl+Shift+V`                                | `Cmd+V`              |
-| New window (desktop)                 | `Ctrl+Shift+N`                                | `Cmd+N`              |
-| Focus window 1 to 9 (desktop)        | `Ctrl+Shift+1` to `9`                         | `Cmd+1` to `Cmd+9`   |
-| Allow every pending send in this tab | `Ctrl+Enter`                                  | `Cmd+Enter`          |
-| Quit (desktop)                       | `Ctrl+Q`                                      |                      |
+On Linux an app key is `Ctrl+Shift` and a letter, as in other Linux terminals: a plain `Ctrl` key always goes to your program. On a Mac it is `Cmd` and the same letter. In a browser some of them belong to the browser (`Ctrl+Shift+T`, `Ctrl+Shift+W`, `Cmd+T`, `Cmd+W` and more): the browser keeps those, and the menus and the palette still have every action.
+
+| Action                                | Linux and web                                 | macOS                         |
+| ------------------------------------- | --------------------------------------------- | ----------------------------- |
+| New tab                               | `Ctrl+Shift+T`                                | `Cmd+T`                       |
+| Close the pane (the tab, if its last) | `Ctrl+Shift+W`                                | `Cmd+W`                       |
+| Close the tab                         | `Ctrl+Shift+Alt+W`                            | `Cmd+Option+W`                |
+| Split right / below                   | `Ctrl+Shift+D` / `Ctrl+Shift+Alt+D`           | `Cmd+D` / `Cmd+Shift+D`       |
+| Next / previous tab                   | `Ctrl+Shift+]` / `Ctrl+Shift+[`, `Ctrl+Tab`   | `Cmd+Shift+]` / `Cmd+Shift+[` |
+| Next / previous pane                  | `Ctrl+h` `j` `k` `l`, `Ctrl` and arrows       | `Cmd+]` / `Cmd+[`             |
+| Customize                             | `Ctrl+Shift+,`                                | `Cmd+,`                       |
+| Go to tab 1 to 9                      | `Ctrl+1` to `Ctrl+9`                          | `Ctrl+1` to `Ctrl+9`          |
+| Tab overview                          | `Ctrl+0`                                      | `Ctrl+0`                      |
+| Command palette                       | `Ctrl+Shift+K`                                | `Cmd+K`                       |
+| Bigger / smaller text                 | `Ctrl` and `=` / `-`, or `Ctrl` and the wheel | `Cmd` and `+` / `-`           |
+| Reset text size                       |                                               | `Cmd+0`                       |
+| Select the scrollback                 | `Ctrl+Shift+A`                                | `Cmd+A`                       |
+| Copy the selection                    | `Ctrl+Shift+C`                                | `Cmd+C`                       |
+| Paste                                 | `Ctrl+Shift+V`                                | `Cmd+V`                       |
+| New window (desktop)                  | `Ctrl+Shift+N`                                | `Cmd+N`                       |
+| Close the window (desktop)            | `Ctrl+Shift+Q`                                | `Cmd+Shift+W`                 |
+| Focus window 1 to 9 (desktop)         | `Ctrl+Shift+1` to `9`                         | `Cmd+1` to `Cmd+9`            |
+| Allow every pending send in this tab  | `Ctrl+Enter`                                  | `Cmd+Enter`                   |
+
+A tmux binding of your own wins over an app key: `bind -n C-t …` in `tmuxy.conf` takes `Ctrl+Shift+T` as well (tmux sees the same `Ctrl+t`), and `bind -n M-t …` takes `Cmd+T`. A plugin's `[[keys]]` is a tmux binding too. `Cmd+Q`, `Cmd+H` and `Cmd+M` are macOS's own. The app keys from New tab to Customize, and Close the window, are on main, not in a release yet.
 
 Plain `Ctrl+C` stays the interrupt. At an empty shell prompt it ends the shell, which closes the pane, or the tab when the pane is its only one. The command palette keys and `Ctrl+C` closing a pane are on main, not in a release yet.
 
