@@ -308,6 +308,18 @@ impl StateAggregator {
         Self::with_session_name("")
     }
 
+    /// The client's session as a target tmux reads as that session alone:
+    /// its id (`$3`) once `%session-changed` gave it, which a rename leaves
+    /// as it is; its whole name (`=work`) before, as tmux last named it.
+    /// `None` while neither is known.
+    pub fn session_target(&self) -> Option<String> {
+        match &self.session_id {
+            Some(id) => Some(id.clone()),
+            None if self.session_name.is_empty() => None,
+            None => Some(format!("={}", self.session_name)),
+        }
+    }
+
     /// An aggregator for the session `session_name`: session events about
     /// any other are not its own (`names_our_session`).
     pub fn with_session_name(session_name: &str) -> Self {

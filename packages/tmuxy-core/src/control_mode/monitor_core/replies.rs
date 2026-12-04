@@ -39,7 +39,18 @@ impl<W> MonitorCore<W> {
     /// lines that run it, with `waiter` (the caller, when one wants the
     /// output) registered for its reply. A `run-shell` goes through the relay
     /// that keeps tmux 3.4's view mode out of a pane tmuxy draws.
+    ///
+    /// A `select-window -t @N` is pinned to this client's session (X13):
+    /// tmux takes a bare window id to the session that holds it and was
+    /// active last, which in a session group is as often another window's
+    /// member. The session is the one tmux last said this client is on, by
+    /// id — the name a host attached with goes stale on a rename.
     pub fn command(&mut self, command: &str, waiter: Option<W>, now: Instant) -> Outgoing {
+        let pinned = self
+            .aggregator
+            .session_target()
+            .and_then(|session| tmux_command::parse(command).pin_window_selects_to(&session));
+        let command = pinned.as_deref().unwrap_or(command);
         let list = tmux_command::parse(command);
         let settles = crate::tmux_compat::settles(&list);
         if settles {

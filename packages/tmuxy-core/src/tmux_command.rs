@@ -243,8 +243,9 @@ impl<'a> CommandList<'a> {
 
 impl CommandList<'_> {
     /// Every `select-window` aimed at a window id (`-t @N`), with the id
-    /// pinned to `session` (`-t '=<session>:@N'`), wherever it sits in the
-    /// list.
+    /// pinned to `session` (`-t '<session>:@N'`), wherever it sits in the
+    /// list. `session` is a target tmux reads as one session: its id (`$3`),
+    /// or a whole name (`=work`).
     ///
     /// tmux resolves a bare window id to the session that holds the window
     /// and was active last, never to the client's own: in a session group
@@ -255,6 +256,9 @@ impl CommandList<'_> {
     /// window or pane, which every member shares.
     ///
     /// `None` when the list selects no window by id, or there is no session.
+    /// The caller is the monitor (`MonitorCore::command`), which knows the
+    /// client's session as tmux last said it is: a name the host was given at
+    /// attach goes stale on a rename, and `=old:@N` is no session at all.
     pub fn pin_window_selects_to(&self, session: &str) -> Option<String> {
         if session.is_empty() {
             return None;
@@ -284,7 +288,7 @@ impl CommandList<'_> {
         for id in ids {
             out.push_str(&self.source[copied..id.start]);
             out.push_str(&tmux_quote(&format!(
-                "={session}:{}",
+                "{session}:{}",
                 &self.source[id.clone()]
             )));
             copied = id.end;

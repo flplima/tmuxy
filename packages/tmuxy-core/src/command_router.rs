@@ -15,21 +15,19 @@
 //! - `new-window` is rewritten to `splitw ; breakp`, keeping any pin around
 //!   it (and in place, inside a block): `new-window` crashes tmux 3.5a with a
 //!   control-mode client attached.
-//! - a `select-window -t @N` gets the client's session (`-t '=<session>:@N'`):
-//!   tmux resolves a bare window id to the group member active last, so in
-//!   a session group (the desktop's second window) a tab picked in one
-//!   window moved the other's.
 //! - a blank line is left out: an empty line detaches the control-mode
 //!   client, which is the monitor's own connection.
 //! - typed text holding a `#{` is cut into one `send-keys -l` per piece
 //!   (`tmux_compat::split_format_literals`): tmux 3.7a expands it.
 //! - everything else goes to control mode **byte-identical**, but for the
 //!   frontend's `\;` separators, written as the bare `;` a control-mode line
-//!   reads (here, and nowhere after). No other target is added: an untargeted
+//!   reads (here, and nowhere after). No target is added here: an untargeted
 //!   command after a `select-window ; select-pane` pin inherits the queue's
 //!   current target, which is exactly what the pin established, whereas a
 //!   session target is resolved late against the session's live current
-//!   window and loses a race with any other client.
+//!   window and loses a race with any other client. (A `select-window -t @N`
+//!   gets the client's session after this, in the monitor, which knows it:
+//!   `MonitorCore::command`, X13.)
 //!
 //! `tmuxy run` ([`route_cli_run`], in `cli_run`) is narrower: it runs only the commands
 //! that read, arrange or close, by name, with every argument quoted.
@@ -117,8 +115,6 @@ pub fn route_command(command: &str, session: &str, size: Option<(u32, u32)>) -> 
     );
     let mut lines = Vec::new();
     for line in plain_lines(command) {
-        let pinned = tmux_command::parse(&line).pin_window_selects_to(session);
-        let line = pinned.map(Cow::Owned).unwrap_or(line);
         let list = tmux_command::parse(&line);
         if list.runs(&RESIZE_WINDOW) {
             return Route::Blocked(RESIZE_WINDOW_REFUSAL);
@@ -164,49 +160,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_pinned_list_reaches_tmux_untouched_but_for_its_session() {
+    fn a_pinned_list_reaches_tmux_untouched() {
         // The regression: the frontend pins a split to the tab the user sees.
         // Any rewrite of the final command — a session target in particular —
         // hands the split to whatever window tmux is on when it runs. Only
-        // the frontend's separator changes, to the one control mode reads,
-        // and the pin's window id gets the client's session.
+        // the frontend's separator changes, to the one control mode reads.
         let pinned =
             "select-window -t @19 \\; select-pane -t %48 \\; splitw -h -c \"#{pane_current_path}\"";
         assert_eq!(
             route_command(pinned, "tmuxy", None),
-            Route::ControlMode(
-                "select-window -t '=tmuxy:@19' ; select-pane -t %48 ; splitw -h -c \"#{pane_current_path}\""
-                    .to_string()
-            )
+            Route::ControlMode(pinned.replace("\\;", ";"))
         );
-    }
-
-    /// A tab picked in a group member's window moves that member, never the
-    /// one active last (tmux's pick for a bare `@N`): the session is the
-    /// client's, on every `select-window` by id, wherever it sits.
-    #[test]
-    fn a_window_selected_by_id_is_selected_in_the_clients_session() {
-        for (sent, routed) in [
-            ("select-window -t @3", "select-window -t '=tmuxy+2:@3'"),
-            ("selectw -t @3", "selectw -t '=tmuxy+2:@3'"),
-            ("select-window -Tt @3", "select-window -Tt '=tmuxy+2:@3'"),
-            (
-                "if-shell -F 1 { selectw -t @3 } ; select-window -t @4",
-                "if-shell -F 1 { selectw -t '=tmuxy+2:@3' } ; select-window -t '=tmuxy+2:@4'",
-            ),
-            // An index, a neighbour or a session-qualified target is the
-            // client's already.
-            ("select-window -t :2", "select-window -t :2"),
-            ("select-window -t work:@3", "select-window -t work:@3"),
-            ("next-window", "next-window"),
-            ("select-pane -t %3", "select-pane -t %3"),
-        ] {
-            assert_eq!(
-                route_command(sent, "tmuxy+2", None),
-                Route::ControlMode(routed.to_string()),
-                "{sent}"
-            );
-        }
     }
 
     /// A long verb is tmux's own name for the command and reaches it as
@@ -272,7 +236,7 @@ mod tests {
             panic!("new-window must route to control mode, got {routed:?}");
         };
         assert!(
-            cmd.starts_with("select-window -t '=tmuxy:@2' ; select-pane -t %5 ;"),
+            cmd.starts_with("select-window -t @2 ; select-pane -t %5 ;"),
             "{cmd}"
         );
         assert!(cmd.contains("splitw") && cmd.contains("breakp"), "{cmd}");
@@ -359,11 +323,7 @@ mod tests {
                        { display-menu -x M Kill X { kill-pane } Float f { break-pane -W } }";
         assert_eq!(
             route_command(binding, "tmuxy", None),
-            Route::ControlMode(
-                binding
-                    .replace("\\;", ";")
-                    .replace("select-window -t @1", "select-window -t '=tmuxy:@1'")
-            )
+            Route::ControlMode(binding.replace("\\;", ";"))
         );
     }
 

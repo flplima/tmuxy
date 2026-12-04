@@ -313,3 +313,39 @@ fn a_program_or_name_that_starts_with_a_dash_is_the_new_tabs_own() {
     let breakp = argv.split(|w| w == ";").nth(1).unwrap();
     assert_eq!(breakp.iter().position(|w| w == "-1"), Some(2), "{breakp:?}");
 }
+
+/// X13: a window selected by id gets the session target the caller holds
+/// (an id, or a whole name), on every `select-window` of the list, at any
+/// depth; an index, a neighbour or a qualified target is left as written.
+#[test]
+fn a_window_selected_by_id_is_pinned_to_the_session_target_given() {
+    for (sent, session, pinned) in [
+        (
+            "select-window -t @3",
+            "$2",
+            Some("select-window -t '$2:@3'"),
+        ),
+        ("selectw -t @3", "=work+2", Some("selectw -t '=work+2:@3'")),
+        (
+            "select-window -Tt @3",
+            "$2",
+            Some("select-window -Tt '$2:@3'"),
+        ),
+        (
+            "if-shell -F 1 { selectw -t @3 } ; select-window -t @4",
+            "$2",
+            Some("if-shell -F 1 { selectw -t '$2:@3' } ; select-window -t '$2:@4'"),
+        ),
+        ("select-window -t :2", "$2", None),
+        ("select-window -t work:@3", "$2", None),
+        ("next-window", "$2", None),
+        ("select-pane -t %3", "$2", None),
+        ("select-window -t @3", "", None),
+    ] {
+        assert_eq!(
+            parse(sent).pin_window_selects_to(session).as_deref(),
+            pinned,
+            "{sent}"
+        );
+    }
+}
