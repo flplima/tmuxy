@@ -249,7 +249,7 @@ const cases: Array<[TmuxOp, string]> = [
   [TmuxOp.SourceConfig(), 'source-file $TMUXY_ENTRY_CONF'],
   [
     TmuxOp.ClearFocusRequest({ session: 'tmuxy' }),
-    "set-option -u -t '=tmuxy' @tmuxy-focus-request",
+    "set-option -u -t '=tmuxy:' @tmuxy-focus-request",
   ],
   [TmuxOp.AnnounceCellSize({ size: '8.5x17' }), 'set-option -g @tmuxy-cell-px 8.5x17'],
 

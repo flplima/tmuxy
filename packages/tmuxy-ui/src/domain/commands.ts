@@ -427,7 +427,8 @@ function spell(op: TmuxOp): string {
     case 'SourceConfig':
       return `source-file ${CONFIG_FILE}`;
     case 'ClearFocusRequest':
-      return `set-option -u -t ${sessionTarget(op.session)} @tmuxy-focus-request`;
+      // set-option's -t is a target-pane: only `=name:` reads as the session.
+      return `set-option -u -t ${target(`=${op.session}:`)} @tmuxy-focus-request`;
     case 'AnnounceCellSize':
       return `set-option -g @tmuxy-cell-px ${op.size}`;
     case 'PluginAction':

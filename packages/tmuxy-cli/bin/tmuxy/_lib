@@ -391,7 +391,7 @@ shown_sidebar_window() {
 # `tmux_options::FOCUS_REQUEST` in tmuxy-core.
 # Args: $1=left|right|panes
 request_focus() {
-  _tmux set-option -t "$(_tmux display-message -p '#{session_name}')" \
+  _tmux set-option -t "$(_tmux display-message -p '#{session_id}')" \
     "$OPT_FOCUS_REQUEST" "$1" 2>/dev/null || true
   # tmux emits no control-mode notification for a user option, so left alone
   # the request would sit until the backend's next window event or idle

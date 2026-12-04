@@ -104,6 +104,13 @@ describe('every op, any text', () => {
 const ID_FORM = /^(%\d+|@\d+|\$\d+|=[^:]+:?)$/;
 
 /**
+ * The verbs whose -t is a target-session. Anywhere else (`set-option`,
+ * `send-keys`, …) a session goes as `=name:`: there tmux reads a bare
+ * `=name` as a pane, then as a session literally named `=name`.
+ */
+const TARGET_SESSION_VERBS = ['kill-session', 'switch-client', 'rename-session'];
+
+/**
  * A target the client spells another way, and why it is exact. Only ever
  * shrinks: a new entry needs a reason tmux resolves it to one object.
  */
@@ -123,6 +130,10 @@ describe('targets', () => {
         for (const [letter, value] of cmd.flags) {
           if ((letter !== 't' && letter !== 's') || value === null) continue;
           if (cmd.verb === 'new-session' && letter === 's') continue; // the name it creates
+          if (/^=[^:]+$/.test(value)) {
+            // tmux strips the `=` of a bare `=name` only where -t is a target-session.
+            expect(TARGET_SESSION_VERBS, `${tag}: ${cmd.verb} -t ${value}`).toContain(cmd.verb);
+          }
           if (ID_FORM.test(value)) continue;
           expect(OTHER_TARGETS, `${tag}: ${cmd.verb} -${letter} ${value}`).toHaveProperty([value]);
           seen.add(value);
