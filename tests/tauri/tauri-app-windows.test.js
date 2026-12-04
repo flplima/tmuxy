@@ -49,9 +49,12 @@ describe('GUI windows', () => {
   test('New Window opens on a splash page; picking the session joins its group, with its own current tab; closing it takes its session and client', async () => {
     await setupApp();
 
-    // A second tab to have somewhere to diverge to.
+    // Tabs to diverge to: one that neither window is on, whichever each
+    // starts on.
     await invokeCommand(driver, 'run_tmux_command', { command: 'new-window' });
     await waitForRawWindowCount(driver, 2);
+    await invokeCommand(driver, 'run_tmux_command', { command: 'new-window' });
+    await waitForRawWindowCount(driver, 3);
 
     const before = await invokeWindowCommand(driver, 'list_gui_windows');
     expect(before).toHaveLength(1);
@@ -117,38 +120,44 @@ describe('GUI windows', () => {
     const titles = (await invokeWindowCommand(driver, 'list_gui_windows')).map((w) => w.title);
     expect(titles[1]).toBe(`tmuxy — ${grouped}`);
 
-    // Each client has its own current window: moving THIS window's client
-    // leaves the other where it was, which is what a session group buys and what
-    // two clients on one session could never do. The move goes through this
-    // window's own control-mode connection — an external tmux mutation while a
-    // control client is attached can crash tmux 3.5a.
-    const indexes = tmuxExec(`list-windows -t ${sessionName} -F '#{window_index}'`)
-      .split('\n')
-      .map((i) => i.trim())
-      .filter((i) => i.length > 0);
-    expect(indexes.length).toBeGreaterThanOrEqual(2);
+    // Each client has its own current window: a tab clicked in THIS window
+    // moves this window's session and leaves the other where it was, which is
+    // what a session group buys and what two clients on one session could
+    // never do. The second window's session is the one tmux saw active last
+    // (it attached later), the one a bare `select-window -t @N` resolves to:
+    // a click here once moved the other window's tab and snapped this one back.
     const currentOf = (session) =>
-      tmuxExec(`display-message -p -t ${session} '#{window_index}'`).trim();
+      tmuxExec(`display-message -p -t '=${session}:' '#{window_id}'`).trim();
     const otherBefore = currentOf(grouped);
+    const thisBefore = currentOf(sessionName);
+    const target = tmuxExec(`list-windows -t '=${sessionName}:' -F '#{window_id}'`)
+      .split('\n')
+      .map((id) => id.trim())
+      .find((id) => id.length > 0 && id !== otherBefore && id !== thisBefore);
+    expect(target).toBeDefined();
 
-    const target = indexes.find((i) => i !== otherBefore);
-    await invokeCommand(driver, 'run_tmux_command', {
-      command: `select-window -t ${sessionName}:${target}`,
-    });
-
+    const tab = await driver.$(`[role="tab"][data-window-id="${target}"]`);
+    await tab.waitForDisplayed({ timeout: 15000 });
+    await tab.click();
     await waitForCondition(
       null,
       () => currentOf(sessionName) === target,
       15000,
-      () => `this window's client on ${target} (it is on ${currentOf(sessionName)})`,
+      () => `this window's session on ${target} (it is on ${currentOf(sessionName)})`,
     );
     // The second window did not follow.
     expect(currentOf(grouped)).toBe(otherBefore);
+    await waitForCondition(
+      null,
+      async () => (await tab.getAttribute('aria-selected')) === 'true',
+      15000,
+      () => `the clicked tab drawn as this window's active one`,
+    );
 
     // Closing the second window takes its session and its control client
     // with it. Its monitor once took the kill for a dropped connection and
     // attached again, creating the session anew with a client no window
-    // shows.
+    // shows; a click in the first window then moved that one's tab instead.
     await driver.switchToWindow(splashHandle);
     await closeThisWindow(driver, mainHandle);
     const sessionsNow = () =>
