@@ -41,7 +41,7 @@ export interface WasmCore {
 export interface WasmModule {
   default(input?: string): Promise<unknown>;
   WasmTmux: new (session: string) => WasmCore;
-  routeCommand(command: string, session: string, cols?: number, rows?: number): Routed;
+  routeCommand(command: string, cols?: number, rows?: number): Routed;
   routeQuery(command: string): Routed;
   reportsFailure(command: string): boolean;
 }

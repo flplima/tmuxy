@@ -60,11 +60,10 @@ async fn a_pinned_split_survives_a_concurrent_select_window() {
     let pinned = format!(
         "select-window -t {second_window} \\; select-pane -t {second_pane} \\; run-shell 'sleep 1' \\; split-window -h"
     );
-    // As a client sends it: through the router, with the client's session,
-    // which writes the frontend's `\;` as the `;` control mode reads and
-    // selects the pinned window in that session.
+    // As a client sends it: through the router, which writes the frontend's
+    // `\;` as the `;` control mode reads.
     let tmuxy_core::command_router::Route::ControlMode(command) =
-        tmuxy_core::command_router::route_command(&pinned, "app", None)
+        tmuxy_core::command_router::route_command(&pinned, None)
     else {
         panic!("the pinned split routes to control mode");
     };

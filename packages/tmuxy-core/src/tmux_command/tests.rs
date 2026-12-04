@@ -81,18 +81,16 @@ fn a_command_is_seen_under_every_name_tmux_runs_it_by() {
 fn the_new_window_rewrite_keeps_the_pin_around_the_rewrite() {
     let pinned = "select-window -t @2 \\; select-pane -t %5 \\; new-window";
     let out = parse(pinned)
-        .rewrite_new_window("tmuxy", Some((120, 40)))
+        .rewrite_new_window(Some((120, 40)))
         .expect("a new-window in the list");
 
-    // The pin survives, ahead of the rewrite — `splitw -t <session>` targets
-    // the session's CURRENT window, so the pin is what aims it at the tab
+    // The pin survives, ahead of the rewrite — the untargeted `splitw`
+    // splits the queue's current pane, so the pin is what aims it at the tab
     // the user is looking at.
     assert!(
-        out.starts_with("select-window -t @2 ; select-pane -t %5 ;"),
+        out.starts_with("select-window -t @2 ; select-pane -t %5 ; splitw ; breakp ;"),
         "{out}"
     );
-    assert!(out.contains("splitw -t 'tmuxy'"), "{out}");
-    assert!(out.contains("breakp"), "{out}");
     assert!(out.contains("resizew -x 120 -y 40"), "{out}");
     // Control mode's line parser rejects the shell-escaped separator.
     assert!(!out.contains("\\;"), "{out}");
@@ -101,12 +99,12 @@ fn the_new_window_rewrite_keeps_the_pin_around_the_rewrite() {
 #[test]
 fn the_new_window_rewrite_passes_through_unpinned_and_unrelated() {
     let bare = parse("new-window")
-        .rewrite_new_window("tmuxy", None)
+        .rewrite_new_window(None)
         .expect("a bare new-window still rewrites");
-    assert_eq!(bare, rewrite("tmuxy", None));
+    assert_eq!(bare, "splitw ; breakp");
 
     assert!(parse("select-pane -t %5 \\; split-window -h")
-        .rewrite_new_window("tmuxy", None)
+        .rewrite_new_window(None)
         .is_none());
 }
 
@@ -210,25 +208,23 @@ fn the_top_level_keeps_brace_blocks_whole() {
 #[test]
 fn the_new_window_rewrite_reaches_inside_blocks() {
     let out = parse("select-pane -t %5 \\; if-shell -F 1 { new-window -c x } { display y }")
-        .rewrite_new_window("tmuxy", None);
+        .rewrite_new_window(None);
     assert_eq!(
         out.as_deref(),
-        Some(
-            "select-pane -t %5 ; if-shell -F 1 { splitw -t 'tmuxy' -c 'x' ; breakp } { display y }"
-        )
+        Some("select-pane -t %5 ; if-shell -F 1 { splitw -c 'x' ; breakp } { display y }")
     );
     let out =
         parse("display-menu -x M \"New Pane\" p { new-pane ; join-pane } \"New Window\" w {neww}")
-            .rewrite_new_window("tmuxy", None);
+            .rewrite_new_window(None);
     assert_eq!(
         out.as_deref(),
-        Some("display-menu -x M \"New Pane\" p { new-pane ; join-pane } \"New Window\" w { splitw -t 'tmuxy' ; breakp }")
+        Some("display-menu -x M \"New Pane\" p { new-pane ; join-pane } \"New Window\" w { splitw ; breakp }")
     );
     assert_eq!(
         parse("neww ; if -F 1 { neww }")
-            .rewrite_new_window("tmuxy", None)
+            .rewrite_new_window(None)
             .as_deref(),
-        Some("splitw -t 'tmuxy' ; breakp ; if -F 1 { splitw -t 'tmuxy' ; breakp }")
+        Some("splitw ; breakp ; if -F 1 { splitw ; breakp }")
     );
 }
 
@@ -345,6 +341,30 @@ fn a_window_selected_by_id_is_pinned_to_the_session_target_given() {
         assert_eq!(
             parse(sent).pin_window_selects_to(session).as_deref(),
             pinned,
+            "{sent}"
+        );
+    }
+}
+
+/// X14: the tab a client's `new-window` becomes names no session, so tmux
+/// opens it in the sending client's session as it is now. A name the host
+/// attached with went stale on a `rename-session` (`splitw -t 'old'` found no
+/// pane) and named the session left behind after a `switch-client`.
+#[test]
+fn a_new_tab_from_a_client_names_no_session() {
+    for (sent, rewritten) in [
+        ("new-window", "splitw ; breakp"),
+        ("neww -t work:3 -n x", "splitw ; breakp -n 'x'"),
+        ("neww -d", "splitw ; breakp -d"),
+        (
+            "new-window -c /tmp",
+            "splitw -c '/tmp' ; breakp ; resizew -x 80 -y 24",
+        ),
+    ] {
+        let size = sent.contains("-c").then_some((80, 24));
+        assert_eq!(
+            parse(sent).rewrite_new_window(size).as_deref(),
+            Some(rewritten),
             "{sent}"
         );
     }
