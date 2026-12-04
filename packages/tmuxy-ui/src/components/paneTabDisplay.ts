@@ -18,7 +18,7 @@ const PROCESS_ICONS: Record<string, string> = {
   cargo: '\ue7a8', //  nf-dev-rust
   rustc: '\ue7a8', //  nf-dev-rust
   git: '\ue702', //  nf-dev-git
-  ssh: '\uf489', //  nf-oct-server
+  ssh: '\ue795', //  nf-custom-terminal
   htop: '\uf080', //  nf-fa-bar_chart
   top: '\uf080', //  nf-fa-bar_chart
   man: '\uf02d', //  nf-fa-book
