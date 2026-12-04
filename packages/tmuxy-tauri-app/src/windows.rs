@@ -18,10 +18,10 @@
 //! (`tmuxy_core::session::scoped`), so one window can be on another machine
 //! while the rest stay here.
 //!
-//! A window's session is killed when its window closes. Killing a member of a
-//! group leaves the windows alone — they stay alive in the remaining members —
-//! so the shared panes survive, while the session nobody is looking at does not
-//! linger on the server.
+//! A window's monitor stops, and its session is killed, when its window
+//! closes. Killing a member of a group leaves the windows alone — they stay
+//! alive in the remaining members — so the shared panes survive, while the
+//! session nobody is looking at does not linger on the server.
 
 mod attach;
 mod ssh_link;
@@ -318,9 +318,9 @@ pub fn close_ssh_links(app: &AppHandle) {
     }
 }
 
-/// Drop a window's registration and kill the session it was attached to when it
-/// closes. The base session is left alone: it is the group's own session and
-/// outlives the desktop app.
+/// Drop a window's registration, stop its monitor and kill the session it was
+/// attached to when it closes. The base session is left alone: it is the
+/// group's own session and outlives the desktop app.
 pub fn watch_for_close(window: &WebviewWindow) {
     let app = window.app_handle().clone();
     let label = window.label().to_string();
@@ -335,8 +335,14 @@ pub fn watch_for_close(window: &WebviewWindow) {
             // Off the event loop: `ssh -O exit` waits on the master.
             std::thread::spawn(move || link.close());
         }
+        // The window's monitor goes with it, before its session is killed:
+        // left running, it took the kill for a flap and attached again,
+        // creating the session anew with a client no window shows.
+        let session = entry.session();
+        if let Some(monitor) = &entry.monitor {
+            tauri::async_runtime::spawn(monitor.close());
+        }
         if entry.owns_session && attach::main_shares_server(&entry) {
-            let session = entry.session();
             // Not through the monitor's control-mode channel: that channel
             // belongs to the client being killed, and this session's own
             // `kill-session` would race its shutdown. The base session's
