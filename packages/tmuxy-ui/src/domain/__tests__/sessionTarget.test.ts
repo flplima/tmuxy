@@ -30,7 +30,7 @@ describe('a session the ops name', () => {
     [TmuxOp.RenameSession({ session: 'work', name: 'x' }), "rename-session -t '=work' -- 'x'"],
     [
       TmuxOp.ClearFocusRequest({ session: 'work' }),
-      "set-option -u -t '=work' @tmuxy-focus-request",
+      "set-option -u -t '=work:' @tmuxy-focus-request",
     ],
   ])('is exact in %j', (op, command) => {
     expect(toTmuxCommand(op)).toBe(command);

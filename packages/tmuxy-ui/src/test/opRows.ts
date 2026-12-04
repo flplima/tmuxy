@@ -233,7 +233,7 @@ export const ROWS = {
   SourceConfig: { op: TmuxOp.SourceConfig() },
   ClearFocusRequest: {
     op: (text) => TmuxOp.ClearFocusRequest({ session: text }),
-    fields: { session: firstTarget },
+    fields: { session: firstInput },
   },
   AnnounceCellSize: {
     op: () => TmuxOp.AnnounceCellSize({ size: '9x24' }),

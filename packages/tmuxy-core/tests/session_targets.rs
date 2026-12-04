@@ -68,3 +68,36 @@ fn kill_and_rename_by_exact_name_leave_the_session_it_prefixes() {
     assert!(!gone.status.success());
     assert_eq!(names(), "work-2");
 }
+
+/// The clear the UI sends once it has acted on `@tmuxy-focus-request` (what
+/// `tmuxy ui run` leaves): `set-option`'s -t is a target-pane, where tmux
+/// strips the `=` only from a `=name:`. A bare `=work` is looked up as a
+/// session literally named `=work`, and every `tmuxy ui run` raised that
+/// error in the app.
+#[test]
+fn a_session_option_is_cleared_by_its_exact_name_with_a_colon() {
+    let server = common::ScratchServer::new("focus-clear");
+    server.tmux(&["-f", "/dev/null", "new-session", "-d", "-s", "work"]);
+    server.tmux(&["new-session", "-d", "-s", "work-2"]);
+    for session in ["work", "work-2"] {
+        server.tmux(&["set-option", "-t", session, "@tmuxy-focus-request", "run:x"]);
+    }
+    let request = |session: &str| {
+        server.tmux(&["show-options", "-qv", "-t", session, "@tmuxy-focus-request"])
+    };
+
+    let bare = tmuxy_core::session::local_tmux_on(&server.socket)
+        .args(["set-option", "-u", "-t", "=work", "@tmuxy-focus-request"])
+        .output()
+        .expect("tmux runs");
+    assert!(!bare.status.success());
+    assert!(
+        String::from_utf8_lossy(&bare.stderr).contains("no such session: =work"),
+        "{}",
+        String::from_utf8_lossy(&bare.stderr)
+    );
+
+    server.tmux(&["set-option", "-u", "-t", "=work:", "@tmuxy-focus-request"]);
+    assert_eq!(request("=work:").trim(), "");
+    assert_eq!(request("=work-2:").trim(), "run:x");
+}

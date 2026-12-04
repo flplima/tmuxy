@@ -4,7 +4,8 @@
  * action, and is read live; removing it brings the defaults back. Then the
  * app's own View > Customize Menus hides an entry through the state layer,
  * and Reset Menus forgets it. A server with scratch config, data and state
- * dirs of its own is what makes the files safe to write.
+ * dirs of its own is what makes the files safe to write. Last, `tmuxy ui run`
+ * typed in a pane runs its action in the app without an error.
  */
 
 const fs = require('fs');
@@ -16,7 +17,10 @@ const {
   noMenuOpen,
   waitUntil,
   settled,
+  typeInTerminal,
+  pressEnter,
 } = require('./helpers');
+const { TMUXY_CLI } = require('./helpers/cli');
 const {
   CONFIG_URL,
   CONFIG_DIR,
@@ -217,5 +221,43 @@ describeE2E('Scenario 31b: the menus from ui.toml and from the app', {}, (ctx) =
       10000,
       'Debug to come back after Reset Menus',
     );
+  });
+
+  test('tmuxy ui run in a pane opens the palette, and no error is raised', async () => {
+    await ctx.setupPage();
+    const page = ctx.page;
+    await typeInTerminal(page, `${TMUXY_CLI} ui run core.palette.open`);
+    await pressEnter(page);
+    await waitUntil(
+      () =>
+        page.evaluate(() => {
+          const r = document
+            .querySelector('[data-testid="command-palette"]')
+            ?.getBoundingClientRect();
+          return Boolean(r && r.width > 0 && r.height > 0);
+        }),
+      { what: 'the palette to open', deadline: 15000 },
+    );
+    // The app clears the request it ran; tmux answers that clear with an error
+    // or a success, so once the option is empty any error is on screen.
+    const request = () =>
+      String(
+        ctx.session.runCommand(`show-options -qv -t '=${ctx.session.name}:' @tmuxy-focus-request`),
+      ).trim();
+    await waitUntil(() => request() === '', {
+      what: 'the app to clear the request it ran',
+      deadline: 15000,
+    });
+    const errors = await settled(
+      () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('[data-testid="snackbar-item"][role="alert"]')]
+            .filter((el) => el.getBoundingClientRect().height > 0)
+            .map((el) => el.textContent),
+        ),
+      { what: 'the error toasts on screen', stableFor: 1000 },
+    );
+    expect(errors).toEqual([]);
+    await page.keyboard.press('Escape');
   });
 });
