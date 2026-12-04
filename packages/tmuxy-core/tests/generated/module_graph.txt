@@ -59,6 +59,7 @@ host -> worktrees
 layout -> ids
 logging -> private_files
 logging -> trace
+paste_image -> session
 plugins -> argv
 plugins -> atomic_write
 plugins -> constants

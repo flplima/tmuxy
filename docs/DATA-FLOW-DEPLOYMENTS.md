@@ -78,7 +78,7 @@ Beyond the core protocol, the web server exposes:
 | --- | --- | --- |
 | `/events` | GET | SSE stream (state updates, connection info) |
 | `/commands` | POST | tmux commands |
-| `/api/paste-image` | POST | One PNG, JPEG, WebP or GIF (10 MiB, 40 MP, header check; a paste or drop sends up to 8), kept in a private temp dir (newest 32, 8 h); answers `path` |
+| `/api/paste-image` | POST | One PNG, JPEG, WebP or GIF (10 MiB, 40 MP, header check; a paste or drop sends up to 8) to a private temp dir (newest 32, 8 h); answers `path`; desktop: `paste_image` |
 | `/mcp` | POST | The MCP endpoint, one JSON-RPC message per request ([MCP.md](MCP.md)) |
 | `/trace` | POST | A browser client's trace events, appended to the server's trace file ([TRACING.md](TRACING.md)) |
 | `/api/images/{pane_id}/{image_id}` | GET | A decoded inline-image blob |

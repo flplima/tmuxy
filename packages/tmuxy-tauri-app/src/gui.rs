@@ -65,6 +65,8 @@ pub fn run() {
         )
         .manage(windows::GuiWindows::default())
         .manage(WindowStyles::default())
+        // Images pasted into a pane (`commands/paste_image.rs`), removed on quit.
+        .manage(tmuxy_core::paste_image::PasteImages::default())
         // The user's stylesheets — `/themes/<name>.css` and `/custom.css` —
         // from the config dir, as the web server serves them. The bundled
         // frontend only carries the built-in themes, so a theme the user made
@@ -174,6 +176,8 @@ pub fn run() {
             commands::set_window_style,
             commands::get_window_style,
             commands::restart_app,
+            // An image pasted into a pane, saved where the pane can read it.
+            commands::paste_image::paste_image,
         ])
         .build(tauri::generate_context!());
     let app = match run {
@@ -201,6 +205,9 @@ pub fn run() {
                     crate::windows::close_ssh_links(&links)
                 })
                 .await;
+                handle
+                    .state::<tmuxy_core::paste_image::PasteImages>()
+                    .clear();
                 handle.exit(code.unwrap_or(0));
             });
         }
