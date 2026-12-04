@@ -155,7 +155,7 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
       return;
     }
     if (event.clipboardData)
-      deps.imageUpload?.send(event.clipboardData.files, realId(keys.focusPaneId));
+      deps.imageUpload?.send(event.clipboardData.files, realId(keys.focusPaneId), 'paste');
   };
 
   const pasteText = (target: string, text: string) => {
