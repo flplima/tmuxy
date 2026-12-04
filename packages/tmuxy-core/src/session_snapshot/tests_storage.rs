@@ -41,6 +41,7 @@ fn restoring_onto_an_existing_session_renames_window_zero_instead_of_creating() 
 fn a_delta_is_structural_when_the_shape_moves_not_when_output_arrives() {
     let mut d = crate::TmuxDelta {
         seq: 1,
+        session_name: None,
         panes: None,
         windows: None,
         new_panes: None,

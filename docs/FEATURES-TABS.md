@@ -25,7 +25,7 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | Id | Feature | Mouse / UI | Menu | Keybinding | CLI | MCP | Config / Tag | Enforced by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | S1 | New session | the detached overlay | `session-new` | — | `tmuxy session new` | — | — | `tests/4-session-connectivity-multi.test.js` `tests/4-session-connectivity-last-pane.test.js` `tests/cli/cli-session.test.js` |
-| S2 | Rename the session | — | `session-rename` | — | `tmuxy session rename` | — | — | `tests/cli/cli-session.test.js` |
+| S2 | Rename the session; the status line shows the new name at once | — | `session-rename` | — | `tmuxy session rename` | — | — | `tests/cli/cli-session.test.js`; `tests/4-session-connectivity-rename.test.js › tmuxy session rename in a pane shows the new name on the status line at once` |
 | S3 | Detach (the desktop app) | — | `session-detach` | — | — | no: the client's own connection | — | — |
 | S4 | Kill the session, after a confirmation (the CLI names the session, with no confirmation) | — | `session-kill` | — | `tmuxy session kill` | — | — | `tests/cli/cli-session.test.js` |
 | S5 | Switch sessions | the tree's title | `session:*` | — | `tmuxy session switch` | no: nothing moves the user's focus | — | `tests/4-session-connectivity-multi.test.js` |

@@ -209,9 +209,9 @@ fn every_window_field_reaches_the_window_delta() {
 }
 
 /// The session's fields a delta leaves to the next full state: the panes and
-/// windows it carries by id instead, and the session's name, which no delta
-/// sends today. A field added here is a decision; this list only shrinks.
-const STATE_ONLY: [&str; 3] = ["panes", "windows", "session_name"];
+/// windows it carries by id instead. A field added here is a decision; this
+/// list only shrinks.
+const STATE_ONLY: [&str; 2] = ["panes", "windows"];
 /// What a delta carries that a state has no field for: the panes and windows
 /// by id, and the ones that appeared.
 const DELTA_ONLY: [&str; 4] = ["panes", "windows", "new_panes", "new_windows"];
@@ -223,4 +223,47 @@ fn every_session_field_has_its_delta_field() {
         field_set::<TmuxDelta>(&DELTA_ONLY),
         "the session's fields and its delta's differ"
     );
+}
+
+/// A session with every optional field set; see `full_pane`.
+fn full_state() -> TmuxState {
+    TmuxState {
+        session_name: "work".to_string(),
+        active_window_id: Some(wid("@1")),
+        active_pane_id: Some(pid("%2")),
+        panes: Vec::new(),
+        windows: Vec::new(),
+        total_width: 80,
+        total_height: 24,
+        focus_request: Some("left".to_string()),
+        plugins_rev: Some("rev".to_string()),
+        theme_rev: Some("nord:dark".to_string()),
+        cell_px: Some("9x24".to_string()),
+        seq: 1,
+    }
+}
+
+/// The session's own fields reach the delta: `tmuxy session rename` once
+/// changed the name in the state and sent nothing, so the status line kept
+/// the old one. The panes and windows ride by id (above); `seq` numbers
+/// every delta.
+#[test]
+fn every_session_field_reaches_the_delta() {
+    let full = full_state();
+    let carried = |state: &TmuxState| -> Vec<String> {
+        let mut keys = wire(&super::delta_emit::session_delta(&full, state));
+        keys.remove("seq");
+        keys.keys().cloned().collect()
+    };
+    assert!(
+        carried(&full).is_empty(),
+        "an unchanged session has an empty delta"
+    );
+    for field in field_set::<TmuxState>(&["panes", "windows", "seq"]) {
+        assert_eq!(
+            carried(&with_changed(&full, field)),
+            vec![field.to_string()],
+            "changing `{field}` alone should send `{field}` alone"
+        );
+    }
 }

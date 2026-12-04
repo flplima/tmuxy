@@ -47,37 +47,7 @@ impl StateAggregator {
         };
         self.hidden_panes.start_update(&current.panes);
 
-        let mut delta = crate::TmuxDelta::default();
-
-        if current.total_width != prev.total_width {
-            delta.total_width = Some(current.total_width);
-        }
-        if current.total_height != prev.total_height {
-            delta.total_height = Some(current.total_height);
-        }
-
-        if current.active_window_id != prev.active_window_id {
-            delta.active_window_id = Some(current.active_window_id.clone());
-        }
-        if current.active_pane_id != prev.active_pane_id {
-            delta.active_pane_id = Some(current.active_pane_id.clone());
-        }
-
-        // A queued focus request, or its clearing. The empty string is the
-        // "cleared" signal — `None` on the delta means "unchanged", so the
-        // absence of the option cannot be expressed by `None`.
-        if current.focus_request != prev.focus_request {
-            delta.focus_request = Some(current.focus_request.clone().unwrap_or_default());
-        }
-        if current.plugins_rev != prev.plugins_rev {
-            delta.plugins_rev = Some(current.plugins_rev.clone().unwrap_or_default());
-        }
-        if current.theme_rev != prev.theme_rev {
-            delta.theme_rev = Some(current.theme_rev.clone().unwrap_or_default());
-        }
-        if current.cell_px != prev.cell_px {
-            delta.cell_px = Some(current.cell_px.clone().unwrap_or_default());
-        }
+        let mut delta = session_delta(&prev, &current);
 
         let prev_panes: HashMap<&PaneId, &crate::TmuxPane> =
             prev.panes.iter().map(|p| (&p.tmux_id, p)).collect();
@@ -180,6 +150,49 @@ impl StateAggregator {
             Some(crate::StateUpdate::Delta { delta })
         }
     }
+}
+
+/// The session's own fields that changed between `prev` and `curr`; the
+/// panes and windows are compared by id in [`StateAggregator::to_state_update_at`].
+pub(super) fn session_delta(
+    prev: &crate::TmuxState,
+    current: &crate::TmuxState,
+) -> crate::TmuxDelta {
+    let mut delta = crate::TmuxDelta::default();
+
+    if current.session_name != prev.session_name {
+        delta.session_name = Some(current.session_name.clone());
+    }
+    if current.total_width != prev.total_width {
+        delta.total_width = Some(current.total_width);
+    }
+    if current.total_height != prev.total_height {
+        delta.total_height = Some(current.total_height);
+    }
+
+    if current.active_window_id != prev.active_window_id {
+        delta.active_window_id = Some(current.active_window_id.clone());
+    }
+    if current.active_pane_id != prev.active_pane_id {
+        delta.active_pane_id = Some(current.active_pane_id.clone());
+    }
+
+    // A queued focus request, or its clearing. The empty string is the
+    // "cleared" signal — `None` on the delta means "unchanged", so the
+    // absence of the option cannot be expressed by `None`.
+    if current.focus_request != prev.focus_request {
+        delta.focus_request = Some(current.focus_request.clone().unwrap_or_default());
+    }
+    if current.plugins_rev != prev.plugins_rev {
+        delta.plugins_rev = Some(current.plugins_rev.clone().unwrap_or_default());
+    }
+    if current.theme_rev != prev.theme_rev {
+        delta.theme_rev = Some(current.theme_rev.clone().unwrap_or_default());
+    }
+    if current.cell_px != prev.cell_px {
+        delta.cell_px = Some(current.cell_px.clone().unwrap_or_default());
+    }
+    delta
 }
 
 macro_rules! changed_fields {

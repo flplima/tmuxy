@@ -240,6 +240,7 @@ pub(super) fn canonical_delta() -> TmuxDelta {
 
     TmuxDelta {
         seq: 42,
+        session_name: Some("renamed".to_string()),
         panes: Some(panes),
         windows: Some(windows),
         new_panes: Some(vec![TmuxPane {

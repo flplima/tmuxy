@@ -78,6 +78,7 @@ export const WIRE_FIELDS = {
   ],
   TmuxDelta: [
     'seq',
+    'session_name',
     'panes',
     'windows',
     'new_panes',

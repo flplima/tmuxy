@@ -193,6 +193,9 @@ impl WindowDelta {
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct TmuxDelta {
     pub seq: u64,
+    /// The attached session was renamed (`%session-renamed`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub session_name: Option<String>,
     /// Changed panes: pane_id -> delta (None = pane removed)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub panes: Option<std::collections::HashMap<PaneId, Option<PaneDelta>>>,
@@ -240,6 +243,7 @@ impl TmuxDelta {
     pub fn is_empty(&self) -> bool {
         let Self {
             seq: _,
+            session_name,
             panes,
             windows,
             new_panes,
@@ -253,7 +257,8 @@ impl TmuxDelta {
             total_width,
             total_height,
         } = self;
-        panes.is_none()
+        session_name.is_none()
+            && panes.is_none()
             && windows.is_none()
             && new_panes.is_none()
             && new_windows.is_none()

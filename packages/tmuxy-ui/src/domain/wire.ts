@@ -221,6 +221,8 @@ export type WindowDelta = Schema.Schema.Type<typeof WindowDelta>;
  */
 export const ServerDelta = Schema.Struct({
   seq: Schema.Number,
+  /** The attached session was renamed; absent: unchanged. */
+  session_name: Schema.optional(Schema.String),
   panes: Schema.optional(
     Schema.ReadonlyMapFromRecord({ key: PaneId, value: Schema.NullOr(PaneDelta) }),
   ),
