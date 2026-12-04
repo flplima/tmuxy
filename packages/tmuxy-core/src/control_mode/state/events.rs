@@ -230,7 +230,23 @@ impl StateAggregator {
                 }
             }
 
-            ControlModeEvent::SessionWindowChanged { window_id, .. } => {
+            // tmux tells every control client of every session's current
+            // window: in a session group each member holds the same windows,
+            // and another member's pick is not this one's (M9). Before
+            // `%session-changed` gives the id, the event names no session
+            // this state can tell apart, and it is applied.
+            ControlModeEvent::SessionWindowChanged {
+                session_id,
+                window_id,
+            } => {
+                if self
+                    .session_id
+                    .as_ref()
+                    .is_some_and(|ours| *ours != session_id)
+                {
+                    debug!(session = %session_id, window = %window_id, "another session's current window");
+                    return ProcessEventResult::default();
+                }
                 for (id, window) in self.windows.iter_mut() {
                     window.active = *id == window_id;
                 }

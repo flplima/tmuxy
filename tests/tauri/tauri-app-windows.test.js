@@ -16,6 +16,7 @@ const {
 } = require('./helpers/wdio-client');
 const { tmuxCmd, tmuxExec } = require('../helpers/tmux-socket');
 const { waitForCondition } = require('../helpers/browser');
+const { settled: heldStill } = require('../helpers/wait');
 const { openSplashWindow, closeThisWindow, waitForShownPane } = require('./helpers/splash');
 
 const ctx = createTauriTestContext();
@@ -136,6 +137,30 @@ describe('GUI windows', () => {
       .find((id) => id.length > 0 && id !== otherBefore && id !== thisBefore);
     expect(target).toBeDefined();
 
+    // The second window's tab, every time it changes. tmux tells every
+    // client of every session's current window, and the second window once
+    // took the first's pick for its own: it drew the clicked tab for half a
+    // second, until a re-list put its own back.
+    await driver.switchToWindow(splashHandle);
+    const otherDrawn = await driver.execute(() => {
+      const selected = () =>
+        document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.windowId ?? null;
+      window.__tabChanges = [];
+      let last = selected();
+      new MutationObserver(() => {
+        const now = selected();
+        if (now !== last) window.__tabChanges.push((last = now));
+      }).observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['aria-selected'],
+      });
+      return last;
+    });
+    expect(otherDrawn).toBe(otherBefore);
+    await driver.switchToWindow(mainHandle);
+
     const tab = await driver.$(`[role="tab"][data-window-id="${target}"]`);
     await tab.waitForDisplayed({ timeout: 15000 });
     await tab.click();
@@ -153,6 +178,15 @@ describe('GUI windows', () => {
       15000,
       () => `the clicked tab drawn as this window's active one`,
     );
+    // Watched for longer than the monitor's re-list takes (half a second
+    // after a change), which is what put the second window's own tab back.
+    await driver.switchToWindow(splashHandle);
+    const otherChanges = await heldStill(() => driver.execute(() => window.__tabChanges), {
+      what: "the second window's tab changes",
+      stableFor: 1500,
+    });
+    expect(otherChanges).toEqual([]);
+    await driver.switchToWindow(mainHandle);
 
     // Closing the second window takes its session and its control client
     // with it. Its monitor once took the kill for a dropped connection and
