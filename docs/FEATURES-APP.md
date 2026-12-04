@@ -12,6 +12,11 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | R4 | OSC 52 clipboard and OSC 2 titles | — | — | — | — | no: how a pane is drawn | — | `tests/3-rendering-protocols.test.js` |
 | R5 | An icon per program | — | — | — | — | no: how a pane is drawn | `@tmuxy-icon-*` | `tests/22-process-icons.test.js` |
 | R6 | A program in a pane opens a URL in your browser (`$BROWSER`): at once right after a click or key, else in a notice with an Open button | click Open | — | — | — | — | `BROWSER` | `tests/3-rendering-protocols-browser.test.js` |
+| R7 | Paste one PNG screenshot into a Web pane | browser paste | — | — | — | no: reads the browser's clipboard | — | `tests/1-input-interaction-clipboard.test.js › a PNG from a browser paste reaches a readable file in the pane without submitting it` |
+
+In Web mode, `POST /api/paste-image` accepts the raw `image/png` body and returns a JSON `path` with status 201 after writing it. The browser pastes the path into the original pane through `/commands`. Screenshots are limited to 10 MiB and 40 megapixels, are kept in a private temporary directory and expire after eight hours. The tmux server must be on the same machine and the pane's program must have access to the file.
+
+On macOS, use the browser's usual Cmd+V to paste a screenshot.
 
 ## The desktop and phone apps
 

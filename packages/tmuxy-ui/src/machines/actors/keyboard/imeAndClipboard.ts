@@ -41,6 +41,7 @@ function inputPaneId(keys: KeyContext): PaneId | null {
 export interface ImeClipboardDeps {
   parent: AnyActorRef;
   keys: ContextView<KeyContext>;
+  uploadImage?: (file: File, signal: AbortSignal) => Promise<string>;
 }
 
 export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
@@ -140,20 +141,67 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
   };
 
   const handlePaste = (event: ClipboardEvent) => {
-    if (!deps.keys.get().enabled) return;
+    const keys = deps.keys.get();
+    if (!keys.enabled) return;
     if (isRealFormControl(event.target)) return;
     event.preventDefault();
     // Filtered here as well as in the command: a clipboard of nothing but
     // controls is no paste at all, rather than an empty command.
     const text = withoutControls(event.clipboardData?.getData('text/plain') ?? '');
-    if (!text) return;
-
-    deps.parent.send({
-      type: 'DISPATCH_OP',
-      op: TmuxOp.PasteText({ target: deps.keys.get().target, text }),
-    });
+    if (text) {
+      pasteText(keys.target, text);
+      return;
+    }
+    if (event.clipboardData) handleImagePaste(event.clipboardData.files, keys);
   };
 
+  const handleImagePaste = (files: FileList, keys: KeyContext) => {
+    if (!deps.uploadImage) return;
+    const images = Array.from(files).filter((file) => file.type.startsWith('image/'));
+    if (images.length === 0) return;
+    const image = images[0];
+    if (images.length !== 1 || image?.type !== 'image/png') {
+      say({ text: 'Paste one PNG screenshot at a time.' });
+      return;
+    }
+    const target = realId(keys.focusPaneId);
+    if (!target || keys.ask || keys.copy?.mode === 'copy' || keys.paletteOpen) return;
+    if (upload) {
+      say({ text: 'A screenshot is already uploading.' });
+      return;
+    }
+    upload = new AbortController();
+    const { signal } = upload;
+    void deps
+      .uploadImage(image, signal)
+      .then(
+        (path) => {
+          if (signal.aborted) return;
+          if (deps.keys.get().sessionName !== keys.sessionName) {
+            say({ text: 'Session changed while uploading. Paste the screenshot again.' });
+            return;
+          }
+          deps.parent.send({
+            type: 'DISPATCH_OP',
+            op: TmuxOp.PasteText({ target, text: path, singlePane: true }),
+          });
+        },
+        (error: unknown) => {
+          if (!signal.aborted)
+            say({
+              text: error instanceof Error ? error.message : 'Could not upload the screenshot.',
+            });
+        },
+      )
+      .finally(() => {
+        upload = null;
+      });
+  };
+
+  let upload: AbortController | null = null;
+  const pasteText = (target: string, text: string) => {
+    deps.parent.send({ type: 'DISPATCH_OP', op: TmuxOp.PasteText({ target, text }) });
+  };
   const say = (notice: CopyNotice) => deps.parent.send({ type: 'NOTIFY', ...notice });
 
   /**
@@ -256,6 +304,7 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
   document.addEventListener('selectionchange', handleSelectionChange);
 
   const cleanup = () => {
+    upload?.abort();
     cleanupKeyboardInput();
     window.removeEventListener('focusin', handleFocusIn);
     window.removeEventListener('focus', reclaimKeyboard);

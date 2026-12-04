@@ -257,15 +257,13 @@ export function tmuxDoubleQuoted(text: string): string {
  * return is kept: tmux sends each newline as one, so a lone `\r` reaches the
  * pane as the Return it already was.
  *
- * A `paste-buffer` reaches its target alone, where typed input in a window
- * with `synchronize-panes` on reaches every pane of it. So when the target is
- * synchronized the paste goes to each of those panes (`paste-synced`), as a
- * paste from the outer terminal would under native tmux.
+ * Text follows `synchronize-panes` through `paste-synced`. Attachment paths
+ * are pasted into a single pane.
  */
-export function pastedText(to: string, text: string): string {
+export function pastedText(to: string, text: string, singlePane = false): string {
   const commands = staged(PASTE_BUFFER, text);
   if (commands.length === 0) return '';
-  commands.push(pasteBufferInto(to));
+  commands.push(pasteBufferInto(to, singlePane));
   return commands.join('\n');
 }
 
@@ -309,9 +307,9 @@ export function previewLine(to: PaneId, json: string): string {
  * window. Only a pane id goes into the script's command line, which a shell
  * reads: the fallback target, a session name, could be anything at all.
  */
-export function pasteBufferInto(to: string): string {
+export function pasteBufferInto(to: string, singlePane = false): string {
   const single = `paste-buffer -p -d -b ${PASTE_BUFFER} -t ${inputTarget(to)}`;
-  if (!/^%\d+$/.test(to)) return single;
+  if (singlePane || !/^%\d+$/.test(to)) return single;
   const synced = script('paste-synced', to, PASTE_BUFFER);
   return `if-shell -F -t ${to} '#{pane_synchronized}' '${synced}' '${single}'`;
 }

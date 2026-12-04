@@ -138,7 +138,11 @@ export type TmuxOp = Data.TaggedEnum<{
   /** Text typed literally, line by line. */
   SendText: { readonly target: PaneId | string; readonly text: string };
   /** Text pasted as one paste: bracketed when the program in the pane asked for it. */
-  PasteText: { readonly target: PaneId | string; readonly text: string };
+  PasteText: {
+    readonly target: PaneId | string;
+    readonly text: string;
+    readonly singlePane?: true;
+  };
   /**
    * Ctrl+C at what looks like an empty shell prompt: EOF (`C-d`) while tmux
    * finds a shell in front of the pane, which the shell exits on only when
@@ -315,7 +319,7 @@ function spell(op: TmuxOp): string {
     case 'SendText':
       return literalText(op.target, op.text);
     case 'PasteText':
-      return pastedText(op.target, op.text);
+      return pastedText(op.target, op.text, op.singlePane);
     case 'InterruptOrEof':
       return `if-shell -F -t ${op.paneId} '${SHELL_IN_FRONT}' { send-keys -t ${op.paneId} C-d } { send-keys -t ${op.paneId} C-c }`;
     case 'SendPreviewLine':

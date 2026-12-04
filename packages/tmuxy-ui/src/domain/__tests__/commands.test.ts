@@ -336,6 +336,15 @@ describe('toTmuxCommand', () => {
     );
   });
 
+  it('pastes an attachment path only into its target pane even with synchronized input', () => {
+    const command = toTmuxCommand(
+      TmuxOp.PasteText({ target: pid('%3'), text: '/tmp/screenshot.png', singlePane: true }),
+    );
+    expect(command).toBe(
+      'set-buffer -b tmuxy-paste -- "/tmp/screenshot.png"\npaste-buffer -p -d -b tmuxy-paste -t %3',
+    );
+  });
+
   /**
    * A line for the preview reaches the pane only while tmux, in the same
    * command list, finds it previewing: a pane whose widget has ended is a

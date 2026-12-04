@@ -30,6 +30,55 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+describeE2E('Paste a screenshot into a terminal', {}, (ctx) => {
+  test('a PNG from a browser paste reaches a readable file in the pane without submitting it', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-test-paste-'));
+    const png =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+    const expected = path.join(dir, 'expected.png');
+    fs.writeFileSync(expected, Buffer.from(png, 'base64'));
+    try {
+      await ctx.setupPage();
+      await runCommand(
+        ctx.page,
+        `printf 'PNG_%s\\n' READY; IFS= read -r image; cmp -s "$image" '${expected}' && printf '\\nPNG_%s\\n' VERIFIED`,
+        'PNG_READY',
+      );
+      await ctx.page.evaluate((encoded) => {
+        const clipboardData = new DataTransfer();
+        const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+        clipboardData.items.add(new File([bytes], 'screenshot.png', { type: 'image/png' }));
+        document.activeElement.dispatchEvent(
+          new ClipboardEvent('paste', { bubbles: true, clipboardData }),
+        );
+      }, png);
+      await waitForCondition(
+        ctx.page,
+        async () => {
+          const run = await runRect(ctx.page, '.pane-layout-item', 'screenshot-');
+          const viewport = ctx.page.viewportSize();
+          return (
+            run &&
+            viewport &&
+            run.box.left >= 0 &&
+            run.box.right <= viewport.width &&
+            run.box.top >= 0 &&
+            run.box.bottom <= viewport.height
+          );
+        },
+        10000,
+        'the screenshot path to appear in the terminal',
+      );
+      const terminalText = await getTerminalText(ctx.page);
+      expect(terminalText).not.toContain('PNG_VERIFIED');
+      await pressEnter(ctx.page);
+      await shownRunRect(ctx.page, '.pane-layout-item', 'PNG_VERIFIED');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 /**
  * The colour pair selected text wears, worked out from the theme rather than
  * read off the variables that paint it: the theme's background as text, on a
