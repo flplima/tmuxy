@@ -192,12 +192,7 @@ export abstract class GuestEngine {
     if (!this.wasmModule) return { blocked: 'the guest is not running' };
     return kind === 'query'
       ? this.wasmModule.routeQuery(command)
-      : this.wasmModule.routeCommand(
-          command,
-          this.session,
-          this.clientSize.cols,
-          this.clientSize.rows,
-        );
+      : this.wasmModule.routeCommand(command, this.clientSize.cols, this.clientSize.rows);
   }
 
   /**

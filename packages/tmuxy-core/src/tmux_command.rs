@@ -194,21 +194,21 @@ impl<'a> CommandList<'a> {
     /// Rewrite every `new-window` in the list, leaving the commands around
     /// it — the keyboard actor's window/pane pin — in place.
     ///
-    /// Keeping the pin matters beyond the crash. `splitw -t <session>`
-    /// targets the session's *current* window, so the pin ahead of it is
-    /// what makes the new tab come from the window the user is actually
-    /// looking at rather than whichever one tmux last considered current.
+    /// Keeping the pin matters beyond the crash. The untargeted `splitw`
+    /// splits the queue's current pane, so the pin ahead of it is what makes
+    /// the new tab come from the window the user is actually looking at
+    /// rather than whichever one tmux last considered current.
     ///
     /// A `new-window` inside a `{ … }` block (a conditional binding, a menu
     /// item) crashes tmux just the same when it runs, so it is rewritten in
     /// place and the block keeps its shape: the binding still opens a window.
     ///
     /// `None` when the list runs no `new-window`.
-    pub fn rewrite_new_window(&self, session: &str, size: Option<(u32, u32)>) -> Option<String> {
+    pub fn rewrite_new_window(&self, size: Option<(u32, u32)>) -> Option<String> {
         if !self.runs(&NEW_WINDOW) {
             return None;
         }
-        let rewrite = |command: &Command| new_tab_in_place_of(command, session, size);
+        let rewrite = |command: &Command| new_tab_in_place_of(command, size);
         let span = |c: &Command| {
             let start = c.text.as_ptr() as usize - self.source.as_ptr() as usize;
             start..start + c.text.len()

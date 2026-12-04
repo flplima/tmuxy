@@ -75,7 +75,7 @@ impl Tmux {
 
     pub(super) async fn mutate(&self, command: &str) -> Result<String, CommandError> {
         let size = crate::sse::new_window_client_size(&self.state, &self.session).await;
-        tmuxy_core::host::run_with_output(&self.tx, command, &self.session, size).await
+        tmuxy_core::host::run_with_output(&self.tx, command, size).await
     }
 
     pub(super) fn session_target(&self) -> String {

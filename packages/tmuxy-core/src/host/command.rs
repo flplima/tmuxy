@@ -68,10 +68,8 @@ pub async fn handle(cmd: ClientCommand, ctx: &impl HostCtx) -> Result<Value, Com
                 runtime.note_activity(client).await;
             }
             let tx = runtime.channel().await?;
-            requests::run_client_command(&tx, &command, &runtime.session(), runtime.size(), || {
-                runtime.push_config()
-            })
-            .await?;
+            requests::run_client_command(&tx, &command, runtime.size(), || runtime.push_config())
+                .await?;
             tracing::trace!(
                 command = %crate::trace::redact_command(&command),
                 "client sent command via control mode"

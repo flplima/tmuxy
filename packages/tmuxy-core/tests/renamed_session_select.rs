@@ -43,16 +43,10 @@ async fn a_tab_picked_after_a_rename_is_selected() {
         .expect("a second tab")
         .to_string();
 
-    // What a tab click sends, by the router path every client mutation takes,
-    // with the name the host attached with: `ren`, stale now.
-    tmuxy_core::host::run_with_output(
-        &monitor.tx,
-        &format!("select-window -t {picked}"),
-        "ren",
-        None,
-    )
-    .await
-    .expect("the select runs in the renamed session");
+    // What a tab click sends, by the router path every client mutation takes.
+    tmuxy_core::host::run_with_output(&monitor.tx, &format!("select-window -t {picked}"), None)
+        .await
+        .expect("the select runs in the renamed session");
 
     common::wait_until("the picked tab selected", Duration::from_secs(10), || {
         let done = current() == picked;

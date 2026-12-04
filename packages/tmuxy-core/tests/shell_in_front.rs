@@ -81,8 +81,5 @@ fn the_ctrl_c_line_is_routed_whole() {
         "if-shell -F -t %7 '{}' {{ send-keys -t %7 C-d }} {{ send-keys -t %7 C-c }}",
         shell_in_front()
     );
-    assert_eq!(
-        route_command(&line, "tmuxy", None),
-        Route::ControlMode(line.clone())
-    );
+    assert_eq!(route_command(&line, None), Route::ControlMode(line.clone()));
 }

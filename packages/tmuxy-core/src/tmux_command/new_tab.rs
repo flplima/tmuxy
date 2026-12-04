@@ -127,11 +127,13 @@ impl NewTab<'_> {
 /// environment variable, a print format) go, with their values. A word tmux
 /// works out at run time (`unquote` reads none) is left out, the command
 /// whole rather than with a word missing.
-pub(super) fn new_tab_in_place_of(
-    command: &Command,
-    session: &str,
-    size: Option<(u32, u32)>,
-) -> String {
+///
+/// It names no session: tmux runs it against the session of the client that
+/// sent it, the monitor's own, as that session is now. A name the host was
+/// given at attach goes stale on a `rename-session` (`splitw -t 'old'`
+/// found no pane) and points at the session left behind after the client's
+/// `switch-client` (the tab opened there).
+pub(super) fn new_tab_in_place_of(command: &Command, size: Option<(u32, u32)>) -> String {
     let mut name = None;
     let mut cwd = None;
     let mut background = false;
@@ -160,7 +162,6 @@ pub(super) fn new_tab_in_place_of(
         .filter(|words| !words.is_empty())
         .map(|words| words.join(" "));
     NewTab {
-        from: Some(session),
         name: name.as_deref(),
         cwd: cwd.as_deref(),
         program: program.as_deref(),

@@ -14,7 +14,9 @@
 //!   override the others (and a stale connection's).
 //! - `new-window` is rewritten to `splitw ; breakp`, keeping any pin around
 //!   it (and in place, inside a block): `new-window` crashes tmux 3.5a with a
-//!   control-mode client attached.
+//!   control-mode client attached. The rewrite names no session (X14): the
+//!   monitor's client's own, as tmux knows it now, survives a rename and a
+//!   `switch-client`, which the name a host attached with does not.
 //! - a blank line is left out: an empty line detaches the control-mode
 //!   client, which is the monitor's own connection.
 //! - typed text holding a `#{` is cut into one `send-keys -l` per piece
@@ -105,7 +107,7 @@ fn plain_lines(command: &str) -> impl Iterator<Item = Cow<'_, str>> {
 
 /// `size` is the viewport a freshly created window should be sized to, when
 /// one client has reported one.
-pub fn route_command(command: &str, session: &str, size: Option<(u32, u32)>) -> Route {
+pub fn route_command(command: &str, size: Option<(u32, u32)>) -> Route {
     // The verb only: the full command is admitted at trace level `full`
     // (docs/TRACING.md).
     tracing::debug!(
@@ -119,7 +121,7 @@ pub fn route_command(command: &str, session: &str, size: Option<(u32, u32)>) -> 
         if list.runs(&RESIZE_WINDOW) {
             return Route::Blocked(RESIZE_WINDOW_REFUSAL);
         }
-        if let Some(rewritten) = list.rewrite_new_window(session, size) {
+        if let Some(rewritten) = list.rewrite_new_window(size) {
             lines.push(rewritten);
         } else if let Some(split) = crate::tmux_compat::split_format_literals(&list) {
             lines.extend(split);
@@ -168,7 +170,7 @@ mod tests {
         let pinned =
             "select-window -t @19 \\; select-pane -t %48 \\; splitw -h -c \"#{pane_current_path}\"";
         assert_eq!(
-            route_command(pinned, "tmuxy", None),
+            route_command(pinned, None),
             Route::ControlMode(pinned.replace("\\;", ";"))
         );
     }
@@ -184,7 +186,7 @@ mod tests {
             "send-keys -t %1 -l -- 'a \\; b'",
         ] {
             assert_eq!(
-                route_command(cmd, "tmuxy", None),
+                route_command(cmd, None),
                 Route::ControlMode(cmd.to_string())
             );
         }
@@ -195,7 +197,7 @@ mod tests {
     #[test]
     fn typed_formats_are_cut_where_tmux_would_expand_them() {
         assert_eq!(
-            route_command("send-keys -t %1 -l -- 'x#{pane_id}'\nsend-keys -t %1 Enter", "tmuxy", None),
+            route_command("send-keys -t %1 -l -- 'x#{pane_id}'\nsend-keys -t %1 Enter", None),
             Route::ControlMode(
                 "send-keys -t %1 -l -- 'x#'\nsend-keys -t %1 -l -- '{pane_id}'\nsend-keys -t %1 Enter"
                     .to_string()
@@ -207,7 +209,7 @@ mod tests {
     fn an_untargeted_command_gets_no_target() {
         for cmd in ["splitw -v", "copy-mode", "send-keys -l 'x'", "killp"] {
             assert_eq!(
-                route_command(cmd, "tmuxy", None),
+                route_command(cmd, None),
                 Route::ControlMode(cmd.to_string())
             );
         }
@@ -216,11 +218,11 @@ mod tests {
     #[test]
     fn resize_window_is_refused_wherever_it_sits_in_the_list() {
         assert!(matches!(
-            route_command("resize-window -x 80 -y 24", "tmuxy", None),
+            route_command("resize-window -x 80 -y 24", None),
             Route::Blocked(_)
         ));
         assert!(matches!(
-            route_command("select-window -t @1 \\; resizew -x 80 -y 24", "tmuxy", None),
+            route_command("select-window -t @1 \\; resizew -x 80 -y 24", None),
             Route::Blocked(_)
         ));
     }
@@ -229,7 +231,6 @@ mod tests {
     fn new_window_is_rewritten_and_keeps_its_pin() {
         let routed = route_command(
             "select-window -t @2 \\; select-pane -t %5 \\; new-window",
-            "tmuxy",
             Some((120, 40)),
         );
         let Route::ControlMode(cmd) = routed else {
@@ -258,7 +259,7 @@ mod tests {
             "select-pane -t %1 \\; if -F 1 { display x } { if -F 1 { resize-w -x 1 } }",
         ] {
             assert!(
-                matches!(route_command(cmd, "tmuxy", None), Route::Blocked(_)),
+                matches!(route_command(cmd, None), Route::Blocked(_)),
                 "{cmd:?}"
             );
         }
@@ -272,11 +273,10 @@ mod tests {
         assert_eq!(
             route_command(
                 "new-window -dt work:3 -n build -c \"#{pane_current_path}\" htop -d 2",
-                "tmuxy",
                 None
             ),
             Route::ControlMode(
-                "splitw -t 'tmuxy' -c '#{pane_current_path}' -- 'htop -d 2' ; breakp -d -n 'build' ; select-pane -t 'tmuxy'"
+                "splitw -c '#{pane_current_path}' -- 'htop -d 2' ; breakp -d -n 'build'"
                     .to_string()
             )
         );
@@ -291,11 +291,11 @@ mod tests {
             "display-message -p x ; neww",
             "display-message -p x ; new-w",
         ] {
-            let Route::ControlMode(routed) = route_command(cmd, "tmuxy", None) else {
+            let Route::ControlMode(routed) = route_command(cmd, None) else {
                 panic!("{cmd:?} routes");
             };
             assert!(routed.starts_with("display-message -p x"), "{routed:?}");
-            assert!(routed.contains("splitw -t 'tmuxy' ; breakp"), "{routed:?}");
+            assert!(routed.contains("splitw ; breakp"), "{routed:?}");
             assert!(
                 !routed.contains("new-w") && !routed.contains("neww"),
                 "{routed:?}"
@@ -309,20 +309,14 @@ mod tests {
     #[test]
     fn brace_blocks_are_routed_whole() {
         assert_eq!(
-            route_command(
-                "select-pane -t %5 \\; if-shell -F 1 { new-window }",
-                "tmuxy",
-                None
-            ),
-            Route::ControlMode(
-                "select-pane -t %5 ; if-shell -F 1 { splitw -t 'tmuxy' ; breakp }".to_string()
-            )
+            route_command("select-pane -t %5 \\; if-shell -F 1 { new-window }", None),
+            Route::ControlMode("select-pane -t %5 ; if-shell -F 1 { splitw ; breakp }".to_string())
         );
         let binding = "select-window -t @1 \\; select-pane -t %1 \\; if-shell -F -t = \
                        \"#{||:#{mouse_any_flag},#{pane_in_mode}}\" { select-pane -t = ; send-keys -M } \
                        { display-menu -x M Kill X { kill-pane } Float f { break-pane -W } }";
         assert_eq!(
-            route_command(binding, "tmuxy", None),
+            route_command(binding, None),
             Route::ControlMode(binding.replace("\\;", ";"))
         );
     }
@@ -339,10 +333,7 @@ mod tests {
              {{ paste-buffer -d -b tmuxy-preview-7 -t %7 }} {{ delete-buffer -b tmuxy-preview-7 }}",
             crate::preview::pane_previews_format()
         );
-        assert_eq!(
-            route_command(&line, "tmuxy", None),
-            Route::ControlMode(line.clone())
-        );
+        assert_eq!(route_command(&line, None), Route::ControlMode(line.clone()));
     }
 
     /// Typed text is one `send-keys` per line, and reaches tmux line for line;
@@ -351,20 +342,16 @@ mod tests {
     fn lines_go_out_as_they_came_and_blank_ones_not_at_all() {
         let typed = "send-keys -t %3 -l -- 'a;b'\nsend-keys -t %3 Enter\nsend-keys -t %3 -l -- 'c'";
         assert_eq!(
-            route_command(typed, "tmuxy", None),
+            route_command(typed, None),
             Route::ControlMode(typed.to_string())
         );
         assert_eq!(
-            route_command(
-                "display-message -p a\n\n  \ndisplay-message -p b\n",
-                "tmuxy",
-                None
-            ),
+            route_command("display-message -p a\n\n  \ndisplay-message -p b\n", None),
             Route::ControlMode("display-message -p a\ndisplay-message -p b".to_string())
         );
         for blank in ["", "\n", " \n\n"] {
             assert!(
-                matches!(route_command(blank, "tmuxy", None), Route::Blocked(_)),
+                matches!(route_command(blank, None), Route::Blocked(_)),
                 "{blank:?}"
             );
         }

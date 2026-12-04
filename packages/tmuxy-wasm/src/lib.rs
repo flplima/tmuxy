@@ -106,14 +106,11 @@ impl From<Route> for Routed {
 #[wasm_bindgen(js_name = routeCommand, unchecked_return_type = "Routed")]
 pub fn route_command(
     command: &str,
-    session: &str,
     cols: Option<u32>,
     rows: Option<u32>,
 ) -> Result<JsValue, JsValue> {
     let size = cols.zip(rows);
-    to_js(&Routed::from(command_router::route_command(
-        command, session, size,
-    )))
+    to_js(&Routed::from(command_router::route_command(command, size)))
 }
 
 /// The policy for a client's query (`command_router::route_query`): reads

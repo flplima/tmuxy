@@ -48,10 +48,10 @@ Until the answer comes, every workaround stays on: an unknown version counts as 
 **Workaround:** Use `split-window` + `break-pane` as a compound command:
 
 ```
-splitw -t <session> ; breakp
+splitw ; breakp
 ```
 
-This creates a new pane in the current window, then immediately breaks it into its own window — replicating `new-window` behavior without the crash.
+This splits the current window and breaks the new pane into its own window: `new-window` without the crash. Untargeted, it runs in the sender's live session (X14).
 
 **Where it's applied:** `route_command` (`packages/tmuxy-core/src/command_router.rs`) finds a `neww`/`new-window` in any client command — inside a pinned compound or a `{ … }` block too — and swaps it for the rewrite, via `CommandList::rewrite_new_window` in `tmux_command.rs` (the one tmux command-list grammar). `NewTab` (`packages/tmuxy-core/src/tmux_command/new_tab.rs`) is the single place the `splitw ; breakp` list (with its optional resize) is spelled, for the rewrite, `tmuxy tab create` and the MCP's `tab_create` alike. Both transports reach it through `tmuxy_core::host::handle` — the web server's `/commands` route and the desktop's `dispatch` command (`packages/tmuxy-tauri-app/src/commands.rs`) — so no client path to tmux bypasses it. The E2E suite's sessions are created by the server itself (`tests/helpers/TmuxTestSession.js`), through the `-CC new-session` that opens the connection.
 
