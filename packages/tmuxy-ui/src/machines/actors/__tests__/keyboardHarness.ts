@@ -28,9 +28,10 @@ import { toTmuxCommand, type TmuxOp } from '../../../domain/commands';
 export function spawnKeyboardActor(
   activePaneId: PaneId | null = pid('%3'),
   overrides: Partial<AppMachineContext> = {},
+  uploadImage?: Parameters<typeof createKeyboardActor>[0],
 ) {
   const events: Array<{ type: string; [k: string]: unknown }> = [];
-  const keyboardActor = createKeyboardActor();
+  const keyboardActor = createKeyboardActor(uploadImage);
   const parent = createMachine({
     types: {} as {
       context: AppMachineContext;
@@ -133,5 +134,12 @@ export function pasteText(text: string) {
   Object.defineProperty(event, 'clipboardData', {
     value: { getData: (type: string) => (type === 'text/plain' ? text : '') },
   });
+  window.dispatchEvent(event);
+}
+
+/** A browser paste of files alone: no text on the clipboard. */
+export function pasteFiles(files: File[]) {
+  const event = new Event('paste', { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'clipboardData', { value: { getData: () => '', files } });
   window.dispatchEvent(event);
 }

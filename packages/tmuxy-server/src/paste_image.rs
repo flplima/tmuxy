@@ -1,5 +1,5 @@
 use std::io::{self, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -22,7 +22,9 @@ const LIFETIME: Duration = Duration::from_secs(8 * 60 * 60);
 pub(crate) struct PasteImages(Mutex<Option<TempDir>>);
 
 impl PasteImages {
-    fn save(&self, body: &[u8]) -> io::Result<Option<PathBuf>> {
+    /// Writes `body` to a new file, removing the oldest screenshots first
+    /// when the store is full.
+    fn save(&self, body: &[u8]) -> io::Result<PathBuf> {
         let mut dir = self
             .0
             .lock()
@@ -40,17 +42,39 @@ impl PasteImages {
         let root = dir
             .as_ref()
             .ok_or_else(|| io::Error::other("missing upload directory"))?;
-        if root.path().read_dir()?.take(MAX_FILES).count() >= MAX_FILES {
-            return Ok(None);
-        }
+        evict_oldest(root.path(), MAX_FILES - 1)?;
         let mut file = Builder::new()
             .prefix("screenshot-")
             .suffix(".png")
             .tempfile_in(root.path())?;
         file.write_all(body)?;
         let (_, path) = file.keep()?;
-        Ok(Some(path))
+        Ok(path)
     }
+}
+
+/// Removes files, oldest first (by modification time, then name), until at
+/// most `keep` are left. A file its expiry timer removes meanwhile is skipped.
+fn evict_oldest(root: &Path, keep: usize) -> io::Result<()> {
+    let gone = |error: &io::Error| error.kind() == io::ErrorKind::NotFound;
+    let mut files = Vec::new();
+    for entry in root.read_dir()? {
+        let entry = entry?;
+        match entry.metadata().and_then(|meta| meta.modified()) {
+            Ok(modified) => files.push((modified, entry.path())),
+            Err(error) if gone(&error) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    files.sort();
+    let excess = files.len().saturating_sub(keep);
+    for (_, path) in files.into_iter().take(excess) {
+        match std::fs::remove_file(path) {
+            Err(error) if !gone(&error) => return Err(error),
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 pub(crate) fn route() -> MethodRouter<Arc<AppState>> {
@@ -93,21 +117,16 @@ async fn upload(
     }
     let path = tokio::task::spawn_blocking(move || {
         let saved = state.paste_images.save(&body)?;
-        if let Some(path) = saved.clone() {
-            tokio::spawn(async move {
-                tokio::time::sleep(LIFETIME).await;
-                let _ = tokio::fs::remove_file(path).await;
-            });
-        }
+        let expired = saved.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(LIFETIME).await;
+            let _ = tokio::fs::remove_file(expired).await;
+        });
         Ok::<_, io::Error>(saved)
     })
     .await
     .map_err(save_error)?
-    .map_err(save_error)?
-    .ok_or((
-        StatusCode::TOO_MANY_REQUESTS,
-        "The screenshot storage is full.",
-    ))?;
+    .map_err(save_error)?;
     Ok((StatusCode::CREATED, Json(UploadedImage { path })))
 }
 
@@ -134,3 +153,6 @@ fn valid_png_header(body: &[u8]) -> bool {
     ]));
     width > 0 && height > 0 && width * height <= MAX_PIXELS
 }
+
+#[cfg(test)]
+mod tests;

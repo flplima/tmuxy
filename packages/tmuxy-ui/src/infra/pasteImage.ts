@@ -7,7 +7,6 @@ export async function uploadPasteImage(image: File, signal: AbortSignal): Promis
   });
   if (response.status === 413) throw new Error('The screenshot exceeds the 10 MiB upload limit.');
   if (response.status === 422) throw new Error('Use a valid PNG screenshot up to 40 megapixels.');
-  if (response.status === 429) throw new Error('The server’s screenshot storage is full.');
   if (response.status === 501) throw new Error('Image paste requires a local tmux server.');
   if (!response.ok) throw new Error('Could not upload the screenshot.');
 

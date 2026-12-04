@@ -72,24 +72,25 @@ The v86 guest is CI-tested: the `storybook-v86-probe` job builds the wasm bindin
 
 ## Additional API Endpoints
 
-Beyond the core SSE/HTTP protocol, the web server exposes:
+Beyond the core protocol, the web server exposes:
 
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
 | `/events` | GET | SSE stream (state updates, connection info) |
-| `/commands` | POST | tmux commands (no authentication unless `--password` is set — see SECURITY.md) |
+| `/commands` | POST | tmux commands |
+| `/api/paste-image` | POST | An `image/png` screenshot (10 MiB, 40 MP, header check only), saved to a private temp directory on the server (newest 32, 8 h); answers its `path` |
 | `/mcp` | POST | The MCP endpoint, one JSON-RPC message per request ([MCP.md](MCP.md)) |
 | `/trace` | POST | A browser client's trace events, appended to the server's trace file ([TRACING.md](TRACING.md)) |
-| `/api/images/{pane_id}/{image_id}` | GET | Serve a decoded inline-image blob |
-| `/api/preview/{pane_id}` | GET, POST | A preview pane's composed page: POST stages it, GET serves it with the page's own policy header ([ARCHITECTURE-WIDGETS.md](ARCHITECTURE-WIDGETS.md)) |
+| `/api/images/{pane_id}/{image_id}` | GET | A decoded inline-image blob |
+| `/api/preview/{pane_id}` | GET, POST | A preview pane's composed page: POST stages it, GET serves it under its own policy header ([ARCHITECTURE-WIDGETS.md](ARCHITECTURE-WIDGETS.md)) |
 | `/api/push` | GET | The server's web-push public key |
 | `/api/push/subscription` | POST, DELETE | A device turning notifications on or off (`tmuxy-server/src/push.rs`) |
-| `/themes/{name}.css`, `/custom.css` | GET | The user's stylesheets from the config dir; a theme the user has not got, or not under that name, is the bundled built-in |
+| `/themes/{name}.css`, `/custom.css` | GET | The user's stylesheets from the config dir; a theme the user lacks is the bundled built-in |
 
-The API routes (`tmuxy-server/src/state.rs`, `api_routes`) all sit behind the same origin rules (`request_guard.rs`); everything else falls through to the embedded frontend, or to the Vite proxy in dev mode.
+The API routes (`tmuxy-server/src/state.rs`, `api_routes`) share one set of origin rules (`request_guard.rs`); the rest falls through to the embedded frontend (in dev mode, the Vite proxy).
 
-The stylesheet routes are answered by `tmuxy_core::session::resolve_user_css` in both builds: the web server serves them at the app's origin (ahead of the embedded bundle, and ahead of the Vite proxy in dev mode), the desktop app over its `tmuxycss:` scheme, and `tmuxy-ui/src/infra/themeManager.ts` picks between the two. Both hosts poll the config dir once a second (`tmuxy_core::host::start`, the start-up both run): a saved stylesheet becomes a `css-changed` push, a saved `tmuxy.conf` sources the config chain (`tmuxy.entry.conf`) on the control-mode connection, puts back the menu choices the file does not pin, and is followed by the `keybindings` and `theme-settings` pushes a client's own `source-file` gets. `tmuxy config reload` is that second path — it touches a marker in the state dir that the same poll watches, and nothing more, so it writes nothing into the config dir and works without a `tmuxy.conf`. See [ARCHITECTURE.md](ARCHITECTURE.md) for what each directory holds.
+In both builds `tmuxy_core::session::resolve_user_css` answers the stylesheet routes: the web server serves them at the app's origin (ahead of the embedded bundle, and ahead of the Vite proxy in dev mode), the desktop app over its `tmuxycss:` scheme, and `tmuxy-ui/src/infra/themeManager.ts` picks between the two. Both hosts poll the config dir once a second (`tmuxy_core::host::start`, the start-up both run): a saved stylesheet becomes a `css-changed` push, a saved `tmuxy.conf` sources the config chain (`tmuxy.entry.conf`) on the control-mode connection, puts back the menu choices the file does not pin, and is followed by the `keybindings` and `theme-settings` pushes a client's own `source-file` gets. `tmuxy config reload` is that second path — it touches a marker in the state dir that the same poll watches, and nothing more, so it writes nothing into the config dir and works without a `tmuxy.conf`. See [ARCHITECTURE.md](ARCHITECTURE.md) for what each directory holds.
 
-What the server answers is shaped for a reader that is not on the same machine (`tmuxy-server/src/server/delivery.rs`). Answers are compressed with gzip or brotli when the browser takes it, except the event stream and what is compressed already (pictures, fonts). A file Vite named after its content (`assets/index-<hash>.js`) is kept by the browser for a year; every other file of the bundle carries an `ETag` and is answered `304` while it stands, so a reload over a slow link moves a few hundred bytes. Connections are accepted with `TCP_NODELAY`, so a small state delta is not held for the acknowledgement of the one before.
+The server's answers are shaped for a remote reader (`tmuxy-server/src/server/delivery.rs`). They are gzip or brotli compressed when the browser takes it, except the event stream and what is compressed already (pictures, fonts). A file Vite named after its content (`assets/index-<hash>.js`) is kept by the browser for a year; every other file of the bundle carries an `ETag` and is answered `304` while it stands, so a slow-link reload moves a few hundred bytes. Connections are accepted with `TCP_NODELAY`, so a small delta does not wait for the last one's acknowledgement.
 
 Every route is gated by the optional `--password` Basic auth. See [SECURITY.md](SECURITY.md).
