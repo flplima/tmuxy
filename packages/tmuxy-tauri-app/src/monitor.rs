@@ -36,7 +36,12 @@ struct Control {
     /// a flap — the loop sees a healthy connection end and reattaches,
     /// putting the user straight back in the session they just left.
     detached: AtomicBool,
-    /// What a parked loop waits on: a reconnect wakes it.
+    /// The window is gone: the loop ends rather than reconnects. Without it a
+    /// closed window's connection ending (its session killed) read as a flap,
+    /// and the loop attached again — creating the session it had just lost,
+    /// with a control client no window shows.
+    closed: AtomicBool,
+    /// What a parked loop waits on: a reconnect or a close wakes it.
     revive: tokio::sync::Notify,
 }
 
@@ -62,6 +67,21 @@ impl Monitor {
         self.control.detached.store(false, Ordering::SeqCst);
         self.control.revive.notify_one();
         self.runtime.shut_down_connection().await;
+    }
+
+    /// The window closed: end the loop for good, and its client with it.
+    /// The flag is set here, before anything can end the connection, so the
+    /// loop sees it whichever way the end comes — the returned shutdown, or
+    /// the session's kill.
+    pub fn close(&self) -> impl std::future::Future<Output = ()> + Send + 'static {
+        self.control.closed.store(true, Ordering::SeqCst);
+        self.control.revive.notify_one();
+        let runtime = Arc::clone(&self.runtime);
+        async move { runtime.shut_down_connection().await }
+    }
+
+    fn closed(&self) -> bool {
+        self.control.closed.load(Ordering::SeqCst)
     }
 
     pub async fn detach(&self) {
@@ -173,9 +193,15 @@ struct DesktopHost {
 
 impl Host for DesktopHost {
     async fn before_attempt(&mut self, _ever_ran: bool) -> Attempt {
+        if self.monitor.closed() {
+            return Attempt::Stop;
+        }
         if self.parked {
             while !self.monitor.reconnect_pending() {
                 self.monitor.control.revive.notified().await;
+                if self.monitor.closed() {
+                    return Attempt::Stop;
+                }
             }
             self.parked = false;
             tracing::info!("reviving parked monitor for a user reconnect");
@@ -215,6 +241,10 @@ impl Host for DesktopHost {
     }
 
     async fn ended(&mut self) -> Ended {
+        // The window closed: straight back to `before_attempt`, which stops.
+        if self.monitor.closed() {
+            return Ended::Deliberate;
+        }
         // The user detached. Park instead of reconnecting; the park already
         // waits for a deliberate reconnect, which is exactly the revival the
         // session switcher performs.
@@ -267,5 +297,71 @@ impl host::Sessions for Windows {
             .into_iter()
             .filter_map(|window| window.monitor.map(|m| Arc::clone(&m.runtime)))
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tmuxy_core::host::RuntimeConfig;
+
+    struct Nowhere;
+
+    impl host::Sink for Nowhere {
+        fn emit(&self, _event: HostEvent) {}
+
+        fn appearance(&self, _settings: &tmuxy_core::theme::ThemeSettings) {}
+    }
+
+    fn desktop(parked: bool) -> DesktopHost {
+        DesktopHost {
+            monitor: Monitor::new(SessionRuntime::new(
+                RuntimeConfig {
+                    session: "tmuxy+2".to_string(),
+                    preview: Arc::default(),
+                    preview_scope: "win2".to_string(),
+                    restore: false,
+                },
+                Arc::new(Nowhere),
+            )),
+            config: MonitorConfig::default(),
+            parked,
+        }
+    }
+
+    /// A closed window's connection ending — the window's own shutdown, or
+    /// its session killed — stops the loop. Judged as a flap, the loop
+    /// attached again and created the session it had just lost, with a
+    /// control client no window showed.
+    #[tokio::test]
+    async fn a_closed_windows_monitor_stops_rather_than_attaching_again() {
+        let mut host = desktop(false);
+        assert!(matches!(
+            host.before_attempt(true).await,
+            Attempt::Connect(_)
+        ));
+        assert!(matches!(host.ended().await, Ended::Judge));
+
+        // Not awaited: no connection is up to shut down, and the flag is set
+        // on the call, before any end can reach the loop.
+        drop(host.monitor.close());
+        assert!(matches!(host.ended().await, Ended::Deliberate));
+        assert!(matches!(host.before_attempt(true).await, Attempt::Stop));
+    }
+
+    /// A parked loop (detached, or given up) waits for a reconnect; a close
+    /// wakes it to stop instead of leaving it waiting forever.
+    #[tokio::test]
+    async fn a_parked_monitor_stops_when_its_window_closes() {
+        let mut host = desktop(true);
+        let monitor = host.monitor.clone();
+        let waiting = tokio::spawn(async move { host.before_attempt(true).await });
+        tokio::task::yield_now().await;
+        drop(monitor.close());
+        let attempt = tokio::time::timeout(Duration::from_secs(5), waiting)
+            .await
+            .expect("the parked loop wakes")
+            .expect("the loop's task runs");
+        assert!(matches!(attempt, Attempt::Stop));
     }
 }

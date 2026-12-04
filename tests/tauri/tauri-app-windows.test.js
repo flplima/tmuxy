@@ -46,7 +46,7 @@ describe('GUI windows', () => {
    * which is the whole point — one window can show one tab while the other
    * shows a different one.
    */
-  test('New Window opens on a splash page; picking the session joins its group, with its own current tab', async () => {
+  test('New Window opens on a splash page; picking the session joins its group, with its own current tab; closing it takes its session and client', async () => {
     await setupApp();
 
     // A second tab to have somewhere to diverge to.
@@ -145,9 +145,36 @@ describe('GUI windows', () => {
     // The second window did not follow.
     expect(currentOf(grouped)).toBe(otherBefore);
 
-    // Cleaning up after itself: the grouped session is the second window's, and
-    // the suite's teardown only knows about the base one.
-    execSync(`${tmuxCmd()} kill-session -t ${grouped}`, { stdio: 'ignore' });
+    // Closing the second window takes its session and its control client
+    // with it. Its monitor once took the kill for a dropped connection and
+    // attached again, creating the session anew with a client no window
+    // shows.
+    await driver.switchToWindow(splashHandle);
+    await closeThisWindow(driver, mainHandle);
+    const sessionsNow = () =>
+      tmuxExec("list-sessions -F '#{session_name}'")
+        .split('\n')
+        .map((n) => n.trim());
+    await waitForCondition(
+      null,
+      () => !sessionsNow().includes(grouped),
+      30000,
+      () => `the second window's session ${grouped} gone (tmux has: ${sessionsNow()})`,
+    );
+    // A reconnect comes within its backoff (a fraction of a second, a couple
+    // at worst): a session still absent, and no client on it, well past that.
+    const clientsOn = () =>
+      tmuxExec("list-clients -F '#{client_session}'")
+        .split('\n')
+        .map((n) => n.trim())
+        .filter((n) => n.length > 0);
+    const settled = Date.now() + 8000;
+    while (Date.now() < settled) {
+      expect(sessionsNow()).not.toContain(grouped);
+      expect(clientsOn()).not.toContain(grouped);
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    expect(clientsOn()).toEqual([sessionName]);
   }, 180000);
 
   test("New Window's New session starts a session of its own on this machine, which outlives the window", async () => {
@@ -193,6 +220,14 @@ describe('GUI windows', () => {
         'the second window to close',
       );
       expect(tmuxExec("list-sessions -F '#{session_name}'").split('\n')).toContain(name);
+      // Its control client went with the window: the session is the user's,
+      // the client was the window's.
+      await waitForCondition(
+        null,
+        () => !tmuxExec("list-clients -F '#{client_session}'").split('\n').includes(name),
+        15000,
+        `the closed window's client on ${name} to be gone`,
+      );
     } finally {
       try {
         cleanUp();
