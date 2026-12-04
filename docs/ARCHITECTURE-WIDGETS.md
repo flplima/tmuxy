@@ -18,7 +18,12 @@ Everything the pane prints after the marker is the widget's content — the chan
 not enough: it is pane output, and anything a pane prints could forge it, so `tmuxy-widget` also
 tags the pane with `@tmuxy-pane-widget` out of band before printing, and the frontend renders a
 widget only when that tag names the same one (see [SECURITY.md](SECURITY.md) and the option
-schema in [TMUX.md](TMUX.md)). The process must stay
+schema in [TMUX.md](TMUX.md)). The tag rides `list-panes`, which the pane subscription asks for
+about once a second, while the marker arrives at once; so the aggregator holds a pane with no tag
+whose screen starts to show a marker: it lists the panes again at once and sends the pane with the
+marker row and every row below it blank until tmux answers. The answer carries the tag the script
+set before printing, and the marker goes out with it, so no frame draws the marker lines as text
+(`control_mode/state/widget_hold.rs`, A22 in [INVARIANTS.md](INVARIANTS.md)). The process must stay
 alive; closing the pipe fires the wrapper's EXIT trap, which clears the marker and hands the pane
 back to a shell. That is what ctrl+c in a widget pane does.
 

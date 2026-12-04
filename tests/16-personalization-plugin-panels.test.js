@@ -19,7 +19,7 @@ const {
   tmuxyCli,
   unsetConfigVariable,
 } = require('./helpers/config-server');
-const { previewFrame } = require('./helpers/preview-widget');
+const { previewFrame, watchDrawnText } = require('./helpers/preview-widget');
 const { waitUntil } = require('./helpers/wait');
 
 const PLUGIN = 'e2e-panels';
@@ -122,6 +122,9 @@ describeE2E("Scenario 31e: a plugin's pane and page panels", {}, (ctx) => {
       `the plugin's program to print in its own pane, in the column (last: ${JSON.stringify(top)})`,
     );
 
+    // Every frame from the click until the page is drawn is read: the
+    // panel's widget pane never shows its marker lines as text.
+    const stopWatching = await watchDrawnText(page, ['__TMUXY_']);
     await page.click(tab('e2e-panels.site'));
     let heading = null;
     await waitForCondition(
@@ -139,6 +142,9 @@ describeE2E("Scenario 31e: a plugin's pane and page panels", {}, (ctx) => {
     await waitUntil(() => frameInColumn(page), {
       what: 'the preview frame drawn inside the right column',
     });
+    const watched = await stopWatching();
+    expect(watched.frames).toBeGreaterThan(0);
+    expect(watched.seen).toEqual({ __TMUXY_: [] });
 
     await page.click(tab('e2e-panels.top'));
     await waitForCondition(

@@ -117,6 +117,11 @@ pub struct PaneState {
     /// See `tmux_options::PANE_WIDGET` — the marker in pane output is not
     /// enough on its own.
     pub pane_widget: Option<String>,
+    /// Whether the screen showed a widget marker while the pane had no tag,
+    /// when last looked at, and whether the pane is held for its tag
+    /// (`widget_hold.rs`).
+    widget_marker_shown: bool,
+    widget_hold: bool,
     /// `@tmuxy-pane-restore`: how the pane says it comes back after a restore.
     pub pane_restore: Option<String>,
     /// Bytes of `%output` this pane has had, for the trace's lifecycle events
@@ -151,6 +156,8 @@ pub struct PaneState {
 
 #[path = "pane_output.rs"]
 mod output;
+#[path = "widget_hold.rs"]
+mod widget_hold;
 
 impl PaneState {
     pub(super) fn set_title(&mut self, title: String) {
@@ -208,6 +215,8 @@ impl PaneState {
             program_status: super::program_status::Tracker::default(),
             pane_ask: None,
             pane_widget: None,
+            widget_marker_shown: false,
+            widget_hold: false,
             pane_restore: None,
             output_bytes: 0,
             last_clipboard_write: None,
@@ -324,7 +333,9 @@ impl PaneState {
                     .cloned()
                     .unwrap_or_else(|| self.get_content())
             } else {
-                self.get_content()
+                let content = self.get_content();
+                self.held_content(&content)
+                    .map_or(content, std::sync::Arc::new)
             },
             cursor_x: vt100_cursor_x,
             cursor_y: vt100_cursor_y,

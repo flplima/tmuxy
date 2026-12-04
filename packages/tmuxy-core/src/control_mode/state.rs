@@ -430,4 +430,6 @@ mod tests_text_sizes;
 #[cfg(test)]
 mod tests_view_mode;
 #[cfg(test)]
+mod tests_widget_hold;
+#[cfg(test)]
 mod tests_windows_and_stash;
