@@ -217,6 +217,12 @@ pub struct StateAggregator {
     /// every control client of every session's rename, so this is what picks
     /// out ours. Unknown on a core started after the attach.
     session_id: Option<String>,
+    /// The session this client is on, by id, from its latest
+    /// `%session-changed`, which tmux sends only to the client whose session
+    /// changed (the attach, its own `switch-client`, a kill that moves it).
+    /// What a window selected by id is pinned to (X13). `session_id` stays on
+    /// the attached session (M9); this follows the client.
+    client_session_id: Option<String>,
     panes: HashMap<PaneId, PaneState>,
     windows: HashMap<WindowId, WindowState>,
     active_window_id: Option<WindowId>,
@@ -308,12 +314,25 @@ impl StateAggregator {
         Self::with_session_name("")
     }
 
+    /// The client's session as a target tmux reads as that session alone:
+    /// its id (`$3`) from the client's latest `%session-changed`, which a
+    /// rename leaves and a `switch-client` moves; its whole name (`=work`)
+    /// before, as tmux last named it. `None` while neither is known.
+    pub fn session_target(&self) -> Option<String> {
+        match self.client_session_id.as_ref().or(self.session_id.as_ref()) {
+            Some(id) => Some(id.clone()),
+            None if self.session_name.is_empty() => None,
+            None => Some(format!("={}", self.session_name)),
+        }
+    }
+
     /// An aggregator for the session `session_name`: session events about
     /// any other are not its own (`names_our_session`).
     pub fn with_session_name(session_name: &str) -> Self {
         Self {
             session_name: session_name.to_string(),
             session_id: None,
+            client_session_id: None,
             pane_reports: 0,
             panes: HashMap::new(),
             windows: HashMap::new(),

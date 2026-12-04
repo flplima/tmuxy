@@ -81,7 +81,7 @@
   "enforcers": {
     "invariantsUncovered": 19,
     "featuresUncovered": 5,
-    "featuresFileOnly": 102
+    "featuresFileOnly": 101
   },
   "mcpUndecided": 41
 }

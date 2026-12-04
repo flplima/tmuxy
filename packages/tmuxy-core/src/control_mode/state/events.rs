@@ -261,13 +261,15 @@ impl StateAggregator {
                 // one (an E2E session would otherwise update the user's UI).
                 ProcessEventResult::default()
             }
-            // Creating a tmux session, even from another process, fires
-            // `%session-changed` on every control client: one about another
-            // session changes nothing here.
+            // One about another session changes nothing in the state (M9).
+            // tmux sends `%session-changed` only to the client whose session
+            // changed, so it is always where this client now is: what a
+            // window selected by id is pinned to (X13), whichever session.
             ControlModeEvent::SessionChanged {
                 session_id,
                 session_name,
             } => {
+                self.client_session_id = Some(session_id.clone());
                 if !self.names_our_session(&session_id, &session_name) {
                     debug!(session = %session_name, "a session-changed for another session");
                     return ProcessEventResult::default();

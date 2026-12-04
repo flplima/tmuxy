@@ -21,11 +21,13 @@
 //!   (`tmux_compat::split_format_literals`): tmux 3.7a expands it.
 //! - everything else goes to control mode **byte-identical**, but for the
 //!   frontend's `\;` separators, written as the bare `;` a control-mode line
-//!   reads (here, and nowhere after). No target is ever added: an untargeted
+//!   reads (here, and nowhere after). No target is added here: an untargeted
 //!   command after a `select-window ; select-pane` pin inherits the queue's
 //!   current target, which is exactly what the pin established, whereas a
 //!   session target is resolved late against the session's live current
-//!   window and loses a race with any other client.
+//!   window and loses a race with any other client. (A `select-window -t @N`
+//!   gets the client's session after this, in the monitor, which knows it:
+//!   `MonitorCore::command`, X13.)
 //!
 //! `tmuxy run` ([`route_cli_run`], in `cli_run`) is narrower: it runs only the commands
 //! that read, arrange or close, by name, with every argument quoted.

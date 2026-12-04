@@ -25,7 +25,7 @@ On macOS, use the usual Cmd+V to paste images.
 
 | Id | Feature | Mouse / UI | Menu | Keybinding | CLI | MCP | Config / Tag | Enforced by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| D1 | Several windows | — | `menu-window` `window-new` `window-close` `window-focus-*` | `app Cmd+N` `app Cmd+1-9` | `tmuxy gui` | no: the app's own windows and screen | — | `tests/tauri/tauri-app-windows.test.js` |
+| D1 | Several windows | — | `menu-window` `window-new` `window-close` `window-focus-*` | `app Cmd+N` `app Cmd+1-9` | `tmuxy gui` | no: the app's own windows and screen | — | `tests/tauri/tauri-app-windows.test.js › New Window opens on a splash page; picking the session joins its group, with its own current tab; closing it takes its session and client` |
 | D2 | Window styles | — | `menu-window-style` `window-style-*` | — | — | no: the app's own windows and screen | — | `tests/tauri/tauri-app-windows.test.js` |
 | D3 | Transparency, blur and dimming | — | `view-transparency` | — | — | no: the app's own windows and screen | `@tmuxy-transparency` `@tmuxy-blur` `@tmuxy-opacity` `@tmuxy-active-pane-opacity` `@tmuxy-inactive-pane-opacity` `@tmuxy-active-text-opacity` `@tmuxy-inactive-text-opacity` | `tests/16-personalization.test.js` |
 | D4 | Native menus | — | `menu-app` `menu-edit` | — | — | no: the app's own windows and screen | `@tmuxy-native-menus` | `tests/tauri/tauri-app.test.js` |
