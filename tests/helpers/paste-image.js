@@ -31,18 +31,24 @@ async function withExpectedFiles(images, body) {
   }
 }
 
+/**
+ * In the page: a paste of image files, in order, into whatever holds the
+ * focus. Run by Playwright's `evaluate` and WebDriver's `execute` alike.
+ */
+function dispatchImagePaste(files) {
+  const clipboardData = new DataTransfer();
+  for (const { base64, type } of files) {
+    const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+    clipboardData.items.add(new File([bytes], 'image', { type }));
+  }
+  document.activeElement.dispatchEvent(
+    new ClipboardEvent('paste', { bubbles: true, clipboardData }),
+  );
+}
+
 /** A browser paste of image files, in order, into whatever holds the focus. */
 async function pasteImages(page, images) {
-  await page.evaluate((files) => {
-    const clipboardData = new DataTransfer();
-    for (const { base64, type } of files) {
-      const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
-      clipboardData.items.add(new File([bytes], 'image', { type }));
-    }
-    document.activeElement.dispatchEvent(
-      new ClipboardEvent('paste', { bubbles: true, clipboardData }),
-    );
-  }, images);
+  await page.evaluate(dispatchImagePaste, images);
 }
 
 /** A browser paste of one PNG, given as base64. */
@@ -125,6 +131,7 @@ module.exports = {
   ONE_PIXEL_PNG,
   TINY_JPEG,
   withExpectedFiles,
+  dispatchImagePaste,
   pasteImages,
   pastePng,
   fileDrag,

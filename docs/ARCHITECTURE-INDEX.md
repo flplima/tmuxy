@@ -22,6 +22,7 @@ Feature-to-files retrieval map for agents.
 | Typed ids (pane, window, group) | `packages/tmuxy-core/src/ids.rs`<br>`packages/tmuxy-ui/src/domain/ids.ts` |
 | Wire shapes and the client model derived from them | `packages/tmuxy-ui/src/domain/wire.ts`<br>`packages/tmuxy-ui/src/domain/client.ts` |
 | The command vocabulary (every intent the UI sends) | `packages/tmuxy-ui/src/domain/commands.ts` (`TmuxOp`, `toTmuxCommand`)<br>`packages/tmuxy-ui/src/machines/app/dispatch.ts` |
+| Pasted images: the checks and the store, the web route, the desktop command, the uploaders | `packages/tmuxy-core/src/paste_image.rs`<br>`packages/tmuxy-server/src/paste_image.rs`, `packages/tmuxy-tauri-app/src/commands/paste_image.rs`<br>`packages/tmuxy-ui/src/infra/pasteImage.ts`, `infra/desktopPasteImage.ts` |
 | Client command errors | `packages/tmuxy-core/src/command_error.rs`<br>`packages/tmuxy-ui/src/infra/transport/AdapterError.ts` |
 | The client's command table (names, argument and answer schemas) | `packages/tmuxy-ui/src/domain/backendCalls.ts`<br>`packages/tmuxy-core/src/host/command/wire.rs` (the commands), `packages/tmuxy-core/src/host/command.rs` (the handler)<br>`packages/protocol-fixtures/command_requests.json`, `command_results.json` |
 | The transport service, its Layers and the state stream | `packages/tmuxy-ui/src/infra/transport/` (`TmuxTransport.ts`, `commandLane.ts`, `keyBatching.ts`, `layers.ts`, `stateFeed.ts`, `drivers/`)<br>`packages/tmuxy-ui/src/infra/runtime.ts` |

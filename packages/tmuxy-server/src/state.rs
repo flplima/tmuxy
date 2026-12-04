@@ -266,7 +266,7 @@ pub struct AppState {
     pub live_streams: AtomicU64,
 
     pub preview_pages: Arc<tmuxy_core::preview::PreviewPages>,
-    pub paste_images: crate::paste_image::PasteImages,
+    pub paste_images: tmuxy_core::paste_image::PasteImages,
 
     /// Whether a session this server creates is rebuilt from its snapshot
     /// (off for `--no-restore`).
@@ -301,7 +301,7 @@ impl Default for AppState {
             shutdown: CancellationToken::new(),
             live_streams: AtomicU64::new(0),
             preview_pages: Arc::default(),
-            paste_images: crate::paste_image::PasteImages::default(),
+            paste_images: tmuxy_core::paste_image::PasteImages::default(),
             restore: true,
             session_create_lock: Mutex::new(()),
             mcp_clients: crate::mcp::Clients::default(),

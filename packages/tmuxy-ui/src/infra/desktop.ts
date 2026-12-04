@@ -1,6 +1,6 @@
 // The one way the page calls a desktop-shell command outside the transport (docs/TRACING.md).
 
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, type InvokeArgs } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { isTauri } from './platform';
@@ -11,12 +11,17 @@ import { tracer } from './tracer';
  * Call `cmd`, traced. Rejects when the call fails. `traced` adds fields to
  * the trace event (never the arguments themselves, which can carry a URL or
  * a path); `actionId` is the id to trace it under, for a caller that also
- * hands it to the shell to echo.
+ * hands it to the shell to echo. `args` may be raw bytes, which the command
+ * reads as its body, with `headers` beside them.
  */
 export function desktopInvoke<T = void>(
   cmd: string,
-  args: Record<string, unknown> = {},
-  options: { actionId?: string; traced?: Record<string, unknown> } = {},
+  args: InvokeArgs = {},
+  options: {
+    actionId?: string;
+    traced?: Record<string, unknown>;
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<T> {
   tracer.event({
     layer: 'tauri',
@@ -25,7 +30,9 @@ export function desktopInvoke<T = void>(
     action_id: options.actionId ?? tracer.actionId(),
     ...options.traced,
   });
-  return invoke<T>(cmd, args);
+  return options.headers
+    ? invoke<T>(cmd, args, { headers: options.headers })
+    : invoke<T>(cmd, args);
 }
 
 /**

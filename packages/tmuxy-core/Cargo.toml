@@ -51,6 +51,8 @@ schemars = { version = "0.8", optional = true }
 # text patterns matched in linear time.
 url = { version = "2", optional = true }
 regex = { version = "1", optional = true }
+# `native`: the private directory of pasted images (`paste_image`).
+tempfile = { version = "3", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -75,7 +77,7 @@ default = ["native"]
 cli = ["dep:dirs", "dep:tokio"]
 # The async/pty transport (monitor, connection, transport, snapshots, trace)
 # on top of `cli`. Off for the wasm build.
-native = ["cli", "dep:nix", "dep:pty-process", "dep:tracing-subscriber", "dep:toml", "dep:schemars", "dep:url", "dep:regex"]
+native = ["cli", "dep:nix", "dep:pty-process", "dep:tracing-subscriber", "dep:toml", "dep:schemars", "dep:url", "dep:regex", "dep:tempfile"]
 
 [lints]
 workspace = true

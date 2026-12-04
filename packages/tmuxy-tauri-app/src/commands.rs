@@ -1,5 +1,6 @@
 pub mod gui_windows;
 mod helpers;
+pub mod paste_image;
 pub mod window_size;
 
 use serde_json::Value;
@@ -130,5 +131,6 @@ pub fn get_window_style(window: tauri::WebviewWindow) -> String {
 /// session; the new process reattaches to the same socket on start.
 #[tauri::command]
 pub fn restart_app(app: tauri::AppHandle) {
+    app.state::<tmuxy_core::paste_image::PasteImages>().clear();
     app.restart()
 }
