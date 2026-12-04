@@ -30,6 +30,11 @@ pub fn is_agent(command: &str) -> bool {
     AGENT_COMMANDS.contains(&crate::program::program_name(command))
 }
 
+/// Whether `command` is Claude Code, under its name or its version.
+pub fn is_claude(command: &str) -> bool {
+    crate::program::program_name(command) == "claude"
+}
+
 /// A menu option's line (`N. text`, maybe after a cursor glyph): whether the
 /// cursor is on it, and its text.
 fn option_number(line: &str) -> Option<(bool, &str)> {

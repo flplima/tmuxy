@@ -9,6 +9,10 @@
  * and waits for the answer the way an agent does, on the keyboard. It uses
  * builtins only, so it stays the pane's foreground command throughout, as an
  * agent does while its tools run.
+ *
+ * A turn cancelled with Esc fires no Claude Code hook either: the same read
+ * takes a working pane to idle once its screen holds still, while a running
+ * turn's spinner timer keeps it moving.
  */
 
 const fs = require('fs');
@@ -28,14 +32,20 @@ const {
 } = require('./helpers');
 const { tmuxyCli, tmuxyCliAsync, tmuxRunAsOperator } = require('./helpers/cli');
 const { expectDialogCentredInMonospace } = require('./helpers/dialog');
+const { settled } = require('./helpers/wait');
+
+/** The text a pane shows. */
+function screenText(page, paneId) {
+  return page.evaluate(
+    (id) => document.querySelector(`[data-pane-id="${id}"] [role="log"]`)?.textContent ?? '',
+    paneId,
+  );
+}
 
 /** What a wait reports when it times out: the mark, and the pane's screen. */
 async function seen(page, paneId, waitingFor) {
   const mark = await headerMark(page, paneId);
-  const screen = await page.evaluate(
-    (id) => document.querySelector(`[data-pane-id="${id}"] [role="log"]`)?.textContent ?? '',
-    paneId,
-  );
+  const screen = await screenText(page, paneId);
   return `${waitingFor}; the header shows ${mark}, the pane ${JSON.stringify(screen.trim().slice(-300))}`;
 }
 
@@ -49,10 +59,10 @@ function fakeAgent() {
 }
 
 describeE2E(
-  'Scenario: an agent pane needs the user while its dialog is up, and works on once it is answered',
+  'Scenario: an agent pane needs the user while its dialog is up, works on once it is answered, and goes idle when the turn is cancelled',
   {},
   (ctx) => {
-    test('a dialog on screen marks the pane needs-input, the answer marks it working again', async () => {
+    test('a dialog on screen marks the pane needs-input → the answer marks it working → a running turn stays working → a cancelled one goes idle', async () => {
       const { page } = ctx;
       await ctx.setupPage();
       await waitForShellPrompt(page);
@@ -72,10 +82,14 @@ describeE2E(
           () => seen(page, paneId, 'the pane to show it is working'),
         );
 
+        // After the dialog, the turn's spinner and its timer tick every
+        // second until a key cancels the turn; then the screen holds still.
         const dialog = 'Do you want to proceed?\\n> 1. Yes\\n  2. No\\n';
+        const spinner =
+          'i=0; until read -t 1; do i=$((i+1)); printf "\\033[2J\\033[H* Percolating... (%ds)\\n" $i; done';
         await typeInTerminal(
           page,
-          `${agent} -c 'printf "\\033[2J\\033[H"; printf "${dialog}"; read; printf "\\033[2J\\033[H"; echo tool-running; read -t 120'`,
+          `${agent} -c 'printf "\\033[2J\\033[H"; printf "${dialog}"; read; ${spinner}; printf "\\033[2J\\033[HInterrupted\\n"; read -t 120'`,
           { target: `[data-pane-id="${paneId}"] [role="log"]` },
         );
         await pressEnter(page);
@@ -98,6 +112,35 @@ describeE2E(
           // about a second: a mark that waits for the 15 s idle heartbeat is late.
           5000,
           () => seen(page, paneId, 'the answered dialog to mark the pane working again'),
+        );
+
+        // A turn that runs without a hook for longer than the screen takes
+        // to settle (three still reads, 1.5 s apart) stays working: waited
+        // for on the spinner's own timer, not a sleep.
+        const state = () =>
+          ctx.session.runCommand(`show-options -pqv -t ${paneId} @tmuxy-pane-state`).trim();
+        const ticked = async () => {
+          const text = await screenText(page, paneId);
+          return Number(/Percolating\.\.\. \((\d+)s\)/.exec(text)?.[1] ?? 0);
+        };
+        await waitForCondition(
+          page,
+          async () => (await ticked()) >= 8,
+          30000,
+          () => seen(page, paneId, 'the running turn to tick for 8 seconds'),
+        );
+        expect(state()).toBe('working');
+        expect(
+          await settled(() => headerMark(page, paneId), { what: "the running turn's mark" }),
+        ).toBe('working');
+
+        // Cancelled (Esc in the real agent), the screen holds still: idle.
+        await pressEnter(page);
+        await waitForCondition(
+          page,
+          async () => state() === 'idle' && (await headerMark(page, paneId)) !== 'working',
+          20000,
+          () => seen(page, paneId, 'the cancelled turn to mark the pane idle'),
         );
       } finally {
         tmuxRunAsOperator(`send-keys -t ${paneId} C-c`);
