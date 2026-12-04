@@ -19,10 +19,18 @@ import type {
   Submenu,
 } from '@tauri-apps/api/menu';
 import { nativeMenuIcon } from './nativeIcons';
+import { appShortcutAccelerator } from '../../domain/appShortcuts';
+import { isMacPlatform } from '../platform';
 import { Generation } from '../generation';
 
 type MenuApi = typeof import('@tauri-apps/api/menu');
 type NativeItem = CheckMenuItem | IconMenuItem | MenuItem | PredefinedMenuItem | Submenu;
+
+/** The item's own accelerator, else its action's app shortcut on this platform. */
+function acceleratorOf(node: { accelerator?: string; actionId?: string }): string | undefined {
+  if (node.accelerator) return node.accelerator;
+  return node.actionId ? appShortcutAccelerator(node.actionId, isMacPlatform()) : undefined;
+}
 
 const PREDEFINED: Record<
   PredefinedItem,
@@ -78,7 +86,7 @@ async function buildItem<A>(
         id: node.id,
         text: node.label,
         enabled: !node.disabled,
-        accelerator: node.accelerator,
+        accelerator: acceleratorOf(node),
         action: run(node.action),
       };
       const icon = node.icon ? await nativeMenuIcon(node.icon) : null;
@@ -90,7 +98,7 @@ async function buildItem<A>(
         text: node.label,
         checked: node.checked,
         enabled: !node.disabled,
-        accelerator: node.accelerator,
+        accelerator: acceleratorOf(node),
         action: run(node.action),
       });
     // No native radio group: one check item per option, the chosen one ticked.

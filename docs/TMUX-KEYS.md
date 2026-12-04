@@ -50,4 +50,4 @@ A real terminal attached to the same server (`tmux attach`) is also asked for ex
 ## What is not there
 
 - **The Kitty keyboard protocol.** tmux does not implement it: `CSI > 1 u` is ignored and `CSI ? u` gets no reply. A program that speaks only that protocol sees a classic terminal.
-- **Shift on a Ctrl+letter chord.** Ctrl+Shift+P reaches tmux as `C-p`, so it reads as Ctrl+P. Sending the Shift is not safe: for a program that asked nothing, tmux 3.2 to 3.4 type the text `C-S-p`.
+- **Shift on a Ctrl+letter chord.** Ctrl+Shift+P reaches tmux as `C-p`, so it reads as Ctrl+P. Sending the Shift is not safe: for a program that asked nothing, tmux 3.2 to 3.4 type the text `C-S-p`. Which is why the app takes Ctrl+Shift+T, Ctrl+Shift+W and the rest for its own shortcuts on Linux ([DESKTOP.md](DESKTOP.md#app-shortcuts)): they never reach the pane.

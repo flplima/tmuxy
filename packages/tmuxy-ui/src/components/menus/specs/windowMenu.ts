@@ -11,6 +11,7 @@ import {
 } from '../../../domain/guiWindows';
 import { separator, tidy, type MenuEnv } from '../../../domain/menus/spec';
 import { actionCheckbox, actionItem, local, type AppMenuNode } from './actions';
+import { appShortcutAccelerator, appShortcutHint } from '../../../domain/appShortcuts';
 
 export interface WindowMenuState {
   windows: ReadonlyArray<GuiWindowInfo>;
@@ -18,8 +19,8 @@ export interface WindowMenuState {
 }
 
 export function windowMenuSpec(env: MenuEnv, state: WindowMenuState): AppMenuNode {
-  // The keys the window shortcuts listen for (`windowShortcut`): bare Cmd on a
-  // Mac, Ctrl+Shift elsewhere, written for the in-app menu and the native one.
+  // The keys Cmd+1…9 listen for (`windowShortcut`): bare Cmd on a Mac,
+  // Ctrl+Shift elsewhere, written for the in-app menu and the native one.
   const shortcut = (key: string) =>
     env.isMac
       ? { keyHint: `cmd+${key}`, accelerator: `Cmd+${key.toUpperCase()}` }
@@ -30,7 +31,10 @@ export function windowMenuSpec(env: MenuEnv, state: WindowMenuState): AppMenuNod
     label: 'Window',
     onOpen: local({ verb: 'window-refresh' }),
     children: tidy([
-      actionItem(null, 'core.window.new', shortcut('n')),
+      actionItem(null, 'core.window.new', {
+        keyHint: appShortcutHint('core.window.new', env.isMac),
+        accelerator: appShortcutAccelerator('core.window.new', env.isMac),
+      }),
       separator,
       {
         kind: 'submenu',
@@ -48,9 +52,12 @@ export function windowMenuSpec(env: MenuEnv, state: WindowMenuState): AppMenuNod
       { kind: 'predefined', which: 'minimize' },
       { kind: 'predefined', which: 'maximize' },
       separator,
-      // Not the predefined item: its accelerator is Cmd+W, which is Close
-      // Tab's. Closing the OS window takes the shift.
-      actionItem(null, 'core.window.close'),
+      // Not the predefined item: its Cmd+W is the pane's. Closing the OS
+      // window takes Cmd+Shift+W, Ctrl+Shift+Q off a Mac (`appShortcuts.ts`).
+      actionItem(null, 'core.window.close', {
+        keyHint: appShortcutHint('core.window.close', env.isMac),
+        accelerator: appShortcutAccelerator('core.window.close', env.isMac),
+      }),
       state.windows.length > 0 && separator,
       ...state.windows.map(
         (w): AppMenuNode =>

@@ -64,7 +64,6 @@ function base(
     actionId,
     label: label ?? def.title,
     keyHint,
-    ...(def.accelerator ? { accelerator: def.accelerator } : {}),
     ...(def.destructive ? { destructive: true } : {}),
     ...rest,
     action: actionRun(actionId, target, args),

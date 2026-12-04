@@ -25,6 +25,28 @@ The switch for all of it is `isTauri()` (`infra/platform.ts`), set from the
 Tauri IPC bridge being present; `main.tsx` also marks the document with
 `data-desktop` for styling. Nothing else probes the platform.
 
+## App shortcuts
+
+The keys a terminal app answers itself: one table, `packages/tmuxy-ui/src/domain/appShortcuts.ts`, a row per registry action with its Mac and its Linux chord. The keyboard actor runs the action (`packages/tmuxy-ui/src/machines/actors/keyboard/appShortcutKeys.ts`) the way its menu item would, so a close still meets the close guard, and the native menus show the same chord as the item's accelerator (`infra/menus/nativeMenu.ts`). The web app runs the same handler: a key the browser keeps never arrives, and one that arrives runs its action and is not also sent to the pane.
+
+| Action id | macOS | Linux (desktop and web) | Web |
+| --- | --- | --- | --- |
+| `core.tab.new` | Cmd+T | Ctrl+Shift+T | browsers keep both |
+| `core.pane.close` (the tab with it when it is the last pane) | Cmd+W | Ctrl+Shift+W | browsers keep both |
+| `core.tab.close` | Cmd+Option+W | Ctrl+Shift+Alt+W | yes |
+| `core.pane.split-right` | Cmd+D | Ctrl+Shift+D | Chrome keeps both |
+| `core.pane.split-below` | Cmd+Shift+D | Ctrl+Shift+Alt+D | Chrome keeps Cmd+Shift+D |
+| `core.tab.next` / `core.tab.previous` | Cmd+Shift+] / Cmd+Shift+[ | Ctrl+Shift+] / Ctrl+Shift+[ | Chrome on a Mac keeps them |
+| `core.pane.next` / `core.pane.previous` | Cmd+] / Cmd+[ | none: Ctrl+H/J/K/L and Ctrl+arrows | Chrome on a Mac keeps them |
+| `core.customize.toggle` | Cmd+, | Ctrl+Shift+, | yes |
+| `core.font.bigger` / `smaller` / `reset` | Cmd+= / Cmd+- / Cmd+0 | Ctrl+= / Ctrl+- / none (Ctrl+0 is Show All Tabs) | the browser zooms |
+| `core.window.new` | Cmd+N | Ctrl+Shift+N | desktop only |
+| `core.window.close` | Cmd+Shift+W | Ctrl+Shift+Q | desktop only |
+
+The rule on Linux is Ctrl+Shift and the Mac's key, Alt standing in for the Mac's second modifier, as in Linux terminals. A plain Ctrl key is never taken (Ctrl+W, Ctrl+T, Ctrl+D, Ctrl+N, Ctrl+] and Ctrl+[ are the program's), and Ctrl+Shift+letter costs a program nothing: tmux gets it as the same Ctrl+letter ([TMUX-KEYS.md](TMUX-KEYS.md)). Ctrl+\_ goes to the pane (readline's undo); only Ctrl+- shrinks the text. Linux closes its window on Ctrl+Shift+Q because Ctrl+Shift+W is the pane's. Super is the window manager's, and a Mac takes no Ctrl+Shift chord. Kept with their own handlers: Cmd+K / Ctrl+Shift+K (palette), Cmd+1…9 / Ctrl+Shift+1…9 (OS windows), Ctrl+1…9 and Ctrl+0 (tabs), Cmd+Enter / Ctrl+Enter (allow the sends), Cmd+A, Cmd+C and Cmd+V; Cmd+Q, Cmd+H and Cmd+M are the OS's.
+
+**Precedence.** A root binding on the key tmux would get wins: the shortcut runs only while the root table has none, checked on every key against the live bindings. That covers the user's `tmuxy.conf` and a plugin's `[[keys]]`, both tmux bindings: `bind -n C-t` takes Ctrl+Shift+T (tmux reads it as C-t), `bind -n M-t` takes Cmd+T (Cmd reaches tmux as Meta). The shipped defaults bind none of them. A key replayed from a preview frame runs no shortcut, and the OS-window ones answer only the real keyboard. On macOS the page answers the key and marks it handled, so the menu bar's accelerator does not run it a second time.
+
 ## Trackpad gestures
 
 The pane grid follows the fingers (`GestureStage` writes each step as an inline
