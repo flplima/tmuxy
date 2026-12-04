@@ -148,6 +148,82 @@ export const Panel: Story = {
   },
 };
 
+/** Where each placed row's controls sit, rounded to the pixel. */
+function controlColumns(panel: HTMLElement) {
+  const rows = [...panel.querySelectorAll<HTMLElement>('.customize-list > .customize-row')];
+  const left = (el: Element | null) => (el ? Math.round(el.getBoundingClientRect().left) : null);
+  const distinct = (values: (number | null)[]) => [
+    ...new Set(values.filter((v): v is number => v !== null)),
+  ];
+  const moves = rows.map((row) => row.querySelector('.customize-move'));
+  return {
+    move: distinct(moves.map(left)),
+    moveWidth: distinct(moves.map((m) => (m ? Math.round(m.getBoundingClientRect().width) : null))),
+    last: distinct(rows.map((row) => left(row.querySelector('[data-slot="last"]')))),
+    // Whether each row's controls sit on a line of their own, under its name.
+    ownLine: distinct(
+      rows.map((row) => {
+        const title = row.querySelector('.customize-title')!.getBoundingClientRect();
+        const controls = row.querySelector('.customize-controls')!.getBoundingClientRect();
+        return controls.top >= title.bottom - 1 ? 1 : 0;
+      }),
+    ),
+  };
+}
+
+/**
+ * Every row's controls in shared columns, wide or phone-narrow (where every
+ * row puts them on a line of their own, not just the long ones), and the
+ * "Move to…" select drawn in the theme's colours, light or dark: a native
+ * select in WebKitGTK paints its own light face under the theme's light text.
+ */
+export const ControlsLineUp: Story = {
+  render: () => <CustomizeApp start="closed" />,
+  play: async ({ canvasElement }) => {
+    await withLayout(canvasElement, DEFAULT_UI_LAYOUT);
+    storyApp().send({ type: 'OPEN_CUSTOMIZE' });
+    const panel = await customizePanel(canvasElement);
+    await waitFor(() =>
+      expect(panel.querySelectorAll('.customize-move').length).toBeGreaterThan(5),
+    );
+
+    const wide = controlColumns(panel);
+    expect(wide.move).toHaveLength(1);
+    expect(wide.moveWidth).toHaveLength(1);
+    expect(wide.last).toHaveLength(1);
+    expect(wide.ownLine).toEqual([0]);
+
+    panel.style.width = '340px';
+    try {
+      await waitFor(() => expect(controlColumns(panel).ownLine).toEqual([1]));
+      const narrow = controlColumns(panel);
+      expect(narrow.move).toHaveLength(1);
+      expect(narrow.last).toHaveLength(1);
+    } finally {
+      panel.style.width = '';
+    }
+
+    const html = document.documentElement;
+    const before = html.className;
+    try {
+      for (const mode of ['dark', 'light']) {
+        html.classList.remove('theme-dark', 'theme-light');
+        html.classList.add(`theme-${mode}`);
+        const select = getComputedStyle(panel.querySelector('.customize-move')!);
+        expect({ mode, appearance: select.appearance, color: select.color }).toEqual({
+          mode,
+          appearance: 'none',
+          color: getComputedStyle(panel).color,
+        });
+        expect(select.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+        expect(getComputedStyle(panel).colorScheme).toBe(mode);
+      }
+    } finally {
+      html.className = before;
+    }
+  },
+};
+
 /**
  * Resting on the Customize tab: the app draws the widget, so its pane has no
  * screen for the card to scale. The card shows the widget's cog and title,
