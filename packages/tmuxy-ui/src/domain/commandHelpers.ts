@@ -153,16 +153,25 @@ export function pinPrefix(windowId: WindowId | null, paneId: PaneId | null): str
   return list([...pins, '']);
 }
 
-/** True while no pane of the session is tagged as the Customize widget. */
-const NO_CUSTOMIZE_PANE = `#{==:#{W:#{P:#{?#{==:#{${PANE_OPTIONS.widget}},${CUSTOMIZE_WIDGET_NAME}},1,}}},}`;
+/** Non-empty while a pane of the window is tagged as the Customize widget. */
+const HOLDS_CUSTOMIZE = `#{P:#{?#{==:#{${PANE_OPTIONS.widget}},${CUSTOMIZE_WIDGET_NAME}},1,}}`;
+const NO_CUSTOMIZE_PANE = `#{==:#{W:${HOLDS_CUSTOMIZE}},}`;
 
 /**
- * The Customize widget in a new tab named Customize, split from `splitFrom`
- * and broken out (`new-window` crashes tmux 3.5a). One a session, decided by
- * tmux: a `tmuxy ui run` reaches every client, and the second of two that
- * found none checks after the first's pane is tagged. So the pane is tagged
- * as it is made, before its widget tags it again, and given the word a
- * restore runs it by (`session_snapshot::CUSTOMIZE_WIDGET`).
+ * The Customize tab's own `automatic-rename-format`: Customize while it holds
+ * the widget's pane, else the format every other tab has. `set-option -F`
+ * puts that one in now; the `##` survive it as the `#` tmux reads on rename.
+ */
+const CUSTOMIZE_TAB_FORMAT = `##{?${HOLDS_CUSTOMIZE.replace(/#/g, '##')},${CUSTOMIZE_TAB_NAME},#{automatic-rename-format}}`;
+
+/**
+ * The Customize widget in a new tab, split from `splitFrom` and broken out
+ * (`new-window` crashes tmux 3.5a). One a session, decided by tmux: a `tmuxy
+ * ui run` reaches every client, and the second of two that found none checks
+ * after the first's pane is tagged. So the pane is tagged as it is made,
+ * before its widget tags it again, and given the word a restore runs it by
+ * (`session_snapshot::CUSTOMIZE_WIDGET`). The tab is not named, which would
+ * keep the name after the pane leaves: tmux's automatic rename names it.
  */
 export function customizeTab(splitFrom: PaneId | null): string {
   const from = realId(splitFrom) ? ` -t ${splitFrom}` : '';
@@ -171,7 +180,9 @@ export function customizeTab(splitFrom: PaneId | null): string {
     `split-window${from} ${run}`,
     `set-option -p ${PANE_OPTIONS.widget} ${CUSTOMIZE_WIDGET_NAME}`,
     `set-option -p ${PANE_OPTIONS.restore} ${run}`,
-    `break-pane -n ${CUSTOMIZE_TAB_NAME}`,
+    'break-pane',
+    `set-option -wF automatic-rename-format '${CUSTOMIZE_TAB_FORMAT}'`,
+    'set-option -w automatic-rename on',
   ];
   return `if-shell -F '${NO_CUSTOMIZE_PANE}' { ${make.join(' ; ')} }`;
 }

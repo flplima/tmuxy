@@ -118,7 +118,7 @@ export function TabPreview({
           frameSize={frameSize}
           charWidth={charWidth}
           charHeight={charHeight}
-          panes={source}
+          headers
         />
       </div>
     </div>,

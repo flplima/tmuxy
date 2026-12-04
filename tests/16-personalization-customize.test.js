@@ -113,6 +113,45 @@ async function openCustomize(page) {
   return waitForPanel(page, 'the Customize tab to open with the panel in its pane');
 }
 
+/** The active tab's label as the strip draws it, or null while it draws none. */
+const activeTabLabel = (page) =>
+  page.evaluate(() => {
+    const label = document.querySelector('.tab-name.tab-name-active .tab-name-label');
+    const r = label?.getBoundingClientRect();
+    return r && r.width > 0 && r.height > 0 ? label.textContent : null;
+  });
+
+/** Wait until the active tab's label is not Customize; returns the label. */
+async function waitForTabRenamed(page, why) {
+  let label = null;
+  await waitUntil(async () => (label = await activeTabLabel(page)) && label !== 'Customize', {
+    what: why,
+    saw: () => label,
+  });
+  return label;
+}
+
+/**
+ * What the hover card draws for the widget pane `paneId`: whether the title
+ * of its mark sits inside the pane's box in the card, its height, and the
+ * mark's text. Null while no card is up or it draws no mark for that pane.
+ */
+const previewMark = (page, paneId) =>
+  page.evaluate((id) => {
+    const card = document.querySelector('[data-testid="tab-preview"]');
+    const box = card?.querySelector(`.tab-overview-box[data-pane-id="${id}"]`);
+    const mark = box?.querySelector('[data-testid="tab-shot-widget"]');
+    const title = mark?.querySelector('.tab-shot-widget-title');
+    if (!title) return null;
+    const r = title.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    return {
+      text: mark.textContent,
+      inside: r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom,
+      height: r.height,
+    };
+  }, paneId);
+
 /** The panel's row for `id` in `area`, as a locator. */
 const panelRow = (page, area, id) =>
   page.locator(`[data-customize-area="${area}"] [data-customize-item="${id}"]`);
@@ -360,5 +399,49 @@ describeE2E('Scenario 31f: customize the chrome from the app', {}, (ctx) => {
     await page.waitForSelector('.pane-layout-item.pane-active', { timeout: 15000 });
     await waitUntil(hostAfterSession, { what: 'the host to stay after the session over a reload' });
     await waitUntil(newTabFirstRight, { what: 'the new-tab button to stay at the far end' });
+  });
+  test('the Customize tab is named for its pane while it holds it, and its hover card shows the widget', async () => {
+    unsetConfigVariable();
+    stopServer = await startConfigServer();
+    const page = ctx.page;
+    await openSession(page, ctx.session.name, CONFIG_URL);
+    await page.waitForSelector('.pane-layout-item.pane-active', { timeout: 15000 });
+    const first = await openCustomize(page);
+
+    // Hovering the tab: the card draws the widget's mark, big enough to read.
+    await page.locator('.tab-name.tab-name-active').hover();
+    let mark = null;
+    await waitUntil(
+      async () => (mark = await previewMark(page, first.paneId))?.inside && mark.height > 8,
+      { what: 'the hover card to draw the Customize mark', saw: () => mark },
+    );
+    expect(mark.text).toContain('Customize');
+    await page.mouse.move(0, 400);
+
+    // Split, then close the Customize pane: the shell left is not Customize.
+    await splitPaneKeyboard(page, 'vertical');
+    await runCommand(page, 'echo beside-customize', 'beside-customize');
+    expect((await waitForPanel(page, 'the tab to keep its name beside a shell')).tab).toBe(
+      'Customize',
+    );
+    await page.click(`[data-pane-id="${first.paneId}"] .pane-header-close`);
+    await waitForCondition(
+      page,
+      async () => (await panelSeen(page)) === null,
+      10000,
+      'the Customize pane to close',
+    );
+    await waitForTabRenamed(page, 'the tab to drop the Customize name once its pane closed');
+
+    // Ctrl+C ends the widget: its pane is a shell again, and so is its tab's name.
+    await openCustomize(page);
+    await page.keyboard.press('Control+c');
+    await waitForCondition(
+      page,
+      async () => (await panelSeen(page)) === null,
+      15000,
+      'Ctrl+C to end the widget',
+    );
+    await waitForTabRenamed(page, 'the tab to drop the Customize name once the widget ended');
   });
 });

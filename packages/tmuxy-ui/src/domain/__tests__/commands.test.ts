@@ -217,14 +217,18 @@ const cases: Array<[TmuxOp, string]> = [
     'run-shell -b "\\"$TMUXY_DATA_DIR/bin/tmuxy-cli\\" pane float --detach ' +
       "'echo' 'it'\\\\''s' '\\$HOME' '##1' >/dev/null 2>&1\"",
   ],
-  // One Customize tab a session, tmux's check: tagged as it is made.
+  // One Customize tab a session, tmux's check: tagged as it is made. Its tab
+  // is named Customize by automatic rename, only while it holds the pane.
   [
     TmuxOp.OpenCustomize({ splitFrom: pid('%1') }),
     "if-shell -F '#{==:#{W:#{P:#{?#{==:#{@tmuxy-pane-widget},customize},1,}}},}' { " +
       "split-window -t %1 '$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-customize' ; " +
       'set-option -p @tmuxy-pane-widget customize ; ' +
       "set-option -p @tmuxy-pane-restore '$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-customize' ; " +
-      'break-pane -n Customize }',
+      'break-pane ; ' +
+      "set-option -wF automatic-rename-format '##{?##{P:##{?##{==:##{@tmuxy-pane-widget},customize},1,}}," +
+      "Customize,#{automatic-rename-format}}' ; " +
+      'set-option -w automatic-rename on }',
   ],
   [
     TmuxOp.OpenSidebar({ side: 'left', splitFrom: pid('%1'), panel: null }),
