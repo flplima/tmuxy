@@ -121,10 +121,11 @@ impl StateAggregator {
                 }
                 ProcessEventResult::default()
             }
-            Read::List(list) if !success => {
-                self.count_pane_list(list);
-                ProcessEventResult::default()
-            }
+            Read::List(list) if !success => ProcessEventResult {
+                state_changed: self.count_pane_list(list),
+                change_type: ChangeType::Other,
+                ..Default::default()
+            },
             Read::List(list) => {
                 self.count_pane_list(list);
                 let resized_panes = match list {
@@ -238,6 +239,7 @@ impl StateAggregator {
         ProcessEventResult {
             state_changed: true,
             change_type: ChangeType::Output,
+            relist_panes: pane.note_widget_marker(),
             ..Default::default()
         }
     }
@@ -292,10 +294,16 @@ impl StateAggregator {
         resized_panes
     }
 
-    fn count_pane_list(&mut self, list: TmuxList) {
-        if list == TmuxList::Panes {
-            self.pane_reports = self.pane_reports.wrapping_add(1);
+    /// Count a `list-panes` answer, which ends every widget hold
+    /// (`widget_hold.rs`): whether one did.
+    fn count_pane_list(&mut self, list: TmuxList) -> bool {
+        if list != TmuxList::Panes {
+            return false;
         }
+        self.pane_reports = self.pane_reports.wrapping_add(1);
+        self.panes
+            .values_mut()
+            .fold(false, |held, pane| pane.release_widget_hold() | held)
     }
 
     pub(super) fn apply_window_list(&mut self, output: &str) {

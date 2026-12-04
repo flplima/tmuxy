@@ -166,6 +166,11 @@ impl StateAggregator {
 
     pub(super) fn output_result(&mut self, pane_id: PaneId, content: &[u8]) -> ProcessEventResult {
         let (changed, new_imgs, clipboard) = self.handle_output(&pane_id, content);
+        let relist_panes = changed
+            && self
+                .panes
+                .get_mut(&pane_id)
+                .is_some_and(PaneState::note_widget_marker);
         let new_images = if new_imgs.is_empty() {
             Vec::new()
         } else {
@@ -195,6 +200,7 @@ impl StateAggregator {
             new_images,
             clipboard_writes,
             commands,
+            relist_panes,
             ..Default::default()
         }
     }

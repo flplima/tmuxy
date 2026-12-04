@@ -97,4 +97,43 @@ function treeRow(page, paneId) {
   }, paneId);
 }
 
-module.exports = { activePreview, openPreview, paneType, pressPrefixed, previewFrame, treeRow };
+/**
+ * Watch every frame the page draws, from now on, for text holding any of
+ * `needles`: each animation frame reads the page's visible text
+ * (`innerText`, which skips what is not drawn). Returns `stop`, which
+ * resolves to the frames watched and, by needle, the drawn text around it in
+ * each frame that held it.
+ */
+async function watchDrawnText(page, needles) {
+  await page.evaluate((wanted) => {
+    const seen = Object.fromEntries(wanted.map((needle) => [needle, []]));
+    let frames = 0;
+    let on = true;
+    const sample = () => {
+      if (!on) return;
+      frames += 1;
+      const drawn = document.body.innerText;
+      for (const needle of wanted) {
+        const at = drawn.indexOf(needle);
+        if (at >= 0) seen[needle].push(drawn.slice(Math.max(0, at - 40), at + 80));
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+    window.__tmuxyDrawnText = () => {
+      on = false;
+      return { frames, seen };
+    };
+  }, needles);
+  return () => page.evaluate(() => window.__tmuxyDrawnText());
+}
+
+module.exports = {
+  activePreview,
+  openPreview,
+  paneType,
+  pressPrefixed,
+  previewFrame,
+  treeRow,
+  watchDrawnText,
+};
