@@ -119,11 +119,13 @@ describe('keyboardActor — image drop', () => {
     expect(events).toEqual([]);
   });
 
-  it('refuses files of another type with the notice a paste of them gives', () => {
+  it('refuses files of another type, or too many, in words about a drop', () => {
     const { events } = spawn();
     drag('drop', at('in-5'), { files: [image('doc', 'application/pdf')] });
+    drag('drop', at('in-5'), { files: Array.from({ length: 9 }, () => image()) });
     expect(events).toEqual([
-      { type: 'NOTIFY', text: 'Only PNG, JPEG, WebP and GIF images can be pasted.' },
+      { type: 'NOTIFY', text: 'Only PNG, JPEG, WebP and GIF images can be dropped here.' },
+      { type: 'NOTIFY', text: 'Drop at most 8 images at once.' },
     ]);
     expect(upload).not.toHaveBeenCalled();
   });

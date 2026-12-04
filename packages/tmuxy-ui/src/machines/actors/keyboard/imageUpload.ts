@@ -15,6 +15,14 @@ import type { KeyContext } from '../../selectors/keyboard';
 /** Stores one image on the tmux server's machine and answers its path. */
 export type UploadImage = (file: File, signal: AbortSignal) => Promise<string>;
 
+/** How the images came: each notice speaks of what the person did. */
+export type ImageArrival = 'paste' | 'drop';
+
+const WORDS: Record<ImageArrival, { done: string; verb: string; again: string }> = {
+  paste: { done: 'pasted', verb: 'Paste', again: 'Paste again.' },
+  drop: { done: 'dropped here', verb: 'Drop', again: 'Drop them again.' },
+};
+
 export interface ImageUploadDeps {
   parent: AnyActorRef;
   keys: ContextView<KeyContext>;
@@ -30,16 +38,17 @@ export function createImageUpload({ parent, keys, uploadImage }: ImageUploadDeps
   let upload: AbortController | null = null;
   const say = (text: string) => parent.send({ type: 'NOTIFY', text });
 
-  /** Upload `files` and paste their paths into `target`, that pane alone. */
-  const send = (files: FileList, target: PaneId | null) => {
+  /** Upload `files`, which came by `arrival`, and paste their paths into `target`, that pane alone. */
+  const send = (files: FileList, target: PaneId | null, arrival: ImageArrival) => {
     const images = Array.from(files);
     if (images.length === 0) return;
+    const words = WORDS[arrival];
     if (!images.every((file) => PASTE_IMAGE_TYPES.includes(file.type))) {
-      say('Only PNG, JPEG, WebP and GIF images can be pasted.');
+      say(`Only PNG, JPEG, WebP and GIF images can be ${words.done}.`);
       return;
     }
     if (images.length > MAX_PASTED_IMAGES) {
-      say(`Paste at most ${MAX_PASTED_IMAGES} images at once.`);
+      say(`${words.verb} at most ${MAX_PASTED_IMAGES} images at once.`);
       return;
     }
     const { sessionName } = keys.get();
@@ -56,7 +65,7 @@ export function createImageUpload({ parent, keys, uploadImage }: ImageUploadDeps
         (paths) => {
           if (signal.aborted) return;
           if (keys.get().sessionName !== sessionName) {
-            say('Session changed while uploading. Paste again.');
+            say(`Session changed while uploading. ${words.again}`);
             return;
           }
           parent.send({

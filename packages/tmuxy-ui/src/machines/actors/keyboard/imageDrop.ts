@@ -50,7 +50,7 @@ export function setupImageDropListeners(keys: ContextView<KeyContext>, upload: I
     if (!event.dataTransfer || !carriesFiles(event)) return;
     event.preventDefault();
     const pane = paneUnder(event.target);
-    if (pane) upload.send(event.dataTransfer.files, pane.id);
+    if (pane) upload.send(event.dataTransfer.files, pane.id, 'drop');
   };
 
   // Leaving an element for another one of the page names it; leaving the
