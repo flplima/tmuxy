@@ -19,7 +19,7 @@ runs:
       shell: bash
       # Playwright runs apt itself, with no deadline: a download from the
       # runner's mirror stalled this step until the job's own timeout, twice
-      # in a row. As bin/ci/apt-get does, an attempt past 10 minutes is killed
+      # in a row. As bin/ci/apt-get does, an attempt past 4 minutes is killed
       # and tried again on fresh connections. Its apt runs as root, where the
       # deadline's signal does not reach, so each attempt first ends the one
       # a killed attempt left behind.
@@ -27,7 +27,7 @@ runs:
         for attempt in 1 2 3; do
           sudo pkill -9 -x apt-get || true
           sudo DEBIAN_FRONTEND=noninteractive timeout --kill-after=30 120 dpkg --configure -a || true
-          if timeout --kill-after=30 600 npx playwright install-deps webkit; then exit 0; fi
+          if timeout --kill-after=30 240 npx playwright install-deps webkit; then exit 0; fi
           echo "install-deps webkit failed (attempt $attempt of 3)" >&2
           sleep $((attempt * 15))
         done
