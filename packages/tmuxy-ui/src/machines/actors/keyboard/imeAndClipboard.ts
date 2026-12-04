@@ -30,6 +30,8 @@ import { TmuxOp } from '../../../domain/commands';
 import { withoutControls } from '../../../domain/textEscapes';
 import { isRealFormControl } from './keyFormatting';
 import { claimTypedText } from './modalAndCopyKeys';
+import { UPLOAD_NOTICE_DELAY_MS } from '../../constants';
+import { cancelScheduled, scheduleOnce } from '../../../infra/generation';
 import type { ContextView } from '../../contextView';
 import { overlayPaneId, ownerIsDrawn, type KeyContext } from '../../selectors/keyboard';
 
@@ -172,6 +174,7 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
     }
     upload = new AbortController();
     const { signal } = upload;
+    const endUploadNotice = noticeSlowUpload(signal);
     void deps
       .uploadImage(image, signal)
       .then(
@@ -194,8 +197,32 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
         },
       )
       .finally(() => {
+        endUploadNotice();
         upload = null;
       });
+  };
+
+  /**
+   * Say that the screenshot is uploading, once it has taken long enough to
+   * wonder about. The returned call, or an abort, ends it: no notice if it was
+   * not said yet, and the one on screen taken down if it was.
+   */
+  const noticeSlowUpload = (signal: AbortSignal) => {
+    const text = 'Uploading the screenshot…';
+    let said = false;
+    const timer = {};
+    scheduleOnce(timer, UPLOAD_NOTICE_DELAY_MS, () => {
+      said = true;
+      deps.parent.send({ type: 'NOTIFY', text, kind: 'info', sticky: true });
+    });
+    const end = () => {
+      signal.removeEventListener('abort', end);
+      cancelScheduled(timer);
+      if (said) deps.parent.send({ type: 'WITHDRAW_NOTIFICATION', text });
+      said = false;
+    };
+    signal.addEventListener('abort', end);
+    return end;
   };
 
   let upload: AbortController | null = null;

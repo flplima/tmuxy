@@ -9,5 +9,6 @@ export const notificationsState = {
   on: {
     NOTIFY: { actions: 'notifications_push' },
     DISMISS_NOTIFICATION: { actions: 'notifications_dismiss' },
+    WITHDRAW_NOTIFICATION: { actions: 'notifications_withdraw' },
   },
 } as const;

@@ -68,6 +68,17 @@ describe('notifications state', () => {
   });
 
   describe('ageing out (delayed raise per entry)', () => {
+    it('a sticky entry stays until it is withdrawn by its text', () => {
+      vi.useFakeTimers();
+      const actor = mount();
+      actor.send({ type: 'NOTIFY', text: 'working', kind: 'info', sticky: true });
+      actor.send({ type: 'NOTIFY', text: 'other' });
+      vi.advanceTimersByTime(NOTIFICATION_DURATION * 2);
+      expect(texts(actor.getSnapshot().context.notifications)).toEqual(['working']);
+      const ctx = sendAndGetContext(actor, { type: 'WITHDRAW_NOTIFICATION', text: 'working' });
+      expect(ctx.notifications).toHaveLength(0);
+    });
+
     it('an entry dismisses itself after NOTIFICATION_DURATION', () => {
       vi.useFakeTimers();
       const actor = mount();

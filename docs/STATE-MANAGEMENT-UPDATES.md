@@ -54,7 +54,9 @@ button and an expiry. It renders the `notifications` field, owned by the
 raises `NOTIFY { text }` — the connected-state `TMUX_ERROR` handler (backend
 errors, rejected commands, optimistic rollbacks), a refused clipboard write,
 a menu action that cannot run on this transport. The same text arriving while
-still on screen refreshes the entry rather than stacking a duplicate.
+still on screen refreshes the entry rather than stacking a duplicate. A
+`sticky` entry reports work still under way (a slow screenshot upload): it has
+no expiry, and its sender takes it down with `WITHDRAW_NOTIFICATION { text }`.
 
 tmux's own messages share the corner. A `display-message` aimed at the
 control client reaches it as a `%message` notification (tmux 3.4+; older tmux
