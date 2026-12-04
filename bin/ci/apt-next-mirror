@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Move apt to the runner's next mirror. A hosted runner lists its mirrors in
+# /etc/apt/apt-mirrors.txt, the region's own first, and apt only leaves a
+# mirror that fails: one that answers at a trickle (15 MB in 4 minutes, three
+# attempts in a row) keeps every retry. Called after an attempt that failed
+# or ran past its deadline, this drops the mirrors listed ahead of
+# archive.ubuntu.com, so the next attempt downloads from the archive itself.
+# A no-op once the archive is first, or where the file is absent or does not
+# list it (a container, a self-hosted runner).
+set -euo pipefail
+list=/etc/apt/apt-mirrors.txt
+[ -f "$list" ] || exit 0
+archive=$(grep -n -m1 '://archive\.ubuntu\.com/' "$list" | cut -d: -f1)
+[ "${archive:-1}" -gt 1 ] || exit 0
+echo "apt: leaving $(head -n1 "$list" | cut -f1) for archive.ubuntu.com" >&2
+sudo sed -i "1,$((archive - 1))d" "$list"
