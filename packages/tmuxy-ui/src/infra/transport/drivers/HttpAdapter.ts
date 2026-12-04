@@ -34,6 +34,7 @@ interface ConnectWaiter {
  */
 export class HttpAdapter implements SequencedDriver {
   readonly enumeratesSessions = true;
+  readonly switchesServers = false;
   readonly answersQueries = true;
   readonly ordersSends = true;
   readonly takesSizeWhileConnecting = false;

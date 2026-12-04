@@ -88,6 +88,8 @@ export interface TmuxTransportService {
 
   /** Attached to a real tmux server whose sessions can be listed (web, desktop). */
   readonly enumeratesSessions: () => boolean;
+  /** The host keeps saved servers to move between (the desktop); the web is never asked for them. */
+  readonly switchesServers: () => boolean;
   /**
    * How much this client has sent that is not yet done: ops queued or in
    * flight, and keystrokes batched but unsent. Zero is one half of
@@ -245,6 +247,7 @@ export function serviceOver(
     reconnectNow: Effect.asVoid(Effect.sync(() => driver.reconnectNow())),
 
     enumeratesSessions: () => driver.enumeratesSessions,
+    switchesServers: () => driver.switchesServers,
     answersQueries: () => driver.answersQueries,
     sendsClientSize: () => connected || driver.takesSizeWhileConnecting,
     pendingCommands: () => lane.pending(),

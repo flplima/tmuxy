@@ -60,6 +60,13 @@ export interface TransportDriver<E extends DriverEvent = TransportEvent> {
    */
   readonly enumeratesSessions: boolean;
   /**
+   * Whether the host keeps a list of saved servers this client can move
+   * between (`list_servers`, `connect_server`): the desktop's. A web client
+   * always uses the socket it was launched on, and its server refuses those
+   * calls, so it is never asked them.
+   */
+  readonly switchesServers: boolean;
+  /**
    * Whether the lane's calls reach the backend in the order `send` is
    * called, whatever each one waits for: an in-browser engine writes each to
    * its one line before it awaits the answer, and the web numbers each POST

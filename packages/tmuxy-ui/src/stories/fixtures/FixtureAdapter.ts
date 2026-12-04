@@ -102,6 +102,7 @@ export class FixtureAdapter implements TransportDriver {
   readonly events = new EventHub<TransportEvent>();
   /** One recorded session; no tmux to read from. */
   readonly enumeratesSessions = false;
+  readonly switchesServers = false;
   readonly answersQueries = false;
   /** Each command is answered at once, or after the delay, in turn. */
   readonly ordersSends = false;

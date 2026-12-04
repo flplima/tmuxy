@@ -57,7 +57,7 @@ On a phone (`(pointer: coarse), (max-width: 600px)`, or the `phoneLayout` config
 
 **`gestureActor`** (`tmuxy-ui/src/machines/gestures/gestureActor.ts`) — Desktop only; the web build invokes a no-op in its place. Takes the trackpad slide from the native shell through `window.tmuxyGesture` (the real began/changed/ended phases a page never gets) and the pinch from WebKit's `gesturestart/change/end` (ctrl+wheel on WebKitGTK), reads `gestureFlags` off the machine to claim nothing for a gesture the config turns off, and sends `GESTURE_*` events to the parent. See [DESKTOP.md](DESKTOP.md).
 
-**`serversActor`** (`tmuxy-ui/src/machines/actors/serversActor.ts`) — Polls the sessions tree while it is on screen and the tab is visible (`selectTreeVisible`, `document.hidden`; runs on web and desktop when the adapter sets `enumeratesSessions`), and every ~15s (and on its first listing) the git worktree discovery behind the tree's branch badges (`GIT_REPOSITORIES_UPDATED` → `repositories`; see [TMUX.md](TMUX.md) "Sessions tree").
+**`serversActor`** (`tmuxy-ui/src/machines/actors/serversActor.ts`) — Polls the sessions tree while it is on screen and the tab is visible (`selectTreeVisible`, `document.hidden`; runs on web and desktop when the adapter sets `enumeratesSessions`; the saved servers, `list_servers`, only where it sets `switchesServers`, the desktop: the web server refuses that call, so the web never sends it), and every ~15s (and on its first listing) the git worktree discovery behind the tree's branch badges (`GIT_REPOSITORIES_UPDATED` → `repositories`; see [TMUX.md](TMUX.md) "Sessions tree").
 
 ### Closing a busy pane asks first
 
