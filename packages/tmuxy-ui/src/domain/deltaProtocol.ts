@@ -136,6 +136,7 @@ function mergeRecords<K, R, C>(
 export function applyDelta(state: ServerState, delta: ServerDelta): ServerState {
   return {
     ...state,
+    session_name: delta.session_name ?? state.session_name,
     // `null` clears: the window or pane is gone; absent leaves it.
     active_window_id:
       delta.active_window_id !== undefined ? delta.active_window_id : state.active_window_id,

@@ -381,6 +381,36 @@ fn only_the_attached_sessions_rename_names_it() {
     assert_eq!(agg.to_tmux_state().session_name, "tmuxy");
 }
 
+/// A rename of the attached session reaches the stream as a delta of its
+/// own. The delta had no field for the name, so `tmuxy session rename` sent
+/// nothing: the status line kept the old name until the next full state.
+#[test]
+fn the_attached_sessions_rename_rides_the_next_delta() {
+    let mut agg = StateAggregator::with_session_name("work");
+    seed_active_pane(&mut agg, "%0", "@0");
+    mark_initial_sync_done(&mut agg);
+    let mut parser = crate::control_mode::Parser::new();
+    let mut feed = |agg: &mut StateAggregator, line: &str| {
+        if let Some(event) = parser.parse_line(line) {
+            agg.process_event(event);
+        }
+    };
+    feed(&mut agg, "%session-changed $0 work");
+    match agg.to_state_update() {
+        Some(crate::StateUpdate::Full { state }) => assert_eq!(state.session_name, "work"),
+        other => panic!("expected Full, got {other:?}"),
+    }
+
+    feed(&mut agg, "%session-renamed $0 zebra");
+    match agg.to_state_update() {
+        Some(crate::StateUpdate::Delta { delta }) => {
+            assert_eq!(delta.session_name.as_deref(), Some("zebra"));
+        }
+        other => panic!("expected Delta, got {other:?}"),
+    }
+    assert!(agg.to_state_update().is_none(), "the rename is sent once");
+}
+
 /// A window tmux has just made current, its panes not listed yet, has no
 /// active pane to name. Naming the last window's sent the keys typed into a
 /// tab just opened to a pane of a hidden one.

@@ -124,6 +124,7 @@ describe('Rust → TypeScript protocol fixtures', () => {
     const after = handleStateUpdate(wireUpdate(delta.data), before) as ServerState;
 
     // Every merge path the delta exercises, end to end.
+    expect(after.session_name).toBe('renamed');
     expect(after.active_pane_id).toBe('%4');
     expect(after.active_window_id).toBe('@2');
     expect(after.total_width).toBe(100);
