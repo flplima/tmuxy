@@ -9,6 +9,24 @@
   font-size: var(--font-size-md);
   line-height: 1.5;
   outline: none;
+  /* Native parts (the scrollbar, a select's list) follow the theme, not the OS. */
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-light) transparent;
+  container-type: inline-size;
+}
+
+:root.theme-light .customize {
+  color-scheme: light;
+}
+
+.customize::-webkit-scrollbar {
+  width: 8px;
+}
+
+.customize::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: var(--radius-sm);
 }
 
 .customize-head,
@@ -47,10 +65,9 @@
   list-style: none;
 }
 
-/* A narrow pane wraps a row's buttons under its name rather than clipping them. */
+/* The name, then its controls at the row's right end, in columns every row shares. */
 .customize-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0 1ch;
   min-height: 24px;
@@ -62,11 +79,14 @@
 }
 
 .customize-title {
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .customize-id {
-  flex: 1 1 8ch;
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   color: var(--text-secondary);
@@ -80,15 +100,79 @@
   font-style: italic;
 }
 
+.customize-controls {
+  flex: none;
+  display: grid;
+  grid-template-columns: [up] 3ch [down] 3ch [move] 14ch [last] 7ch;
+  justify-content: end;
+  align-items: center;
+  gap: 2px 1ch;
+}
+
+.customize-controls > * {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.customize-controls > [data-slot='up'] {
+  grid-column: up;
+}
+
+.customize-controls > [data-slot='down'] {
+  grid-column: down;
+}
+
+.customize-controls > .customize-move {
+  grid-column: move;
+}
+
+.customize-controls > [data-slot='last'] {
+  grid-column: last;
+}
+
+.customize-controls > .customize-pinned {
+  grid-column: 1 / -1;
+  width: auto;
+  justify-self: end;
+}
+
+/* A phone-wide pane: every row's controls on their own line under its name, so all rows wrap alike. */
+@container (max-width: 520px) {
+  .customize-row {
+    flex-wrap: wrap;
+  }
+
+  .customize-controls {
+    flex-basis: 100%;
+  }
+}
+
 .customize-button,
 .customize-move {
   font: inherit;
-  color: inherit;
-  background: transparent;
+  color: var(--text-primary);
+  background-color: transparent;
   border: 1px solid color-mix(in srgb, var(--text-secondary) 50%, transparent);
   border-radius: 3px;
   padding: 0 0.75ch;
   cursor: pointer;
+}
+
+/* Drawn by the theme, not the platform: WebKitGTK paints a native select light whatever the page says. */
+.customize-move {
+  appearance: none;
+  padding-right: 2.5ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentcolor 50%),
+    linear-gradient(135deg, currentcolor 50%, transparent 50%);
+  background-position:
+    calc(100% - 10px) 55%,
+    calc(100% - 6px) 55%;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
 }
 
 .customize-button:hover,

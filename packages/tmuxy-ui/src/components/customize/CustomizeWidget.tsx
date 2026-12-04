@@ -54,11 +54,25 @@ const PINNED = 'set in ui.toml';
 /** Where a held row would land. */
 const DROP_LINE = <li className="customize-drop-line" aria-hidden="true" />;
 
-function Button({ label, title, onClick }: { label: string; title: string; onClick: () => void }) {
+/** A row's control column (`.customize-controls`): every row's controls line up. */
+type Slot = 'up' | 'down' | 'last';
+
+function Button({
+  label,
+  title,
+  onClick,
+  slot,
+}: {
+  label: string;
+  title: string;
+  onClick: () => void;
+  slot?: Slot;
+}) {
   return (
     <button
       type="button"
       className="customize-button"
+      data-slot={slot}
       title={title}
       aria-label={title}
       onClick={onClick}
@@ -121,38 +135,44 @@ function PlacedRow({ layout, area, rows, index, edit, drag }: RowProps) {
       {!menu && <Grip area={area} row={row} placed {...drag} />}
       <span className="customize-title">{row.title}</span>
       <span className="customize-id">{row.id}</span>
-      {row.locked ? (
-        <span className="customize-pinned">{PINNED}</span>
-      ) : row.hidden ? (
-        <Button
-          label="Show"
-          title={`Show ${row.title}`}
-          onClick={() => edit(showEdit(area, row.id))}
-        />
-      ) : (
-        <>
-          {!menu && (
-            <>
-              <Button
-                label="↑"
-                title={`Move ${row.title} up`}
-                onClick={() => edit(stepEdit(area, rows, index, -1))}
-              />
-              <Button
-                label="↓"
-                title={`Move ${row.title} down`}
-                onClick={() => edit(stepEdit(area, rows, index, 1))}
-              />
-              <MoveTo layout={layout} area={area} id={row.id} edit={edit} />
-            </>
-          )}
+      <span className="customize-controls">
+        {row.locked ? (
+          <span className="customize-pinned">{PINNED}</span>
+        ) : row.hidden ? (
           <Button
-            label="Hide"
-            title={`Hide ${row.title}`}
-            onClick={() => edit(hideEdit(area, row.id))}
+            label="Show"
+            title={`Show ${row.title}`}
+            slot="last"
+            onClick={() => edit(showEdit(area, row.id))}
           />
-        </>
-      )}
+        ) : (
+          <>
+            {!menu && (
+              <>
+                <Button
+                  label="↑"
+                  title={`Move ${row.title} up`}
+                  slot="up"
+                  onClick={() => edit(stepEdit(area, rows, index, -1))}
+                />
+                <Button
+                  label="↓"
+                  title={`Move ${row.title} down`}
+                  slot="down"
+                  onClick={() => edit(stepEdit(area, rows, index, 1))}
+                />
+                <MoveTo layout={layout} area={area} id={row.id} edit={edit} />
+              </>
+            )}
+            <Button
+              label="Hide"
+              title={`Hide ${row.title}`}
+              slot="last"
+              onClick={() => edit(hideEdit(area, row.id))}
+            />
+          </>
+        )}
+      </span>
     </li>
   );
 }
@@ -185,15 +205,18 @@ function Unplaced({
             <span className="customize-id">
               {row.elsewhere ? `${row.id} · in ${row.elsewhere}` : row.id}
             </span>
-            {row.locked ? (
-              <span className="customize-pinned">{PINNED}</span>
-            ) : (
-              <Button
-                label="Add"
-                title={`Add ${row.title} to ${area}`}
-                onClick={() => edit(addEdit(area, row))}
-              />
-            )}
+            <span className="customize-controls">
+              {row.locked ? (
+                <span className="customize-pinned">{PINNED}</span>
+              ) : (
+                <Button
+                  label="Add"
+                  title={`Add ${row.title} to ${area}`}
+                  slot="last"
+                  onClick={() => edit(addEdit(area, row))}
+                />
+              )}
+            </span>
           </li>
         ))}
       </ul>
