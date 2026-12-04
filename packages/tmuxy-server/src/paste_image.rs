@@ -12,9 +12,11 @@ use serde::Serialize;
 use tempfile::{Builder, TempDir};
 
 use crate::state::AppState;
+use format::ImageFormat;
+
+mod format;
 
 const MAX_BYTES: usize = 10 * 1024 * 1024;
-const MAX_PIXELS: u64 = 40_000_000;
 const MAX_FILES: usize = 32;
 const LIFETIME: Duration = Duration::from_secs(8 * 60 * 60);
 
@@ -22,9 +24,9 @@ const LIFETIME: Duration = Duration::from_secs(8 * 60 * 60);
 pub(crate) struct PasteImages(Mutex<Option<TempDir>>);
 
 impl PasteImages {
-    /// Writes `body` to a new file, removing the oldest screenshots first
-    /// when the store is full.
-    fn save(&self, body: &[u8]) -> io::Result<PathBuf> {
+    /// Writes `body` to a new file, removing the oldest images first when
+    /// the store is full.
+    fn save(&self, body: &[u8], format: ImageFormat) -> io::Result<PathBuf> {
         let mut dir = self
             .0
             .lock()
@@ -45,7 +47,7 @@ impl PasteImages {
         evict_oldest(root.path(), MAX_FILES - 1)?;
         let mut file = Builder::new()
             .prefix("screenshot-")
-            .suffix(".png")
+            .suffix(format.suffix())
             .tempfile_in(root.path())?;
         file.write_all(body)?;
         let (_, path) = file.keep()?;
@@ -99,24 +101,24 @@ async fn upload(
             "Image paste requires a local tmux server.",
         ));
     }
-    if headers
+    let Some(format) = headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        != Some("image/png")
-    {
+        .and_then(ImageFormat::from_content_type)
+    else {
         return Err((
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            "Paste a PNG screenshot.",
+            "Paste a PNG, JPEG, WebP or GIF image.",
         ));
-    }
-    if !valid_png_header(&body) {
+    };
+    if !format.accepts(&body) {
         return Err((
             StatusCode::UNPROCESSABLE_ENTITY,
-            "The PNG header is invalid or the image exceeds 40 megapixels.",
+            "The image header is invalid or the image exceeds 40 megapixels.",
         ));
     }
     let path = tokio::task::spawn_blocking(move || {
-        let saved = state.paste_images.save(&body)?;
+        let saved = state.paste_images.save(&body, format)?;
         let expired = saved.clone();
         tokio::spawn(async move {
             tokio::time::sleep(LIFETIME).await;
@@ -134,24 +136,8 @@ fn save_error(error: impl std::fmt::Display) -> UploadError {
     tracing::warn!(%error, "could not save pasted image");
     (
         StatusCode::INTERNAL_SERVER_ERROR,
-        "Could not save the screenshot.",
+        "Could not save the image.",
     )
-}
-
-fn valid_png_header(body: &[u8]) -> bool {
-    let Some(header) = body.get(..33) else {
-        return false;
-    };
-    if !header.starts_with(b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR") {
-        return false;
-    }
-    let width = u64::from(u32::from_be_bytes([
-        header[16], header[17], header[18], header[19],
-    ]));
-    let height = u64::from(u32::from_be_bytes([
-        header[20], header[21], header[22], header[23],
-    ]));
-    width > 0 && height > 0 && width * height <= MAX_PIXELS
 }
 
 #[cfg(test)]

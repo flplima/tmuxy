@@ -24,19 +24,27 @@ const {
   recordCopies,
   copiedText,
   shownNotice,
+  selectionPair,
 } = require('./helpers/selection-drag');
 const { tmuxPane } = require('./helpers/tmux-read');
-const { ONE_PIXEL_PNG, pastePng, shownScreenshotPath } = require('./helpers/paste-image');
+const { settled } = require('./helpers/wait');
+const {
+  ONE_PIXEL_PNG,
+  TINY_JPEG,
+  withExpectedFiles,
+  pasteImages,
+  pastePng,
+  shownScreenshotPath,
+  shownJpegAndPngPaths,
+} = require('./helpers/paste-image');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
 describeE2E('Paste a screenshot into a terminal', {}, (ctx) => {
   test('a PNG from a browser paste reaches a readable file in the pane without submitting it', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-test-paste-'));
-    const expected = path.join(dir, 'expected.png');
-    fs.writeFileSync(expected, Buffer.from(ONE_PIXEL_PNG, 'base64'));
-    try {
+    const images = [{ base64: ONE_PIXEL_PNG }];
+    await withExpectedFiles(images, async ([expected]) => {
       await ctx.setupPage();
       await runCommand(
         ctx.page,
@@ -49,9 +57,27 @@ describeE2E('Paste a screenshot into a terminal', {}, (ctx) => {
       expect(terminalText).not.toContain('PNG_VERIFIED');
       await pressEnter(ctx.page);
       await shownRunRect(ctx.page, '.pane-layout-item', 'PNG_VERIFIED');
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    });
+  });
+
+  test('a JPEG and a PNG pasted at once put both paths on one line, in order, without submitting it', async () => {
+    const images = [
+      { base64: TINY_JPEG, type: 'image/jpeg' },
+      { base64: ONE_PIXEL_PNG, type: 'image/png' },
+    ];
+    await withExpectedFiles(images, async ([jpg, png]) => {
+      await ctx.setupPage();
+      await runCommand(
+        ctx.page,
+        `printf 'TWO_%s\\n' READY; read -r a b; cmp -s "$a" '${jpg}' && cmp -s "$b" '${png}' && printf '\\nTWO_%s\\n' VERIFIED`,
+        'TWO_READY',
+      );
+      await pasteImages(ctx.page, images);
+      await shownJpegAndPngPaths(ctx.page);
+      expect(await settled(() => getTerminalText(ctx.page))).not.toContain('TWO_VERIFIED');
+      await pressEnter(ctx.page);
+      await shownRunRect(ctx.page, '.pane-layout-item', 'TWO_VERIFIED');
+    });
   });
 
   test('a slow upload says it is uploading until the path is in the pane', async () => {
@@ -86,25 +112,6 @@ describeE2E('Paste a screenshot into a terminal', {}, (ctx) => {
     }
   });
 });
-
-/**
- * The colour pair selected text wears, worked out from the theme rather than
- * read off the variables that paint it: the theme's background as text, on a
- * grey of three quarters its foreground over its background, 99% opaque.
- */
-async function selectionPair(page) {
-  return await page.evaluate(() => {
-    const probe = document.createElement('span');
-    probe.style.backgroundColor =
-      'color-mix(in srgb, color-mix(in srgb, var(--term-foreground) 75%, var(--term-background)) 99%, transparent)';
-    probe.style.color = 'var(--term-background)';
-    document.body.appendChild(probe);
-    const style = getComputedStyle(probe);
-    const pair = { bg: style.backgroundColor, fg: style.color };
-    probe.remove();
-    return pair;
-  });
-}
 
 // ==================== Scenario 7d: Selecting and copying with the mouse ====================
 

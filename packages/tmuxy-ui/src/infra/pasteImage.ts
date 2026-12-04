@@ -1,14 +1,15 @@
 export async function uploadPasteImage(image: File, signal: AbortSignal): Promise<string> {
   const response = await fetch('/api/paste-image', {
     method: 'POST',
-    headers: { 'Content-Type': 'image/png' },
+    headers: { 'Content-Type': image.type },
     body: image,
     signal,
   });
-  if (response.status === 413) throw new Error('The screenshot exceeds the 10 MiB upload limit.');
-  if (response.status === 422) throw new Error('Use a valid PNG screenshot up to 40 megapixels.');
+  if (response.status === 413) throw new Error('The image exceeds the 10 MiB upload limit.');
+  if (response.status === 422)
+    throw new Error('Use a valid PNG, JPEG, WebP or GIF image up to 40 megapixels.');
   if (response.status === 501) throw new Error('Image paste requires a local tmux server.');
-  if (!response.ok) throw new Error('Could not upload the screenshot.');
+  if (!response.ok) throw new Error('Could not upload the image.');
 
   const result: unknown = await response.json();
   if (
@@ -18,7 +19,7 @@ export async function uploadPasteImage(image: File, signal: AbortSignal): Promis
     typeof result.path !== 'string' ||
     !result.path
   ) {
-    throw new Error('The server did not return a screenshot path.');
+    throw new Error('The server did not return an image path.');
   }
   return result.path;
 }

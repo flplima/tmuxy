@@ -58,7 +58,7 @@ The `Host` rule applies to a routable bind too: the address it bound is a name i
 
 A container's published port is not a boundary on its own: Docker publishes `-p PORT:...` on every host interface, past the host firewall. `bin/sandbox` publishes on `127.0.0.1` for that reason, since the dev server inside runs `--no-auth`.
 
-`POST /api/paste-image` sits behind the same password and origin guards as `/commands`. It takes only an `image/png` body, which a page on another origin cannot send without a preflight, up to 10 MiB and 40 megapixels (only the PNG header is checked, not the whole image). The body is written to a private temporary directory on the server's machine, which keeps the 32 newest screenshots, each for at most eight hours (`tmuxy-server/src/paste_image.rs`).
+`POST /api/paste-image` sits behind the same password and origin guards as `/commands`. It takes only an `image/png`, `image/jpeg`, `image/webp` or `image/gif` body, which a page on another origin cannot send without a preflight, up to 10 MiB and 40 megapixels (only the header is checked, against the declared type, not the whole image). The body is written to a private temporary directory on the server's machine, which keeps the 32 newest images, each for at most eight hours (`tmuxy-server/src/paste_image.rs`).
 
 ## What the App Will Load and Draw
 
