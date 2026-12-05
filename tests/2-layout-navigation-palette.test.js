@@ -132,8 +132,12 @@ describeE2E('Command palette', {}, (ctx) => {
       'Split Pane Below',
       'Split Pane Right',
     ]);
-    // Each shows the key that does the same: the prefix, then the binding's key.
-    for (const row of rows.slice(0, 2)) expect(row.key).toMatch(/^ctrl\+a \S+$/);
+    // Each shows the key that does the same: Split Below's app shortcut, which
+    // a browser lets through off a Mac, else the prefix and the binding's key.
+    expect(rows[0].key).toMatch(
+      process.platform === 'darwin' ? /^ctrl\+a \S+$/ : /^ctrl\+shift\+alt\+d$/,
+    );
+    expect(rows[1].key).toMatch(/^ctrl\+a \S+$/);
     expect(rows[0].key).not.toBe(rows[1].key);
     expect(rows[0].selected).toBe(true);
     expect((await readPalette(ctx.page)).query).toBe('split');

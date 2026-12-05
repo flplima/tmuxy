@@ -27,7 +27,9 @@ Tauri IPC bridge being present; `main.tsx` also marks the document with
 
 ## App shortcuts
 
-The keys a terminal app answers itself: one table, `packages/tmuxy-ui/src/domain/appShortcuts.ts`, a row per registry action with its Mac and its Linux chord. The keyboard actor runs the action (`packages/tmuxy-ui/src/machines/actors/keyboard/appShortcutKeys.ts`) the way its menu item would, so a close still meets the close guard, and the native menus show the same chord as the item's accelerator (`infra/menus/nativeMenu.ts`). The web app runs the same handler: a key the browser keeps never arrives, and one that arrives runs its action and is not also sent to the pane.
+The keys a terminal app answers itself: one table, `packages/tmuxy-ui/src/domain/appShortcuts.ts`, a row per registry action with its Mac and its Linux chord. The keyboard actor runs the action (`packages/tmuxy-ui/src/machines/actors/keyboard/appShortcutKeys.ts`) the way its menu item would, so a close still meets the close guard. The web app runs the same handler: a key the browser keeps never arrives, and one that arrives runs its action and is not also sent to the pane.
+
+**In the menus.** An item whose shortcut works names that chord instead of the tmux binding: in the in-app menus and the palette (`components/menus/specs/layoutMenu.ts`), the desktop's and the web's, and as the item's accelerator in the macOS native menus (`infra/menus/nativeMenu.ts`). An item keeps the tmux binding where the browser keeps the chord (the table's Web column) or a root binding holds the key. The native popups on Linux draw no key at all: the menu library (muda) gives a GTK popup no accelerator group.
 
 | Action id | macOS | Linux (desktop and web) | Web |
 | --- | --- | --- | --- |

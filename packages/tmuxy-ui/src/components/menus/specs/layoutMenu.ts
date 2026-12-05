@@ -10,6 +10,7 @@
 import { separator, tidy } from '../../../domain/menus/spec';
 import { isIcon } from '../../../domain/menus/icons';
 import { actionDef, isCoreActionId, type ActionTarget } from '../../../domain/actions/registry';
+import { appShortcutMenuHint } from '../../../domain/appShortcuts';
 import type { PluginMenu } from '../../../domain/plugins';
 import { argsOf, type UiItem } from '../../../domain/ui/layout';
 import {
@@ -178,12 +179,25 @@ function layoutMenu(scope: MenuScope, ids: readonly string[]): AppMenuSpec {
   return tidy(nodes);
 }
 
+/** Each item named by its app shortcut where that key runs it, else by the key it was built with. */
+function withShortcutHints(scope: MenuScope, spec: AppMenuSpec): AppMenuSpec {
+  const rootKeys = new Set(scope.ctx?.keybindings?.root_bindings.map((b) => b.key));
+  const hinted = (nodes: AppMenuSpec): AppMenuSpec =>
+    nodes.map((node) => {
+      if (node.kind === 'submenu') return { ...node, children: hinted(node.children) };
+      if ((node.kind !== 'item' && node.kind !== 'checkbox') || !node.actionId) return node;
+      const keyHint = appShortcutMenuHint(node.actionId, scope.env, rootKeys);
+      return keyHint ? { ...node, keyHint } : node;
+    });
+  return hinted(spec);
+}
+
 /** A menu area's entries. */
 export function areaMenu(scope: MenuScope): AppMenuSpec {
-  return layoutMenu(scope, menuAreaIds(scope.layout, scope.area));
+  return withShortcutHints(scope, layoutMenu(scope, menuAreaIds(scope.layout, scope.area)));
 }
 
 /** A submenu's entries, by its item id (`core.menu.view`). */
 export function submenuItems(scope: MenuScope, id: string): AppMenuSpec {
-  return layoutMenu(scope, menuItem(scope.layout, id)?.items ?? []);
+  return withShortcutHints(scope, layoutMenu(scope, menuItem(scope.layout, id)?.items ?? []));
 }

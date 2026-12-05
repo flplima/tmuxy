@@ -357,8 +357,12 @@ describeE2E('Scenario 7b: Right-click with nothing selected', {}, (ctx) => {
     // with more than the item runs: a split that starts in the pane's
     // directory, a kill that asks first.
     const hint = (label) => menuItemHint(ctx.page, label);
+    // Split Below has an app shortcut a browser lets through off a Mac, which
+    // its item names instead.
+    expect(await hint('Split Pane Below')).toMatch(
+      process.platform === 'darwin' ? /^ctrl\+\w [-"]$/ : /^ctrl\+shift\+alt\+d$/,
+    );
     // Either key the config binds a split to, whichever tmux lists first.
-    expect(await hint('Split Pane Below')).toMatch(/^ctrl\+\w [-"]$/);
     expect(await hint('Split Pane Right')).toMatch(/^ctrl\+\w [|%\\]$/);
     expect(await hint('Close Pane')).toMatch(/^ctrl\+\w x$/);
 

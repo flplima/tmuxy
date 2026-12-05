@@ -241,3 +241,38 @@ describe('Debug menu', () => {
     expect(copied).toMatch(/^- tmuxy \d+\.\d+\.\d+ \(desktop\)$/m);
   });
 });
+
+// ==================== Menus ====================
+
+describe('Menus', () => {
+  // The same items in a browser name the tmux binding, since the browser keeps
+  // Ctrl+Shift+T; only the app answers it, so only this suite can see the chord.
+  test('the app menu names New Tab by the app shortcut, drawn inside the item', async () => {
+    await setupApp();
+
+    await (await driver.$('.app-menu-button')).click();
+    const drawn = await waitForCondition(
+      null,
+      () =>
+        driver.execute(() => {
+          const named = (label) =>
+            [...document.querySelectorAll('[role^="menuitem"]')].find((el) =>
+              el.textContent.trim().startsWith(label),
+            );
+          const item = named('New Tab');
+          if (!item) {
+            named('Tab')?.click();
+            return null;
+          }
+          const chord = item.querySelector('.menu-keybinding');
+          const inner = chord?.getBoundingClientRect();
+          const outer = item.getBoundingClientRect();
+          if (!inner || inner.width === 0) return null;
+          return { chord: chord.textContent, inside: inner.right <= outer.right };
+        }),
+      10000,
+      'New Tab and its key in the Tab submenu',
+    );
+    expect(drawn).toEqual({ chord: 'ctrl+shift+t', inside: true });
+  });
+});

@@ -16,6 +16,7 @@ function ContextMenuHost({ paneId = PaneId.make('%0') }: { paneId?: PaneId }) {
     </div>
   );
 }
+import { isMacPlatform } from '../infra/platform';
 
 const PANES = asFixture(panes);
 
@@ -41,11 +42,12 @@ export const SinglePane: Story = {
     // Keybinding labels are derived from the recorded config's bindings: its
     // `x` asks first (`confirm-before … kill-pane`) and is still Close Pane.
     expect(closeItem.querySelector('.menu-keybinding')?.textContent).toBe('ctrl+a x');
-    // Both `"` and `-` split below in the pane's directory; tmux lists `"` first.
+    // Split below has an app shortcut a browser lets through, off a Mac, so
+    // the item names that chord; Close Pane's the browser keeps.
     expect(
       menu.getByRole('menuitem', { name: /split pane below/i }).querySelector('.menu-keybinding')
         ?.textContent,
-    ).toBe('ctrl+a "');
+    ).toBe(isMacPlatform() ? 'ctrl+a "' : 'ctrl+shift+alt+d');
 
     // A context menu is about the pane it was opened on: navigation between
     // panes and the adjacent swaps are the app menu's, not this one's.

@@ -4,6 +4,7 @@ import { AppMenu } from './AppMenu';
 import { FixtureProvider } from '../../stories/FixtureHarness';
 import { asFixture } from '../../stories/fixtures/FixtureAdapter';
 import panes from '../../stories/fixtures/gen/panes.json';
+import { isMacPlatform } from '../../infra/platform';
 
 const PANES = asFixture(panes);
 
@@ -65,6 +66,14 @@ export const TabSubmenuKeybindings: Story = {
     const keyLabel = newTab.querySelector('.menu-keybinding');
     expect(keyLabel).not.toBeNull();
     expect(keyLabel!.textContent).toBe('ctrl+a c');
+    // Close Tab's app shortcut reaches a browser, so its item names that
+    // chord, drawn inside the menu.
+    const close = menu.getByRole('menuitem', { name: /close tab/i });
+    const chord = close.querySelector('.menu-keybinding')!;
+    expect(chord.textContent).toBe(isMacPlatform() ? 'cmd+alt+w' : 'ctrl+shift+alt+w');
+    const drawn = chord.getBoundingClientRect();
+    expect(drawn.width).toBeGreaterThan(0);
+    expect(drawn.right).toBeLessThanOrEqual(close.getBoundingClientRect().right);
 
     expect(menu.getByRole('menuitem', { name: /next tab/i })).toHaveAttribute(
       'aria-disabled',

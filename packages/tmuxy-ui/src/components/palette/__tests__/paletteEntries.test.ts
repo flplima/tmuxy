@@ -88,7 +88,8 @@ describe('paletteEntries', () => {
       'split',
     ).map((r) => r.item.entry);
     expect(found.slice(0, 2).map((e) => [e.label, e.keyHint])).toEqual([
-      ['Split Pane Below', 'ctrl+a -'],
+      // Its app shortcut, as the menu item names it; the browser keeps Split Right's.
+      ['Split Pane Below', 'ctrl+shift+alt+d'],
       ['Split Pane Right', 'ctrl+a |'],
     ]);
   });
