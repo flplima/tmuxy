@@ -28,7 +28,7 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | S2 | Rename the session; the status line shows the new name at once | — | `session-rename` | — | `tmuxy session rename` | — | — | `tests/cli/cli-session.test.js`; `tests/4-session-connectivity-rename.test.js › tmuxy session rename in a pane shows the new name on the status line at once` |
 | S3 | Detach (the desktop app) | — | `session-detach` | — | — | no: the client's own connection | — | — |
 | S4 | Kill the session, after a confirmation (the CLI names the session, with no confirmation) | — | `session-kill` | — | `tmuxy session kill` | — | — | `tests/cli/cli-session.test.js` |
-| S5 | Switch sessions | the tree's title | `session:*` | — | `tmuxy session switch` | no: nothing moves the user's focus | — | `tests/4-session-connectivity-multi.test.js` |
+| S5 | Switch sessions | the tree's title | `session:*` | — | `tmuxy session switch` | no: nothing moves the user's focus | — | `tests/4-session-connectivity-multi.test.js`; `tests/tauri/tauri-app-session-menu.test.js › the session menu moves the window to the session picked: the status line and the menu name it, a tab clicked there is selected in it, and picking the first one moves it back` |
 | S6 | Save, list, restore and forget snapshots | — | `restore:*` | — | `tmuxy session save` `tmuxy session snapshots` `tmuxy session restore` `tmuxy session forget` | — | — | `tests/15-session-snapshot.test.js` |
 | S7 | Attach to another tmux server, over SSH too | the splash's form | `session-connect` `server:*` | — | `tmuxy session connect` `tmuxy connect` | — | — | `tests/tauri/tauri-app-ssh.test.js` |
 | S8 | The session menu | — | `menu-session` | — | — | no: a menu on screen | — | — |

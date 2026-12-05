@@ -277,19 +277,17 @@ impl StateAggregator {
                 // one (an E2E session would otherwise update the user's UI).
                 ProcessEventResult::default()
             }
-            // One about another session changes nothing in the state (M9).
             // tmux sends `%session-changed` only to the client whose session
-            // changed, so it is always where this client now is: what a
-            // window selected by id is pinned to (X13), whichever session.
+            // changed (the attach, its own `switch-client`, a kill that moves
+            // it), so it always says where this client now is: the lists
+            // follow the client, and so do the name and the id the other
+            // session events are told apart by (M9) and a window selected by
+            // id is pinned to (X13). Kept on the session it attached to, the
+            // desktop's session menu moved the tabs and left the name.
             ControlModeEvent::SessionChanged {
                 session_id,
                 session_name,
             } => {
-                self.client_session_id = Some(session_id.clone());
-                if !self.names_our_session(&session_id, &session_name) {
-                    debug!(session = %session_name, "a session-changed for another session");
-                    return ProcessEventResult::default();
-                }
                 self.session_id = Some(session_id);
                 self.session_name = session_name;
                 ProcessEventResult {
