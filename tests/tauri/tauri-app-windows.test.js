@@ -18,6 +18,12 @@ const { tmuxCmd, tmuxExec } = require('../helpers/tmux-socket');
 const { waitForCondition } = require('../helpers/browser');
 const { settled: heldStill } = require('../helpers/wait');
 const { openSplashWindow, closeThisWindow, waitForShownPane } = require('./helpers/splash');
+const {
+  appLogLength,
+  controlModeExitsSince,
+  clientOf,
+  clientSessions,
+} = require('./helpers/app-log');
 
 const ctx = createTauriTestContext();
 let driver = null;
@@ -192,6 +198,10 @@ describe('GUI windows', () => {
     // with it. Its monitor once took the kill for a dropped connection and
     // attached again, creating the session anew with a client no window
     // shows; a click in the first window then moved that one's tab instead.
+    // The first window keeps its own client and connection (L11).
+    const firstClient = clientOf(sessionName);
+    expect(firstClient).toBeTruthy();
+    const logFrom = appLogLength();
     await driver.switchToWindow(splashHandle);
     await closeThisWindow(driver, mainHandle);
     const sessionsNow = () =>
@@ -206,18 +216,15 @@ describe('GUI windows', () => {
     );
     // A reconnect comes within its backoff (a fraction of a second, a couple
     // at worst): a session still absent, and no client on it, well past that.
-    const clientsOn = () =>
-      tmuxExec("list-clients -F '#{client_session}'")
-        .split('\n')
-        .map((n) => n.trim())
-        .filter((n) => n.length > 0);
     const settled = Date.now() + 8000;
     while (Date.now() < settled) {
       expect(sessionsNow()).not.toContain(grouped);
-      expect(clientsOn()).not.toContain(grouped);
+      expect(clientSessions()).not.toContain(grouped);
       await new Promise((r) => setTimeout(r, 250));
     }
-    expect(clientsOn()).toEqual([sessionName]);
+    expect(clientSessions()).toEqual([sessionName]);
+    expect(clientOf(sessionName)).toBe(firstClient);
+    expect(controlModeExitsSince(logFrom, sessionName)).toEqual([]);
   }, 180000);
 
   test("New Window's New session starts a session of its own on this machine, which outlives the window", async () => {
@@ -267,7 +274,7 @@ describe('GUI windows', () => {
       // the client was the window's.
       await waitForCondition(
         null,
-        () => !tmuxExec("list-clients -F '#{client_session}'").split('\n').includes(name),
+        () => !clientSessions().includes(name),
         15000,
         `the closed window's client on ${name} to be gone`,
       );

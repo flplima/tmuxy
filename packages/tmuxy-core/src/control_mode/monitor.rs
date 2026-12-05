@@ -46,7 +46,7 @@ pub enum MonitorCommand {
         reply: oneshot::Sender<crate::TmuxState>,
     },
 
-    /// Detach (`detach-client`) and wait for the connection to close.
+    /// Detach this client and wait for the connection to close.
     Shutdown,
 }
 

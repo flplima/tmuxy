@@ -59,7 +59,7 @@ The typed envelope external code uses to drive the monitor (resize the window, r
 
 ### ControlModeConnection
 
-Manages the `tmux -CC` subprocess and the stdin/stdout framing on top of it. Spawns the subprocess under a PTY (`pty_process`), runs a background parser task that converts stdout lines into `ControlModeEvent`s, and exposes `send_commands` for writes (a line each, one flush). `graceful_close()` always sends `detach-client` and waits — abrupt kills crash tmux 3.5a (see [TMUX.md](TMUX.md)).
+Manages the `tmux -CC` subprocess and the stdin/stdout framing on top of it. Spawns the subprocess under a PTY (`pty_process`), runs a background parser task that converts stdout lines into `ControlModeEvent`s, and exposes `send_commands` for writes (a line each, one flush). `graceful_close()` always detaches with an empty line, which tmux applies to the sending client alone (a bare `detach-client` from a client whose session was just killed detaches another client), and waits — abrupt kills crash tmux 3.5a (see [TMUX.md](TMUX.md)).
 
 See `tmuxy-core/src/control_mode/connection.rs`.
 

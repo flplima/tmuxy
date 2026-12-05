@@ -132,6 +132,11 @@ impl Monitor {
             .expect("monitor accepts commands");
     }
 
+    /// Until the monitor's loop has returned (its connection closed).
+    pub async fn finished(&mut self) {
+        let _ = (&mut self.runner).await;
+    }
+
     pub fn errors(&self) -> Vec<String> {
         self.recorder.errors.lock().unwrap().clone()
     }
