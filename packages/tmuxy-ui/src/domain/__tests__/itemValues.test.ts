@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pid } from '../../test/wire';
+import { formatExpanded, tmuxCommands } from '../../test/tmuxArgs';
 import {
   parseTextItems,
   safeClass,
@@ -16,6 +17,16 @@ const entry = (id: string, text?: string, kind: 'text' | 'exec' = 'text'): UiAre
 });
 
 describe('text items', () => {
+  it('a text that starts with a dash is asked for as text, not read by tmux as flags', () => {
+    for (const text of ['-QA #{pane_current_command}', '- sep', '--help', '-t %1']) {
+      const formats = textFormats([entry('user.where', text)]);
+      const query = textItemsQuery(pid('%3'), { active: formats, tab: [], pane: [] });
+      const [asked] = tmuxCommands(query);
+      expect(asked.verb).toBe('display-message');
+      expect(asked.operands).toEqual([formatExpanded(`${text}␝␝`)]);
+    }
+  });
+
   it('ask tmux for every format at once, for the active pane, and read each answer back', () => {
     const formats = textFormats([
       entry('user.cmd', '#{pane_current_command}'),
@@ -28,7 +39,7 @@ describe('text items', () => {
     expect(formats.map(([id]) => id)).toEqual(['user.cmd', 'user.path']);
     const query = textItemsQuery(pid('%3'), { active: formats, tab: [], pane: [] });
     expect(query).toBe(
-      "display-message -p -t %3 '#{pane_current_command}␞#{pane_current_path} it'\\''s␝␝'",
+      "display-message -p -t %3 -- '#{pane_current_command}␞#{pane_current_path} it'\\''s␝␝'",
     );
     const ids = { active: ['user.cmd', 'user.path'], tab: [], pane: [] };
     const values = parseTextItems(ids, 'vim␞#[fg=red]/home/me#[default] x␝␝\n');
@@ -44,7 +55,7 @@ describe('text items', () => {
     // A loop's argument ends at a bare comma or brace: the user's are escaped,
     // the ones inside their own #{...} are not.
     expect(query).toBe(
-      "display-message -p -t %3 '␝#{W:#{window_id}␟#{?window_zoomed_flag,Z,}␜}" +
+      "display-message -p -t %3 -- '␝#{W:#{window_id}␟#{?window_zoomed_flag,Z,}␜}" +
         "␝#{W:#{P:#{pane_id}␟in #{pane_current_path}#, ok#}␜}}'",
     );
     const output = '␝@1␟Z␜@2␟␜␝%1␟in /a, ok}␜%4␟in /b, ok}␜\n';
