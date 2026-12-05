@@ -2,9 +2,9 @@
  * The app's own shortcuts: the keys a terminal app answers itself (new tab,
  * close, split, the OS window), one row per registry action, with the chord
  * it takes on a Mac and the one it takes on Linux. The keyboard actor runs
- * the row's action (`appShortcutFor`), and the native menus show the same
- * chord as the item's accelerator (`appShortcutAccelerator`), so a key and
- * its menu entry cannot disagree.
+ * the row's action (`appShortcutFor`), and the menus show the same chord:
+ * the in-app menu as the item's hint (`appShortcutMenuHint`), the native
+ * ones as its accelerator (`appShortcutAccelerator`).
  *
  * On a Mac a shortcut is Cmd plus a key, which a terminal program never
  * reads. On Linux it is Ctrl+Shift plus the same key, the convention of
@@ -26,38 +26,64 @@ export interface Chord {
   readonly key: string;
 }
 
+/** The platforms whose browsers keep the chord: it never reaches the web app there. */
+export interface BrowserKeeps {
+  readonly mac?: boolean;
+  readonly linux?: boolean;
+}
+
 export interface AppShortcut {
   readonly action: CoreActionId;
   readonly mac?: Chord;
   readonly linux?: Chord;
+  readonly browserKeeps?: BrowserKeeps;
 }
+
+const BOTH: BrowserKeeps = { mac: true, linux: true };
+const MAC_ONLY: BrowserKeeps = { mac: true };
 
 /**
  * Every app shortcut. Cmd+1…9 (the OS windows), Cmd+K (the palette), Cmd+C
  * and Cmd+V keep their own handlers; Cmd+Q, Cmd+H and Cmd+M are the OS's.
  */
 export const APP_SHORTCUTS: readonly AppShortcut[] = [
-  { action: 'core.tab.new', mac: { key: 'T' }, linux: { key: 'T' } },
+  { action: 'core.tab.new', mac: { key: 'T' }, linux: { key: 'T' }, browserKeeps: BOTH },
   // The pane in front, or its tab with it when it is the tab's last, as
   // Terminal and iTerm2 close; a busy pane is asked about first.
-  { action: 'core.pane.close', mac: { key: 'W' }, linux: { key: 'W' } },
+  { action: 'core.pane.close', mac: { key: 'W' }, linux: { key: 'W' }, browserKeeps: BOTH },
   { action: 'core.tab.close', mac: { alt: true, key: 'W' }, linux: { alt: true, key: 'W' } },
-  { action: 'core.window.new', mac: { key: 'N' }, linux: { key: 'N' } },
+  { action: 'core.window.new', mac: { key: 'N' }, linux: { key: 'N' }, browserKeeps: BOTH },
   // Cmd+Shift+W closes the OS window on a Mac; Ctrl+Shift+W is the pane's on
   // Linux, where terminals close their window on Ctrl+Shift+Q.
-  { action: 'core.window.close', mac: { shift: true, key: 'W' }, linux: { key: 'Q' } },
-  { action: 'core.pane.split-right', mac: { key: 'D' }, linux: { key: 'D' } },
+  {
+    action: 'core.window.close',
+    mac: { shift: true, key: 'W' },
+    linux: { key: 'Q' },
+    browserKeeps: BOTH,
+  },
+  { action: 'core.pane.split-right', mac: { key: 'D' }, linux: { key: 'D' }, browserKeeps: BOTH },
   {
     action: 'core.pane.split-below',
     mac: { shift: true, key: 'D' },
     linux: { alt: true, key: 'D' },
+    browserKeeps: MAC_ONLY,
   },
-  { action: 'core.tab.next', mac: { shift: true, key: ']' }, linux: { key: ']' } },
-  { action: 'core.tab.previous', mac: { shift: true, key: '[' }, linux: { key: '[' } },
+  {
+    action: 'core.tab.next',
+    mac: { shift: true, key: ']' },
+    linux: { key: ']' },
+    browserKeeps: MAC_ONLY,
+  },
+  {
+    action: 'core.tab.previous',
+    mac: { shift: true, key: '[' },
+    linux: { key: '[' },
+    browserKeeps: MAC_ONLY,
+  },
   // Linux has no second chord on the brackets; Ctrl+H/J/K/L and Ctrl+arrows
   // already move between panes there.
-  { action: 'core.pane.next', mac: { key: ']' } },
-  { action: 'core.pane.previous', mac: { key: '[' } },
+  { action: 'core.pane.next', mac: { key: ']' }, browserKeeps: MAC_ONLY },
+  { action: 'core.pane.previous', mac: { key: '[' }, browserKeeps: MAC_ONLY },
   { action: 'core.customize.toggle', mac: { key: ',' }, linux: { key: ',' } },
 ];
 
@@ -155,4 +181,44 @@ export function appShortcutAccelerator(action: string, mac: boolean): string | u
 /** The same chord as a key hint, in the bindings' lower case: `cmd+t`, `ctrl+shift+t`. */
 export function appShortcutHint(action: string, mac: boolean): string | undefined {
   return appShortcutAccelerator(action, mac)?.toLowerCase();
+}
+
+/** What Shift makes of the punctuation the chords use, on the layout they are named by. */
+const SHIFTED_KEYS: Record<string, string> = { ']': '}', '[': '{', ',': '<' };
+
+/** The name tmux would give the accelerator's keydown (`C-t`, `C-M-d`, `M-}`). */
+function tmuxKeyOfAccelerator(accelerator: string): string {
+  const parts = accelerator.split('+');
+  const key = parts.pop() ?? '';
+  const modifiers = [
+    parts.includes('Ctrl') ? 'C' : '',
+    parts.includes('Alt') || parts.includes('Cmd') ? 'M' : '',
+  ].filter(Boolean);
+  const typed = parts.includes('Shift') ? (SHIFTED_KEYS[key] ?? key) : key;
+  return [...modifiers, typed.toLowerCase()].join('-');
+}
+
+/** The web app is run by a browser that keeps the chord to itself. */
+function keptByBrowser(action: string, mac: boolean): boolean {
+  // The text-size keys zoom the browser's page.
+  if (FONT_SHORTCUTS.some((s) => s.action === action)) return true;
+  const kept = APP_SHORTCUTS.find((s) => s.action === action)?.browserKeeps;
+  return Boolean(mac ? kept?.mac : kept?.linux);
+}
+
+/**
+ * The chord a menu item names for its action: its app shortcut, where that
+ * key runs it. Undefined where the browser keeps the chord or a root binding
+ * holds it, which leaves the item the key tmux binds.
+ */
+export function appShortcutMenuHint(
+  action: string,
+  host: { readonly isMac: boolean; readonly isTauri: boolean },
+  rootKeys: ReadonlySet<string>,
+): string | undefined {
+  const accelerator = appShortcutAccelerator(action, host.isMac);
+  if (!accelerator) return undefined;
+  if (!host.isTauri && keptByBrowser(action, host.isMac)) return undefined;
+  if (rootKeys.has(tmuxKeyOfAccelerator(accelerator))) return undefined;
+  return accelerator.toLowerCase();
 }

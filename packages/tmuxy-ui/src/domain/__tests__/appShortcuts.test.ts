@@ -9,7 +9,9 @@ import {
   appShortcutAccelerator,
   appShortcutFor,
   appShortcutHint,
+  appShortcutMenuHint,
 } from '../appShortcuts';
+import { formatTmuxKey } from '../../machines/actors/keyboard/keyFormatting';
 
 type Init = Partial<
   Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey' | 'altKey' | 'ctrlKey' | 'metaKey'>
@@ -132,5 +134,34 @@ describe('app shortcut accelerators', () => {
       );
       expect(new Set(chords).size).toBe(chords.length);
     }
+  });
+});
+
+describe('app shortcut menu hints', () => {
+  const cs = { ctrlKey: true, shiftKey: true };
+  const desktop = { isMac: false, isTauri: true };
+
+  it('yields to a root binding on the name tmux gives the pressed chord', () => {
+    const pressed: Array<[string, boolean, Init]> = [
+      ['core.tab.new', false, letter('t', cs)],
+      ['core.pane.split-below', false, letter('d', { ...cs, altKey: true })],
+      ['core.tab.next', false, key({ key: '}', code: 'BracketRight', ...cs })],
+      ['core.customize.toggle', false, key({ key: '<', code: 'Comma', ...cs })],
+      ['core.font.bigger', false, key({ key: '=', code: 'Equal', ctrlKey: true })],
+      ['core.tab.new', true, letter('t', { metaKey: true })],
+    ];
+    for (const [action, mac, init] of pressed) {
+      const bound = new Set([formatTmuxKey(key(init) as unknown as KeyboardEvent)]);
+      const host = { isMac: mac, isTauri: true };
+      expect(appShortcutMenuHint(action, host, new Set())).toBeDefined();
+      expect(appShortcutMenuHint(action, host, bound)).toBeUndefined();
+    }
+  });
+
+  it('has none for the text-size keys in a browser, which zooms its page', () => {
+    expect(appShortcutMenuHint('core.font.bigger', desktop, new Set())).toBe('ctrl+=');
+    expect(
+      appShortcutMenuHint('core.font.bigger', { ...desktop, isTauri: false }, new Set()),
+    ).toBeUndefined();
   });
 });

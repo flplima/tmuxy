@@ -208,6 +208,59 @@ describe('the Plugins submenus', () => {
   });
 });
 
+describe('an item with an app shortcut', () => {
+  const keybindings = {
+    prefix_key: 'C-a',
+    repeat_time_ms: 300,
+    prefix_bindings: [{ key: 'c', command: 'new-window', description: '' }],
+    root_bindings: [] as { key: string; command: string; description: string }[],
+    tables: {},
+  };
+  const WEB_MAC: MenuEnv = { ...WEB, isMac: true };
+  const hints = (env: MenuEnv, ids: string[], bindings = keybindings) => {
+    const spec = appMenuSpec(ctx({ keybindings: bindings }), env);
+    return ids.map((id) => {
+      const item = find(spec, id);
+      return item && 'keyHint' in item ? item.keyHint : undefined;
+    });
+  };
+  const IDS = ['tab-new', 'tab-close', 'pane-split-below', 'view-customize'];
+
+  it('names the chord in the desktop app, on Linux and on a Mac', () => {
+    expect(hints(LINUX, IDS)).toEqual([
+      'ctrl+shift+t',
+      'ctrl+shift+alt+w',
+      'ctrl+shift+alt+d',
+      'ctrl+shift+,',
+    ]);
+    expect(hints(MAC, IDS)).toEqual(['cmd+t', 'cmd+alt+w', 'cmd+shift+d', 'cmd+,']);
+  });
+
+  it('keeps the tmux binding in the web app where the browser keeps the chord', () => {
+    expect(hints(WEB, IDS)).toEqual([
+      'ctrl+a c',
+      'ctrl+shift+alt+w',
+      'ctrl+shift+alt+d',
+      'ctrl+shift+,',
+    ]);
+    expect(hints(WEB_MAC, IDS)).toEqual(['ctrl+a c', 'cmd+alt+w', undefined, 'cmd+,']);
+  });
+
+  it('leaves the chord out where a root binding holds the key', () => {
+    const bound = {
+      ...keybindings,
+      root_bindings: [{ key: 'C-t', command: 'display-message hi', description: '' }],
+    };
+    expect(hints(LINUX, ['tab-new'], bound)).toEqual(['ctrl+a c']);
+  });
+
+  it('names it in the context menus too', () => {
+    const spec = tabMenuSpec(ctx(), { windowId: wid('@2'), navigation: false }, LINUX);
+    const item = find(spec, 'tab-new');
+    expect(item && 'keyHint' in item && item.keyHint).toBe('ctrl+shift+t');
+  });
+});
+
 describe('tabMenuSpec', () => {
   it('a context menu leaves navigation out and acts on its own tab', () => {
     const spec = tabMenuSpec(ctx(), { windowId: wid('@2'), navigation: false });

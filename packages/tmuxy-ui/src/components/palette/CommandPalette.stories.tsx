@@ -101,7 +101,9 @@ export const TypingSplitOffersBothSplits: Story = {
     await waitFor(() => expect(rows(panel)[0]?.label).toBe('Split Pane Below'));
     const found = rows(panel);
     expect(found.slice(0, 2).map((row) => [row.label, row.key])).toEqual([
-      ['Split Pane Below', 'ctrl+a "'],
+      // Off a Mac a browser lets Split Below's app shortcut through, so that
+      // is the key it names; on a Mac it keeps it.
+      ['Split Pane Below', isMacPlatform() ? 'ctrl+a "' : 'ctrl+shift+alt+d'],
       ['Split Pane Right', 'ctrl+a %'],
     ]);
     expect(found[0].selected).toBe(true);
