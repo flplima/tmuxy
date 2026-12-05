@@ -68,6 +68,11 @@ leaves the browser's selection collapsed, which fires no `selectionchange`), and
 finds empty, and before copy on select reads it. A Shift+click extends from the grid the selection is already in. Drags that start
 anywhere else (an input, a dialog, the preview widget, a divider, a tab) are left alone.
 
+A float's text is selected the same way (`components/FloatPane.tsx`): its grid is selectable unless
+its program tracks the mouse, a drag that leaves the float stops at the float's edge and never
+reaches the pane behind it, and its screen is held still while a selection is on it. The click that
+ends a drag there does not hand the keyboard to the hidden input, which would collapse the selection.
+
 Copy mode needs none of this: its selection is cells the client paints in its own pane, and the
 pointer's moves are read only while over that pane (auto-scrolling when it leaves above or below).
 
@@ -97,4 +102,3 @@ selection is covered by fixed boxes laid over its rectangles instead, on `Cmd+C`
 right-click **Copy**. With animations off the highlight holds steady for the same time. The
 selection menu's other item, **Send keys**, types the selection into the pane; either closes the
 view.
-

@@ -3,7 +3,7 @@
  * Esc and × all close the float, which kills its pane.
  */
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef, type RefObject } from 'react';
 import { Modal, MODAL_HEADER_HEIGHT } from './Modal';
 import './FloatPane.css';
 import { Terminal } from './terminal/Terminal';
@@ -23,6 +23,8 @@ import { selectFocusedFloat } from '../machines/selectors/keyboard';
 import { LogProfiler } from './renderLog';
 import { FloatQueue } from './FloatQueue';
 import { focusKeyboardInput } from '../infra/dom/mobileKeyboard';
+import { hasNativeSelection } from '../infra/dom/nativeSelection';
+import { useHeldWhileSelected } from './terminal/useHeldWhileSelected';
 import { CONTAINER_PADDING_BOTTOM, containerPaddingX } from '../constants/layout';
 import type { FloatPaneState } from '../machines/types/domain';
 import type { TmuxPane } from '../domain/client';
@@ -56,6 +58,8 @@ function FloatPaneInner({ floatState, stack }: FloatPaneProps) {
     send({ type: 'CLOSE_FLOAT', paneId: floatState.paneId });
   }, [send, floatState.paneId]);
 
+  const contentRef = useRef<HTMLDivElement>(null);
+
   const handleMinimize = useCallback(() => {
     send({ type: 'MINIMIZE_FLOAT', paneId: floatState.paneId, minimized: true });
   }, [send, floatState.paneId]);
@@ -64,7 +68,9 @@ function FloatPaneInner({ floatState, stack }: FloatPaneProps) {
     (e: React.MouseEvent) => {
       e.stopPropagation();
       send({ type: 'SELECT_PANE', paneId: floatState.paneId });
-      focusKeyboardInput(floatState.paneId);
+      // The click that ends a drag over the float's text: focusing the input
+      // would collapse the selection the drag just made.
+      if (!hasNativeSelection()) focusKeyboardInput(floatState.paneId);
     },
     [send, floatState.paneId],
   );
@@ -118,11 +124,17 @@ function FloatPaneInner({ floatState, stack }: FloatPaneProps) {
         closable
       >
         <div
+          ref={contentRef}
           className="float-content"
           style={{ width: floatWidth, height: terminalHeight }}
           onClick={handleClick}
         >
-          <FloatBody pane={pane} isFocused={isFocused} terminalRows={terminalRows} />
+          <FloatBody
+            pane={pane}
+            isFocused={isFocused}
+            terminalRows={terminalRows}
+            contentRef={contentRef}
+          />
         </div>
       </Modal>
     );
@@ -163,8 +175,13 @@ function FloatPaneInner({ floatState, stack }: FloatPaneProps) {
             onFloatMinimize={handleMinimize}
           />
         )}
-        <div className="float-content" style={{ height: floatState.height }}>
-          <FloatBody pane={pane} isFocused={isFocused} terminalRows={terminalRows} />
+        <div ref={contentRef} className="float-content" style={{ height: floatState.height }}>
+          <FloatBody
+            pane={pane}
+            isFocused={isFocused}
+            terminalRows={terminalRows}
+            contentRef={contentRef}
+          />
           {/* `tmuxy pane send -t` can hang a question on a float too. */}
           <AskOverlay paneId={pane.tmuxId} />
           <OfferBanner paneId={pane.tmuxId} />
@@ -184,11 +201,20 @@ function FloatBody({
   pane,
   isFocused,
   terminalRows,
+  contentRef,
 }: {
   pane: TmuxPane;
   isFocused: boolean;
   terminalRows: number;
+  /** The box the terminal is drawn in: a selection inside it holds the screen still. */
+  contentRef: RefObject<HTMLDivElement | null>;
 }) {
+  // Held still while the browser has a selection on it, as a tiled pane is.
+  const shown = useHeldWhileSelected(
+    { content: pane.content, cursorX: pane.cursorX, cursorY: pane.cursorY },
+    contentRef,
+    true,
+  );
   const widget = paneWidgetOf(pane);
   if (widget) {
     const WidgetComponent = widget.definition.component;
@@ -196,9 +222,9 @@ function FloatBody({
   }
   return (
     <Terminal
-      content={pane.content}
-      cursorX={pane.cursorX}
-      cursorY={pane.cursorY}
+      content={shown.content}
+      cursorX={shown.cursorX}
+      cursorY={shown.cursorY}
       isActive={isFocused}
       height={terminalRows}
       inMode={pane.inMode}
@@ -209,6 +235,8 @@ function FloatBody({
       selectionStartX={pane.selectionStartX}
       selectionStartY={pane.selectionStartY}
       cursorShape={pane.cursorShape}
+      // A mouse-tracking program's drag is its own.
+      selectable={!pane.mouseAnyFlag}
     />
   );
 }

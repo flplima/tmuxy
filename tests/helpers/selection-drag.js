@@ -94,6 +94,44 @@ async function dragSelect(page, from, to = from) {
   await page.mouse.up();
 }
 
+/**
+ * Every rectangle the selection paints, as the user sees it: the range's own
+ * boxes with an area, and the fill a row it runs past gets to the pane's edge.
+ */
+async function paintedSelection(page) {
+  return await page.evaluate(() => {
+    const boxes = [];
+    const selection = window.getSelection();
+    if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
+      boxes.push(...selection.getRangeAt(0).getClientRects());
+    }
+    for (const row of document.querySelectorAll('.terminal-line-selected-on')) {
+      boxes.push(row.getBoundingClientRect());
+    }
+    return boxes
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom }));
+  });
+}
+
+const outside = (r, box) =>
+  r.left < box.left - 1 ||
+  r.right > box.right + 1 ||
+  r.top < box.top - 1 ||
+  r.bottom > box.bottom + 1;
+
+/** Press on `from`'s first cell, sweep to `(x, y)` in steps, pause and release there. */
+async function dragTo(page, from, x, y) {
+  await page.mouse.move(from.first, from.y);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 15 });
+  await afterFrames(page, 2);
+  await page.mouse.move(x + 0.5, y);
+  await page.mouse.up();
+  // The fill past a row's end follows the selection a frame later.
+  await afterFrames(page, 2);
+}
+
 /** What the browser says is selected right now, '' when nothing is. */
 async function selectedText(page) {
   return await page.evaluate(() => window.getSelection()?.toString() ?? '');
@@ -234,7 +272,10 @@ module.exports = {
   runRect,
   shownRunRect,
   dragSelect,
+  dragTo,
   selectedText,
+  paintedSelection,
+  outside,
   selectionRect,
   recordCopies,
   copiedText,
