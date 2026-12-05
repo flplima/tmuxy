@@ -3,6 +3,11 @@
    which fired the observer again. */
 .session-switcher {
   box-sizing: border-box;
+  /* As wide as its longest name, up to a cap that cuts the name short: sized
+     by its content, not by the room right of where it opened, so a list that
+     fills later is measured whole and placed again. */
+  width: max-content;
+  max-width: min(28rem, calc(100vw - 16px));
   background-color: var(--bg-dark);
   border: 1px solid var(--border-medium);
 }
@@ -62,6 +67,12 @@
   white-space: nowrap;
   cursor: default;
   user-select: none;
+}
+
+.session-picker-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The row Enter would pick; hover moves it, so there is one highlight. */
