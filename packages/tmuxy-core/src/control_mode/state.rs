@@ -211,18 +211,15 @@ pub struct StateAggregator {
     /// are evened out on the next step (see `collapsible_layout_commands`).
     even_out_pending: Vec<WindowId>,
     /// The session's name: the configured one until `%session-changed`
-    /// confirms it, then whatever tmux renames it to. Empty follows any.
+    /// names the client's, then whatever tmux renames it to. Empty follows any.
     session_name: String,
-    /// The attached session's id (`$0`), from `%session-changed`: tmux tells
-    /// every control client of every session's rename, so this is what picks
-    /// out ours. Unknown on a core started after the attach.
-    session_id: Option<String>,
-    /// The session this client is on, by id, from its latest
+    /// The id (`$0`) of the session this client is on, from its latest
     /// `%session-changed`, which tmux sends only to the client whose session
-    /// changed (the attach, its own `switch-client`, a kill that moves it).
-    /// What a window selected by id is pinned to (X13). `session_id` stays on
-    /// the attached session (M9); this follows the client.
-    client_session_id: Option<String>,
+    /// changed (the attach, its own `switch-client`, a kill that moves it):
+    /// tmux tells every control client of every session's rename and current
+    /// window, so this is what picks out ours (M9), and what a window selected
+    /// by id is pinned to (X13). Unknown on a core started after the attach.
+    session_id: Option<String>,
     panes: HashMap<PaneId, PaneState>,
     windows: HashMap<WindowId, WindowState>,
     active_window_id: Option<WindowId>,
@@ -319,7 +316,7 @@ impl StateAggregator {
     /// rename leaves and a `switch-client` moves; its whole name (`=work`)
     /// before, as tmux last named it. `None` while neither is known.
     pub fn session_target(&self) -> Option<String> {
-        match self.client_session_id.as_ref().or(self.session_id.as_ref()) {
+        match self.session_id.as_ref() {
             Some(id) => Some(id.clone()),
             None if self.session_name.is_empty() => None,
             None => Some(format!("={}", self.session_name)),
@@ -332,7 +329,6 @@ impl StateAggregator {
         Self {
             session_name: session_name.to_string(),
             session_id: None,
-            client_session_id: None,
             pane_reports: 0,
             panes: HashMap::new(),
             windows: HashMap::new(),

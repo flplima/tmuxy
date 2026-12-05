@@ -41,9 +41,9 @@ fn a_window_selected_by_id_is_pinned_to_the_clients_session_through_a_rename_and
         "{pinned}"
     );
     // The client's own `switch-client`: tmux tells this client alone, and
-    // the pin follows it, while the state stays on its session (M9). Pinned
-    // to the session it left, a click in the one it is on named a window
-    // that session does not hold, and failed.
+    // the pin follows it, with the state (M9). Pinned to the session it left,
+    // a click in the one it is on named a window that session does not hold,
+    // and failed.
     app.step(
         ControlModeEvent::SessionChanged {
             session_id: "$7".to_string(),
@@ -52,7 +52,7 @@ fn a_window_selected_by_id_is_pinned_to_the_clients_session_through_a_rename_and
         now,
     );
     assert!(sent(&mut app, "select-window -t @9").contains("select-window -t '$7:@9'"));
-    assert_eq!(app.aggregator_mut().to_tmux_state().session_name, "app2");
+    assert_eq!(app.aggregator_mut().to_tmux_state().session_name, "other");
     // A monitor that knows no session yet has nothing to pin to.
     let (mut fresh, now) = core("");
     assert!(fresh

@@ -432,8 +432,11 @@ fn the_connection_ends_on_exit_and_a_message_goes_to_the_person() {
     assert!(empty.is_empty());
 }
 
-/// M9. Creating a session anywhere fires `%session-changed` on every
-/// control client.
+/// M9. tmux tells every control client of every session's rename, and this
+/// one's alone of its own session change: a rename of another session leaves
+/// this one's name, and the client's own `switch-client` moves it (the
+/// desktop's session menu moved the tabs and left the old name, so the status
+/// line and the menu named the session it had left).
 #[test]
 fn a_session_event_about_another_session_changes_nothing() {
     let (mut core, now) = core("app");
@@ -442,7 +445,7 @@ fn a_session_event_about_another_session_changes_nothing() {
         session_name: name.to_string(),
     };
     let emits = |actions: &[Action<&str>]| actions.iter().any(|a| matches!(a, Action::Emit(_)));
-    assert!(!emits(&core.step(changed("other", "$1"), now)));
+    let named = |core: &mut Core| core.aggregator_mut().to_tmux_state().session_name;
     assert!(emits(&core.step(changed("app", "$0"), now)));
     let renamed = |id: &str, name: &str| ControlModeEvent::SessionRenamed {
         session_id: id.to_string(),
@@ -450,8 +453,13 @@ fn a_session_event_about_another_session_changes_nothing() {
     };
     assert!(!emits(&core.step(renamed("$1", "elsewhere"), now)));
     assert!(emits(&core.step(renamed("$0", "app2"), now)));
-    assert!(!emits(&core.step(changed("other", "$1"), now)));
-    assert_eq!(core.aggregator_mut().to_tmux_state().session_name, "app2");
+    assert_eq!(named(&mut core), "app2");
+
+    assert!(emits(&core.step(changed("other", "$1"), now)));
+    assert_eq!(named(&mut core), "other", "the session switched to");
+    assert!(!emits(&core.step(renamed("$0", "left"), now)));
+    assert!(emits(&core.step(renamed("$1", "other2"), now)));
+    assert_eq!(named(&mut core), "other2");
 }
 
 /// A tab and three floats over it, as the lists report them.
