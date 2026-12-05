@@ -41,6 +41,7 @@ const {
   waitForCondition,
   describeE2E,
 } = require('./helpers');
+const { dragStaysInItsPane, dragStaysInItsFloat } = require('./helpers/selection-panes');
 
 describeE2E(
   'WebKit: a selection survives every focus move that follows it',
@@ -326,5 +327,26 @@ describeE2E(
         'the composed text to be on screen twice: typed, then echoed',
       );
     }, 180000);
+  },
+);
+
+describeE2E(
+  'WebKit: a mouse selection stays in the pane or float it started in',
+  { browser: 'webkit' },
+  (ctx) => {
+    // Holding the selection in its pane puts its moving end back by script on
+    // every pointer move, and WebKit is the engine that drops a selection when
+    // focus moves under it. The same two scenarios Chromium runs.
+    test(
+      'a drag that runs into the next pane highlights and copies only the pane it started in, either way',
+      () => dragStaysInItsPane(ctx),
+      120000,
+    );
+
+    test(
+      'text in a float is selected and copied by a drag, a drag that leaves the float stops at its edge, and the float keeps the keyboard',
+      () => dragStaysInItsFloat(ctx),
+      120000,
+    );
   },
 );
