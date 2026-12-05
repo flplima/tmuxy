@@ -159,7 +159,9 @@ export function SessionPicker({
               <span className="menu-item-lead" aria-hidden="true">
                 {node.icon && <MenuIcon name={node.icon} />}
               </span>
-              {node.label}
+              <span className="session-picker-label" title={node.label}>
+                {node.label}
+              </span>
             </div>
           );
         })}

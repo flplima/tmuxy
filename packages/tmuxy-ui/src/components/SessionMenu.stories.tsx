@@ -227,3 +227,60 @@ export const ConnectingOverSshIsDesktopOnly: Story = {
     }
   },
 };
+
+const LONG_SERVER = `tmuxy-fixtures-with-a-very-long-socket-name-${'customize-'.repeat(4)}end`;
+
+export const ALongServerNameStaysInside: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A server named longer than the dropdown is wide is cut short with an ellipsis, its full name in the title: nothing runs past the edge and there is no sideways scrolling. The servers arrive after the dropdown has opened, as the desktop app lists them.',
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup({ delay: 5 });
+    const switcher = await findChevron(canvasElement, user);
+    const tauriWindow = window as unknown as Record<string, unknown>;
+    tauriWindow.__TAURI_INTERNALS__ = {};
+    try {
+      await user.click(switcher);
+      const menu = await waitForSwitcher();
+      storyApp().send({
+        type: 'SERVERS_UPDATED',
+        servers: [
+          { id: 'localhost', label: 'localhost', kind: 'local', socket: 'tmuxy' },
+          { id: 'long', label: LONG_SERVER, kind: 'local', socket: LONG_SERVER },
+        ],
+        currentServerId: 'localhost',
+      });
+
+      const row = await waitFor(() => {
+        const el = menu.querySelector<HTMLElement>('[data-server-id="long"]');
+        if (!el) throw new Error('the server is not listed');
+        return el;
+      });
+      const label = row.querySelector<HTMLElement>('.session-picker-label')!;
+      expect(label.title).toContain(LONG_SERVER);
+      await waitFor(() => {
+        const box = menu.getBoundingClientRect();
+        const drawn = label.getBoundingClientRect();
+        expect(box.right).toBeLessThanOrEqual(window.innerWidth);
+        expect(drawn.width).toBeGreaterThan(100);
+        expect(drawn.right).toBeLessThanOrEqual(box.right);
+        // Cut short, with the ellipsis that says so.
+        expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
+        expect(getComputedStyle(label).textOverflow).toBe('ellipsis');
+        const list = menu.querySelector<HTMLElement>('.session-picker-list')!;
+        for (const scroller of [menu, list]) {
+          expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth);
+        }
+      });
+      await user.keyboard('{Escape}');
+      await switcherClosed();
+    } finally {
+      delete tauriWindow.__TAURI_INTERNALS__;
+    }
+  },
+};
