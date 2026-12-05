@@ -431,9 +431,9 @@ export function pluginAction(op: {
 /** tmux's own version, for the bug report snippet: a read, run as a query. */
 export const TMUX_VERSION_QUERY = "display-message -p '#{version}'";
 
-/** `format` expanded by tmux for `paneId`, as the query's answer. */
+/** `format` expanded by tmux for `paneId`, as the query's answer. The user's text may start with a dash. */
 export function expandFormat(paneId: PaneId, format: string): string {
-  return `display-message -p -t ${paneId} ${quote(format)}`;
+  return `display-message -p -t ${paneId} ${operand(format)}`;
 }
 
 /** `split-window`'s start directory for `cwd`, a format tmux expands. */
