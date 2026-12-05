@@ -18,6 +18,7 @@ import { LINK_EVENT, type LinkEventDetail } from '../../infra/openUrl';
 import { pluginLinkHosts } from '../../domain/plugins';
 import type { PaneId } from '../../domain/ids';
 import { dot, TERMINAL_LINE } from '../../infra/dom/terminalDom';
+import { caretAt } from '../../infra/dom/nativeSelection';
 
 function paneOf(el: Element | null): PaneId | null {
   const pane = el?.closest('[data-pane-id]')?.getAttribute('data-pane-id');
@@ -29,14 +30,9 @@ export function clickedText(e: MouseEvent): { line: string; column: number } | n
   const target = e.target instanceof Element ? e.target : null;
   const lineEl = target?.closest(dot(TERMINAL_LINE));
   if (!lineEl || target?.closest('a')) return null;
-  const doc = document as Document & {
-    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
-  };
-  const caret = doc.caretPositionFromPoint?.(e.clientX, e.clientY);
-  const range = caret ? null : document.caretRangeFromPoint?.(e.clientX, e.clientY);
-  const node = caret?.offsetNode ?? range?.startContainer;
-  const offset = caret?.offset ?? range?.startOffset ?? 0;
-  if (!node || !lineEl.contains(node)) return null;
+  const caret = caretAt(e.clientX, e.clientY);
+  if (!caret || !lineEl.contains(caret.node)) return null;
+  const { node, offset } = caret;
   const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT);
   let column = 0;
   for (let text = walker.nextNode(); text; text = walker.nextNode()) {

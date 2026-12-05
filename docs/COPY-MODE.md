@@ -155,75 +155,10 @@ arrows), `0`/`$`, `w`/`b`/`e`, `H`/`M`/`L`, `gg`/`G`, `Ctrl-u`/`Ctrl-d`/`Ctrl-b`
 (char select), `V` (line select), `y` (yank), `q`/`Escape` (exit), and `/`/`?`/`n`/`N` (search, [COPY-MODE-SEARCH.md](COPY-MODE-SEARCH.md)). Yank and `Ctrl/Cmd-C` copy the
 extracted selection to the system clipboard via the keyboard actor's native `copy` event.
 
-## Mouse and selection
+## Mouse, selection and clipboard
 
-**In copy mode**, `usePaneMouse` drives the client selection:
-
-- **Drag** — starts a char selection at the drag origin and extends it as the cursor moves
-  (`COPY_MODE_SELECTION_START` / `COPY_MODE_CURSOR_MOVE`). Auto-scrolls when dragging past an edge.
-- **Double-click** — selects the word under the cursor (`COPY_MODE_WORD_SELECT`).
-- **Triple-click** — selects the whole logical line (`COPY_MODE_LINE_SELECT`), expanded across wrapped rows.
-- **Release** of a drag copies the selection to the clipboard and leaves copy mode
-  (`COPY_MODE_MOUSE_COPY`), as tmux's `MouseDragEnd1Pane → copy-pipe-and-cancel` does — the default
-  config binds exactly that, so a native tmux client behaves the same. tmux leaves its mode at once;
-  the client's view stays for the copy blink and then closes (`COPY_MODE_COPIED_EXIT`).
-
-**Everywhere else** the hook deliberately does nothing on those gestures and prevents no default, so
-the browser selects — which also means double-click word boundaries come from the engine rather than
-a cell heuristic. Right-click reads that selection (`infra/dom/nativeSelection.ts`) and opens the
-selection's menu over it; with nothing selected it opens the pane's own menu instead, the one its
-header opens (`PaneContextMenu`). A right-click does not move browser focus to the hidden keyboard
-input, which would collapse the selection it is about to read. While the menu is up
-the selection is pinned (`SelectionContextMenu`): the menu takes focus on open and each item on
-hover, and WebKit collapses the document selection whenever focus moves — so whatever collapses it,
-it is put back until the menu closes.
-
-A browser selection lives in DOM nodes, so the scroll view keeps them: `ScrollbackTerminal` mounts
-each row as its own absolutely positioned node, repaints a row only when its content changes (never
-because the window moved), and keeps every row a selection spans mounted while it lasts — so the
-selection survives scrolling, in either direction and all the way to the bottom, and reads back
-whole, since selection text is document order.
-
-**Wheel / touch** scroll the native container while a view is open, a whole row at a time
-(`takeWholeRows` / `scrollByRows` in `components/terminal/scrollUtils.ts`) — the sub-row part of a trackpad delta is
-carried into the next event rather than painted, so the container always rests on a row boundary and
-the top row is never half drawn. That matches the rest of the pane: copy mode moves a cursor that
-lives on a row, and a full-screen application is sent rows. `onScroll` reports the new top row
-via `COPY_MODE_SCROLL`. Mouse-tracking applications (`mouse_any_flag`, e.g. nvim/htop) receive
-SGR mouse reports instead ([MOUSE.md](MOUSE.md)).
-
-A **swipe that opens a view** outlives the DOM it started on, so two rules hold: the live screen
-stays mounted (hidden) behind an open view rather than being replaced, because a touch is dispatched
-to the node it started on for its whole life and a node out of the document passes it to no listener;
-and `ENTER_SCROLL_MODE` on an already-open view scrolls it further instead of rebuilding it at the
-bottom, because each further move still asks to open one until React has re-rendered.
-
-## Clipboard
-
-**Copy on select**: the mouse release that ends a browser selection over terminal text (a drag, a
-double or triple click, on the live screen or in the scroll view) puts the text on the clipboard at
-once. The selection stays on screen, and the screen holds still under
-it. The next key — `Ctrl+C`, `Cmd+C`, a letter — clears the selection and is processed as typed:
-`Ctrl+C` interrupts the shell, a letter goes to the pane, `Cmd+C` copies the same text once more
-before the highlight goes. A modifier on its own leaves it. A release over text already copied
-copies nothing until the selection has gone.
-
-**These copies say how many characters went**, in an info notice: copy on select,
-`y`/`Enter` and `Ctrl/Cmd-C` in copy mode, the copy key on the scroll view's select-all, a drag
-released in copy mode, the phone's **Copy** and the selection menu's **Copy**. One helper does all
-of them, `copyAndSay` (`infra/clipboard.ts`): the copy command, filled from its own `copy` event
-while the key, release or tap is fresh, else the clipboard API; the notice comes once a write took,
-and a refused one says it could not copy and why. The browser's own copy (`Cmd+C`, Edit menu) says
-the same, in `imeAndClipboard.ts`.
-
-Selected text is extracted client-side (`extractSelectedText`, which joins wrapped rows into logical
-lines). A copy by key or menu blinks the copied text in place (`infra/dom/copyFlash.ts`); copy on
-select does not. Copy mode paints its own selection, so its copy sets `copiedAt` on the view, the
-scrollback marks itself `data-copied`, and the view closes when the blink is over. A browser
-selection is covered by fixed boxes laid over its rectangles instead, on `Cmd+C` and on the
-right-click **Copy**. With animations off the highlight holds steady for the same time. The
-selection menu's other item, **Send keys**, types the selection into the pane; either closes the
-view.
+The pointer's gestures in either view, the browser's selection and how it is held to one pane,
+the selection menu, and copying: [COPY-MODE-SELECTION.md](COPY-MODE-SELECTION.md).
 
 ## Key files
 
@@ -234,6 +169,7 @@ view.
 | `packages/tmuxy-ui/src/machines/app/actions/copyMode.ts` | XState actions for both views: enter/exit, cursor/selection, scroll, key handling |
 | `packages/tmuxy-ui/src/machines/app/actions/copyMode/scrollback.ts` | Building a view's state, history fetch and chunk merge, `reconcilePaneMode` (open/prune against tmux's `in_mode`), leaving after a copy |
 | `packages/tmuxy-ui/src/infra/dom/nativeSelection.ts` | Reading the browser's selection and selecting the word under a point |
+| `packages/tmuxy-ui/src/components/terminal/selectionContainment.ts` | Holding a mouse selection to the pane it started in |
 | `packages/tmuxy-ui/src/machines/app/states/copyMode.ts` | Wires `COPY_MODE_*` events to their actions (idle-only) |
 | `packages/tmuxy-ui/src/machines/actors/keyboardActor.ts` | The keyboard actor; its copy-mode and clipboard work is in the two modules below |
 | `packages/tmuxy-ui/src/machines/actors/keyboard/modalAndCopyKeys.ts` | Classifies keydowns in copy mode, the scroll view and the ask overlay → `COPY_MODE_KEY` / `COPY_SELECTION`, and the copy a browser allows only inside the key's own event |
@@ -252,4 +188,5 @@ view.
 - [NON-GOALS.md](NON-GOALS.md) — why client scrollback rendering is the one scrollback-like feature we implement
 - [DATA-FLOW.md](DATA-FLOW.md) — the SSE/HTTP/Tauri/v86 transports the scrollback fetch rides on
 - [COPY-MODE-SEARCH.md](COPY-MODE-SEARCH.md): `/` `?` `n` `N` over the whole history
+- [COPY-MODE-SELECTION.md](COPY-MODE-SELECTION.md): the mouse, the browser's selection, one pane at a time, and the clipboard
 - [PROMPT-MARKS.md](PROMPT-MARKS.md): the shell's prompts (OSC 133) in both views: marks, the jump, `[` and `]`, Copy Last Output
