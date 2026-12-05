@@ -219,14 +219,21 @@ impl ControlModeConnection {
 
     /// Gracefully close the control mode connection.
     ///
-    /// Sends a detach-client command to cleanly disconnect from the session,
-    /// then waits for the connection to close. Never sends SIGKILL — tmux 3.5a
-    /// crashes if the control mode client is killed abruptly.
+    /// Detaches this client, then waits for the connection to close. Never
+    /// sends SIGKILL — tmux 3.5a crashes if the control mode client is killed
+    /// abruptly.
+    ///
+    /// The detach is an empty line, which tmux's control mode reads as "this
+    /// client exits". A bare `detach-client` names its client the way any
+    /// command does: a client whose session was just killed has none, and
+    /// tmux then picks the best other client, so closing a group member whose
+    /// session was killed first detached the client of the member left open.
     pub async fn graceful_close(&mut self) {
         // The connection might already be closing.
-        let _ = self.send_commands(&["detach-client"]).await;
+        let _ = self.pty_writer.write_all(b"\n").await;
+        let _ = self.pty_writer.flush().await;
 
-        // detach-client exits almost at once; 3s leaves room for slow systems.
+        // The client exits almost at once; 3s leaves room for slow systems.
         let timeout = tokio::time::Duration::from_millis(3000);
         match tokio::time::timeout(timeout, self.child.wait()).await {
             Ok(Ok(_)) => {
