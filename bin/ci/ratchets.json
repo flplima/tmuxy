@@ -6,7 +6,7 @@
     "shell": 0
   },
   "complexity": {
-    "typescriptBranchy": 57,
+    "typescriptBranchy": 56,
     "typescriptLong": 59,
     "rustLong": 34
   },
@@ -81,7 +81,7 @@
   "enforcers": {
     "invariantsUncovered": 19,
     "featuresUncovered": 5,
-    "featuresFileOnly": 99
+    "featuresFileOnly": 98
   },
   "mcpUndecided": 41
 }

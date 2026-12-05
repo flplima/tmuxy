@@ -131,3 +131,19 @@ export function clearNativeSelection(): void {
   if (typeof window === 'undefined') return;
   window.getSelection()?.removeAllRanges();
 }
+
+/**
+ * The text position under a point, as a caret would land there: the
+ * standard `caretPositionFromPoint` where the engine has it, WebKit's
+ * `caretRangeFromPoint` where it does not.
+ */
+export function caretAt(x: number, y: number): { node: Node; offset: number } | null {
+  if (typeof document === 'undefined') return null;
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+  };
+  const caret = doc.caretPositionFromPoint?.(x, y);
+  if (caret) return { node: caret.offsetNode, offset: caret.offset };
+  const range = document.caretRangeFromPoint?.(x, y);
+  return range ? { node: range.startContainer, offset: range.startOffset } : null;
+}

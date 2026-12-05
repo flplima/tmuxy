@@ -42,6 +42,7 @@ import {
 import { selectSidebarHoldsKeyboard } from './machines/selectors/keyboard';
 import { cellMetricsStyle } from './infra/dom/cellMetrics';
 import { useSelectionRows } from './components/terminal/useSelectionRows';
+import { useSelectionContainment } from './components/terminal/selectionContainment';
 import { latencyTracker } from './infra/latencyTracker';
 import { PerfHud } from './components/PerfHud';
 import { SmoothCursor } from './components/terminal/SmoothCursor';
@@ -128,6 +129,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
   const send = useAppSend();
   const { requireFocus } = useAppConfig();
   useSelectionRows();
+  useSelectionContainment();
   usePluginLinks();
 
   const observedRef = useRef<HTMLDivElement | null>(null);

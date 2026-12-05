@@ -146,6 +146,14 @@
   cursor: text;
 }
 
+/* While a drag selects in one pane, the others take no part: the browser's
+   selection runs in document order, into whatever pane lies next
+   (components/terminal/selectionContainment.ts). */
+[data-selecting] .terminal-selectable:not(.terminal-selection-origin) {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .terminal-line {
   height: var(--line-height-terminal);
   line-height: inherit;

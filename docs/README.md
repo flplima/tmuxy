@@ -83,8 +83,9 @@ Every file in this directory. A doc that outgrew the size cap (below) continues 
 | [TMUX-COMMAND-STRINGS.md](TMUX-COMMAND-STRINGS.md) | What a command string goes through: aliases read back expanded, the client's placeholders, free text after `--`, shell names to avoid | A binding the client does not predict, a placeholder in a command, a script run by `run-shell` |
 | [PROMPT-MARKS.md](PROMPT-MARKS.md) | The shell's prompts (OSC 133): how their rows are read from tmux, the marks and the jump in the scrollback, Copy Last Output | Working on prompt marks, the jump between prompts, or Copy Last Output |
 | [ACTIVITY.md](ACTIVITY.md) | The activity inbox: every pane that declared a state, across sessions, by urgency, and the jump to the one that needs you | Working on the inbox, cross-session attention, or `prefix A` / `U` |
-| [COPY-MODE.md](COPY-MODE.md) | Client-side copy mode reimplementation: vi keybindings, scrollback loading, selection/clipboard, entry/exit triggers, key files | Working on copy mode, scrollback, or keyboard handling during copy mode |
-| [COPY-MODE-SEARCH.md](COPY-MODE-SEARCH.md) | Copy mode's search: `/` `?` `n` `N`, the prompt row, smart-case matching, loading the whole history before a search | Working on copy mode search or its highlights |
+| [COPY-MODE.md](COPY-MODE.md) | Client-side copy mode: vi keys, scrollback loading, entry/exit, key files | Copy mode, scrollback, or its keys |
+| [COPY-MODE-SEARCH.md](COPY-MODE-SEARCH.md) | Copy mode search: `/` `?` `n` `N`, the prompt, smart case, loading all history first | Copy mode search |
+| [COPY-MODE-SELECTION.md](COPY-MODE-SELECTION.md) | Mouse selection held to one pane, the selection menu, copy on select | Mouse selection or copying |
 
 ### Extending
 
