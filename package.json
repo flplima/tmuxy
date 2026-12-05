@@ -1,6 +1,6 @@
 {
   "name": "tmuxy",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "private": true,
   "description": "A tmux terminal wrapper - available as Tauri app or web server",
   "license": "MIT",
