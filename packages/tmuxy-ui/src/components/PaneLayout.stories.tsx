@@ -39,10 +39,10 @@ export const ActivePaneOutlineDefaultAndGruvbox: Story = {
     await canvas.findByRole('group', { name: /Pane %1/i }, { timeout: 8000 });
 
     storyApp().send({ type: 'SET_THEME', name: 'default' });
-    await waitFor(() => expect(activeOutline()).toBe('rgb(0, 205, 0)'), { timeout: 8000 });
+    await waitFor(() => expect(activeOutline()).toBe('rgb(0, 123, 0)'), { timeout: 8000 });
     const inactivePane = () =>
       document.querySelector<HTMLElement>('.pane-layout-item.pane-inactive')!;
-    expect(getComputedStyle(inactivePane()).outlineColor).not.toBe('rgb(0, 205, 0)');
+    expect(getComputedStyle(inactivePane()).outlineColor).not.toBe('rgb(0, 123, 0)');
 
     // Looked up at click time: the theme change above re-renders the layout,
     // and a node captured before it can be a replaced element.
@@ -54,13 +54,13 @@ export const ActivePaneOutlineDefaultAndGruvbox: Story = {
     await waitFor(() => {
       const active = document.querySelector<HTMLElement>('.pane-layout-item.pane-active')!;
       expect(active.dataset.paneId ?? active.getAttribute('data-pane-id')).not.toBeNull();
-      expect(getComputedStyle(active).outlineColor).toBe('rgb(0, 205, 0)');
+      expect(getComputedStyle(active).outlineColor).toBe('rgb(0, 123, 0)');
     });
 
-    // Gruvbox: its yellow accent (#d79921) rather than a green — the active
-    // header's text shares it.
+    // Gruvbox: its yellow accent (#d79921) stepped back toward the pane,
+    // rather than a green — the active header's text is the accent itself.
     storyApp().send({ type: 'SET_THEME', name: 'gruvbox' });
-    await waitFor(() => expect(activeOutline()).toBe('rgb(215, 153, 33)'), { timeout: 8000 });
+    await waitFor(() => expect(activeOutline()).toBe('rgb(145, 108, 36)'), { timeout: 8000 });
 
     // While the tree holds the keyboard (prefix s) no pane is green.
     const user = userEvent.setup({ delay: 5 });
@@ -77,7 +77,7 @@ export const ActivePaneOutlineDefaultAndGruvbox: Story = {
     );
     // `l` hands the keyboard back: the green returns.
     await user.keyboard('l');
-    await waitFor(() => expect(activeOutline()).toBe('rgb(215, 153, 33)'), { timeout: 8000 });
+    await waitFor(() => expect(activeOutline()).toBe('rgb(145, 108, 36)'), { timeout: 8000 });
   },
 };
 

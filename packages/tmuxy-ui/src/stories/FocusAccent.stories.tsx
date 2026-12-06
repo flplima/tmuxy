@@ -49,20 +49,28 @@ export const TheAccentFollowsTheKeyboard: Story = {
     const root = canvasElement.querySelector<HTMLElement>('.app-container')!;
     // The default theme's accent is its white, so the story sets a
     // distinguishable one: what is under test is which surface reads the token.
+    // The active pane's outline is the accent stepped back toward the pane, a
+    // token of its own (--pane-focus-border).
     document.documentElement.style.setProperty('--theme-accent', 'rgb(215, 153, 33)');
+    document.documentElement.style.setProperty('--pane-focus-border', 'rgb(145, 108, 36)');
     const style = getComputedStyle(document.documentElement);
-    const probe = document.createElement('span');
-    canvasElement.appendChild(probe);
-    probe.style.color = style.getPropertyValue('--theme-accent').trim();
-    const accentPainted = colourOf(probe);
-    probe.remove();
+    const painted = (token: string) => {
+      const probe = document.createElement('span');
+      canvasElement.appendChild(probe);
+      probe.style.color = style.getPropertyValue(token).trim();
+      const colour = colourOf(probe);
+      probe.remove();
+      return colour;
+    };
+    const accentPainted = painted('--theme-accent');
+    const outlinePainted = painted('--pane-focus-border');
 
     const activeTab = () => canvasElement.querySelector<HTMLElement>('.tab-name-active')!;
     const activePane = () =>
       canvasElement.querySelector<HTMLElement>('.pane-layout-item.pane-active')!;
     expect(root).not.toHaveClass('has-sidebar-focus');
     await waitFor(() => {
-      expect(getComputedStyle(activePane()).outlineColor).toBe(accentPainted);
+      expect(getComputedStyle(activePane()).outlineColor).toBe(outlinePainted);
       expect(colourOf(activeTab())).toBe(accentPainted);
     });
 
@@ -88,9 +96,10 @@ export const TheAccentFollowsTheKeyboard: Story = {
     await waitFor(() => {
       expect(root).not.toHaveClass('has-sidebar-focus');
       expect(colourOf(title)).not.toBe(accentPainted);
-      expect(getComputedStyle(activePane()).outlineColor).toBe(accentPainted);
+      expect(getComputedStyle(activePane()).outlineColor).toBe(outlinePainted);
       expect(colourOf(activeTab())).toBe(accentPainted);
     });
     document.documentElement.style.removeProperty('--theme-accent');
+    document.documentElement.style.removeProperty('--pane-focus-border');
   },
 };
