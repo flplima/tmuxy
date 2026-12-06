@@ -1,6 +1,7 @@
 import type { TmuxPane } from '../../domain/client';
 import type { PaneId } from '../../domain/ids';
 import { paneBox, type GridOffset } from '../../domain/paneGeometry';
+import { NO_SLACK, type GridSlack } from '../../domain/paneSlack';
 
 function inBox(
   box: { left: number; top: number; width: number; height: number },
@@ -19,11 +20,16 @@ export function findSwapTarget(
   charWidth: number,
   charHeight: number,
   origin: GridOffset,
+  slack: GridSlack = NO_SLACK,
 ): PaneId | null {
   const pane = panes.find(
     (p) =>
       p.tmuxId !== draggedId &&
-      inBox(paneBox(p, charWidth, charHeight, origin.x, origin.y), mouseX, mouseY),
+      inBox(
+        paneBox(p, charWidth, charHeight, origin.x, origin.y, slack.panes.get(p.tmuxId)),
+        mouseX,
+        mouseY,
+      ),
   );
   return pane?.tmuxId ?? null;
 }

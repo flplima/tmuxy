@@ -75,6 +75,7 @@ export const FIELD_OWNERS = {
   phoneLandscape: 'viewport',
   containerWidth: 'viewport',
   containerHeight: 'viewport',
+  panePadding: 'viewport',
   bodyWidth: 'viewport',
 
   totalWidth: 'layout',
@@ -212,6 +213,7 @@ export function createInitialContext(): AppMachineContext {
     serverHostname: null,
     containerWidth: 0,
     containerHeight: 0,
+    panePadding: 0,
     bodyWidth: 0,
     sessions: [],
     repositories: [],

@@ -4,6 +4,7 @@ import type { Side, TmuxOp } from '../../domain/commands';
 import type { TabDrop, TabStripGeometry } from '../drag/tabStripDrop';
 import type { GroupDrop } from '../drag/groupDrop';
 import type { GridOffset } from '../../domain/paneGeometry';
+import type { GridSlack } from '../../domain/paneSlack';
 
 /** A sidebar column: the tree on the left, the pinned terminal (the dock) on the right. */
 export type SidebarSide = 'left' | 'right';
@@ -307,6 +308,8 @@ export interface DragMachineContext {
   paneWindowId: WindowId | null;
   panesInWindow: number;
   groups: Record<GroupId, PaneGroup>;
+  /** The panes' share of a theme's padding, as PaneLayout drew them when the drag started. */
+  slack: GridSlack;
   /** The pane the pointer is resting on, waiting out the swap dwell. */
   pendingSwap: string | null;
   drag: DragState | null;
@@ -329,6 +332,7 @@ export type DragMachineEvent =
       panesInWindow: number;
       groups: Record<GroupId, PaneGroup>;
       memberDrag: boolean;
+      slack: GridSlack;
     }
   | { type: 'DRAG_MOVE'; clientX: number; clientY: number }
   | { type: 'SWAP_DWELL'; paneId: PaneId }

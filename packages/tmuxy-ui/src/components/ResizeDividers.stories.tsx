@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor, fireEvent } from 'storybook/test';
+import { NO_SLACK } from '../domain/paneSlack';
 import { ResizeDividers } from './ResizeDividers';
 import { FixtureProvider } from '../stories/FixtureHarness';
 import { asFixture } from '../stories/fixtures/FixtureAdapter';
@@ -22,6 +23,7 @@ function LiveDividers() {
         charWidth={CHAR_W}
         charHeight={CHAR_H}
         centeringOffset={{ x: 0, y: 0 }}
+        slack={NO_SLACK}
       />
     </div>
   );
@@ -94,6 +96,7 @@ function CollapsedStackDividers() {
         charWidth={CHAR_W}
         charHeight={CHAR_H}
         centeringOffset={{ x: 0, y: 0 }}
+        slack={NO_SLACK}
       />
     </div>
   );

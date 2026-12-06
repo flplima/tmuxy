@@ -3,6 +3,8 @@ import { act, assignCtx, type Ctx, type EnqueueAction } from '../actionTypes';
 import { PHONE_COLS, PHONE_ROWS } from '../../../infra/dom/phoneLayout';
 import { fittedGridCell } from '../helpers';
 import { gridExtent } from '../../../domain/paneGeometry';
+import { paddingRoom, slackCells } from '../../../domain/paneSlack';
+import { selectPanePadding } from '../../selectors/layout';
 import { fixedGridSize } from '../../../domain/gridFit';
 import { cellSizeClaim, formatCellPx } from '../../../domain/cellSize';
 import { TmuxOp } from '../../../domain/commands';
@@ -14,6 +16,10 @@ import { TmuxOp } from '../../../domain/commands';
  * update to open it). The one place both the viewport's change and a model
  * update decide whether to resize.
  *
+ * A theme's inner pane padding takes its cells off `target`: the room the
+ * window's panes need for it (domain/paneSlack.ts), so a split that adds a
+ * pane across asks for fewer columns on the next update.
+ *
  * A size is reported once: the backend keeps it, and the grid of a session
  * another client holds smaller differs on every update for as long as that
  * client stays. A report that failed on its way is owed again
@@ -24,14 +30,20 @@ export function syncClientSize(
     Ctx,
     | 'connected'
     | 'panes'
+    | 'windows'
     | 'activeWindowId'
     | 'totalWidth'
     | 'totalHeight'
     | 'enableAnimations'
     | 'reportedSize'
+    | 'charWidth'
+    | 'charHeight'
+    | 'panePadding'
+    | 'phoneLayout'
+    | 'sizePolicy'
   >,
   enqueue: EnqueueAction,
-  target: { cols: number; rows: number },
+  asked: { cols: number; rows: number },
   settled: boolean,
 ): void {
   const grid = gridExtent(context.panes, context.activeWindowId, {
@@ -39,6 +51,17 @@ export function syncClientSize(
     rows: context.totalHeight,
   });
   if (grid.cols <= 0) return;
+  const windowPanes = context.panes.filter((p) => p.windowId === context.activeWindowId);
+  const tree = context.windows.find((w) => w.id === context.activeWindowId)?.paneTree ?? null;
+  const reserve = slackCells(
+    paddingRoom(windowPanes, tree, selectPanePadding(context)),
+    context.charWidth,
+    context.charHeight,
+  );
+  const target = {
+    cols: Math.max(1, asked.cols - reserve.cols),
+    rows: Math.max(1, asked.rows - reserve.rows),
+  };
   if (context.connected && (target.cols !== grid.cols || target.rows !== grid.rows)) {
     const reported = context.reportedSize;
     if (reported?.cols === target.cols && reported.rows === target.rows) return;
@@ -151,6 +174,18 @@ export const viewportActions = {
     if (event.type !== 'SET_CONTAINER_SIZE') return {};
     const container = { containerWidth: event.width, containerHeight: event.height };
     return { ...container, ...fittedGridCell({ ...context, ...container }) };
+  }),
+
+  /** The theme's padding changed: the window is asked for the room it now needs. */
+  viewport_setPanePadding: act(({ context, event, enqueue }) => {
+    if (event.type !== 'SET_PANE_PADDING' || event.padding === context.panePadding) return;
+    enqueue(assign({ panePadding: event.padding }));
+    syncClientSize(
+      { ...context, panePadding: event.padding },
+      enqueue,
+      { cols: context.targetCols, rows: context.targetRows },
+      false,
+    );
   }),
 
   viewport_setBodySize: assignCtx(({ event }) =>

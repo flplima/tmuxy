@@ -36,6 +36,17 @@ export interface PaneBox {
   height: number;
 }
 
+/**
+ * A pane card's share of a theme's inner padding (domain/paneSlack.ts): how
+ * far its edges move, and how much it grows, per axis, in pixels.
+ */
+export interface PaneSlack {
+  beforeX: number;
+  extraX: number;
+  beforeY: number;
+  extraY: number;
+}
+
 /** A point in the pane container, in pixels. */
 export interface GridOffset {
   x: number;
@@ -50,7 +61,8 @@ export interface GridOffset {
 export const PANE_OUTLINE_PX = 1;
 
 /**
- * A pane's pixel rectangle in the layout (see the module note).
+ * A pane's pixel rectangle in the layout (see the module note), grown by its
+ * share of a theme's inner padding (`slack`, domain/paneSlack.ts).
  *
  * The topmost pane can report y=0 (no separator row above it — some tiled
  * layouts do this). Such a pane has no header row to hoist, so the vertical
@@ -62,13 +74,14 @@ export function paneBox(
   charHeight: number,
   offsetX = 0,
   offsetY = 0,
+  slack?: PaneSlack,
 ): PaneBox {
   const headerRows = pane.y > 0 ? 1 : 0;
   return {
-    left: offsetX + (pane.x - 0.5) * charWidth,
-    top: offsetY + (pane.y - headerRows) * charHeight,
-    width: (pane.width + 1) * charWidth,
-    height: (pane.height + headerRows) * charHeight,
+    left: offsetX + (pane.x - 0.5) * charWidth + (slack?.beforeX ?? 0),
+    top: offsetY + (pane.y - headerRows) * charHeight + (slack?.beforeY ?? 0),
+    width: (pane.width + 1) * charWidth + (slack?.extraX ?? 0),
+    height: (pane.height + headerRows) * charHeight + (slack?.extraY ?? 0),
   };
 }
 
@@ -108,13 +121,15 @@ export function gridExtent(
   };
 }
 
+/** The grid in pixels: its cells, and the room a theme's padding takes (domain/paneSlack.ts). */
 export function gridPixelSize(
   cols: number,
   rows: number,
   charWidth: number,
   charHeight: number,
+  slack: { width: number; height: number } = { width: 0, height: 0 },
 ): { width: number; height: number } {
-  return { width: cols * charWidth, height: rows * charHeight };
+  return { width: cols * charWidth + slack.width, height: rows * charHeight + slack.height };
 }
 
 /**

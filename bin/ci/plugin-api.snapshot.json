@@ -98,6 +98,7 @@
     "doc Themes: --pane-inactive-filter",
     "doc Themes: --pane-inset",
     "doc Themes: --pane-outline-width",
+    "doc Themes: --pane-padding",
     "doc Themes: --pane-radius",
     "doc Themes: --pane-shadow",
     "doc Themes: --pane-shadow-active",

@@ -137,6 +137,17 @@ export const selectContainerSize = createMemoizedSelector(
   }),
 );
 
+/**
+ * The theme's inner pane padding as drawn: only where this client sizes the
+ * window to its own container (the `smallest` policy, off the phone). A grid
+ * sized for another client or fixed by `@tmuxy-size` has no room to give.
+ */
+export function selectPanePadding(
+  context: Pick<AppMachineContext, 'panePadding' | 'phoneLayout' | 'sizePolicy'>,
+): number {
+  return context.phoneLayout || context.sizePolicy.mode !== 'smallest' ? 0 : context.panePadding;
+}
+
 export const selectGridDimensions = createMemoizedSelector(
   (context: AppMachineContext) => ({
     totalWidth: context.totalWidth,

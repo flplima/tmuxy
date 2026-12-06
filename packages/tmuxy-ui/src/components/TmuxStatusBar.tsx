@@ -25,6 +25,7 @@ import {
   selectActivePaneCopyMode,
 } from '../machines/selectors/ui';
 import { selectGridDimensions } from '../machines/selectors/layout';
+import { selectGridSlack } from '../machines/selectors/panesAndSidebars';
 import { gridPixelSize } from '../domain/paneGeometry';
 import { modeHints, normalHints } from './statusLineHints';
 import { serverHostLabel } from '../domain/servers';
@@ -127,7 +128,8 @@ export function TmuxStatusBar() {
   const entries = useMemo(() => pickShown(statusAreaEntries(layout), shown), [layout, shown]);
   useTextItems(entries);
 
-  const gridPixelWidth = gridPixelSize(totalWidth, totalHeight, charWidth, charHeight).width;
+  const slack = useAppSelector(selectGridSlack);
+  const gridPixelWidth = gridPixelSize(totalWidth, totalHeight, charWidth, charHeight, slack).width;
   const drawn = isStatusLineShown(layout);
 
   if (commandMode) {

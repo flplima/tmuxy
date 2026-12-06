@@ -4,6 +4,7 @@ import { dragMachine, SWAP_DWELL_MS } from '../dragMachine';
 import type { DragMachineEvent, DragState } from '../../types/domain';
 import type { TmuxPane } from '../../../domain/client';
 import { centeringOffset, gridExtent, gridPixelSize, paneBox } from '../../../domain/paneGeometry';
+import { NO_SLACK } from '../../../domain/paneSlack';
 import { toTmuxCommand, type TmuxOp } from '../../../domain/commands';
 import { pid, wid } from '../../../test/wire';
 
@@ -53,6 +54,7 @@ function startDrag(panes: TmuxPane[]) {
     paneWindowId: wid('@1'),
     panesInWindow: panes.length,
     groups: {},
+    slack: NO_SLACK,
     memberDrag: false,
   });
   return { send, updates, ops, stop: () => actor.stop() };

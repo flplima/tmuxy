@@ -97,6 +97,8 @@
     repeating-linear-gradient(45deg, rgba(255, 183, 216, 0.22) 0 10px, transparent 10px 20px);
 
   --pane-inset: 3px;
+  /* Room around the text inside the card: the window gives it up in cells. */
+  --pane-padding: 8px;
   --pane-radius: 14px;
   --pane-outline-width: 0px;
   --pane-bg-image:
@@ -223,6 +225,8 @@
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 10px, transparent 10px 20px);
 
   --pane-inset: 3px;
+  /* Room around the text inside the card: the window gives it up in cells. */
+  --pane-padding: 8px;
   --pane-radius: 14px;
   --pane-outline-width: 0px;
   --pane-bg-image:

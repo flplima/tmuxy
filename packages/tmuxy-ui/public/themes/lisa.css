@@ -97,6 +97,8 @@
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat, var(--lisa-bg);
 
   --pane-inset: 2px;
+  /* A margin of paper inside each window, around the text. */
+  --pane-padding: 6px;
   --pane-outline-width: 0px;
   /* Paper is opaque: the checker never shows through a dimmed pane. */
   --pane-bg-image: linear-gradient(var(--lisa-bg), var(--lisa-bg));
@@ -215,6 +217,8 @@
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat, var(--lisa-bg);
 
   --pane-inset: 2px;
+  /* A margin of paper inside each window, around the text. */
+  --pane-padding: 6px;
   --pane-outline-width: 0px;
   /* Paper is opaque: the checker never shows through a dimmed pane. */
   --pane-bg-image: linear-gradient(var(--lisa-bg), var(--lisa-bg));

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { isModelPaneId } from '../domain/ids';
 import { gridPixelSize, type PaneBox } from '../domain/paneGeometry';
+import { useAppSelector } from '../machines/appHooks';
+import { selectGridSlack } from '../machines/selectors/panesAndSidebars';
 import { takeZoomHandoff } from './gestures/zoomHandoff';
 import type { AppMachineEvent } from '../machines/types/events';
 import { morphFallbackMs, MORPH_PROPERTIES, onMorphEnd } from './PaneLayoutMorph';
@@ -29,7 +31,8 @@ export function usePaneZoomObserver({
   // In pixels: the zoomed pane's cell height is one row short of the grid (the
   // pane-border-status header row), but its pixel box spans the whole grid.
   const zoomGeometryRef = useRef({ gridWidth: 0, gridHeight: 0, charWidth, charHeight });
-  const grid = gridPixelSize(totalWidth, totalHeight, charWidth, charHeight);
+  const slack = useAppSelector(selectGridSlack);
+  const grid = gridPixelSize(totalWidth, totalHeight, charWidth, charHeight, slack);
   zoomGeometryRef.current = {
     gridWidth: grid.width,
     gridHeight: grid.height,

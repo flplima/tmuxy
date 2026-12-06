@@ -14,6 +14,11 @@ export function wholeCells(px: number, cellPx: number): number {
   return Math.floor(px / cellPx);
 }
 
+/** The whole cells it takes to cover `px`: rounds up, so a part of a cell is a cell. */
+export function coveringCells(px: number, cellPx: number): number {
+  return Math.ceil(px / cellPx);
+}
+
 /** The cell boundary nearest `px`: where a dragged edge or a scroll snaps to. */
 export function nearestCells(px: number, cellPx: number): number {
   return Math.round(px / cellPx);

@@ -121,6 +121,11 @@ export interface AppMachineContext {
 
   containerWidth: number;
   containerHeight: number;
+  /**
+   * The theme's inner pane padding (`--pane-padding`), in pixels, as the
+   * stylesheet declares it; `selectPanePadding` says when it is drawn.
+   */
+  panePadding: number;
   floatPanes: Record<PaneId, FloatPaneState>;
   /**
    * Who holds the keyboard. A float or the dock takes the keystrokes typed;

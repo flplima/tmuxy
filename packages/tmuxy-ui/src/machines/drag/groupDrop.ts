@@ -18,6 +18,7 @@
 
 import type { TmuxPane, PaneGroup } from '../../domain/client';
 import { paneBox, type GridOffset } from '../../domain/paneGeometry';
+import { NO_SLACK, type GridSlack } from '../../domain/paneSlack';
 import type { TabDrop } from './tabStripDrop';
 import type { GroupId, PaneId } from '../../domain/ids';
 import { TmuxOp, type Side } from '../../domain/commands';
@@ -52,9 +53,17 @@ export function headerBands(
   charWidth: number,
   charHeight: number,
   origin: GridOffset,
+  slack: GridSlack = NO_SLACK,
 ): HeaderBand[] {
   return panes.map((pane) => {
-    const box = paneBox(pane, charWidth, charHeight, origin.x, origin.y);
+    const box = paneBox(
+      pane,
+      charWidth,
+      charHeight,
+      origin.x,
+      origin.y,
+      slack.panes.get(pane.tmuxId),
+    );
     return {
       paneId: pane.tmuxId,
       left: box.left,
