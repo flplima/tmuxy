@@ -7,8 +7,10 @@ use crate::session::{without_comments, DEFAULT_MODE_TOKEN};
 
 /// The custom properties a theme sets: [`DEFAULT_MODE_TOKEN`], and in
 /// `:root.theme-dark` and `:root.theme-light` every one `themes/default.css`
-/// sets (a test holds the two equal), then the fonts and the chrome's shapes
-/// the app's own stylesheet sets, each defaulting to the look without them.
+/// sets (a test holds the two equal; the pane headers' grounds and the active
+/// outline among them, which the app's stylesheet also declares, so a theme
+/// may leave them out), then the fonts and the chrome's shapes the app's own
+/// stylesheet sets, each defaulting to the look without them.
 pub const TOKENS: &[&str] = &[
     "--accent-blue-bg",
     "--accent-blue-bg-active",
@@ -34,6 +36,10 @@ pub const TOKENS: &[&str] = &[
     "--link-active",
     "--link-color",
     "--link-hover",
+    "--pane-focus-border",
+    "--pane-header-accent",
+    "--pane-header-bg",
+    "--pane-header-bg-active",
     "--pane-header-text-active",
     "--pane-header-text-inactive",
     "--shadow-lg",
@@ -81,9 +87,6 @@ pub const TOKENS: &[&str] = &[
     "--pane-shadow",
     "--pane-shadow-active",
     "--pane-inactive-filter",
-    "--pane-header-bg",
-    "--pane-header-bg-active",
-    "--pane-header-accent",
     "--pane-title-bg",
     "--pane-title-align",
     "--tab-radius",
@@ -264,7 +267,7 @@ mod tests {
 
     /// The tokens of [`TOKENS`] that `styles.css` itself declares, with the
     /// default look: the fonts, then the chrome's shapes.
-    const STYLESHEET_TOKENS: usize = 32;
+    const STYLESHEET_TOKENS: usize = 29;
 
     #[test]
     fn the_tokens_are_every_property_the_default_theme_sets() {

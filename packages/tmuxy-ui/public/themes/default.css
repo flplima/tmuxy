@@ -8,6 +8,16 @@
   /* The base styles.css :root is this face: only what it does not declare is
      here. The block also tells the server the theme has a dark palette. */
   --cursor-inactive: var(--term-bright-black);
+
+  /* The headers and the active outline, the design's values: the header a
+     step off the pane, the active one the pane tinted 16% with the accent,
+     the outline the accent stepped back to 60% toward the pane. Inactive
+     titles are xterm's bright black, lifted to 4.5:1 on the header. */
+  --pane-header-bg: #1b1b1b;
+  --pane-header-text-inactive: #858585;
+  --pane-header-bg-active: #002100;
+  --pane-focus-border: #007b00;
+  --pane-header-accent: var(--pane-header-text-active);
 }
 
 :root.theme-light {
@@ -52,7 +62,7 @@
   --border-light: #c0c0c0;
 
   --pane-header-text-active: #1e1e1e;
-  --pane-header-text-inactive: var(--text-dimmed);
+  --pane-header-text-inactive: #6c6d73;
 
   --accent-green: #007838;
   --theme-accent: var(--accent-green);
@@ -80,4 +90,10 @@
   --shadow-sm: 4px 4px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
+
+  /* The headers and the active outline, by the dark face's rules. */
+  --pane-header-bg: #f1f1f1;
+  --pane-header-bg-active: #d2e5db;
+  --pane-focus-border: #64ac86;
+  --pane-header-accent: var(--pane-header-text-active);
 }

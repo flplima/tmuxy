@@ -180,6 +180,7 @@ A value's `percentage` is the custom property `--item-percentage` (`0%` to
 | `--window-bg-image`, `--topbar-bg` | The window behind the chrome, as background layers over `--window-bg-rgb`; the tab strip's whole background |
 | `--pane-inset`, `--pane-radius`, `--pane-outline-width`, `--pane-bg-image`, `--pane-shadow`, `--pane-shadow-active`, `--pane-inactive-filter` | A tiled pane as a card: how far it stands in from its cells at the sides and the top, its corners, the 1px outline's width, layers over its surface, its edge as box-shadows (an inset ring draws under the text), and a filter on an inactive pane's text |
 | `--pane-header-bg`, `--pane-header-bg-active`, `--pane-header-accent`, `--pane-title-bg`, `--pane-title-align` | A pane header's whole background, the active one's, the active title's colour, a ground behind the title, and where the title sits (`flex-start`, `center`) |
+| `--pane-focus-border` | The active pane's outline: the accent unless a theme sets it (the built-ins step it back toward the panes) |
 | `--tab-radius`, `--tab-bg`, `--tab-bg-hover`, `--tab-bg-active`, `--tab-bg-active-hover`, `--tab-text-active`, `--tab-outline-active`, `--tab-shadow-active`, `--tab-add-bg`, `--tab-add-border`, `--tab-add-radius` | The window tabs and the + beside them |
 | `--status-bg-image`, `--status-radius`, `--status-inset` | The status line as a band: layers over `--tmux-status-bg`, its corners, how far it stands in from the sides and the bottom |
 

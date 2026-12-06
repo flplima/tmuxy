@@ -45,8 +45,8 @@
   --border-medium: #073642;
   --border-light: #0a4050;
 
-  --pane-header-text-active: var(--theme-accent);
-  --pane-header-text-inactive: var(--text-dimmed);
+  --pane-header-text-active: #c5980b;
+  --pane-header-text-inactive: #8e9b99;
 
   /* Solarized green, a touch lighter so the active tab reads at 4.5:1 on the
      base02 chrome. */
@@ -80,6 +80,17 @@
   --shadow-sm: 4px 4px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.6);
+
+  /* The headers and the active outline, by the design's rules: the header
+     90% of the chrome over the pane, the active one the pane tinted 16%
+     with the accent, the outline the accent stepped back to 60% toward the
+     pane. Inactive titles are solarized's comment tones (base01, base1),
+     lifted to 4.5:1 on the header; the active title is the accent where it
+     reads at 4.5:1 on its header, else the nearest shade of it that does. */
+  --pane-header-bg: #063541;
+  --pane-header-bg-active: #1f3c2d;
+  --pane-focus-border: #746916;
+  --pane-header-accent: var(--pane-header-text-active);
 }
 
 :root.theme-light {
@@ -123,8 +134,8 @@
   --border-medium: #e0dac8;
   --border-light: #d4cebc;
 
-  --pane-header-text-active: var(--theme-accent);
-  --pane-header-text-inactive: var(--text-dimmed);
+  --pane-header-text-active: #7a6005;
+  --pane-header-text-inactive: #577175;
 
   --accent-green: #627100;
   --theme-accent: #876600;
@@ -153,4 +164,10 @@
   --shadow-sm: 4px 4px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
+
+  /* The headers and the active outline, by the dark face's rules. */
+  --pane-header-bg: #f6f0dd;
+  --pane-header-bg-active: #eadfbf;
+  --pane-focus-border: #b6a05b;
+  --pane-header-accent: var(--pane-header-text-active);
 }

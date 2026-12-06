@@ -26,7 +26,8 @@ function declsOf(block: string): Decls {
 }
 
 const STYLES = readFileSync(`${UI_DIR}/src/styles.css`, 'utf8');
-const ROOT = declsOf(STYLES.match(/:root\s*\{([\s\S]*?)\n\}/)![1]);
+const ROOT_BODY = STYLES.match(/:root\s*\{([\s\S]*?)\n\}/)![1];
+const ROOT = declsOf(ROOT_BODY);
 
 interface Face {
   name: string;
@@ -59,11 +60,17 @@ const DEFAULT_DARK = FACES.find((f) => f.name === 'default dark')!;
 const DEFAULT_LIGHT = FACES.find((f) => f.name === 'default light')!;
 
 /**
+ * The chrome's shapes (styles.css): tokens the base declares with the plain
+ * look, which a face sets only when it changes them.
+ */
+const SHAPES = declsOf(ROOT_BODY.slice(ROOT_BODY.indexOf("/* The chrome's shapes")));
+
+/**
  * The palette a face declares: the base tokens the default light face swaps
- * out, and what the default dark face adds to the base.
+ * out, and what the default dark face adds to the base, less the shapes.
  */
 const PALETTE = [
-  ...Object.keys(DEFAULT_LIGHT.own).filter((name) => name in ROOT),
+  ...Object.keys(DEFAULT_LIGHT.own).filter((name) => name in ROOT && !(name in SHAPES)),
   ...Object.keys(DEFAULT_DARK.own).filter((name) => !(name in ROOT)),
 ];
 
@@ -165,11 +172,27 @@ describe('theme faces', () => {
     expect(selectors.every((s) => /^:root(\.theme-(dark|light))?$/.test(s))).toBe(true);
   });
 
+  // The design's standard: the active pane's outline is the accent stepped
+  // back to 60% toward the panes, and its header the panes tinted 16% with
+  // the accent. A face that leaves the outline to the base keeps it the accent.
   it.each(FACES.map((f) => [f.name, f] as const))(
-    '%s: the active pane outline and the accent are one colour',
+    '%s: the active pane outline is the accent, stepped back toward the panes',
     (_, face) => {
       const accent = colorOf(face, '--theme-accent');
-      expect(colorOf(face, '--pane-focus-border')).toEqual(accent);
+      const pane = colorOf(face, '--term-background');
+      const near = (a: number[], b: number[]) => a.every((c, i) => Math.abs(c - b[i]) <= 1);
+      const mix = (share: number) =>
+        accent.map((c, i) => Math.round(c * share + pane[i] * (1 - share)));
+      if (!('--pane-focus-border' in face.own)) {
+        expect(colorOf(face, '--pane-focus-border')).toEqual(accent);
+        return;
+      }
+      expect({ outline: near(colorOf(face, '--pane-focus-border'), mix(0.6)) }).toEqual({
+        outline: true,
+      });
+      expect({ header: near(colorOf(face, '--pane-header-bg-active'), mix(0.16)) }).toEqual({
+        header: true,
+      });
     },
   );
 

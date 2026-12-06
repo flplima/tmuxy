@@ -97,6 +97,12 @@
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.6);
 
   --terminal-text-glow: 0 0 5px rgba(51, 255, 51, 0.5);
+
+  /* The headers and the active outline: the header 90% of the chrome over
+     the pane, the active one 16% fg, the outline 60% fg. */
+  --pane-header-bg: #0c240c; /* 5% fg */
+  --pane-header-bg-active: #113f11; /* 16% fg */
+  --pane-focus-border: #23a323; /* 60% fg */
 }
 
 :root.theme-light {
@@ -184,4 +190,9 @@
   --shadow-sm: 4px 4px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
+
+  /* The headers and the active outline, by the dark face's rules. */
+  --pane-header-bg: #babe96; /* 7% fg */
+  --pane-header-bg-active: #acb18b; /* 16% fg */
+  --pane-focus-border: #687350; /* 60% fg */
 }

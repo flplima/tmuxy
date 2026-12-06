@@ -22,12 +22,12 @@
   --term-bright-cyan: #8ec07c;
   --term-bright-white: #ebdbb2;
 
-  /* The panes on gruvbox's dark0_hard, the chrome around them on dark0. */
+  /* The panes on gruvbox's dark0, the chrome around them on dark0_soft. */
   --term-foreground: #ebdbb2;
-  --term-background: #1d2021;
+  --term-background: #282828;
 
-  --bg-black: #1d2021;
-  --window-bg-rgb: 40, 40, 40;
+  --bg-black: #282828;
+  --window-bg-rgb: 50, 48, 47;
   --bg-dark: #1d2021;
   --bg-dark-alt: #242424;
   --bg-medium: #282828;
@@ -39,18 +39,18 @@
   --text-secondary: #d5c4a1;
   --text-muted: #a89984;
   --text-dimmed: #a69682;
-  --text-quiet: #9d8e7c;
+  --text-quiet: #a59681;
   --text-subtle: #665c54;
   --text-dark: #ebdbb2;
 
   --border-medium: #3c3836;
   --border-light: #504945;
 
-  /* The accent: gruvbox's yellow, for the current tab, the active pane's
-     outline and its title alike. */
+  /* The accent: gruvbox's yellow, for the current tab and the active pane's
+     title alike. */
   --theme-accent: var(--term-yellow);
   --pane-header-text-active: var(--theme-accent);
-  --pane-header-text-inactive: var(--text-dimmed);
+  --pane-header-text-inactive: #a59581;
 
   --accent-green: #98971a;
   --accent-orange: #fe8019;
@@ -69,7 +69,7 @@
   --error-light: #fb4934;
 
   --cursor-bg: #ebdbb2;
-  --cursor-text: #1d2021;
+  --cursor-text: #282828;
   --cursor-inactive: #928374;
 
   --tmux-status-bg: #3c3836;
@@ -77,6 +77,14 @@
   --shadow-sm: 4px 4px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.6);
+
+  /* The headers and the active outline, the design's values: the header a
+     step off the pane, the active one the pane tinted 16% with the accent,
+     the outline the accent stepped back to 60% toward the pane. Inactive
+     titles are gruvbox's gray, lifted to 4.5:1 on the header. */
+  --pane-header-bg: #312f2e;
+  --pane-header-bg-active: #443a27;
+  --pane-focus-border: #916c24;
 }
 
 :root.theme-light {
@@ -121,8 +129,8 @@
 
   /* Gruvbox's yellow, a shade darker so it reads at 4.5:1 on the cream. */
   --theme-accent: #8b5b0f;
-  --pane-header-text-active: var(--theme-accent);
-  --pane-header-text-inactive: var(--text-dimmed);
+  --pane-header-text-active: #825713;
+  --pane-header-text-inactive: #70655b;
 
   --accent-green: #797403;
   --accent-orange: #af3a03;
@@ -150,4 +158,10 @@
   --shadow-sm: 4px 4px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
+
+  /* The headers and the active outline, by the dark face's rules. */
+  --pane-header-bg: #f3e6bd;
+  --pane-header-bg-active: #e9d9aa;
+  --pane-focus-border: #b89759;
+  --pane-header-accent: var(--pane-header-text-active);
 }

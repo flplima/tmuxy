@@ -91,9 +91,8 @@ function face(theme: Theme, mode: Mode): Story {
       // the chrome's colours transition into the new face's.
       await waitFor(
         () => {
-          const accent = token('--theme-accent');
           expect(paint(tab, 'color')).toEqual(token('--tab-text-active'));
-          expect(paint(activePane, 'outlineColor')).toEqual(accent);
+          expect(paint(activePane, 'outlineColor')).toEqual(token('--pane-focus-border'));
           expect(paint(status, 'backgroundColor')).toEqual(token('--tmux-status-bg'));
           expect(paint(activePane, 'backgroundColor')).toEqual(token('--term-background'));
         },

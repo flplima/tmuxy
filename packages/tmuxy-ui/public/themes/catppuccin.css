@@ -47,7 +47,7 @@
   --border-light: #45475a;
 
   --pane-header-text-active: var(--theme-accent);
-  --pane-header-text-inactive: var(--text-dimmed);
+  --pane-header-text-inactive: #9399b2;
 
   --accent-green: #a6e3a1;
   /* Catppuccin Blue (#89b4fa) tuned to 4.5:1 across dark chrome and panes */
@@ -76,6 +76,16 @@
   --shadow-sm: 4px 4px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.6);
+
+  /* The headers and the active outline, by the design's rules: the header
+     90% of the chrome over the pane, the active one the pane tinted 16%
+     with the accent, the outline the accent stepped back to 60% toward the
+     pane. Inactive titles are catppuccin's overlay2, lifted to 4.5:1 on the
+     header; the active title is the accent where it reads at 4.5:1 on its
+     header, else the nearest shade of it that does. */
+  --pane-header-bg: #27273b;
+  --pane-header-bg-active: #2f364f;
+  --pane-focus-border: #5e78a8;
 }
 
 :root.theme-light {
@@ -121,7 +131,7 @@
   --border-light: #bcc0cc;
 
   --pane-header-text-active: var(--theme-accent);
-  --pane-header-text-inactive: var(--text-dimmed);
+  --pane-header-text-inactive: #64677e;
 
   --accent-green: #2d6f1e;
   /* Catppuccin Latte Blue tuned to 4.5:1+ contrast across all grounds */
@@ -150,4 +160,9 @@
   --shadow-sm: 4px 4px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
+
+  /* The headers and the active outline, by the dark face's rules. */
+  --pane-header-bg: #e7eaf0;
+  --pane-header-bg-active: #ccd7ec;
+  --pane-focus-border: #6c8fd5;
 }
