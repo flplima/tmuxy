@@ -10,6 +10,18 @@ const CUSTOM_LINK_ID = 'tmuxy-custom-css';
 const VARS_STYLE_ID = 'tmuxy-css-vars';
 
 /**
+ * Fired on the window when a theme or `custom.css` sheet has loaded: it may
+ * set another terminal font (`--font-mono`), and the size actor measures the
+ * cell again.
+ */
+export const STYLESHEET_LOADED_EVENT = 'tmuxy-stylesheet-loaded';
+
+function sheetLoaded(): void {
+  showMode();
+  window.dispatchEvent(new Event(STYLESHEET_LOADED_EVENT));
+}
+
+/**
  * Bumped on every `css-changed` push: the href carries it as a query so the
  * browser fetches the saved file instead of answering from its cache.
  */
@@ -52,7 +64,7 @@ function ensureLink(id: string, href: string, before: Element | null): void {
   link.href = href;
   if (!current) {
     link.id = id;
-    link.addEventListener('load', showMode);
+    link.addEventListener('load', sheetLoaded);
     if (before) document.head.insertBefore(link, before);
     else document.head.appendChild(link);
     return;
@@ -64,7 +76,7 @@ function ensureLink(id: string, href: string, before: Element | null): void {
     delete link.dataset.pendingFor;
     current.remove();
     link.id = id;
-    showMode();
+    sheetLoaded();
   });
   link.addEventListener('error', () => {
     if (link.dataset.pendingFor === id) link.remove();

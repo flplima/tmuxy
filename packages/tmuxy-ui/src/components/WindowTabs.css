@@ -34,7 +34,8 @@
   height: calc(var(--tmuxy-font-size, 15px) * 1.27 + 2 * var(--spacing-lg));
   white-space: nowrap;
   padding: 0 var(--spacing-xl);
-  border-radius: var(--radius-md);
+  background-color: var(--tab-bg);
+  border-radius: var(--tab-radius);
   cursor: pointer;
   transition:
     color var(--transition-fast),
@@ -164,13 +165,13 @@
    finger's tap leaves :hover on what it tapped, so only a pointer that
    hovers lights a tab. */
 .tab-name.is-previewing {
-  background-color: var(--bg-medium);
+  background-color: var(--tab-bg-hover);
   color: var(--text-primary);
 }
 
 @media (hover: hover) {
   .tab-name:hover {
-    background-color: var(--bg-medium);
+    background-color: var(--tab-bg-hover);
     color: var(--text-primary);
   }
 
@@ -178,7 +179,7 @@
      window (StatusBar leaves it out of the control list), so it takes no
      hover. */
   .tab-list-single .tab-name:hover {
-    background-color: transparent;
+    background-color: var(--tab-bg-active);
   }
 
   .tab-name:hover .tab-close {
@@ -206,7 +207,26 @@
 .tab-name-active,
 .tab-name-active:hover,
 .tab-name-active.is-previewing {
-  color: var(--theme-accent);
+  color: var(--tab-text-active);
+}
+
+/* A theme's active tab (styles.css): its own ground, an edge drawn 2px inside
+   it, and a shadow. */
+.tab-name-active {
+  background-color: var(--tab-bg-active);
+  outline: var(--tab-outline-active);
+  outline-offset: -2px;
+  box-shadow: var(--tab-shadow-active);
+}
+
+.tab-name-active.is-previewing {
+  background-color: var(--tab-bg-active-hover);
+}
+
+@media (hover: hover) {
+  .tab-name-active:hover {
+    background-color: var(--tab-bg-active-hover);
+  }
 }
 
 .tab-name.is-dragging {

@@ -6,9 +6,9 @@
   min-width: 24px;
   height: 28px;
   padding: 0;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-md);
+  background: var(--tab-add-bg);
+  border: var(--tab-add-border);
+  border-radius: var(--tab-add-radius);
   color: var(--text-subtle);
   font-family: var(--font-mono);
   font-size: calc(var(--tmuxy-font-size, 15px) * 0.95);

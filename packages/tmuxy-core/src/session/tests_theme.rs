@@ -15,7 +15,13 @@ fn a_theme_supports_the_modes_whose_blocks_declare_something() {
     assert!(theme_modes("body { color: red }").is_empty());
     for (name, css) in BUNDLED_THEMES {
         assert!(theme_modes(css).contains(&"dark"), "{name}");
-        assert_eq!(theme_default_mode(css), Some("dark"), "{name}");
+        // The two light-first themes; every other built-in opens dark.
+        let default = if matches!(*name, "charmmy.css" | "lisa.css") {
+            "light"
+        } else {
+            "dark"
+        };
+        assert_eq!(theme_default_mode(css), Some(default), "{name}");
     }
 }
 

@@ -43,7 +43,11 @@ describe('stylesheet values the layout arithmetic copies', () => {
   });
 
   it('a pane draws its outline PANE_OUTLINE_PX outside its box', () => {
-    expect(px('styles/pane-layout.css', '.pane-layout-item', 'outline')).toBe(PANE_OUTLINE_PX);
+    // The width is a theme token, defaulting to the outline the grid makes room for.
+    expect(px('styles.css', ':root', '--pane-outline-width')).toBe(PANE_OUTLINE_PX);
+    expect(css('styles/pane-layout.css')).toMatch(
+      /\.pane-layout-item \{[^}]*outline: var\(--pane-outline-width\) solid/,
+    );
   });
 
   it('the opacities before the backend answers are DEFAULT_APPEARANCE', () => {

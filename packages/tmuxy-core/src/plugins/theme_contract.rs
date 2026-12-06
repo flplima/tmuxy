@@ -6,8 +6,9 @@
 use crate::session::{without_comments, DEFAULT_MODE_TOKEN};
 
 /// The custom properties a theme sets: [`DEFAULT_MODE_TOKEN`], and in
-/// `:root.theme-dark` and `:root.theme-light` every one `themes/default.css` sets (a test holds
-/// the two equal), then the fonts the app's own stylesheet sets.
+/// `:root.theme-dark` and `:root.theme-light` every one `themes/default.css`
+/// sets (a test holds the two equal), then the fonts and the chrome's shapes
+/// the app's own stylesheet sets, each defaulting to the look without them.
 pub const TOKENS: &[&str] = &[
     "--accent-blue-bg",
     "--accent-blue-bg-active",
@@ -71,6 +72,34 @@ pub const TOKENS: &[&str] = &[
     "--font-size-base",
     "--font-size-md",
     "--font-size-lg",
+    "--window-bg-image",
+    "--topbar-bg",
+    "--pane-inset",
+    "--pane-radius",
+    "--pane-outline-width",
+    "--pane-bg-image",
+    "--pane-shadow",
+    "--pane-shadow-active",
+    "--pane-inactive-filter",
+    "--pane-header-bg",
+    "--pane-header-bg-active",
+    "--pane-header-accent",
+    "--pane-title-bg",
+    "--pane-title-align",
+    "--tab-radius",
+    "--tab-bg",
+    "--tab-bg-hover",
+    "--tab-bg-active",
+    "--tab-bg-active-hover",
+    "--tab-text-active",
+    "--tab-outline-active",
+    "--tab-shadow-active",
+    "--tab-add-bg",
+    "--tab-add-border",
+    "--tab-add-radius",
+    "--status-bg-image",
+    "--status-radius",
+    "--status-inset",
 ];
 
 /// The attributes tmuxy sets on every item it draws in a bar.
@@ -233,6 +262,10 @@ fn matching_paren(text: &str) -> usize {
 mod tests {
     use super::*;
 
+    /// The tokens of [`TOKENS`] that `styles.css` itself declares, with the
+    /// default look: the fonts, then the chrome's shapes.
+    const STYLESHEET_TOKENS: usize = 32;
+
     #[test]
     fn the_tokens_are_every_property_the_default_theme_sets() {
         let css = include_str!("../../../tmuxy-ui/public/themes/default.css");
@@ -243,18 +276,18 @@ mod tests {
             .collect();
         set.sort_unstable();
         set.dedup();
-        let fonts = [
-            "--font-mono",
-            "--font-size-base",
-            "--font-size-md",
-            "--font-size-lg",
-        ];
-        let theirs: Vec<&str> = TOKENS
-            .iter()
-            .copied()
-            .filter(|t| !fonts.contains(t))
-            .collect();
+        let theirs = &TOKENS[..TOKENS.len() - STYLESHEET_TOKENS];
         assert_eq!(theirs, set);
+    }
+
+    #[test]
+    fn the_stylesheet_declares_every_token_a_theme_need_not() {
+        let css = include_str!("../../../tmuxy-ui/src/styles.css");
+        let root = &css[css.find(":root {").unwrap()..];
+        let root = &root[..root.find("\n}").unwrap()];
+        for token in &TOKENS[TOKENS.len() - STYLESHEET_TOKENS..] {
+            assert!(root.contains(&format!("{token}:")), "{token}");
+        }
     }
 
     #[test]

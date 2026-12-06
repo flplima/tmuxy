@@ -1,0 +1,241 @@
+/* Lisa - a 1984 monochrome desktop: black on white, VT323, 2px edges, a 50%
+   checker behind the windows, the active pane's title bar in pinstripes
+
+   Monochrome like fallout: every colour is the face's ink (--lisa-fg) or its
+   paper (--lisa-bg), with one grey for what is dimmed, and a TUI's 256-colour
+   and truecolor cells keep to the two (--term-extended-colors). The dark face
+   is the same desk with the lights off. */
+
+@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+:root {
+  --theme-default-mode: light;
+}
+
+:root.theme-light {
+  --font-mono: 'VT323', 'FiraCode Nerd Font', monospace;
+  --font-size-md: 14px;
+  --font-size-base: 15px;
+  --font-size-lg: 16px;
+
+  --lisa-fg: #000000;
+  --lisa-bg: #ffffff;
+  --lisa-dim: #5a5a5a;
+
+  --term-black: var(--lisa-bg);
+  --term-red: var(--lisa-fg);
+  --term-green: var(--lisa-fg);
+  --term-yellow: var(--lisa-fg);
+  --term-blue: var(--lisa-fg);
+  --term-magenta: var(--lisa-fg);
+  --term-cyan: var(--lisa-fg);
+  --term-white: var(--lisa-fg);
+  --term-bright-black: var(--lisa-dim);
+  --term-bright-red: var(--lisa-fg);
+  --term-bright-green: var(--lisa-fg);
+  --term-bright-yellow: var(--lisa-fg);
+  --term-bright-blue: var(--lisa-fg);
+  --term-bright-magenta: var(--lisa-fg);
+  --term-bright-cyan: var(--lisa-fg);
+  --term-bright-white: var(--lisa-fg);
+
+  --term-foreground: var(--lisa-fg);
+  --term-background: var(--lisa-bg);
+  --term-extended-colors: 0%;
+
+  --bg-black: var(--lisa-bg);
+  --window-bg-rgb: 255, 255, 255;
+  --bg-dark: var(--lisa-bg);
+  --bg-dark-alt: var(--lisa-bg);
+  --bg-medium: #ebebeb;
+  --bg-elevated-alt: #e0e0e0;
+  --bg-highlight: #d9d9d9;
+  --bg-highlight-alt: #bdbdbd;
+
+  --text-primary: var(--lisa-fg);
+  --text-secondary: var(--lisa-fg);
+  --text-muted: var(--lisa-dim);
+  --text-dimmed: var(--lisa-dim);
+  --text-quiet: var(--lisa-fg);
+  --text-subtle: #8a8a8a;
+  --text-dark: var(--lisa-bg);
+
+  --border-medium: var(--lisa-fg);
+  --border-light: var(--lisa-fg);
+
+  --pane-header-text-active: var(--lisa-fg);
+  --pane-header-text-inactive: var(--lisa-dim);
+
+  --accent-green: var(--lisa-fg);
+  --theme-accent: var(--accent-green);
+  --accent-orange: var(--lisa-fg);
+  --accent-green-bg: #ebebeb;
+
+  --accent-blue-light: rgba(0, 0, 0, 0.7);
+  --accent-blue-bg: rgba(0, 0, 0, 0.06);
+  --accent-blue-bg-hover: rgba(0, 0, 0, 0.12);
+  --accent-blue-bg-active: rgba(0, 0, 0, 0.2);
+
+  --link-color: var(--lisa-fg);
+  --link-hover: var(--lisa-fg);
+  --link-active: var(--lisa-dim);
+
+  --error-color: var(--lisa-fg);
+  --error-light: var(--lisa-fg);
+
+  --cursor-bg: var(--lisa-fg);
+  --cursor-text: var(--lisa-bg);
+  --cursor-inactive: var(--lisa-dim);
+
+  --tmux-status-bg: var(--lisa-fg);
+
+  --shadow-sm: 3px 3px 0 0 var(--lisa-fg);
+  --shadow-md: 4px 4px 0 0 var(--lisa-fg);
+  --shadow-lg: 5px 5px 0 0 var(--lisa-fg);
+
+  --window-bg-image: repeating-conic-gradient(var(--lisa-fg) 0 25%, var(--lisa-bg) 0 50%) 0 0 / 4px
+    4px;
+  --topbar-bg:
+    linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat, var(--lisa-bg);
+
+  --pane-inset: 2px;
+  --pane-outline-width: 0px;
+  /* Paper is opaque: the checker never shows through a dimmed pane. */
+  --pane-bg-image: linear-gradient(var(--lisa-bg), var(--lisa-bg));
+  /* The edge, and a drop shadow inside it at the right and the bottom. */
+  --pane-shadow: inset 0 0 0 2px var(--lisa-fg);
+  --pane-shadow-active: inset 0 0 0 2px var(--lisa-fg), inset -3px -3px 0 var(--lisa-fg);
+  /* The header covers the pane's edge, so it draws its own. */
+  --lisa-header-edge:
+    linear-gradient(var(--lisa-fg), var(--lisa-fg)) top / 100% 2px no-repeat,
+    linear-gradient(var(--lisa-fg), var(--lisa-fg)) left / 2px 100% no-repeat,
+    linear-gradient(var(--lisa-fg), var(--lisa-fg)) right / 2px 100% no-repeat,
+    linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat;
+  --pane-header-bg: var(--lisa-header-edge), var(--lisa-bg);
+  --pane-header-bg-active:
+    var(--lisa-header-edge),
+    repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
+      calc(100% - 3.5em) 11px no-repeat,
+    var(--lisa-bg);
+  --pane-header-accent: var(--lisa-fg);
+  --pane-title-bg: var(--lisa-bg);
+  --pane-title-align: center;
+
+  --tab-bg-active: var(--lisa-fg);
+  --tab-bg-active-hover: var(--lisa-fg);
+  --tab-text-active: var(--lisa-bg);
+}
+
+:root.theme-dark {
+  --font-mono: 'VT323', 'FiraCode Nerd Font', monospace;
+  --font-size-md: 14px;
+  --font-size-base: 15px;
+  --font-size-lg: 16px;
+
+  --lisa-fg: #f2f2f2;
+  --lisa-bg: #000000;
+  --lisa-dim: #a8a8a8;
+
+  --term-black: var(--lisa-bg);
+  --term-red: var(--lisa-fg);
+  --term-green: var(--lisa-fg);
+  --term-yellow: var(--lisa-fg);
+  --term-blue: var(--lisa-fg);
+  --term-magenta: var(--lisa-fg);
+  --term-cyan: var(--lisa-fg);
+  --term-white: var(--lisa-fg);
+  --term-bright-black: var(--lisa-dim);
+  --term-bright-red: var(--lisa-fg);
+  --term-bright-green: var(--lisa-fg);
+  --term-bright-yellow: var(--lisa-fg);
+  --term-bright-blue: var(--lisa-fg);
+  --term-bright-magenta: var(--lisa-fg);
+  --term-bright-cyan: var(--lisa-fg);
+  --term-bright-white: var(--lisa-fg);
+
+  --term-foreground: var(--lisa-fg);
+  --term-background: var(--lisa-bg);
+  --term-extended-colors: 0%;
+
+  --bg-black: var(--lisa-bg);
+  /* A step lighter than the panes. */
+  --window-bg-rgb: 12, 12, 12;
+  --bg-dark: #0c0c0c;
+  --bg-dark-alt: #060606;
+  --bg-medium: #1f1f1f;
+  --bg-elevated-alt: #2a2a2a;
+  --bg-highlight: #2e2e2e;
+  --bg-highlight-alt: #444444;
+
+  --text-primary: var(--lisa-fg);
+  --text-secondary: var(--lisa-fg);
+  --text-muted: var(--lisa-dim);
+  --text-dimmed: var(--lisa-dim);
+  --text-quiet: var(--lisa-fg);
+  --text-subtle: #6e6e6e;
+  --text-dark: var(--lisa-bg);
+
+  --border-medium: var(--lisa-fg);
+  --border-light: var(--lisa-fg);
+
+  --pane-header-text-active: var(--lisa-fg);
+  --pane-header-text-inactive: var(--lisa-dim);
+
+  --accent-green: var(--lisa-fg);
+  --theme-accent: var(--accent-green);
+  --accent-orange: var(--lisa-fg);
+  --accent-green-bg: #1f1f1f;
+
+  --accent-blue-light: rgba(242, 242, 242, 0.7);
+  --accent-blue-bg: rgba(242, 242, 242, 0.08);
+  --accent-blue-bg-hover: rgba(242, 242, 242, 0.15);
+  --accent-blue-bg-active: rgba(242, 242, 242, 0.25);
+
+  --link-color: var(--lisa-fg);
+  --link-hover: var(--lisa-fg);
+  --link-active: var(--lisa-dim);
+
+  --error-color: var(--lisa-fg);
+  --error-light: var(--lisa-fg);
+
+  --cursor-bg: var(--lisa-fg);
+  --cursor-text: var(--lisa-bg);
+  --cursor-inactive: var(--lisa-dim);
+
+  --tmux-status-bg: var(--lisa-fg);
+
+  --shadow-sm: 3px 3px 0 0 var(--lisa-fg);
+  --shadow-md: 4px 4px 0 0 var(--lisa-fg);
+  --shadow-lg: 5px 5px 0 0 var(--lisa-fg);
+
+  --window-bg-image: repeating-conic-gradient(var(--lisa-fg) 0 25%, var(--lisa-bg) 0 50%) 0 0 / 4px
+    4px;
+  --topbar-bg:
+    linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat, var(--lisa-bg);
+
+  --pane-inset: 2px;
+  --pane-outline-width: 0px;
+  /* Paper is opaque: the checker never shows through a dimmed pane. */
+  --pane-bg-image: linear-gradient(var(--lisa-bg), var(--lisa-bg));
+  --pane-shadow: inset 0 0 0 2px var(--lisa-fg);
+  --pane-shadow-active: inset 0 0 0 2px var(--lisa-fg), inset -3px -3px 0 var(--lisa-fg);
+  /* The header covers the pane's edge, so it draws its own. */
+  --lisa-header-edge:
+    linear-gradient(var(--lisa-fg), var(--lisa-fg)) top / 100% 2px no-repeat,
+    linear-gradient(var(--lisa-fg), var(--lisa-fg)) left / 2px 100% no-repeat,
+    linear-gradient(var(--lisa-fg), var(--lisa-fg)) right / 2px 100% no-repeat,
+    linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat;
+  --pane-header-bg: var(--lisa-header-edge), var(--lisa-bg);
+  --pane-header-bg-active:
+    var(--lisa-header-edge),
+    repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
+      calc(100% - 3.5em) 11px no-repeat,
+    var(--lisa-bg);
+  --pane-header-accent: var(--lisa-fg);
+  --pane-title-bg: var(--lisa-bg);
+  --pane-title-align: center;
+
+  --tab-bg-active: var(--lisa-fg);
+  --tab-bg-active-hover: var(--lisa-fg);
+  --tab-text-active: var(--lisa-bg);
+}

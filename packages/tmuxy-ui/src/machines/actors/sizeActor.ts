@@ -16,6 +16,7 @@ import {
   rootFontPx,
 } from '../../infra/dom/phoneLayout';
 import { cancelScheduled, scheduleOnce } from '../../infra/generation';
+import { STYLESHEET_LOADED_EVENT } from '../../infra/themeManager';
 
 export type SizeActorEvent =
   | { type: 'OBSERVE_CONTAINER'; element: HTMLElement }
@@ -151,6 +152,14 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     // The first measurement may have used a fallback font.
     document.fonts.ready.then(remeasure);
 
+    // A theme may draw the terminal in a font of its own: measured once its
+    // sheet is in, and again once the font the measurement asked for loads.
+    const handleStylesheet = () => {
+      remeasure();
+      document.fonts.ready.then(remeasure);
+    };
+    window.addEventListener(STYLESHEET_LOADED_EVENT, handleStylesheet);
+
     const updateTargetSize = (resend = false) => {
       const { cols, rows } = phone
         ? { cols: PHONE_COLS, rows: PHONE_ROWS }
@@ -254,6 +263,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
 
     return () => {
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener(STYLESHEET_LOADED_EVENT, handleStylesheet);
       query?.removeEventListener('change', handlePhoneChange);
       cancelScheduled(resizeDebounce);
       containerObserver?.disconnect();

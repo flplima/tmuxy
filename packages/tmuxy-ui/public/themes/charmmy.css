@@ -1,0 +1,254 @@
+/* Charmmy - kawaii: pink and lilac, Comic Mono, panes as rounded cards on a
+   dotted, striped window
+
+   A light theme first. The pinks a text sits on or is drawn in are deep
+   enough to read at 4.5:1; the pastel ones are only grounds and patterns.
+   The chrome's shapes are the tokens styles.css offers a theme: cards
+   (--pane-*), pill tabs (--tab-*), a gradient status pill (--status-*). */
+
+:root {
+  --theme-default-mode: light;
+}
+
+:root.theme-light {
+  --font-mono: 'Comic Mono', 'FiraCode Nerd Font', monospace;
+
+  --charmmy-pink: #ff5fa8;
+  --charmmy-edge: #e6c6f2;
+  --charmmy-glow: rgba(255, 95, 168, 0.18);
+  --charmmy-on-accent: #ffffff;
+  --charmmy-tab: #fde6f2;
+
+  --term-black: #4a3358;
+  --term-red: #c8336b;
+  --term-green: #1a7f68;
+  --term-yellow: #9a5d0c;
+  --term-blue: #4552d6;
+  --term-magenta: #9c3fb0;
+  --term-cyan: #157a88;
+  --term-white: #6e5080;
+  --term-bright-black: #7d6590;
+  --term-bright-red: #d63e74;
+  --term-bright-green: #1f9277;
+  --term-bright-yellow: #b06d12;
+  --term-bright-blue: #5160e8;
+  --term-bright-magenta: #b04fc4;
+  --term-bright-cyan: #1b8a9a;
+  --term-bright-white: #3a2547;
+
+  --term-foreground: #5a3d6b;
+  --term-background: #fffafd;
+
+  --bg-black: #fffafd;
+  --window-bg-rgb: 255, 238, 247;
+  --bg-dark: #ffeef7;
+  --bg-dark-alt: #fff3f9;
+  --bg-medium: #fde6f2;
+  --bg-elevated-alt: #f3d3ea;
+  --bg-highlight: #fbdcec;
+  --bg-highlight-alt: #e6c6f2;
+
+  --text-primary: #5a3d6b;
+  --text-secondary: #604372;
+  --text-muted: #6e5080;
+  --text-dimmed: #6e5080;
+  --text-quiet: #6e5080;
+  --text-subtle: #b48fc4;
+  --text-dark: #3d1f4d;
+
+  --border-medium: #e6c6f2;
+  --border-light: #f0d8f7;
+
+  --pane-header-text-active: var(--charmmy-on-accent);
+  --pane-header-text-inactive: #5a3d6b;
+
+  --accent-green: #b81f66;
+  --theme-accent: var(--accent-green);
+  --accent-orange: #b4500c;
+  --accent-green-bg: #fde6f2;
+
+  --accent-blue-light: rgba(184, 31, 102, 0.75);
+  --accent-blue-bg: rgba(255, 95, 168, 0.1);
+  --accent-blue-bg-hover: rgba(255, 95, 168, 0.18);
+  --accent-blue-bg-active: rgba(255, 95, 168, 0.3);
+
+  --link-color: #4552d6;
+  --link-hover: #b81f66;
+  --link-active: #9c3fb0;
+
+  --error-color: #d63e74;
+  --error-light: #c8336b;
+
+  --cursor-bg: #b81f66;
+  --cursor-text: #fffafd;
+  --cursor-inactive: #b48fc4;
+
+  /* The middle of the status pill's gradient. */
+  --tmux-status-bg: #e6b3f5;
+
+  --shadow-sm: 0 4px 0 0 rgba(190, 90, 150, 0.25);
+  --shadow-md: 0 6px 0 0 rgba(190, 90, 150, 0.25);
+  --shadow-lg: 0 8px 0 0 rgba(190, 90, 150, 0.25);
+
+  --window-bg-image:
+    radial-gradient(circle, #ffffff 2px, transparent 2.6px) 0 0 / 26px 26px,
+    radial-gradient(circle, rgba(201, 160, 255, 0.55) 1.3px, transparent 1.9px) 13px 13px / 26px
+      26px,
+    repeating-linear-gradient(45deg, rgba(255, 183, 216, 0.22) 0 10px, transparent 10px 20px);
+
+  --pane-inset: 3px;
+  --pane-radius: 14px;
+  --pane-outline-width: 0px;
+  --pane-bg-image:
+    radial-gradient(circle, rgba(255, 95, 168, 0.1) 1.3px, transparent 1.9px) 9px 9px / 18px 18px,
+    radial-gradient(120% 70% at 0 0, rgba(255, 190, 220, 0.3), transparent 60%),
+    radial-gradient(100% 60% at 100% 100%, rgba(200, 180, 255, 0.22), transparent 60%);
+  --pane-shadow: inset 0 0 0 2px var(--charmmy-edge);
+  --pane-shadow-active: inset 0 0 0 2px var(--theme-accent), inset 0 0 0 6px var(--charmmy-glow);
+  --pane-inactive-filter: saturate(0.75);
+  --pane-header-bg:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.35) 0 4px, transparent 4px 8px),
+    var(--charmmy-edge);
+  --pane-header-bg-active:
+    radial-gradient(circle, rgba(255, 255, 255, 0.3) 1.4px, transparent 2px) 0 0 / 9px 9px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.3) 1.4px, transparent 2px) 4.5px 4.5px / 9px 9px,
+    var(--theme-accent);
+  --pane-header-accent: var(--charmmy-on-accent);
+
+  --tab-radius: 999px;
+  --tab-bg: var(--charmmy-tab);
+  --tab-bg-hover: #f9d3e7;
+  --tab-bg-active: var(--theme-accent);
+  --tab-bg-active-hover: var(--theme-accent);
+  --tab-text-active: var(--charmmy-on-accent);
+  --tab-outline-active: 2px dashed rgba(255, 255, 255, 0.85);
+  --tab-shadow-active: 0 3px 0 #9c1a57;
+  --tab-add-bg: var(--charmmy-tab);
+  --tab-add-border: 2px dashed var(--charmmy-pink);
+  --tab-add-radius: 999px;
+
+  --status-bg-image: linear-gradient(90deg, #ffb3d6, #e6b3f5, #bcc6ff);
+  --status-radius: 999px;
+  --status-inset: 4px;
+}
+
+:root.theme-dark {
+  --font-mono: 'Comic Mono', 'FiraCode Nerd Font', monospace;
+
+  --charmmy-pink: #ff7ab8;
+  --charmmy-edge: #5d3a6e;
+  --charmmy-glow: rgba(255, 122, 184, 0.2);
+  --charmmy-on-accent: #2b1030;
+  --charmmy-tab: #3d2244;
+
+  --term-black: #3d2244;
+  --term-red: #ff86a8;
+  --term-green: #7fe3c4;
+  --term-yellow: #ffb36b;
+  --term-blue: #a5b4ff;
+  --term-magenta: #e39cf0;
+  --term-cyan: #8adbe6;
+  --term-white: #e8cde0;
+  --term-bright-black: #a77bbd;
+  --term-bright-red: #ffa6c0;
+  --term-bright-green: #a6f0d8;
+  --term-bright-yellow: #ffcb94;
+  --term-bright-blue: #c3ceff;
+  --term-bright-magenta: #f0bdf7;
+  --term-bright-cyan: #b0e9f0;
+  --term-bright-white: #fff4fa;
+
+  --term-foreground: #ffe1f0;
+  --term-background: #1f1023;
+
+  --bg-black: #1f1023;
+  --window-bg-rgb: 46, 25, 52;
+  --bg-dark: #2e1934;
+  --bg-dark-alt: #26142b;
+  --bg-medium: #3d2244;
+  --bg-elevated-alt: #4a2b52;
+  --bg-highlight: #45284d;
+  --bg-highlight-alt: #5d3a6e;
+
+  --text-primary: #ffe1f0;
+  --text-secondary: #f3cfe4;
+  --text-muted: #c7a6d6;
+  --text-dimmed: #c7a6d6;
+  --text-quiet: #c7a6d6;
+  --text-subtle: #8a6a9c;
+  --text-dark: #2b1030;
+
+  --border-medium: #5d3a6e;
+  --border-light: #6e4880;
+
+  --pane-header-text-active: var(--charmmy-on-accent);
+  --pane-header-text-inactive: #ffe1f0;
+
+  --accent-green: #ff7ab8;
+  --theme-accent: var(--accent-green);
+  --accent-orange: #ffb36b;
+  --accent-green-bg: #3d2244;
+
+  --accent-blue-light: rgba(255, 122, 184, 0.8);
+  --accent-blue-bg: rgba(255, 122, 184, 0.1);
+  --accent-blue-bg-hover: rgba(255, 122, 184, 0.2);
+  --accent-blue-bg-active: rgba(255, 122, 184, 0.32);
+
+  --link-color: #a5b4ff;
+  --link-hover: #ff7ab8;
+  --link-active: #e39cf0;
+
+  --error-color: #ff86a8;
+  --error-light: #ffa6c0;
+
+  --cursor-bg: #ff7ab8;
+  --cursor-text: #1f1023;
+  --cursor-inactive: #a77bbd;
+
+  --tmux-status-bg: #c58cf0;
+
+  --shadow-sm: 0 4px 0 0 rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 6px 0 0 rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 8px 0 0 rgba(0, 0, 0, 0.45);
+
+  --window-bg-image:
+    radial-gradient(circle, rgba(255, 122, 184, 0.28) 2px, transparent 2.6px) 0 0 / 26px 26px,
+    radial-gradient(circle, rgba(165, 180, 255, 0.22) 1.3px, transparent 1.9px) 13px 13px / 26px
+      26px,
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 10px, transparent 10px 20px);
+
+  --pane-inset: 3px;
+  --pane-radius: 14px;
+  --pane-outline-width: 0px;
+  --pane-bg-image:
+    radial-gradient(circle, rgba(255, 122, 184, 0.1) 1.3px, transparent 1.9px) 9px 9px / 18px 18px,
+    radial-gradient(120% 70% at 0 0, rgba(255, 122, 184, 0.1), transparent 60%),
+    radial-gradient(100% 60% at 100% 100%, rgba(140, 150, 255, 0.08), transparent 60%);
+  --pane-shadow: inset 0 0 0 2px var(--charmmy-edge);
+  --pane-shadow-active: inset 0 0 0 2px var(--theme-accent), inset 0 0 0 6px var(--charmmy-glow);
+  --pane-inactive-filter: saturate(0.75);
+  --pane-header-bg:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.06) 0 4px, transparent 4px 8px),
+    var(--charmmy-edge);
+  --pane-header-bg-active:
+    radial-gradient(circle, rgba(43, 16, 48, 0.22) 1.4px, transparent 2px) 0 0 / 9px 9px,
+    radial-gradient(circle, rgba(43, 16, 48, 0.22) 1.4px, transparent 2px) 4.5px 4.5px / 9px 9px,
+    var(--theme-accent);
+  --pane-header-accent: var(--charmmy-on-accent);
+
+  --tab-radius: 999px;
+  --tab-bg: var(--charmmy-tab);
+  --tab-bg-hover: #4a2b52;
+  --tab-bg-active: var(--theme-accent);
+  --tab-bg-active-hover: var(--theme-accent);
+  --tab-text-active: var(--charmmy-on-accent);
+  --tab-outline-active: 2px dashed #ffd1e7;
+  --tab-shadow-active: 0 3px 0 #d2508f;
+  --tab-add-bg: var(--charmmy-tab);
+  --tab-add-border: 2px dashed var(--charmmy-pink);
+  --tab-add-radius: 999px;
+
+  --status-bg-image: linear-gradient(90deg, #ff7ab8, #c58cf0, #7f93ff);
+  --status-radius: 999px;
+  --status-inset: 4px;
+}

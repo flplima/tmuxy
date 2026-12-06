@@ -1,11 +1,11 @@
 /* The theme's gray at 30% on the background only, so the title, icons and
-   buttons on it stay fully opaque. */
+   buttons on it stay fully opaque (--pane-header-bg, styles.css). */
 .pane-header {
   display: flex;
   align-items: center;
   height: var(--pane-header-height);
   margin: 0;
-  background-color: color-mix(in srgb, var(--border-medium) 30%, transparent);
+  background: var(--pane-header-bg);
   font-family: var(--font-mono);
   font-size: calc(var(--tmuxy-font-size, 15px) * 0.75);
   /* The active header says so with colour, not weight. */
@@ -19,6 +19,15 @@
 
 .pane-header-active {
   color: var(--pane-header-text-inactive);
+  background: var(--pane-header-bg-active);
+}
+
+/* A tiled pane's card stands in at the top by --pane-inset (pane-layout.css):
+   its header gives that back, so the text below keeps its row. */
+.pane-layout-item .pane-header,
+.pane-layout-item .pane-header-icon-menu,
+.pane-layout-item .pane-header-close {
+  height: calc(var(--pane-header-height) - var(--pane-inset));
 }
 
 .pane-header-active .pane-tab-selected,
@@ -49,6 +58,7 @@
   scrollbar-width: none;
   height: 100%;
   gap: 0;
+  justify-content: var(--pane-title-align);
 }
 
 .pane-tabs::-webkit-scrollbar {
@@ -179,7 +189,13 @@
   mask-repeat: no-repeat;
 }
 
+/* A theme may set the title on a ground of its own, wider than the text by
+   the shadows, which take no room. */
 .pane-tab-title {
+  background-color: var(--pane-title-bg);
+  box-shadow:
+    -0.75ch 0 0 var(--pane-title-bg),
+    0.75ch 0 0 var(--pane-title-bg);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -190,7 +206,7 @@
 
 .pane-tab-active .pane-tab-title,
 .pane-tab-active .pane-tab-icon {
-  color: var(--theme-accent);
+  color: var(--pane-header-accent);
 }
 
 /* The header's leading icon, which opens the pane menu. It sits where the
@@ -251,7 +267,7 @@
 }
 
 .pane-header-active .pane-header-icon-menu .pane-tab-icon {
-  color: var(--theme-accent);
+  color: var(--pane-header-accent);
 }
 
 /* Marked (`prefix m`): the tmux mark a later `join-pane`/`swap-pane -s` uses.

@@ -150,6 +150,50 @@
   --radius-md: 0;
   --radius-lg: 0;
 
+  /* The chrome's shapes, which a theme may set (docs/PLUGIN-API.md): each
+     default is the look above. A background token ending in -image is a list
+     of background layers (image, position / size), drawn over that surface's
+     colour token; one ending in -bg is the whole background. */
+  /* The window behind the chrome. */
+  --window-bg-image: none;
+  /* The tab strip. */
+  --topbar-bg: transparent;
+  /* A tiled pane as a card: stood in from its cell box at the sides and the
+     top (the sides no further than its half of the separator column, so the
+     text never moves), its corners, its layers, and its edge as box-shadows
+     (an inset ring is a border under the text). The 1px outline is the
+     default edge. */
+  --pane-inset: 0px;
+  --pane-radius: 0px;
+  --pane-outline-width: 1px;
+  --pane-bg-image: none;
+  --pane-shadow: none;
+  --pane-shadow-active: var(--pane-shadow);
+  /* A filter on the text of a pane the keyboard is not in. */
+  --pane-inactive-filter: none;
+  /* The pane header: its background, the active one's, the active title's
+     colour, the title's own ground and where it sits. */
+  --pane-header-bg: color-mix(in srgb, var(--border-medium) 30%, transparent);
+  --pane-header-bg-active: var(--pane-header-bg);
+  --pane-header-accent: var(--theme-accent);
+  --pane-title-bg: transparent;
+  --pane-title-align: flex-start;
+  /* The window tabs, the + beside them, and the status line. */
+  --tab-radius: var(--radius-md);
+  --tab-bg: transparent;
+  --tab-bg-hover: var(--bg-medium);
+  --tab-bg-active: transparent;
+  --tab-bg-active-hover: var(--tab-bg-hover);
+  --tab-text-active: var(--theme-accent);
+  --tab-outline-active: none;
+  --tab-shadow-active: none;
+  --tab-add-bg: transparent;
+  --tab-add-border: none;
+  --tab-add-radius: var(--radius-md);
+  --status-bg-image: none;
+  --status-radius: 0px;
+  --status-inset: 0px;
+
   --transition-fast: 0.1s ease;
   --transition-normal: 0.15s ease;
   --transition-layout: 100ms linear;

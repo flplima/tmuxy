@@ -1,5 +1,5 @@
 /**
- * The app shell on every theme face (seven themes, dark and light) over one
+ * The app shell on every theme face (each built-in theme, dark and light) over one
  * recording of real tmux: a tab `main` split side by side, the new pane having
  * printed a 256-colour cell. Each story checks the face's tokens arrive where
  * the design paints them; the probe's axe pass reads the same page for
@@ -33,10 +33,12 @@ type Story = StoryObj<typeof FixtureApp>;
 
 type Theme =
   | 'catppuccin'
+  | 'charmmy'
   | 'default'
   | 'dracula'
   | 'fallout'
   | 'gruvbox'
+  | 'lisa'
   | 'nord'
   | 'solarized'
   | 'tokyonight';
@@ -90,7 +92,7 @@ function face(theme: Theme, mode: Mode): Story {
       await waitFor(
         () => {
           const accent = token('--theme-accent');
-          expect(paint(tab, 'color')).toEqual(accent);
+          expect(paint(tab, 'color')).toEqual(token('--tab-text-active'));
           expect(paint(activePane, 'outlineColor')).toEqual(accent);
           expect(paint(status, 'backgroundColor')).toEqual(token('--tmux-status-bg'));
           expect(paint(activePane, 'backgroundColor')).toEqual(token('--term-background'));
@@ -136,6 +138,8 @@ function face(theme: Theme, mode: Mode): Story {
 
 export const CatppuccinDark = face('catppuccin', 'dark');
 export const CatppuccinLight = face('catppuccin', 'light');
+export const CharmmyDark = face('charmmy', 'dark');
+export const CharmmyLight = face('charmmy', 'light');
 export const DefaultDark = face('default', 'dark');
 export const DefaultLight = face('default', 'light');
 export const DraculaDark = face('dracula', 'dark');
@@ -144,6 +148,8 @@ export const FalloutDark = face('fallout', 'dark');
 export const FalloutLight = face('fallout', 'light');
 export const GruvboxDark = face('gruvbox', 'dark');
 export const GruvboxLight = face('gruvbox', 'light');
+export const LisaDark = face('lisa', 'dark');
+export const LisaLight = face('lisa', 'light');
 export const NordDark = face('nord', 'dark');
 export const NordLight = face('nord', 'light');
 export const SolarizedDark = face('solarized', 'dark');

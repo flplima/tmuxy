@@ -56,7 +56,7 @@ export function V86AppHarness({
         display: 'flex',
         flexDirection: 'column',
         // As the page root paints it (standalone.css).
-        background: 'rgb(var(--window-bg-rgb))',
+        background: 'var(--window-bg-image), rgb(var(--window-bg-rgb))',
       }}
     >
       <TmuxyProvider transport={transport}>
