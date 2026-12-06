@@ -83,8 +83,8 @@
 /* Active pane surface: the theme's terminal background at
    --active-pane-opacity (1 by default — the colour the theme was designed
    for), and a 1px outline in the theme's focus colour (`--pane-focus-border`
-   per theme — green on the default, yellow on gruvbox — falling back to the
-   accent). The outline means "the keyboard is in this tiled pane": PaneLayout drops
+   per theme — the accent stepped back toward the panes on the built-ins —
+   falling back to the accent). The outline means "the keyboard is in this tiled pane": PaneLayout drops
    the class while a float, the dock or the tree holds the keyboard. The
    outline paints above its siblings' (`.pane-active` raises z-index) so the
    whole frame reads, not just the edges no neighbour shares. */

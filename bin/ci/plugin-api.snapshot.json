@@ -87,6 +87,7 @@
     "doc Themes: --link-color",
     "doc Themes: --link-hover",
     "doc Themes: --pane-bg-image",
+    "doc Themes: --pane-focus-border",
     "doc Themes: --pane-header-accent",
     "doc Themes: --pane-header-bg",
     "doc Themes: --pane-header-bg-active",

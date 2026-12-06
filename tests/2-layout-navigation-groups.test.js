@@ -20,7 +20,7 @@ const {
   waitForGroupTabs,
   isHeaderGrouped,
   getGroupTabInfo,
-  getThemeAccent,
+  getHeaderAccent,
   assertLayoutInvariants,
   waitForCondition,
   waitForSettled,
@@ -69,10 +69,10 @@ describeE2E('Scenario 5: Pane Groups', {}, (ctx) => {
     expect(tabs.filter((t) => t.active).length).toBe(1);
 
     // The strip says WHICH member is showing by colour: the one in view wears
-    // the theme's accent and the parked one does not. Both are listed, so the
+    // the header's accent (the active title's colour) and the parked one does not. Both are listed, so the
     // colour is the only thing telling them apart — a group whose tabs all
     // read the same is a group you cannot navigate by eye.
-    const accent = await getThemeAccent(ctx.page);
+    const accent = await getHeaderAccent(ctx.page);
     expect(tabs.find((t) => t.active).color).toBe(accent);
     expect(tabs.filter((t) => !t.active).map((t) => t.color)).not.toContain(accent);
 

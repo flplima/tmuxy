@@ -180,13 +180,13 @@ async function getGroupTabInfo(page) {
 }
 
 /**
- * The theme's accent, as the browser computes it — the colour the active
- * pane's header title takes.
+ * The header's accent, as the browser computes it: the colour the active
+ * pane's header title takes, which a theme may set apart from its accent.
  */
-async function getThemeAccent(page) {
+async function getHeaderAccent(page) {
   return await page.evaluate(() => {
     const probe = document.createElement('span');
-    probe.style.color = 'var(--theme-accent)';
+    probe.style.color = 'var(--pane-header-accent)';
     document.body.appendChild(probe);
     const color = getComputedStyle(probe).color;
     probe.remove();
@@ -202,5 +202,5 @@ module.exports = {
   waitForGroupTabs,
   isHeaderGrouped,
   getGroupTabInfo,
-  getThemeAccent,
+  getHeaderAccent,
 };

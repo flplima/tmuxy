@@ -31,8 +31,8 @@
   --bg-dark-alt: #252630;
   --bg-medium: #2d2f3d;
   --bg-elevated-alt: #3b3d50;
-  /* A step under dracula's current-line #44475a, so the pink accent reads at
-     4.5:1 on the keyboard cursor's band too. */
+  /* A step under dracula's current-line #44475a, so the accent reads at 4.5:1
+     on the keyboard cursor's band too. */
   --bg-highlight: #393b4c;
   --bg-highlight-alt: #525570;
 
@@ -42,18 +42,17 @@
   --text-dimmed: #939fbf;
   --text-quiet: #8d98b7;
   --text-subtle: #555770;
-  --text-dark: #f8f8f2;
 
   --border-medium: #44475a;
   --border-light: #525570;
 
-  --pane-header-text-active: var(--theme-accent);
-  --pane-header-text-inactive: var(--text-dimmed);
+  --pane-header-text-active: var(--text-primary);
+  --pane-header-text-inactive: #95a0bf;
 
   --accent-green: #50fa7b;
-  /* The accent: dracula's pink, exactly; on the light face it is darkened
+  /* The accent: dracula's green, exactly; on the light face it is darkened
      just enough to read at 4.5:1, hue and saturation kept. */
-  --theme-accent: #ff79c6;
+  --theme-accent: #50fa7b;
   --accent-orange: #ffb86c;
   --accent-green-bg: #1a3d2a;
 
@@ -73,13 +72,22 @@
   --cursor-text: #282a36;
   --cursor-inactive: #6272a4;
 
-  /* Dracula's current-line tone, a step up from the ground as Gruvbox's bg1
-     is; the accent stays the tab's and the pane outline's. */
-  --tmux-status-bg: #44475a;
+  /* The accent as a band, with dracula's darkest ground on it. */
+  --tmux-status-bg: var(--theme-accent);
+  --text-dark: #21222c;
 
   --shadow-sm: 4px 4px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.6);
+
+  /* The headers and the active outline, the design's values: the header a
+     step off the pane, the active one the pane tinted 16% with the accent,
+     the outline the accent stepped back to 60% toward the pane. Inactive
+     titles are dracula's comment, lifted to 4.5:1 on the header. */
+  --pane-header-bg: #353746;
+  --pane-header-bg-active: #2e4b41;
+  --pane-focus-border: #40a75f;
+  --pane-header-accent: var(--pane-header-text-active);
 }
 
 :root.theme-light {
@@ -123,11 +131,11 @@
   --border-medium: #d0d0d0;
   --border-light: #c0c0c0;
 
-  --pane-header-text-active: var(--theme-accent);
-  --pane-header-text-inactive: var(--text-dimmed);
+  --pane-header-text-active: var(--text-primary);
+  --pane-header-text-inactive: #5c6b99;
 
   --accent-green: #007a3e;
-  --theme-accent: #cd0076;
+  --theme-accent: #047e23;
   --accent-orange: #c2410c;
   --accent-green-bg: #e6f5ec;
 
@@ -147,10 +155,16 @@
   --cursor-text: #f8f8f2;
   --cursor-inactive: #8e8e93;
 
-  /* The dark mode's band, kept in light mode as Gruvbox keeps its own. */
-  --tmux-status-bg: #44475a;
+  /* The accent as a band, as on the dark face, with the light ground on it. */
+  --tmux-status-bg: var(--theme-accent);
 
   --shadow-sm: 4px 4px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
+
+  /* The headers and the active outline, by the dark face's rules. */
+  --pane-header-bg: #f0f0ef;
+  --pane-header-bg-active: #d1e4d1;
+  --pane-focus-border: #66af76;
+  --pane-header-accent: var(--pane-header-text-active);
 }
