@@ -1,10 +1,12 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   applyCssVars,
   applyTheme,
   applyThemeMode,
   reloadThemeCss,
   resolveThemeMode,
+  setThemesList,
+  systemThemeMode,
 } from '../themeManager';
 import { parseThemeMode } from '../../domain/wireSettings';
 
@@ -150,13 +152,63 @@ describe('themeManager', () => {
   it('auto resolves to the OS scheme and the class on <html> is the resolved one', () => {
     expect(parseThemeMode('auto')).toBe('auto');
     expect(parseThemeMode('light')).toBe('light');
-    expect(parseThemeMode('anything else')).toBe('dark');
+    expect(parseThemeMode('dark')).toBe('dark');
+    expect(parseThemeMode('anything else')).toBe('auto');
     // jsdom has no matchMedia: the OS scheme is unknown, and dark is the answer.
-    expect(resolveThemeMode('auto')).toBe('dark');
+    expect(systemThemeMode()).toBe('dark');
     applyThemeMode('auto');
     expect(document.documentElement.classList.contains('theme-dark')).toBe(true);
     applyThemeMode('light');
     expect(document.documentElement.classList.contains('theme-light')).toBe(true);
     expect(document.documentElement.classList.contains('theme-dark')).toBe(false);
+  });
+
+  it("auto draws the theme's declared default over the OS, and follows the OS without one", () => {
+    // An OS in light mode that a test can turn dark.
+    let osDark = false;
+    const listeners: Array<() => void> = [];
+    vi.stubGlobal('matchMedia', () => ({
+      get matches() {
+        return osDark;
+      },
+      addEventListener: (_: string, listener: () => void) => listeners.push(listener),
+    }));
+    const theme = (name: string, modes: string[], defaultMode: string | null) => ({
+      name,
+      displayName: name,
+      modes,
+      defaultMode,
+    });
+    const both = ['dark', 'light'];
+
+    expect(resolveThemeMode('auto', theme('a', both, 'dark'))).toBe('dark');
+    expect(resolveThemeMode('auto', theme('a', both, null))).toBe('light');
+    // A default the theme has no palette for is not drawn.
+    expect(resolveThemeMode('auto', theme('a', ['light'], 'dark'))).toBe('light');
+    // Nor is an OS setting it has no palette for.
+    expect(resolveThemeMode('auto', theme('a', ['dark'], null))).toBe('dark');
+    expect(resolveThemeMode('light', theme('a', ['dark'], 'dark'))).toBe('light');
+
+    const drawn = () =>
+      document.documentElement.classList.contains('theme-dark') ? 'dark' : 'light';
+    // The shipped list answers before the server does.
+    applyTheme('nord', 'auto');
+    expect(drawn()).toBe('dark');
+
+    // A switch changes the mode with the stylesheet, not ahead of it.
+    setThemesList([theme('nord', both, 'dark'), theme('plain', both, null)]);
+    applyTheme('plain', 'auto');
+    expect(drawn()).toBe('dark');
+    loadPending();
+    expect(drawn()).toBe('light');
+
+    osDark = true;
+    listeners.forEach((listener) => listener());
+    expect(drawn()).toBe('dark');
+
+    // A list that arrives with a default for the theme on screen applies it.
+    setThemesList([theme('plain', both, 'light')]);
+    expect(drawn()).toBe('light');
+    vi.unstubAllGlobals();
   });
 });

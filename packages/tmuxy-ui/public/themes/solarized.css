@@ -1,5 +1,9 @@
 /* Solarized theme - https://ethanschoonover.com/solarized */
 
+:root {
+  --theme-default-mode: dark;
+}
+
 :root.theme-dark {
   --term-black: #073642;
   --term-red: #dc322f;

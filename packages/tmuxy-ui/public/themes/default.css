@@ -1,5 +1,9 @@
 /* Default theme: the base styles.css palette (dark) and its light face */
 
+:root {
+  --theme-default-mode: dark;
+}
+
 :root.theme-dark {
   /* The base styles.css :root is this face: only what it does not declare is
      here. The block also tells the server the theme has a dark palette. */

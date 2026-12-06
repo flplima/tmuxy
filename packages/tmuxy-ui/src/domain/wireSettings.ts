@@ -6,13 +6,13 @@
 
 import { Schema } from 'effect';
 
-/** What the Theme menu offers: a palette, or the operating system's choice. */
+/** What the Theme menu offers: a palette, or Auto (the theme's default, else the OS's). */
 export type ThemeMode = 'dark' | 'light' | 'auto';
 export type ResolvedThemeMode = Exclude<ThemeMode, 'auto'>;
 
-/** A theme mode as stored or sent: anything that is not one reads as `dark`. */
+/** A theme mode as stored or sent: anything that is not one reads as `auto`. */
 export function parseThemeMode(mode: unknown): ThemeMode {
-  return mode === 'light' || mode === 'auto' ? mode : 'dark';
+  return mode === 'dark' || mode === 'light' ? mode : 'auto';
 }
 
 export const ThemeInfo = Schema.Struct({
@@ -20,6 +20,8 @@ export const ThemeInfo = Schema.Struct({
   displayName: Schema.String,
   /** The modes the file declares a palette for. */
   modes: Schema.Array(Schema.String),
+  /** The mode `auto` draws it in; null or absent when it declares none. */
+  defaultMode: Schema.optional(Schema.NullOr(Schema.String)),
 });
 export type ThemeInfo = Schema.Schema.Type<typeof ThemeInfo>;
 

@@ -101,7 +101,7 @@ describe('paletteEntries', () => {
     expect(action('view-go-to')).toBeUndefined();
     expect(action('tab-new')).toMatchObject({ label: 'New Tab', detail: 'Tab' });
     expect(action('session-kill')).toMatchObject({ label: 'Kill Session', detail: 'Session' });
-    expect(action('theme-mode-dark')).toMatchObject({ detail: 'View › Theme', checked: true });
+    expect(action('theme-mode-auto')).toMatchObject({ detail: 'View › Theme', checked: true });
     // One tab, one pane: nothing to step to, so not offered.
     expect(action('tab-next')).toBeDefined();
     expect(

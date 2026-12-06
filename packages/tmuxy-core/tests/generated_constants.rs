@@ -210,11 +210,7 @@ fn bundled_themes() -> Vec<tmuxy_core::theme::ThemeInfo> {
         .into_iter()
         .map(|(name, path)| {
             let css = std::fs::read_to_string(&path).unwrap_or_default();
-            tmuxy_core::theme::ThemeInfo {
-                display_name: tmuxy_core::theme::display_theme_name(&name),
-                modes: tmuxy_core::session::theme_modes(&css),
-                name,
-            }
+            tmuxy_core::theme::ThemeInfo::from_css(name, &css)
         })
         .collect()
 }

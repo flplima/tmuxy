@@ -17,14 +17,16 @@ The built-in themes are:
 | Solarized   | `solarized.css`  |
 | Tokyo Night | `tokyonight.css` |
 
-Each one has a dark and a light face. The mode choices are **Dark Mode**, **Light Mode** and **System**, which follows your operating system. A mode a theme has no palette for is greyed out.
+Each one has a dark and a light face. The mode choices are **Dark Mode**, **Light Mode** and **Auto**. A mode a theme has no palette for is greyed out.
+
+**Auto** is the default. It draws the mode the theme says it prefers, and follows your operating system when the theme does not say. Every built-in theme prefers dark.
 
 To pin a choice in your config:
 
 ```bash
 # In ~/.config/tmuxy/tmuxy.conf
 set -g @tmuxy-theme nord
-# dark, light or auto
+# dark, light or auto (the theme's default, else your OS)
 set -g @tmuxy-theme-mode auto
 ```
 
@@ -55,6 +57,16 @@ A theme declares a palette per mode:
   --term-background: #fafafa;
 }
 ```
+
+It can also say which mode **Auto** draws, `dark` or `light`, in a plain `:root` block:
+
+```css
+:root {
+  --theme-default-mode: light;
+}
+```
+
+Without it, Auto follows your operating system. A copy of a built-in keeps `dark` until you change or delete that line.
 
 ## Change one thing without a theme
 

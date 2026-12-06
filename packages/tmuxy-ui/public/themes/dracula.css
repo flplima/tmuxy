@@ -1,5 +1,9 @@
 /* Dracula theme - https://draculatheme.com */
 
+:root {
+  --theme-default-mode: dark;
+}
+
 :root.theme-dark {
   --term-black: #21222c;
   --term-red: #ff5555;

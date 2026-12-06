@@ -294,6 +294,7 @@ fn every_command_answer_matches_its_fixture() {
                 name: "tokyo-night".to_string(),
                 display_name: "Tokyo Night".to_string(),
                 modes: vec!["dark", "light"],
+                default_mode: Some("dark"),
             }]),
         ),
         ("list_profiles", profiles()),

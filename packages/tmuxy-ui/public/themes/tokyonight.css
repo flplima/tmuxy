@@ -1,5 +1,9 @@
 /* Tokyo Night theme - https://github.com/enkia/tokyo-night-vscode-theme */
 
+:root {
+  --theme-default-mode: dark;
+}
+
 :root.theme-dark {
   --term-black: #1a1b26;
   --term-red: #f7768e;

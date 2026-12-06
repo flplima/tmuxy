@@ -11,7 +11,7 @@
 
 import type { Image } from '@tauri-apps/api/image';
 import { menuIconSvg, type MenuIconName } from '../../domain/menus/icons';
-import { resolveThemeMode } from '../themeManager';
+import { systemThemeMode } from '../themeManager';
 
 /** muda draws a menu item's image 18pt tall: twice that, for a Retina screen. */
 const SIZE = 36;
@@ -23,7 +23,7 @@ const images = new Map<string, Promise<Image | null>>();
 
 /** The icon's image for the current appearance, or null where none can be drawn. */
 export function nativeMenuIcon(name: MenuIconName): Promise<Image | null> {
-  const mode = resolveThemeMode('auto');
+  const mode = systemThemeMode();
   const key = `${name}:${mode}`;
   let image = images.get(key);
   if (!image) {

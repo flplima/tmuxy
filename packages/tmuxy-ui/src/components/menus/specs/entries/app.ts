@@ -16,7 +16,7 @@ import { withCtx, type MenuEntry } from '../menuScope';
 const MODES: ReadonlyArray<{ mode: ThemeMode; label: string }> = [
   { mode: 'dark', label: 'Dark Mode' },
   { mode: 'light', label: 'Light Mode' },
-  { mode: 'auto', label: 'System' },
+  { mode: 'auto', label: 'Auto' },
 ];
 
 const LEVELS: ReadonlyArray<{ value: TraceLevel; label: string }> = [
@@ -80,7 +80,8 @@ const THEME: Record<string, MenuEntry> = {
   // An option tmuxy.conf sets is the config's: every item for it is greyed
   // out, and the one in effect says where it is set. A mode the current
   // theme declares no palette for is greyed out: picking it would draw the
-  // page in the browser's defaults.
+  // page in the browser's defaults. Auto only ever resolves to a mode the
+  // theme has (infra/themeManager.ts), so one palette is enough for it.
   'core.theme.modes': withCtx(({ themeName, themeMode, availableThemes, pinnedOptions }) => {
     const pinned = pinnedOptions.includes(PINNABLE.themeMode);
     const has = (mode: 'dark' | 'light') => themeHasMode(availableThemes, themeName, mode);
@@ -90,7 +91,7 @@ const THEME: Record<string, MenuEntry> = {
           id: `theme-mode-${mode}`,
           label: pinnedLabel(label, pinned && themeMode === mode),
           args: { mode },
-          disabled: pinned || (mode === 'auto' ? !has('dark') || !has('light') : !has(mode)),
+          disabled: pinned || (mode === 'auto' ? !has('dark') && !has('light') : !has(mode)),
         }),
     );
   }),

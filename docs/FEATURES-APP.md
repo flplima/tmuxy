@@ -63,7 +63,7 @@ On macOS, use the usual Cmd+V to paste images.
 | Id | Feature | Mouse / UI | Menu | Keybinding | CLI | MCP | Config / Tag | Enforced by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | K1 | Config files, reloaded live | — | `session-reload-config` | — | `tmuxy config reload` `tmuxy config init` `tmuxy config paths` `tmuxy config doctor` `tmuxy config use-tmux-conf` `tmuxy config check` | no: the person's settings | `~/.config/tmuxy/tmuxy.conf` | `tests/16-personalization.test.js` |
-| K2 | Themes, light and dark | — | `menu-theme` `theme-mode-*` `theme-set-*` | — | — | no: the person's settings | `~/.config/tmuxy/themes/` | `tests/16-personalization.test.js` |
+| K2 | Themes, light, dark and Auto (the theme's default mode, else the OS) | — | `menu-theme` `theme-mode-*` `theme-set-*` | — | — | no: the person's settings | `~/.config/tmuxy/themes/` | `tests/16-personalization.test.js`; `tests/16-personalization-theme-mode.test.js › Auto draws a theme's default mode whatever the OS prefers, and follows the OS for a theme with none` |
 | K3 | Custom CSS and CSS variables | — | — | — | — | no: the person's settings | `~/.config/tmuxy/custom.css` `@tmuxy-css-*` | `tests/16-personalization.test.js` |
 | K4 | Text size | ctrl+wheel | `menu-view` `view-font-bigger` `view-font-smaller` `view-font-reset` | `app Cmd+=` `app Cmd+-` `app Cmd+0` | — | no: the person's settings | — | `packages/tmuxy-ui/src/stories/ThemesAndMenus.stories.tsx` |
 | K5 | Blinking cursor | — | `view-cursor-blink` | — | — | no: the person's settings | `@tmuxy-cursor-blink` | `packages/tmuxy-ui/src/stories/CursorBlink.stories.tsx` |

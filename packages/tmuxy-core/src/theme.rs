@@ -18,7 +18,7 @@ use css_vars::parse_css_vars;
 
 /// Fallbacks when the tmux options are unset (fresh server, never themed).
 const DEFAULT_THEME: &str = "default";
-const DEFAULT_MODE: &str = "dark";
+const DEFAULT_MODE: &str = "auto";
 
 /// The `@tmuxy-*` appearance options. What shows through the unpainted part
 /// of a surface is the platform's business (the blurred desktop on macOS,
@@ -400,8 +400,7 @@ pub fn display_theme_name(stem: &str) -> String {
 }
 
 /// Available themes. Backed by `session::list_themes()` (the same scan the
-/// native menu uses); `modes` is what each file's CSS declares a palette
-/// for, so the menu can grey out a mode the theme has not got.
+/// native menu uses).
 pub fn get_themes_list() -> Vec<ThemeInfo> {
     let mut names = session::list_themes();
     for (name, _) in crate::plugins::themes::list(&crate::paths::Layout::current()) {
@@ -411,12 +410,10 @@ pub fn get_themes_list() -> Vec<ThemeInfo> {
     }
     names
         .into_iter()
-        .map(|name| ThemeInfo {
-            display_name: display_theme_name(&name),
-            modes: crate::plugins::themes::resolve_css(&format!("themes/{name}.css"))
-                .map(|css| session::theme_modes(&String::from_utf8_lossy(&css)))
-                .unwrap_or_default(),
-            name,
+        .map(|name| {
+            let css = crate::plugins::themes::resolve_css(&format!("themes/{name}.css"))
+                .unwrap_or_default();
+            ThemeInfo::from_css(name, &String::from_utf8_lossy(&css))
         })
         .collect()
 }
@@ -426,7 +423,23 @@ pub fn get_themes_list() -> Vec<ThemeInfo> {
 pub struct ThemeInfo {
     pub name: String,
     pub display_name: String,
+    /// The modes the file declares a palette for, so the menu can grey out a
+    /// mode the theme has not got.
     pub modes: Vec<&'static str>,
+    /// The mode the file says `auto` should draw (`--theme-default-mode`).
+    pub default_mode: Option<&'static str>,
+}
+
+impl ThemeInfo {
+    /// What the list says of the theme `name`, whose stylesheet is `css`.
+    pub fn from_css(name: String, css: &str) -> Self {
+        Self {
+            display_name: display_theme_name(&name),
+            modes: session::theme_modes(css),
+            default_mode: session::theme_default_mode(css),
+            name,
+        }
+    }
 }
 
 #[cfg(test)]

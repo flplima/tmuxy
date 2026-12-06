@@ -50,7 +50,7 @@ function forget(key: PrefKey): void {
 
 export const DEFAULT_THEME: { readonly theme: string; readonly mode: ThemeMode } = {
   theme: 'default',
-  mode: 'dark',
+  mode: 'auto',
 };
 
 export function loadThemePref(): { theme: string; mode: ThemeMode } {

@@ -8,6 +8,7 @@ import {
   applyThemeMode,
   applyCssVars,
   reloadThemeCss,
+  setThemesList,
 } from '../../../infra/themeManager';
 import {
   applyFontSize,
@@ -156,6 +157,8 @@ export const uiPrefsActions = {
   uiPrefs_setAvailableThemes: act(({ event, context, enqueue }) => {
     if (event.type !== 'THEMES_LIST_RECEIVED') return;
     enqueue(assign({ availableThemes: event.themes }));
+    // `auto` may mean another palette now: a theme's default is in the list.
+    setThemesList(event.themes);
     const gone = event.themes.length > 0 && !event.themes.some((t) => t.name === context.themeName);
     if (gone) {
       applyTheme('default', context.themeMode);

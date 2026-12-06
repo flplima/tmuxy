@@ -17,6 +17,7 @@ const {
   noMenuOpen,
   clickMenuItem,
 } = require('./helpers');
+const { painted, themeMenuItems } = require('./helpers/theme-menu');
 const {
   CONFIG_URL,
   CONFIG_DIR,
@@ -29,35 +30,6 @@ const {
   unsetConfigVariable,
 } = require('./helpers/config-server');
 const { tmuxExec } = require('./helpers/tmux-socket');
-
-/** The `--term-background` the page resolves, and the colour the active pane is painted. */
-const painted = (page) =>
-  page.evaluate(() => {
-    const root = getComputedStyle(document.documentElement);
-    const pane = document.querySelector('.pane-layout-item.pane-active');
-    return {
-      termBackground: root.getPropertyValue('--term-background').trim(),
-      appOpacity: root.getPropertyValue('--app-opacity').trim(),
-      paneBackground: pane ? getComputedStyle(pane).backgroundColor : null,
-      themeHref: document.getElementById('tmuxy-theme')?.getAttribute('href') ?? null,
-    };
-  });
-
-/** The theme submenu's items, with whether each one can be picked; closed again after. */
-async function themeMenuItems(page) {
-  await clickMenuItem(page, ['View', 'Theme']);
-  await page.locator('[role^="menuitem"]', { hasText: 'Dark Mode' }).waitFor({ timeout: 5000 });
-  const items = await page.evaluate(() =>
-    [...document.querySelectorAll('[role^="menuitem"]')].map((el) => ({
-      text: el.textContent.trim(),
-      disabled: el.getAttribute('aria-disabled') === 'true',
-    })),
-  );
-  // One Escape per level: Theme, View, the app menu.
-  for (let level = 0; level < 3; level++) await page.keyboard.press('Escape');
-  await waitForCondition(page, () => noMenuOpen(page), 5000, 'the menu to close');
-  return items;
-}
 
 describeE2E('Scenario 31: Personalizing tmuxy from its config dir', {}, (ctx) => {
   let stopServer = () => {};
@@ -125,11 +97,11 @@ describeE2E('Scenario 31: Personalizing tmuxy from its config dir', {}, (ctx) =>
     expect(now.paneBackground).not.toBe(before.paneBackground);
     const paintedWithMine = now.paneBackground;
 
-    // No light palette in the file: the menu greys Light Mode out, and
-    // System with it.
+    // No light palette in the file: the menu greys Light Mode out. Auto only
+    // draws a palette the theme has, so it stays.
     const items = await themeMenuItems(page);
     expect(items.find((i) => i.text.includes('Light Mode')).disabled).toBe(true);
-    expect(items.find((i) => i.text.includes('System')).disabled).toBe(true);
+    expect(items.find((i) => i.text.includes('Auto')).disabled).toBe(false);
     expect(items.find((i) => i.text.includes('Dark Mode')).disabled).toBe(false);
 
     // Saving the file repaints the page: no reload, no menu.

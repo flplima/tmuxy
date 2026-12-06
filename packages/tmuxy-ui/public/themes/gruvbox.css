@@ -1,5 +1,9 @@
 /* Gruvbox theme - https://github.com/morhetz/gruvbox */
 
+:root {
+  --theme-default-mode: dark;
+}
+
 :root.theme-dark {
   --term-black: #282828;
   --term-red: #cc241d;
