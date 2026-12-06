@@ -14,12 +14,13 @@ html[data-desktop] {
 
 /* The app background: the theme's window bg at --app-opacity. Every chrome
    surface (title bar, sidebar, pane gaps) is transparent over it, and the
-   panes paint their own surface on top (styles.css). */
+   panes paint their own surface on top (styles.css), a theme's pattern
+   (--window-bg-image) between the two. */
 body {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background-color: rgba(var(--window-bg-rgb), var(--app-opacity));
+  background: var(--window-bg-image), rgba(var(--window-bg-rgb), var(--app-opacity));
 }
 
 /* In a browser nothing shows through the page, so the opacity above changes
@@ -29,7 +30,7 @@ body {
    edge, the phone's #root below) and took the translucent colour for white,
    whatever the theme. Opaque everywhere but the desktop app. */
 html:not([data-desktop]) body {
-  background-color: rgb(var(--window-bg-rgb));
+  background: var(--window-bg-image), rgb(var(--window-bg-rgb));
 }
 
 /* A fixed height, not a minimum: with a minimum the flex chain below could be

@@ -89,6 +89,23 @@ function rgbOf(color: string): [number, number, number] {
   throw new Error(`not a colour: ${color}`);
 }
 
+/**
+ * The colour under a background the face declares itself: its last layer,
+ * which an opaque colour ends. Undefined when the face leaves it to the base.
+ */
+function ownGround(face: Face, token: string): [number, number, number] | undefined {
+  if (!(token in face.own) || face.own[token] === ROOT[token]) return undefined;
+  const value = resolve(face.vars, face.own[token]);
+  let depth = 0;
+  let start = 0;
+  [...value].forEach((ch, i) => {
+    if (ch === '(') depth += 1;
+    else if (ch === ')') depth -= 1;
+    else if (ch === ',' && depth === 0) start = i + 1;
+  });
+  return rgbOf(value.slice(start).trim());
+}
+
 function colorOf(face: Face, token: string): [number, number, number] {
   return rgbOf(resolve(face.vars, `var(${token})`));
 }
@@ -127,6 +144,17 @@ describe('theme faces', () => {
     },
   );
 
+  it.each(THEME_FILES)('%s loads nothing from another origin', (file) => {
+    // The page's content security policy takes stylesheets and fonts from the
+    // app alone: an `@import` of a web font fails the whole sheet, and the
+    // theme never applies. A theme's font ships with the app (fonts/).
+    const css = readFileSync(`${UI_DIR}/public/themes/${file}`, 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    );
+    expect(css).not.toMatch(/@import|url\(\s*['"]?(https?:)?\/\//);
+  });
+
   it.each(THEME_FILES)('%s only re-declares tokens', (file) => {
     // Every rule is a face's token block, but for the plain `:root` one that
     // names the mode Auto draws; no theme restyles an element.
@@ -134,7 +162,7 @@ describe('theme faces', () => {
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/:root\s*\{\s*--theme-default-mode:\s*(dark|light);\s*\}/, '');
     const selectors = [...css.matchAll(/([^{}@;]+)\{/g)].map((m) => m[1].trim());
-    expect(selectors.every((s) => /^:root\.theme-(dark|light)$/.test(s))).toBe(true);
+    expect(selectors.every((s) => /^:root(\.theme-(dark|light))?$/.test(s))).toBe(true);
   });
 
   it.each(FACES.map((f) => [f.name, f] as const))(
@@ -199,7 +227,8 @@ describe('theme faces', () => {
         const ratio = contrast(colorOf(face, fg), colorOf(face, bg));
         expect({ what, ok: ratio >= 4.5 }).toEqual({ what, ok: true });
       }
-      // A pane's header: 30% of --border-medium over the pane (`.pane-header`).
+      // A pane's header: 30% of --border-medium over the pane (`.pane-header`),
+      // or the colour under a theme's own header background (its last layer).
       const border = colorOf(face, '--border-medium');
       const pane = colorOf(face, '--term-background');
       const header = border.map((c, i) => Math.round(c * 0.3 + pane[i] * 0.7)) as [
@@ -207,13 +236,11 @@ describe('theme faces', () => {
         number,
         number,
       ];
-      for (const fg of [
-        '--theme-accent',
-        '--pane-header-text-active',
-        '--pane-header-text-inactive',
-      ]) {
-        const what = `${fg} on a pane header`;
-        const ratio = contrast(colorOf(face, fg), header);
+      const activeHeader =
+        ownGround(face, '--pane-header-bg-active') ?? ownGround(face, '--pane-header-bg') ?? header;
+      for (const fg of ['--pane-header-accent', '--pane-header-text-active']) {
+        const what = `${fg} on the active pane's header`;
+        const ratio = contrast(colorOf(face, fg), activeHeader);
         expect({ what, ok: ratio >= 4.5 }).toEqual({ what, ok: true });
       }
       // An inactive pane's header: the same 30% over a pane that is itself the
@@ -226,9 +253,12 @@ describe('theme faces', () => {
         number,
         number,
       ];
-      const what = '--pane-header-text-inactive on an inactive pane header';
-      const ratio = contrast(colorOf(face, '--pane-header-text-inactive'), inactiveHeader);
-      expect({ what, ok: ratio >= 4.5 }).toEqual({ what, ok: true });
+      const own = ownGround(face, '--pane-header-bg');
+      for (const ground of own ? [own] : [header, inactiveHeader]) {
+        const what = '--pane-header-text-inactive on an inactive pane header';
+        const ratio = contrast(colorOf(face, '--pane-header-text-inactive'), ground);
+        expect({ what, ok: ratio >= 4.5 }).toEqual({ what, ok: true });
+      }
     },
   );
 

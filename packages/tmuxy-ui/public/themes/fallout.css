@@ -6,8 +6,6 @@
    between the two. A TUI's 256-colour and truecolor cells keep to it too
    (--term-extended-colors). */
 
-@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
-
 :root {
   --theme-default-mode: dark;
 }

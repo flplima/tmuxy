@@ -10,16 +10,18 @@ The built-in themes are:
 | ----------- | ---------------- |
 | Default     | `default.css`    |
 | Catppuccin  | `catppuccin.css` |
+| Charmmy     | `charmmy.css`    |
 | Dracula     | `dracula.css`    |
 | Fallout     | `fallout.css`    |
 | Gruvbox     | `gruvbox.css`    |
+| Lisa        | `lisa.css`       |
 | Nord        | `nord.css`       |
 | Solarized   | `solarized.css`  |
 | Tokyo Night | `tokyonight.css` |
 
 Each one has a dark and a light face. The mode choices are **Dark Mode**, **Light Mode** and **Auto**. A mode a theme has no palette for is greyed out.
 
-**Auto** is the default. It draws the mode the theme says it prefers, and follows your operating system when the theme does not say. Every built-in theme prefers dark.
+**Auto** is the default. It draws the mode the theme says it prefers, and follows your operating system when the theme does not say. Charmmy and Lisa prefer light; every other built-in theme prefers dark.
 
 To pin a choice in your config:
 
@@ -66,7 +68,7 @@ It can also say which mode **Auto** draws, `dark` or `light`, in a plain `:root`
 }
 ```
 
-Without it, Auto follows your operating system. A copy of a built-in keeps `dark` until you change or delete that line.
+Without it, Auto follows your operating system. A copy of a built-in keeps its default until you change or delete that line.
 
 ## Change one thing without a theme
 
@@ -108,6 +110,7 @@ Copy any built-in theme to see the whole list.
 | Cursor      | `--cursor-bg`, `--cursor-text`, `--cursor-inactive`                                                                                                                                                                                                    |
 | Pane header | `--pane-header-text-active`, `--pane-header-text-inactive`                                                                                                                                                                                             |
 | Status line | `--tmux-status-bg`                                                                                                                                                                                                                                     |
+| Shapes      | `--window-bg-image`, `--pane-inset`, `--pane-radius`, `--pane-shadow`, `--pane-bg-image`, `--pane-header-bg`, `--tab-radius`, `--tab-bg-active`, `--status-bg-image` and the rest in [the plugin API](https://github.com/flplima/tmuxy/blob/main/docs/PLUGIN-API.md#themes). Charmmy and Lisa use them |
 
 ## Text size
 

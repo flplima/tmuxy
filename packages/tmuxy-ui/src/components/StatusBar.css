@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   height: var(--statusbar-height);
-  background: transparent;
+  background: var(--topbar-bg);
   font-family: var(--font-mono);
   font-size: var(--tmuxy-small-font-size);
   user-select: none;

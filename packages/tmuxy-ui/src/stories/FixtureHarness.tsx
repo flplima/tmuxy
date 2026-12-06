@@ -42,7 +42,7 @@ const chrome = {
   display: 'flex',
   flexDirection: 'column',
   // As the page root paints it (standalone.css).
-  background: 'rgb(var(--window-bg-rgb))',
+  background: 'var(--window-bg-image), rgb(var(--window-bg-rgb))',
 } as const;
 
 export function FixtureApp({ config, renderTabline, onAdapterReady, ...options }: FixtureAppProps) {

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createActor, type AnyActorRef } from 'xstate';
 import { createSizeActor } from '../sizeActor';
+import { STYLESHEET_LOADED_EVENT } from '../../../infra/themeManager';
 import { PHONE_LANDSCAPE_KEYS, PHONE_STATUS_HEIGHT } from '../../../infra/dom/phoneLayout';
 
 class RecordingObserver {
@@ -251,6 +252,45 @@ describe('sizeActor', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('measures the cell again when a theme sheet loads, and asks tmux for the size it now fits', async () => {
+    vi.stubGlobal('ResizeObserver', RecordingObserver);
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: Promise.resolve() },
+    });
+    const body = document.createElement('div');
+    body.className = 'app-body';
+    const container = document.createElement('div');
+    body.appendChild(container);
+    const sent: Array<Record<string, unknown>> = [];
+    const parent = { send: (e: Record<string, unknown>) => sent.push(e) } as unknown as AnyActorRef;
+    // The theme's font is narrower: a 10px cell before its sheet, 8px after.
+    let cellWidth = 10;
+    const sizeActor = createSizeActor(() => ({ advance: cellWidth, cellWidth, cellGap: 0 }), {
+      phoneLayout: false,
+    });
+    const actor = createActor(sizeActor, { input: { parent } }).start();
+    actor.send({ type: 'OBSERVE_CONTAINER', element: container });
+    const [containerObserver] = RecordingObserver.live;
+    containerObserver.report(960, 480);
+    const lastOf = (type: string) => sent.filter((e) => e.type === type).pop();
+    expect(lastOf('SET_CHAR_SIZE')?.charWidth).toBe(10);
+    const cols = lastOf('SET_TARGET_SIZE')?.cols as number;
+
+    cellWidth = 8;
+    window.dispatchEvent(new Event(STYLESHEET_LOADED_EVENT));
+    expect(lastOf('SET_CHAR_SIZE')?.charWidth).toBe(8);
+    expect(lastOf('SET_TARGET_SIZE')?.cols).toBeGreaterThan(cols);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // Stopped, it listens no more.
+    actor.stop();
+    cellWidth = 12;
+    window.dispatchEvent(new Event(STYLESHEET_LOADED_EVENT));
+    await Promise.resolve();
+    expect(lastOf('SET_CHAR_SIZE')?.charWidth).toBe(8);
   });
 
   it('sends an unchanged size again when asked to, and says it is a resend', () => {

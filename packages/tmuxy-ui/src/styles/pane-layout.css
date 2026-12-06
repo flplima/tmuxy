@@ -10,20 +10,33 @@
   /* Every pane paints the theme's terminal background at its own alpha
      (--inactive-pane-opacity here, --active-pane-opacity below) over the app
      background; what the remainder reveals is the platform's — the blurred
-     desktop on macOS, the desktop on Linux, the theme bg in a browser. */
-  background-color: color-mix(
-    in srgb,
-    var(--term-background) calc(var(--inactive-pane-opacity) * 100%),
-    transparent
-  );
+     desktop on macOS, the desktop on Linux, the theme bg in a browser. A
+     theme's layers (--pane-bg-image) go over it. */
+  background:
+    var(--pane-bg-image),
+    color-mix(
+      in srgb,
+      var(--term-background) calc(var(--inactive-pane-opacity) * 100%),
+      transparent
+    );
+  /* A theme's card (styles.css): a transparent border stands the surface in
+     from the cell box, at the sides by no more than the pane's reach into the
+     separator column, and the header and the text's padding give the same
+     back (pane-header.css, terminal.css), so the text keeps its cells. */
+  --pane-inset-x: min(var(--pane-inset), var(--pane-h-padding-left, 0px));
+  background-clip: padding-box;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  border-radius: 0;
+  border: 0 solid transparent;
+  border-width: var(--pane-inset) var(--pane-inset-x) 0;
+  border-radius: calc(var(--pane-radius) + var(--pane-inset))
+    calc(var(--pane-radius) + var(--pane-inset)) var(--pane-radius) var(--pane-radius);
+  box-shadow: var(--pane-shadow);
   /* Each pane reaches half a cell into the tmux separator column
      (getPaneStyle), so adjacent outlines coincide at the shared edge and the
      grid reads as one frame. */
-  outline: 1px solid color-mix(in srgb, var(--border-medium) 35%, transparent);
+  outline: var(--pane-outline-width) solid color-mix(in srgb, var(--border-medium) 35%, transparent);
   /* Opacity and background-color carry the active/inactive cue: without them
      here every focus change, swap and tab switch flips the pane's dim and
      surface in one frame. */
@@ -82,6 +95,11 @@
     transparent
   );
   outline-color: var(--pane-focus-border);
+  box-shadow: var(--pane-shadow-active);
+}
+
+.pane-layout-item.pane-inactive .pane-content {
+  filter: var(--pane-inactive-filter);
 }
 
 .pane-layout-item.pane-zoomed {

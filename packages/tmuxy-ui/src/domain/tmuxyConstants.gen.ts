@@ -205,10 +205,12 @@ export const OPENABLE_URL = {
 /** The themes the app ships, as the server lists them (`theme::get_themes_list`). */
 export const BUNDLED_THEMES = [
   { defaultMode: 'dark', displayName: 'Catppuccin', modes: ['dark', 'light'], name: 'catppuccin' },
+  { defaultMode: 'light', displayName: 'Charmmy', modes: ['dark', 'light'], name: 'charmmy' },
   { defaultMode: 'dark', displayName: 'Default', modes: ['dark', 'light'], name: 'default' },
   { defaultMode: 'dark', displayName: 'Dracula', modes: ['dark', 'light'], name: 'dracula' },
   { defaultMode: 'dark', displayName: 'Fallout', modes: ['dark', 'light'], name: 'fallout' },
   { defaultMode: 'dark', displayName: 'Gruvbox', modes: ['dark', 'light'], name: 'gruvbox' },
+  { defaultMode: 'light', displayName: 'Lisa', modes: ['dark', 'light'], name: 'lisa' },
   { defaultMode: 'dark', displayName: 'Nord', modes: ['dark', 'light'], name: 'nord' },
   { defaultMode: 'dark', displayName: 'Solarized', modes: ['dark', 'light'], name: 'solarized' },
   { defaultMode: 'dark', displayName: 'Tokyonight', modes: ['dark', 'light'], name: 'tokyonight' },

@@ -5,7 +5,13 @@
   width: 100%;
   height: calc(var(--line-height-terminal) + 2 * var(--spacing-md));
   flex: none;
-  background-color: var(--tmux-status-bg);
+  /* A theme may draw the line as a band of its own (styles.css): layers over
+     the colour, rounded, stood in from the sides and the bottom. */
+  background: var(--status-bg-image), var(--tmux-status-bg);
+  background-clip: padding-box;
+  border: 0 solid transparent;
+  border-width: 0 var(--status-inset) var(--status-inset);
+  border-radius: var(--status-radius);
   display: flex;
   align-items: center;
   justify-content: center;
