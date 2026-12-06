@@ -72,7 +72,7 @@ Set these in `tmuxy.conf` with `set -g`. Switches take `on` or `off`. Opacities 
 | Option                          | Default    | What it does                                                                                                |
 | ------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
 | `@tmuxy-theme`                  | `default`  | The theme's file name, without `.css`                                                                       |
-| `@tmuxy-theme-mode`             | `dark`     | `dark`, `light` or `auto` (follow the OS)                                                                   |
+| `@tmuxy-theme-mode`             | `auto`     | `dark`, `light` or `auto` (the theme's default, else the OS)                                                |
 | `@tmuxy-opacity`                | `1`        | Window chrome: title bar, sidebar, the gaps between panes. Below 1 the desktop app is see-through           |
 | `@tmuxy-active-pane-opacity`    | `1`        | The active pane's background                                                                                |
 | `@tmuxy-inactive-pane-opacity`  | `0.7`      | Every other pane's background                                                                               |

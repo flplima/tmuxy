@@ -142,8 +142,9 @@ not edit a built-in file: it is read-only and rewritten on every launch.
 
 A theme declares a palette per mode in a `:root.theme-dark { … }` block and a
 `:root.theme-light { … }` block. The Theme menu greys out a mode the current
-theme has no block for. **System** follows the operating system's dark/light
-setting.
+theme has no block for. **Auto** draws the mode the theme names in a plain
+`:root { --theme-default-mode: light; }` block (`dark` or `light`), and follows
+the operating system when it names none.
 
 ## Small tweaks without a theme
 
@@ -180,7 +181,7 @@ save the file). Opacities are 0.0–1.0; switches take `on`/`off`.
 | Option | Default | What it does |
 | --- | --- | --- |
 | `@tmuxy-theme` | default | The theme's file stem under `themes/`. |
-| `@tmuxy-theme-mode` | dark | `dark`, `light` or `auto` (follow the OS). |
+| `@tmuxy-theme-mode` | auto | `dark`, `light` or `auto` (the theme's default, else the OS). |
 | `@tmuxy-opacity` | 1 | Window chrome: title bar, sidebar, the gaps between panes. Below 1 the desktop app is see-through. |
 | `@tmuxy-active-pane-opacity` | 1 | The active pane's background. |
 | `@tmuxy-inactive-pane-opacity` | 0.7 | Every other pane's background. |

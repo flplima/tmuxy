@@ -1,5 +1,6 @@
 import { isTauri, tauriSchemeUrl } from './platform';
-import type { ResolvedThemeMode, ThemeMode } from '../domain/wireSettings';
+import type { ResolvedThemeMode, ThemeInfo, ThemeMode } from '../domain/wireSettings';
+import { BUNDLED_THEMES } from '../domain/tmuxyConstants.gen';
 import { DEFAULT_THEME } from './prefs';
 
 const THEME_LINK_ID = 'tmuxy-theme';
@@ -51,7 +52,7 @@ function ensureLink(id: string, href: string, before: Element | null): void {
   link.href = href;
   if (!current) {
     link.id = id;
-    link.addEventListener('load', syncThemeColor);
+    link.addEventListener('load', showMode);
     if (before) document.head.insertBefore(link, before);
     else document.head.appendChild(link);
     return;
@@ -63,7 +64,7 @@ function ensureLink(id: string, href: string, before: Element | null): void {
     delete link.dataset.pendingFor;
     current.remove();
     link.id = id;
-    syncThemeColor();
+    showMode();
   });
   link.addEventListener('error', () => {
     if (link.dataset.pendingFor === id) link.remove();
@@ -122,31 +123,68 @@ const darkScheme = () =>
     ? window.matchMedia('(prefers-color-scheme: dark)')
     : null;
 
-/** The palette `auto` means right now. */
-export function resolveThemeMode(mode: ThemeMode): ResolvedThemeMode {
-  if (mode !== 'auto') return mode;
+/** The operating system's dark/light setting; dark when it cannot say. */
+export function systemThemeMode(): ResolvedThemeMode {
   return darkScheme()?.matches === false ? 'light' : 'dark';
 }
 
+/**
+ * The palette `mode` means for `theme`. `auto` is the theme's declared default
+ * when it has that palette, else the OS setting, held to the palettes it has.
+ * A theme the list does not name is taken to have both and to declare none.
+ */
+export function resolveThemeMode(mode: ThemeMode, theme?: ThemeInfo): ResolvedThemeMode {
+  if (mode !== 'auto') return mode;
+  const has = (palette: ResolvedThemeMode) => theme?.modes.includes(palette) ?? true;
+  const declared = theme?.defaultMode;
+  if ((declared === 'dark' || declared === 'light') && has(declared)) return declared;
+  const system = systemThemeMode();
+  const other = system === 'dark' ? 'light' : 'dark';
+  return !has(system) && has(other) ? other : system;
+}
+
+/** The shipped list until the server's arrives, so the first frame is right. */
+let themes: ReadonlyArray<ThemeInfo> = BUNDLED_THEMES;
 let currentMode: ThemeMode = DEFAULT_THEME.mode;
 let followingSystem = false;
 
-function setModeClass(mode: ResolvedThemeMode): void {
+/**
+ * The theme whose stylesheet is on the page. During a switch that is still the
+ * old one: `auto` changes with the sheet, not a fetch ahead of it.
+ */
+function shownThemeName(): string {
+  const href = document.getElementById(THEME_LINK_ID)?.getAttribute('href') ?? '';
+  return /themes\/([\w-]+)\.css/.exec(href)?.[1] ?? currentThemeName;
+}
+
+/** Put the mode's class on <html>, resolved for the theme on screen. */
+function showMode(): void {
+  const shown = shownThemeName();
+  const mode = resolveThemeMode(
+    currentMode,
+    themes.find((t) => t.name === shown),
+  );
   const html = document.documentElement;
   html.classList.remove('theme-dark', 'theme-light');
   html.classList.add(`theme-${mode}`);
   syncThemeColor();
 }
 
-/** `auto` follows the OS from here on. */
+/** The server's list: what each theme's palettes and default mode are. */
+export function setThemesList(list: ReadonlyArray<ThemeInfo>): void {
+  if (list.length === 0) return;
+  themes = list;
+  showMode();
+}
+
+/** `auto` follows the theme's default, and the OS where it declares none. */
 export function applyThemeMode(mode: ThemeMode): void {
   currentMode = mode;
-  setModeClass(resolveThemeMode(mode));
-  if (mode === 'auto' && !followingSystem) {
+  showMode();
+  const scheme = mode === 'auto' && !followingSystem ? darkScheme() : null;
+  if (scheme) {
     followingSystem = true;
-    darkScheme()?.addEventListener('change', () => {
-      if (currentMode === 'auto') setModeClass(resolveThemeMode('auto'));
-    });
+    scheme.addEventListener('change', showMode);
   }
 }
 

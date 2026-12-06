@@ -126,6 +126,86 @@ pub fn theme_modes(css: &str) -> Vec<&'static str> {
         .collect()
 }
 
+/// The property, in a theme's plain `:root` block, that names the mode `auto`
+/// draws it in ([`theme_default_mode`]).
+pub const DEFAULT_MODE_TOKEN: &str = "--theme-default-mode";
+
+/// `css` with its comments cut out, their line breaks kept.
+pub fn without_comments(css: &str) -> String {
+    let mut out = String::with_capacity(css.len());
+    let mut rest = css;
+    while let Some(start) = rest.find("/*") {
+        out.push_str(&rest[..start]);
+        let end = rest[start + 2..]
+            .find("*/")
+            .map_or(rest.len(), |e| start + 2 + e + 2);
+        out.extend(rest[start..end].chars().filter(|c| *c == '\n'));
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The mode `auto` draws a theme in: `--theme-default-mode: dark | light` in a
+/// plain, top-level `:root` block, the last declaration winning as in CSS.
+/// Anything else declares none, and `auto` follows the OS.
+pub fn theme_default_mode(css: &str) -> Option<&'static str> {
+    let text = without_comments(css);
+    let mut declared = None;
+    let mut depth = 0usize;
+    let mut start = 0;
+    let mut in_root = false;
+    // A brace inside a string (`content: "{"`) opens no block.
+    let mut quote = None;
+    let mut escaped = false;
+    for (at, ch) in text.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match (quote, ch) {
+            (_, '\\') => escaped = true,
+            (Some(open), _) if ch == open => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(ch),
+            (None, '{') => {
+                if depth == 0 {
+                    in_root = text[start..at].trim() == ":root";
+                    start = at + 1;
+                }
+                depth += 1;
+            }
+            (None, '}') => {
+                if depth == 1 {
+                    if in_root {
+                        declared = default_mode_in(&text[start..at]).unwrap_or(declared);
+                    }
+                    start = at + 1;
+                }
+                depth = depth.saturating_sub(1);
+            }
+            // An `@import …;` before a block is not part of its selector.
+            (None, ';') if depth == 0 => start = at + 1,
+            (None, _) => {}
+        }
+    }
+    declared
+}
+
+/// What a block's last `--theme-default-mode` says: `None` when it has none,
+/// `Some(None)` when its value is not a mode.
+fn default_mode_in(block: &str) -> Option<Option<&'static str>> {
+    block
+        .split(';')
+        .filter_map(|declaration| declaration.split_once(':'))
+        .rfind(|(name, _)| name.trim() == DEFAULT_MODE_TOKEN)
+        .map(|(_, value)| match value.trim() {
+            "dark" => Some("dark"),
+            "light" => Some("light"),
+            _ => None,
+        })
+}
+
 /// The mirrored scripts' directory: the data dir's `bin/`.
 pub fn bin_dir() -> PathBuf {
     Layout::current().bin()

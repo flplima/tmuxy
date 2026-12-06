@@ -3,8 +3,10 @@
 //! and the DOM are not API; `tmuxy plugin check` warns on a theme that
 //! reaches past this, and fails on nothing.
 
-/// The custom properties a theme sets, in `:root.theme-dark` and
-/// `:root.theme-light`: every one `themes/default.css` sets (a test holds
+use crate::session::{without_comments, DEFAULT_MODE_TOKEN};
+
+/// The custom properties a theme sets: [`DEFAULT_MODE_TOKEN`], and in
+/// `:root.theme-dark` and `:root.theme-light` every one `themes/default.css` sets (a test holds
 /// the two equal), then the fonts the app's own stylesheet sets.
 pub const TOKENS: &[&str] = &[
     "--accent-blue-bg",
@@ -62,6 +64,7 @@ pub const TOKENS: &[&str] = &[
     "--text-secondary",
     "--text-subtle",
     "--theme-accent",
+    DEFAULT_MODE_TOKEN,
     "--tmux-status-bg",
     "--window-bg-rgb",
     "--font-mono",
@@ -137,21 +140,6 @@ pub fn selector_warnings(css: &str) -> Vec<(usize, String)> {
         }
     }
     warnings
-}
-
-fn without_comments(css: &str) -> String {
-    let mut out = String::with_capacity(css.len());
-    let mut rest = css;
-    while let Some(start) = rest.find("/*") {
-        out.push_str(&rest[..start]);
-        let end = rest[start + 2..]
-            .find("*/")
-            .map_or(rest.len(), |e| start + 2 + e + 2);
-        out.extend(rest[start..end].chars().filter(|c| *c == '\n'));
-        rest = &rest[end..];
-    }
-    out.push_str(rest);
-    out
 }
 
 /// What a selector list names outside the contract, each once.

@@ -1,5 +1,9 @@
 /* Catppuccin theme - https://catppuccin.com */
 
+:root {
+  --theme-default-mode: dark;
+}
+
 :root.theme-dark {
   /* Terminal Colors - Catppuccin Mocha */
   --term-black: #45475a;

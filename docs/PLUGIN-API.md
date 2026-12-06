@@ -155,6 +155,7 @@ warns (and passes) when a theme's selector names anything else
 | Selector part | Holds |
 | --- | --- |
 | `:root.theme-dark`, `:root.theme-light` | The mode a theme styles; it sets its tokens here |
+| `:root` | Where it declares `--theme-default-mode` |
 | `[data-item]` | The item's id (`core.status.host`, `clock.time`). A built-in's sits on a wrapper that draws no box: its part is a child (`[data-item="core.status.host"] > *`). |
 | `[data-area]` | The area the item is drawn in (`status.right`) |
 | `[data-class]` | The value's `class`, when it is one word of `[a-z0-9-]` |
@@ -165,6 +166,7 @@ A value's `percentage` is the custom property `--item-percentage` (`0%` to
 
 | Token | Sets |
 | --- | --- |
+| `--theme-default-mode` | `dark` or `light`: the mode **Auto** draws the theme in, when it has that palette. Declared in a plain, top-level `:root` block, unlike the rest; anything else declares none, and Auto follows the OS. Read from the file, so `@tmuxy-css-*` and `custom.css` do not set it |
 | `--term-background`, `--term-foreground` | The terminal's own colors |
 | `--term-black`, `--term-red`, `--term-green`, `--term-yellow`, `--term-blue`, `--term-magenta`, `--term-cyan`, `--term-white` | The ANSI palette |
 | `--term-bright-black`, `--term-bright-red`, `--term-bright-green`, `--term-bright-yellow`, `--term-bright-blue`, `--term-bright-magenta`, `--term-bright-cyan`, `--term-bright-white` | Its bright half |

@@ -128,11 +128,11 @@ describe('theme faces', () => {
   );
 
   it.each(THEME_FILES)('%s only re-declares tokens', (file) => {
-    // Every rule is a face's token block; no theme restyles an element.
-    const css = readFileSync(`${UI_DIR}/public/themes/${file}`, 'utf8').replace(
-      /\/\*[\s\S]*?\*\//g,
-      '',
-    );
+    // Every rule is a face's token block, but for the plain `:root` one that
+    // names the mode Auto draws; no theme restyles an element.
+    const css = readFileSync(`${UI_DIR}/public/themes/${file}`, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/:root\s*\{\s*--theme-default-mode:\s*(dark|light);\s*\}/, '');
     const selectors = [...css.matchAll(/([^{}@;]+)\{/g)].map((m) => m[1].trim());
     expect(selectors.every((s) => /^:root\.theme-(dark|light)$/.test(s))).toBe(true);
   });

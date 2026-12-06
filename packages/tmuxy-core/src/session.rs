@@ -493,3 +493,5 @@ mod tests_layout;
 mod tests_own_socket;
 #[cfg(test)]
 mod tests_state;
+#[cfg(test)]
+mod tests_theme;

@@ -312,22 +312,6 @@ fn a_built_in_theme_the_build_no_longer_ships_is_removed_and_a_users_own_kept() 
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[test]
-fn a_theme_supports_the_modes_whose_blocks_declare_something() {
-    assert_eq!(
-        theme_modes(":root.theme-dark {\n  --a: 1;\n}\n:root.theme-light {\n}\n"),
-        vec!["dark"]
-    );
-    assert_eq!(
-        theme_modes(":root.theme-dark { --a: 1 } :root.theme-light { --a: 2 }"),
-        vec!["dark", "light"]
-    );
-    assert!(theme_modes("body { color: red }").is_empty());
-    for (name, css) in BUNDLED_THEMES {
-        assert!(theme_modes(css).contains(&"dark"), "{name}");
-    }
-}
-
 /// An older build's file has no such key: the choice is simply unmade, and
 /// reading it does not fail.
 #[test]

@@ -1,5 +1,9 @@
 /* Nord theme - https://www.nordtheme.com */
 
+:root {
+  --theme-default-mode: dark;
+}
+
 :root.theme-dark {
   --term-black: #3b4252;
   --term-red: #bf616a;

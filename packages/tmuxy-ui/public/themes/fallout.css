@@ -8,6 +8,10 @@
 
 @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
 
+:root {
+  --theme-default-mode: dark;
+}
+
 :root.theme-dark {
   --font-mono: 'VT323', 'FiraCode Nerd Font', monospace;
   --font-size-md: 14px;

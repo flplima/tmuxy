@@ -369,7 +369,14 @@ describe('themeMenuSpec and debugMenuSpec', () => {
     expect(checked('theme-set-default')).toBe(false);
     expect(checked('theme-mode-dark')).toBe(true);
     expect(disabled(spec, 'theme-mode-light')).toBe(true);
-    expect(disabled(spec, 'theme-mode-auto')).toBe(true);
+    // Auto only resolves to a palette the theme has, so one is enough.
+    expect(disabled(spec, 'theme-mode-auto')).toBe(false);
+    expect(find(spec, 'theme-mode-auto')).toMatchObject({ label: 'Auto', checked: false });
+
+    const bare = themeMenuSpec(
+      ctx({ themeName: 'bare', availableThemes: [{ name: 'bare', displayName: 'B', modes: [] }] }),
+    );
+    expect(disabled(bare, 'theme-mode-auto')).toBe(true);
   });
 
   // Config beats menu state: an option tmuxy.conf sets is the config's, so

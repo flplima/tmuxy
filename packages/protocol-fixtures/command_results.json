@@ -278,6 +278,7 @@
   "get_themes_list": [
     [
       {
+        "defaultMode": "dark",
         "displayName": "Tokyo Night",
         "modes": [
           "dark",
