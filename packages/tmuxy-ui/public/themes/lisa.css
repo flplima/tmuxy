@@ -6,8 +6,6 @@
    and truecolor cells keep to the two (--term-extended-colors). The dark face
    is the same desk with the lights off. */
 
-@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
-
 :root {
   --theme-default-mode: light;
 }

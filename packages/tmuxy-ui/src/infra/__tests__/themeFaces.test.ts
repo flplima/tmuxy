@@ -144,6 +144,17 @@ describe('theme faces', () => {
     },
   );
 
+  it.each(THEME_FILES)('%s loads nothing from another origin', (file) => {
+    // The page's content security policy takes stylesheets and fonts from the
+    // app alone: an `@import` of a web font fails the whole sheet, and the
+    // theme never applies. A theme's font ships with the app (fonts/).
+    const css = readFileSync(`${UI_DIR}/public/themes/${file}`, 'utf8').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    );
+    expect(css).not.toMatch(/@import|url\(\s*['"]?(https?:)?\/\//);
+  });
+
   it.each(THEME_FILES)('%s only re-declares tokens', (file) => {
     // Every rule is a face's token block, but for the plain `:root` one that
     // names the mode Auto draws; no theme restyles an element.
