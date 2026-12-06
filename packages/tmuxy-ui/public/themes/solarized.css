@@ -86,10 +86,14 @@
      with the accent, the outline the accent stepped back to 60% toward the
      pane. Inactive titles are solarized's comment tones (base01, base1),
      lifted to 4.5:1 on the header; the active title is the accent where it
-     reads at 4.5:1 on its header, else the nearest shade of it that does. */
+     reads at 4.5:1 on its header, else the nearest shade of it that does.
+     The line under a header is its inactive title 30% over it, the
+     active one's the outline. */
   --pane-header-bg: #063541;
   --pane-header-bg-active: #1f3c2d;
   --pane-focus-border: #746916;
+  --pane-header-border: #2f545b;
+  --pane-header-border-active: var(--pane-focus-border);
   --pane-header-accent: var(--pane-header-text-active);
 }
 
@@ -165,9 +169,12 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
 
-  /* The headers and the active outline, by the dark face's rules. */
+  /* The headers, the line under each and the active outline, by the dark
+     face's rules. */
   --pane-header-bg: #f6f0dd;
   --pane-header-bg-active: #eadfbf;
   --pane-focus-border: #b6a05b;
+  --pane-header-border: #c6cabe;
+  --pane-header-border-active: var(--pane-focus-border);
   --pane-header-accent: var(--pane-header-text-active);
 }

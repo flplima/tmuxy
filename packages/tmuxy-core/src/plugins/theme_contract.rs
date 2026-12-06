@@ -40,6 +40,8 @@ pub const TOKENS: &[&str] = &[
     "--pane-header-accent",
     "--pane-header-bg",
     "--pane-header-bg-active",
+    "--pane-header-border",
+    "--pane-header-border-active",
     "--pane-header-text-active",
     "--pane-header-text-inactive",
     "--shadow-lg",

@@ -177,6 +177,10 @@
      colour, the title's own ground and where it sits. */
   --pane-header-bg: color-mix(in srgb, var(--border-medium) 30%, transparent);
   --pane-header-bg-active: var(--pane-header-bg);
+  /* The 1px line along a header's bottom edge, inside its row, and the
+     active header's: the border colour, and the active outline's. */
+  --pane-header-border: var(--border-medium);
+  --pane-header-border-active: var(--pane-focus-border);
   --pane-header-accent: var(--theme-accent);
   --pane-title-bg: transparent;
   --pane-title-align: flex-start;

@@ -91,6 +91,8 @@
     "doc Themes: --pane-header-accent",
     "doc Themes: --pane-header-bg",
     "doc Themes: --pane-header-bg-active",
+    "doc Themes: --pane-header-border",
+    "doc Themes: --pane-header-border-active",
     "doc Themes: --pane-header-text-active",
     "doc Themes: --pane-header-text-inactive",
     "doc Themes: --pane-inactive-filter",

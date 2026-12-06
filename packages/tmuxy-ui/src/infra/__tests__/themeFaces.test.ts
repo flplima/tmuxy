@@ -196,6 +196,35 @@ describe('theme faces', () => {
     },
   );
 
+  // The line under a pane header: the inactive title 30% over the header,
+  // and the active outline's colour under the active one. A theme drawing its
+  // own headers (a layered background, as charmmy and lisa do) picks lines of
+  // its own; every face declares both, and each reads against its header.
+  it.each(FACES.map((f) => [f.name, f] as const))(
+    '%s: the line under each pane header follows the standard',
+    (_, face) => {
+      expect({
+        declared: ['--pane-header-border', '--pane-header-border-active'].filter(
+          (name) => name in face.own,
+        ),
+      }).toEqual({ declared: ['--pane-header-border', '--pane-header-border-active'] });
+      const header = ownGround(face, '--pane-header-bg')!;
+      const activeHeader = ownGround(face, '--pane-header-bg-active') ?? header;
+      const line = colorOf(face, '--pane-header-border');
+      const activeLine = colorOf(face, '--pane-header-border-active');
+      const layered = resolve(face.vars, face.own['--pane-header-bg']).includes('(');
+      if (!layered) {
+        const title = colorOf(face, '--pane-header-text-inactive');
+        const mix = header.map((c, i) => Math.round(c * 0.7 + title[i] * 0.3));
+        const near = (a: number[], b: number[]) => a.every((c, i) => Math.abs(c - b[i]) <= 1);
+        expect({ inactive: near(line, mix) }).toEqual({ inactive: true });
+        expect(activeLine).toEqual(colorOf(face, '--pane-focus-border'));
+      }
+      expect({ inactive: contrast(line, header) >= 1.3 }).toEqual({ inactive: true });
+      expect({ active: contrast(activeLine, activeHeader) >= 1.3 }).toEqual({ active: true });
+    },
+  );
+
   it.each(FACES.map((f) => [f.name, f] as const))(
     '%s: the status line and the accent read at 4.5:1',
     (_, face) => {

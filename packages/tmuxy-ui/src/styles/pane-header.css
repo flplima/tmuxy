@@ -15,11 +15,29 @@
   box-sizing: border-box;
   padding: 0;
   gap: 0;
+  position: relative;
+}
+
+/* The line under the header (--pane-header-border): over its title and
+   buttons, inside its row, so the text below keeps its place. */
+.pane-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--pane-header-border);
+  pointer-events: none;
 }
 
 .pane-header-active {
   color: var(--pane-header-text-inactive);
   background: var(--pane-header-bg-active);
+}
+
+.pane-header-active::after {
+  background: var(--pane-header-border-active);
 }
 
 /* A tiled pane's card stands in at the top by --pane-inset (pane-layout.css):

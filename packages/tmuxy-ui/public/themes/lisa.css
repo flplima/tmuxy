@@ -115,6 +115,9 @@
     repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
       calc(100% - 3.5em) 11px no-repeat,
     var(--lisa-bg);
+  /* The line under a header is ink, as every edge is. */
+  --pane-header-border: var(--lisa-fg);
+  --pane-header-border-active: var(--lisa-fg);
   --pane-header-accent: var(--lisa-fg);
   --pane-title-bg: var(--lisa-bg);
   --pane-title-align: center;
@@ -229,6 +232,9 @@
     repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
       calc(100% - 3.5em) 11px no-repeat,
     var(--lisa-bg);
+  /* The line under a header is ink, as every edge is. */
+  --pane-header-border: var(--lisa-fg);
+  --pane-header-border-active: var(--lisa-fg);
   --pane-header-accent: var(--lisa-fg);
   --pane-title-bg: var(--lisa-bg);
   --pane-title-align: center;
