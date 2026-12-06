@@ -16,6 +16,7 @@ import {
   selectActivePaneTree,
   selectHiddenWindowPanes,
   selectGroupSwitchPaneIds,
+  selectGridSlack,
 } from '../machines/selectors/panesAndSidebars';
 import {
   selectDraggedPaneId,
@@ -73,6 +74,8 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   const suppressLayoutTransition = useAppSelector(selectSuppressLayoutTransition);
   const groupSwitchPanes = useAppSelector(selectGroupSwitchPaneIds);
   const paneKeyOverrides = useAppSelector(selectPaneKeyOverrides);
+  // A theme's inner padding, as room shared out between the cards.
+  const slack = useAppSelector(selectGridSlack);
 
   // The active cue means "the keyboard is in this tiled pane".
   const keyboardElsewhere = useAppSelector(selectKeyboardElsewhere);
@@ -117,8 +120,8 @@ export function PaneLayout({ children }: PaneLayoutProps) {
 
   const hPadding = paneContentPadding(charWidth);
   const grid = useMemo(
-    () => gridPixelSize(totalWidth, totalHeight, charWidth, charHeight),
-    [totalWidth, totalHeight, charWidth, charHeight],
+    () => gridPixelSize(totalWidth, totalHeight, charWidth, charHeight, slack),
+    [totalWidth, totalHeight, charWidth, charHeight, slack],
   );
 
   // .pane-layout is inset by the container's padding (CSS), so pane positions
@@ -157,7 +160,15 @@ export function PaneLayout({ children }: PaneLayoutProps) {
     (pane: TmuxPane): React.CSSProperties => {
       // A collapsed stacked pane (height 1) renders as 2 rows, header plus a
       // blank content row, as tmux does; TerminalPane hides that row.
-      const box = paneBox(pane, charWidth, charHeight, centeringOffset.x, centeringOffset.y);
+      const paneSlack = slack.panes.get(pane.tmuxId);
+      const box = paneBox(
+        pane,
+        charWidth,
+        charHeight,
+        centeringOffset.x,
+        centeringOffset.y,
+        paneSlack,
+      );
       return {
         position: 'absolute',
         left: box.left,
@@ -167,9 +178,12 @@ export function PaneLayout({ children }: PaneLayoutProps) {
         // Half a cell each side, so the text aligns to the tmux column grid.
         '--pane-h-padding-left': `${hPadding}px`,
         '--pane-h-padding-right': `${hPadding}px`,
+        // Half the card's slack each side: the text centred in it.
+        '--pane-slack-x': `${(paneSlack?.extraX ?? 0) / 2}px`,
+        '--pane-slack-y': `${(paneSlack?.extraY ?? 0) / 2}px`,
       } as React.CSSProperties;
     },
-    [charWidth, charHeight, centeringOffset, hPadding],
+    [charWidth, charHeight, centeringOffset, hPadding, slack],
   );
 
   const getPaneClassName = useCallback(
@@ -307,6 +321,16 @@ export function PaneLayout({ children }: PaneLayoutProps) {
             charHeight,
             centeringOffset.x,
             centeringOffset.y,
+            // The ghost is the target pane's cells: its card is that pane's.
+            slack.panes.get(
+              visiblePanes.find(
+                (p) =>
+                  p.x === dropTarget.x &&
+                  p.y === dropTarget.y &&
+                  p.width === dropTarget.width &&
+                  p.height === dropTarget.height,
+              )?.tmuxId ?? '',
+            ),
           );
           return <div className="pane-drag-ghost" style={{ position: 'absolute', ...box }} />;
         })()}
@@ -317,6 +341,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
         charWidth={charWidth}
         charHeight={charHeight}
         centeringOffset={centeringOffset}
+        slack={slack}
       />
     </div>
   );

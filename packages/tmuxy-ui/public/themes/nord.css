@@ -84,10 +84,14 @@
      with the accent, the outline the accent stepped back to 60% toward the
      pane. Inactive titles are nord's comment (nord3, brightened), lifted to
      4.5:1 on the header; the active title is the accent where it reads at
-     4.5:1 on its header, else the nearest shade of it that does. */
+     4.5:1 on its header, else the nearest shade of it that does.
+     The line under a header is its inactive title 30% over it, the
+     active one's the outline. */
   --pane-header-bg: #3a4150;
   --pane-header-bg-active: #3c4a57;
   --pane-focus-border: #648896;
+  --pane-header-border: #5a6271;
+  --pane-header-border-active: var(--pane-focus-border);
 }
 
 :root.theme-light {
@@ -162,9 +166,12 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
 
-  /* The headers and the active outline, by the dark face's rules. */
+  /* The headers, the line under each and the active outline, by the dark
+     face's rules. */
   --pane-header-bg: #e6eaf0;
   --pane-header-bg-active: #d2dae4;
   --pane-focus-border: #8b9fb8;
+  --pane-header-border: #bdc3cf;
+  --pane-header-border-active: var(--pane-focus-border);
   --pane-header-accent: var(--pane-header-text-active);
 }

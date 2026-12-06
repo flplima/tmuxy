@@ -37,6 +37,7 @@ import {
   sideOf,
 } from './groupDrop';
 import { centeringOffset, gridExtent, paneBox } from '../../domain/paneGeometry';
+import { NO_SLACK } from '../../domain/paneSlack';
 import { TmuxOp } from '../../domain/commands';
 import { haptics } from '../../infra/haptics';
 
@@ -106,6 +107,7 @@ export const dragMachine = setup({
     paneWindowId: null,
     panesInWindow: 0,
     groups: {},
+    slack: NO_SLACK,
     pendingSwap: null,
     drag: null,
   },
@@ -127,7 +129,8 @@ export const dragMachine = setup({
                 currentY: event.startY,
                 origin: centeringOffset(
                   event.containerWidth,
-                  gridExtent(event.panes, null, { cols: 0, rows: 0 }).cols * event.charWidth,
+                  gridExtent(event.panes, null, { cols: 0, rows: 0 }).cols * event.charWidth +
+                    event.slack.width,
                 ),
                 originalX: pane?.x ?? 0,
                 originalY: pane?.y ?? 0,
@@ -147,6 +150,7 @@ export const dragMachine = setup({
                 pendingSwap: null,
                 panes: event.panes,
                 groups: event.groups,
+                slack: event.slack,
                 tabStrip: event.tabStrip,
                 paneWindowId: event.paneWindowId,
                 panesInWindow: event.panesInWindow,
@@ -227,6 +231,7 @@ export const dragMachine = setup({
                 context.charWidth,
                 context.charHeight,
                 origin,
+                context.slack,
               ),
               draggedId,
               groupOf(context.groups, draggedId) !== null,
@@ -260,11 +265,19 @@ export const dragMachine = setup({
                 context.charWidth,
                 context.charHeight,
                 origin,
+                context.slack,
               );
               const pane = context.panes.find((p) => p.tmuxId === target);
               const leaveSide = pane
                 ? sideOf(
-                    paneBox(pane, context.charWidth, context.charHeight, origin.x, origin.y),
+                    paneBox(
+                      pane,
+                      context.charWidth,
+                      context.charHeight,
+                      origin.x,
+                      origin.y,
+                      context.slack.panes.get(pane.tmuxId),
+                    ),
                     cursorContainerX,
                     cursorContainerY,
                   )
@@ -293,6 +306,7 @@ export const dragMachine = setup({
               context.charWidth,
               context.charHeight,
               origin,
+              context.slack,
             );
 
             // A pane swaps once the pointer has rested on it for a moment: one

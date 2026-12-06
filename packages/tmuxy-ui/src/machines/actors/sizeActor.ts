@@ -43,6 +43,14 @@ export interface MeasureFn {
 
 const RESIZE_DEBOUNCE_MS = 100;
 
+/** The theme's inner pane padding (`--pane-padding`, styles.css), in pixels. */
+function readPanePadding(): number {
+  const value = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue('--pane-padding'),
+  );
+  return Number.isFinite(value) ? value : 0;
+}
+
 export interface SizeActorOptions {
   /**
    * Take the phone layout (or not) whatever the media query says — for a
@@ -152,9 +160,21 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     // The first measurement may have used a fallback font.
     document.fonts.ready.then(remeasure);
 
-    // A theme may draw the terminal in a font of its own: measured once its
-    // sheet is in, and again once the font the measurement asked for loads.
+    // A theme's inner pane padding: the window gives up the room for it.
+    let sentPadding: number | null = null;
+    const sendPanePadding = () => {
+      const padding = readPanePadding();
+      if (padding === sentPadding) return;
+      sentPadding = padding;
+      input.parent.send({ type: 'SET_PANE_PADDING', padding });
+    };
+    sendPanePadding();
+
+    // A theme may draw the terminal in a font of its own, and pad its panes:
+    // measured once its sheet is in, and again once the font the measurement
+    // asked for loads.
     const handleStylesheet = () => {
+      sendPanePadding();
       remeasure();
       document.fonts.ready.then(remeasure);
     };

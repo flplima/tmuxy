@@ -13,5 +13,6 @@ export const viewportGlobalEvents = {
   CLIENT_SIZE_UNREPORTED: { actions: 'viewport_sizeUnreported' },
   SET_CONTAINER_SIZE: { actions: ['viewport_setContainerSize', 'viewport_announceCellSize'] },
   SET_BODY_SIZE: { actions: 'viewport_setBodySize' },
+  SET_PANE_PADDING: { actions: 'viewport_setPanePadding' },
   OBSERVE_CONTAINER: { actions: 'viewport_observeContainer' },
 } as const;

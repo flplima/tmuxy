@@ -58,10 +58,17 @@
 
 .pane-content {
   /* The pane's reach into the tmux separator column, per side, less what a
-     theme's card stands in by (pane-layout.css). */
-  padding: 0 var(--pane-edge-right) 0 var(--pane-edge-left);
-  --pane-edge-left: calc(var(--pane-h-padding-left, 0px) - var(--pane-inset-x, 0px));
-  --pane-edge-right: calc(var(--pane-h-padding-right, 0px) - var(--pane-inset-x, 0px));
+     theme's card stands in by (pane-layout.css), and half the card's slack
+     from a theme's --pane-padding on each side (PaneLayout), which centres
+     the text in the card. */
+  padding: var(--pane-slack-y, 0px) var(--pane-edge-right) var(--pane-slack-y, 0px)
+    var(--pane-edge-left);
+  --pane-edge-left: calc(
+    var(--pane-h-padding-left, 0px) - var(--pane-inset-x, 0px) + var(--pane-slack-x, 0px)
+  );
+  --pane-edge-right: calc(
+    var(--pane-h-padding-right, 0px) - var(--pane-inset-x, 0px) + var(--pane-slack-x, 0px)
+  );
   flex: 1;
   position: relative;
   box-sizing: border-box;
@@ -185,7 +192,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--pane-slack-y, 0px);
   pointer-events: none;
 }
 
@@ -202,9 +209,14 @@
    instead (components/paneContentAnchor.ts): the rows are already the new
    ones while the box is still opening, and hung from the bottom they would
    start out far above where they land. */
-.pane-layout-item[data-content-anchor='top'] .pane-live-screen,
-.pane-layout-item[data-content-anchor='top'] .terminal-edges {
+.pane-layout-item[data-content-anchor='top'] .pane-live-screen {
   top: 0;
+  bottom: auto;
+}
+
+/* The edges hang in `.pane-content`'s padding box: from its slack. */
+.pane-layout-item[data-content-anchor='top'] .terminal-edges {
+  top: var(--pane-slack-y, 0px);
   bottom: auto;
 }
 

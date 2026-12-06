@@ -97,6 +97,8 @@
     repeating-linear-gradient(45deg, rgba(255, 183, 216, 0.22) 0 10px, transparent 10px 20px);
 
   --pane-inset: 3px;
+  /* Room around the text inside the card: the window gives it up in cells. */
+  --pane-padding: 8px;
   --pane-radius: 14px;
   --pane-outline-width: 0px;
   --pane-bg-image:
@@ -113,6 +115,11 @@
     radial-gradient(circle, rgba(255, 255, 255, 0.3) 1.4px, transparent 2px) 0 0 / 9px 9px,
     radial-gradient(circle, rgba(255, 255, 255, 0.3) 1.4px, transparent 2px) 4.5px 4.5px / 9px 9px,
     var(--theme-accent);
+  /* The line under a header: its inactive title 30% over the stripes'
+     ground, as on every theme; the active one a plum a step off the
+     accent, since the outline's colour is that header's own. */
+  --pane-header-border: #bc9dc9;
+  --pane-header-border-active: #7a1446;
   --pane-header-accent: var(--charmmy-on-accent);
 
   --tab-radius: 999px;
@@ -218,6 +225,8 @@
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 10px, transparent 10px 20px);
 
   --pane-inset: 3px;
+  /* Room around the text inside the card: the window gives it up in cells. */
+  --pane-padding: 8px;
   --pane-radius: 14px;
   --pane-outline-width: 0px;
   --pane-bg-image:
@@ -234,6 +243,11 @@
     radial-gradient(circle, rgba(43, 16, 48, 0.22) 1.4px, transparent 2px) 0 0 / 9px 9px,
     radial-gradient(circle, rgba(43, 16, 48, 0.22) 1.4px, transparent 2px) 4.5px 4.5px / 9px 9px,
     var(--theme-accent);
+  /* The line under a header: its inactive title 30% over the stripes'
+     ground, as on every theme; the active one a plum a step off the
+     accent, since the outline's colour is that header's own. */
+  --pane-header-border: #8e6c95;
+  --pane-header-border-active: #d2508f;
   --pane-header-accent: var(--charmmy-on-accent);
 
   --tab-radius: 999px;

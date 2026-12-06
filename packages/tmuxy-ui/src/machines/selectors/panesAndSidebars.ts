@@ -1,5 +1,6 @@
 import { PHONE_MENU_VIEW } from '../../domain/ui/phoneAreas';
-import { selectPhoneBottomView } from './layout';
+import { selectPanePadding, selectPhoneBottomView } from './layout';
+import { gridSlack } from '../../domain/paneSlack';
 import { paneJumpOrder } from '../../domain/jumpHints';
 import { CONTAINER_PADDING_X } from '../../constants/layout';
 import type { AppMachineContext } from '../types/context';
@@ -220,6 +221,15 @@ export const selectVisiblePanes = createMemoizedSelector(
     floatPanes: ctx.floatPanes,
   }),
   selectVisiblePanesUncached,
+);
+
+/** The visible panes' share of the theme's inner padding (domain/paneSlack.ts). */
+export const selectGridSlack = createMemoizedSelector(
+  (ctx: AppMachineContext) => ({
+    panes: selectVisiblePanes(ctx),
+    padding: selectPanePadding(ctx),
+  }),
+  (ctx: AppMachineContext) => gridSlack(selectVisiblePanes(ctx), selectPanePadding(ctx)),
 );
 
 /**

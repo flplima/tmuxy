@@ -10,7 +10,7 @@
 
 import { useAppSend } from '../machines/appHooks';
 import { layoutDividers } from './dividerLayout';
-import { dividerBox } from '../domain/paneGeometry';
+import { slackDividerBox, type GridSlack } from '../domain/paneSlack';
 import type { PaneCellBox } from '../machines/types/domain';
 import type { TmuxPane } from '../domain/client';
 import { haptics } from '../infra/haptics';
@@ -25,6 +25,8 @@ interface ResizeDividersProps {
   charWidth: number;
   charHeight: number;
   centeringOffset: { x: number; y: number };
+  /** A theme's padding: the dividers sit on the padded cards' edges. */
+  slack: GridSlack;
 }
 
 /** px */
@@ -36,6 +38,7 @@ export function ResizeDividers({
   charWidth,
   charHeight,
   centeringOffset,
+  slack,
 }: ResizeDividersProps) {
   const send = useAppSend();
   const geometry: Record<PaneId, PaneCellBox> = Object.fromEntries(
@@ -59,7 +62,15 @@ export function ResizeDividers({
             aria-disabled={locked || undefined}
             style={{
               cursor: locked ? 'not-allowed' : isH ? 'ns-resize' : 'ew-resize',
-              ...dividerBox(div, charWidth, charHeight, centeringOffset, DIVIDER_THICKNESS),
+              ...slackDividerBox(
+                div,
+                panes,
+                slack,
+                charWidth,
+                charHeight,
+                centeringOffset,
+                DIVIDER_THICKNESS,
+              ),
             }}
             onMouseDown={(e) => {
               e.preventDefault();

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { PANE_ENTER_FROM_OPACITY } from '../constants/layout';
 import { cssDurationMs } from '../infra/dom/cssTiming';
 import { paneBox, type PaneBox } from '../domain/paneGeometry';
+import { useAppSelector } from '../machines/appHooks';
+import { selectGridSlack } from '../machines/selectors/panesAndSidebars';
 import { findEnterFromBox } from './paneTransitions';
 import { parseSwipeNeighbor } from '../machines/gestures/gestures';
 import type { TmuxPane } from '../domain/client';
@@ -25,6 +27,8 @@ export function useRenderedPanesAndView({
   charHeight: number;
   centeringOffset: { x: number; y: number };
 }) {
+  // A theme's padding: each card's share, as PaneLayout draws it.
+  const slack = useAppSelector(selectGridSlack);
   // One list, sorted by effective key, so React reconciles by key across tab
   // switches: the other windows' panes stay mounted (hidden), and a tab switch
   // is a class swap, not a remount.
@@ -66,11 +70,18 @@ export function useRenderedPanesAndView({
         hidden,
         box: hidden
           ? null
-          : paneBox(pane, charWidth, charHeight, centeringOffset.x, centeringOffset.y),
+          : paneBox(
+              pane,
+              charWidth,
+              charHeight,
+              centeringOffset.x,
+              centeringOffset.y,
+              slack.panes.get(pane.tmuxId),
+            ),
       });
     }
     return view;
-  }, [renderedPanes, paneKeyOverrides, charWidth, charHeight, centeringOffset]);
+  }, [renderedPanes, paneKeyOverrides, charWidth, charHeight, centeringOffset, slack]);
 
   return { renderedPanes, currView };
 }

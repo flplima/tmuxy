@@ -163,6 +163,10 @@
      (an inset ring is a border under the text). The 1px outline is the
      default edge. */
   --pane-inset: 0px;
+  /* Room between a tiled pane's card and its text, on every side. The window
+     gives it up in whole cells (domain/paneSlack.ts), so a pane with fewer
+     splits beside it gets more, and its text sits centred in the card. */
+  --pane-padding: 0px;
   --pane-radius: 0px;
   --pane-outline-width: 1px;
   /* The active pane's outline: the accent, or a step of it back toward the
@@ -177,6 +181,10 @@
      colour, the title's own ground and where it sits. */
   --pane-header-bg: color-mix(in srgb, var(--border-medium) 30%, transparent);
   --pane-header-bg-active: var(--pane-header-bg);
+  /* The 1px line along a header's bottom edge, inside its row, and the
+     active header's: the border colour, and the active outline's. */
+  --pane-header-border: var(--border-medium);
+  --pane-header-border-active: var(--pane-focus-border);
   --pane-header-accent: var(--theme-accent);
   --pane-title-bg: transparent;
   --pane-title-align: flex-start;

@@ -97,4 +97,20 @@ describe('the size a client reports', () => {
       [100, 30],
     ]);
   });
+
+  // A theme's --pane-padding: the window gives up the cells its one pane needs
+  // for a padding each side (12px of 9px columns is 2, of 24px rows is 1), and
+  // takes them back when the theme has none.
+  it('leaves room for a theme padding the panes, and takes it back', () => {
+    const { actor, reports } = largerClient();
+    actor.send(heldAt80x24(1));
+    actor.send({ type: 'SET_CHAR_SIZE', charWidth: 9, charHeight: 24, cellGap: 0 });
+    actor.send({ type: 'SET_PANE_PADDING', padding: 6 });
+    actor.send({ type: 'SET_PANE_PADDING', padding: 0 });
+    expect(reports()).toEqual([
+      [120, 30],
+      [118, 29],
+      [120, 30],
+    ]);
+  });
 });
