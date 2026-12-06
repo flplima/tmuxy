@@ -97,7 +97,7 @@ export const ThemeSubmenu: Story = {
 
     const dark = await waitFor(() => menu.getByRole('menuitemcheckbox', { name: /dark mode/i }));
     const light = menu.getByRole('menuitemcheckbox', { name: /light mode/i });
-    expect(menu.getByRole('menuitemcheckbox', { name: /system/i })).toBeInTheDocument();
+    expect(menu.getByRole('menuitemcheckbox', { name: /auto/i })).toBeInTheDocument();
     const checked = [dark, light].filter((el) => el.getAttribute('aria-checked') === 'true');
     expect(checked).toHaveLength(1);
 

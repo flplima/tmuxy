@@ -163,6 +163,7 @@ describe('State Sync', () => {
         name: 'e2e-tauri',
         displayName: 'E2e Tauri',
         modes: ['dark'],
+        defaultMode: null,
       });
 
       // Picked the way the Theme menu picks it; the page resolves the file's
