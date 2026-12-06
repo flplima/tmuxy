@@ -92,32 +92,25 @@ const colorOf = (value: string) => {
   return { rgb, alpha: numbers.length > 3 ? numbers[3] : 1 };
 };
 
-const resolve = (css: string) => {
-  const probe = document.createElement('span');
-  probe.style.color = css;
-  document.body.appendChild(probe);
-  const color = getComputedStyle(probe).color;
-  probe.remove();
-  return colorOf(color).rgb;
-};
-
-const near = (got: number[], want: number[]) =>
-  got.every((channel, i) => Math.abs(channel - want[i]) <= 1);
-
 const headers = () => {
-  const bars = [...document.querySelectorAll<HTMLElement>('.pane-layout-item .pane-header')].map(
-    (el) => colorOf(getComputedStyle(el).backgroundColor),
-  );
+  const bar = (state: string) => {
+    const el = document.querySelector<HTMLElement>(`.pane-layout-item.${state} .pane-header`);
+    return el ? colorOf(getComputedStyle(el).backgroundColor) : null;
+  };
   const title = document.querySelector<HTMLElement>(
     '.pane-layout-item.pane-active .pane-header .pane-tab-title',
   );
-  return { bars, title: title ? colorOf(getComputedStyle(title).color) : null };
+  return {
+    active: bar('pane-active'),
+    inactive: bar('pane-inactive'),
+    title: title ? colorOf(getComputedStyle(title).color) : null,
+  };
 };
 
 /**
- * A pane header's bar is the theme's gray — dark on a dark theme, light on a
- * light one — at 30%, on the background alone: the text on it stays solid.
- * Gruvbox writes everything on the active header in its yellow accent.
+ * A pane header's bar is solid, in the theme's own colours: an inactive one a
+ * step off the pane, the active one the pane tinted with the accent. Gruvbox
+ * writes the active header's title in its yellow accent.
  */
 export const PaneHeaderGrayAndGruvboxAccent: Story = {
   tags: ['nightly'],
@@ -126,38 +119,36 @@ export const PaneHeaderGrayAndGruvboxAccent: Story = {
     const canvas = within(canvasElement);
     await canvas.findByRole('group', { name: /Pane %1/i }, { timeout: 8000 });
 
-    const expectBars = (gray: number[]) => {
-      const { bars, title } = headers();
-      expect(bars.length).toBe(2);
-      for (const bar of bars) {
-        expect(near(bar.rgb, gray)).toBe(true);
-        expect(bar.alpha).toBeCloseTo(0.3, 2);
-      }
-      expect(title!.alpha).toBe(1);
-      return title!;
+    const expectBars = (inactive: number[], active: number[]) => {
+      const seen = headers();
+      expect(seen.inactive!.rgb).toEqual(inactive);
+      expect(seen.active!.rgb).toEqual(active);
+      expect(seen.inactive!.alpha).toBe(1);
+      expect(seen.active!.alpha).toBe(1);
+      expect(seen.title!.alpha).toBe(1);
+      return seen.title!;
     };
 
     storyApp().send({ type: 'SET_THEME', name: 'default' });
     storyApp().send({ type: 'SET_THEME_MODE', mode: 'dark' });
-    await waitFor(() => expectBars(resolve('var(--border-medium)')), { timeout: 8000 });
+    await waitFor(() => expectBars([0x1b, 0x1b, 0x1b], [0x00, 0x21, 0x00]), { timeout: 8000 });
 
-    // Gruvbox's bg1.
     storyApp().send({ type: 'SET_THEME', name: 'gruvbox' });
     await waitFor(
       () => {
-        const title = expectBars([0x3c, 0x38, 0x36]);
+        const title = expectBars([0x31, 0x2f, 0x2e], [0x44, 0x3a, 0x27]);
         expect(title.rgb).toEqual([215, 153, 33]);
       },
       { timeout: 8000 },
     );
 
-    // Gruvbox, light: its light gray, and the accent — a darker yellow, so it
-    // reads at 4.5:1 on the cream.
+    // Gruvbox, light: the same rule on the cream, and the title a darker
+    // yellow, so it reads at 4.5:1 on the tinted bar.
     storyApp().send({ type: 'SET_THEME_MODE', mode: 'light' });
     await waitFor(
       () => {
-        const title = expectBars([0xd5, 0xc4, 0xa1]);
-        expect(title.rgb).toEqual([0x8b, 0x5b, 0x0f]);
+        const title = expectBars([0xf3, 0xe6, 0xbd], [0xe9, 0xd9, 0xaa]);
+        expect(title.rgb).toEqual([0x82, 0x57, 0x13]);
       },
       { timeout: 8000 },
     );
