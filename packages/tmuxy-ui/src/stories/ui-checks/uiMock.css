@@ -1,0 +1,284 @@
+/*
+ * The UI as the design draws it, in plain elements: a tab strip, panes tiled
+ * on tmux's cell grid (a header with an icon, a title and a close; terminal
+ * text under it), the active pane's header and outline, the status line.
+ * Every colour and size is the theme's token, so the mock follows the theme
+ * that is on, and a person can read this file and say "yes, that is the
+ * design". The UI checks stories (UiChecks.stories.tsx) lay it beside the app.
+ *
+ * Where the app departs from the design mocks on purpose, this follows the
+ * app, and says why at the rule.
+ */
+
+.uim {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--window-bg-image), rgb(var(--window-bg-rgb));
+  font-family: var(--font-mono);
+  /* The cell, as the story measured it for the theme that is on. */
+  --cw: 9px;
+  --ch: var(--line-height-terminal);
+}
+
+/* The tab strip. The design's traffic lights are the app's menu and sidebar
+   buttons here: two 24px buttons, 6px apart, then the tabs. */
+.uim-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+  height: var(--statusbar-height);
+  padding: 0 var(--spacing-3xl);
+  background: var(--topbar-bg);
+  font-size: var(--tmuxy-small-font-size);
+}
+
+.uim-lead {
+  flex: none;
+  width: calc(2 * 24px + var(--spacing-lg));
+}
+
+.uim-tablist {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+/* A tab: its number, its name, and (the app's addition to the design) a ✕. */
+.uim-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  box-sizing: border-box;
+  height: calc(var(--tmuxy-font-size, 15px) * 1.27 + 2 * var(--spacing-lg));
+  padding: 0 var(--spacing-xl);
+  border-radius: var(--tab-radius);
+  background-color: var(--tab-bg);
+  color: var(--text-quiet);
+  white-space: nowrap;
+}
+
+.uim-tab-on {
+  background-color: var(--tab-bg-active);
+  color: var(--tab-text-active);
+  outline: var(--tab-outline-active);
+  outline-offset: -2px;
+  box-shadow: var(--tab-shadow-active);
+}
+
+.uim-tab-n,
+.uim-tab-x {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1em;
+  font-size: 1.25em;
+  line-height: 1;
+}
+
+.uim-tab-x {
+  width: 1.25em;
+  height: 1.25em;
+  color: color-mix(in srgb, var(--text-subtle) 50%, transparent);
+}
+
+.uim-tab-x > span {
+  font-size: 0.8em;
+}
+
+/* The pane area: the grid centred in it, flush left when it does not fit,
+   hung one outline below the tab strip; a grid taller than the room is cut
+   off above the status line. */
+.uim-body {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  justify-content: safe center;
+  padding: 1px var(--spacing-3xl) 0;
+  min-height: 0;
+}
+
+.uim-grid {
+  position: relative;
+  flex: none;
+}
+
+/*
+ * A pane on the mosaic: one extra cell each way, half shared with the
+ * neighbour on each side, and the header in tmux's separator row above the
+ * text. --col/--row/--cols/--rows are that box in cells; --sx/--sy/--sw/--sh
+ * the pixels a theme's padding gives the card (none on the flat themes).
+ */
+.uim-pane {
+  position: absolute;
+  left: calc(var(--col) * var(--cw) + var(--sx));
+  top: calc(var(--row) * var(--ch) + var(--sy));
+  width: calc(var(--cols) * var(--cw) + var(--sw));
+  height: calc(var(--rows) * var(--ch) + var(--sh));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  /* A padded theme's card stands in from its cell box (charmmy 3px, lisa
+     2px), never past the half cell at the sides: that, not the design's 6px
+     gutter, is the gap between cards, since the text keeps its cells. */
+  border: 0 solid transparent;
+  border-width: var(--pane-inset) min(var(--pane-inset), var(--cw) / 2) 0;
+  background-clip: padding-box;
+  border-radius: calc(var(--pane-radius) + var(--pane-inset))
+    calc(var(--pane-radius) + var(--pane-inset)) var(--pane-radius) var(--pane-radius);
+  background:
+    var(--pane-bg-image),
+    color-mix(
+      in srgb,
+      var(--term-background) calc(var(--inactive-pane-opacity) * 100%),
+      transparent
+    );
+  box-shadow: var(--pane-shadow);
+  outline: var(--pane-outline-width) solid color-mix(in srgb, var(--border-medium) 35%, transparent);
+}
+
+.uim-pane-on {
+  background-color: color-mix(
+    in srgb,
+    var(--term-background) calc(var(--active-pane-opacity) * 100%),
+    transparent
+  );
+  outline-color: var(--pane-focus-border);
+  box-shadow: var(--pane-shadow-active);
+  z-index: 1;
+}
+
+/* The header: an icon, the title, a close, on the header ground, with a line
+   along its bottom (the app's addition: it parts the header from the text). */
+.uim-head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: calc(var(--pane-header-height) - var(--pane-inset));
+  background: var(--pane-header-bg);
+  color: var(--pane-header-text-inactive);
+  font-size: calc(var(--tmuxy-font-size, 15px) * 0.75);
+}
+
+.uim-head::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--pane-header-border);
+}
+
+.uim-pane-on .uim-head {
+  background: var(--pane-header-bg-active);
+}
+
+.uim-pane-on .uim-head::after {
+  background: var(--pane-header-border-active);
+}
+
+.uim-icon,
+.uim-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--pane-header-height);
+  height: 100%;
+}
+
+.uim-icon svg {
+  width: calc(var(--pane-header-height) * 0.5);
+  height: calc(var(--pane-header-height) * 0.5);
+  opacity: 0.7;
+}
+
+/* Lisa centres the title (--pane-title-align); the others start it after the
+   icon. */
+.uim-titles {
+  flex: 1;
+  display: flex;
+  justify-content: var(--pane-title-align);
+  min-width: 0;
+  height: 100%;
+}
+
+.uim-tab-title {
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 4px;
+}
+
+.uim-pane-on .uim-tab-title {
+  color: var(--pane-header-text-active);
+}
+
+.uim-close {
+  font-size: calc(var(--pane-header-height) * 0.6);
+  line-height: 1;
+}
+
+/* The text keeps its cells, centred in the room under the header (a padded
+   theme's card is wider than its cells). Dimmed in an inactive pane. */
+.uim-text-area {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+.uim-text {
+  width: calc(var(--text-cols) * var(--cw));
+  height: calc(var(--text-rows) * var(--ch));
+  overflow: hidden;
+  color: var(--term-foreground);
+  font-size: var(--tmuxy-font-size, 15px);
+  line-height: var(--ch);
+  white-space: pre;
+  opacity: var(--inactive-text-opacity);
+}
+
+.uim-pane-on .uim-text {
+  opacity: var(--active-text-opacity);
+}
+
+/* The status line: one terminal row and its padding, on the theme's band. */
+.uim-status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: calc(var(--line-height-terminal) + 2 * var(--spacing-md));
+  padding: 0 var(--spacing-xl);
+  border: 0 solid transparent;
+  border-width: 0 var(--status-inset) var(--status-inset);
+  border-radius: var(--status-radius);
+  background: var(--status-bg-image), var(--tmux-status-bg);
+  background-clip: padding-box;
+  color: var(--text-dark);
+  font-size: var(--tmuxy-small-font-size);
+  white-space: pre;
+}
+
+/* A float: a card centred over the panes (over the room above the pane
+   area's 4px bottom padding, as the app centres it), its pane header on top
+   of its rows. */
+.uim-float {
+  position: absolute;
+  inset: 0 0 var(--spacing-md);
+  margin: auto;
+  z-index: 2;
+  width: calc(var(--float-cols) * var(--cw));
+  height: calc((var(--float-rows) + 1) * var(--ch));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--term-background);
+  /* The app's float frame: a 1px border outside its cells, in the theme's
+     green, and the modal's rounding. */
+  border: 1px solid var(--accent-green);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}

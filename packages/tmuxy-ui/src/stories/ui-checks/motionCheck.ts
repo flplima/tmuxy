@@ -1,0 +1,203 @@
+/**
+ * One motion check, start to end: the mock's reference timeline built from
+ * its from- and to-boxes, the app's elements sampled while the same action
+ * runs through the app's user path, the mock played beside it for the eye,
+ * then every sample compared with the timeline seeked to its time.
+ */
+
+import type { Timeline } from 'animejs';
+import { expect, waitFor } from 'storybook/test';
+import { getPaneLayout, waitForAnimationsEnabled } from '../animationStoryHelpers';
+import { relativeBox, type Roots } from './drawnCompare';
+import {
+  TOLERANCE,
+  compareMotion,
+  motionSpan,
+  nonMonotonic,
+  ofTheMotion,
+  readFrame,
+  recordMotion,
+  type Frame,
+  type Locate,
+  type Sample,
+} from './motionCompare';
+import { uiCheckRoots } from './uiCheckSteps';
+
+/** The mock's side of a motion: its elements, and where each starts and ends in its grid. */
+export interface MockSides {
+  el: (id: string) => HTMLElement;
+  before: (id: string) => Frame | null;
+  after: (id: string) => Frame;
+}
+
+export interface MotionCheck {
+  /** The elements the motion moves, by the key `locate` finds them by in either root. */
+  ids: string[];
+  locate: Locate;
+  reference: (mock: MockSides) => Timeline;
+  act: () => void | Promise<void>;
+}
+
+/** A pane by its tmux id; `new` is the one pane the before-state did not have. */
+export function paneLocator(existing: string[]): Locate {
+  return (root, id) => {
+    const panes = [...root.querySelectorAll<HTMLElement>('[data-pane-id]')].filter((el) =>
+      el.matches('.pane-layout-item, .uim-pane'),
+    );
+    if (id !== 'new') return panes.find((el) => el.dataset.paneId === id) ?? null;
+    return panes.find((el) => !existing.includes(el.dataset.paneId ?? '')) ?? null;
+  };
+}
+
+/** Where an element sits in its positioned parent, as the mock places it. */
+const inParent = (el: HTMLElement): Frame => ({
+  ...relativeBox(el, el.offsetParent ?? el),
+  opacity: parseFloat(getComputedStyle(el).opacity),
+});
+
+async function mockSides(canvasElement: HTMLElement, roots: Roots, check: MotionCheck) {
+  let before: HTMLElement | null = null;
+  await waitFor(() => {
+    before = canvasElement.querySelector<HTMLElement>('[data-ui-mock-before] [data-ui-mock]');
+    expect(before, 'the mock of the before-state did not draw').toBeTruthy();
+  });
+  const el = (id: string) => {
+    const found = check.locate(roots.mock, id);
+    if (!found) throw new Error(`the mock draws no ${id}`);
+    return found;
+  };
+  const after = new Map(check.ids.map((id) => [id, inParent(el(id))]));
+  const sides: MockSides = {
+    el,
+    before: (id) => {
+      const found = check.locate(before!, id);
+      return found ? inParent(found) : null;
+    },
+    after: (id) => after.get(id)!,
+  };
+  return sides;
+}
+
+const listed = (title: string, lines: string[]) =>
+  lines.length === 0
+    ? []
+    : [`${title} (${lines.length}):`, ...lines.slice(0, 12), ...(lines.length > 12 ? ['…'] : [])];
+
+/**
+ * What the samples say against the reference: empty when the app moves as
+ * the mock does. A page too busy to paint inside the motion leaves only its
+ * ends, its length and its direction to check; every frame it does paint is
+ * held to the reference exactly.
+ */
+function judge(
+  tl: Timeline,
+  rec: ReturnType<typeof recordMotion>,
+  roots: Roots,
+  check: MotionCheck,
+) {
+  const span = motionSpan(rec.animations)!;
+  const t0 = span.start;
+  const lasted = span.end - span.start;
+  return [
+    ...(Math.abs(lasted - tl.duration) > TOLERANCE.skewMs
+      ? [`the app's motion lasts ${lasted.toFixed(0)}ms, the reference ${tl.duration}ms`]
+      : []),
+    ...listed(
+      'off the reference',
+      compareMotion(tl, rec.samples, t0, roots, check.ids, check.locate),
+    ),
+    ...listed('not monotonic', nonMonotonic(rec.samples, check.ids)),
+  ];
+}
+
+const settledAfter = (samples: Sample[], end: number) =>
+  (samples[samples.length - 1]?.time ?? 0) > end + 2 * TOLERANCE.skewMs;
+
+export async function runMotionCheck(canvasElement: HTMLElement, check: MotionCheck) {
+  const roots = await uiCheckRoots(canvasElement);
+  await waitForAnimationsEnabled(getPaneLayout(roots.app));
+  const mock = await mockSides(canvasElement, roots, check);
+  const tl = check.reference(mock);
+  tl.seek(0);
+
+  const rec = recordMotion(roots, check.ids, check.locate);
+  try {
+    await check.act();
+    tl.play();
+    await waitFor(
+      () => {
+        const span = motionSpan(rec.animations);
+        expect(span, 'the app ran no transition for the motion').not.toBeNull();
+        expect(roots.app.querySelector('.pane-entering, .pane-shifting')).toBeNull();
+        expect(settledAfter(rec.samples, span!.end)).toBe(true);
+        expect(tl.completed).toBe(true);
+      },
+      { timeout: 8000 },
+    );
+  } finally {
+    rec.stop();
+  }
+  const problems = judge(tl, rec, roots, check);
+  tl.seek(tl.duration);
+  if (problems.length > 0) {
+    throw new Error(`the app does not move as the mock does:\n${problems.join('\n')}`);
+  }
+}
+
+/**
+ * Under `prefers-reduced-motion` nothing travels: every frame the app paints
+ * shows each element where it started or where it ends, never between.
+ */
+export async function runStillCheck(canvasElement: HTMLElement, check: MotionCheck) {
+  expect(
+    matchMedia('(prefers-reduced-motion: reduce)').matches,
+    'this check needs reduced motion on: the probe turns it on for the `reduced-motion` tag',
+  ).toBe(true);
+  const roots = await uiCheckRoots(canvasElement);
+  await waitForAnimationsEnabled(getPaneLayout(roots.app));
+  const mock = await mockSides(canvasElement, roots, check);
+  // The mock's frames in root coordinates, as the app's are read.
+  const shift = relativeBox(mock.el(check.ids[0]).offsetParent!, roots.mock);
+  const inRoot = (f: Frame): Frame => ({ ...f, left: f.left + shift.left, top: f.top + shift.top });
+  const ends = new Map(
+    check.ids.map((id) => [id, [mock.before(id), mock.after(id)].filter((f) => !!f).map(inRoot)]),
+  );
+
+  const rec = recordMotion(roots, check.ids, check.locate);
+  try {
+    await check.act();
+    await waitFor(
+      () => {
+        for (const id of check.ids) {
+          const el = check.locate(roots.app, id);
+          expect(el, `the app draws no ${id}`).toBeTruthy();
+          expect(near(readFrame(el!, roots.app), inRoot(mock.after(id)))).toBe(true);
+        }
+        expect(rec.samples.length).toBeGreaterThan(2);
+      },
+      { timeout: 8000 },
+    );
+  } finally {
+    rec.stop();
+  }
+  const between = rec.samples.flatMap((s) =>
+    [...s.frames]
+      .filter(([id, f]) => !ends.get(id)!.some((end) => near(f, end)))
+      .map(([id, f]) => `${id} drawn between its ends: ${JSON.stringify(f)}`),
+  );
+  // A frame a busy page never painted would hide a glide: a transition of
+  // any length on what moves is travel, painted or not.
+  const glides = [...rec.animations]
+    .filter((a) => ofTheMotion(a) && Number(a.effect?.getComputedTiming().duration) > 0)
+    .map((a) => `${describe(a)} runs ${Number(a.effect!.getComputedTiming().duration)}ms`);
+  const problems = [...between.slice(0, 8), ...glides];
+  expect(problems, problems.join('\n')).toEqual([]);
+}
+
+const describe = (a: Animation) =>
+  a instanceof CSSTransition ? `a ${a.transitionProperty} transition` : `animation ${a.id}`;
+
+const near = (a: Frame, b: Frame) =>
+  (['left', 'top', 'width', 'height'] as const).every(
+    (k) => Math.abs(a[k] - b[k]) <= TOLERANCE.px,
+  ) && Math.abs(a.opacity - b.opacity) <= TOLERANCE.opacity;

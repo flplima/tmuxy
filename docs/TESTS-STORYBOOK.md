@@ -67,3 +67,28 @@ Recordings are made by `scripts/record-story-fixtures.mjs` from the scenarios in
 ### Render budgets
 
 `src/components/renderLog.tsx` places `LogProfiler` markers inside key components; each marker records one entry per RENDER of its host component to `window.__tmuxyRenderLog` when a story enables it (`enableRenderLog()` before mount). Budgets assert render counts per component id (e.g. typing into pane A must not render `Pane:B` or `WindowTabs`). React's own `<Profiler onRender>` is deliberately not used — it over-reports in this tree, firing for subtrees that fully bailed out. MutationObserver cannot see this class of waste — a re-render that produces identical DOM still costs CPU.
+
+## UI checks
+
+The `UI checks/` stories (`packages/tmuxy-ui/src/stories/ui-checks/`) hold the app to its design. Each lays the app over a recording beside a plain mock of the design over the same state, and compares what the two draw.
+
+**The mock** is `UiMock.tsx` and one stylesheet, `uiMock.css`: plain elements, no app component and no state machine. It draws what the design mocks draw (the tab strip, panes on tmux's cell grid with a header of icon, title and close, the active pane's header and outline, the status line, a float) from a plain description, `MockScene`, which `mockScene.ts` builds from the recorded state the app story replays. Every colour and size in the stylesheet is the theme's token, so the mock follows the theme that is on; a person can read the stylesheet and say whether it is the design. Two numbers come from the page: the cell (the terminal font's advance, snapped as the grid snaps it) and the theme's padding, whose share-out over tmux's splits is the app's own rule (`domain/paneSlack.ts`). Where the app departs from the design mocks on purpose (the cell grid's gaps and radii, a contrast-raised colour, the header's bottom line, a close on every tab), the stylesheet follows the app and says why at the rule. A mismatch that looks like an app bug is fixed in the app or reported, never absorbed by the mock.
+
+**Static checks** (`UI checks/Static`, every push) put a theme face on and compare, for every pane, tab and the status line, the box relative to each frame and the paint (`drawnCompare.ts`). A mismatch names the piece and both values. To add one, call `check(theme, mode, recording)` in `UiChecks.stories.tsx`; a piece of chrome the mock does not draw yet goes into the stylesheet first, then into `drawnCompare.ts`.
+
+| Compared | Tolerance | Why |
+| --- | --- | --- |
+| Card, header, title, close and text box of each pane; each tab; the status line | 1px | Both sides lay out fractional cells from the same measurement |
+| Surface, outline, ring, header ground and image, header bottom line, title, tab text, ground and outline, status line ground and image | Channels within 1 of 255, alpha within 0.01; images and shadows as computed text | A colour comes back in whichever notation its value was written in |
+
+**Motion checks** (`UI checks/Motion`, tagged `nightly` as every frame-sampled story is) write down how the UI should move as an anime.js timeline over the mock's elements (`motionReference.ts`): duration, easing, from and to. The durations and easings are the app's stated ones (`--transition-pane-enter`, `--transition-pane-size`, `float-appear`), copied rather than read from the page, because a token that drifted is the failure. `motionCheck.ts` runs the same action through the app's user path, samples the moving elements every frame stamped with the document timeline's time, and plays the mock beside the app for the eye. It then seeks the timeline to each sample's time and compares (`motionCompare.ts`): time zero is the start of the first CSS transition or animation of the motion, a sample must lie within the band the reference sweeps over its time plus or minus one 60Hz frame (an element's transition may start a commit later than the first), the motion's length must match the timeline's within that frame, and every property must move one way only. Seeking makes the reference exact at any time, so unlike [stepping](#step-animations-dont-sample-them) the check needs no frame at a given moment: every frame the page paints is held to it, and a page too busy to paint inside the motion leaves its ends, length and direction checked. Two motions have no check yet, their reduced-motion checks aside. A pane resize: on a loaded page its commit holds the main thread past its 150ms glide, so most runs paint no frame of it. A split: on a loaded page its 180ms morph sometimes reaches its end boxes some 50ms early, a cause not yet found.
+
+| Motion | Reference |
+| --- | --- |
+| Close | The survivor takes the closed pane's room on `--transition-pane-enter`; the closed pane is gone at once |
+| Zoom | The zoomed pane grows to fill the grid on `--transition-pane-zoom` |
+| Stack | Both rows on `--transition-pane-size` |
+| Open float | Opacity 0 to 1 and height from 85%, about its centre, on `float-appear` |
+| Reduced motion | Tagged `reduced-motion`: the probe emulates `prefers-reduced-motion: reduce`, and every frame shows each pane where it started or where it ends, with no geometry transition of any length |
+
+anime.js is a devDependency of `tmuxy-ui` imported only from these stories, so it never reaches the app bundle.

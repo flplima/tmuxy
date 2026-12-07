@@ -1,6 +1,9 @@
 /* Border on the outer modal-container so its overflow:hidden doesn't clip it. */
 .float-modal .modal-container {
   border: 1px solid var(--accent-green);
+  /* FloatPane centres the float's cells; the border lies outside them, so
+     it steps back its own width, or the float sits 1px right and low. */
+  margin: -1px;
   box-shadow: var(--shadow-lg);
   animation: float-appear 200ms ease-out both;
 }
