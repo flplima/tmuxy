@@ -30,6 +30,8 @@ import {
   PANE_ENTER,
   PANE_SIZE,
   PANE_ZOOM,
+  centreOf,
+  zoomFold,
   glide,
   unfold,
   type Timing,
@@ -167,11 +169,41 @@ export const ZoomPane: Story = {
     runMotionCheck(
       canvasElement,
       {
-        ids: ['%1'],
+        ids: ['%1', '%0'],
         locate: paneLocator([]),
         act: run('resize-pane -t %1 -Z'),
-        // The zoomed pane grows to fill the grid; the other folds away under it.
-        reference: settle(['%1'], PANE_ZOOM),
+        // The zoomed pane grows to fill the grid; the other folds into the grid's centre.
+        reference: (m, tl) => {
+          settle(['%1'], PANE_ZOOM)(m, tl);
+          const grid = centreOf(m.after('%1'));
+          zoomFold(tl, m.el('%0'), m.before('%0')!, grid, PANE_ZOOM, 'in');
+        },
+      },
+      loop,
+    ),
+};
+
+export const ZoomOutPane: Story = {
+  tags: ['nightly'],
+  args: {
+    fixture: asFixture(headerOps),
+    start: 'zoomed',
+    to: 'two',
+    transitions: [{ match: /^resize-pane -t %1 -Z$/, from: 'zoomed', to: 'two' }],
+  },
+  play: ({ canvasElement }) =>
+    runMotionCheck(
+      canvasElement,
+      {
+        ids: ['%1', '%0'],
+        locate: paneLocator([]),
+        act: run('resize-pane -t %1 -Z'),
+        // The zoomed pane shrinks back; the other unfolds out of the grid's centre.
+        reference: (m, tl) => {
+          settle(['%1'], PANE_ZOOM)(m, tl);
+          const grid = centreOf(m.before('%1')!);
+          zoomFold(tl, m.el('%0'), m.after('%0'), grid, PANE_ZOOM, 'out');
+        },
       },
       loop,
     ),
@@ -201,6 +233,18 @@ export const OpenFloat: Story = {
       },
       loop,
     ),
+};
+
+export const SplitPane: Story = {
+  tags: ['nightly'],
+  args: SPLIT_ARGS,
+  play: ({ canvasElement }) => runMotionCheck(canvasElement, SPLIT, loop),
+};
+
+export const ResizePane: Story = {
+  tags: ['nightly'],
+  args: RESIZE_ARGS,
+  play: ({ canvasElement }) => runMotionCheck(canvasElement, RESIZE, loop),
 };
 
 export const ReducedMotionSplit: Story = {

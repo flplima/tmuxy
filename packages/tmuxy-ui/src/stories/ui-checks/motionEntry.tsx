@@ -12,7 +12,7 @@ import type { Build } from './demoParts';
 import { glide, type Timing } from './motionReference';
 
 /** How far the app is held to a motion. */
-export type Checked = 'app' | 'reduced-motion' | 'documented';
+export type Checked = 'app' | 'documented';
 
 export interface MotionEntry {
   id: string;
@@ -68,6 +68,5 @@ export const settle = (ids: string[], timing: Timing) => (m: SceneSides, tl: Tim
 
 export const CHECKED: Record<Checked, string> = {
   app: 'Checked against the app',
-  'reduced-motion': 'Reduced motion checked; documented',
   documented: 'Documented only',
 };

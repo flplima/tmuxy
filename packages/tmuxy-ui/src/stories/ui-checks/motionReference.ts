@@ -129,6 +129,35 @@ export const STATE_SPINNER: Timing = {
 /** TerminalPaneScroll.tsx: the scroll position badge fading out. */
 export const SCROLL_BADGE_FADE: Timing = { duration: 300, ...CSS_EASE_OUT };
 
+/**
+ * What a motion moves, from and to, where that is the app's own and not the
+ * page's: a demo plays it over its piece, a stepped check (`stepCheck.ts`)
+ * holds the app's element to it. Numbers are px, or plain for opacity and scale.
+ */
+export type Moves = Record<string, { from: number | string; to: number | string }>;
+
+/** `floating-surface-in`: a menu or the tab preview arriving. */
+export const MENU_IN: Moves = { opacity: { from: 0, to: 1 }, translateY: { from: -6, to: 0 } };
+
+/** `floating-surface-out`: a menu or the tab preview leaving. */
+export const MENU_OUT: Moves = { opacity: { from: 1, to: 0 }, translateY: { from: 0, to: -6 } };
+
+/** `tooltip-in`. */
+export const TOOLTIP_MOVES: Moves = {
+  opacity: { from: 0, to: 1 },
+  translateY: { from: -2, to: 0 },
+};
+
+/** `snackbar-in`. */
+export const TOAST_MOVES: Moves = { opacity: { from: 0, to: 1 }, translateX: { from: 8, to: 0 } };
+
+/** `slide-in-left`: a left drawer, from its own width off the edge. */
+export const DRAWER_LEFT_MOVES: Moves = { translateX: { from: '-100%', to: 0 } };
+
+/** `--active-text-opacity` and `--inactive-text-opacity` (styles.css): the focus cue's text. */
+export const FOCUS_IN: Moves = { opacity: { from: 0.7, to: 1 } };
+export const FOCUS_OUT: Moves = { opacity: { from: 1, to: 0.7 } };
+
 const px = (v: number) => `${v}px`;
 
 /**
@@ -150,6 +179,48 @@ export function glide(tl: Timeline, el: HTMLElement, from: Frame, to: Frame, tim
     0,
   );
 }
+
+/** `--zoom-collapse-scale` (styles.css). */
+const ZOOM_COLLAPSE_SCALE = 0.4;
+
+/**
+ * The panes a zoom hides fold into the grid's centre: each moves its own
+ * centre there, shrinks to `--zoom-collapse-scale` and fades
+ * (`collapseTransform`, components/AnimatedPaneWrapper.tsx;
+ * `.pane-zoom-collapsing`). Undoing the zoom runs it back out
+ * (`.pane-zoom-expanding`). `box` is the pane's box, `centre` the grid's,
+ * both in the pane's positioned parent.
+ */
+export function zoomFold(
+  tl: Timeline,
+  el: HTMLElement,
+  box: Frame,
+  centre: { x: number; y: number },
+  timing: Timing,
+  way: 'in' | 'out',
+) {
+  const folded = {
+    translateX: centre.x - (box.left + box.width / 2),
+    translateY: centre.y - (box.top + box.height / 2),
+    scale: ZOOM_COLLAPSE_SCALE,
+    opacity: 0,
+  };
+  const open = { translateX: 0, translateY: 0, scale: 1, opacity: 1 };
+  const [from, to] = way === 'in' ? [open, folded] : [folded, open];
+  const props = Object.fromEntries(
+    Object.keys(open).map((k) => [
+      k,
+      { from: from[k as keyof typeof open], to: to[k as keyof typeof open] },
+    ]),
+  );
+  tl.add(el, { ...props, duration: timing.duration, ease: timing.ease }, 0);
+}
+
+/** The centre of a box: where a zoom folds the other panes to. */
+export const centreOf = (box: Frame) => ({
+  x: box.left + box.width / 2,
+  y: box.top + box.height / 2,
+});
 
 /** The float's unfolding: its opacity and vertical scale, about its centre. */
 export function unfold(tl: Timeline, el: HTMLElement, timing: Timing) {

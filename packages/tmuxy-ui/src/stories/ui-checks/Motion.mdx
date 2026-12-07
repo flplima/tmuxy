@@ -17,11 +17,12 @@ Each demo loops: from where the motion starts, the motion, a short hold at its e
 for every demo on it at once, and for the looping mock of each `UI checks/Motion` story. They show
 on those pages only. With reduced motion on, a demo shows where its motion ends and does not loop.
 
-**Checked against the app** means a story under `UI checks/Motion` runs the same move through the
-app and compares every frame it paints with the timeline. **Reduced motion checked** means a
-story holds the app to drawing no motion at all under `prefers-reduced-motion`, while the motion
-itself is only documented. **Documented only** means nothing holds the app to it yet: a check
-added later takes its timing from `motionReference.ts`.
+**Checked against the app** means a story runs the same move through the app's user path and
+holds it to the timeline: under `UI checks/Motion` every frame the app paints is compared with
+the timeline seeked to that frame's time, and under `UI checks/Motion steps` the app's own CSS
+animation is paused and set to eleven points of its timing, each compared with the timeline
+there. **Documented only** means nothing holds the app to it yet: a check added later takes its
+timing from `motionReference.ts`.
 
 <MotionTable />
 
