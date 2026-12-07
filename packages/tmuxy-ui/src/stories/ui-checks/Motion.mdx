@@ -45,14 +45,18 @@ and the selected header tab scrolled into view (`PaneHeader.tsx`).
 
 ## Reduced motion
 
-`styles.css` sets `--transition-pane-enter`, `--transition-pane-zoom` and
-`--transition-pane-size` to 0ms under `prefers-reduced-motion: reduce`, so splits, closes,
-resizes, stacks and zooms snap; `PaneLayoutMorph.ts` drops its timers with them. Menus, the
-tab preview, tooltips, toasts, the sidebar peek and tree, the Tab Overview, the phone sheet and
-menu pages, the cursor's blink and glide, and the reconnect spinner each have a rule of their own
-that turns them off (their files are named above).
+Under `prefers-reduced-motion: reduce` nothing on this page moves. `styles.css` sets
+`--transition-pane-enter`, `--transition-pane-zoom` and `--transition-pane-size` to 0ms, so splits,
+closes, resizes, stacks and zooms snap, and `PaneLayoutMorph.ts` drops its timers with them. Every
+other motion that travels has a rule of its own that turns it off: menus, the tab preview,
+tooltips, toasts, the sidebar peek and tree, the Tab Overview, the phone sheet and menu pages, the
+cursor's blink and glide, the reconnect spinner, the float's appearing and the drawers' sliding
+(`FloatPane.css`), the tabs making way (`WindowTabs.css`), the compose sheet (`ComposeSheet.css`),
+the divider and the drop ghost (`pane-layout.css`), and a swipe's settle (`GestureStage.tsx`,
+`PhoneBottomView.tsx`, which land at once). The working spinner shows a still glyph.
 
-Not covered by reduced motion today: the float's appearing and the drawers' sliding (only
-`@tmuxy-animations off` stops them), the tabs making way, a swipe's settle, the compose sheet,
-the copy flash, the scroll badge, the drop ghost, the divider, the focus cue and the hover
-colours.
+Four fades stay, because nothing in them moves: WCAG 2.3.3 asks for motion animation to be
+optional, and a change of colour or opacity in place is not motion. **The focus cue** and **the
+hover colours** fade a colour in 80 and 100ms. **The copy flash** washes the copied text twice in
+450ms, under the three flashes a second of WCAG 2.3.1, and is the only sign the copy happened.
+**The scroll badge** fades out in 300ms, once.

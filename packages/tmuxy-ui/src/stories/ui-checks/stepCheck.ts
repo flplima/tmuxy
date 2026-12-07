@@ -149,3 +149,31 @@ export async function runStepCheck(check: StepCheck): Promise<void> {
     [],
   );
 }
+
+/**
+ * Under reduced motion the motion does not run: once `landed` says the
+ * motion's end is on screen, and a frame has been painted there, no
+ * animation `pick` takes has started, of any length.
+ */
+export async function runNoMotionCheck(check: {
+  act: () => void | Promise<void>;
+  pick: (a: Animation) => boolean;
+  landed: () => boolean;
+}): Promise<void> {
+  expect(
+    matchMedia('(prefers-reduced-motion: reduce)').matches,
+    'this check needs reduced motion on: the probe turns it on for the `reduced-motion` tag',
+  ).toBe(true);
+  const watch = catchAnimation(check.pick);
+  try {
+    await check.act();
+    await waitFor(() => expect(check.landed(), 'the motion never reached its end').toBe(true), {
+      timeout: 8000,
+    });
+    await new Promise((r) => requestAnimationFrame(r));
+  } finally {
+    watch.stop();
+  }
+  const ran = watch.get();
+  expect(ran, ran ? `${label(ran)} runs under reduced motion` : '').toBeNull();
+}

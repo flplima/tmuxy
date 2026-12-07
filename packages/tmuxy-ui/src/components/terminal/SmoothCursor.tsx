@@ -3,6 +3,7 @@ import './SmoothCursor.css';
 import { getCursorAnchor, getCursorAnchorVersion, subscribeCursorAnchor } from './cursorAnchor';
 import { isSceneChange, parseScene, sceneKey, type Scene } from './cursorScene';
 import { useAppSelector } from '../../machines/appHooks';
+import { prefersReducedMotion } from '../../infra/dom/reducedMotion';
 
 /**
  * The cursor as one overlay for the whole app that glides between positions,
@@ -144,10 +145,6 @@ function cornersOf(t: Target): Pt[] {
 const sameBox = (a: Target, b: Target) =>
   a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
 
-function reducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 interface Motion {
   snapUntil: number;
   scene: Scene | null;
@@ -286,7 +283,9 @@ export function SmoothCursor() {
       const dest = cornersOf(target);
       const hidden = root.style.opacity !== '1';
       const snap =
-        reducedMotion() || now < m.snapUntil || (hidden && now - m.lostAt > FLY_FROM_MEMORY_MS);
+        prefersReducedMotion() ||
+        now < m.snapUntil ||
+        (hidden && now - m.lostAt > FLY_FROM_MEMORY_MS);
       if (snap || !m.corners) m.corners = dest.map((p) => ({ ...p }));
 
       let maxDist = 0;

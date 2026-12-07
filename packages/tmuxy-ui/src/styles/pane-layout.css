@@ -353,3 +353,11 @@
     width 60ms ease-out,
     height 60ms ease-out;
 }
+
+/* Reduced motion: a divider and the drop ghost take their new place at once. */
+@media (prefers-reduced-motion: reduce) {
+  .resize-divider,
+  .pane-drag-ghost {
+    transition: none;
+  }
+}

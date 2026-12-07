@@ -95,3 +95,11 @@
     transform: translateY(0);
   }
 }
+
+/* Reduced motion: a float or a drawer is there at once. Last in the file, so
+   it outweighs the float's and each drawer's animation at the same weight. */
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay .modal-container {
+    animation: none;
+  }
+}
