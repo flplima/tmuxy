@@ -54,8 +54,11 @@ function ThemePicker({ onLoaded }: { onLoaded: () => void }) {
       <select
         value={theme}
         onChange={(e) => {
-          setTheme(e.target.value);
-          applyTheme(e.target.value, 'auto');
+          // The name comes from the bundled list, never from the control's text.
+          const picked = BUNDLED_THEMES.find((t) => t.name === e.target.value);
+          if (!picked) return;
+          setTheme(picked.name);
+          applyTheme(picked.name, 'auto');
         }}
       >
         {BUNDLED_THEMES.map((t) => (
