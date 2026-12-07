@@ -63,8 +63,8 @@ The frontend reaches tmux through one Effect service, `TmuxTransport` (`tmuxy-ui
    - **No monitor:** spawns one (attaches `tmux -CC` to the session), stored in `SessionConnections`
    - **Has monitor:** subscribes to its broadcast channel, replaying from the ring buffer after a `Last-Event-Id`
 4. Client receives `connection-info` event with connection ID and default shell
-5. Client sends `get_initial_state` (via HTTP POST) with its viewport size (cols, rows)
-6. Server stores the client size, computes the viewport across all clients, and resizes through the monitor's control-mode connection
+5. Client POSTs `get_initial_state`, its size (0×0 in a padded theme: its first state reports it)
+6. Server stores the client size, computes the viewport across clients, and resizes over the monitor's control-mode connection
 7. Client receives a full state, then deltas as tmux changes. The stream (one full state, then deltas against the server's previous emission) is the client's state from its first full state on; the `get_initial_state` answer is a separate snapshot, so once the stream is synced it only fills panes the stream has not sent content for. It is the starting state only before the stream's first full state, after a sequence gap, or on a new connection (`adoptInitialState` in `tmuxy-ui/src/domain/deltaProtocol.ts`).
 8. On disconnect: the server removes the client, recomputes the viewport, and shuts the monitor down if no client remains
 

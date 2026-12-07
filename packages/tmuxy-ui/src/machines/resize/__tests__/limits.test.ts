@@ -133,16 +133,21 @@ describe('bandScope', () => {
 
 describe('dragCells', () => {
   const limits = { min: -9, max: 8 };
+  const edgeOffsets = null;
 
   it('reads the pixel delta along the handle axis, in whole cells', () => {
     const pixelDelta = { x: 31, y: -47 };
-    expect(dragCells({ handle: 'e', pixelDelta, limits }, 10, 20)).toBe(3);
-    expect(dragCells({ handle: 's', pixelDelta, limits }, 10, 20)).toBe(-2);
+    expect(dragCells({ handle: 'e', pixelDelta, limits, edgeOffsets }, 10, 20)).toBe(3);
+    expect(dragCells({ handle: 's', pixelDelta, limits, edgeOffsets }, 10, 20)).toBe(-2);
   });
 
   it('holds the drag inside the limits', () => {
-    expect(dragCells({ handle: 'e', pixelDelta: { x: 500, y: 0 }, limits }, 10, 20)).toBe(8);
-    expect(dragCells({ handle: 'n', pixelDelta: { x: 0, y: -500 }, limits }, 10, 20)).toBe(-9);
+    expect(
+      dragCells({ handle: 'e', pixelDelta: { x: 500, y: 0 }, limits, edgeOffsets }, 10, 20),
+    ).toBe(8);
+    expect(
+      dragCells({ handle: 'n', pixelDelta: { x: 0, y: -500 }, limits, edgeOffsets }, 10, 20),
+    ).toBe(-9);
   });
 });
 

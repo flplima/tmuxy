@@ -6,11 +6,13 @@ import { TmuxOp } from '../../../domain/commands';
 import { scrollViewsIn, takeKeyboard } from '../helpers';
 import {
   groupMemberInTab,
+  selectGridSlack,
   selectPaneJumpOrder,
   selectRightSidebarPane,
+  selectVisiblePanes,
 } from '../../selectors/panesAndSidebars';
 import { PANES_OWN_KEYBOARD, selectFocusedFloat } from '../../selectors/keyboard';
-import { selectGridSlack } from '../../selectors/panesAndSidebars';
+import { selectPanePadding } from '../../selectors/layout';
 
 // A finished resize keeps its preview until a model update shows tmux's sizes
 // settled on it (layout/modelUpdate.ts); this clears it if that never comes.
@@ -120,6 +122,8 @@ export const layoutActions = {
         ...event,
         panes: context.panes,
         windows: context.windows,
+        visiblePanes: selectVisiblePanes(context),
+        padding: selectPanePadding(context),
         charWidth: context.charWidth,
         charHeight: context.charHeight,
       }),

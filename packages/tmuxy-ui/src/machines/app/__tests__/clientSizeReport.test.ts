@@ -114,3 +114,82 @@ describe('the size a client reports', () => {
     ]);
   });
 });
+
+// A page load: the size actor sends the cell and the theme's padding, then
+// the size it measured (it holds that until the theme's sheets are in), and
+// the state is fetched. Every size the backend hears, the fetch's included,
+// is a resize of the session.
+describe('the size a page load tells the backend', () => {
+  /** A fresh page measuring 120x30 in 9x24 cells, its theme padding the panes by `padding`. */
+  function load(padding: number) {
+    const tmux = recorder();
+    const actor = startApp({ actors: { tmuxActor: tmux.logic } });
+    actor.send({ type: 'SET_CHAR_SIZE', charWidth: 9, charHeight: 24, cellGap: 0 });
+    actor.send({ type: 'SET_PANE_PADDING', padding });
+    actor.send({ type: 'SET_TARGET_SIZE', cols: 120, rows: 30 });
+    /** The state as tmux has it, at `cols` x `rows`. */
+    const state = (cols: number, rows: number, cursorX = 0) =>
+      actor.send(
+        modelUpdate(
+          [modelPane(PANE, TAB, { active: true, width: cols, height: rows, cursorX })],
+          [modelWindow(TAB, 0, { active: true })],
+          { paneId: PANE, windowId: TAB },
+        ),
+      );
+    /** Each size the backend was told: a fetch at one, or a report. */
+    const told = () =>
+      tmux.received.flatMap((event) =>
+        (event.type === 'FETCH_INITIAL_STATE' && event.cols > 0) || event.type === 'SET_CLIENT_SIZE'
+          ? [[event.cols, event.rows]]
+          : [],
+      );
+    const fetches = () =>
+      tmux.received
+        .filter((event) => event.type === 'FETCH_INITIAL_STATE')
+        .map((event) => [event.cols, event.rows]);
+    const reconnect = () => {
+      actor.send({ type: 'TMUX_RECONNECTING' });
+      actor.send({ type: 'TMUX_RECONNECTED' });
+    };
+    return { state, told, fetches, reconnect };
+  }
+
+  it.each([
+    // name, padding, tmux's size when the state comes, what the backend is told
+    ['no padding: the fetch carries the size', 0, [120, 30], [[120, 30]], [[120, 30]]],
+    // One pane padded 8px each side: 16px is 2 columns of 9px and 1 row of 24px.
+    ['charmmy, a session at another size', 8, [80, 24], [[0, 0]], [[118, 29]]],
+    ['charmmy, a reload at the same size', 8, [118, 29], [[0, 0]], [[118, 29]]],
+    // 12px: 2 columns, 1 row.
+    ['lisa, a session at another size', 6, [80, 24], [[0, 0]], [[118, 29]]],
+  ] as const)('%s', (_, padding, [cols, rows], fetches, told) => {
+    const page = load(padding);
+    page.state(cols, rows);
+    // The session at the size reported, and typing: nothing more is told.
+    const [last] = page.told().slice(-1);
+    page.state(last[0], last[1], 1);
+    page.state(last[0], last[1], 2);
+    expect(page.fetches()).toEqual(fetches);
+    expect(page.told()).toEqual(told);
+  });
+
+  // The stream came back: the state is fetched again, with no size, and the
+  // backend (perhaps restarted) hears the size again though it was reported
+  // on the connection before.
+  it('in a padded theme is told again after a reconnection', () => {
+    const page = load(8);
+    page.state(80, 24);
+    page.state(118, 29);
+    page.reconnect();
+    page.state(118, 29);
+    page.state(118, 29, 1);
+    expect(page.fetches()).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
+    expect(page.told()).toEqual([
+      [118, 29],
+      [118, 29],
+    ]);
+  });
+});
