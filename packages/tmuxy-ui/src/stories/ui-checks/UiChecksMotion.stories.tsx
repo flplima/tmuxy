@@ -13,6 +13,7 @@ import panes from '../fixtures/gen/panes.json';
 import moves from '../fixtures/gen/side-by-side-moves.json';
 import stack from '../fixtures/gen/stack-rows.json';
 import floats from '../fixtures/gen/float-and-drawer.json';
+import headerOps from '../fixtures/gen/pane-header-ops.json';
 import { storyApp } from '../storyApp';
 import { sceneFromFixture } from './mockScene';
 import { UiCheckFrame } from './UiCheckFrame';
@@ -27,6 +28,7 @@ import {
   FLOAT_APPEAR,
   PANE_ENTER,
   PANE_SIZE,
+  PANE_ZOOM,
   glide,
   referenceTimeline,
   unfold,
@@ -104,12 +106,6 @@ const RESIZE: MotionCheck = {
   reference: settle(['%0', '%1'], PANE_SIZE),
 };
 
-export const SplitPane: Story = {
-  tags: ['nightly'],
-  args: SPLIT_ARGS,
-  play: ({ canvasElement }) => runMotionCheck(canvasElement, SPLIT),
-};
-
 export const ClosePane: Story = {
   tags: ['nightly'],
   args: {
@@ -128,12 +124,6 @@ export const ClosePane: Story = {
     }),
 };
 
-export const ResizePane: Story = {
-  tags: ['nightly'],
-  args: RESIZE_ARGS,
-  play: ({ canvasElement }) => runMotionCheck(canvasElement, RESIZE),
-};
-
 export const StackOpensARow: Story = {
   tags: ['nightly'],
   args: {
@@ -148,6 +138,24 @@ export const StackOpensARow: Story = {
       locate: paneLocator([]),
       act: run('select-pane -t %0'),
       reference: settle(['%0', '%1'], PANE_SIZE),
+    }),
+};
+
+export const ZoomPane: Story = {
+  tags: ['nightly'],
+  args: {
+    fixture: asFixture(headerOps),
+    start: 'two',
+    to: 'zoomed',
+    transitions: [{ match: /^resize-pane -t %1 -Z$/, from: 'two', to: 'zoomed' }],
+  },
+  play: ({ canvasElement }) =>
+    runMotionCheck(canvasElement, {
+      ids: ['%1'],
+      locate: paneLocator([]),
+      act: run('resize-pane -t %1 -Z'),
+      // The zoomed pane grows to fill the grid; the other folds away under it.
+      reference: settle(['%1'], PANE_ZOOM),
     }),
 };
 

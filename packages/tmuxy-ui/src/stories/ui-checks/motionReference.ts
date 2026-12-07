@@ -27,6 +27,9 @@ export const PANE_ENTER: Timing = { duration: 180, ease: PANE_CURVE };
 /** `--transition-pane-size`: a resize, a stack opening the row the focus moved to. */
 export const PANE_SIZE: Timing = { duration: 150, ease: PANE_CURVE };
 
+/** `--transition-pane-zoom`: a pane zooming to fill the grid, and back. */
+export const PANE_ZOOM: Timing = { duration: 160, ease: PANE_CURVE };
+
 /** `float-appear` (FloatPane.css): CSS `ease-out`, a float unfolding from 85% of its height. */
 export const FLOAT_APPEAR: Timing = { duration: 200, ease: cubicBezier(0, 0, 0.58, 1) };
 

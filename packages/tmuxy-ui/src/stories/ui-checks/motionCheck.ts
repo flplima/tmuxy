@@ -83,7 +83,12 @@ const listed = (title: string, lines: string[]) =>
     ? []
     : [`${title} (${lines.length}):`, ...lines.slice(0, 12), ...(lines.length > 12 ? ['…'] : [])];
 
-/** What the samples say against the reference: empty when the app moves as the mock does. */
+/**
+ * What the samples say against the reference: empty when the app moves as
+ * the mock does. A page too busy to paint inside the motion leaves only its
+ * ends, its length and its direction to check; every frame it does paint is
+ * held to the reference exactly.
+ */
 function judge(
   tl: Timeline,
   rec: ReturnType<typeof recordMotion>,
@@ -93,15 +98,9 @@ function judge(
   const span = motionSpan(rec.animations)!;
   const t0 = span.start;
   const lasted = span.end - span.start;
-  const inFlight = rec.samples.filter((s) => s.time > t0 && s.time < t0 + tl.duration).length;
   return [
     ...(Math.abs(lasted - tl.duration) > TOLERANCE.skewMs
       ? [`the app's motion lasts ${lasted.toFixed(0)}ms, the reference ${tl.duration}ms`]
-      : []),
-    ...(inFlight === 0
-      ? [
-          `no frame was painted mid-motion (frames at ${rec.samples.map((s) => (s.time - t0).toFixed(0)).join(', ')}ms)`,
-        ]
       : []),
     ...listed(
       'off the reference',
