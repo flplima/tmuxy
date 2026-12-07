@@ -54,13 +54,18 @@ type SplitNode =
 const start = (p: SlackPane, axis: Axis) => (axis === 'x' ? p.x : p.y);
 const end = (p: SlackPane, axis: Axis) => (axis === 'x' ? p.x + p.width : p.y + p.height);
 
-/** The panes in runs along `axis`: a run ends where no pane crosses the separator after it. */
+/**
+ * The panes in runs along `axis`: a run ends where no pane crosses the
+ * separator after it. A pane that starts on that separator (a split elsewhere
+ * whose own separator is one cell off) crosses it: the separator is a cell of
+ * its own, so the next run starts past it.
+ */
 function runsAlong(panes: SlackPane[], axis: Axis): SlackPane[][] {
   const sorted = [...panes].sort((a, b) => start(a, axis) - start(b, axis));
   const runs: SlackPane[][] = [];
   let reach = -Infinity;
   for (const pane of sorted) {
-    if (start(pane, axis) >= reach) runs.push([]);
+    if (start(pane, axis) > reach) runs.push([]);
     runs[runs.length - 1].push(pane);
     reach = Math.max(reach, end(pane, axis));
   }
@@ -74,6 +79,35 @@ function splitTree(panes: SlackPane[]): SplitNode {
     if (runs.length > 1) return { kind: 'split', axis, children: runs.map(splitTree) };
   }
   return { kind: 'stack', children: panes.map((pane) => ({ kind: 'leaf', pane })) };
+}
+
+/**
+ * tmux's own split tree over `panes`, when it names exactly those panes: it
+ * stays the same while a divider is dragged, where the geometry's splits
+ * would regroup the moment the dragged edge lines up with another split's.
+ */
+function treeSplits(tree: PaneTree, panes: SlackPane[]): SplitNode | null {
+  const byId = new Map(panes.map((p) => [p.tmuxId, p]));
+  let named = 0;
+  const walk = (node: PaneTree): SplitNode | null => {
+    if (typeof node === 'string') {
+      const pane = byId.get(node);
+      if (!pane) return null;
+      named += 1;
+      return { kind: 'leaf', pane };
+    }
+    const children: SplitNode[] = [];
+    for (const child of node.children) {
+      const split = walk(child);
+      if (!split) return null;
+      children.push(split);
+    }
+    if (children.length === 1) return children[0];
+    // `vertical`: stacked top to bottom.
+    return { kind: 'split', axis: node.vertical ? 'y' : 'x', children };
+  };
+  const root = walk(tree);
+  return root && named === panes.length ? root : null;
 }
 
 /** How many panes lie across `node` along `axis`, at most: the paddings it needs, in pairs. */
@@ -131,16 +165,21 @@ function share(
 }
 
 /**
- * The slack of the panes of one window for a `padding` of so many pixels.
- * A zoomed pane (it spans the grid over the others) takes the whole room; the
- * others keep their split's.
+ * The slack of the panes of one window for a `padding` of so many pixels,
+ * shared along tmux's split `layout` when it names exactly these panes, else
+ * along the splits their geometry shows. A zoomed pane (it spans the grid
+ * over the others) takes the whole room; the others keep their split's.
  */
-export function gridSlack(panes: readonly SlackPane[], padding: number): GridSlack {
+export function gridSlack(
+  panes: readonly SlackPane[],
+  padding: number,
+  layout: PaneTree | null = null,
+): GridSlack {
   const pad = Math.max(0, Math.round(padding));
   if (pad === 0 || panes.length === 0) return NO_SLACK;
   const zoomed = panes.length > 1 ? findZoomedPane(panes) : null;
   const tiled = zoomed ? panes.filter((p) => p !== zoomed) : [...panes];
-  const tree = splitTree(tiled);
+  const tree = (!zoomed && layout && treeSplits(layout, tiled)) || splitTree(tiled);
   const pair = pad * 2;
   const width = needAlong(tree, 'x') * pair;
   const height = needAlong(tree, 'y') * pair;

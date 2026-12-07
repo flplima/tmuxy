@@ -203,6 +203,13 @@ export interface ResizeState {
    * for a layout that cannot exist.
    */
   limits: ResizeLimits;
+  /**
+   * Under a theme's inner padding (domain/paneSlack.ts), the pixels the
+   * dragged edge is drawn moved at each cell delta from `limits.min` to
+   * `limits.max`: the slack is shared in proportion to cells, so a cell there
+   * is not one cell's width. Null with no padding, where it is.
+   */
+  edgeOffsets: readonly number[] | null;
   pixelDelta: { x: number; y: number };
   delta: { cols: number; rows: number };
   /** Last delta that was sent to tmux (to avoid duplicate commands) */
@@ -354,6 +361,10 @@ export type ResizeMachineEvent =
       startY: number;
       panes: TmuxPane[];
       windows: TmuxWindow[];
+      /** The tiled panes on screen, which share the theme's padding (`selectVisiblePanes`). */
+      visiblePanes: TmuxPane[];
+      /** The theme's inner pane padding as drawn (`selectPanePadding`), in pixels. */
+      padding: number;
       charWidth: number;
       charHeight: number;
     }

@@ -7,6 +7,9 @@ import { recorder, startApp } from '../../../test/app';
 import { modelPane, modelWindow } from '../../../test/model';
 import { pid, wid } from '../../../test/wire';
 import { RESIZE_SEND_INTERVAL_MS } from '../resizeMachine';
+import { selectGridSlack, selectVisiblePanes } from '../../selectors/panesAndSidebars';
+import { centeringOffset, gridExtent, gridPixelSize } from '../../../domain/paneGeometry';
+import { slackDividerBox } from '../../../domain/paneSlack';
 
 const LEFT = pid('%0');
 const RIGHT = pid('%1');
@@ -102,5 +105,97 @@ describe('a divider drag', () => {
     drag.release();
     expect(drag.sent()).toEqual([1, 5]);
     drag.stop();
+  });
+});
+
+// Charmmy's 8px padding over four panes across the top and two across the
+// bottom: the bottom row's two cards share the spare pixels in proportion to
+// their cells, so each column the divider between them moves is wider than a
+// cell. Counted in plain cells, the divider fell behind the pointer; and
+// shared along the geometry's splits, the cards jumped where the dragged
+// divider lined up with one in the top row.
+describe('a divider drag in a padded theme', () => {
+  const PADDED_CELL = 8.4;
+  const CONTAINER = 1000;
+  const ids = ['%0', '%1', '%2', '%3', '%4', '%5'].map(pid);
+  const boxes: Array<[number, number, number, number]> = [
+    [0, 1, 19, 11],
+    [20, 1, 19, 11],
+    [40, 1, 19, 11],
+    [60, 1, 20, 11],
+    [0, 13, 49, 11],
+    [50, 13, 30, 11],
+  ];
+
+  function paddedDrag() {
+    const actor = startApp({
+      context: {
+        panes: ids.map((id, i) => {
+          const [x, y, width, height] = boxes[i];
+          return modelPane(id, TAB, { x, y, width, height, active: i === 4 });
+        }),
+        windows: [
+          modelWindow(TAB, 0, {
+            active: true,
+            paneTree: {
+              vertical: true,
+              children: [
+                { vertical: false, children: ids.slice(0, 4) },
+                { vertical: false, children: ids.slice(4) },
+              ],
+            },
+          }),
+        ],
+        activeWindowId: TAB,
+        activePaneId: ids[4],
+        totalWidth: 80,
+        totalHeight: 24,
+        charWidth: PADDED_CELL,
+        charHeight: 19,
+        containerWidth: CONTAINER,
+        panePadding: 8,
+      },
+      actors: { tmuxStoreActor: recorder().logic },
+    });
+    /** The divider between the bottom row's panes, as drawn: its centre, in px. */
+    const drawnDivider = () => {
+      const context = actor.getSnapshot().context;
+      const panes = selectVisiblePanes(context);
+      const slack = selectGridSlack(context);
+      const extent = gridExtent(panes, null, { cols: 0, rows: 0 });
+      const grid = gridPixelSize(extent.cols, extent.rows, PADDED_CELL, 19, slack);
+      const left = panes.find((p) => p.tmuxId === ids[4])!;
+      const box = slackDividerBox(
+        {
+          orientation: 'v',
+          axisPos: left.x + left.width,
+          start: left.y,
+          end: left.y + left.height,
+        },
+        panes,
+        slack,
+        PADDED_CELL,
+        19,
+        centeringOffset(CONTAINER, grid.width),
+        8,
+      );
+      return box.left + box.width / 2;
+    };
+    return { actor, drawnDivider };
+  }
+
+  it('keeps the drawn divider under the pointer, the whole drag', () => {
+    const { actor, drawnDivider } = paddedDrag();
+    const start = drawnDivider();
+    actor.send({ type: 'RESIZE_START', paneId: ids[4], handle: 'e', startX: start, startY: 300 });
+    const off: number[] = [];
+    for (let px = -300; px <= 200; px += 7) {
+      window.dispatchEvent(new MouseEvent('mousemove', { clientX: start + px, clientY: 300 }));
+      off.push(Math.abs(drawnDivider() - (start + px)));
+    }
+    // Within half a step of the pointer: a column here is a little wider than a cell.
+    expect(Math.max(...off)).toBeLessThanOrEqual(PADDED_CELL / 2 + 1);
+    window.dispatchEvent(new MouseEvent('mouseup'));
+    actor.stop();
   });
 });

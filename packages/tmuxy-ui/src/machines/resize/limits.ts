@@ -27,6 +27,8 @@ import type { ResizeHandle, ResizeLimits, ResizeState, PaneCellBox } from '../ty
 import type { PaneId } from '../../domain/ids';
 import type { PaneTree } from '../../domain/wire';
 import { nearestCells } from '../../domain/cellGeometry';
+import { paneBox } from '../../domain/paneGeometry';
+import { gridSlack } from '../../domain/paneSlack';
 
 /**
  * The smallest pane tmux will leave behind: one cell on the resized axis.
@@ -156,14 +158,62 @@ function shifted(
  * check and the commands all derive from.
  */
 export function dragCells(
-  resize: Pick<ResizeState, 'handle' | 'pixelDelta' | 'limits'>,
+  resize: Pick<ResizeState, 'handle' | 'pixelDelta' | 'limits' | 'edgeOffsets'>,
   charWidth: number,
   charHeight: number,
 ): number {
-  const cells = isVertical(resize.handle)
-    ? nearestCells(resize.pixelDelta.y, charHeight)
-    : nearestCells(resize.pixelDelta.x, charWidth);
-  return clampDelta(cells, resize.limits);
+  const px = isVertical(resize.handle) ? resize.pixelDelta.y : resize.pixelDelta.x;
+  const offsets = resize.edgeOffsets;
+  if (offsets && offsets.length > 0) {
+    // The delta whose drawn edge is nearest the pointer.
+    let best = 0;
+    for (let i = 1; i < offsets.length; i++) {
+      if (Math.abs(offsets[i] - px) < Math.abs(offsets[best] - px)) best = i;
+    }
+    return resize.limits.min + best;
+  }
+  return clampDelta(
+    nearestCells(px, isVertical(resize.handle) ? charHeight : charWidth),
+    resize.limits,
+  );
+}
+
+/**
+ * Where the dragged edge is drawn at each delta the limits allow, in pixels
+ * from where it starts, under a theme's `padding` (ResizeState.edgeOffsets).
+ * The panes on screen take the band's boxes and share the padding again at
+ * each step, as the preview draws them; a grid whose padding grows or shrinks
+ * is centred again, which moves its left edge by half the change. `layout` is
+ * the window's split tree, which the drag leaves as it is. Null with
+ * no padding, or when the dragged pane is not on screen.
+ */
+export function paddedEdgeOffsets(
+  visible: ReadonlyArray<PaneCellBox & { tmuxId: PaneId }>,
+  band: Record<PaneId, PaneCellBox>,
+  paneId: PaneId,
+  handle: ResizeHandle,
+  limits: ResizeLimits,
+  padding: number,
+  layout: PaneTree | null,
+  charWidth: number,
+  charHeight: number,
+): number[] | null {
+  if (padding <= 0 || !visible.some((p) => p.tmuxId === paneId)) return null;
+  const edgeAt = (delta: number): number => {
+    const moved = resizedBand(band, paneId, handle, delta);
+    const panes = visible.map((p) => (moved[p.tmuxId] ? { ...p, ...moved[p.tmuxId] } : p));
+    const slack = gridSlack(panes, padding, layout);
+    const pane = panes.find((p) => p.tmuxId === paneId)!;
+    const box = paneBox(pane, charWidth, charHeight, -slack.width / 2, 0, slack.panes.get(paneId));
+    if (handle === 'e') return box.left + box.width;
+    if (handle === 'w') return box.left;
+    if (handle === 's') return box.top + box.height;
+    return box.top;
+  };
+  const start = edgeAt(0);
+  const offsets: number[] = [];
+  for (let delta = limits.min; delta <= limits.max; delta++) offsets.push(edgeAt(delta) - start);
+  return offsets;
 }
 
 /**

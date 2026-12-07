@@ -12,10 +12,9 @@ import type {
   ResizeHandle,
 } from '../types/domain';
 import { DEFAULT_CHAR_WIDTH, DEFAULT_CHAR_HEIGHT } from '../constants';
-import { bandScope, resizeLimits, clampDelta } from './limits';
+import { bandScope, resizeLimits, dragCells, paddedEdgeOffsets } from './limits';
 import { TmuxOp, type ResizeStep } from '../../domain/commands';
 import type { PaneId } from '../../domain/ids';
-import { nearestCells } from '../../domain/cellGeometry';
 
 /**
  * The resize a divider drag of `cols` × `rows` cells asks of `paneId`: an east
@@ -122,6 +121,7 @@ export const resizeMachine = setup({
 
               const tree = event.windows.find((w) => w.id === pane.windowId)?.paneTree;
               const bandGeometry = bandScope(geometry, tree, event.paneId, event.handle);
+              const limits = resizeLimits(bandGeometry, event.paneId, event.handle);
 
               const resize: ResizeState = {
                 paneId: event.paneId,
@@ -130,7 +130,18 @@ export const resizeMachine = setup({
                 startY: event.startY,
                 originalGeometry: geometry,
                 bandGeometry,
-                limits: resizeLimits(bandGeometry, event.paneId, event.handle),
+                limits,
+                edgeOffsets: paddedEdgeOffsets(
+                  event.visiblePanes,
+                  bandGeometry,
+                  event.paneId,
+                  event.handle,
+                  limits,
+                  event.padding,
+                  tree ?? null,
+                  event.charWidth,
+                  event.charHeight,
+                ),
                 pixelDelta: { x: 0, y: 0 },
                 delta: { cols: 0, rows: 0 },
                 lastSentDelta: { cols: 0, rows: 0 },
@@ -164,23 +175,26 @@ export const resizeMachine = setup({
           actions: enqueueActions(({ context, event, enqueue }) => {
             if (!context.resize) return;
 
-            const { charWidth, charHeight } = context;
-            const { limits } = context.resize;
-
-            const pixelDeltaX = event.clientX - context.resize.startX;
-            const pixelDeltaY = event.clientY - context.resize.startY;
+            const pixelDelta = {
+              x: event.clientX - context.resize.startX,
+              y: event.clientY - context.resize.startY,
+            };
 
             // Held inside what the panes across the line can give up. Past
             // that the divider simply stops: tmux would refuse the command,
             // and drawing the move anyway is what let the preview run away
-            // from the layout.
+            // from the layout. Under a theme's padding the cell is the one
+            // whose drawn edge is nearest the pointer (`dragCells`).
+            const cells = dragCells(
+              { ...context.resize, pixelDelta },
+              context.charWidth,
+              context.charHeight,
+            );
+            const vertical = context.resize.handle === 's' || context.resize.handle === 'n';
             const moved: ResizeState = {
               ...context.resize,
-              pixelDelta: { x: pixelDeltaX, y: pixelDeltaY },
-              delta: {
-                cols: clampDelta(nearestCells(pixelDeltaX, charWidth), limits),
-                rows: clampDelta(nearestCells(pixelDeltaY, charHeight), limits),
-              },
+              pixelDelta,
+              delta: vertical ? { cols: 0, rows: cells } : { cols: cells, rows: 0 },
             };
             const { resize, steps } = sendDue(moved, Date.now());
             if (steps.length > 0) {

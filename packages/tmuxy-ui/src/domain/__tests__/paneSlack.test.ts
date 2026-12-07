@@ -145,6 +145,44 @@ describe('gridSlack', () => {
       }
     }
   });
+
+  // Three across over two whose bottom divider sits one column short of the
+  // top row's second one: no column separates both rows, so they stay rows.
+  // Read as columns, the bottom-left card ran on to the top row's divider.
+  const OFF_BY_ONE = [
+    pane('%1', 0, 1, 26, 10),
+    pane('%2', 27, 1, 26, 10),
+    pane('%3', 54, 1, 26, 10),
+    pane('%4', 0, 12, 52, 12),
+    pane('%5', 53, 12, 27, 12),
+  ];
+  const ROWS: PaneTree = {
+    vertical: true,
+    children: [
+      { vertical: false, children: [PaneId.make('%1'), PaneId.make('%2'), PaneId.make('%3')] },
+      { vertical: false, children: [PaneId.make('%4'), PaneId.make('%5')] },
+    ],
+  };
+
+  it('keeps two rows whose dividers are one column apart as rows', () => {
+    expect(gridSlack(OFF_BY_ONE, PAD)).toEqual(gridSlack(OFF_BY_ONE, PAD, ROWS));
+  });
+
+  // Lined up exactly, the geometry alone reads columns; tmux's tree still
+  // says rows, and a divider dragged across the line moves no other card.
+  it('shares along tmux’s split tree when it names the panes', () => {
+    const lined = OFF_BY_ONE.map((p) =>
+      p.tmuxId === '%4' ? { ...p, width: 53 } : p.tmuxId === '%5' ? { ...p, x: 54, width: 26 } : p,
+    );
+    const byTree = gridSlack(lined, PAD, ROWS);
+    const before = gridSlack(OFF_BY_ONE, PAD, ROWS);
+    expect(byTree.panes.get('%1')).toEqual(before.panes.get('%1'));
+    expect(byTree.panes.get('%4')!.extraX).toBeCloseTo(before.panes.get('%4')!.extraX, -1);
+    expect(gridSlack(lined, PAD).panes.get('%4')).not.toEqual(byTree.panes.get('%4'));
+    // A tree that names other panes is not this window's: the geometry decides.
+    const other: PaneTree = { vertical: false, children: [PaneId.make('%1'), PaneId.make('%9')] };
+    expect(gridSlack(lined, PAD, other)).toEqual(gridSlack(lined, PAD));
+  });
 });
 
 describe('paddingRoom', () => {

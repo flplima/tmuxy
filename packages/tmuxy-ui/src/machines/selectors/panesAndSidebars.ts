@@ -228,8 +228,10 @@ export const selectGridSlack = createMemoizedSelector(
   (ctx: AppMachineContext) => ({
     panes: selectVisiblePanes(ctx),
     padding: selectPanePadding(ctx),
+    tree: selectActivePaneTree(ctx),
   }),
-  (ctx: AppMachineContext) => gridSlack(selectVisiblePanes(ctx), selectPanePadding(ctx)),
+  (ctx: AppMachineContext) =>
+    gridSlack(selectVisiblePanes(ctx), selectPanePadding(ctx), selectActivePaneTree(ctx)),
 );
 
 /**
