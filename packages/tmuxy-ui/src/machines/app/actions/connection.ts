@@ -1,6 +1,7 @@
 import { assign, sendTo } from 'xstate';
 import { act, assignCtx, type Ctx, type EnqueueAction, type Evt } from '../actionTypes';
 import { takeKeyboard } from '../helpers';
+import { fetchState } from './viewport';
 import { PANES_OWN_KEYBOARD } from '../../selectors/keyboard';
 import { copyForProgram } from '../../../infra/clipboard';
 import { TmuxOp } from '../../../domain/commands';
@@ -45,13 +46,7 @@ function fetchThemes(enqueue: EnqueueAction): void {
  */
 function fetchStateAtViewport(context: Ctx, enqueue: EnqueueAction): void {
   if (context.viewportMeasured) {
-    enqueue(
-      sendTo('tmux', {
-        type: 'FETCH_INITIAL_STATE' as const,
-        cols: context.targetCols,
-        rows: context.targetRows,
-      }),
-    );
+    fetchState(context, enqueue, { cols: context.targetCols, rows: context.targetRows });
   }
 }
 

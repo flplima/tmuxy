@@ -36,6 +36,7 @@ export function syncClientSize(
     | 'totalHeight'
     | 'enableAnimations'
     | 'reportedSize'
+    | 'sizeOwed'
     | 'charWidth'
     | 'charHeight'
     | 'panePadding'
@@ -62,14 +63,37 @@ export function syncClientSize(
     cols: Math.max(1, asked.cols - reserve.cols),
     rows: Math.max(1, asked.rows - reserve.rows),
   };
-  if (context.connected && (target.cols !== grid.cols || target.rows !== grid.rows)) {
+  const differs = target.cols !== grid.cols || target.rows !== grid.rows;
+  if (context.connected && (differs || context.sizeOwed)) {
+    // An owed size goes even if reported before: this connection has not heard it.
     const reported = context.reportedSize;
-    if (reported?.cols === target.cols && reported.rows === target.rows) return;
-    enqueue(assign({ reportedSize: target }));
+    const again = reported?.cols === target.cols && reported.rows === target.rows;
+    if (again && !context.sizeOwed) return;
+    enqueue(assign({ reportedSize: target, sizeOwed: false }));
     enqueue(sendTo('tmux', { type: 'SET_CLIENT_SIZE' as const, ...target }));
   } else if (!context.enableAnimations && settled) {
     enqueue(raise({ type: 'ANIMATIONS_SETTLED' as const }));
   }
+}
+
+/**
+ * Fetch the state, at the size asked for: the backend also takes that size as
+ * this client's. Under a theme's padding it goes with no size (0×0) instead,
+ * since the cells the padding takes depend on the window's panes and so on
+ * that state; the first state then reports the size once, padding included
+ * (`sizeOwed`), rather than tmux taking it without the padding and then with.
+ * Returns whether a size is owed.
+ */
+export function fetchState(
+  context: Pick<Ctx, 'panePadding' | 'phoneLayout' | 'sizePolicy'>,
+  enqueue: EnqueueAction,
+  asked: { cols: number; rows: number },
+): boolean {
+  const sizeOwed = selectPanePadding(context) > 0;
+  const size = sizeOwed ? { cols: 0, rows: 0 } : asked;
+  enqueue(assign({ sizeOwed }));
+  enqueue(sendTo('tmux', { type: 'FETCH_INITIAL_STATE' as const, ...size }));
+  return sizeOwed;
 }
 
 /**
@@ -143,10 +167,16 @@ export const viewportActions = {
     const reportedSize = event.resend ? null : context.reportedSize;
     enqueue(assign({ targetCols: cols, targetRows: rows, viewportMeasured: true, reportedSize }));
     enqueue.raise({ type: 'SYNC_DOCK_SIZE' as const });
-    if (context.connected && context.panes.length === 0) {
-      enqueue(sendTo('tmux', { type: 'FETCH_INITIAL_STATE' as const, cols, rows }));
-    }
-    syncClientSize({ ...context, reportedSize }, enqueue, { cols, rows }, context.lastUpdateQuiet);
+    const sizeOwed =
+      context.connected && context.panes.length === 0
+        ? fetchState(context, enqueue, { cols, rows })
+        : context.sizeOwed;
+    syncClientSize(
+      { ...context, reportedSize, sizeOwed },
+      enqueue,
+      { cols, rows },
+      context.lastUpdateQuiet,
+    );
   }),
 
   /**

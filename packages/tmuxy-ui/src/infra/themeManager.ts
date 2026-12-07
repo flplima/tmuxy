@@ -10,15 +10,41 @@ const CUSTOM_LINK_ID = 'tmuxy-custom-css';
 const VARS_STYLE_ID = 'tmuxy-css-vars';
 
 /**
- * Fired on the window when a theme or `custom.css` sheet has loaded: it may
- * set another terminal font (`--font-mono`), and the size actor measures the
- * cell again.
+ * Fired on the window when a theme or `custom.css` sheet has loaded, or
+ * failed to: it may set another terminal font (`--font-mono`) or pad the
+ * panes (`--pane-padding`), and the size actor measures the cell again.
  */
 export const STYLESHEET_LOADED_EVENT = 'tmuxy-stylesheet-loaded';
+
+/** The links whose sheet has neither loaded nor failed yet. */
+const loading = new Set<HTMLLinkElement>();
+
+/**
+ * Whether every theme and `custom.css` sheet asked for is in (or failed):
+ * until then the page's padding and terminal font are not the theme's, and
+ * the size actor holds the first size it would ask tmux for.
+ */
+export function stylesheetsSettled(): boolean {
+  return loading.size === 0;
+}
 
 function sheetLoaded(): void {
   showMode();
   window.dispatchEvent(new Event(STYLESHEET_LOADED_EVENT));
+}
+
+/** Watch `link` until its sheet is in or has failed; `onLoad` runs on a load. */
+function track(link: HTMLLinkElement, onLoad: () => void, onError: () => void): void {
+  loading.add(link);
+  link.addEventListener('load', () => {
+    loading.delete(link);
+    onLoad();
+  });
+  link.addEventListener('error', () => {
+    loading.delete(link);
+    onError();
+    window.dispatchEvent(new Event(STYLESHEET_LOADED_EVENT));
+  });
 }
 
 /**
@@ -52,11 +78,14 @@ function cssHref(path: string): string {
  */
 function ensureLink(id: string, href: string, before: Element | null): void {
   const current = document.getElementById(id) as HTMLLinkElement | null;
-  const pending = document.querySelector(`link[data-pending-for="${id}"]`);
+  const pending = document.querySelector<HTMLLinkElement>(`link[data-pending-for="${id}"]`);
   // The same switch asked for again (a pick, then the server's echo of it)
-  // keeps loading; a different one supersedes it.
+  // keeps loading; a different one supersedes it, and is waited for no more.
   if (pending?.getAttribute('href') === href) return;
-  pending?.remove();
+  if (pending) {
+    loading.delete(pending);
+    pending.remove();
+  }
   if (current && current.getAttribute('href') === href) return;
 
   const link = document.createElement('link');
@@ -64,23 +93,26 @@ function ensureLink(id: string, href: string, before: Element | null): void {
   link.href = href;
   if (!current) {
     link.id = id;
-    link.addEventListener('load', sheetLoaded);
+    track(link, sheetLoaded, () => {});
     if (before) document.head.insertBefore(link, before);
     else document.head.appendChild(link);
     return;
   }
   link.dataset.pendingFor = id;
-  link.addEventListener('load', () => {
-    // A superseded link's load can still arrive after it left the page.
-    if (link.dataset.pendingFor !== id || !link.isConnected) return;
-    delete link.dataset.pendingFor;
-    current.remove();
-    link.id = id;
-    sheetLoaded();
-  });
-  link.addEventListener('error', () => {
-    if (link.dataset.pendingFor === id) link.remove();
-  });
+  track(
+    link,
+    () => {
+      // A superseded link's load can still arrive after it left the page.
+      if (link.dataset.pendingFor !== id || !link.isConnected) return;
+      delete link.dataset.pendingFor;
+      current.remove();
+      link.id = id;
+      sheetLoaded();
+    },
+    () => {
+      if (link.dataset.pendingFor === id) link.remove();
+    },
+  );
   current.after(link);
 }
 

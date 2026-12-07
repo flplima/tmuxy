@@ -77,6 +77,13 @@ export interface AppMachineContext {
    */
   reportedSize: { cols: number; rows: number } | null;
   /**
+   * The state was fetched without a size (`fetchState`): a theme's padding
+   * takes cells that depend on the window's panes, unknown until its state
+   * is in. The backend has not heard this client's size, so the first state
+   * reports it even when the grid already matches.
+   */
+  sizeOwed: boolean;
+  /**
    * The cell size programs in panes are told (`@tmuxy-cell-px`, `9x24`), as
    * whichever client measured last announced it; `''` while none has. Pixel
    * mouse reports are scaled to it (domain/cellSize.ts).
