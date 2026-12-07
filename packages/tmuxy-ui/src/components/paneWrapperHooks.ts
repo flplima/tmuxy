@@ -104,7 +104,10 @@ export function usePaneZoomObserver({
           container.style.transform = '';
           send({ type: 'GESTURE_SETTLE' });
         }
-        flipZoom(node, handoff ?? from);
+        // With animations off (`@tmuxy-animations off`) the pane lands at once.
+        if (!container.classList.contains('pane-layout-no-animations')) {
+          flipZoom(node, handoff ?? from);
+        }
       }
       // The FLIP's own writes are not zooms.
       observer.takeRecords();

@@ -7,7 +7,8 @@
 
 import type { Timeline } from 'animejs';
 import { expect, waitFor } from 'storybook/test';
-import { getPaneLayout, waitForAnimationsEnabled } from '../animationStoryHelpers';
+import { APPEARANCE, getPaneLayout, waitForAnimationsEnabled } from '../animationStoryHelpers';
+import { storyApp } from '../storyApp';
 import { relativeBox, type Roots } from './drawnCompare';
 import {
   TOLERANCE,
@@ -164,17 +165,39 @@ export async function runMotionCheck(
   await checkPlayback([loop], [mock.el(check.ids[0])]);
 }
 
+/** Why the app must not move: the page asks for reduced motion, or tmuxy.conf turns animations off. */
+export type Stillness = 'reduced-motion' | 'animations-off';
+
+/** `@tmuxy-animations off` reaching the client, as tmuxy.conf's appearance does. */
+async function turnAnimationsOff(layout: HTMLElement) {
+  storyApp().send({
+    type: 'THEME_SETTINGS_RECEIVED',
+    theme: 'default',
+    mode: 'dark',
+    appearance: { ...APPEARANCE, animations: false },
+  });
+  await waitFor(() => expect(layout).toHaveClass('pane-layout-no-animations'));
+}
+
 /**
- * Under `prefers-reduced-motion` nothing travels: every frame the app paints
- * shows each element where it started or where it ends, never between.
+ * Under `prefers-reduced-motion`, or with animations off, nothing travels:
+ * every frame the app paints shows each element where it started or where
+ * it ends, never between.
  */
-export async function runStillCheck(canvasElement: HTMLElement, check: MotionCheck) {
-  expect(
-    matchMedia('(prefers-reduced-motion: reduce)').matches,
-    'this check needs reduced motion on: the probe turns it on for the `reduced-motion` tag',
-  ).toBe(true);
+export async function runStillCheck(
+  canvasElement: HTMLElement,
+  check: MotionCheck,
+  why: Stillness = 'reduced-motion',
+) {
+  if (why === 'reduced-motion') {
+    expect(
+      matchMedia('(prefers-reduced-motion: reduce)').matches,
+      'this check needs reduced motion on: the probe turns it on for the `reduced-motion` tag',
+    ).toBe(true);
+  }
   const roots = await uiCheckRoots(canvasElement);
   await waitForAnimationsEnabled(getPaneLayout(roots.app));
+  if (why === 'animations-off') await turnAnimationsOff(getPaneLayout(roots.app));
   const mock = await mockSides(canvasElement, roots, check);
   // The mock's frames in root coordinates, as the app's are read.
   const shift = relativeBox(mock.el(check.ids[0]).offsetParent!, roots.mock);

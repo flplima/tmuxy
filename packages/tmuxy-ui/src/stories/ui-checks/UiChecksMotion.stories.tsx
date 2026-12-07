@@ -114,6 +114,13 @@ const RESIZE: MotionCheck = {
   reference: settle(['%0', '%1'], PANE_SIZE),
 };
 
+const ZOOM_ARGS: Args = {
+  fixture: asFixture(headerOps),
+  start: 'two',
+  to: 'zoomed',
+  transitions: [{ match: /^resize-pane -t %1 -Z$/, from: 'two', to: 'zoomed' }],
+};
+
 export const ClosePane: Story = {
   tags: ['nightly'],
   args: {
@@ -159,12 +166,7 @@ export const StackOpensARow: Story = {
 
 export const ZoomPane: Story = {
   tags: ['nightly'],
-  args: {
-    fixture: asFixture(headerOps),
-    start: 'two',
-    to: 'zoomed',
-    transitions: [{ match: /^resize-pane -t %1 -Z$/, from: 'two', to: 'zoomed' }],
-  },
+  args: ZOOM_ARGS,
   play: ({ canvasElement }) =>
     runMotionCheck(
       canvasElement,
@@ -245,6 +247,23 @@ export const ResizePane: Story = {
   tags: ['nightly'],
   args: RESIZE_ARGS,
   play: ({ canvasElement }) => runMotionCheck(canvasElement, RESIZE, loop),
+};
+
+/** `@tmuxy-animations off`: the zoomed pane lands on the grid at once. */
+export const AnimationsOffZoom: Story = {
+  tags: ['nightly'],
+  args: ZOOM_ARGS,
+  play: ({ canvasElement }) =>
+    runStillCheck(
+      canvasElement,
+      {
+        ids: ['%1'],
+        locate: paneLocator([]),
+        act: run('resize-pane -t %1 -Z'),
+        reference: () => {},
+      },
+      'animations-off',
+    ),
 };
 
 export const ReducedMotionSplit: Story = {
