@@ -55,6 +55,12 @@ fi
 
 head_tree=$(git rev-parse 'HEAD^{tree}')
 for sha in $shas; do
+  # A branch with no lint gate in its tree holds no code to check: the
+  # screencasts on a pr-assets/<slug> branch, the plugin index.
+  if ! git cat-file -e "$sha:bin/lint-gate" 2>/dev/null; then
+    echo "pre-push: $sha has no bin/lint-gate, so no code to check."
+    continue
+  fi
   if bin/lint-gate stamped "$sha"; then continue; fi
   if [ "$(git rev-parse --verify --quiet "$sha^{tree}")" = "$head_tree" ]; then
     echo "pre-push: running the lint gate on the checked-out tree."
