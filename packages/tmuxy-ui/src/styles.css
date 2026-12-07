@@ -282,5 +282,6 @@
   :root {
     --transition-pane-enter: 0ms linear;
     --transition-pane-zoom: 0ms linear;
+    --transition-pane-size: 0ms linear;
   }
 }
