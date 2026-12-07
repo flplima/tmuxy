@@ -5,17 +5,32 @@
 
 The missing tmux GUI you didn't know you needed.
 
-![tmuxy](https://github.com/user-attachments/assets/1e65bc85-8f6a-4771-95e3-83684531d879)
+![Claude Code fixes a failing test in a tmuxy pane. When it asks to edit a file, a warning sign lights up on its pane header, its tab and the status line. One click on the warning jumps to Claude, the edit is approved, and the test passes.](https://raw.githubusercontent.com/flplima/tmuxy/db8925fd54d584c1a8a6aecb04ef5633416ec0db/hero.gif)
+
+**[Try it in your browser](https://tmuxy.sh)**, nothing to install. Or jump to [install](#install).
 
 ## why?
 
 tmux is the best tool for agent-driven development, but it lacks a good UX.
 **tmuxy** fixes that by adding an interface layer with a smoother UX on top of tmux, accessible from anywhere.
 
-- **Agent-friendly**: AI agents already love tmux. Why create a new tool? Instead, tmuxy offers a better UI to watch them in their work.
+- **Agent-friendly**: AI agents already love tmux. Why create a new tool? Instead, tmuxy shows which agent needs you, on its pane, its tab and the status line, and one click takes you there.
 - **Beginner-friendly**: Do you know what `<prefix> %` does? Me neither! tmuxy won't judge you for using the mouse and the system menus.
 - **Mobile-friendly (Experimental)**: Combines the tmux power of detachable sessions with the convenience of the browser. Start something on your laptop, pick it up from your phone. No app required. (A VPN is highly recommended)
-- **Web-friendly**: Built on web technologies to unlock richer interfaces. Pane group tabs, pane floats, image rendering, while behind the scenes it's still tmux!
+- **Web-friendly**: Built on web technologies to unlock richer interfaces. Pane group tabs, pane floats, image rendering, live markdown previews, while behind the scenes it's still tmux!
+
+## see it work
+
+<table>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/db8925fd54d584c1a8a6aecb04ef5633416ec0db/mouse.gif" alt="Right-click a pane and pick Split Pane Right, drag a divider, drop a pane on a group header, drag one to the tab strip, then open the tab overview."><br><b>No <code>&lt;prefix&gt; %</code> needed</b>: split, resize, group and move panes with the mouse.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/db8925fd54d584c1a8a6aecb04ef5633416ec0db/phone.gif" alt="Claude Code on a laptop asks to run the tests. The same tmuxy session on a phone shows the warning, and a tap on the Enter key approves it."><br><b>Laptop to phone</b>: an agent asks on the laptop, you answer from the phone.</td>
+</tr>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/db8925fd54d584c1a8a6aecb04ef5633416ec0db/team.gif" alt="Claude Code is asked for an agent team. Its tmux teammate mode splits two panes, each teammate works in its own pane, then they report back to the lead."><br><b>Claude Code teammates</b>: its tmux teammate mode splits real panes, and tmuxy draws them.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/db8925fd54d584c1a8a6aecb04ef5633416ec0db/preview.gif" alt="tmuxy open plan.md shows a live preview with a mermaid diagram. Claude adds a step to the plan and the preview follows. Then a chart image is drawn right in a pane."><br><b>More than text</b>: live markdown and mermaid previews, and images in a pane.</td>
+</tr>
+</table>
 
 ## how it works
 
