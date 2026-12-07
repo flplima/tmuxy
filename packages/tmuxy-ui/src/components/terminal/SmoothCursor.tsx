@@ -46,7 +46,7 @@ interface Target {
   letterSpacing: string;
 }
 
-function targetOf(anchor: HTMLElement): Target | null {
+function targetOf(anchor: HTMLElement, overlay: HTMLElement): Target | null {
   // A pane still entering is on its way from the pane it split from to its
   // own box: its cursor rides that slide, and following it smeared a bar
   // across the other pane's text. Drawn once the pane is in place, flying in
@@ -71,17 +71,36 @@ function targetOf(anchor: HTMLElement): Target | null {
       ? 'underline'
       : 'block';
   const cs = getComputedStyle(anchor);
+  const box = inOverlay(r, overlay);
   return {
-    left: r.left,
-    top: mode === 'underline' ? r.bottom - 2 : r.top,
-    width: mode === 'bar' ? 2 : r.width,
-    height: mode === 'underline' ? 2 : r.height,
+    left: box.left,
+    top: mode === 'underline' ? box.top + box.height - 2 : box.top,
+    width: mode === 'bar' ? 2 : box.width,
+    height: mode === 'underline' ? 2 : box.height,
     mode,
     copy: cls.contains('terminal-cursor-copy'),
     blink: cls.contains('terminal-cursor-blink'),
     char: anchor.textContent ?? ' ',
     font: cs.font,
     letterSpacing: cs.letterSpacing,
+  };
+}
+
+/**
+ * A box on the screen in the overlay's own px. The overlay is fixed to the
+ * viewport, or to the nearest transformed ancestor when a page draws the app
+ * scaled (`transform: scale()`), which also scales what it paints: the box
+ * is moved to that ancestor's corner and divided by its scale.
+ */
+function inOverlay(r: DOMRect, overlay: HTMLElement) {
+  const o = overlay.getBoundingClientRect();
+  const sx = overlay.offsetWidth > 0 ? o.width / overlay.offsetWidth : 1;
+  const sy = overlay.offsetHeight > 0 ? o.height / overlay.offsetHeight : 1;
+  return {
+    left: (r.left - o.left) / sx,
+    top: (r.top - o.top) / sy,
+    width: r.width / sx,
+    height: r.height / sy,
   };
 }
 
@@ -232,7 +251,7 @@ export function SmoothCursor() {
       m.lastFrame = now;
 
       const anchor = getCursorAnchor();
-      const target = anchor && anchor.isConnected ? targetOf(anchor) : null;
+      const target = anchor && anchor.isConnected ? targetOf(anchor, root) : null;
       if (!target) {
         if (m.target) m.lostAt = now;
         m.target = null;

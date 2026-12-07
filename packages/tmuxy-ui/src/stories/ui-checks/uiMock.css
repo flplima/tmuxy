@@ -282,3 +282,96 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
 }
+
+/*
+ * The pieces the motion catalogue (`motionCatalogue.tsx`) moves, for chrome
+ * the whole mock does not draw: a stage, small panes, a menu, a toast, a
+ * tooltip, a drawer, a sidebar column, a cursor. Theme tokens only, like
+ * everything above; each is placed by its demo.
+ */
+.uim-demo {
+  width: 360px;
+  height: 150px;
+  color: var(--text-primary);
+  font-size: var(--tmuxy-small-font-size);
+  border: 1px solid var(--border-medium);
+}
+
+.uim-demo-scene {
+  overflow: hidden;
+}
+
+.uim-piece {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.uim-mini-pane {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--term-background);
+  outline: 1px solid var(--border-medium);
+  overflow: hidden;
+}
+
+.uim-mini-pane > .uim-mini-head {
+  height: 20px;
+  padding: 0 6px;
+  line-height: 20px;
+  background: var(--pane-header-bg);
+  color: var(--text-muted);
+}
+
+.uim-mini-pane > .uim-mini-text {
+  padding: 4px 6px;
+}
+
+.uim-mini-on {
+  outline-color: var(--pane-focus-border);
+}
+
+.uim-surface {
+  background: var(--bg-medium);
+  color: var(--text-primary);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.uim-menu-item {
+  padding: 3px 10px;
+}
+
+.uim-wash {
+  background: color-mix(in srgb, var(--theme-accent) 55%, transparent);
+}
+
+.uim-hover {
+  background: var(--bg-highlight);
+}
+
+.uim-divider {
+  width: 2px;
+  background: var(--pane-focus-border);
+}
+
+.uim-cursor {
+  width: var(--cw);
+  height: var(--ch);
+  background: var(--text-primary);
+}
+
+.uim-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--border-light);
+  border-top-color: var(--theme-accent);
+  border-radius: 50%;
+}
+
+.uim-backdrop {
+  inset: 0;
+  background: rgb(0 0 0 / 0.4);
+}

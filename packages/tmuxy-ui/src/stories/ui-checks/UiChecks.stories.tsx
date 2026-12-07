@@ -1,6 +1,6 @@
 /**
- * UI checks: the plain mock of the design (`UiMock`) beside the app, both
- * from one recorded state, on a theme face. Each play function compares what
+ * UI checks: the plain mock of the design (`UiMock`) on the left, the app on
+ * the right, both from one recorded state at 80 x 24, on a theme face. Each play function compares what
  * the two draw (`drawnCompare.ts`): every pane's card, header, title, close
  * and text box, every tab, the status line, within 1px of each other relative
  * to their own frames, and the paint of the header, title, outline, header
@@ -10,9 +10,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor } from 'storybook/test';
 import { asFixture, type Fixture } from '../fixtures/FixtureAdapter';
-import themeFaceSplit from '../fixtures/gen/theme-face-split.json';
-import panePadding from '../fixtures/gen/pane-padding.json';
-import threeTabs from '../fixtures/gen/three-tabs.json';
+import split from '../fixtures/gen/ui-check-split.json';
+import threeOverOne from '../fixtures/gen/ui-check-three-over-one.json';
+import threeTabs from '../fixtures/gen/ui-check-three-tabs.json';
 import { sceneFromFixture } from './mockScene';
 import { compareDrawn, describeMismatches, type Mismatch } from './drawnCompare';
 import { UiCheckFrame } from './UiCheckFrame';
@@ -28,10 +28,10 @@ const meta: Meta<Args> = {
   parameters: {
     layout: 'fullscreen',
     docs: {
-      story: { inline: false, iframeHeight: 1700 },
+      story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          'The app above, the plain HTML/CSS mock of the design below, from one recorded state. The play function compares what each draws: boxes within 1px relative to each frame, and the paint of the header, title, outline, header bottom line, tab and status line.',
+          'The plain HTML/CSS mock of the design on the left, the app on the right, from one recorded state of 80 columns by 24 rows, both scaled by one factor to fit the canvas width. The play function compares what each draws: boxes within 1px of the unscaled layout relative to each frame, and the paint of the header, title, outline, header bottom line, tab and status line.',
       },
     },
   },
@@ -39,8 +39,8 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-const SPLIT = { fixture: asFixture(themeFaceSplit), start: 'split' };
-const THREE_OVER_ONE = { fixture: asFixture(panePadding), start: 'three-over-one' };
+const SPLIT = { fixture: asFixture(split), start: 'split' };
+const THREE_OVER_ONE = { fixture: asFixture(threeOverOne), start: 'three-over-one' };
 const THREE_TABS = { fixture: asFixture(threeTabs), start: 'charlie-active' };
 
 function check(theme: Theme, mode: 'dark' | 'light', args: Args): Story {

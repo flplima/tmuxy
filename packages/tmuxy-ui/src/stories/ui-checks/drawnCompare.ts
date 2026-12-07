@@ -22,10 +22,39 @@ export interface Roots {
 type BoxKey = 'left' | 'top' | 'width' | 'height';
 const BOX_KEYS: BoxKey[] = ['left', 'top', 'width', 'height'];
 
+/**
+ * How much the frames around `el` scale what it draws (`UiCheckFrame` fits
+ * them to the canvas with `transform: scale()`): the x and y factors of every
+ * transform above it, multiplied.
+ */
+function scaleAbove(el: Element): { x: number; y: number } {
+  let x = 1;
+  let y = 1;
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const transform = getComputedStyle(node).transform;
+    if (transform === 'none') continue;
+    const m = new DOMMatrixReadOnly(transform);
+    x *= m.a;
+    y *= m.d;
+  }
+  return { x, y };
+}
+
+/**
+ * `el`'s box relative to `root`, in `root`'s own CSS px: what the screen
+ * shows divided by the scale the frames are drawn at, so a tolerance of 1px
+ * is 1px of the unscaled layout on any canvas.
+ */
 export function relativeBox(el: Element, root: Element): Record<BoxKey, number> {
   const r = el.getBoundingClientRect();
   const o = root.getBoundingClientRect();
-  return { left: r.left - o.left, top: r.top - o.top, width: r.width, height: r.height };
+  const s = scaleAbove(root);
+  return {
+    left: (r.left - o.left) / s.x,
+    top: (r.top - o.top) / s.y,
+    width: r.width / s.x,
+    height: r.height / s.y,
+  };
 }
 
 const fmtBox = (b: Record<BoxKey, number>) => BOX_KEYS.map((k) => b[k].toFixed(1)).join(',');

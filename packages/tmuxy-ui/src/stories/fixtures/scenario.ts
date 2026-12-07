@@ -29,3 +29,14 @@ export interface Scenario {
   readonly rows?: number;
   readonly steps: ReadonlyArray<ScenarioStep>;
 }
+
+/**
+ * `scenario` recorded at another client size, up to the step named `last`:
+ * the UI checks show every session at 80 x 24, while the stories that share
+ * the original keep its size.
+ */
+export function atSize(scenario: Scenario, cols: number, rows: number, last?: string): Scenario {
+  const end = last ? scenario.steps.findIndex((s) => s.state === last) + 1 : undefined;
+  if (end === 0) throw new Error(`the scenario has no state "${last}"`);
+  return { cols, rows, steps: scenario.steps.slice(0, end) };
+}

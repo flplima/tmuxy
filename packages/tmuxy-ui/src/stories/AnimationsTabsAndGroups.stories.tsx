@@ -75,6 +75,16 @@ async function runInPane(canvasElement: HTMLElement, command: string): Promise<v
   await userEvent.keyboard(`${command}{Enter}`);
 }
 
+/** The pane container, once the app has mounted it: the frame waits for the terminal font first. */
+async function paneContainer(): Promise<HTMLElement> {
+  let found: HTMLElement | null = null;
+  await waitFor(() => {
+    found = document.querySelector<HTMLElement>('.pane-container');
+    expect(found, 'the app drew no pane container').toBeTruthy();
+  });
+  return found!;
+}
+
 const ON_ENTER = (to: string) => [{ match: /^send-keys -t %0 Enter$/, to }];
 
 export const OpenFloat: Story = {
@@ -88,8 +98,8 @@ export const OpenFloat: Story = {
     },
   },
   play: async ({ canvasElement }) => {
-    const paneContainer = document.querySelector('.pane-container') as HTMLElement;
-    const overlays = observeChildList(paneContainer, '.modal-overlay');
+    const container = await paneContainer();
+    const overlays = observeChildList(container, '.modal-overlay');
     const animationFired = waitForCssAnimation('.modal-container', {
       animationName: 'float-appear',
       timeout: 6000,
@@ -106,11 +116,11 @@ export const OpenFloat: Story = {
 
       const backdrop = overlay.querySelector('.modal-backdrop') as HTMLElement;
       const box = backdrop.getBoundingClientRect();
-      const container = paneContainer.getBoundingClientRect();
-      expect(Math.abs(box.top - container.top)).toBeLessThanOrEqual(1);
-      expect(Math.abs(box.bottom - container.bottom)).toBeLessThanOrEqual(1);
-      expect(Math.abs(box.left - container.left)).toBeLessThanOrEqual(1);
-      expect(Math.abs(box.right - container.right)).toBeLessThanOrEqual(1);
+      const frame = container.getBoundingClientRect();
+      expect(Math.abs(box.top - frame.top)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.bottom - frame.bottom)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.left - frame.left)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.right - frame.right)).toBeLessThanOrEqual(1);
       const strip = document.querySelector('.tab-list') as HTMLElement;
       expect(strip.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.top + 1);
     } finally {
@@ -130,10 +140,7 @@ export const OpenDrawer: Story = {
     },
   },
   play: async ({ canvasElement }) => {
-    const overlays = observeChildList(
-      document.querySelector('.pane-container') as HTMLElement,
-      '.modal-overlay',
-    );
+    const overlays = observeChildList(await paneContainer(), '.modal-overlay');
     const slideFired = waitForCssAnimation('.modal-container', {
       animationName: 'slide-in-left',
       timeout: 6000,

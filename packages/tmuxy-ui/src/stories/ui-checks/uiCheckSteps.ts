@@ -6,6 +6,7 @@
 import { expect, waitFor } from 'storybook/test';
 import { storyApp } from '../storyApp';
 import type { Roots } from './drawnCompare';
+import { terminalFont } from '../gridBox';
 
 /** The two roots, once both have drawn. */
 export async function uiCheckRoots(canvasElement: HTMLElement): Promise<Roots> {
@@ -40,6 +41,11 @@ export async function applyTheme(theme: Theme, mode: 'dark' | 'light'): Promise<
     },
     { timeout: 8000 },
   );
+  // The face's terminal font arrives after its sheet. Until it has, both
+  // sides measure the fallback's cell and agree; the mock measures again
+  // first, and a comparison made then catches the app a moment behind.
+  await document.fonts.load(terminalFont(), 'M');
+  await document.fonts.ready;
 }
 
 /** No colour still fading between faces: a comparison reads settled paint. */
