@@ -1,0 +1,157 @@
+/**
+ * The app and the mock compared by what they draw, not by DOM shape: each
+ * piece of chrome's box relative to its own root, and the colours it is
+ * painted in. A mismatch names the piece and both values.
+ */
+
+import { channels } from '../colorChannels';
+import { alphaOf } from '../animationStoryHelpers';
+
+export interface Mismatch {
+  what: string;
+  app: string;
+  mock: string;
+}
+
+/** The two roots a comparison measures from: the app's frame and the mock's. */
+export interface Roots {
+  app: HTMLElement;
+  mock: HTMLElement;
+}
+
+type BoxKey = 'left' | 'top' | 'width' | 'height';
+const BOX_KEYS: BoxKey[] = ['left', 'top', 'width', 'height'];
+
+export function relativeBox(el: Element, root: Element): Record<BoxKey, number> {
+  const r = el.getBoundingClientRect();
+  const o = root.getBoundingClientRect();
+  return { left: r.left - o.left, top: r.top - o.top, width: r.width, height: r.height };
+}
+
+const fmtBox = (b: Record<BoxKey, number>) => BOX_KEYS.map((k) => b[k].toFixed(1)).join(',');
+
+function compareBox(what: string, app: Element, mock: Element, roots: Roots, tolPx: number) {
+  const a = relativeBox(app, roots.app);
+  const m = relativeBox(mock, roots.mock);
+  const off = BOX_KEYS.some((k) => Math.abs(a[k] - m[k]) > tolPx);
+  return off
+    ? [{ what: `${what} box (left,top,width,height)`, app: fmtBox(a), mock: fmtBox(m) }]
+    : [];
+}
+
+type Paint = 'color' | 'backgroundColor' | 'outlineColor';
+
+/** Channels within 1 of 255 and alpha within 0.01: a colour, whatever its notation. */
+function sameColour(a: string, b: string): boolean {
+  const ca = channels(a);
+  const cb = channels(b);
+  return (
+    Math.abs(alphaOf(a) - alphaOf(b)) <= 0.01 &&
+    (alphaOf(a) === 0 || ca.every((c, i) => Math.abs(c - cb[i]) <= 1))
+  );
+}
+
+function compareColour(
+  what: string,
+  app: CSSStyleDeclaration,
+  mock: CSSStyleDeclaration,
+  p: Paint,
+) {
+  return sameColour(app[p], mock[p]) ? [] : [{ what: `${what} ${p}`, app: app[p], mock: mock[p] }];
+}
+
+/** A property compared as computed text (gradients, shadows, widths). */
+function compareText(what: string, app: string, mock: string) {
+  return app === mock ? [] : [{ what, app, mock }];
+}
+
+function find(root: Element, selector: string): Element {
+  const el = root.querySelector(selector);
+  if (!el) throw new Error(`nothing drawn for ${selector}`);
+  return el;
+}
+
+/** A pane: its card, header, title, close, text, and the paint of each. */
+function comparePane(id: string, roots: Roots, tolPx: number): Mismatch[] {
+  const appPane = find(roots.app, `.pane-layout-item[data-pane-id="${id}"]`);
+  const mockPane = find(roots.mock, `.uim-pane[data-pane-id="${id}"]`);
+  const pair = (app: string, mock: string) => [find(appPane, app), find(mockPane, mock)] as const;
+  const [appHead, mockHead] = pair('.pane-header', '.uim-head');
+  const [appTitle, mockTitle] = pair('.pane-tab-title', '.uim-title');
+  const out: Mismatch[] = [
+    ...compareBox(`pane ${id}`, appPane, mockPane, roots, tolPx),
+    ...compareBox(`pane ${id} header`, appHead, mockHead, roots, tolPx),
+    ...compareBox(`pane ${id} title`, appTitle, mockTitle, roots, tolPx),
+    ...compareBox(`pane ${id} close`, ...pair('.pane-header-close', '.uim-close'), roots, tolPx),
+    ...compareBox(`pane ${id} text`, ...pair('[role=log]', '.uim-text'), roots, tolPx),
+  ];
+  const [ap, mp] = [getComputedStyle(appPane), getComputedStyle(mockPane)];
+  const [ah, mh] = [getComputedStyle(appHead), getComputedStyle(mockHead)];
+  const [aLine, mLine] = [
+    getComputedStyle(appHead, '::after'),
+    getComputedStyle(mockHead, '::after'),
+  ];
+  out.push(
+    ...compareColour(`pane ${id} surface`, ap, mp, 'backgroundColor'),
+    ...compareColour(`pane ${id} outline`, ap, mp, 'outlineColor'),
+    ...compareText(`pane ${id} outline width`, ap.outlineWidth, mp.outlineWidth),
+    ...compareText(`pane ${id} ring (box-shadow)`, ap.boxShadow, mp.boxShadow),
+    ...compareColour(`pane ${id} header`, ah, mh, 'backgroundColor'),
+    ...compareText(`pane ${id} header backgroundImage`, ah.backgroundImage, mh.backgroundImage),
+    ...compareColour(`pane ${id} header bottom line`, aLine, mLine, 'backgroundColor'),
+    ...compareColour(
+      `pane ${id} title`,
+      getComputedStyle(appTitle),
+      getComputedStyle(mockTitle),
+      'color',
+    ),
+  );
+  return out;
+}
+
+function compareTabs(roots: Roots, tolPx: number): Mismatch[] {
+  const app = [...roots.app.querySelectorAll('.tab-name')];
+  const mock = [...roots.mock.querySelectorAll('.uim-tab')];
+  if (app.length !== mock.length) {
+    return [{ what: 'tab count', app: String(app.length), mock: String(mock.length) }];
+  }
+  return app.flatMap((tab, i) => {
+    const [a, m] = [getComputedStyle(tab), getComputedStyle(mock[i])];
+    const name = `tab ${i + 1}`;
+    return [
+      ...compareBox(name, tab, mock[i], roots, tolPx),
+      ...compareColour(name, a, m, 'color'),
+      ...compareColour(name, a, m, 'backgroundColor'),
+      ...compareColour(name, a, m, 'outlineColor'),
+      ...compareText(
+        `${name} outline`,
+        `${a.outlineStyle} ${a.outlineWidth}`,
+        `${m.outlineStyle} ${m.outlineWidth}`,
+      ),
+      ...compareText(`${name} shadow`, a.boxShadow, m.boxShadow),
+    ];
+  });
+}
+
+function compareStatus(roots: Roots, tolPx: number): Mismatch[] {
+  const app = find(roots.app, '.tmux-status-bar');
+  const mock = find(roots.mock, '.uim-status');
+  const [a, m] = [getComputedStyle(app), getComputedStyle(mock)];
+  return [
+    ...compareBox('status line', app, mock, roots, tolPx),
+    ...compareColour('status line', a, m, 'backgroundColor'),
+    ...compareText('status line backgroundImage', a.backgroundImage, m.backgroundImage),
+  ];
+}
+
+/** Every pane, every tab and the status line; empty when the two draw alike. */
+export function compareDrawn(roots: Roots, paneIds: string[], tolPx = 1): Mismatch[] {
+  return [
+    ...paneIds.flatMap((id) => comparePane(id, roots, tolPx)),
+    ...compareTabs(roots, tolPx),
+    ...compareStatus(roots, tolPx),
+  ];
+}
+
+export const describeMismatches = (list: Mismatch[]): string =>
+  list.map((m) => `${m.what}: app ${m.app}, mock ${m.mock}`).join('\n');

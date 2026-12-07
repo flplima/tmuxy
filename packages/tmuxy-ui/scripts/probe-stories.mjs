@@ -28,6 +28,9 @@
  *                       deterministic rather than lucky.
  *   PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH  browser to drive.
  *
+ * A story tagged `reduced-motion` runs with `prefers-reduced-motion: reduce`
+ * emulated, the setting a person turns on in their system.
+ *
  * Accessibility: every story is also scanned with axe-core once its play
  * function has settled. `critical` and `serious` violations fail the job;
  * `moderate` and `minor` are printed and do not gate — a gate nobody can get
@@ -75,7 +78,10 @@ const quarantineStatus = (id) => statusFor(quarantine, id);
 const a11yShield = (storyId, rule) => shieldFor(quarantine, storyId, rule);
 
 async function probeStory(browser, id, attempt) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    reducedMotion: reducedMotionIds.has(id) ? 'reduce' : 'no-preference',
+  });
   const page = await ctx.newPage();
   if (CPU_THROTTLE > 1) {
     const cdp = await ctx.newCDPSession(page);
@@ -282,9 +288,12 @@ const allIds = await fetchStoryIds({
   v86: false,
   tier: TIER,
 });
+const storyIndex = await fetchStoryIndex(STORYBOOK_URL);
+const reducedMotionIds = new Set(
+  allIds.filter((id) => storyIndex[id]?.tags?.includes('reduced-motion')),
+);
 if (TIER === 'commit') {
-  const index = await fetchStoryIndex(STORYBOOK_URL);
-  const stuck = timeoutsOutOfTier(quarantine, (id) => index[id]?.tags);
+  const stuck = timeoutsOutOfTier(quarantine, (id) => storyIndex[id]?.tags);
   if (stuck.length > 0) {
     console.error('quarantined stories that time out must carry the `nightly` tag:');
     for (const e of stuck) console.error(`  - ${e.id}`);
