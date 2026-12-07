@@ -14,11 +14,21 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FixtureApp, type FixtureAppProps } from '../FixtureHarness';
 import { useGridBox } from '../gridBox';
 import { UiMock, type MockScene } from './UiMock';
+import { LoopControls } from './LoopControls';
+import type { LoopPlayer } from './motionLoop';
 
 const GAP = 16;
 const PAD = 12;
 
-const label = { margin: '0 0 6px', font: '600 13px sans-serif', color: '#ccc' } as const;
+const label = { margin: 0, font: '600 13px sans-serif', color: '#ccc' } as const;
+
+const header = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 12,
+  minHeight: 26,
+  marginBottom: 6,
+} as const;
 
 /** Out of sight, the state a motion starts from: the mock's from-boxes are measured on it. */
 const hidden = { position: 'absolute', inset: 0, visibility: 'hidden' } as const;
@@ -42,16 +52,21 @@ function Side({
   name,
   frame,
   scale,
+  controls,
   children,
 }: {
   name: string;
   frame: { width: number; height: number };
   scale: number;
+  controls?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section aria-label={name} style={{ width: frame.width * scale }}>
-      <h2 style={label}>{name}</h2>
+      <div style={header}>
+        <h2 style={label}>{name}</h2>
+        {controls}
+      </div>
       <div style={{ width: frame.width * scale, height: frame.height * scale }}>
         <div style={{ width: frame.width, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
           {children}
@@ -64,20 +79,38 @@ function Side({
 export function UiCheckFrame({
   scene,
   before,
+  loop,
   ...app
-}: FixtureAppProps & { scene: MockScene; before?: MockScene }) {
+}: FixtureAppProps & {
+  scene: MockScene;
+  before?: MockScene;
+  /** A motion story's loop: the mock replays the reference once the check is over. */
+  loop?: LoopPlayer;
+}) {
   const frame = useGridBox(app.fixture.cols, app.fixture.rows);
+  useEffect(() => () => loop?.detach(), [loop]);
   const { ref, width } = useAvailableWidth();
   const grid = { cols: app.fixture.cols, rows: app.fixture.rows };
   const scale = frame && width ? (width - GAP) / (2 * frame.width) : null;
   return (
     <div
       ref={ref}
-      style={{ background: '#222', padding: PAD, minHeight: '100vh', boxSizing: 'border-box' }}
+      style={{
+        background: '#222',
+        color: '#ccc',
+        padding: PAD,
+        minHeight: '100vh',
+        boxSizing: 'border-box',
+      }}
     >
       {frame && scale && (
         <div style={{ display: 'flex', gap: GAP, alignItems: 'flex-start' }}>
-          <Side name="Mock" frame={frame} scale={scale}>
+          <Side
+            name="Mock"
+            frame={frame}
+            scale={scale}
+            controls={loop && <LoopControls player={loop} label="Mock motion playback" />}
+          >
             <div data-ui-mock-frame style={{ position: 'relative' }}>
               <UiMock scene={scene} frame={frame} {...grid} />
               {before && (

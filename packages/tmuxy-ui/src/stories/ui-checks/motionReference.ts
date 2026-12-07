@@ -9,29 +9,125 @@
 import { createTimeline, cubicBezier, type Timeline } from 'animejs';
 import type { Frame } from './motionCompare';
 
+type Ease = (t: number) => number;
+
 export interface Timing {
   duration: number;
-  ease: ReturnType<typeof cubicBezier>;
+  ease: Ease;
+  /** The easing as the CSS spells it, for a person reading the catalogue. */
+  easing: string;
 }
 
+/** An easing and its CSS spelling, kept together. */
+const curve = (easing: string, ease: Ease) => ({ ease, easing });
+
 /** The design's one curve for panes: quick off the mark, a long soft landing. */
-const PANE_CURVE = cubicBezier(0.2, 0.8, 0.2, 1);
+const PANE_CURVE = curve('cubic-bezier(0.2, 0.8, 0.2, 1)', cubicBezier(0.2, 0.8, 0.2, 1));
 
 /**
  * `--transition-pane-enter` (styles.css, PaneLayoutMorph.ts): a split's new
  * pane growing out of the one it split from, and every pane that makes room
  * for it or takes a closed pane's room, on the one clock.
  */
-export const PANE_ENTER: Timing = { duration: 180, ease: PANE_CURVE };
+export const PANE_ENTER: Timing = { duration: 180, ...PANE_CURVE };
 
 /** `--transition-pane-size`: a resize, a stack opening the row the focus moved to. */
-export const PANE_SIZE: Timing = { duration: 150, ease: PANE_CURVE };
+export const PANE_SIZE: Timing = { duration: 150, ...PANE_CURVE };
 
 /** `--transition-pane-zoom`: a pane zooming to fill the grid, and back. */
-export const PANE_ZOOM: Timing = { duration: 160, ease: PANE_CURVE };
+export const PANE_ZOOM: Timing = { duration: 160, ...PANE_CURVE };
+
+/** CSS's own `ease`, `ease-out`, `linear` and `step-end` (`steps(1, end)`), as anime.js eases. */
+const CSS_EASE = curve('ease', cubicBezier(0.25, 0.1, 0.25, 1));
+const CSS_EASE_OUT = curve('ease-out', cubicBezier(0, 0, 0.58, 1));
+const LINEAR = curve('linear', (t) => t);
+const STEP_END = curve('step-end', (t) => (t < 1 ? 0 : 1));
 
 /** `float-appear` (FloatPane.css): CSS `ease-out`, a float unfolding from 85% of its height. */
-export const FLOAT_APPEAR: Timing = { duration: 200, ease: cubicBezier(0, 0, 0.58, 1) };
+export const FLOAT_APPEAR: Timing = { duration: 200, ...CSS_EASE_OUT };
+
+/*
+ * The motions the UI checks do not hold the app to yet, written down for the
+ * motion catalogue (`motionCatalogue.tsx`) from the rule each comes from. A
+ * check that comes later takes its timing from here.
+ */
+
+/** `--transition-fast` (styles.css): hover colours, the tooltip, the compose sheet. */
+export const TRANSITION_FAST: Timing = { duration: 100, ...CSS_EASE };
+
+/** `--transition-normal` (styles.css): menus, the tab preview, the tree folding, phone menu pages. */
+export const TRANSITION_NORMAL: Timing = { duration: 150, ...CSS_EASE };
+
+/** `--transition-layout` (styles.css): a divider moving, the focus ring's shadow. */
+export const TRANSITION_LAYOUT: Timing = { duration: 100, ...LINEAR };
+
+/** `--transition-active` (styles.css): the focus cue, a pane's surface and text dimming. */
+export const TRANSITION_ACTIVE: Timing = { duration: 80, ...CSS_EASE_OUT };
+
+/** `slide-in-*` (FloatPane.css): a drawer sliding in from its edge. */
+export const DRAWER_SLIDE: Timing = { duration: 200, ...CSS_EASE_OUT };
+
+/** `.pane-drag-ghost` (pane-layout.css): the drop ghost following a dragged pane's target. */
+export const DRAG_GHOST: Timing = { duration: 60, ...CSS_EASE_OUT };
+
+/** `.tab-name.is-making-way` (WindowTabs.css): tabs stepping aside for a dragged one. */
+export const TAB_MAKE_WAY: Timing = { duration: 120, ...CSS_EASE_OUT };
+
+/** `--tab-overview-motion` (tab-overview.css): the grid shrinking into its card, and back. */
+export const TAB_OVERVIEW: Timing = { duration: 200, ...CSS_EASE };
+
+/**
+ * A swipe's settle (gestures.ts `SWIPE_EASING`, `swipeSettleMs`): 90 to
+ * 320ms by the finger's speed; written down at its longest.
+ */
+export const SWIPE_SETTLE: Timing = {
+  duration: 320,
+  ...curve('cubic-bezier(0.25, 0.9, 0.3, 1)', cubicBezier(0.25, 0.9, 0.3, 1)),
+};
+
+/** `sidebar-peek-*` (sidebars.css): a closed sidebar peeking in, and its backdrop. */
+export const SIDEBAR_PEEK: Timing = { duration: 120, ...CSS_EASE_OUT };
+
+/** `snackbar-in` (Snackbar.css): a toast coming in. */
+export const TOAST_IN: Timing = { duration: 150, ...CSS_EASE_OUT };
+
+/** `--phone-sheet-settle` (phone.css): the phone's sheet settling open or shut. */
+export const PHONE_SHEET_SETTLE: Timing = { duration: 280, ...PANE_CURVE };
+
+/**
+ * The smooth cursor (SmoothCursor.tsx): each trailing corner closes on its
+ * target by e^(-t/32ms) (`TRAIL_TAU_MS`) until within `SETTLE_PX`; a jump of
+ * 100px settles in about 160ms.
+ */
+const TRAIL_TAU_MS = 32;
+const CURSOR_SETTLE_MS = 160;
+export const CURSOR_GLIDE: Timing = {
+  duration: CURSOR_SETTLE_MS,
+  ...curve(
+    'exponential chase, τ 32ms',
+    (t) =>
+      (1 - Math.exp((-t * CURSOR_SETTLE_MS) / TRAIL_TAU_MS)) /
+      (1 - Math.exp(-CURSOR_SETTLE_MS / TRAIL_TAU_MS)),
+  ),
+};
+
+/** `smooth-cursor-blink` (SmoothCursor.css): on half, off half, 1.06s. */
+export const CURSOR_BLINK: Timing = { duration: 1060, ...STEP_END };
+
+/** `copy-flash` (pane-layout.css): the copied text's wash blinks twice in 450ms. */
+export const COPY_FLASH: Timing = { duration: 450, ...curve('steps(1, end)', STEP_END.ease) };
+
+/** `connection-spin` (ConnectionOverlay.css): one turn of the reconnect spinner. */
+export const CONNECTION_SPIN: Timing = { duration: 900, ...LINEAR };
+
+/** PaneStateMark.tsx: a working pane's spinner, ten glyphs `SPINNER_STEP_MS` (80ms) apart. */
+export const STATE_SPINNER: Timing = {
+  duration: 800,
+  ...curve('ten steps, 80ms apart', STEP_END.ease),
+};
+
+/** TerminalPaneScroll.tsx: the scroll position badge fading out. */
+export const SCROLL_BADGE_FADE: Timing = { duration: 300, ...CSS_EASE_OUT };
 
 const px = (v: number) => `${v}px`;
 

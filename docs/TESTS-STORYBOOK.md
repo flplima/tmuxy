@@ -93,4 +93,8 @@ The `UI checks/` stories (`packages/tmuxy-ui/src/stories/ui-checks/`) hold the a
 | Open float | Opacity 0 to 1 and height from 85%, about its centre, on `float-appear` |
 | Reduced motion | Tagged `reduced-motion`: the probe emulates `prefers-reduced-motion: reduce`, and every frame shows each pane where it started or where it ends, with no geometry transition of any length |
 
+Once a check has judged, the mock plays its motion in a loop (`motionLoop.ts`: from, the motion, a hold, back), with pause and 0.25x, 0.5x and 1x buttons (`LoopControls.tsx`); the app on the right made its move once and shows the end state. The loop runs a fresh timeline built by the same motion, never the one the check seeked, and `loopCheck.ts` holds the buttons to what they say: 1x first, 0.25x makes a pass four times as long on the timeline's own clock, pause stops the box. Under reduced motion the mock shows the end and does not loop.
+
+The `Every motion` docs page (`Motion.mdx`) lists every motion the app makes, one entry each in `motionList.tsx` with its timing from `motionReference.ts`, and demos each one with anime.js over plain mock pieces, with no app component. The `Every motion demo` story renders the same page so the probe scans it, and holds each demo's timeline to its constant.
+
 anime.js is a devDependency of `tmuxy-ui` imported only from these stories, so it never reaches the app bundle.

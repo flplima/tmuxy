@@ -22,6 +22,9 @@ import {
   type Sample,
 } from './motionCompare';
 import { uiCheckRoots } from './uiCheckSteps';
+import { referenceTimeline } from './motionReference';
+import { loopTimeline, type LoopPlayer } from './motionLoop';
+import { checkLoopControls } from './loopCheck';
 
 /** The mock's side of a motion: its elements, and where each starts and ends in its grid. */
 export interface MockSides {
@@ -34,7 +37,8 @@ export interface MotionCheck {
   /** The elements the motion moves, by the key `locate` finds them by in either root. */
   ids: string[];
   locate: Locate;
-  reference: (mock: MockSides) => Timeline;
+  /** Writes the motion into `tl`: a seek-only one for the check, a looping one for the eye. */
+  reference: (mock: MockSides, tl: Timeline) => void;
   act: () => void | Promise<void>;
 }
 
@@ -113,11 +117,22 @@ function judge(
 const settledAfter = (samples: Sample[], end: number) =>
   (samples[samples.length - 1]?.time ?? 0) > end + 2 * TOLERANCE.skewMs;
 
-export async function runMotionCheck(canvasElement: HTMLElement, check: MotionCheck) {
+/**
+ * The check, then the loop: once every sample is judged, the mock replays
+ * the motion on a timeline of its own in `loop`, and its controls are
+ * exercised. The check's timeline is never played again, and the loop
+ * starts only after the comparison has read everything it compares.
+ */
+export async function runMotionCheck(
+  canvasElement: HTMLElement,
+  check: MotionCheck,
+  loop: LoopPlayer,
+) {
   const roots = await uiCheckRoots(canvasElement);
   await waitForAnimationsEnabled(getPaneLayout(roots.app));
   const mock = await mockSides(canvasElement, roots, check);
-  const tl = check.reference(mock);
+  const tl = referenceTimeline();
+  check.reference(mock, tl);
   tl.seek(0);
 
   const rec = recordMotion(roots, check.ids, check.locate);
@@ -139,9 +154,13 @@ export async function runMotionCheck(canvasElement: HTMLElement, check: MotionCh
   }
   const problems = judge(tl, rec, roots, check);
   tl.seek(tl.duration);
+  const replay = loopTimeline();
+  check.reference(mock, replay);
+  loop.attach(replay);
   if (problems.length > 0) {
     throw new Error(`the app does not move as the mock does:\n${problems.join('\n')}`);
   }
+  await checkLoopControls(canvasElement, loop, mock.el(check.ids[0]));
 }
 
 /**

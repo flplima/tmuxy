@@ -3,7 +3,8 @@
  * down how the UI should move (motionReference.ts); the app makes the same
  * move through its user path, and every frame it paints is compared with the
  * timeline seeked to that frame's time (motionCheck.ts). The mock plays
- * on the left of the app, so a person sees both move.
+ * on the left of the app, so a person sees both move; once the check is
+ * over it replays the motion in a loop (motionLoop.ts), the app holds its end.
  */
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -30,10 +31,16 @@ import {
   PANE_SIZE,
   PANE_ZOOM,
   glide,
-  referenceTimeline,
   unfold,
   type Timing,
 } from './motionReference';
+import type { Timeline } from 'animejs';
+import { LoopPlayer } from './motionLoop';
+import { MotionCatalogue, MotionTable } from './MotionCatalogue';
+import { MOTIONS } from './motionList';
+
+/** The mock's loop, one per story page: the frame shows its controls, the check hands it a timeline. */
+const loop = new LoopPlayer();
 
 type Args = { fixture: Fixture; start: string; to: string; transitions: Transition[] };
 
@@ -46,6 +53,7 @@ const meta: Meta<Args> = {
       transitions={transitions}
       scene={sceneFromFixture(fixture, to)}
       before={sceneFromFixture(fixture, start)}
+      loop={loop}
     />
   ),
   parameters: {
@@ -54,7 +62,7 @@ const meta: Meta<Args> = {
       story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time.',
+          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own (Pause, and 0.25x, 0.5x or 1x above it), while the app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
       },
     },
   },
@@ -67,10 +75,8 @@ const run = (command: string) => () => {
 };
 
 /** Each pane glides from where it was to where it ends, on one clock. */
-const settle = (ids: string[], timing: Timing) => (m: MockSides) => {
-  const tl = referenceTimeline();
+const settle = (ids: string[], timing: Timing) => (m: MockSides, tl: Timeline) => {
   for (const id of ids) glide(tl, m.el(id), m.before(id)!, m.after(id), timing);
-  return tl;
 };
 
 const SPLIT_ARGS: Args = {
@@ -85,10 +91,9 @@ const SPLIT: MotionCheck = {
   ids: ['%0', 'new'],
   locate: paneLocator(['%0']),
   act: run('split-window -h'),
-  reference: (m) => {
-    const tl = settle(['%0'], PANE_ENTER)(m);
+  reference: (m, tl) => {
+    settle(['%0'], PANE_ENTER)(m, tl);
     glide(tl, m.el('new'), { ...m.before('%0')!, opacity: 0 }, m.after('new'), PANE_ENTER);
-    return tl;
   },
 };
 
@@ -115,13 +120,17 @@ export const ClosePane: Story = {
     transitions: [{ match: /^kill-pane\b/, to: 'one' }],
   },
   play: ({ canvasElement }) =>
-    runMotionCheck(canvasElement, {
-      ids: ['%0'],
-      locate: paneLocator([]),
-      act: run('kill-pane -t %1'),
-      // The closed pane is gone at once; the one left takes its room.
-      reference: settle(['%0'], PANE_ENTER),
-    }),
+    runMotionCheck(
+      canvasElement,
+      {
+        ids: ['%0'],
+        locate: paneLocator([]),
+        act: run('kill-pane -t %1'),
+        // The closed pane is gone at once; the one left takes its room.
+        reference: settle(['%0'], PANE_ENTER),
+      },
+      loop,
+    ),
 };
 
 export const StackOpensARow: Story = {
@@ -133,12 +142,16 @@ export const StackOpensARow: Story = {
     transitions: [{ match: /^select-pane -t %0$/, to: 'top-open' }],
   },
   play: ({ canvasElement }) =>
-    runMotionCheck(canvasElement, {
-      ids: ['%0', '%1'],
-      locate: paneLocator([]),
-      act: run('select-pane -t %0'),
-      reference: settle(['%0', '%1'], PANE_SIZE),
-    }),
+    runMotionCheck(
+      canvasElement,
+      {
+        ids: ['%0', '%1'],
+        locate: paneLocator([]),
+        act: run('select-pane -t %0'),
+        reference: settle(['%0', '%1'], PANE_SIZE),
+      },
+      loop,
+    ),
 };
 
 export const ZoomPane: Story = {
@@ -150,13 +163,17 @@ export const ZoomPane: Story = {
     transitions: [{ match: /^resize-pane -t %1 -Z$/, from: 'two', to: 'zoomed' }],
   },
   play: ({ canvasElement }) =>
-    runMotionCheck(canvasElement, {
-      ids: ['%1'],
-      locate: paneLocator([]),
-      act: run('resize-pane -t %1 -Z'),
-      // The zoomed pane grows to fill the grid; the other folds away under it.
-      reference: settle(['%1'], PANE_ZOOM),
-    }),
+    runMotionCheck(
+      canvasElement,
+      {
+        ids: ['%1'],
+        locate: paneLocator([]),
+        act: run('resize-pane -t %1 -Z'),
+        // The zoomed pane grows to fill the grid; the other folds away under it.
+        reference: settle(['%1'], PANE_ZOOM),
+      },
+      loop,
+    ),
 };
 
 export const OpenFloat: Story = {
@@ -168,21 +185,21 @@ export const OpenFloat: Story = {
     transitions: [{ match: /^send-keys -t %0 Enter$/, to: 'float' }],
   },
   play: ({ canvasElement }) =>
-    runMotionCheck(canvasElement, {
-      ids: ['float'],
-      locate: (root) =>
-        root.querySelector<HTMLElement>('.float-modal .modal-container, .uim-float'),
-      // Typed at the prompt, as a person opens one.
-      act: async () => {
-        await waitFor(() => expect(document.activeElement?.tagName).toBe('INPUT'));
-        await userEvent.keyboard('tmuxy pane float{Enter}');
+    runMotionCheck(
+      canvasElement,
+      {
+        ids: ['float'],
+        locate: (root) =>
+          root.querySelector<HTMLElement>('.float-modal .modal-container, .uim-float'),
+        // Typed at the prompt, as a person opens one.
+        act: async () => {
+          await waitFor(() => expect(document.activeElement?.tagName).toBe('INPUT'));
+          await userEvent.keyboard('tmuxy pane float{Enter}');
+        },
+        reference: (m, tl) => unfold(tl, m.el('float'), FLOAT_APPEAR),
       },
-      reference: (m) => {
-        const tl = referenceTimeline();
-        unfold(tl, m.el('float'), FLOAT_APPEAR);
-        return tl;
-      },
-    }),
+      loop,
+    ),
 };
 
 export const ReducedMotionSplit: Story = {
@@ -195,4 +212,36 @@ export const ReducedMotionResize: Story = {
   tags: ['nightly', 'reduced-motion'],
   args: RESIZE_ARGS,
   play: ({ canvasElement }) => runStillCheck(canvasElement, RESIZE),
+};
+
+/**
+ * The motion catalogue and its table (the `Every motion` docs page) in a story, so the
+ * probe scans it and every demo is held to the timing it shows: the timeline
+ * each one builds lasts what its constant in motionReference.ts says. It runs
+ * under reduced motion, so every demo stands still at its end while axe reads
+ * the page: a looping fade caught half way is a contrast the page never keeps.
+ * The motion stories above hold the controls to axe and to what they do.
+ */
+export const EveryMotionDemo: Story = {
+  tags: ['reduced-motion'],
+  render: () => (
+    <div style={{ background: '#fff', color: '#111', padding: 16, font: '14px sans-serif' }}>
+      <MotionTable />
+      <MotionCatalogue />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const built = () => canvasElement.querySelectorAll('[data-motion-demo][data-duration]');
+    await waitFor(() => expect(built().length).toBe(MOTIONS.length), { timeout: 10000 });
+    const off = MOTIONS.flatMap((m) => {
+      const figure = canvasElement.querySelector(`[data-motion-demo="${m.id}"]`);
+      const lasts = Number(figure?.getAttribute('data-duration'));
+      return lasts === m.timing.duration
+        ? []
+        : [`${m.name}: the demo lasts ${lasts}ms, its timing ${m.timing.duration}ms`];
+    });
+    expect(off, off.join('\n')).toEqual([]);
+    const notes = canvasElement.querySelectorAll('[data-loop-note]');
+    expect(notes.length, 'every demo says it stands still').toBe(MOTIONS.length);
+  },
 };
