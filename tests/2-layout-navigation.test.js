@@ -47,6 +47,17 @@ describeE2E('Scenario 4e: Tab Overview and ctrl+N by position', {}, (ctx) => {
           };
         }),
       );
+    // A new tab holds a placeholder id until tmux names it, and the swap
+    // remounts the tab: a drag begun before it would lose its lift.
+    await waitForCondition(
+      page,
+      async () => {
+        const ids = (await strip()).map((t) => t.id);
+        return ids.length === 3 && ids.every((id) => /^@\d+$/.test(id));
+      },
+      10000,
+      'the three tabs to carry the ids tmux gave them',
+    );
     const before = await strip();
     expect(before).toHaveLength(3);
     const dragged = before[2].id;
