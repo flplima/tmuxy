@@ -37,7 +37,8 @@ pub(crate) struct HiddenPanes {
 
 /// Whether `pane` is on no client's screen in `state`: its window is not the
 /// active one, and is no float or sidebar (those are drawn over the active
-/// tab, so they count as shown). A pane whose window is unknown (a hidden group member, parked in a
+/// tab, so they count as shown) or `hidden` window (whose panes a stand-in
+/// may be drawing, `@tmuxy-pane-mirror`). A pane whose window is unknown (a hidden group member, parked in a
 /// session of its own) is shown by no one either.
 pub(crate) fn is_hidden(state: &TmuxState, pane: &crate::TmuxPane) -> bool {
     if state.active_window_id.as_ref() == Some(&pane.window_id) {

@@ -56,7 +56,7 @@ export const SHELL_IN_FRONT =
   '#{||:#{==:#{pane_current_command},sh},#{||:#{==:#{pane_current_command},bash},#{||:#{==:#{pane_current_command},zsh},#{||:#{==:#{pane_current_command},fish},#{||:#{==:#{pane_current_command},dash},#{||:#{==:#{pane_current_command},ksh},#{||:#{==:#{pane_current_command},mksh},#{||:#{==:#{pane_current_command},tcsh},#{||:#{==:#{pane_current_command},csh},#{||:#{==:#{pane_current_command},nu},#{||:#{==:#{pane_current_command},elvish},#{==:#{pane_current_command},xonsh}}}}}}}}}}}}';
 
 /** The window types tmuxy's chrome is tagged with (`WindowType`); an untagged window is a tab. */
-export const CHROME_WINDOW_TYPES = ['float', 'sidebar-left', 'sidebar-right'] as const;
+export const CHROME_WINDOW_TYPES = ['float', 'sidebar-left', 'sidebar-right', 'hidden'] as const;
 
 /** The `@tmuxy-pane-state` words tmuxy knows, in attention order (`PaneStateName`). */
 export const PANE_STATES = ['needs-input', 'error', 'unread', 'working', 'idle'] as const;

@@ -54,6 +54,7 @@ export const WIRE_FIELDS = {
     'pane_ask',
     'pane_widget',
     'pane_restore',
+    'pane_mirror',
   ],
   TmuxWindow: [
     'id',
@@ -112,6 +113,7 @@ export const WIRE_FIELDS = {
     'pane_ask',
     'pane_widget',
     'pane_restore',
+    'pane_mirror',
     'in_mode',
     'copy_cursor_x',
     'copy_cursor_y',

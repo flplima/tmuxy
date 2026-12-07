@@ -226,7 +226,7 @@ pub(super) fn pane_delta(prev: &crate::TmuxPane, curr: &crate::TmuxPane) -> crat
         window_id, cursor_x, cursor_y, width, height, x, y, active, command, title,
         border_title, group_pos, group_id, in_mode, copy_cursor_x, copy_cursor_y,
         alternate_on, mouse_any_flag, mouse_all_flag, mouse_pixels_flag, marked, history_size, pane_state, pane_status, pane_ask,
-        pane_widget, pane_restore, selection_present, selection_start_x,
+        pane_widget, pane_restore, pane_mirror, selection_present, selection_start_x,
         selection_start_y, images, cursor_shape, cursor_hidden,
     );
     delta

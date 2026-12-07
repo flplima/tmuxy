@@ -76,6 +76,8 @@ export const WirePane = Schema.Struct({
   pane_widget: OptionalNull(Schema.String),
   /** `@tmuxy-pane-restore`: the line a session restore types to bring the pane back. */
   pane_restore: OptionalNull(Schema.String),
+  /** `@tmuxy-pane-mirror`: the pane this one draws; see `domain/paneMirror.ts`. */
+  pane_mirror: OptionalNull(PaneId),
 });
 export type WirePane = Schema.Schema.Type<typeof WirePane>;
 /** A pane before decoding: what a sandbox engine or a fixture builds. */
@@ -201,6 +203,7 @@ export const PaneDelta = Schema.Struct({
   pane_widget: OptionalNull(Schema.String),
   pane_restore: OptionalNull(Schema.String),
   pane_status: OptionalNull(Schema.String),
+  pane_mirror: OptionalNull(PaneId),
 });
 export type PaneDelta = Schema.Schema.Type<typeof PaneDelta>;
 

@@ -32,7 +32,7 @@ export function setupImageDropListeners(keys: ContextView<KeyContext>, upload: I
   const paneUnder = (target: EventTarget | null): { element: Element; id: PaneId } | null => {
     const element = target instanceof Element ? target.closest<HTMLElement>(DROP_SURFACE) : null;
     const paneId = element?.dataset.paneId;
-    const id = realId(isModelPaneId(paneId) ? paneId : null);
+    const id = realId(isModelPaneId(paneId) ? keys.get().throughMirror(paneId) : null);
     return element && id !== null && keys.get().enabled ? { element, id } : null;
   };
 

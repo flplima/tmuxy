@@ -111,6 +111,7 @@ fn a_mark_and_the_pane_options_tmuxy_reads_are_reported() {
         ("sub-mark", "select-pane -m"),
         ("sub-ask", "set -p @tmuxy-ask question"),
         ("sub-widget", "set -p @tmuxy-pane-widget preview"),
+        ("sub-mirror", "set -p @tmuxy-pane-mirror %0"),
     ] {
         let after = reported_after(label, write, pane_meta);
         assert!(after < Duration::from_secs(3), "{write}: {after:?}");

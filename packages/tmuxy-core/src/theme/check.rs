@@ -51,6 +51,7 @@ const KNOWN: &[&str] = &[
     o::ASK,
     o::ASK_ANSWER,
     o::PANE_WIDGET,
+    o::PANE_MIRROR,
     o::PANE_PREVIEW,
     o::PANE_PREVIEW_NET,
     o::THEME,

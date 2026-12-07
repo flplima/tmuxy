@@ -10,6 +10,7 @@ import type { KeyBindings } from '../../domain/wire';
 import { realId, type PaneId } from '../../domain/ids';
 import { pinPrefix } from '../../domain/commandHelpers';
 import { paneAskFor, paneSendFor, type PaneAsk } from '../../domain/paneAsk';
+import { mirrorSourceOf, throughMirror } from '../../domain/paneMirror';
 import { visibleFloats } from './panesAndSidebars';
 
 export const PANES_OWN_KEYBOARD: KeyboardOwner = { kind: 'panes' };
@@ -89,15 +90,15 @@ export function selectFocusedFloat(context: AppMachineContext): PaneId | null {
  * tmux has not named yet.
  */
 export function selectKeyTarget(context: AppMachineContext): string {
-  return (
-    realId(overlayPaneId(context.keyboardOwner) ?? context.activePaneId) ?? context.sessionName
-  );
+  const paneId = overlayPaneId(context.keyboardOwner) ?? context.activePaneId;
+  // A stand-in's keys are its source's (domain/paneMirror.ts).
+  return realId(paneId && throughMirror(context.panes, paneId)) ?? context.sessionName;
 }
 
 /**
  * The panes the user can see in the active tab: its own, plus the floats drawn
  * over it (a float lives in a window of its own, so a window test alone would
- * miss one the user is looking straight at).
+ * miss one the user is looking straight at), plus the panes its stand-ins mirror.
  */
 export function selectOnScreenPaneIds(context: AppMachineContext): Set<PaneId> {
   const ids = new Set(
@@ -105,6 +106,11 @@ export function selectOnScreenPaneIds(context: AppMachineContext): Set<PaneId> {
   );
   for (const pane of context.panes) {
     if (pane.windowId === context.activeWindowId) ids.add(pane.tmuxId);
+  }
+  // A stand-in on screen shows its source's screen, so the source is seen too.
+  for (const id of [...ids]) {
+    const source = mirrorSourceOf(context.panes, id);
+    if (source) ids.add(source);
   }
   return ids;
 }
@@ -152,6 +158,8 @@ export interface KeyContext {
   readonly activePaneId: PaneId | null;
   /** Where typed keys go (selectKeyTarget). */
   readonly target: string;
+  /** The pane that text typed or dropped into `paneId` reaches: its source when it is a stand-in (domain/paneMirror.ts). */
+  readonly throughMirror: (paneId: PaneId) => PaneId;
   /** The `select-window`/`select-pane` prefix a binding runs under. */
   readonly bindingPin: string;
   readonly keybindings: KeyBindings | null;
@@ -179,7 +187,9 @@ export interface KeyContext {
  */
 export function selectKeyFocusPane(context: AppMachineContext): PaneId | null {
   const owner = context.keyboardOwner;
-  return ownerIsDrawn(owner) ? null : (overlayPaneId(owner) ?? context.activePaneId);
+  const paneId = ownerIsDrawn(owner) ? null : (overlayPaneId(owner) ?? context.activePaneId);
+  // A stand-in's copy mode and scroll view are its source's: that is the screen it draws.
+  return paneId && throughMirror(context.panes, paneId);
 }
 
 export function selectKeyContext(context: AppMachineContext): KeyContext {
@@ -191,6 +201,7 @@ export function selectKeyContext(context: AppMachineContext): KeyContext {
     sessionName: context.sessionName,
     activePaneId: context.activePaneId,
     target: selectKeyTarget(context),
+    throughMirror: (paneId) => throughMirror(context.panes, paneId),
     bindingPin: bindingPin(context),
     keybindings: context.keybindings,
     keysViewOpen: context.keysViewOpen,

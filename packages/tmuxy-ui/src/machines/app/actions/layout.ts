@@ -3,6 +3,7 @@ import { toStore } from '../dispatch';
 import { act, assignCtx, type Ctx, type EnqueueAction } from '../actionTypes';
 import { isPlaceholderId, realId, type PaneId, type WindowId } from '../../../domain/ids';
 import { TmuxOp } from '../../../domain/commands';
+import { mirrorStandInOf } from '../../../domain/paneMirror';
 import { scrollViewsIn, takeKeyboard } from '../helpers';
 import {
   groupMemberInTab,
@@ -61,7 +62,9 @@ export const layoutActions = {
    */
   layout_selectPane: act(({ event, context, enqueue }) => {
     if (event.type !== 'SELECT_PANE') return;
-    const { paneId } = event;
+    // A pane drawn by a stand-in is picked through it: the stand-in is the
+    // one in a tab, and selecting the source would switch to its hidden window.
+    const paneId = mirrorStandInOf(context.panes, event.paneId) ?? event.paneId;
     if (selectRightSidebarPane(context)?.tmuxId === paneId) {
       enqueue.raise({ type: 'FOCUS_SIDEBAR', side: 'right' });
       return;

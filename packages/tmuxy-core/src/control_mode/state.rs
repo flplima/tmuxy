@@ -429,6 +429,8 @@ mod tests_cell_size;
 #[cfg(test)]
 mod tests_delta_fields;
 #[cfg(test)]
+mod tests_hidden_and_mirror;
+#[cfg(test)]
 mod tests_hyperlinks;
 #[cfg(test)]
 mod tests_mouse_modes;

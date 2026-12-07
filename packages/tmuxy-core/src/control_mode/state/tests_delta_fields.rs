@@ -71,6 +71,7 @@ fn full_pane() -> TmuxPane {
         pane_ask: Some("ask".to_string()),
         pane_widget: Some("tree".to_string()),
         pane_restore: Some("vim".to_string()),
+        pane_mirror: Some(crate::PaneId::parse("%5").expect("a pane id")),
     }
 }
 

@@ -104,6 +104,12 @@ pub struct TmuxPane {
     /// program declaring it is a change the session snapshot follows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pane_restore: Option<String>,
+    /// The pane this one draws instead of its own screen
+    /// (`@tmuxy-pane-mirror`), when the tag names a pane id. Carried as
+    /// written: whether that pane exists and is no mirror itself is the
+    /// client's to judge, against the panes it has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pane_mirror: Option<PaneId>,
 }
 
 impl TmuxPane {
@@ -148,6 +154,7 @@ impl TmuxPane {
             pane_ask: None,
             pane_widget: None,
             pane_restore: None,
+            pane_mirror: None,
         }
     }
 }
@@ -172,6 +179,11 @@ pub enum WindowType {
     /// the tab bar, and sized to their own narrow column rather than the client
     /// viewport (see [`crate::constants::sidebar_dock`]).
     SidebarRight,
+    /// A window tmuxy never shows: no tab, no float, no sidebar, and never
+    /// resized by tmuxy (it keeps the size whoever made it gave it). Its panes
+    /// still stream to every client, so a plugin can park a pane there and
+    /// have another pane draw it (`@tmuxy-pane-mirror`).
+    Hidden,
 }
 
 impl WindowType {
@@ -181,6 +193,7 @@ impl WindowType {
             "float" => Some(WindowType::Float),
             "sidebar-left" => Some(WindowType::SidebarLeft),
             "sidebar-right" => Some(WindowType::SidebarRight),
+            "hidden" => Some(WindowType::Hidden),
             _ => None,
         }
     }
@@ -191,6 +204,7 @@ impl WindowType {
             WindowType::Float => "float",
             WindowType::SidebarLeft => "sidebar-left",
             WindowType::SidebarRight => "sidebar-right",
+            WindowType::Hidden => "hidden",
         }
     }
 

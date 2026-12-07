@@ -3,7 +3,7 @@
 //! a user's plugins. The schema is in docs/TMUX-TAGS.md.
 
 /// Type discriminator, set only on non-tab windows (`float`,
-/// `sidebar-left`, `sidebar-right`). Tabs carry no marker
+/// `sidebar-left`, `sidebar-right`, `hidden`). Tabs carry no marker
 /// — an untagged window in the attached session IS a tab. See
 /// [`crate::WindowType`].
 pub const WINDOW_TYPE: &str = "@tmuxy-window-type";
@@ -184,6 +184,12 @@ pub const ASK_ANSWER: &str = "@tmuxy-ask-answer";
 /// — so the marker alone never turns a pane into a widget: the client
 /// honours it only when this option names the same widget.
 pub const PANE_WIDGET: &str = "@tmuxy-pane-widget";
+
+/// Pane-scoped: the id (`%N`) of the pane this pane draws instead of its own
+/// screen, scaled down to fit, with its keys and mouse going to `%N`.
+/// Written by a plugin on a stand-in pane; honoured by the client only while
+/// `%N` exists, is another pane and is no mirror itself (`domain/paneMirror.ts`).
+pub const PANE_MIRROR: &str = "@tmuxy-pane-mirror";
 
 /// The one file a `preview` pane may read, written by
 /// `tmuxy-widget-preview` out of band and cleared when it exits; honoured

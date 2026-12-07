@@ -132,6 +132,8 @@ pub(super) enum PaneKind {
     Tab,
     Float,
     Sidebar,
+    /// A pane in a `hidden` window: running, but drawn only by a mirror.
+    Hidden,
 }
 
 impl PaneKind {
@@ -140,6 +142,7 @@ impl PaneKind {
         match WindowType::parse(window_type) {
             Some(WindowType::Float) => Self::Float,
             Some(WindowType::SidebarLeft | WindowType::SidebarRight) => Self::Sidebar,
+            Some(WindowType::Hidden) => Self::Hidden,
             Some(WindowType::Tab) | None => Self::Tab,
         }
     }

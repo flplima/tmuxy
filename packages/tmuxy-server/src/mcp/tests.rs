@@ -196,9 +196,10 @@ fn panes_are_read_with_their_state_and_folder_intact() {
                    %2\t@1\t80\t24\t0\t\tworking\tclaude\tlogs\t\t/home/me/with\ta tab\n\
                    %9\t@4\t60\t15\t0\tfloat\t\tbash\t\t\t/\n\
                    %3\t@5\t30\t50\t0\tsidebar-left\t\ttree\t\t\t/\n\
+                   %5\t@6\t160\t48\t0\thidden\t\thtop\t\t\t/\n\
                    garbage line\n";
     let panes = parse_panes(listing);
-    assert_eq!(panes.len(), 4);
+    assert_eq!(panes.len(), 5);
     assert!(panes[0].active);
     assert_eq!(panes[0].title, "build");
     assert_eq!(panes[0].state, "");
@@ -209,6 +210,7 @@ fn panes_are_read_with_their_state_and_folder_intact() {
     assert_eq!(panes[1].cwd, "/home/me/with\ta tab");
     assert_eq!(panes[2].kind, PaneKind::Float);
     assert_eq!(panes[3].kind, PaneKind::Sidebar);
+    assert_eq!(panes[4].kind, PaneKind::Hidden);
     let row = serde_json::to_value(&panes[1]).unwrap();
     assert_eq!(row["state"], "working");
     assert_eq!(row["cwd"], "/home/me/with\ta tab");

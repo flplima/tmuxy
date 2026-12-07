@@ -17,6 +17,7 @@ import { act, type Ctx, type Enqueue, type EnqueueAction } from './actionTypes';
 import { TmuxOp } from '../../domain/commands';
 import { selectWindowTarget, stripTabs } from '../../domain/windows';
 import { isMultiStep } from '../../domain/opTraits';
+import { throughMirror } from '../../domain/paneMirror';
 import { realId, type PaneId, type WindowId } from '../../domain/ids';
 import { parseCommandToOp, tabPosition } from '../../domain/store/parseCommand';
 import { answerGuards, heldClose, type GuardModel } from '../../domain/closeGuard';
@@ -180,7 +181,9 @@ function routeFreeOp(op: TmuxOp, wire: string | undefined, context: Ctx, enqueue
   switch (op._tag) {
     case 'EnterCopyMode': {
       const paneId = op.paneId ?? context.activePaneId;
-      if (paneId) enqueue.raise({ type: 'ENTER_COPY_MODE', paneId });
+      // A stand-in's copy mode is its source's: that is the screen it draws.
+      if (paneId)
+        enqueue.raise({ type: 'ENTER_COPY_MODE', paneId: throughMirror(context.panes, paneId) });
       return;
     }
     case 'CommandPrompt':

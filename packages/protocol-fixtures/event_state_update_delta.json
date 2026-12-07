@@ -100,6 +100,7 @@
           "mouse_any_flag": false,
           "mouse_pixels_flag": true,
           "pane_ask": null,
+          "pane_mirror": null,
           "pane_state": "idle",
           "pane_status": null,
           "pane_widget": "tree",

@@ -83,6 +83,9 @@ pub struct PaneDelta {
     /// Nested like `group_id`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pane_restore: Option<Option<String>>,
+    /// Nested like `group_id`: the inner `None` is the mirror tag unset.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pane_mirror: Option<Option<PaneId>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub in_mode: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]

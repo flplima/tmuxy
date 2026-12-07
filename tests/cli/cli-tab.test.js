@@ -29,7 +29,7 @@ describe('CLI tab subcommands', () => {
       expect(parsed).toEqual(LIST_WINDOWS_JSON);
     });
 
-    test('--json excludes hidden windows (float/sidebar)', () => {
+    test('--json excludes chrome windows (float/sidebar/hidden)', () => {
       const { stdout, exitCode } = runCLI(['tab', 'list', '--json'], {
         env: { MOCK_TMUX_LIST_WINDOWS: LIST_WINDOWS_WITH_HIDDEN_OUTPUT },
       });
