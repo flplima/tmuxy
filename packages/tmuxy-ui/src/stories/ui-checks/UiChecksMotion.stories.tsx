@@ -3,17 +3,17 @@
  * down how the UI should move (motionReference.ts); the app makes the same
  * move through its user path, and every frame it paints is compared with the
  * timeline seeked to that frame's time (motionCheck.ts). The mock plays
- * beside the app, so a person sees both move.
+ * on the left of the app, so a person sees both move.
  */
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { asFixture, type Fixture, type Transition } from '../fixtures/FixtureAdapter';
-import panes from '../fixtures/gen/panes.json';
-import moves from '../fixtures/gen/side-by-side-moves.json';
-import stack from '../fixtures/gen/stack-rows.json';
-import floats from '../fixtures/gen/float-and-drawer.json';
-import headerOps from '../fixtures/gen/pane-header-ops.json';
+import panes from '../fixtures/gen/ui-check-panes.json';
+import moves from '../fixtures/gen/ui-check-moves.json';
+import stack from '../fixtures/gen/ui-check-stack.json';
+import floats from '../fixtures/gen/ui-check-float.json';
+import headerOps from '../fixtures/gen/ui-check-zoom.json';
 import { storyApp } from '../storyApp';
 import { sceneFromFixture } from './mockScene';
 import { UiCheckFrame } from './UiCheckFrame';
@@ -51,10 +51,10 @@ const meta: Meta<Args> = {
   parameters: {
     layout: 'fullscreen',
     docs: {
-      story: { inline: false, iframeHeight: 1700 },
+      story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          'The app above, the mock below, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time.',
+          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time.',
       },
     },
   },

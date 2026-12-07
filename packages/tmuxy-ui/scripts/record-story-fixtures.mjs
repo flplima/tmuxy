@@ -25,7 +25,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { runnerImport } from 'vite';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -315,6 +315,9 @@ async function record(name, scenario) {
   // recording names it as the machine it stands for would.
   let text = JSON.stringify(fixture);
   for (const path of rec.homePaths) text = text.split(path).join(`/home/${SESSION}`);
+  // So does the machine's name, where tmux shows a pane's default title
+  // (a float's border on some tmux versions).
+  text = text.split(hostname()).join('localhost');
   await mkdir(OUT, { recursive: true });
   await writeFile(join(OUT, `${name}.json`), `${text}\n`);
   console.log(`${name}: ${Object.keys(states).length} states`);

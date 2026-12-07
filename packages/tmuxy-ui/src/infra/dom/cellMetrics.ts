@@ -74,9 +74,24 @@ export function measureCellMetrics(host: HTMLElement = document.body): CellMetri
   probe.style.letterSpacing = '0';
   probe.textContent = 'MMMMMMMMMM';
   host.appendChild(probe);
-  const advance = probe.getBoundingClientRect().width / 10;
+  const advance = probe.getBoundingClientRect().width / 10 / renderScale(host);
   host.removeChild(probe);
   return computeCellMetrics(advance, window.devicePixelRatio || 1);
+}
+
+/**
+ * Rendered px per CSS px inside `host`: below 1 when an ancestor scales the
+ * app down with `transform: scale()` (a page that shows it in a thumbnail).
+ * A rendered box is in rendered px, the grid is laid out in CSS px, so the
+ * advance is divided by it; 1 where nothing is laid out (jsdom).
+ */
+function renderScale(host: HTMLElement): number {
+  const ruler = document.createElement('div');
+  ruler.style.cssText = 'position:absolute;visibility:hidden;width:100px;height:0';
+  host.appendChild(ruler);
+  const scale = ruler.getBoundingClientRect().width / 100;
+  host.removeChild(ruler);
+  return scale > 0 ? scale : 1;
 }
 
 /**

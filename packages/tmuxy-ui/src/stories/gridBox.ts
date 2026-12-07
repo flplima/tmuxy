@@ -34,6 +34,21 @@ export function gridBox(cols: number, rows: number): { width: number; height: nu
 }
 
 /**
+ * The font the page draws terminal text in, as `document.fonts.load` takes
+ * it. Not the `font` shorthand: that reads empty when the style sets a part
+ * it cannot spell, as the terminal's ligature setting is.
+ */
+export function terminalFont(): string {
+  const probe = document.createElement('pre');
+  probe.className = 'terminal-content';
+  document.body.appendChild(probe);
+  const s = getComputedStyle(probe);
+  const font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+  probe.remove();
+  return font;
+}
+
+/**
  * `gridBox`, measured once the terminal font has loaded. Measured before, the
  * cell is the fallback font's and the box comes out a different number of
  * columns than the story asked for. Null until then.
@@ -42,13 +57,8 @@ export function useGridBox(cols: number, rows: number): { width: number; height:
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   useEffect(() => {
     let live = true;
-    const probe = document.createElement('pre');
-    probe.className = 'terminal-content';
-    document.body.appendChild(probe);
-    const font = getComputedStyle(probe).font;
-    probe.remove();
     document.fonts
-      .load(font, 'M')
+      .load(terminalFont(), 'M')
       .catch(() => [])
       .then(() => {
         if (live) setBox(gridBox(cols, rows));
