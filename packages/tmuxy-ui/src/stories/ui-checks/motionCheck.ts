@@ -24,7 +24,7 @@ import {
 import { uiCheckRoots } from './uiCheckSteps';
 import { referenceTimeline } from './motionReference';
 import { loopTimeline, type LoopPlayer } from './motionLoop';
-import { checkLoopControls } from './loopCheck';
+import { checkPlayback } from './loopCheck';
 
 /** The mock's side of a motion: its elements, and where each starts and ends in its grid. */
 export interface MockSides {
@@ -119,9 +119,10 @@ const settledAfter = (samples: Sample[], end: number) =>
 
 /**
  * The check, then the loop: once every sample is judged, the mock replays
- * the motion on a timeline of its own in `loop`, and its controls are
- * exercised. The check's timeline is never played again, and the loop
- * starts only after the comparison has read everything it compares.
+ * the motion on a timeline of its own in `loop`, held to what the toolbar's
+ * Pause and Speed say (`loopCheck.ts`). The check's timeline is never played
+ * again, and the loop starts only after the comparison has read everything
+ * it compares.
  */
 export async function runMotionCheck(
   canvasElement: HTMLElement,
@@ -160,7 +161,7 @@ export async function runMotionCheck(
   if (problems.length > 0) {
     throw new Error(`the app does not move as the mock does:\n${problems.join('\n')}`);
   }
-  await checkLoopControls(canvasElement, loop, mock.el(check.ids[0]));
+  await checkPlayback([loop], [mock.el(check.ids[0])]);
 }
 
 /**

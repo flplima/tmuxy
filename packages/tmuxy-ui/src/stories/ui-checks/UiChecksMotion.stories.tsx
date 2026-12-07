@@ -35,7 +35,8 @@ import {
   type Timing,
 } from './motionReference';
 import type { Timeline } from 'animejs';
-import { LoopPlayer } from './motionLoop';
+import { LoopPlayer, livePlayers } from './motionLoop';
+import { checkPlayback } from './loopCheck';
 import { MotionCatalogue, MotionTable } from './MotionCatalogue';
 import { MOTIONS } from './motionList';
 
@@ -62,7 +63,7 @@ const meta: Meta<Args> = {
       story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own (Pause, and 0.25x, 0.5x or 1x above it), while the app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
+          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own (Pause, and 0.25x, 0.5x or 1x, in Storybook’s toolbar), while the app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
       },
     },
   },
@@ -241,7 +242,34 @@ export const EveryMotionDemo: Story = {
         : [`${m.name}: the demo lasts ${lasts}ms, its timing ${m.timing.duration}ms`];
     });
     expect(off, off.join('\n')).toEqual([]);
-    const notes = canvasElement.querySelectorAll('[data-loop-note]');
-    expect(notes.length, 'every demo says it stands still').toBe(MOTIONS.length);
+    const note = canvasElement.querySelector('[data-loop-note]');
+    expect(note, 'the page says its demos stand still').toBeTruthy();
+  },
+};
+
+/**
+ * The same page, playing: the toolbar's one setting drives all of its demos
+ * at once. Pause holds every demo still, 0.25x stretches every demo's pass
+ * four times on its own clock, and Play sets them all going again. It ends
+ * with every demo paused at its motion's end, the still page axe reads (a
+ * looping fade caught half way is a contrast the page never keeps).
+ */
+export const EveryMotionPlays: Story = {
+  tags: ['nightly'],
+  render: () => (
+    <div style={{ background: '#fff', color: '#111', padding: 16, font: '14px sans-serif' }}>
+      <MotionCatalogue />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const stages = () => [
+      ...canvasElement.querySelectorAll<HTMLElement>(
+        '[data-motion-demo][data-duration] [role=img]',
+      ),
+    ];
+    await waitFor(() => expect(stages().length).toBe(MOTIONS.length), { timeout: 10000 });
+    await waitFor(() => expect(livePlayers.size).toBe(MOTIONS.length));
+    await checkPlayback([...livePlayers], stages());
+    livePlayers.forEach((p) => p.showEnd());
   },
 };

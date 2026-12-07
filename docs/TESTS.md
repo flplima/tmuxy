@@ -109,7 +109,7 @@ For every assertion, ask: **"What bug would make this assertion fail?"** If you 
 
 See [TESTS-E2E.md](TESTS-E2E.md) for these sections: E2E Tests; Interaction-Latency Tests; Desktop (Tauri) Tests; Debugging.
 
-See [TESTS-STORYBOOK.md](TESTS-STORYBOOK.md) for these sections: Storybook Tests; UI checks (the app compared with a plain mock of the design, still and in motion).
+See [TESTS-STORYBOOK.md](TESTS-STORYBOOK.md) for these sections: Storybook Tests; UI checks, whose own page is [TESTS-UI-CHECKS.md](TESTS-UI-CHECKS.md) (the app compared with a plain mock of the design, still and in motion).
 
 ## What Not to Test
 

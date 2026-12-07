@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FixtureApp, type FixtureAppProps } from '../FixtureHarness';
 import { useGridBox } from '../gridBox';
 import { UiMock, type MockScene } from './UiMock';
-import { LoopControls } from './LoopControls';
+import { PlaybackStatus } from './PlaybackStatus';
 import type { LoopPlayer } from './motionLoop';
 
 const GAP = 16;
@@ -105,12 +105,7 @@ export function UiCheckFrame({
     >
       {frame && scale && (
         <div style={{ display: 'flex', gap: GAP, alignItems: 'flex-start' }}>
-          <Side
-            name="Mock"
-            frame={frame}
-            scale={scale}
-            controls={loop && <LoopControls player={loop} label="Mock motion playback" />}
-          >
+          <Side name="Mock" frame={frame} scale={scale} controls={loop && <PlaybackStatus />}>
             <div data-ui-mock-frame style={{ position: 'relative' }}>
               <UiMock scene={scene} frame={frame} {...grid} />
               {before && (
