@@ -3,7 +3,12 @@
  * a loop, paused and sped as the toolbar says (`motionPlayback.ts`). No app component: a stage of plain
  * elements (`uiMock.css`), or the mock of a recorded state (`SceneDemo`).
  *
- * The timeline a demo builds is written on the figure as `data-duration`, so
+ * A stage lays out at its own size and is drawn as wide as the column it
+ * sits in, by CSS `zoom`: zoom lays the text out again at the larger size,
+ * so it stays as crisp as the page's own, where a `transform: scale()` up
+ * would be a magnified bitmap while it moves.
+ *
+ * How long the motion lasts is written on the figure as `data-duration`, so
  * a story can hold every demo to the timing it claims to show.
  */
 
@@ -18,7 +23,25 @@ import { useGridBox } from '../gridBox';
 import type { Fixture } from '../fixtures/FixtureAdapter';
 import type { Frame } from './motionCompare';
 
-const figure = { margin: '8px 0 24px', display: 'grid', gap: 8, justifyItems: 'start' } as const;
+const figure = { margin: '8px 0 24px' } as const;
+
+/** A stage of plain pieces, in its own px: 360 by 150 inside its 1px border, where `at` places them. */
+const STAGE = { width: 362, height: 152 } as const;
+
+/** How far to zoom a stage `width` wide to fill the figure, followed as the figure resizes. */
+function useFitZoom(width: number) {
+  const ref = useRef<HTMLElement>(null);
+  const [room, setRoom] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setRoom(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  // A hair under the room, so rounding never makes the page scroll sideways.
+  return { ref, zoom: room ? Math.max(room - 1, 0) / width : null };
+}
 
 export function MotionDemo({
   id,
@@ -26,7 +49,7 @@ export function MotionDemo({
   build,
   ready = true,
   className = 'uim uim-demo',
-  style,
+  size = STAGE,
   children,
 }: {
   id: string;
@@ -35,23 +58,37 @@ export function MotionDemo({
   /** False while the stage is still measuring what the motion needs. */
   ready?: boolean;
   className?: string;
-  style?: React.CSSProperties;
+  /** The stage's own size, in px, before it is zoomed to the figure's width. */
+  size?: { width: number; height: number };
   children: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
+  const fit = useFitZoom(size.width);
   const [player] = useState(() => new LoopPlayer());
   const [duration, setDuration] = useState<number | null>(null);
+  const drawn = ready && fit.zoom !== null;
   useEffect(() => {
-    if (!ready || !stage.current) return;
-    const tl = loopTimeline();
-    build(stage.current, tl);
-    player.attach(tl);
-    setDuration(tl.iterationDuration);
+    const el = stage.current;
+    if (!drawn || !el) return;
+    const loop = loopTimeline((tl) => build(el, tl));
+    player.attach(loop);
+    setDuration(loop.motionMs);
     return () => player.detach();
-  }, [ready, build, player]);
+  }, [drawn, build, player]);
   return (
-    <figure data-motion-demo={id} data-duration={duration ?? undefined} style={figure}>
-      <div ref={stage} className={className} style={style} aria-label={`${name} demo`} role="img">
+    <figure
+      ref={fit.ref}
+      data-motion-demo={id}
+      data-duration={duration ?? undefined}
+      style={figure}
+    >
+      <div
+        ref={stage}
+        className={className}
+        style={{ ...size, zoom: fit.zoom ?? 1, boxSizing: 'border-box' }}
+        aria-label={`${name} demo`}
+        role="img"
+      >
         {children}
       </div>
     </figure>
@@ -81,13 +118,13 @@ function paneIn(mock: Element, id: string, other: Element): HTMLElement | null {
   return panes.find((p) => !known.has(p.dataset.paneId)) ?? null;
 }
 
-const SCALE = 0.5;
 const hidden = { position: 'absolute', inset: 0, visibility: 'hidden' } as const;
 
 /**
  * A pane motion over the mock of two recorded states (`fixtures/gen`, the
- * screens tmux drew), drawn at half size: the end state shown, the start
- * state laid out out of sight to measure where each pane comes from.
+ * screens tmux drew), zoomed to the figure's width like any stage: the end
+ * state shown, the start state laid out out of sight to measure where each
+ * pane comes from.
  */
 export function SceneDemo({
   id,
@@ -142,17 +179,10 @@ export function SceneDemo({
       build={run}
       ready={!!frame}
       className="uim-demo-scene"
-      style={frame ? { width: frame.width * SCALE, height: frame.height * SCALE } : undefined}
+      size={frame ?? STAGE}
     >
       {frame && (
-        <div
-          style={{
-            position: 'relative',
-            width: frame.width,
-            transform: `scale(${SCALE})`,
-            transformOrigin: '0 0',
-          }}
-        >
+        <div style={{ position: 'relative', width: frame.width }}>
           <div data-scene-after>
             <UiMock scene={scenes.after} frame={frame} {...grid} />
           </div>

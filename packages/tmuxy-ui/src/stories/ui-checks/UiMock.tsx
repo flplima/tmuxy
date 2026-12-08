@@ -83,6 +83,43 @@ const TerminalIcon = () => (
   </svg>
 );
 
+/*
+ * The top bar's buttons, drawn as the app draws them (`AppMenu`,
+ * `SidebarGlyph`, `TabOverviewToggle`, `NewTabButton`): the same 16px glyphs,
+ * restated here so the mock imports no app component.
+ */
+const MenuGlyph = () => (
+  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <rect x="2" y="3" width="12" height="1.5" rx="0.5" />
+    <rect x="2" y="7.25" width="12" height="1.5" rx="0.5" />
+    <rect x="2" y="11.5" width="12" height="1.5" rx="0.5" />
+  </svg>
+);
+
+const SidebarGlyph = ({ side }: { side: 'left' | 'right' }) => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+    <rect x="2" y="2.75" width="12" height="10.5" rx="1.5" strokeWidth="1.3" />
+    <rect
+      x={side === 'left' ? 2 : 9.5}
+      y="2.75"
+      width="4.5"
+      height="10.5"
+      rx="1.5"
+      fill="currentColor"
+      stroke="none"
+    />
+  </svg>
+);
+
+const OverviewGlyph = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+    <rect x="2" y="2" width="5" height="5" rx="1" />
+    <rect x="9" y="2" width="5" height="5" rx="1" />
+    <rect x="2" y="9" width="5" height="5" rx="1" />
+    <rect x="9" y="9" width="5" height="5" rx="1" />
+  </svg>
+);
+
 function MockPane({ pane, slack }: { pane: MockPaneSpec; slack: Slack }) {
   const headerRows = pane.y > 0 ? 1 : 0;
   const style = {
@@ -153,7 +190,14 @@ export function UiMock({
       style={{ width: frame.width, height: frame.height, '--cw': `${cw}px` } as CSSProperties}
     >
       <nav className="uim-tabs" aria-label="Mock tabs">
-        <span className="uim-lead" />
+        <span className="uim-cluster">
+          <span className="uim-btn uim-menu" data-bar-button="menu">
+            <MenuGlyph />
+          </span>
+          <span className="uim-btn" data-bar-button="left sidebar">
+            <SidebarGlyph side="left" />
+          </span>
+        </span>
         <span className="uim-tablist">
           {scene.tabs.map((tab, i) => (
             <span
@@ -168,6 +212,19 @@ export function UiMock({
               </span>
             </span>
           ))}
+        </span>
+        <span className="uim-actions">
+          <span className="uim-btn uim-new-tab" data-bar-button="new tab">
+            +
+          </span>
+          <span className="uim-btn" data-bar-button="tab overview">
+            <OverviewGlyph />
+          </span>
+        </span>
+        <span className="uim-cluster">
+          <span className="uim-btn" data-bar-button="right sidebar">
+            <SidebarGlyph side="right" />
+          </span>
         </span>
       </nav>
       <div className="uim-body">

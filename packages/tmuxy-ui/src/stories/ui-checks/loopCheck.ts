@@ -15,7 +15,7 @@
 import { addons } from 'storybook/preview-api';
 import { GLOBALS_UPDATED } from 'storybook/internal/core-events';
 import { expect, waitFor } from 'storybook/test';
-import type { LoopPlayer } from './motionLoop';
+import { HOLD_MS, START_HOLD_MS, type LoopPlayer } from './motionLoop';
 import { getPlayback, PLAYBACK_GLOBALS, type Playback } from './motionPlayback';
 
 const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
@@ -37,7 +37,7 @@ async function rates(players: LoopPlayer[]): Promise<number[]> {
 }
 
 /** What an element and everything in it draws: boxes, opacity, transform and text. */
-const drawn = (root: HTMLElement) =>
+export const drawn = (root: HTMLElement) =>
   [root, ...root.querySelectorAll<HTMLElement>('*')]
     .map((el) => {
       const r = el.getBoundingClientRect();
@@ -59,6 +59,44 @@ async function allMoving(els: HTMLElement[]): Promise<void> {
     },
     { timeout: 10000, interval: 0 },
   );
+}
+
+/**
+ * One pass of a loop, read off its own clock by seeking it (no wait in wall
+ * time): it holds where the motion starts for `START_HOLD_MS`, plays the
+ * motion, holds the end for `HOLD_MS`, and the next pass begins after
+ * exactly those three. `look` is what the mock draws; `ends`, when given, the
+ * motion's start and end as its reference timeline draws them.
+ */
+export function checkPass(
+  player: LoopPlayer,
+  look: () => string,
+  ends?: { from: string; to: string },
+): void {
+  // What a pass should last; the timeline's own clock must turn to its next
+  // pass exactly there.
+  const pass = START_HOLD_MS + player.motion + HOLD_MS;
+  const seen = (ms: number) => ({ pass: player.at(ms), drawn: look() });
+  const start = seen(0);
+  if (ends) expect(start.drawn, 'the pass starts where the motion starts').toBe(ends.from);
+  for (const ms of [START_HOLD_MS / 2, START_HOLD_MS - 1]) {
+    expect(seen(ms), `${ms}ms into the pass, the mock still holds its start`).toEqual(start);
+  }
+  const end = seen(START_HOLD_MS + player.motion);
+  if (ends) expect(end.drawn, 'the motion lands where it ends').toBe(ends.to);
+  expect(seen(pass - 1), `the end holds until ${pass}ms, the pass's end`).toEqual(end);
+  expect(seen(pass + 1), `the next pass begins at ${pass}ms, at the start`).toEqual({
+    ...start,
+    pass: 1,
+  });
+  player.at(0);
+  player.resume();
+}
+
+/** Every loop put just before its motion, then watched until each has moved. */
+async function allPlaying(players: LoopPlayer[], els: HTMLElement[]): Promise<void> {
+  players.forEach((p) => p.skipToMotion());
+  await allMoving(els);
 }
 
 export async function checkPlayback(players: LoopPlayer[], els: HTMLElement[]): Promise<void> {
@@ -85,7 +123,7 @@ export async function checkPlayback(players: LoopPlayer[], els: HTMLElement[]): 
   expect(off, off.join('\n')).toEqual([]);
 
   await setPlayback({ paused: false, speed: 1 });
-  await allMoving(els);
+  await allPlaying(players, els);
   await setPlayback({ paused: true, speed: 1 });
   const held = els.map(drawn);
   await frame();
@@ -94,5 +132,5 @@ export async function checkPlayback(players: LoopPlayer[], els: HTMLElement[]): 
   expect(moved, `${moved} of ${els.length} mocks move while paused`).toBe(0);
 
   await setPlayback({ paused: false, speed: 1 });
-  await allMoving(els);
+  await allPlaying(players, els);
 }

@@ -1,7 +1,10 @@
 /**
  * The app and the mock compared by what they draw, not by DOM shape: each
  * piece of chrome's box relative to its own root, and the colours it is
- * painted in. A mismatch names the piece and both values.
+ * painted in. A mismatch names the piece and both values. The top bar's
+ * buttons are one box on every theme in the app (24 by 28, `SidebarToggle.css`,
+ * `NewTabButton.css`, `AppMenu.css`), and the mock's the same; only the new
+ * tab's ground and border are the theme's.
  */
 
 import { channels } from '../colorChannels';
@@ -24,12 +27,13 @@ const BOX_KEYS: BoxKey[] = ['left', 'top', 'width', 'height'];
 
 /**
  * How much the frames around `el` scale what it draws (`UiCheckFrame` fits
- * them to the canvas with `transform: scale()`): the x and y factors of every
- * transform above it, multiplied.
+ * them to the canvas with `transform: scale()`, a motion demo zooms its stage
+ * to the page's column with CSS `zoom`): the x and y factors of every
+ * transform above it and the zoom it is drawn at, multiplied.
  */
 function scaleAbove(el: Element): { x: number; y: number } {
-  let x = 1;
-  let y = 1;
+  let x = el.currentCSSZoom;
+  let y = el.currentCSSZoom;
   for (let node = el.parentElement; node; node = node.parentElement) {
     const transform = getComputedStyle(node).transform;
     if (transform === 'none') continue;
@@ -68,7 +72,7 @@ function compareBox(what: string, app: Element, mock: Element, roots: Roots, tol
     : [];
 }
 
-type Paint = 'color' | 'backgroundColor' | 'outlineColor';
+type Paint = 'color' | 'backgroundColor' | 'outlineColor' | 'borderTopColor';
 
 /** Channels within 1 of 255 and alpha within 0.01: a colour, whatever its notation. */
 function sameColour(a: string, b: string): boolean {
@@ -162,6 +166,45 @@ function compareTabs(roots: Roots, tolPx: number): Mismatch[] {
   });
 }
 
+/** The top bar's buttons, app selector beside the mock's, in the bar's order. */
+const BAR_BUTTONS = [
+  ['menu', '.app-menu-button'],
+  ['left sidebar', '.sidebar-toggle-left'],
+  ['new tab', '.tab-add'],
+  ['tab overview', '.tab-overview-toggle'],
+  ['right sidebar', '.sidebar-toggle-right'],
+] as const;
+
+/**
+ * Each top bar button: its box, its glyph's box, the colour it is drawn in,
+ * its ground and its border (charmmy's new tab is a dashed round button).
+ */
+function compareBar(roots: Roots, tolPx: number): Mismatch[] {
+  return BAR_BUTTONS.flatMap(([name, selector]) => {
+    const app = find(roots.app, selector);
+    const mock = find(roots.mock, `[data-bar-button="${name}"]`);
+    const [a, m] = [getComputedStyle(app), getComputedStyle(mock)];
+    const what = `${name} button`;
+    const [appGlyph, mockGlyph] = [app.querySelector('svg'), mock.querySelector('svg')];
+    return [
+      ...compareBox(what, app, mock, roots, tolPx),
+      ...(appGlyph && mockGlyph
+        ? compareBox(`${what} glyph`, appGlyph, mockGlyph, roots, tolPx)
+        : compareText(`${what} glyph`, String(!!appGlyph), String(!!mockGlyph))),
+      ...compareColour(what, a, m, 'color'),
+      ...compareColour(what, a, m, 'backgroundColor'),
+      ...compareText(
+        `${what} border`,
+        `${a.borderTopStyle} ${a.borderTopWidth} ${a.borderRadius}`,
+        `${m.borderTopStyle} ${m.borderTopWidth} ${m.borderRadius}`,
+      ),
+      ...(a.borderTopStyle === 'none'
+        ? []
+        : compareColour(`${what} border`, a, m, 'borderTopColor')),
+    ];
+  });
+}
+
 function compareStatus(roots: Roots, tolPx: number): Mismatch[] {
   const app = find(roots.app, '.tmux-status-bar');
   const mock = find(roots.mock, '.uim-status');
@@ -173,11 +216,12 @@ function compareStatus(roots: Roots, tolPx: number): Mismatch[] {
   ];
 }
 
-/** Every pane, every tab and the status line; empty when the two draw alike. */
+/** Every pane, every tab, the top bar's buttons and the status line; empty when the two draw alike. */
 export function compareDrawn(roots: Roots, paneIds: string[], tolPx = 1): Mismatch[] {
   return [
     ...paneIds.flatMap((id) => comparePane(id, roots, tolPx)),
     ...compareTabs(roots, tolPx),
+    ...compareBar(roots, tolPx),
     ...compareStatus(roots, tolPx),
   ];
 }

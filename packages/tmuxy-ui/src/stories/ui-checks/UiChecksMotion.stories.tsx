@@ -38,7 +38,7 @@ import {
 } from './motionReference';
 import type { Timeline } from 'animejs';
 import { LoopPlayer, livePlayers } from './motionLoop';
-import { checkPlayback } from './loopCheck';
+import { checkPass, checkPlayback, drawn, setPlayback } from './loopCheck';
 import { MotionCatalogue, MotionTable } from './MotionCatalogue';
 import { MOTIONS } from './motionList';
 
@@ -65,7 +65,7 @@ const meta: Meta<Args> = {
       story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own (Pause, and 0.25x, 0.5x or 1x, in Storybook’s toolbar), while the app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
+          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own, three seconds on the start state before each pass (Pause, and 0.25x, 0.5x or 1x, in Storybook’s toolbar), while the app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
       },
     },
   },
@@ -311,8 +311,10 @@ export const EveryMotionDemo: Story = {
 };
 
 /**
- * The same page, playing: the toolbar's one setting drives all of its demos
- * at once. Pause holds every demo still, 0.25x stretches every demo's pass
+ * The same page, playing: each demo's pass holds its start for three
+ * seconds, plays, holds its end, and starts again (read by seeking its
+ * timeline, not by waiting), and the toolbar's one setting drives all of its
+ * demos at once. Pause holds every demo still, 0.25x stretches every demo's pass
  * four times on its own clock, and Play sets them all going again. It ends
  * with every demo paused at its motion's end, the still page axe reads (a
  * looping fade caught half way is a contrast the page never keeps).
@@ -332,7 +334,14 @@ export const EveryMotionPlays: Story = {
     ];
     await waitFor(() => expect(stages().length).toBe(MOTIONS.length), { timeout: 10000 });
     await waitFor(() => expect(livePlayers.size).toBe(MOTIONS.length));
-    await checkPlayback([...livePlayers], stages());
+    const players = [...livePlayers];
+    const els = stages();
+    // Every loop held still, so the one a pass check seeks is the only one that moves.
+    await setPlayback({ paused: true, speed: 1 });
+    const page = () => els.map(drawn).join('\n');
+    players.forEach((p) => checkPass(p, page));
+    await setPlayback({ paused: false, speed: 1 });
+    await checkPlayback(players, els);
     livePlayers.forEach((p) => p.showEnd());
   },
 };
