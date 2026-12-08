@@ -102,6 +102,7 @@ fn typescript() -> String {
             WindowType::Float,
             WindowType::SidebarLeft,
             WindowType::SidebarRight,
+            WindowType::Hidden,
         ]
         .map(|t| quoted(t.as_str()))
         .join(", ")
@@ -338,10 +339,11 @@ fn shell_tmux_names(out: &mut String) {
         "\n# The window types tmuxy's chrome is tagged with (`WindowType`); an\n\
          # untagged window is a tab. A sidebar's window is named by its prefix.\n\
          WINDOW_TYPE_FLOAT={}\nWINDOW_TYPE_SIDEBAR_LEFT={}\nWINDOW_TYPE_SIDEBAR_RIGHT={}\n\
-         SIDEBAR_WINDOW_PREFIX={}",
+         WINDOW_TYPE_HIDDEN={}\nSIDEBAR_WINDOW_PREFIX={}",
         quoted(WindowType::Float.as_str()),
         quoted(WindowType::SidebarLeft.as_str()),
         quoted(WindowType::SidebarRight.as_str()),
+        quoted(WindowType::Hidden.as_str()),
         quoted(SIDEBAR_WINDOW_PREFIX)
     );
     let _ = writeln!(

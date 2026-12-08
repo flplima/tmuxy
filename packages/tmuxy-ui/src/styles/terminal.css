@@ -455,3 +455,21 @@
   background-color: var(--cursor-copy-bg);
   opacity: 0.55;
 }
+
+/* A stand-in pane drawing another's screen (components/terminal/MirrorPane.tsx).
+   The body is the stand-in's own `.pane-content` (its padding, its dim); the
+   source's grid sits in its top-left corner in the scaled cell, and the
+   source's own content box takes neither again. */
+.pane-mirror-body {
+  min-height: 0;
+}
+
+.pane-mirror-grid {
+  overflow: hidden;
+}
+
+.pane-layout-item .pane-mirror .pane-mirror-grid .pane-content {
+  padding: 0;
+  opacity: 1;
+  filter: none;
+}

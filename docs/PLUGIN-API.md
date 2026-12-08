@@ -128,6 +128,24 @@ line, `3` target not found, `4` no tmux server, `130` interrupted; `--wait`
 exits with the command's own status. A failure under `--json` is one object,
 `{"ok":false,"error":"…","code":N}`.
 
+## Mirrors and hidden windows
+
+Two tags let a plugin draw one pane inside another's box, at a smaller size
+than the pane runs at. The plugin does every tmux step itself, through its
+command's `run-shell` path as for anything else it changes:
+
+| Tag | Scope | Values | What tmuxy does |
+| --- | --- | --- | --- |
+| `@tmuxy-window-type` | window | `hidden` | The window is shown nowhere: no tab, float, tree row or `tmuxy tab list` entry. tmuxy never resizes it, so it keeps the size the plugin gives it with `resize-window`. Its panes keep running and streaming to every client. Tag it in the command list that creates it (`break-pane -d`, then `set -w`, then `resize-window`), or it is sized as a tab for a moment. |
+| `@tmuxy-pane-mirror` | pane | `%<pane-id>` | The tagged pane (the stand-in) draws that pane's screen instead of its own, scaled down until all of it fits the stand-in's box, anchored at the top-left corner and never enlarged. Keys typed while the stand-in is active, a paste, and the mouse (clicks, selection, the wheel, copy mode) go to the named pane, mapped through the scale; the stand-in stays the active pane. Its header, its tab's icon and the tree name the named pane's program. |
+
+A mirror is honoured only while the named pane exists, is not the stand-in,
+and carries no mirror tag of its own (no chains, so no cycles). Unset the tag,
+or kill the named pane, and the stand-in draws itself again. A session
+restore brings a hidden window back as a tab and drops the mirror tag, since
+pane ids do not survive a restore: a plugin that wants its mirror back sets it
+up again.
+
 ## Preview pages
 
 A page shown with `tmuxy open` gets one global before its own scripts run:

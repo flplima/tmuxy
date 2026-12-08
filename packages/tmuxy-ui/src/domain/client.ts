@@ -113,6 +113,12 @@ export const TmuxPane = Schema.mutable(
      * so authorises nothing on its own — see `findPaneWidget` (domain/paneWidget.ts).
      */
     paneWidget: optionalFrom('pane_widget', Schema.NullOr(Schema.String)),
+    /**
+     * The pane this one draws instead of its own screen (`@tmuxy-pane-mirror`),
+     * as the tag names it. Whether it is honoured is `mirrorSourceOf`'s call
+     * (domain/paneMirror.ts).
+     */
+    paneMirror: optionalFrom('pane_mirror', Schema.NullOr(PaneId)),
   }),
 );
 export type TmuxPane = Schema.Schema.Type<typeof TmuxPane>;

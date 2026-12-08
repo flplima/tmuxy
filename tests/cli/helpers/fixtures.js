@@ -57,6 +57,7 @@ const LIST_WINDOWS_WITH_HIDDEN_OUTPUT = [
   '@2\t2\tfloat\t1\t0\tfloat',
   '@4\t4\ttree\t1\t0\tsidebar-left',
   '@5\t5\tterminal\t1\t0\tsidebar-right',
+  '@6\t6\tparked\t1\t0\thidden',
 ].join('\n');
 
 // A window name carrying the characters that broke the old comma-joined,

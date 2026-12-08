@@ -241,12 +241,14 @@ impl StateAggregator {
     /// size is sized like a tab. A window no `list-windows` row has
     /// described yet is in none of them: sized as a tab on `%window-add`, a
     /// new float was the whole viewport's size until its tags were read, and
-    /// a program started in it could read that size.
+    /// a program started in it could read that size. A hidden window is in
+    /// none of them either: it keeps the size whoever made it gave it.
     pub fn window_ids_by_sizing(&self) -> (Vec<WindowId>, Vec<SidebarSizing>, Vec<FloatSizing>) {
         let mut viewport = Vec::new();
         let mut sidebars = Vec::new();
         let mut floats = Vec::new();
-        for w in self.windows.values().filter(|w| w.listed) {
+        let sized = |w: &&WindowState| w.listed && w.window_type != Some(WindowType::Hidden);
+        for w in self.windows.values().filter(sized) {
             let sidebar_cols = w
                 .window_type
                 .and_then(|t| crate::constants::sidebar_dock::cols(t, w.sidebar_cols));
@@ -365,6 +367,9 @@ pub(super) enum WindowSetup {
     /// A float: the UI draws its header above the pane, so its window has
     /// no border row either.
     Float,
+    /// A hidden window: drawn by no one, so its panes are their whole
+    /// window, and a mirror draws all of its pane's rows.
+    Hidden,
 }
 
 impl WindowSetup {
@@ -374,7 +379,7 @@ impl WindowSetup {
         match self {
             WindowSetup::Unlisted => None,
             WindowSetup::Tab => Some(true),
-            WindowSetup::Sidebar | WindowSetup::Float => Some(false),
+            WindowSetup::Sidebar | WindowSetup::Float | WindowSetup::Hidden => Some(false),
         }
     }
 
@@ -386,6 +391,7 @@ impl WindowSetup {
             None | Some(WindowType::Tab) => WindowSetup::Tab,
             Some(WindowType::SidebarLeft | WindowType::SidebarRight) => WindowSetup::Sidebar,
             Some(WindowType::Float) => WindowSetup::Float,
+            Some(WindowType::Hidden) => WindowSetup::Hidden,
         }
     }
 }
@@ -438,7 +444,7 @@ fn window_setup(id: &WindowId, before: Option<WindowSetup>, now: WindowSetup) ->
         // pane is that whole window: the float is drawn that many rows tall,
         // header apart. Listed untagged first, as a sidebar can be, it would
         // keep a tab's border row and its pane come out a row short.
-        WindowSetup::Float => {
+        WindowSetup::Float | WindowSetup::Hidden => {
             cmds.push(format!("set-option -w -t {id} pane-border-status off"));
         }
     }

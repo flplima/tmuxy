@@ -130,6 +130,7 @@ impl StateAggregator {
         pane.pane_ask = row.option(PaneColumn::Ask);
         pane.pane_widget = row.option(PaneColumn::Widget);
         pane.pane_restore = (!restore.is_empty()).then_some(restore);
+        pane.pane_mirror = crate::PaneId::parse(row.text(PaneColumn::Mirror).trim()).ok();
         // Global, so every row carries the same value; the last one parsed
         // wins, as `focus_request` does for the window rows.
         self.plugins_rev = row.option(PaneColumn::PluginsRev);

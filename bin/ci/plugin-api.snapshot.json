@@ -21,6 +21,8 @@
     "doc Guards: TMUXY_GUARD_EVENT",
     "doc Guards: TMUXY_TARGET_TAB",
     "doc Guards: TMUX_SOCKET",
+    "doc Mirrors and hidden windows: @tmuxy-pane-mirror",
+    "doc Mirrors and hidden windows: @tmuxy-window-type",
     "doc Preview pages: tmuxy.emit(value)",
     "doc TMUXY_PLUGIN_CONTEXT_JSON: action",
     "doc TMUXY_PLUGIN_CONTEXT_JSON: item",

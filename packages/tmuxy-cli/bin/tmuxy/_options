@@ -52,6 +52,7 @@ OPT_CONFIRM_CLOSE='@tmuxy-confirm-close'
 WINDOW_TYPE_FLOAT='float'
 WINDOW_TYPE_SIDEBAR_LEFT='sidebar-left'
 WINDOW_TYPE_SIDEBAR_RIGHT='sidebar-right'
+WINDOW_TYPE_HIDDEN='hidden'
 SIDEBAR_WINDOW_PREFIX='__sidebar-'
 
 # The socket a released build serves when TMUX_SOCKET is unset, and the

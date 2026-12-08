@@ -47,6 +47,7 @@ function preservePane(prev: TmuxPane, next: TmuxPane): TmuxPane {
     (prev.paneStatus ?? null) === (next.paneStatus ?? null) &&
     (prev.paneAsk ?? null) === (next.paneAsk ?? null) &&
     (prev.paneWidget ?? null) === (next.paneWidget ?? null) &&
+    (prev.paneMirror ?? null) === (next.paneMirror ?? null) &&
     prev.windowId === next.windowId &&
     (prev.images === next.images ||
       JSON.stringify(prev.images ?? null) === JSON.stringify(next.images ?? null));

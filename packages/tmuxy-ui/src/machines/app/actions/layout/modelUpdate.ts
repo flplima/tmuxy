@@ -21,6 +21,7 @@ import {
   keepLivePanes,
 } from '../../helpers';
 import { gridExtent } from '../../../../domain/paneGeometry';
+import { withMirrorLabels } from '../../../../domain/paneMirror';
 import { buildScrollbackState, fetchHistory, reconcilePaneMode } from '../copyMode/scrollback';
 import { pruneAskSelections } from '../ask';
 import { readPaneState } from '../../../../domain/paneState';
@@ -40,7 +41,9 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] extends ReadonlyArray<infer U
  * before it is assigned.
  */
 export function snapshotFromModel(model: TmuxClientModel): Mutable<TmuxSnapshot> {
-  return { ...model.derived } as Mutable<TmuxSnapshot>;
+  // A stand-in reads as the program it mirrors everywhere it is named.
+  const panes = withMirrorLabels(model.derived.panes);
+  return { ...model.derived, panes } as Mutable<TmuxSnapshot>;
 }
 
 function resizePreviewSettled(
@@ -88,8 +91,8 @@ export const layoutModelUpdateActions = {
 
     if (transformed.panes.length === 0) return;
 
-    // The backend gives every tab `pane-border-status top` (and sidebars and
-    // floats `off`, tmuxy-core control_mode/state/window_state.rs), so a
+    // The backend gives every tab `pane-border-status top` (and sidebars,
+    // floats and hidden windows `off`, tmuxy-core control_mode/state/window_state.rs), so a
     // tab's topmost pane sits at y=1 under the row its header is drawn in. A
     // pane already on screen that a layout reports at y=0 (before the option
     // has taken effect on its window) is drawn a row down and a row shorter,
@@ -97,7 +100,9 @@ export const layoutModelUpdateActions = {
     if (!context.resizeActive) {
       const borderlessWindowIds = new Set(
         transformed.windows
-          .filter((w) => isSidebarWindow(w) || w.windowType === 'float')
+          .filter(
+            (w) => isSidebarWindow(w) || w.windowType === 'float' || w.windowType === 'hidden',
+          )
           .map((w) => w.id),
       );
       transformed.panes = transformed.panes.map((np) => {

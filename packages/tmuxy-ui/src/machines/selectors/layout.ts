@@ -310,6 +310,22 @@ export const selectGridType = createMemoizedSelector(
       : { fontSize: context.gridFontSize, rowHeight: context.charHeight },
 );
 
+/** The pane grid's cell and the font it is drawn in, as a mirror scales them (domain/paneMirror.ts). */
+export const selectGridCellFont = createMemoizedSelector(
+  (context: AppMachineContext) => [
+    context.charWidth,
+    context.charHeight,
+    context.cellGap,
+    context.gridFontSize ?? context.baseFontSize,
+  ],
+  (context: AppMachineContext) => ({
+    charWidth: context.charWidth,
+    charHeight: context.charHeight,
+    cellGap: context.cellGap,
+    fontSize: context.gridFontSize ?? context.baseFontSize,
+  }),
+);
+
 /**
  * The cell grid published to CSS: `--cell-w` / `--cell-gap` on the app root.
  * See infra/dom/cellMetrics.ts.

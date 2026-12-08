@@ -7,6 +7,7 @@ fn window_type_round_trip() {
         WindowType::Float,
         WindowType::SidebarLeft,
         WindowType::SidebarRight,
+        WindowType::Hidden,
     ] {
         let s = ty.as_str();
         assert_eq!(WindowType::parse(s), Some(ty));

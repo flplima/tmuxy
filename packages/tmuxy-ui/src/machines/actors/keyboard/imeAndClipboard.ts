@@ -108,8 +108,9 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
       text = rest.join('');
       if (!text) return;
     }
+    const keys = deps.keys.get();
     const textTarget =
-      paneId === null ? deps.keys.get().target : (realId(paneId) ?? deps.keys.get().sessionName);
+      paneId === null ? keys.target : (realId(keys.throughMirror(paneId)) ?? keys.sessionName);
     deps.parent.send({ type: 'DISPATCH_OP', op: TmuxOp.SendText({ target: textTarget, text }) });
   });
 

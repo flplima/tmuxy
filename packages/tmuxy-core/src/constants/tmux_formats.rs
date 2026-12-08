@@ -180,6 +180,9 @@ row_table! {
         // Written by the host from checked reports, but an option anything
         // can set: read as free text, so a comma in it shifts no field.
         Status => Field::Text(tmux_options::PANE_STATUS),
+        // A pane id when set; free text all the same, so a comma a raw
+        // `set-option` put in it shifts no field.
+        Mirror => Field::Text(tmux_options::PANE_MIRROR),
         // Last: a row that stops short of it reads it as off.
         MouseAllFlag => Field::Var("mouse_all_flag"),
     }
@@ -388,6 +391,7 @@ pub fn subscribe_pane_titles_command() -> String {
         tmux_options::PANE_STATE,
         tmux_options::ASK,
         tmux_options::PANE_WIDGET,
+        tmux_options::PANE_MIRROR,
         "pane_marked",
     ]
     .map(|name| Field::Var(name).format())

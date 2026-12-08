@@ -1,7 +1,7 @@
 use super::attach::enforced_settings;
 use super::sizing::{float_size, needs_resize, resize_command, MAX_RESIZE_ATTEMPTS};
 use super::*;
-use crate::constants::tmux_formats::{RowBuilder, TmuxList, WindowColumn};
+use crate::constants::tmux_formats::{PaneColumn, RowBuilder, TmuxList, WindowColumn};
 use crate::control_mode::state::{
     CAPTURE_BEGIN_MARKER, CAPTURE_END_MARKER, LIST_BEGIN_MARKER, LIST_END_MARKER,
     REPLY_BEGIN_MARKER, REPLY_END_MARKER,
@@ -175,7 +175,7 @@ pub(super) fn with_a_pane(core: &mut Core, now: Instant) {
         .build();
     let events = [
         marked(core, LIST_BEGIN_MARKER, TmuxList::Panes.name()),
-        response("%0,0,0,0,80,24,0,0,1,sleep,,0,,,,@0, ,0,0,0,,,,0,,,,,,,,,"),
+        response("%0,0,0,0,80,24,0,0,1,sleep,,0,,,,@0, ,0,0,0,,,,0,,,,,,,,,,"),
         marked(core, LIST_END_MARKER, ""),
         marked(core, LIST_BEGIN_MARKER, TmuxList::Windows.name()),
         response(&window),
@@ -481,7 +481,14 @@ fn with_floats(core: &mut Core, now: Instant) {
     // Each pane still the 200x50 its window was made at.
     let panes = [("%0", "@0"), ("%1", "@1"), ("%2", "@2"), ("%3", "@3")]
         .map(|(id, window)| {
-            format!("{id},0,0,0,200,50,0,0,1,sleep,,0,,,,{window}, ,0,0,0,,,,0,,,,,,,")
+            RowBuilder::<PaneColumn>::new()
+                .set(PaneColumn::PaneId, id)
+                .set(PaneColumn::Width, 200)
+                .set(PaneColumn::Height, 50)
+                .set(PaneColumn::Active, 1)
+                .set(PaneColumn::Command, "sleep")
+                .set(PaneColumn::WindowId, window)
+                .build()
         })
         .join("\n");
     let windows = [

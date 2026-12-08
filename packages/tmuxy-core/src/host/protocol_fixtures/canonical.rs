@@ -89,6 +89,7 @@ pub(super) fn canonical_state() -> TmuxState {
                 pane_ask: Some("eyJ0b2tlbiI6ImExIn0=".to_string()),
                 pane_widget: Some("tree".to_string()),
                 pane_restore: None,
+                pane_mirror: Some(crate::PaneId::parse("%5").expect("a pane id")),
                 group_pos: None,
             },
             TmuxPane {
@@ -186,6 +187,7 @@ pub(super) fn canonical_delta() -> TmuxDelta {
             pane_ask: Some(None),
             pane_widget: Some(Some("tree".to_string())),
             pane_restore: None,
+            pane_mirror: Some(None),
             group_pos: None,
             in_mode: Some(false),
             copy_cursor_x: Some(7),

@@ -283,6 +283,7 @@ fn staged_pages_are_evicted_when_a_preview_clears_or_its_pane_closes() {
         pane_ask: None,
         pane_widget: widget.map(str::to_string),
         pane_restore: None,
+        pane_mirror: None,
     };
 
     pages

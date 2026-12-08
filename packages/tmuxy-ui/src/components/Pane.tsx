@@ -1,5 +1,7 @@
 import { memo } from 'react';
-import { usePane } from '../machines/appHooks';
+import { useAppSelector, usePane } from '../machines/appHooks';
+import { mirrorSourceOf } from '../domain/paneMirror';
+import { MirrorPane } from './terminal/MirrorPane';
 import { LogProfiler } from './renderLog';
 import { paneWidgetOf } from './widgets/registry';
 import { WidgetPane } from './WidgetPane';
@@ -19,8 +21,17 @@ interface PaneProps {
 export const Pane = memo(function Pane({ paneId }: PaneProps) {
   const pane = usePane(paneId);
   const widget = paneWidgetOf(pane);
+  const mirrorOf = useAppSelector((ctx) => mirrorSourceOf(ctx.panes, paneId));
 
   if (!pane) return null;
+  if (mirrorOf) {
+    return (
+      <LogProfiler id={`Pane:${paneId}`}>
+        <MirrorPane paneId={paneId} sourceId={mirrorOf} />
+        <PaneJumpHint paneId={paneId} />
+      </LogProfiler>
+    );
+  }
   // The Profiler sits INSIDE the memo boundary so a memo bail-out records
   // zero commits — it measures real pane work, not parent churn.
   if (widget) {
