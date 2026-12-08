@@ -44,12 +44,17 @@
   gap: var(--spacing-lg);
 }
 
+/* The bar's full height, scrolled sideways when the tabs outgrow it, as the
+   app's strip is: it clips a tab's drop shadow at the bar's bottom edge. */
 .uim-tablist {
   flex: 1;
   min-width: 0;
+  height: 100%;
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
+  overflow: auto hidden;
+  scrollbar-width: none;
 }
 
 .uim-actions {
@@ -130,7 +135,13 @@
 }
 
 .uim-tab-x > span {
+  display: inline-flex;
   font-size: 0.8em;
+}
+
+.uim-tab-x svg {
+  width: 1em;
+  height: 1em;
 }
 
 /* The pane area: the grid centred in it, flush left when it does not fit,
@@ -157,6 +168,25 @@
  * text. --col/--row/--cols/--rows are that box in cells; --sx/--sy/--sw/--sh
  * the pixels a theme's padding gives the card (none on the flat themes).
  */
+/* Where a pane's text starts in its card: centred in the room the card's
+   size leaves beside it (a padded theme's card is wider than its cells), and
+   under the header. Worked out from the pane's cells, so while a motion
+   stretches the card the text stays where it rests, as the app's does. */
+.uim-pane,
+.uim-term-cursor {
+  --side: min(var(--pane-inset), var(--cw) / 2);
+  --pad-x: calc(
+    (var(--cols) * var(--cw) + var(--sw) - 2 * var(--side) - var(--text-cols) * var(--cw)) / 2
+  );
+  --pad-y: calc(
+    (
+        var(--rows) * var(--ch) + var(--sh) - var(--pane-header-height) - var(--text-rows) *
+          var(--ch)
+      ) /
+      2
+  );
+}
+
 .uim-pane {
   position: absolute;
   left: calc(var(--col) * var(--cw) + var(--sx));
@@ -171,8 +201,7 @@
      2px), never past the half cell at the sides: that, not the design's 6px
      gutter, is the gap between cards, since the text keeps its cells. */
   border: 0 solid transparent;
-  border-width: var(--pane-inset) min(var(--pane-inset), var(--cw) / 2) 0;
-  background-clip: padding-box;
+  border-width: var(--pane-inset) var(--side) 0;
   border-radius: calc(var(--pane-radius) + var(--pane-inset))
     calc(var(--pane-radius) + var(--pane-inset)) var(--pane-radius) var(--pane-radius);
   background:
@@ -182,8 +211,14 @@
       var(--term-background) calc(var(--inactive-pane-opacity) * 100%),
       transparent
     );
+  /* After the shorthand, which resets it: the inset stays clear. */
+  background-clip: padding-box;
   box-shadow: var(--pane-shadow);
   outline: var(--pane-outline-width) solid color-mix(in srgb, var(--border-medium) 35%, transparent);
+  /* Its own compositor layer, as the app's card is (it moves by transform):
+     a layer is drawn at whole device pixels, which places its text a
+     fraction of a pixel from where the page would. */
+  will-change: transform;
 }
 
 .uim-pane-on {
@@ -235,10 +270,20 @@
   height: 100%;
 }
 
-.uim-icon svg {
-  width: calc(var(--pane-header-height) * 0.5);
-  height: calc(var(--pane-header-height) * 0.5);
+/* The icon is the Nerd Font's terminal glyph at three quarters of the
+   header, a step quieter than the title; the active pane's in its accent. */
+.uim-icon-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--pane-header-height) * 0.75);
+  height: calc(var(--pane-header-height) * 0.75);
+  font-size: calc(var(--pane-header-height) * 0.75);
   opacity: 0.7;
+}
+
+.uim-pane-on .uim-icon-glyph {
+  color: var(--pane-header-accent);
 }
 
 /* Lisa centres the title (--pane-title-align); the others start it after the
@@ -257,41 +302,41 @@
   padding: 0 12px 0 4px;
 }
 
-.uim-pane-on .uim-tab-title {
-  color: var(--pane-header-text-active);
+/* A theme may set the title on a ground of its own, wider than the text by
+   the shadows (lisa's paper strip). */
+.uim-title {
+  background-color: var(--pane-title-bg);
+  box-shadow:
+    -0.75ch 0 0 var(--pane-title-bg),
+    0.75ch 0 0 var(--pane-title-bg);
 }
 
+.uim-pane-on .uim-tab-title {
+  color: var(--pane-header-accent);
+}
+
+/* The close is a button in the app, which keeps the browser's own control
+   font rather than the theme's; the same quiet tone on every header, at half
+   strength. */
 .uim-close {
+  font: -webkit-small-control;
   font-size: calc(var(--pane-header-height) * 0.6);
   line-height: 1;
+  opacity: 0.5;
 }
 
-/* The text keeps its cells, centred in the room the pane's own size leaves
-   under the header (a padded theme's card is wider than its cells). The room
-   is worked out from the pane's cells, so while a motion stretches the card
-   the text stays where it rests, as the app's does. Dimmed in an inactive pane. */
+/* The text keeps its cells (--pad-x, --pad-y). Dimmed in an inactive pane. */
 .uim-text-area {
   flex: 1;
   display: grid;
   place-items: start;
   box-sizing: border-box;
   min-height: 0;
-  padding-left: calc(
-    (
-        var(--cols) * var(--cw) + var(--sw) - 2 * min(var(--pane-inset), var(--cw) / 2) -
-          var(--text-cols) * var(--cw)
-      ) /
-      2
-  );
-  padding-top: calc(
-    (
-        var(--rows) * var(--ch) + var(--sh) - var(--pane-header-height) - var(--text-rows) *
-          var(--ch)
-      ) /
-      2
-  );
+  padding: var(--pad-y) 0 0 var(--pad-x);
 }
 
+/* Every glyph on the cell grid: the letter-spacing pads the font's advance
+   up to the cell, and no kerning or ligature moves a glyph off it. */
 .uim-text {
   width: calc(var(--text-cols) * var(--cw));
   height: calc(var(--text-rows) * var(--ch));
@@ -299,15 +344,51 @@
   color: var(--term-foreground);
   font-size: var(--tmuxy-font-size, 15px);
   line-height: var(--ch);
+  letter-spacing: var(--cell-gap);
+  font-kerning: none;
+  font-variant-ligatures: none;
+  font-feature-settings:
+    'liga' 0,
+    'calt' 0;
+  text-shadow: var(--terminal-text-glow);
   white-space: pre;
   opacity: var(--inactive-text-opacity);
+}
+
+.uim-row {
+  display: flex;
+  height: var(--ch);
+}
+
+/* The cursor: a block over its cell in the theme's cursor colours, the
+   character under it drawn on the block, over the panes and not dimmed. */
+.uim-term-cursor {
+  position: absolute;
+  z-index: 2;
+  left: calc(
+    var(--col) * var(--cw) + var(--sx) + var(--side) + var(--pad-x) + var(--cx) * var(--cw)
+  );
+  top: calc(
+    var(--row) * var(--ch) + var(--sy) + var(--pane-header-height) + var(--pad-y) + var(--cy) *
+      var(--ch)
+  );
+  width: var(--cw);
+  height: var(--ch);
+  background: var(--cursor-bg);
+  color: var(--cursor-text);
+  font-size: var(--tmuxy-font-size, 15px);
+  line-height: var(--ch);
+  letter-spacing: var(--cell-gap);
+  white-space: pre;
 }
 
 .uim-pane-on .uim-text {
   opacity: var(--active-text-opacity);
 }
 
-/* The status line: one terminal row and its padding, on the theme's band. */
+/* The status line: one terminal row and its padding, on the theme's band.
+   The key hints on the left, a character in from the edge; the host and the
+   session on the right, each padded as the button it is in the app. */
 .uim-status {
   flex: none;
   display: flex;
@@ -315,7 +396,6 @@
   justify-content: space-between;
   box-sizing: border-box;
   height: calc(var(--line-height-terminal) + 2 * var(--spacing-md));
-  padding: 0 var(--spacing-xl);
   border: 0 solid transparent;
   border-width: 0 var(--status-inset) var(--status-inset);
   border-radius: var(--status-radius);
@@ -324,6 +404,44 @@
   color: var(--text-dark);
   font-size: var(--tmuxy-small-font-size);
   white-space: pre;
+}
+
+.uim-hints {
+  padding: 0 1ch;
+  line-height: var(--line-height-terminal);
+  font-variant-ligatures: none;
+  font-feature-settings:
+    'liga' 0,
+    'calt' 0;
+}
+
+/* The keys bold; their brackets and the dots between hints dimmed. */
+.uim-hint-key {
+  font: inherit;
+  font-weight: bold;
+}
+
+.uim-hint-bracket {
+  opacity: 0.5;
+}
+
+.uim-hint-sep {
+  opacity: 0.3;
+}
+
+.uim-status-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.uim-host,
+.uim-session {
+  padding: var(--spacing-md) var(--spacing-lg);
+}
+
+.uim-session {
+  font-weight: bold;
 }
 
 /* A float: a card centred over the panes (over the room above the pane
@@ -378,20 +496,56 @@
   overflow: hidden;
 }
 
+/* A small pane in the whole mock's sizes: the header's height, title size
+   and colours, its icon at three quarters of the header; terminal text on
+   its row height, half a cell in from the edge. */
 .uim-mini-pane > .uim-mini-head {
-  height: 20px;
-  padding: 0 6px;
-  line-height: 20px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--pane-header-height);
   background: var(--pane-header-bg);
-  color: var(--text-muted);
+  color: var(--pane-header-text-inactive);
+  font-size: calc(var(--tmuxy-font-size, 15px) * 0.75);
+}
+
+.uim-mini-icon {
+  display: grid;
+  place-items: center;
+  width: var(--pane-header-height);
+  font-size: calc(var(--pane-header-height) * 0.75);
+  opacity: 0.7;
 }
 
 .uim-mini-pane > .uim-mini-text {
-  padding: 4px 6px;
+  padding: 0 calc(var(--cw) / 2);
+  color: var(--term-foreground);
+  font-size: var(--tmuxy-font-size, 15px);
+  line-height: var(--line-height-terminal);
+  white-space: pre;
 }
 
 .uim-mini-on {
   outline-color: var(--pane-focus-border);
+}
+
+.uim-mini-on > .uim-mini-head {
+  background: var(--pane-header-bg-active);
+  color: var(--pane-header-accent);
+}
+
+/* A menu as the app's floating menu (Menu.css): square, bordered, on the
+   dark ground, its items 4px by 12px in the base size. */
+.uim-menu-list {
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  border: 1px solid var(--border-medium);
+  font-size: var(--font-size-base);
+}
+
+.uim-menu-list > .uim-menu-item {
+  padding: 4px 12px;
 }
 
 .uim-surface {

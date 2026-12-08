@@ -9,6 +9,7 @@
 
 import { channels } from '../colorChannels';
 import { alphaOf } from '../animationStoryHelpers';
+import { comparePaneTexts, compareStatusTexts, compareTabTexts } from './textCompare';
 
 export interface Mismatch {
   what: string;
@@ -63,7 +64,7 @@ export function relativeBox(el: Element, root: Element): Record<BoxKey, number> 
 
 const fmtBox = (b: Record<BoxKey, number>) => BOX_KEYS.map((k) => b[k].toFixed(1)).join(',');
 
-function compareBox(what: string, app: Element, mock: Element, roots: Roots, tolPx: number) {
+export function compareBox(what: string, app: Element, mock: Element, roots: Roots, tolPx: number) {
   const a = relativeBox(app, roots.app);
   const m = relativeBox(mock, roots.mock);
   const off = BOX_KEYS.some((k) => Math.abs(a[k] - m[k]) > tolPx);
@@ -75,7 +76,7 @@ function compareBox(what: string, app: Element, mock: Element, roots: Roots, tol
 type Paint = 'color' | 'backgroundColor' | 'outlineColor' | 'borderTopColor';
 
 /** Channels within 1 of 255 and alpha within 0.01: a colour, whatever its notation. */
-function sameColour(a: string, b: string): boolean {
+export function sameColour(a: string, b: string): boolean {
   const ca = channels(a);
   const cb = channels(b);
   return (
@@ -98,7 +99,7 @@ function compareText(what: string, app: string, mock: string) {
   return app === mock ? [] : [{ what, app, mock }];
 }
 
-function find(root: Element, selector: string): Element {
+export function find(root: Element, selector: string): Element {
   const el = root.querySelector(selector);
   if (!el) throw new Error(`nothing drawn for ${selector}`);
   return el;
@@ -128,6 +129,7 @@ function comparePane(id: string, roots: Roots, tolPx: number): Mismatch[] {
     ...compareColour(`pane ${id} surface`, ap, mp, 'backgroundColor'),
     ...compareColour(`pane ${id} outline`, ap, mp, 'outlineColor'),
     ...compareText(`pane ${id} outline width`, ap.outlineWidth, mp.outlineWidth),
+    ...compareText(`pane ${id} backgroundClip`, ap.backgroundClip, mp.backgroundClip),
     ...compareText(`pane ${id} ring (box-shadow)`, ap.boxShadow, mp.boxShadow),
     ...compareColour(`pane ${id} header`, ah, mh, 'backgroundColor'),
     ...compareText(`pane ${id} header backgroundImage`, ah.backgroundImage, mh.backgroundImage),
@@ -138,6 +140,7 @@ function comparePane(id: string, roots: Roots, tolPx: number): Mismatch[] {
       getComputedStyle(mockTitle),
       'color',
     ),
+    ...comparePaneTexts(id, appPane, mockPane, roots, tolPx),
   );
   return out;
 }
@@ -216,13 +219,18 @@ function compareStatus(roots: Roots, tolPx: number): Mismatch[] {
   ];
 }
 
-/** Every pane, every tab, the top bar's buttons and the status line; empty when the two draw alike. */
+/**
+ * Every pane, every tab, the top bar's buttons and the status line, their
+ * boxes, paint and text (`textCompare.ts`); empty when the two draw alike.
+ */
 export function compareDrawn(roots: Roots, paneIds: string[], tolPx = 1): Mismatch[] {
   return [
     ...paneIds.flatMap((id) => comparePane(id, roots, tolPx)),
     ...compareTabs(roots, tolPx),
+    ...compareTabTexts(roots, tolPx),
     ...compareBar(roots, tolPx),
     ...compareStatus(roots, tolPx),
+    ...compareStatusTexts(roots, tolPx),
   ];
 }
 
