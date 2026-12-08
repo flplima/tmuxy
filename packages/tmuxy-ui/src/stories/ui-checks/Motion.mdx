@@ -1,6 +1,7 @@
 import { Meta } from '@storybook/addon-docs/blocks';
 import * as MotionStories from './UiChecksMotion.stories';
 import { MotionCatalogue, MotionTable } from './MotionCatalogue';
+import { MotionProposals } from './MotionProposals';
 
 <Meta of={MotionStories} name="Every motion" />
 
@@ -34,6 +35,12 @@ the timeline seeked to that frame's time, and under `UI checks/Motion steps` the
 animation is paused and set to eleven points of its timing, each compared with the timeline
 there. **Documented only** means nothing holds the app to it yet: a check added later takes its
 timing from `motionReference.ts`.
+
+## Proposed pane motions
+
+<MotionProposals />
+
+## Every motion, as the app makes it
 
 <MotionTable />
 

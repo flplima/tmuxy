@@ -31,6 +31,50 @@ export const MiniPane = ({
   </div>
 );
 
+/**
+ * A small pane whose focus can fade: drawn inactive, with the active header
+ * laid over its header and the focus outline as a piece of its own over its
+ * box, each shown by its opacity (`<name>-head-on`, `<name>-ring`), so a demo
+ * can fade the outline and the header as well as the text.
+ */
+export const FocusPane = ({
+  name,
+  on,
+  box,
+  text,
+}: {
+  name: string;
+  on?: boolean;
+  box: ReturnType<typeof at>;
+  text: string;
+}) => {
+  const shown = { opacity: on ? 1 : 0 };
+  const head = (
+    <>
+      <span className="uim-mini-icon">{TERMINAL_GLYPH}</span>
+      bash
+    </>
+  );
+  return (
+    <>
+      <div className="uim-mini-pane" data-part={name} style={box}>
+        <div className="uim-mini-head">{head}</div>
+        <div className="uim-mini-text" data-part={`${name}-text`}>
+          {text}
+        </div>
+        <div className="uim-mini-head uim-mini-head-on" data-part={`${name}-head-on`} style={shown}>
+          {head}
+        </div>
+      </div>
+      <div
+        className="uim-piece uim-mini-ring"
+        data-part={`${name}-ring`}
+        style={{ ...box, ...shown }}
+      />
+    </>
+  );
+};
+
 /** A tab strip of three tabs, the first one active. */
 export const Tabs = () => (
   <div className="uim-tabs uim-piece" style={{ left: 0, right: 0, top: 0 }}>

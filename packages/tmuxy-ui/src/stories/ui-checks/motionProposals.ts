@@ -1,0 +1,64 @@
+/**
+ * Timings for pane motions the app does not make yet: a proposal, shown on
+ * the `Every motion` page beside the motion as the app makes it today. Kept
+ * apart from `motionReference.ts` on purpose: that file is the app's truth,
+ * which the motion checks hold the app to; nothing here is compared with the
+ * app, and nothing here changes a reference.
+ */
+
+import { cubicBezier } from 'animejs';
+import type { Timing } from './motionReference';
+
+/** The app's pane curve, kept: quick off the mark, a long soft landing. */
+const PANE = { easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', ease: cubicBezier(0.2, 0.8, 0.2, 1) };
+
+/** A fade that starts at once and settles. */
+const OUT = { easing: 'ease-out', ease: cubicBezier(0, 0, 0.58, 1) };
+
+/** Gathering speed as it goes, for something leaving for good. */
+const ACCELERATE = { easing: 'cubic-bezier(0.4, 0, 1, 1)', ease: cubicBezier(0.4, 0, 1, 1) };
+
+/** A split's new pane, opening out of the split side's edge (as today's 180ms). */
+export const SPLIT_GROW: Timing = { duration: 180, ...PANE };
+
+/** The new pane's fade in, over the first half of its growth. */
+export const SPLIT_FADE_IN: Timing = { duration: 90, ...OUT };
+
+/** A close: the pane folds to its outer edge while the one left grows; shorter than the split. */
+export const CLOSE_FOLD: Timing = { duration: 150, ...PANE };
+
+/** The closed pane's fade out, done before it is a sliver. */
+export const CLOSE_FADE_OUT: Timing = { duration: 100, ...OUT };
+
+/** The zoomed pane growing to fill the grid and back (as today's 160ms). */
+export const ZOOM_GROW: Timing = { duration: 160, ...PANE };
+
+/** The other panes, fading in place as the zoomed one covers them. */
+export const ZOOM_OTHERS_OUT: Timing = { duration: 100, ...OUT };
+
+/** The other panes coming back, once the zoomed pane has started to give room. */
+export const ZOOM_OTHERS_IN: Timing = { duration: 100, ...OUT };
+
+/** How long after the zoom out starts the other panes begin to come back. */
+export const ZOOM_OTHERS_IN_DELAY = 60;
+
+/** How far the other panes shrink in place while they fade, about their own centre. */
+export const ZOOM_OTHERS_SCALE = 0.96;
+
+/** Two panes trading places, by a swap or a drop (today: at once). */
+export const SWAP_GLIDE: Timing = { duration: 150, ...PANE };
+
+/** A float opening: a fade and an even scale, so its text is never squashed. */
+export const FLOAT_OPEN: Timing = { duration: 160, ...PANE };
+
+/** A float closing (today: at once), shorter than it opened. */
+export const FLOAT_CLOSE: Timing = { duration: 120, ...ACCELERATE };
+
+/** Where a float opens from and closes to: a whole scale, not only its height. */
+export const FLOAT_SCALE = 0.96;
+
+/** The focus cue: the outline and the header fade with the text, on today's 80ms. */
+export const FOCUS_CUE: Timing = { duration: 80, ...OUT };
+
+/** Under reduced motion: a fade in place, with no movement, for what appears or goes. */
+export const REDUCED_FADE: Timing = { duration: 80, ...OUT };

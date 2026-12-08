@@ -20,10 +20,15 @@ export const START_HOLD_MS = 3000;
 /** How long the cycle holds between one step and the next. */
 export const HOLD_MS = 700;
 
-/** One step of a cycle: a motion, `ms` long, written into the cycle's timeline `at` ms in. */
+/**
+ * One step of a cycle: a motion, `ms` long, written into the cycle's timeline
+ * `at` ms in. A `slot` longer than `ms` is filled with a hold after it, so two
+ * demos played side by side keep their steps in step.
+ */
 export interface CycleStep {
   label: string;
   ms: number;
+  slot?: number;
   play: (tl: Timeline, at: number) => void;
 }
 
@@ -52,7 +57,7 @@ export const HOLD = 'hold';
  * `HOLD_MS` between. A cycle of one step (a spinner, a blink, a flash that
  * ends where it began) holds its end too, as it always has.
  */
-function segmentsOf(steps: { label: string; ms: number }[]): Segment[] {
+function segmentsOf(steps: { label: string; ms: number; slot?: number }[]): Segment[] {
   const out: Segment[] = [];
   let t = 0;
   const push = (label: string, ms: number, hold: boolean) => {
@@ -63,6 +68,7 @@ function segmentsOf(steps: { label: string; ms: number }[]): Segment[] {
   steps.forEach((step, i) => {
     if (i > 0) push(HOLD, HOLD_MS, true);
     push(step.label, step.ms, false);
+    if (step.slot && step.slot > step.ms) push(HOLD, step.slot - step.ms, true);
   });
   if (steps.length === 1) push(HOLD, HOLD_MS, true);
   return out;
@@ -130,10 +136,32 @@ export const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion:
 /** Every player with a timeline, for a check that holds all of a page's loops at once. */
 export const livePlayers = new Set<LoopPlayer>();
 
+/**
+ * Demos that start their passes together (a motion as the app makes it, and
+ * as a proposal would): once every one of them has its loop, each starts its
+ * pass again from the beginning, on the same frame.
+ */
+export class PassSync {
+  private readonly joined = new Set<LoopPlayer>();
+  constructor(private readonly size: number) {}
+
+  /** Counts `player` in; returns what takes it out again. */
+  join(player: LoopPlayer): () => void {
+    this.joined.add(player);
+    if (this.joined.size === this.size) this.joined.forEach((p) => p.restart());
+    return () => this.joined.delete(player);
+  }
+}
+
 export class LoopPlayer {
   private loop: Loop | null = null;
   private stopFollowing: (() => void) | null = null;
   private label = '';
+  /**
+   * Puts the cursors on their panes. The timeline calls it before it writes
+   * its pieces, so a seek calls it again once they are written.
+   */
+  private placeCursors: () => void = () => {};
   private readonly stepListeners = new Set<() => void>();
   /** What the loop moves: the element a check reads it by. */
   owner: HTMLElement | null = null;
@@ -149,6 +177,7 @@ export class LoopPlayer {
     livePlayers.add(this);
     this.stopFollowing ??= subscribePlayback(this.follow);
     const placeCursors = cursorsOnPanes(owner);
+    this.placeCursors = placeCursors;
     loop.tl.onUpdate = () => {
       placeCursors();
       this.setStep(labelAt(loop.segments, loop.tl.iterationCurrentTime));
@@ -212,6 +241,7 @@ export class LoopPlayer {
     if (!this.loop) return -1;
     this.loop.tl.pause();
     this.loop.tl.seek(ms);
+    this.placeCursors();
     return this.loop.tl.currentIteration;
   }
 
@@ -227,11 +257,17 @@ export class LoopPlayer {
     tl.pause();
     tl.iterationCount = 1;
     tl.seek(this.passMs);
+    this.placeCursors();
     tl.iterationCount = count;
   }
 
   resume(): void {
     this.follow();
+  }
+
+  /** Starts the pass again from its beginning (where its first motion ends, under reduced motion). */
+  restart(): void {
+    this.loop?.tl.seek(reducedMotion() ? this.loop.stillMs : 0);
   }
 
   /** Puts the loop just before its first motion, so a check sees it move without sitting through the hold. */

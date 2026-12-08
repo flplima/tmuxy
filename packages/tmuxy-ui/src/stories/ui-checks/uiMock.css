@@ -535,6 +535,20 @@
   color: var(--pane-header-accent);
 }
 
+/* A FocusPane's active header, laid over its header, and its focus outline
+   over its box: the same colours as .uim-mini-on, shown by opacity. */
+.uim-mini-pane > .uim-mini-head-on {
+  position: absolute;
+  inset: 0 0 auto;
+  background: var(--pane-header-bg-active);
+  color: var(--pane-header-accent);
+}
+
+.uim-mini-ring {
+  outline: 1px solid var(--pane-focus-border);
+  pointer-events: none;
+}
+
 /* A menu as the app's floating menu (Menu.css): square, bordered, on the
    dark ground, its items 4px by 12px in the base size. */
 .uim-menu-list {

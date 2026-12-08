@@ -16,7 +16,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { LoopPlayer, cycleTimeline, type CycleStep } from './motionLoop';
+import { LoopPlayer, cycleTimeline, type CycleStep, type PassSync } from './motionLoop';
 import { StepLabel } from './PlaybackStatus';
 import { UiMock } from './UiMock';
 import { sceneFromFixture } from './mockScene';
@@ -56,11 +56,14 @@ export function MotionDemo({
   ready = true,
   className = 'uim uim-demo',
   size = STAGE,
+  together,
   children,
 }: {
   id: string;
   name: string;
   cycle: Cycle;
+  /** Demos this one starts its passes with, side by side. */
+  together?: PassSync;
   /** False while the stage is still measuring what the motion needs. */
   ready?: boolean;
   className?: string;
@@ -78,14 +81,18 @@ export function MotionDemo({
     if (!drawn || !el) return;
     const loop = cycleTimeline(cycle(el));
     player.attach(loop, el, name);
+    const leave = together?.join(player);
     setSteps(
       loop.segments
         .filter((s) => !s.hold)
         .map((s) => `${s.label} ${s.end - s.start}`)
         .join('|'),
     );
-    return () => player.detach();
-  }, [drawn, cycle, player, name]);
+    return () => {
+      leave?.();
+      player.detach();
+    };
+  }, [drawn, cycle, player, name, together]);
   return (
     <figure ref={fit.ref} data-motion-demo={id} data-steps={steps ?? undefined} style={figure}>
       <div
@@ -171,6 +178,7 @@ export function SceneDemo({
   show,
   states,
   cycle,
+  together,
 }: {
   id: string;
   name: string;
@@ -178,6 +186,7 @@ export function SceneDemo({
   show: string;
   states: string[];
   cycle: (s: SceneStates) => CycleStep[];
+  together?: PassSync;
 }) {
   const frame = useGridBox(fixture.cols, fixture.rows);
   const scenes = useMemo(
@@ -194,6 +203,7 @@ export function SceneDemo({
       ready={!!frame}
       className="uim-demo-scene"
       size={frame ?? STAGE}
+      together={together}
     >
       {frame && (
         <div style={{ position: 'relative', width: frame.width }}>
