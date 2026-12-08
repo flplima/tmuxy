@@ -1,9 +1,4 @@
-/** What a motion demo is made of: a build over a stage, and the stage's named pieces. */
-
-import type { Timeline } from 'animejs';
-
-/** Writes the motion into `tl`, over the pieces in `stage`. */
-export type Build = (stage: HTMLElement, tl: Timeline) => void;
+/** What a motion demo's stage is made of: its named pieces, and where they sit. */
 
 /** The piece of a stage named by its `data-part`. */
 export function part(stage: HTMLElement, name: string): HTMLElement {
@@ -19,3 +14,6 @@ export const at = (left: number, top: number, width: number, height: number) => 
   width,
   height,
 });
+
+/** Where the menu sits on a stage. */
+export const MENU_BOX = at(110, 20, 150, 110);

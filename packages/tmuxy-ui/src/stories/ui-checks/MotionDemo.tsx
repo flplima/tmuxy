@@ -1,27 +1,33 @@
 /**
- * One motion of the catalogue, played by anime.js over plain mock pieces in
- * a loop, paused and sped as the toolbar says (`motionPlayback.ts`). No app component: a stage of plain
- * elements (`uiMock.css`), or the mock of a recorded state (`SceneDemo`).
+ * One demo of the motion catalogue: a cycle of motions played by anime.js
+ * over plain mock pieces in a loop, paused and sped as the toolbar says
+ * (`motionPlayback.ts`), with the step it is in named under it. No app
+ * component: a stage of plain elements (`uiMock.css`), or the mock of
+ * recorded states (`SceneDemo`).
  *
  * A stage lays out at its own size and is drawn as wide as the column it
  * sits in, by CSS `zoom`: zoom lays the text out again at the larger size,
  * so it stays as crisp as the page's own, where a `transform: scale()` up
  * would be a magnified bitmap while it moves.
  *
- * How long the motion lasts is written on the figure as `data-duration`, so
- * a story can hold every demo to the timing it claims to show.
+ * The steps the loop was built with are written on the figure as
+ * `data-steps` ("split 180|close 180"), so a story can hold every demo to the
+ * timings it claims to show.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Timeline } from 'animejs';
-import type { Build } from './demoParts';
-import { LoopPlayer, loopTimeline } from './motionLoop';
+import { LoopPlayer, cycleTimeline, type CycleStep } from './motionLoop';
+import { StepLabel } from './PlaybackStatus';
 import { UiMock } from './UiMock';
 import { sceneFromFixture } from './mockScene';
 import { relativeBox } from './drawnCompare';
 import { useGridBox } from '../gridBox';
 import type { Fixture } from '../fixtures/FixtureAdapter';
 import type { Frame } from './motionCompare';
+import type { MockSides } from './paneReferences';
+
+/** Writes a demo's cycle over the pieces in `stage`. */
+export type Cycle = (stage: HTMLElement) => CycleStep[];
 
 const figure = { margin: '8px 0 24px' } as const;
 
@@ -46,7 +52,7 @@ function useFitZoom(width: number) {
 export function MotionDemo({
   id,
   name,
-  build,
+  cycle,
   ready = true,
   className = 'uim uim-demo',
   size = STAGE,
@@ -54,7 +60,7 @@ export function MotionDemo({
 }: {
   id: string;
   name: string;
-  build: Build;
+  cycle: Cycle;
   /** False while the stage is still measuring what the motion needs. */
   ready?: boolean;
   className?: string;
@@ -65,23 +71,23 @@ export function MotionDemo({
   const stage = useRef<HTMLDivElement>(null);
   const fit = useFitZoom(size.width);
   const [player] = useState(() => new LoopPlayer());
-  const [duration, setDuration] = useState<number | null>(null);
+  const [steps, setSteps] = useState<string | null>(null);
   const drawn = ready && fit.zoom !== null;
   useEffect(() => {
     const el = stage.current;
     if (!drawn || !el) return;
-    const loop = loopTimeline((tl) => build(el, tl));
-    player.attach(loop);
-    setDuration(loop.motionMs);
+    const loop = cycleTimeline(cycle(el));
+    player.attach(loop, el, name);
+    setSteps(
+      loop.segments
+        .filter((s) => !s.hold)
+        .map((s) => `${s.label} ${s.end - s.start}`)
+        .join('|'),
+    );
     return () => player.detach();
-  }, [drawn, build, player]);
+  }, [drawn, cycle, player, name]);
   return (
-    <figure
-      ref={fit.ref}
-      data-motion-demo={id}
-      data-duration={duration ?? undefined}
-      style={figure}
-    >
+    <figure ref={fit.ref} data-motion-demo={id} data-steps={steps ?? undefined} style={figure}>
       <div
         ref={stage}
         className={className}
@@ -91,15 +97,19 @@ export function MotionDemo({
       >
         {children}
       </div>
+      <figcaption>
+        <StepLabel player={player} />
+      </figcaption>
     </figure>
   );
 }
 
-/** The mock's pane boxes before and after a recorded change, for a pane motion. */
-export interface SceneSides {
+/** The mock's panes in every recorded state a cycle passes through. */
+export interface SceneStates {
+  /** A pane as the mock draws it, by tmux id. */
   el: (id: string) => HTMLElement;
-  before: (id: string) => Frame | null;
-  after: (id: string) => Frame;
+  /** The change from one state to another, as a pane reference reads it; `new` is the pane `from` has not. */
+  sides: (from: string, to: string) => MockSides;
 }
 
 /** Where an element sits in its positioned parent, as the mock places it. */
@@ -108,87 +118,93 @@ const inParent = (el: HTMLElement): Frame => ({
   opacity: parseFloat(getComputedStyle(el).opacity),
 });
 
-/** The panes of a mock, by tmux id; `new` is the one the other mock has not. */
-function paneIn(mock: Element, id: string, other: Element): HTMLElement | null {
-  const panes = [...mock.querySelectorAll<HTMLElement>('.uim-pane[data-pane-id]')];
-  if (id !== 'new') return panes.find((p) => p.dataset.paneId === id) ?? null;
-  const known = new Set(
-    [...other.querySelectorAll<HTMLElement>('.uim-pane')].map((p) => p.dataset.paneId),
+const panesOf = (mock: Element) =>
+  new Map(
+    [...mock.querySelectorAll<HTMLElement>('.uim-pane[data-pane-id]')].map((p) => [
+      p.dataset.paneId!,
+      p,
+    ]),
   );
-  return panes.find((p) => !known.has(p.dataset.paneId)) ?? null;
-}
 
 const hidden = { position: 'absolute', inset: 0, visibility: 'hidden' } as const;
 
+/** Reads the shown mock and every state's mock, laid out out of sight, by pane. */
+function sceneStates(stage: HTMLElement, states: string[]): SceneStates {
+  const shown = panesOf(stage.querySelector('[data-scene-shown] [data-ui-mock]')!);
+  const boxes = new Map(
+    states.map((state) => {
+      const mock = stage.querySelector(`[data-scene-state="${state}"] [data-ui-mock]`)!;
+      return [state, new Map([...panesOf(mock)].map(([id, el]) => [id, inParent(el)]))];
+    }),
+  );
+  const el = (id: string) => {
+    const found = shown.get(id);
+    if (!found) throw new Error(`the mock draws no pane ${id}`);
+    return found;
+  };
+  const box = (id: string, state: string) => boxes.get(state)?.get(id) ?? null;
+  return {
+    el,
+    sides: (from, to) => {
+      const known = boxes.get(from)!;
+      const added = [...boxes.get(to)!.keys()].find((id) => !known.has(id));
+      const pane = (id: string) => (id === 'new' && added ? added : id);
+      return {
+        el: (id) => el(pane(id)),
+        before: (id) => box(pane(id), from),
+        after: (id) => box(pane(id), to)!,
+      };
+    },
+  };
+}
+
 /**
- * A pane motion over the mock of two recorded states (`fixtures/gen`, the
- * screens tmux drew), zoomed to the figure's width like any stage: the end
- * state shown, the start state laid out out of sight to measure where each
- * pane comes from.
+ * Pane motions over the mock of recorded states (`fixtures/gen`, the screens
+ * tmux drew), zoomed to the figure's width like any stage: `show` drawn, and
+ * every state the cycle passes through laid out out of sight, to measure
+ * where each pane is in it.
  */
 export function SceneDemo({
   id,
   name,
   fixture,
-  from,
-  to,
-  build,
+  show,
+  states,
+  cycle,
 }: {
   id: string;
   name: string;
   fixture: Fixture;
-  from: string;
-  to: string;
-  build: (m: SceneSides, tl: Timeline) => void;
+  show: string;
+  states: string[];
+  cycle: (s: SceneStates) => CycleStep[];
 }) {
   const frame = useGridBox(fixture.cols, fixture.rows);
   const scenes = useMemo(
-    () => ({ after: sceneFromFixture(fixture, to), before: sceneFromFixture(fixture, from) }),
-    [fixture, from, to],
+    () => new Map([show, ...states].map((state) => [state, sceneFromFixture(fixture, state)])),
+    [fixture, show, states],
   );
-  const run = useCallback<Build>(
-    (stage, tl) => {
-      const after = stage.querySelector('[data-scene-after] [data-ui-mock]')!;
-      const before = stage.querySelector('[data-scene-before] [data-ui-mock]')!;
-      const el = (pane: string) => {
-        const found = paneIn(after, pane, before);
-        if (!found) throw new Error(`the mock draws no pane ${pane}`);
-        return found;
-      };
-      const ends = new Map<string, Frame>();
-      const sides: SceneSides = {
-        el,
-        before: (pane) => {
-          const found = paneIn(before, pane, after);
-          return found ? inParent(found) : null;
-        },
-        after: (pane) => {
-          if (!ends.has(pane)) ends.set(pane, inParent(el(pane)));
-          return ends.get(pane)!;
-        },
-      };
-      build(sides, tl);
-    },
-    [build],
-  );
+  const run = useCallback<Cycle>((stage) => cycle(sceneStates(stage, states)), [cycle, states]);
   const grid = { cols: fixture.cols, rows: fixture.rows };
   return (
     <MotionDemo
       id={id}
       name={name}
-      build={run}
+      cycle={run}
       ready={!!frame}
       className="uim-demo-scene"
       size={frame ?? STAGE}
     >
       {frame && (
         <div style={{ position: 'relative', width: frame.width }}>
-          <div data-scene-after>
-            <UiMock scene={scenes.after} frame={frame} {...grid} />
+          <div data-scene-shown>
+            <UiMock scene={scenes.get(show)!} frame={frame} {...grid} />
           </div>
-          <div data-scene-before style={hidden} aria-hidden="true">
-            <UiMock scene={scenes.before} frame={frame} {...grid} />
-          </div>
+          {states.map((state) => (
+            <div key={state} data-scene-state={state} style={hidden} aria-hidden="true">
+              <UiMock scene={scenes.get(state)!} frame={frame} {...grid} />
+            </div>
+          ))}
         </div>
       )}
     </MotionDemo>
