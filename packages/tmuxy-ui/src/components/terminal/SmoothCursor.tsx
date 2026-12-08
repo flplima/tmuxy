@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import './SmoothCursor.css';
+import { alignImeInputWithCursor } from '../../infra/dom/mobileKeyboard';
 import { getCursorAnchor, getCursorAnchorVersion, subscribeCursorAnchor } from './cursorAnchor';
 import { isSceneChange, parseScene, sceneKey, type Scene } from './cursorScene';
 import { useAppSelector } from '../../machines/appHooks';
@@ -65,6 +66,7 @@ function targetOf(anchor: HTMLElement, overlay: HTMLElement): Target | null {
   ) {
     return null;
   }
+  alignImeInputWithCursor(anchor, r);
   const cls = anchor.classList;
   const mode: Mode = cls.contains('terminal-cursor-bar')
     ? 'bar'

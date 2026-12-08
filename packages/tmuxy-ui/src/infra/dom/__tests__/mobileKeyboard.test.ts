@@ -16,7 +16,7 @@ function register(handler: (text: string, paneId: string | null) => void) {
   return cleanup;
 }
 
-function insertText(text: string) {
+function insertText(text: string, inputType = 'insertText', data: string | null = text) {
   const input = getMobileInput();
   expect(input).not.toBeNull();
   if (!input) return;
@@ -24,8 +24,8 @@ function insertText(text: string) {
   input.dispatchEvent(
     new InputEvent('input', {
       bubbles: true,
-      data: text,
-      inputType: 'insertText',
+      data,
+      inputType,
     }),
   );
 }
@@ -95,6 +95,22 @@ describe('keyboard target mark', () => {
 });
 
 describe('the hidden input', () => {
+  it.each([
+    ['insertReplacementText', '听写完成'],
+    ['insertReplacementText', null],
+    ['insertText', null],
+  ] as const)('forwards confirmed %s with data %s once', (inputType, data) => {
+    const handler = vi.fn();
+    const cleanup = setupMobileKeyboard(handler);
+    try {
+      focusKeyboardInput(pid('%3'));
+      insertText('听写完成', inputType, data);
+      expect(handler).toHaveBeenCalledExactlyOnceWith('听写完成', pid('%3'));
+    } finally {
+      cleanup();
+    }
+  });
+
   it('is 16px or more, the size iOS types into without zooming the page', () => {
     const cleanup = setupMobileKeyboard(() => {});
     const input = getMobileInput();

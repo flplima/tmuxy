@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
+import { compositionGrid } from './compositionGrid';
+import { getImeComposition, subscribeImeComposition } from '../../infra/dom/imeComposition';
 import { TerminalLine } from './TerminalLine';
 import { Cursor, type CursorMode } from './Cursor';
 import { resolveImageSrc } from './terminalShared';
@@ -117,7 +119,7 @@ export const Terminal: React.FC<TerminalProps> = ({
     if (lastNonBlank < 0) return overflow;
     return Math.min(overflow, Math.max(0, lastNonBlank - height + 1));
   }, [content, height]);
-  const lines = useMemo(() => {
+  const captured = useMemo(() => {
     const result: CellLine[] = content.slice(staleClipOffset, staleClipOffset + height);
     while (result.length < height) {
       result.push(EMPTY_LINE);
@@ -125,18 +127,26 @@ export const Terminal: React.FC<TerminalProps> = ({
     return result;
   }, [content, height, staleClipOffset]);
 
+  const pending = useSyncExternalStore(subscribeImeComposition, () =>
+    isActive && paneId === getImeComposition()?.paneId ? getImeComposition() : null,
+  );
+  const visibleRow = effectiveCursorY - staleClipOffset;
+  const screen = useMemo(
+    () =>
+      pending &&
+      !inMode &&
+      width > 0 &&
+      effectiveCursorX >= 0 &&
+      effectiveCursorX < width &&
+      captured[visibleRow]
+        ? compositionGrid(captured, effectiveCursorX, visibleRow, width, pending)
+        : { lines: captured, x: effectiveCursorX, y: visibleRow },
+    [pending, inMode, captured, width, effectiveCursorX, visibleRow],
+  );
+  const { lines, x: cursorCol, y: cursorRow } = screen;
   const rowUrls = useMemo(() => detectUrlsAcrossRows(lines, width), [lines, width]);
-
-  const cursorRow = effectiveCursorY - staleClipOffset;
   const cursorVisible = showCursor && cursorRow >= 0 && cursorRow < lines.length;
-
-  // Indexed by cell, never by the joined text: UTF-16 offsets diverge from
-  // cells on any cell holding several code units (variation selectors,
-  // combining marks).
-  const cursorChar = useMemo(() => {
-    if (!cursorVisible) return ' ';
-    return lines[cursorRow]?.[effectiveCursorX]?.c || ' ';
-  }, [cursorVisible, lines, cursorRow, effectiveCursorX]);
+  const cursorChar = lines[cursorRow]?.[cursorCol]?.c || ' ';
 
   const visibleImages = useMemo(
     () => images?.filter((img) => img.row + img.heightCells > 0 && img.row < height),
@@ -164,7 +174,7 @@ export const Terminal: React.FC<TerminalProps> = ({
       </pre>
       {cursorVisible && (
         <Cursor
-          x={effectiveCursorX}
+          x={cursorCol}
           y={cursorRow}
           char={cursorChar}
           mode={cursorMode}
