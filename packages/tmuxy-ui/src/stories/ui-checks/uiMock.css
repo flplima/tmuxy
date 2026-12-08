@@ -266,13 +266,30 @@
   line-height: 1;
 }
 
-/* The text keeps its cells, centred in the room under the header (a padded
-   theme's card is wider than its cells). Dimmed in an inactive pane. */
+/* The text keeps its cells, centred in the room the pane's own size leaves
+   under the header (a padded theme's card is wider than its cells). The room
+   is worked out from the pane's cells, so while a motion stretches the card
+   the text stays where it rests, as the app's does. Dimmed in an inactive pane. */
 .uim-text-area {
   flex: 1;
   display: grid;
-  place-items: center;
+  place-items: start;
+  box-sizing: border-box;
   min-height: 0;
+  padding-left: calc(
+    (
+        var(--cols) * var(--cw) + var(--sw) - 2 * min(var(--pane-inset), var(--cw) / 2) -
+          var(--text-cols) * var(--cw)
+      ) /
+      2
+  );
+  padding-top: calc(
+    (
+        var(--rows) * var(--ch) + var(--sh) - var(--pane-header-height) - var(--text-rows) *
+          var(--ch)
+      ) /
+      2
+  );
 }
 
 .uim-text {
