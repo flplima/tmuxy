@@ -332,13 +332,43 @@ function motionsOff(canvasElement: HTMLElement): string[] {
   );
 }
 
+const MONO = 'FiraCode Nerd Font';
+
+/**
+ * Every piece of text in a demo's mock, not in the mono font or in a face of
+ * it that has not loaded. The pane header's ✕ is left out: it is the
+ * browser's control font on purpose, as the app's button is (`uiMock.css`).
+ */
+function fontsOff(canvasElement: HTMLElement): string[] {
+  const texts = [...canvasElement.querySelectorAll<HTMLElement>('[data-motion-demo] .uim *')]
+    .filter((el) => !el.closest('.uim-close'))
+    .filter((el) =>
+      [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()),
+    );
+  const off = texts.flatMap((el) => {
+    const s = getComputedStyle(el);
+    const family = s.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+    const what = `${el.closest('[data-motion-demo]')?.getAttribute('data-motion-demo')} ${el.className || el.tagName} "${el.textContent?.trim().slice(0, 12)}"`;
+    if (family !== MONO) return [`${what}: ${family}`];
+    return document.fonts.check(`${s.fontWeight} ${s.fontSize} "${MONO}"`)
+      ? []
+      : [`${what}: ${MONO} ${s.fontWeight} not loaded`];
+  });
+  // The docs page sets its sans font on every div and span but those under `sb-unstyled`.
+  const styled = [...canvasElement.querySelectorAll('[data-motion-demo]:not(.sb-unstyled)')].map(
+    (f) => `${f.getAttribute('data-motion-demo')}: the docs page's typography reaches it`,
+  );
+  return texts.length ? [...new Set(off), ...styled] : ['no text in any demo'];
+}
+
 /**
  * The motion catalogue and its table (the `Every motion` docs page) in a story,
  * so the probe scans it and every demo is held to the timings it shows: the
  * loop each one builds plays the steps its entry lists, each motion is a step
  * of its demo on its constant in motionReference.ts, and its anchor lands on
- * that demo. It runs under reduced motion, so every demo stands still where
- * its first motion ends while axe reads the page: a looping fade caught half
+ * that demo; every demo's text is in the mono font, its face loaded (the
+ * docs page's own typography must not reach it). It runs under reduced
+ * motion, so every demo stands still where its first motion ends while axe reads the page: a looping fade caught half
  * way is a contrast the page never keeps. The motion stories above hold the
  * controls to axe and to what they do.
  */
@@ -356,7 +386,11 @@ export const EveryMotionDemo: Story = {
     expect(canvasElement.querySelectorAll('tbody tr').length, 'one row per motion').toBe(
       MOTIONS.length,
     );
-    const off = [...stepsOff(canvasElement), ...motionsOff(canvasElement)];
+    const off = [
+      ...stepsOff(canvasElement),
+      ...motionsOff(canvasElement),
+      ...fontsOff(canvasElement),
+    ];
     expect(off, off.join('\n')).toEqual([]);
     const note = canvasElement.querySelector('[data-loop-note]');
     expect(note, 'the page says its demos stand still').toBeTruthy();

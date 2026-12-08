@@ -49,6 +49,27 @@ function useFitZoom(width: number) {
   return { ref, zoom: room ? Math.max(room - 1, 0) / width : null };
 }
 
+/**
+ * Whether the mock's mono font has loaded, regular and bold: until then a
+ * piece measured (a tab's width, a cell) is the fallback font's. A theme
+ * that changes the font remounts the demos, which load it again.
+ */
+function useMonoFont(): boolean {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const family = getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+    Promise.all(['400', '700'].map((w) => document.fonts.load(`${w} 15px ${family}`, 'M')))
+      .catch(() => [])
+      .then(() => document.fonts.ready)
+      .then(() => live && setLoaded(true));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return loaded;
+}
+
 export function MotionDemo({
   id,
   name,
@@ -75,7 +96,8 @@ export function MotionDemo({
   const fit = useFitZoom(size.width);
   const [player] = useState(() => new LoopPlayer());
   const [steps, setSteps] = useState<string | null>(null);
-  const drawn = ready && fit.zoom !== null;
+  const fontLoaded = useMonoFont();
+  const drawn = ready && fontLoaded && fit.zoom !== null;
   useEffect(() => {
     const el = stage.current;
     if (!drawn || !el) return;
@@ -94,7 +116,15 @@ export function MotionDemo({
     };
   }, [drawn, cycle, player, name, together]);
   return (
-    <figure ref={fit.ref} data-motion-demo={id} data-steps={steps ?? undefined} style={figure}>
+    // `sb-unstyled`: Storybook's docs typography (its sans font on every div
+    // and span of a docs page) leaves the demo alone, so the mock draws in its own fonts.
+    <figure
+      ref={fit.ref}
+      className="sb-unstyled"
+      data-motion-demo={id}
+      data-steps={steps ?? undefined}
+      style={figure}
+    >
       <div
         ref={stage}
         className={className}
