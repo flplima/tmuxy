@@ -22,8 +22,11 @@
   --ch: var(--line-height-terminal);
 }
 
-/* The tab strip. The design's traffic lights are the app's menu and sidebar
-   buttons here: two 24px buttons, 6px apart, then the tabs. */
+/* The top bar, as the web app draws it (`StatusBar.css`): the menu and the
+   left sidebar toggle before the tabs; the new tab and Tab Overview buttons
+   right after the tab list, which takes the room between; the right sidebar
+   toggle at the far end. Where the design drew macOS's traffic lights, the
+   web app has its menu. */
 .uim-tabs {
   display: flex;
   align-items: center;
@@ -34,15 +37,59 @@
   font-size: var(--tmuxy-small-font-size);
 }
 
-.uim-lead {
+.uim-cluster {
   flex: none;
-  width: calc(2 * 24px + var(--spacing-lg));
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
 }
 
 .uim-tablist {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
+}
+
+.uim-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+/* A bar button: 24 by 28, its 16px glyph centred, in the quiet text colour
+   (the menu's a step brighter). The same box on every theme. */
+.uim-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  color: var(--text-subtle);
+}
+
+.uim-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.uim-menu {
+  color: var(--text-muted);
+}
+
+/* The new tab's + is text, and the theme draws its ground: charmmy's is a
+   round pink-dashed button (--tab-add-*). */
+.uim-new-tab {
+  background: var(--tab-add-bg);
+  border: var(--tab-add-border);
+  border-radius: var(--tab-add-radius);
+  font-family: var(--font-mono);
+  font-size: calc(var(--tmuxy-font-size, 15px) * 0.95);
+  line-height: 1;
 }
 
 /* A tab: its number, its name, and (the app's addition to the design) a ✕. */
@@ -219,13 +266,30 @@
   line-height: 1;
 }
 
-/* The text keeps its cells, centred in the room under the header (a padded
-   theme's card is wider than its cells). Dimmed in an inactive pane. */
+/* The text keeps its cells, centred in the room the pane's own size leaves
+   under the header (a padded theme's card is wider than its cells). The room
+   is worked out from the pane's cells, so while a motion stretches the card
+   the text stays where it rests, as the app's does. Dimmed in an inactive pane. */
 .uim-text-area {
   flex: 1;
   display: grid;
-  place-items: center;
+  place-items: start;
+  box-sizing: border-box;
   min-height: 0;
+  padding-left: calc(
+    (
+        var(--cols) * var(--cw) + var(--sw) - 2 * min(var(--pane-inset), var(--cw) / 2) -
+          var(--text-cols) * var(--cw)
+      ) /
+      2
+  );
+  padding-top: calc(
+    (
+        var(--rows) * var(--ch) + var(--sh) - var(--pane-header-height) - var(--text-rows) *
+          var(--ch)
+      ) /
+      2
+  );
 }
 
 .uim-text {
@@ -290,8 +354,6 @@
  * everything above; each is placed by its demo.
  */
 .uim-demo {
-  width: 360px;
-  height: 150px;
   color: var(--text-primary);
   font-size: var(--tmuxy-small-font-size);
   border: 1px solid var(--border-medium);

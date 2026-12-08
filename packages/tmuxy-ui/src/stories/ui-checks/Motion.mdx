@@ -12,7 +12,9 @@ no app on this page: no app component, no state machine, only the timings the ap
 code state, copied into `motionReference.ts`. The motion checks use those same constants, so a
 demo here and the reference a check measures the app against cannot drift apart.
 
-Each demo loops: from where the motion starts, the motion, a short hold at its end, and back.
+Each demo is drawn as wide as this column, at its own number of rows and columns, and loops: three
+seconds on where the motion starts, the motion, a short hold at its end, and back. The holds are
+part of each demo's timeline, so they slow down with it.
 **Pause** and **Speed** (0.25x, 0.5x, 1x) are in Storybook's toolbar above this page: one setting
 for every demo on it at once, and for the looping mock of each `UI checks/Motion` story. They show
 on those pages only. With reduced motion on, a demo shows where its motion ends and does not loop.

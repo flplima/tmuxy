@@ -2,7 +2,7 @@
  * UI checks: the plain mock of the design (`UiMock`) on the left, the app on
  * the right, both from one recorded state at 80 x 24, on a theme face. Each play function compares what
  * the two draw (`drawnCompare.ts`): every pane's card, header, title, close
- * and text box, every tab, the status line, within 1px of each other relative
+ * and text box, every tab, every top bar button, the status line, within 1px of each other relative
  * to their own frames, and the paint of the header, title, outline, header
  * bottom line, tab and status line.
  */
@@ -31,7 +31,7 @@ const meta: Meta<Args> = {
       story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          'The plain HTML/CSS mock of the design on the left, the app on the right, from one recorded state of 80 columns by 24 rows, both scaled by one factor to fit the canvas width. The play function compares what each draws: boxes within 1px of the unscaled layout relative to each frame, and the paint of the header, title, outline, header bottom line, tab and status line.',
+          'The plain HTML/CSS mock of the design on the left, the app on the right, from one recorded state of 80 columns by 24 rows, both scaled by one factor to fit the canvas width. The play function compares what each draws: boxes within 1px of the unscaled layout relative to each frame, and the paint of the header, title, outline, header bottom line, tab, top bar buttons and status line.',
       },
     },
   },
