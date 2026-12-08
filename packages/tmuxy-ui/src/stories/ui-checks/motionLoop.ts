@@ -1,96 +1,166 @@
 /**
- * A reference motion played over and over for the eye: a hold on where it
- * starts, the motion, a hold at the end, back to the start. A `LoopPlayer`
- * owns one looping timeline and plays it as the page's one playback says (`motionPlayback.ts`, set from
- * Storybook's toolbar): every player on the page pauses, resumes and changes
- * speed with it, at once.
+ * A reference motion played over and over for the eye, as a cycle: a hold on
+ * where it starts, the motion, a hold, the motion(s) that bring it back, and
+ * the next pass begins where the last one ended, so nothing ever snaps. A
+ * `LoopPlayer` owns one looping timeline and plays it as the page's one
+ * playback says (`motionPlayback.ts`, set from Storybook's toolbar): every
+ * player on the page pauses, resumes and changes speed with it, at once.
  *
  * A loop never shares a timeline with a check: the check seeks a timeline of
- * its own (`referenceTimeline`), and a story hands the player a fresh one
- * built by the same motion only once the check has judged.
+ * its own (`referenceTimeline`), which starts at zero, and a story hands the
+ * player a fresh cycle built from the same references only once the check has judged.
  */
 
 import { createTimeline, type Timeline } from 'animejs';
 import { getPlayback, subscribePlayback } from './motionPlayback';
 
-/** How long the start of a motion stays on screen, each pass, before it plays. */
+/** How long the start of a cycle stays on screen, each pass, before it plays. */
 export const START_HOLD_MS = 3000;
 
-/** How long the end of a motion stays on screen before the loop starts again. */
+/** How long the cycle holds between one step and the next. */
 export const HOLD_MS = 700;
 
-/** A motion for the eye: the looping timeline, and how long the motion alone lasts. */
+/** One step of a cycle: a motion, `ms` long, written into the cycle's timeline `at` ms in. */
+export interface CycleStep {
+  label: string;
+  ms: number;
+  play: (tl: Timeline, at: number) => void;
+}
+
+/** A stretch of a pass: a step, or a hold (nothing moves). */
+export interface Segment {
+  label: string;
+  start: number;
+  end: number;
+  hold: boolean;
+}
+
+/** A cycle for the eye: the looping timeline, its stretches, and where its first motion ends. */
 export interface Loop {
   tl: Timeline;
-  motionMs: number;
+  segments: Segment[];
+  /** One pass: every hold and step, in the timeline's own ms. */
+  passMs: number;
+  /** Where the first step ends: what a still page shows. */
+  stillMs: number;
+}
+
+export const HOLD = 'hold';
+
+/**
+ * A pass's stretches: `START_HOLD_MS` on the start, then each step with
+ * `HOLD_MS` between. A cycle of one step (a spinner, a blink, a flash that
+ * ends where it began) holds its end too, as it always has.
+ */
+function segmentsOf(steps: { label: string; ms: number }[]): Segment[] {
+  const out: Segment[] = [];
+  let t = 0;
+  const push = (label: string, ms: number, hold: boolean) => {
+    out.push({ label, start: t, end: t + ms, hold });
+    t += ms;
+  };
+  push(HOLD, START_HOLD_MS, true);
+  steps.forEach((step, i) => {
+    if (i > 0) push(HOLD, HOLD_MS, true);
+    push(step.label, step.ms, false);
+  });
+  if (steps.length === 1) push(HOLD, HOLD_MS, true);
+  return out;
+}
+
+/** The label of the stretch at `ms` into a pass; a step that lands at once is named the moment it lands. */
+function labelAt(segments: Segment[], ms: number): string {
+  const landing = segments.find((s) => !s.hold && s.start === s.end && s.start === ms);
+  const during = segments.find((s) => s.start <= ms && ms < s.end);
+  return (landing ?? during ?? segments[segments.length - 1]).label;
 }
 
 /**
- * The motion `build` writes, played in a loop: it sits in the looping
- * timeline `START_HOLD_MS` in, so the hold is part of the timeline and slows
- * with it at 0.25x and 0.5x. Only the loop has the hold: a check seeks a
- * timeline `build` writes on its own (`referenceTimeline`), which starts at 0.
+ * The steps played in a loop: each sits in the looping timeline at its
+ * stretch, so the holds are part of the timeline and slow down with it at
+ * 0.25x and 0.5x. Only the loop has the holds: a check seeks a timeline a
+ * reference writes on its own, which starts at 0.
  */
-export function loopTimeline(build: (tl: Timeline) => void): Loop {
-  const motion = createTimeline({ autoplay: false });
-  build(motion);
-  const tl = createTimeline({ autoplay: false, loop: true, loopDelay: HOLD_MS });
-  tl.sync(motion, START_HOLD_MS);
-  return { tl, motionMs: motion.iterationDuration };
+export function cycleTimeline(steps: CycleStep[]): Loop {
+  const tl = createTimeline({ autoplay: false, loop: true });
+  const segments = segmentsOf(steps);
+  const moving = segments.filter((s) => !s.hold);
+  steps.forEach((step, i) => step.play(tl, moving[i].start));
+  const passMs = segments[segments.length - 1].end;
+  // The pass is as long as its stretches, a trailing hold or a step that lands at once included.
+  tl.add({ duration: passMs }, 0);
+  return { tl, segments, passMs, stillMs: moving[0].end };
 }
 
-/** Whether the page asks for no motion: a loop then shows the end and stays. */
+/** Whether the page asks for no motion: a loop then shows where its first motion ends, and stays. */
 export const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Every player with a timeline, for a check that holds all of a page's loops at once. */
 export const livePlayers = new Set<LoopPlayer>();
 
 export class LoopPlayer {
-  private tl: Timeline | null = null;
-  private motionMs = 0;
+  private loop: Loop | null = null;
   private stopFollowing: (() => void) | null = null;
+  private label = '';
+  private readonly stepListeners = new Set<() => void>();
+  /** What the loop moves: the element a check reads it by. */
+  owner: HTMLElement | null = null;
+  /** What the loop is called, for a check's message. */
+  name = '';
 
-  /** Plays `tl` in a loop as the page's playback says; under reduced motion, its end. */
-  attach({ tl, motionMs }: Loop): void {
-    this.tl?.revert();
-    this.tl = tl;
-    this.motionMs = motionMs;
+  /** Plays `loop` as the page's playback says; under reduced motion, where its first motion ends. */
+  attach(loop: Loop, owner: HTMLElement, name: string): void {
+    this.loop?.tl.revert();
+    this.loop = loop;
+    this.owner = owner;
+    this.name = name;
     livePlayers.add(this);
     this.stopFollowing ??= subscribePlayback(this.follow);
-    if (reducedMotion()) tl.seek(tl.iterationDuration);
+    loop.tl.onUpdate = () => this.setStep(labelAt(loop.segments, loop.tl.iterationCurrentTime));
+    loop.tl.seek(reducedMotion() ? loop.stillMs : 0);
     this.follow();
   }
 
   /** Stops the loop, takes its styles off the pieces it moved, and forgets it. */
   detach(): void {
-    this.tl?.revert();
-    this.tl = null;
+    this.loop?.tl.revert();
+    this.loop = null;
     livePlayers.delete(this);
     this.stopFollowing?.();
     this.stopFollowing = null;
   }
 
-  /** Pauses the loop where the motion ends: the still page an accessibility scan reads. */
+  /** Pauses the loop where its first motion ends: the still page an accessibility scan reads. */
   showEnd(): void {
-    if (!this.tl) return;
-    this.tl.pause();
-    this.tl.seek(this.tl.iterationDuration);
+    if (!this.loop) return;
+    this.loop.tl.pause();
+    this.loop.tl.seek(this.loop.stillMs);
   }
 
   /** The loop's clock, in ms since its first pass began. */
   get clock(): number {
-    return this.tl?.currentTime ?? 0;
+    return this.loop?.tl.currentTime ?? 0;
   }
 
-  /** How long the motion alone lasts, in the timeline's own ms. */
-  get motion(): number {
-    return this.motionMs;
+  /** The stretches of one pass, in the timeline's own ms. */
+  get segments(): Segment[] {
+    return this.loop?.segments ?? [];
   }
 
-  /** One pass: the hold on the start, the motion and the hold after it, in the timeline's own ms. */
+  /** One pass: every hold and step, in the timeline's own ms. */
   get passMs(): number {
-    return this.tl ? START_HOLD_MS + this.motionMs + HOLD_MS : 0;
+    return this.loop?.passMs ?? 0;
   }
+
+  /** The step the loop is in, as the demo names it. */
+  get step(): string {
+    return this.label;
+  }
+
+  subscribeStep = (listener: () => void): (() => void) => {
+    this.stepListeners.add(listener);
+    return () => this.stepListeners.delete(listener);
+  };
 
   /**
    * Which pass the loop is in at `ms` on its own clock, and the elements as
@@ -99,24 +169,45 @@ export class LoopPlayer {
    * the page's playback.
    */
   at(ms: number): number {
-    if (!this.tl) return -1;
-    this.tl.pause();
-    this.tl.seek(ms);
-    return this.tl.currentIteration;
+    if (!this.loop) return -1;
+    this.loop.tl.pause();
+    this.loop.tl.seek(ms);
+    return this.loop.tl.currentIteration;
+  }
+
+  /**
+   * The elements as the pass draws them at its very end. A looping timeline
+   * seeked to its pass's length is already on the next pass's first frame, so
+   * the loop is one pass long while it is read there.
+   */
+  atPassEnd(): void {
+    const tl = this.loop?.tl;
+    if (!tl) return;
+    const count = tl.iterationCount;
+    tl.pause();
+    tl.iterationCount = 1;
+    tl.seek(this.passMs);
+    tl.iterationCount = count;
   }
 
   resume(): void {
     this.follow();
   }
 
-  /** Puts the loop just before its motion, so a check sees it move without sitting through the hold. */
+  /** Puts the loop just before its first motion, so a check sees it move without sitting through the hold. */
   skipToMotion(): void {
-    this.tl?.seek(Math.max(0, START_HOLD_MS - 50));
+    this.loop?.tl.seek(Math.max(0, START_HOLD_MS - 50));
+  }
+
+  private setStep(label: string): void {
+    if (label === this.label) return;
+    this.label = label;
+    this.stepListeners.forEach((l) => l());
   }
 
   /** Puts the page's playback on the timeline: its speed, and paused or playing. */
   private follow = (): void => {
-    const tl = this.tl;
+    const tl = this.loop?.tl;
     if (!tl) return;
     const { paused, speed } = getPlayback();
     tl.speed = speed;

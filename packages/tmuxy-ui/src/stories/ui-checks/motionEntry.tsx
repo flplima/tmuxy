@@ -1,15 +1,20 @@
 /**
- * The shape of an entry in the motion list (`motionList.tsx`), what "checked"
- * means, and the helpers its demos are built with: a piece moving on a
- * motion's timing, a pane scene from recorded states, a stage of plain pieces.
+ * The shape of the motion list (`motionList.tsx`): each motion, what
+ * "checked" means, and the demos that play them. A demo is a cycle: the
+ * motion, then the motion(s) that bring the UI back where it began, each on
+ * the app's own timing, so a pass ends where the next begins. Two motions
+ * that are the halves of one cycle (split and close, zoom in and out, a menu
+ * opening and closing) share one demo. Also the helpers the demos are built
+ * with: a piece moving on a motion's timing, a stage of plain pieces, a pane
+ * scene from recorded states.
  */
 
 import type { ReactNode } from 'react';
 import type { Timeline } from 'animejs';
 import type { Fixture } from '../fixtures/FixtureAdapter';
-import { MotionDemo, SceneDemo, type SceneSides } from './MotionDemo';
-import type { Build } from './demoParts';
-import { glide, type Timing } from './motionReference';
+import { MotionDemo, SceneDemo, type Cycle, type SceneStates } from './MotionDemo';
+import type { CycleStep } from './motionLoop';
+import type { Moves, Timing } from './motionReference';
 
 /** How far the app is held to a motion. */
 export type Checked = 'app' | 'documented';
@@ -24,6 +29,29 @@ export interface MotionEntry {
   source: string;
   timing: Timing;
   checked: Checked;
+}
+
+/** One step of a demo's cycle, as the page lists it. */
+export interface StepInfo {
+  label: string;
+  timing: Timing;
+  /** The motion of the list this step plays, when it is one. */
+  motion?: string;
+  /** Where a way back's timing comes from, when it is not a motion of the list. */
+  note?: string;
+}
+
+/** A step and what it moves, over `S`: a stage of pieces, or a scene's panes. */
+export interface Step<S> extends StepInfo {
+  play: (s: S, tl: Timeline, at: number) => void;
+}
+
+/** One demo: the motions it plays (one row each in the table) and its cycle's steps, in order. */
+export interface DemoEntry {
+  id: string;
+  name: string;
+  motions: MotionEntry[];
+  steps: StepInfo[];
   Demo: () => ReactNode;
 }
 
@@ -44,27 +72,82 @@ export const move = (tl: Timeline, el: HTMLElement, props: Props, timing: Timing
   tl.add(el, { ...spelled, duration: timing.duration, ease: timing.ease }, at);
 };
 
-export const scene =
-  (
-    id: string,
-    name: string,
-    fixture: Fixture,
-    from: string,
-    to: string,
-    build: (m: SceneSides, tl: Timeline) => void,
-  ) =>
-  () => <SceneDemo id={id} name={name} fixture={fixture} from={from} to={to} build={build} />;
+/** A move run the other way. */
+export const back = (moves: Moves): Moves =>
+  Object.fromEntries(Object.entries(moves).map(([k, v]) => [k, { from: v.to, to: v.from }]));
 
-export const piece = (id: string, name: string, build: Build, stage: ReactNode) => () => (
-  <MotionDemo id={id} name={name} build={build}>
-    {stage}
-  </MotionDemo>
-);
-
-/** Panes that glide from where they were to where they end, on one clock. */
-export const settle = (ids: string[], timing: Timing) => (m: SceneSides, tl: Timeline) => {
-  for (const pane of ids) glide(tl, m.el(pane), m.before(pane)!, m.after(pane), timing);
+/** A piece put back where `moves` start, at once: gone, as the app unmounts it. */
+export const land = (tl: Timeline, el: HTMLElement, moves: Moves, at: number) => {
+  tl.set(el, Object.fromEntries(Object.entries(moves).map(([k, v]) => [k, inPx(k, v.from)])), at);
 };
+
+const cycleOf = <S,>(steps: Step<S>[], s: S): CycleStep[] =>
+  steps.map((step) => ({
+    label: step.label,
+    ms: step.timing.duration,
+    play: (tl, at) => step.play(s, tl, at),
+  }));
+
+const listed = <S,>(steps: Step<S>[]): StepInfo[] =>
+  steps.map(({ label, timing, motion, note }) => ({ label, timing, motion, note }));
+
+/** A demo over a stage of plain pieces. */
+export function pieceDemo(def: {
+  id: string;
+  name: string;
+  motions: MotionEntry[];
+  steps: Step<HTMLElement>[];
+  stage: ReactNode;
+}): DemoEntry {
+  const cycle: Cycle = (stage) => cycleOf(def.steps, stage);
+  return {
+    id: def.id,
+    name: def.name,
+    motions: def.motions,
+    steps: listed(def.steps),
+    Demo: () => (
+      <MotionDemo id={def.id} name={def.name} cycle={cycle}>
+        {def.stage}
+      </MotionDemo>
+    ),
+  };
+}
+
+/** A demo over the mock of recorded states: `show` drawn, `states` measured. */
+export function sceneDemo(def: {
+  id: string;
+  name: string;
+  motions: MotionEntry[];
+  fixture: Fixture;
+  show: string;
+  states: string[];
+  steps: Step<SceneStates>[];
+}): DemoEntry {
+  const cycle = (s: SceneStates) => cycleOf(def.steps, s);
+  return {
+    id: def.id,
+    name: def.name,
+    motions: def.motions,
+    steps: listed(def.steps),
+    Demo: () => (
+      <SceneDemo
+        id={def.id}
+        name={def.name}
+        fixture={def.fixture}
+        show={def.show}
+        states={def.states}
+        cycle={cycle}
+      />
+    ),
+  };
+}
+
+/** A demo of one motion and its way back, named after it. */
+export const single = (
+  motion: MotionEntry,
+  steps: Step<HTMLElement>[],
+  stage: ReactNode,
+): DemoEntry => pieceDemo({ id: motion.id, name: motion.name, motions: [motion], steps, stage });
 
 export const CHECKED: Record<Checked, string> = {
   app: 'Checked against the app',

@@ -130,6 +130,20 @@ export const STATE_SPINNER: Timing = {
 export const SCROLL_BADGE_FADE: Timing = { duration: 300, ...CSS_EASE_OUT };
 
 /**
+ * A change the app makes with no motion of its own, drawn landing at once:
+ * a float, a drawer, a tooltip, a toast or a peek going (each is unmounted,
+ * with no leaving animation in its CSS), a closed pane (gone at once; the
+ * panes left glide into its room), and whatever a finger drags (it follows
+ * the finger, at no pace of the app's). Every other way back is a CSS
+ * transition running the other way on the same token, so a demo's return
+ * takes the forward constant itself: a resize back, a divider, the focus cue,
+ * the drop ghost, tabs making way, the tab preview, the Tab Overview growing
+ * back, a swipe, the tree unfolding, the phone sheet, the compose sheet, the
+ * cursor, the scroll badge showing and the hover colours.
+ */
+export const AT_ONCE: Timing = { duration: 0, ...curve('at once', () => 1) };
+
+/**
  * What a motion moves, from and to, where that is the app's own and not the
  * page's: a demo plays it over its piece, a stepped check (`stepCheck.ts`)
  * holds the app's element to it. Numbers are px, or plain for opacity and scale.
@@ -154,6 +168,20 @@ export const TOAST_MOVES: Moves = { opacity: { from: 0, to: 1 }, translateX: { f
 /** `slide-in-left`: a left drawer, from its own width off the edge. */
 export const DRAWER_LEFT_MOVES: Moves = { translateX: { from: '-100%', to: 0 } };
 
+/** `phone-menu-forward` and `phone-menu-back` (PhoneMenu.css): a page coming in, and going back. */
+export const PHONE_MENU_FORWARD: Moves = {
+  opacity: { from: 0, to: 1 },
+  translateX: { from: 24, to: 0 },
+};
+export const PHONE_MENU_BACK: Moves = {
+  opacity: { from: 0, to: 1 },
+  translateX: { from: -24, to: 0 },
+};
+
+/** `sidebar-peek-slide-left`, and `sidebar-peek-fade` for its backdrop. */
+export const PEEK_MOVES: Moves = { translateX: { from: -24, to: 0 }, opacity: { from: 0, to: 1 } };
+export const PEEK_BACKDROP: Moves = { opacity: { from: 0, to: 1 } };
+
 /** `--active-text-opacity` and `--inactive-text-opacity` (styles.css): the focus cue's text. */
 export const FOCUS_IN: Moves = { opacity: { from: 0.7, to: 1 } };
 export const FOCUS_OUT: Moves = { opacity: { from: 1, to: 0.7 } };
@@ -164,7 +192,14 @@ const px = (v: number) => `${v}px`;
  * One element gliding from `from` to `to`. Boxes are in the coordinates of
  * the element's positioned parent, as the mock places them.
  */
-export function glide(tl: Timeline, el: HTMLElement, from: Frame, to: Frame, timing: Timing) {
+export function glide(
+  tl: Timeline,
+  el: HTMLElement,
+  from: Frame,
+  to: Frame,
+  timing: Timing,
+  at = 0,
+) {
   tl.add(
     el,
     {
@@ -176,7 +211,7 @@ export function glide(tl: Timeline, el: HTMLElement, from: Frame, to: Frame, tim
       duration: timing.duration,
       ease: timing.ease,
     },
-    0,
+    at,
   );
 }
 
@@ -198,6 +233,7 @@ export function zoomFold(
   centre: { x: number; y: number },
   timing: Timing,
   way: 'in' | 'out',
+  at = 0,
 ) {
   const folded = {
     translateX: centre.x - (box.left + box.width / 2),
@@ -213,7 +249,7 @@ export function zoomFold(
       { from: from[k as keyof typeof open], to: to[k as keyof typeof open] },
     ]),
   );
-  tl.add(el, { ...props, duration: timing.duration, ease: timing.ease }, 0);
+  tl.add(el, { ...props, duration: timing.duration, ease: timing.ease }, at);
 }
 
 /** The centre of a box: where a zoom folds the other panes to. */
@@ -223,7 +259,7 @@ export const centreOf = (box: Frame) => ({
 });
 
 /** The float's unfolding: its opacity and vertical scale, about its centre. */
-export function unfold(tl: Timeline, el: HTMLElement, timing: Timing) {
+export function unfold(tl: Timeline, el: HTMLElement, timing: Timing, at = 0) {
   tl.add(
     el,
     {
@@ -232,9 +268,12 @@ export function unfold(tl: Timeline, el: HTMLElement, timing: Timing) {
       duration: timing.duration,
       ease: timing.ease,
     },
-    0,
+    at,
   );
 }
+
+/** Where `unfold` starts: a float, before it appears and once it has closed. */
+export const FLOAT_HIDDEN = { opacity: 0, scaleY: 0.85 };
 
 /** A timeline the check drives: it plays once for the eye, then is seeked. */
 export const referenceTimeline = (): Timeline => createTimeline({ autoplay: false });

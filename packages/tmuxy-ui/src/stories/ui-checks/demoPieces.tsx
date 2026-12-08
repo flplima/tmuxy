@@ -4,7 +4,8 @@
  * number and close, a menu as the app's floating menu.
  */
 
-import { at } from './demoParts';
+import type { CSSProperties } from 'react';
+import { at, MENU_BOX } from './demoParts';
 import { CloseGlyph, TERMINAL_GLYPH } from './mockGlyphs';
 
 /** A small pane: a header and a line of text, active or not. */
@@ -47,11 +48,19 @@ export const Tabs = () => (
   </div>
 );
 
-/** A menu of four items. */
-export function Menu() {
+/** A menu of four items, or of `items`; `name` is its part, `style` adds to its box. */
+export function Menu({
+  name = 'menu',
+  items = ['Split right', 'Split down', 'Zoom', 'Close'],
+  style,
+}: {
+  name?: string;
+  items?: string[];
+  style?: CSSProperties;
+}) {
   return (
-    <div className="uim-piece uim-menu-list" data-part="menu" style={at(110, 20, 150, 110)}>
-      {['Split right', 'Split down', 'Zoom', 'Close'].map((item) => (
+    <div className="uim-piece uim-menu-list" data-part={name} style={{ ...MENU_BOX, ...style }}>
+      {items.map((item) => (
         <div key={item} className="uim-menu-item">
           {item}
         </div>
