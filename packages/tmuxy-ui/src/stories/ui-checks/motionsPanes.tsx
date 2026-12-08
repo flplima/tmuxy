@@ -10,6 +10,9 @@ import zoom from '../fixtures/gen/ui-check-zoom.json';
 import { at, part } from './demoParts';
 import { MiniPane, Tabs } from './demoPieces';
 import {
+  DRAWER_LEFT_MOVES,
+  FOCUS_IN,
+  FOCUS_OUT,
   DRAG_GHOST,
   DRAWER_SLIDE,
   FLOAT_APPEAR,
@@ -22,6 +25,8 @@ import {
   TRANSITION_ACTIVE,
   TRANSITION_LAYOUT,
   TRANSITION_NORMAL,
+  centreOf,
+  zoomFold,
   glide,
   unfold,
 } from './motionReference';
@@ -36,7 +41,7 @@ export const PANE_MOTIONS: MotionEntry[] = [
     source:
       '--transition-pane-enter (styles.css); .pane-entering, .pane-shifting (styles/pane-layout.css); the FLIP in components/PaneLayoutMorph.ts',
     timing: PANE_ENTER,
-    checked: 'reduced-motion',
+    checked: 'app',
     Demo: scene('split', 'Split', asFixture(panes), 'one', 'side-by-side', (m, tl) => {
       settle(['%0'], PANE_ENTER)(m, tl);
       glide(tl, m.el('new'), { ...m.before('%0')!, opacity: 0 }, m.after('new'), PANE_ENTER);
@@ -67,7 +72,7 @@ export const PANE_MOTIONS: MotionEntry[] = [
     when: 'A pane is resized by a command or a key (a divider drag follows the pointer instead).',
     source: '--transition-pane-size (styles.css); .pane-layout-item (styles/pane-layout.css)',
     timing: PANE_SIZE,
-    checked: 'reduced-motion',
+    checked: 'app',
     Demo: scene(
       'resize',
       'Resize',
@@ -98,25 +103,30 @@ export const PANE_MOTIONS: MotionEntry[] = [
     id: 'zoom-in',
     name: 'Zoom in',
     area: 'Panes',
-    when: 'A pane is zoomed: it grows to fill the grid, the others shrink to 0.4 about their centre and fade.',
+    when: 'A pane is zoomed: it grows to fill the grid, the others fold into the grid’s centre, shrinking to 0.4 and fading.',
     source:
       '--transition-pane-zoom, --zoom-collapse-scale (styles.css); .pane-zoom-collapsing (styles/pane-layout.css); flipZoom in components/paneWrapperHooks.ts',
     timing: PANE_ZOOM,
     checked: 'app',
-    Demo: scene('zoom-in', 'Zoom in', asFixture(zoom), 'two', 'zoomed', settle(['%1'], PANE_ZOOM)),
+    Demo: scene('zoom-in', 'Zoom in', asFixture(zoom), 'two', 'zoomed', (m, tl) => {
+      settle(['%1'], PANE_ZOOM)(m, tl);
+      const grid = centreOf(m.after('%1'));
+      zoomFold(tl, m.el('%0'), m.before('%0')!, grid, PANE_ZOOM, 'in');
+    }),
   },
   {
     id: 'zoom-out',
     name: 'Zoom out',
     area: 'Panes',
-    when: 'The zoom is undone: the pane shrinks back, the others grow from 0.4 and fade in.',
+    when: 'The zoom is undone: the pane shrinks back, the others unfold out of the grid’s centre, from 0.4, and fade in.',
     source:
       '--transition-pane-zoom (styles.css); .pane-zoom-expanding (styles/pane-layout.css); components/paneWrapperHooks.ts',
     timing: PANE_ZOOM,
-    checked: 'documented',
+    checked: 'app',
     Demo: scene('zoom-out', 'Zoom out', asFixture(zoom), 'zoomed', 'two', (m, tl) => {
       settle(['%1'], PANE_ZOOM)(m, tl);
-      move(tl, m.el('%0'), { scale: { from: 0.4, to: 1 }, opacity: { from: 0, to: 1 } }, PANE_ZOOM);
+      const grid = centreOf(m.before('%1')!);
+      zoomFold(tl, m.el('%0'), m.after('%0'), grid, PANE_ZOOM, 'out');
     }),
   },
   {
@@ -126,7 +136,7 @@ export const PANE_MOTIONS: MotionEntry[] = [
     when: 'A divider takes a new place after a resize that is not a drag.',
     source: '--transition-layout (styles.css); .resize-divider (styles/pane-layout.css)',
     timing: TRANSITION_LAYOUT,
-    checked: 'documented',
+    checked: 'app',
     Demo: piece(
       'divider',
       'Divider moves',
@@ -150,13 +160,13 @@ export const PANE_MOTIONS: MotionEntry[] = [
     source:
       '--transition-active, --inactive-pane-opacity (styles.css); .pane-layout-item .pane-content (styles/pane-layout.css); styles/sidebars.css',
     timing: TRANSITION_ACTIVE,
-    checked: 'documented',
+    checked: 'app',
     Demo: piece(
       'focus',
       'Focus cue',
       (stage, tl) => {
-        move(tl, part(stage, 'a-text'), { opacity: { from: 1, to: 0.7 } }, TRANSITION_ACTIVE);
-        move(tl, part(stage, 'b-text'), { opacity: { from: 0.7, to: 1 } }, TRANSITION_ACTIVE);
+        move(tl, part(stage, 'a-text'), FOCUS_OUT, TRANSITION_ACTIVE);
+        move(tl, part(stage, 'b-text'), FOCUS_IN, TRANSITION_ACTIVE);
       },
       <>
         <MiniPane name="a" box={at(8, 8, 168, 134)} text="$ make" />
@@ -204,12 +214,11 @@ export const PANE_MOTIONS: MotionEntry[] = [
     when: 'A drawer opens (`tmuxy pane float --left`, or right, top, bottom): it slides in from its edge.',
     source: 'slide-in-left, -right, -top, -bottom (components/FloatPane.css)',
     timing: DRAWER_SLIDE,
-    checked: 'documented',
+    checked: 'app',
     Demo: piece(
       'drawer',
       'Drawer slides in',
-      (stage, tl) =>
-        move(tl, part(stage, 'drawer'), { translateX: { from: '-100%', to: 0 } }, DRAWER_SLIDE),
+      (stage, tl) => move(tl, part(stage, 'drawer'), DRAWER_LEFT_MOVES, DRAWER_SLIDE),
       <MiniPane name="drawer" on box={at(0, 0, 150, 150)} />,
     ),
   },
@@ -238,7 +247,7 @@ export const PANE_MOTIONS: MotionEntry[] = [
     when: 'The pointer moves from one tab to the next while a tab preview is open.',
     source: '--transition-normal (styles.css); .tab-preview (components/TabPreview.css)',
     timing: TRANSITION_NORMAL,
-    checked: 'documented',
+    checked: 'app',
     Demo: piece(
       'tab-preview',
       'Tab preview glides',

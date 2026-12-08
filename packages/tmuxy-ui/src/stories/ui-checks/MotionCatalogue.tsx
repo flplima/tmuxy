@@ -8,6 +8,10 @@ import { applyTheme, STYLESHEET_LOADED_EVENT } from '../../infra/themeManager';
 import { BUNDLED_THEMES } from '../../domain/tmuxyConstants.gen';
 import { CHECKED } from './motionEntry';
 import { MOTIONS } from './motionList';
+import { PlaybackStatus } from './PlaybackStatus';
+
+/** Above the demos: the theme, and how they play. */
+const bar = { display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' } as const;
 
 const cell = { padding: '4px 10px', borderBottom: '1px solid #8884', textAlign: 'left' } as const;
 
@@ -71,13 +75,16 @@ function ThemePicker({ onLoaded }: { onLoaded: () => void }) {
   );
 }
 
-/** Every motion: what it is, its timing and source, and its demo with its own controls. */
+/** Every motion: what it is, its timing and source, and its demo, played as the toolbar says. */
 export function MotionCatalogue() {
   // A face's sheet changes the cell and the pieces' sizes: the demos measure again.
   const [face, setFace] = useState(0);
   return (
     <div>
-      <ThemePicker onLoaded={() => setFace((n) => n + 1)} />
+      <div style={bar}>
+        <ThemePicker onLoaded={() => setFace((n) => n + 1)} />
+        <PlaybackStatus />
+      </div>
       <div key={face}>
         {MOTIONS.map(({ id, name, area, when, source, timing, checked, Demo }) => (
           <section key={id} id={`motion-${id}`} aria-labelledby={`motion-${id}-title`}>

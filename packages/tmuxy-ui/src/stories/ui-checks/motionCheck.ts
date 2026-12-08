@@ -7,7 +7,8 @@
 
 import type { Timeline } from 'animejs';
 import { expect, waitFor } from 'storybook/test';
-import { getPaneLayout, waitForAnimationsEnabled } from '../animationStoryHelpers';
+import { APPEARANCE, getPaneLayout, waitForAnimationsEnabled } from '../animationStoryHelpers';
+import { storyApp } from '../storyApp';
 import { relativeBox, type Roots } from './drawnCompare';
 import {
   TOLERANCE,
@@ -24,7 +25,7 @@ import {
 import { uiCheckRoots } from './uiCheckSteps';
 import { referenceTimeline } from './motionReference';
 import { loopTimeline, type LoopPlayer } from './motionLoop';
-import { checkLoopControls } from './loopCheck';
+import { checkPlayback } from './loopCheck';
 
 /** The mock's side of a motion: its elements, and where each starts and ends in its grid. */
 export interface MockSides {
@@ -119,9 +120,10 @@ const settledAfter = (samples: Sample[], end: number) =>
 
 /**
  * The check, then the loop: once every sample is judged, the mock replays
- * the motion on a timeline of its own in `loop`, and its controls are
- * exercised. The check's timeline is never played again, and the loop
- * starts only after the comparison has read everything it compares.
+ * the motion on a timeline of its own in `loop`, held to what the toolbar's
+ * Pause and Speed say (`loopCheck.ts`). The check's timeline is never played
+ * again, and the loop starts only after the comparison has read everything
+ * it compares.
  */
 export async function runMotionCheck(
   canvasElement: HTMLElement,
@@ -160,20 +162,42 @@ export async function runMotionCheck(
   if (problems.length > 0) {
     throw new Error(`the app does not move as the mock does:\n${problems.join('\n')}`);
   }
-  await checkLoopControls(canvasElement, loop, mock.el(check.ids[0]));
+  await checkPlayback([loop], [mock.el(check.ids[0])]);
+}
+
+/** Why the app must not move: the page asks for reduced motion, or tmuxy.conf turns animations off. */
+export type Stillness = 'reduced-motion' | 'animations-off';
+
+/** `@tmuxy-animations off` reaching the client, as tmuxy.conf's appearance does. */
+async function turnAnimationsOff(layout: HTMLElement) {
+  storyApp().send({
+    type: 'THEME_SETTINGS_RECEIVED',
+    theme: 'default',
+    mode: 'dark',
+    appearance: { ...APPEARANCE, animations: false },
+  });
+  await waitFor(() => expect(layout).toHaveClass('pane-layout-no-animations'));
 }
 
 /**
- * Under `prefers-reduced-motion` nothing travels: every frame the app paints
- * shows each element where it started or where it ends, never between.
+ * Under `prefers-reduced-motion`, or with animations off, nothing travels:
+ * every frame the app paints shows each element where it started or where
+ * it ends, never between.
  */
-export async function runStillCheck(canvasElement: HTMLElement, check: MotionCheck) {
-  expect(
-    matchMedia('(prefers-reduced-motion: reduce)').matches,
-    'this check needs reduced motion on: the probe turns it on for the `reduced-motion` tag',
-  ).toBe(true);
+export async function runStillCheck(
+  canvasElement: HTMLElement,
+  check: MotionCheck,
+  why: Stillness = 'reduced-motion',
+) {
+  if (why === 'reduced-motion') {
+    expect(
+      matchMedia('(prefers-reduced-motion: reduce)').matches,
+      'this check needs reduced motion on: the probe turns it on for the `reduced-motion` tag',
+    ).toBe(true);
+  }
   const roots = await uiCheckRoots(canvasElement);
   await waitForAnimationsEnabled(getPaneLayout(roots.app));
+  if (why === 'animations-off') await turnAnimationsOff(getPaneLayout(roots.app));
   const mock = await mockSides(canvasElement, roots, check);
   // The mock's frames in root coordinates, as the app's are read.
   const shift = relativeBox(mock.el(check.ids[0]).offsetParent!, roots.mock);

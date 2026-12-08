@@ -13,14 +13,16 @@ code state, copied into `motionReference.ts`. The motion checks use those same c
 demo here and the reference a check measures the app against cannot drift apart.
 
 Each demo loops: from where the motion starts, the motion, a short hold at its end, and back.
-Its own controls pause it or slow it to 0.5x or 0.25x. With reduced motion on, a demo shows where
-its motion ends and does not loop.
+**Pause** and **Speed** (0.25x, 0.5x, 1x) are in Storybook's toolbar above this page: one setting
+for every demo on it at once, and for the looping mock of each `UI checks/Motion` story. They show
+on those pages only. With reduced motion on, a demo shows where its motion ends and does not loop.
 
-**Checked against the app** means a story under `UI checks/Motion` runs the same move through the
-app and compares every frame it paints with the timeline. **Reduced motion checked** means a
-story holds the app to drawing no motion at all under `prefers-reduced-motion`, while the motion
-itself is only documented. **Documented only** means nothing holds the app to it yet: a check
-added later takes its timing from `motionReference.ts`.
+**Checked against the app** means a story runs the same move through the app's user path and
+holds it to the timeline: under `UI checks/Motion` every frame the app paints is compared with
+the timeline seeked to that frame's time, and under `UI checks/Motion steps` the app's own CSS
+animation is paused and set to eleven points of its timing, each compared with the timeline
+there. **Documented only** means nothing holds the app to it yet: a check added later takes its
+timing from `motionReference.ts`.
 
 <MotionTable />
 
@@ -43,14 +45,18 @@ and the selected header tab scrolled into view (`PaneHeader.tsx`).
 
 ## Reduced motion
 
-`styles.css` sets `--transition-pane-enter`, `--transition-pane-zoom` and
-`--transition-pane-size` to 0ms under `prefers-reduced-motion: reduce`, so splits, closes,
-resizes, stacks and zooms snap; `PaneLayoutMorph.ts` drops its timers with them. Menus, the
-tab preview, tooltips, toasts, the sidebar peek and tree, the Tab Overview, the phone sheet and
-menu pages, the cursor's blink and glide, and the reconnect spinner each have a rule of their own
-that turns them off (their files are named above).
+Under `prefers-reduced-motion: reduce` nothing on this page moves. `styles.css` sets
+`--transition-pane-enter`, `--transition-pane-zoom` and `--transition-pane-size` to 0ms, so splits,
+closes, resizes, stacks and zooms snap, and `PaneLayoutMorph.ts` drops its timers with them. Every
+other motion that travels has a rule of its own that turns it off: menus, the tab preview,
+tooltips, toasts, the sidebar peek and tree, the Tab Overview, the phone sheet and menu pages, the
+cursor's blink and glide, the reconnect spinner, the float's appearing and the drawers' sliding
+(`FloatPane.css`), the tabs making way (`WindowTabs.css`), the compose sheet (`ComposeSheet.css`),
+the divider and the drop ghost (`pane-layout.css`), and a swipe's settle (`GestureStage.tsx`,
+`PhoneBottomView.tsx`, which land at once). The working spinner shows a still glyph.
 
-Not covered by reduced motion today: the float's appearing and the drawers' sliding (only
-`@tmuxy-animations off` stops them), the tabs making way, a swipe's settle, the compose sheet,
-the copy flash, the scroll badge, the drop ghost, the divider, the focus cue and the hover
-colours.
+Four fades stay, because nothing in them moves: WCAG 2.3.3 asks for motion animation to be
+optional, and a change of colour or opacity in place is not motion. **The focus cue** and **the
+hover colours** fade a colour in 80 and 100ms. **The copy flash** washes the copied text twice in
+450ms, under the three flashes a second of WCAG 2.3.1, and is the only sign the copy happened.
+**The scroll badge** fades out in 300ms, once.

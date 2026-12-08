@@ -21,6 +21,7 @@ import { useAppSelector, useAppSend } from '../../machines/appHooks';
 import { selectPhoneBottomView, selectPhoneBottomViews } from '../../machines/selectors/layout';
 import type { PhoneView, PhoneViewKind } from '../../domain/ui/phoneAreas';
 import { SWIPE_EASING } from '../../machines/gestures/gestures';
+import { prefersReducedMotion } from '../../infra/dom/reducedMotion';
 import {
   neighborSide,
   neighborView,
@@ -126,7 +127,8 @@ export const PhoneBottomView = memo(function PhoneBottomView() {
         widthRef.current,
       );
       setSettling(true);
-      moveTrack(target, `transform ${settleMs}ms ${SWIPE_EASING}`);
+      // Under reduced motion the track lands at once; the view still switches on the clock.
+      moveTrack(target, `transform ${prefersReducedMotion() ? 0 : settleMs}ms ${SWIPE_EASING}`);
       settleTimerRef.current = window.setTimeout(() => {
         settleTimerRef.current = null;
         if (next) send({ type: 'SET_PHONE_BOTTOM_VIEW', view: next });

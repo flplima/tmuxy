@@ -6,6 +6,10 @@
 import { at, part } from './demoParts';
 import { Menu, MiniPane } from './demoPieces';
 import {
+  MENU_IN,
+  MENU_OUT,
+  TOAST_MOVES,
+  TOOLTIP_MOVES,
   CONNECTION_SPIN,
   COPY_FLASH,
   CURSOR_BLINK,
@@ -91,17 +95,11 @@ export const CHROME_MOTIONS: MotionEntry[] = [
     source:
       '--transition-normal (styles.css); floating-surface-in (components/floating/FloatingSurface.css)',
     timing: TRANSITION_NORMAL,
-    checked: 'documented',
+    checked: 'app',
     Demo: piece(
       'menu-open',
       'Menu opens',
-      (stage, tl) =>
-        move(
-          tl,
-          part(stage, 'menu'),
-          { opacity: { from: 0, to: 1 }, translateY: { from: -6, to: 0 } },
-          TRANSITION_NORMAL,
-        ),
+      (stage, tl) => move(tl, part(stage, 'menu'), MENU_IN, TRANSITION_NORMAL),
       <Menu />,
     ),
   },
@@ -113,17 +111,11 @@ export const CHROME_MOTIONS: MotionEntry[] = [
     source:
       '--transition-normal (styles.css); floating-surface-out (components/floating/FloatingSurface.css); components/floating/useFloatingSurface.ts',
     timing: TRANSITION_NORMAL,
-    checked: 'documented',
+    checked: 'app',
     Demo: piece(
       'menu-close',
       'Menu closes',
-      (stage, tl) =>
-        move(
-          tl,
-          part(stage, 'menu'),
-          { opacity: { from: 1, to: 0 }, translateY: { from: 0, to: -6 } },
-          TRANSITION_NORMAL,
-        ),
+      (stage, tl) => move(tl, part(stage, 'menu'), MENU_OUT, TRANSITION_NORMAL),
       <Menu />,
     ),
   },
@@ -161,17 +153,11 @@ export const CHROME_MOTIONS: MotionEntry[] = [
     when: 'The pointer rests on a control for 400ms.',
     source: '--transition-fast (styles.css); tooltip-in (components/Tooltip.css)',
     timing: TRANSITION_FAST,
-    checked: 'documented',
+    checked: 'app',
     Demo: piece(
       'tooltip',
       'Tooltip appears',
-      (stage, tl) =>
-        move(
-          tl,
-          part(stage, 'tip'),
-          { opacity: { from: 0, to: 1 }, translateY: { from: -2, to: 0 } },
-          TRANSITION_FAST,
-        ),
+      (stage, tl) => move(tl, part(stage, 'tip'), TOOLTIP_MOVES, TRANSITION_FAST),
       <div
         className="uim-piece uim-surface uim-menu-item"
         data-part="tip"
@@ -188,17 +174,11 @@ export const CHROME_MOTIONS: MotionEntry[] = [
     when: 'A notice is posted (a copy, an error): it fades in from 8px to the right. It leaves at once.',
     source: 'snackbar-in (components/Snackbar.css)',
     timing: TOAST_IN,
-    checked: 'documented',
+    checked: 'app',
     Demo: piece(
       'toast',
       'Toast comes in',
-      (stage, tl) =>
-        move(
-          tl,
-          part(stage, 'toast'),
-          { opacity: { from: 0, to: 1 }, translateX: { from: 8, to: 0 } },
-          TOAST_IN,
-        ),
+      (stage, tl) => move(tl, part(stage, 'toast'), TOAST_MOVES, TOAST_IN),
       <div
         className="uim-piece uim-surface uim-menu-item"
         data-part="toast"

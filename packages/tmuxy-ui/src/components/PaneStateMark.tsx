@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from 'react';
 import { PANE_STATE_GLYPH, PANE_STATE_LABEL, type PaneStateName } from '../domain/paneState';
 import { Tooltip } from './Tooltip';
+import { prefersReducedMotion } from '../infra/dom/reducedMotion';
 
 const SPINNER_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 const SPINNER_STEP_MS = 80;
@@ -36,16 +37,8 @@ function subscribe(listener: () => void): () => void {
 const getFrame = () => frame;
 const stayStill = () => () => {};
 
-function reducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
 function Spinner() {
-  const still = reducedMotion();
+  const still = prefersReducedMotion();
   const current = useSyncExternalStore(still ? stayStill : subscribe, getFrame);
   return <>{still ? SPINNER_STILL : SPINNER_FRAMES[current]}</>;
 }

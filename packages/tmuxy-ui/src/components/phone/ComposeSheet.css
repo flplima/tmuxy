@@ -32,9 +32,16 @@
   transition: transform var(--transition-fast);
 }
 
-/* Under the finger, the sheet follows it exactly. */
+/* Under the finger, the sheet follows it exactly; let go under reduced
+   motion, it is back in place at once. */
 .compose-sheet.is-dragging {
   transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compose-sheet {
+    transition: none;
+  }
 }
 
 /* The bar is the drag's: a finger on it moves the sheet, never the page. */

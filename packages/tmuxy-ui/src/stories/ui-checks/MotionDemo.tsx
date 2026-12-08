@@ -1,6 +1,6 @@
 /**
  * One motion of the catalogue, played by anime.js over plain mock pieces in
- * a loop, with its own pause and speed. No app component: a stage of plain
+ * a loop, paused and sped as the toolbar says (`motionPlayback.ts`). No app component: a stage of plain
  * elements (`uiMock.css`), or the mock of a recorded state (`SceneDemo`).
  *
  * The timeline a demo builds is written on the figure as `data-duration`, so
@@ -10,7 +10,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Timeline } from 'animejs';
 import type { Build } from './demoParts';
-import { LoopControls } from './LoopControls';
 import { LoopPlayer, loopTimeline } from './motionLoop';
 import { UiMock } from './UiMock';
 import { sceneFromFixture } from './mockScene';
@@ -52,7 +51,6 @@ export function MotionDemo({
   }, [ready, build, player]);
   return (
     <figure data-motion-demo={id} data-duration={duration ?? undefined} style={figure}>
-      <LoopControls player={player} label={`${name} playback`} />
       <div ref={stage} className={className} style={style} aria-label={`${name} demo`} role="img">
         {children}
       </div>

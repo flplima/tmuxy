@@ -25,6 +25,7 @@ import {
   type Box,
 } from '../../machines/gestures/gestures';
 import { clearZoomHandoff, holdZoomHandoff } from './zoomHandoff';
+import { prefersReducedMotion } from '../../infra/dom/reducedMotion';
 import type { PaneId } from '../../domain/ids';
 
 const offsetBox = (el: HTMLElement): Box => ({
@@ -114,7 +115,8 @@ export function GestureStage() {
     if (!(gesture?.kind === 'swipe' && gesture.phase === 'finishing')) {
       layout.style.transform = transform ?? '';
     }
-    const settleMs = gesture?.kind === 'swipe' ? gesture.settleMs : 0;
+    // Under reduced motion a released swipe lands at once.
+    const settleMs = gesture?.kind === 'swipe' && !prefersReducedMotion() ? gesture.settleMs : 0;
     if (gesture?.kind === 'swipe' && gesture.phase === 'finishing') {
       // The tab has already switched and its panes are drawn at rest. Put the
       // grid back by the offset with no transition (the same picture), force

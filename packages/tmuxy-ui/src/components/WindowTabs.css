@@ -242,6 +242,12 @@
   transition: transform 120ms ease-out;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .tab-name.is-making-way {
+    transition: none;
+  }
+}
+
 .tab-name.is-drop-before {
   box-shadow: -6px 0 0 -2px var(--accent-green);
 }

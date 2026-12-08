@@ -30,12 +30,15 @@ import {
   PANE_ENTER,
   PANE_SIZE,
   PANE_ZOOM,
+  centreOf,
+  zoomFold,
   glide,
   unfold,
   type Timing,
 } from './motionReference';
 import type { Timeline } from 'animejs';
-import { LoopPlayer } from './motionLoop';
+import { LoopPlayer, livePlayers } from './motionLoop';
+import { checkPlayback } from './loopCheck';
 import { MotionCatalogue, MotionTable } from './MotionCatalogue';
 import { MOTIONS } from './motionList';
 
@@ -62,7 +65,7 @@ const meta: Meta<Args> = {
       story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own (Pause, and 0.25x, 0.5x or 1x above it), while the app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
+          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own (Pause, and 0.25x, 0.5x or 1x, in Storybook’s toolbar), while the app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
       },
     },
   },
@@ -111,6 +114,13 @@ const RESIZE: MotionCheck = {
   reference: settle(['%0', '%1'], PANE_SIZE),
 };
 
+const ZOOM_ARGS: Args = {
+  fixture: asFixture(headerOps),
+  start: 'two',
+  to: 'zoomed',
+  transitions: [{ match: /^resize-pane -t %1 -Z$/, from: 'two', to: 'zoomed' }],
+};
+
 export const ClosePane: Story = {
   tags: ['nightly'],
   args: {
@@ -156,21 +166,46 @@ export const StackOpensARow: Story = {
 
 export const ZoomPane: Story = {
   tags: ['nightly'],
+  args: ZOOM_ARGS,
+  play: ({ canvasElement }) =>
+    runMotionCheck(
+      canvasElement,
+      {
+        ids: ['%1', '%0'],
+        locate: paneLocator([]),
+        act: run('resize-pane -t %1 -Z'),
+        // The zoomed pane grows to fill the grid; the other folds into the grid's centre.
+        reference: (m, tl) => {
+          settle(['%1'], PANE_ZOOM)(m, tl);
+          const grid = centreOf(m.after('%1'));
+          zoomFold(tl, m.el('%0'), m.before('%0')!, grid, PANE_ZOOM, 'in');
+        },
+      },
+      loop,
+    ),
+};
+
+export const ZoomOutPane: Story = {
+  tags: ['nightly'],
   args: {
     fixture: asFixture(headerOps),
-    start: 'two',
-    to: 'zoomed',
-    transitions: [{ match: /^resize-pane -t %1 -Z$/, from: 'two', to: 'zoomed' }],
+    start: 'zoomed',
+    to: 'two',
+    transitions: [{ match: /^resize-pane -t %1 -Z$/, from: 'zoomed', to: 'two' }],
   },
   play: ({ canvasElement }) =>
     runMotionCheck(
       canvasElement,
       {
-        ids: ['%1'],
+        ids: ['%1', '%0'],
         locate: paneLocator([]),
         act: run('resize-pane -t %1 -Z'),
-        // The zoomed pane grows to fill the grid; the other folds away under it.
-        reference: settle(['%1'], PANE_ZOOM),
+        // The zoomed pane shrinks back; the other unfolds out of the grid's centre.
+        reference: (m, tl) => {
+          settle(['%1'], PANE_ZOOM)(m, tl);
+          const grid = centreOf(m.before('%1')!);
+          zoomFold(tl, m.el('%0'), m.after('%0'), grid, PANE_ZOOM, 'out');
+        },
       },
       loop,
     ),
@@ -199,6 +234,35 @@ export const OpenFloat: Story = {
         reference: (m, tl) => unfold(tl, m.el('float'), FLOAT_APPEAR),
       },
       loop,
+    ),
+};
+
+export const SplitPane: Story = {
+  tags: ['nightly'],
+  args: SPLIT_ARGS,
+  play: ({ canvasElement }) => runMotionCheck(canvasElement, SPLIT, loop),
+};
+
+export const ResizePane: Story = {
+  tags: ['nightly'],
+  args: RESIZE_ARGS,
+  play: ({ canvasElement }) => runMotionCheck(canvasElement, RESIZE, loop),
+};
+
+/** `@tmuxy-animations off`: the zoomed pane lands on the grid at once. */
+export const AnimationsOffZoom: Story = {
+  tags: ['nightly'],
+  args: ZOOM_ARGS,
+  play: ({ canvasElement }) =>
+    runStillCheck(
+      canvasElement,
+      {
+        ids: ['%1'],
+        locate: paneLocator([]),
+        act: run('resize-pane -t %1 -Z'),
+        reference: () => {},
+      },
+      'animations-off',
     ),
 };
 
@@ -241,7 +305,34 @@ export const EveryMotionDemo: Story = {
         : [`${m.name}: the demo lasts ${lasts}ms, its timing ${m.timing.duration}ms`];
     });
     expect(off, off.join('\n')).toEqual([]);
-    const notes = canvasElement.querySelectorAll('[data-loop-note]');
-    expect(notes.length, 'every demo says it stands still').toBe(MOTIONS.length);
+    const note = canvasElement.querySelector('[data-loop-note]');
+    expect(note, 'the page says its demos stand still').toBeTruthy();
+  },
+};
+
+/**
+ * The same page, playing: the toolbar's one setting drives all of its demos
+ * at once. Pause holds every demo still, 0.25x stretches every demo's pass
+ * four times on its own clock, and Play sets them all going again. It ends
+ * with every demo paused at its motion's end, the still page axe reads (a
+ * looping fade caught half way is a contrast the page never keeps).
+ */
+export const EveryMotionPlays: Story = {
+  tags: ['nightly'],
+  render: () => (
+    <div style={{ background: '#fff', color: '#111', padding: 16, font: '14px sans-serif' }}>
+      <MotionCatalogue />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const stages = () => [
+      ...canvasElement.querySelectorAll<HTMLElement>(
+        '[data-motion-demo][data-duration] [role=img]',
+      ),
+    ];
+    await waitFor(() => expect(stages().length).toBe(MOTIONS.length), { timeout: 10000 });
+    await waitFor(() => expect(livePlayers.size).toBe(MOTIONS.length));
+    await checkPlayback([...livePlayers], stages());
+    livePlayers.forEach((p) => p.showEnd());
   },
 };

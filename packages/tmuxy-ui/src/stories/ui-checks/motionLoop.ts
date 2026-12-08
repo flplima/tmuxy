@@ -1,7 +1,9 @@
 /**
  * A reference motion played over and over for the eye: from, the motion, a
- * hold at the end, back to from. A `LoopPlayer` owns one looping timeline
- * and the pause and speed a person picks with `LoopControls`.
+ * hold at the end, back to from. A `LoopPlayer` owns one looping timeline and
+ * plays it as the page's one playback says (`motionPlayback.ts`, set from
+ * Storybook's toolbar): every player on the page pauses, resumes and changes
+ * speed with it, at once.
  *
  * A loop never shares a timeline with a check: the check seeks a timeline of
  * its own (`referenceTimeline`), and a story hands the player a fresh one
@@ -9,10 +11,7 @@
  */
 
 import { createTimeline, type Timeline } from 'animejs';
-
-/** The speeds a person can pick, 1x first chosen. */
-export const SPEEDS = [0.25, 0.5, 1] as const;
-export type Speed = (typeof SPEEDS)[number];
+import { getPlayback, subscribePlayback } from './motionPlayback';
 
 /** How long the end of a motion stays on screen before the loop starts again. */
 export const HOLD_MS = 700;
@@ -24,52 +23,40 @@ export const loopTimeline = (): Timeline =>
 /** Whether the page asks for no motion: a loop then shows the end and stays. */
 export const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export interface LoopState {
-  /** No timeline yet: the controls wait for one. */
-  ready: boolean;
-  paused: boolean;
-  speed: Speed;
-}
+/** Every player with a timeline, for a check that holds all of a page's loops at once. */
+export const livePlayers = new Set<LoopPlayer>();
 
 export class LoopPlayer {
   private tl: Timeline | null = null;
-  private state: LoopState = { ready: false, paused: false, speed: 1 };
-  private readonly listeners = new Set<() => void>();
+  private stopFollowing: (() => void) | null = null;
 
-  /** Plays `tl` in a loop at the speed and pause already picked; under reduced motion, its end. */
+  /** Plays `tl` in a loop as the page's playback says; under reduced motion, its end. */
   attach(tl: Timeline): void {
     this.tl?.revert();
     this.tl = tl;
-    tl.speed = this.state.speed;
-    if (reducedMotion()) {
-      tl.seek(tl.iterationDuration);
-    } else if (!this.state.paused) {
-      tl.play();
-    }
-    this.set({ ready: true });
+    livePlayers.add(this);
+    this.stopFollowing ??= subscribePlayback(this.follow);
+    if (reducedMotion()) tl.seek(tl.iterationDuration);
+    this.follow();
   }
 
   /** Stops the loop, takes its styles off the pieces it moved, and forgets it. */
   detach(): void {
     this.tl?.revert();
     this.tl = null;
-    this.set({ ready: false });
+    livePlayers.delete(this);
+    this.stopFollowing?.();
+    this.stopFollowing = null;
   }
 
-  setSpeed(speed: Speed): void {
-    if (this.tl) this.tl.speed = speed;
-    this.set({ speed });
+  /** Pauses the loop where the motion ends: the still page an accessibility scan reads. */
+  showEnd(): void {
+    if (!this.tl) return;
+    this.tl.pause();
+    this.tl.seek(this.tl.iterationDuration);
   }
 
-  setPaused(paused: boolean): void {
-    if (this.tl && !reducedMotion()) {
-      if (paused) this.tl.pause();
-      else this.tl.play();
-    }
-    this.set({ paused });
-  }
-
-  /** The looping timeline's own clock, in ms since its first pass began. */
+  /** The loop's clock, in ms since its first pass began. */
   get clock(): number {
     return this.tl?.currentTime ?? 0;
   }
@@ -79,15 +66,14 @@ export class LoopPlayer {
     return this.tl ? this.tl.iterationDuration + HOLD_MS : 0;
   }
 
-  getState = (): LoopState => this.state;
-
-  subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+  /** Puts the page's playback on the timeline: its speed, and paused or playing. */
+  private follow = (): void => {
+    const tl = this.tl;
+    if (!tl) return;
+    const { paused, speed } = getPlayback();
+    tl.speed = speed;
+    if (reducedMotion()) return;
+    if (paused) tl.pause();
+    else tl.play();
   };
-
-  private set(next: Partial<LoopState>): void {
-    this.state = { ...this.state, ...next };
-    this.listeners.forEach((l) => l());
-  }
 }

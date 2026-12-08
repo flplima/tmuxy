@@ -110,8 +110,9 @@ export interface ShiftAnim {
 
 /**
  * A pane that has just gone. Nothing of it is drawn (closing is instant), but
- * the entry holds the shift lifecycle open for `--transition-pane-size`, the
- * transition the survivors grow into its space with, instead of snapping.
+ * the entry holds the shift lifecycle open for `--transition-pane-enter`, the
+ * clock `.pane-shifting` grows the survivors into its space on, instead of
+ * snapping.
  */
 export interface LeaveAnim {
   pane: TmuxPane;
@@ -410,7 +411,7 @@ export function usePaneMorphCommit({
           leavingRef.current.delete(key);
           bumpAnimTick();
         },
-        cssDurationMs(timingRoot, '--transition-pane-size') + ANIM_TIMER_SLACK_MS,
+        cssDurationMs(timingRoot, '--transition-pane-enter') + ANIM_TIMER_SLACK_MS,
       );
     }
 

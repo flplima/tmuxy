@@ -292,6 +292,13 @@
     background-color var(--transition-active);
 }
 
+/* The zoom's fold and unfold carry their transition under the resizing gate
+   too; animations off outweighs both, so the other panes go and come at once. */
+.pane-layout-no-animations .pane-layout-item.pane-zoom-collapsing,
+.pane-layout-no-animations .pane-layout-item.pane-zoom-expanding {
+  transition: none;
+}
+
 .pane-layout-resizing .pane-layout-item {
   transition:
     box-shadow var(--transition-layout),
@@ -345,4 +352,12 @@
     top 60ms ease-out,
     width 60ms ease-out,
     height 60ms ease-out;
+}
+
+/* Reduced motion: a divider and the drop ghost take their new place at once. */
+@media (prefers-reduced-motion: reduce) {
+  .resize-divider,
+  .pane-drag-ghost {
+    transition: none;
+  }
 }
