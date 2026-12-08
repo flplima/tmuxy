@@ -87,6 +87,11 @@ async function probeStory(browser, id, attempt) {
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE });
   }
+  // A region of the page as a PNG, lent to the play functions that compare
+  // pixels (src/stories/ui-checks/pixelCompare.ts): a story cannot take one.
+  await page.exposeFunction('__probeScreenshot', async (clip) =>
+    (await page.screenshot({ clip })).toString('base64'),
+  );
   const consoleErrors = [];
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(e.stack || e.message));

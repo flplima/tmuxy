@@ -1,10 +1,12 @@
 /**
  * UI checks: the plain mock of the design (`UiMock`) on the left, the app on
- * the right, both from one recorded state at 80 x 24, on a theme face. Each play function compares what
- * the two draw (`drawnCompare.ts`): every pane's card, header, title, close
- * and text box, every tab, every top bar button, the status line, within 1px of each other relative
- * to their own frames, and the paint of the header, title, outline, header
- * bottom line, tab and status line.
+ * the right, both from one recorded state at 80 x 24, on a theme face. Each
+ * play function compares what the two draw (`drawnCompare.ts`,
+ * `textCompare.ts`): every pane's card, header, title, close, text and
+ * cursor, every tab, every top bar button and the status line, within 1px of
+ * each other relative to their own frames, their paint, and every piece of
+ * text's font, colour and strength. Under the story probe it also compares
+ * their pixels (`pixelCompare.ts`), against a budget per story.
  */
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -15,6 +17,7 @@ import threeOverOne from '../fixtures/gen/ui-check-three-over-one.json';
 import threeTabs from '../fixtures/gen/ui-check-three-tabs.json';
 import { sceneFromFixture } from './mockScene';
 import { compareDrawn, describeMismatches, type Mismatch } from './drawnCompare';
+import { CHANNEL_TOLERANCE, differingShare } from './pixelCompare';
 import { UiCheckFrame } from './UiCheckFrame';
 import { applyTheme, transitionsSettled, uiCheckRoots, type Theme } from './uiCheckSteps';
 
@@ -31,7 +34,7 @@ const meta: Meta<Args> = {
       story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          'The plain HTML/CSS mock of the design on the left, the app on the right, from one recorded state of 80 columns by 24 rows, both scaled by one factor to fit the canvas width. The play function compares what each draws: boxes within 1px of the unscaled layout relative to each frame, and the paint of the header, title, outline, header bottom line, tab, top bar buttons and status line.',
+          "The plain HTML/CSS mock of the design on the left, the app on the right, from one recorded state of 80 columns by 24 rows, both scaled by one factor to fit the canvas width. The mock draws the recorded cells in their own colours and weights, the cursor, and the status line with its bold keys and dimmed brackets, in the fonts and sizes the app uses. The play function compares what each draws: boxes within 1px of the unscaled layout relative to each frame; the paint of every pane, header, tab, top bar button and the status line; every piece of text (tab number and title, pane icon, title and close, each run of terminal text, each status line piece) by font family, size, weight, line-height, letter-spacing, colour and opacity; and the cursor's cell and colour. Under the story probe it also counts the pixels that differ between the two frames and holds the share to a budget per story that may only go down.",
       },
     },
   },
@@ -43,7 +46,35 @@ const SPLIT = { fixture: asFixture(split), start: 'split' };
 const THREE_OVER_ONE = { fixture: asFixture(threeOverOne), start: 'three-over-one' };
 const THREE_TABS = { fixture: asFixture(threeTabs), start: 'charlie-active' };
 
-function check(theme: Theme, mode: 'dark' | 'light', args: Args): Story {
+/**
+ * The share of the frames' pixels each story's mock and app may differ by
+ * (`pixelCompare.ts`), at the probe's 1280 by 800 and one device pixel per
+ * CSS pixel. A ratchet: lower a budget when the mock comes closer, never
+ * raise one to let a difference in; a difference is fixed in the mock, or in
+ * the app when the app is wrong. What is left is the cursor's and a few
+ * edges' antialiasing, drawn on different layers by the two.
+ */
+const PIXEL_BUDGET = {
+  DefaultDark: 0.0001,
+  GruvboxDark: 0.0001,
+  DraculaDark: 0.0001,
+  CharmmyLightThreeOverOne: 0.0003,
+  LisaLightThreeOverOne: 0.0002,
+  DefaultDarkThreeTabs: 0.0001,
+} as const;
+
+/** Where a screenshot is lent (the story probe), the pixels too. */
+async function holdPixels(roots: Awaited<ReturnType<typeof uiCheckRoots>>, budget: number) {
+  const share = await differingShare(roots);
+  if (share === null) return;
+  const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
+  expect(
+    share,
+    `the mock and the app differ on ${pct(share)} of their pixels (a channel off by more than ${CHANNEL_TOLERANCE}), over the budget of ${pct(budget)}`,
+  ).toBeLessThanOrEqual(budget);
+}
+
+function check(theme: Theme, mode: 'dark' | 'light', args: Args, budget: number): Story {
   return {
     args,
     play: async ({ canvasElement }) => {
@@ -65,13 +96,29 @@ function check(theme: Theme, mode: 'dark' | 'light', args: Args): Story {
       await transitionsSettled();
       const settled = compareDrawn(roots, ids);
       expect(settled, describeMismatches(settled)).toEqual([]);
+      await holdPixels(roots, budget);
     },
   };
 }
 
-export const DefaultDark = check('default', 'dark', SPLIT);
-export const GruvboxDark = check('gruvbox', 'dark', SPLIT);
-export const DraculaDark = check('dracula', 'dark', SPLIT);
-export const CharmmyLightThreeOverOne = check('charmmy', 'light', THREE_OVER_ONE);
-export const LisaLightThreeOverOne = check('lisa', 'light', THREE_OVER_ONE);
-export const DefaultDarkThreeTabs = check('default', 'dark', THREE_TABS);
+export const DefaultDark = check('default', 'dark', SPLIT, PIXEL_BUDGET.DefaultDark);
+export const GruvboxDark = check('gruvbox', 'dark', SPLIT, PIXEL_BUDGET.GruvboxDark);
+export const DraculaDark = check('dracula', 'dark', SPLIT, PIXEL_BUDGET.DraculaDark);
+export const CharmmyLightThreeOverOne = check(
+  'charmmy',
+  'light',
+  THREE_OVER_ONE,
+  PIXEL_BUDGET.CharmmyLightThreeOverOne,
+);
+export const LisaLightThreeOverOne = check(
+  'lisa',
+  'light',
+  THREE_OVER_ONE,
+  PIXEL_BUDGET.LisaLightThreeOverOne,
+);
+export const DefaultDarkThreeTabs = check(
+  'default',
+  'dark',
+  THREE_TABS,
+  PIXEL_BUDGET.DefaultDarkThreeTabs,
+);

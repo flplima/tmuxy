@@ -16,6 +16,8 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { measureCellMetrics } from '../../infra/dom/cellMetrics';
 import { gridSlack } from '../../domain/paneSlack';
 import type { PaneTree } from '../../domain/wire';
+import { CloseGlyph, MenuGlyph, OverviewGlyph, SidebarGlyph, TERMINAL_GLYPH } from './mockGlyphs';
+import type { MockRun } from './mockCells';
 import './uiMock.css';
 
 export interface MockPaneSpec {
@@ -27,7 +29,15 @@ export interface MockPaneSpec {
   height: number;
   title: string;
   active: boolean;
-  lines: string[];
+  /** Each recorded row, as runs of one colour and weight. */
+  rows: MockRun[][];
+  /** The block cursor on the active pane's cell, with the character under it. */
+  cursor: { x: number; y: number; char: string } | null;
+}
+
+export interface MockHint {
+  key: string;
+  label: string;
 }
 
 export interface MockScene {
@@ -35,19 +45,22 @@ export interface MockScene {
   panes: MockPaneSpec[];
   /** tmux's split tree, which the padding is shared along. */
   tree: PaneTree | null;
-  status: { left: string; right: string };
+  status: { hints: MockHint[]; host: string; session: string };
   /** Floats over the active tab, sized in cells (the pane header comes on top). */
   floats: { id: string; cols: number; rows: number; title: string }[];
 }
 
 interface ThemeCell {
   cw: number;
+  /** The letter-spacing that pads the font's advance to the cell. */
+  gap: number;
   padding: number;
 }
 
 function measure(): ThemeCell {
   const padding = getComputedStyle(document.documentElement).getPropertyValue('--pane-padding');
-  return { cw: measureCellMetrics().cellWidth, padding: parseFloat(padding) || 0 };
+  const { cellWidth, cellGap } = measureCellMetrics();
+  return { cw: cellWidth, gap: cellGap, padding: parseFloat(padding) || 0 };
 }
 
 /** The cell and padding of the theme that is on, measured again when it changes. */
@@ -57,7 +70,7 @@ function useThemeCell(): ThemeCell {
     const update = () =>
       setCell((was) => {
         const now = measure();
-        return now.cw === was.cw && now.padding === was.padding ? was : now;
+        return now.cw === was.cw && now.gap === was.gap && now.padding === was.padding ? was : now;
       });
     // A theme is a stylesheet swapped in <head> and a class on <html>; its
     // font arrives after both.
@@ -76,53 +89,58 @@ function useThemeCell(): ThemeCell {
 
 const NUMERALS = '➊➋➌➍➎➏➐➑➒';
 
-const TerminalIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-    <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
-    <path d="M4.5 6l2 2-2 2M8 10.5h3.5" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+/** The header's icon, title and close, as a tiled pane and a float draw them. */
+function MockHead({ title, close }: { title: string; close: boolean }) {
+  return (
+    <div className="uim-head">
+      <span className="uim-icon">
+        <span className="uim-icon-glyph">{TERMINAL_GLYPH}</span>
+      </span>
+      <span className="uim-titles">
+        <span className="uim-tab-title">
+          <span className="uim-title">{title}</span>
+        </span>
+      </span>
+      {close && (
+        <span className="uim-close" aria-hidden="true">
+          ✕
+        </span>
+      )}
+    </div>
+  );
+}
 
-/*
- * The top bar's buttons, drawn as the app draws them (`AppMenu`,
- * `SidebarGlyph`, `TabOverviewToggle`, `NewTabButton`): the same 16px glyphs,
- * restated here so the mock imports no app component.
- */
-const MenuGlyph = () => (
-  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-    <rect x="2" y="3" width="12" height="1.5" rx="0.5" />
-    <rect x="2" y="7.25" width="12" height="1.5" rx="0.5" />
-    <rect x="2" y="11.5" width="12" height="1.5" rx="0.5" />
-  </svg>
-);
+const runStyle = (run: MockRun): CSSProperties => ({
+  color: run.color,
+  backgroundColor: run.background,
+  fontWeight: run.bold ? 'bold' : undefined,
+  fontStyle: run.italic ? 'italic' : undefined,
+  textDecorationLine: run.underline ? 'underline' : undefined,
+});
 
-const SidebarGlyph = ({ side }: { side: 'left' | 'right' }) => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
-    <rect x="2" y="2.75" width="12" height="10.5" rx="1.5" strokeWidth="1.3" />
-    <rect
-      x={side === 'left' ? 2 : 9.5}
-      y="2.75"
-      width="4.5"
-      height="10.5"
-      rx="1.5"
-      fill="currentColor"
-      stroke="none"
-    />
-  </svg>
-);
+/** The pane's rows, each run a span. */
+function MockText({ pane }: { pane: MockPaneSpec }) {
+  return (
+    <div className="uim-text-area">
+      <div className="uim-text">
+        {pane.rows.map((runs, y) => (
+          <div key={y} className="uim-row">
+            {runs.map((run, i) => (
+              <span key={i} style={runStyle(run)}>
+                {run.text}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-const OverviewGlyph = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-    <rect x="2" y="2" width="5" height="5" rx="1" />
-    <rect x="9" y="2" width="5" height="5" rx="1" />
-    <rect x="2" y="9" width="5" height="5" rx="1" />
-    <rect x="9" y="9" width="5" height="5" rx="1" />
-  </svg>
-);
-
-function MockPane({ pane, slack }: { pane: MockPaneSpec; slack: Slack }) {
+/** A pane's box on the grid, in cells and the pixels of its theme padding. */
+function paneVars(pane: MockPaneSpec, slack: Slack): CSSProperties {
   const headerRows = pane.y > 0 ? 1 : 0;
-  const style = {
+  return {
     '--col': pane.x - 0.5,
     '--row': pane.y - headerRows,
     '--cols': pane.width + 1,
@@ -134,30 +152,58 @@ function MockPane({ pane, slack }: { pane: MockPaneSpec; slack: Slack }) {
     '--sw': `${slack.extraX}px`,
     '--sh': `${slack.extraY}px`,
   } as CSSProperties;
+}
+
+function MockPane({ pane, slack }: { pane: MockPaneSpec; slack: Slack }) {
   return (
     <section
       className={pane.active ? 'uim-pane uim-pane-on' : 'uim-pane'}
       data-pane-id={pane.id}
       aria-label={`Mock pane ${pane.id}`}
-      style={style}
+      style={paneVars(pane, slack)}
     >
-      <div className="uim-head">
-        <span className="uim-icon">
-          <TerminalIcon />
-        </span>
-        <span className="uim-titles">
-          <span className="uim-tab-title">
-            <span className="uim-title">{pane.title}</span>
-          </span>
-        </span>
-        <span className="uim-close" aria-hidden="true">
-          ✕
-        </span>
-      </div>
-      <div className="uim-text-area">
-        <div className="uim-text">{pane.lines.join('\n')}</div>
-      </div>
+      <MockHead title={pane.title} close />
+      <MockText pane={pane} />
     </section>
+  );
+}
+
+/**
+ * The cursor's block over its cell, with the character under it. On the grid
+ * rather than in its pane, as the app draws it on a layer of its own over
+ * every pane: inside the pane's layer it would land a fraction of a pixel off.
+ */
+function MockCursor({ pane, slack }: { pane: MockPaneSpec; slack: Slack }) {
+  if (!pane.cursor) return null;
+  const { x, y, char } = pane.cursor;
+  const style = { ...paneVars(pane, slack), '--cx': x, '--cy': y } as CSSProperties;
+  return (
+    <span className="uim-term-cursor" data-pane-id={pane.id} style={style}>
+      {char}
+    </span>
+  );
+}
+
+/** The status line: the key hints on the left, the host and session on the right. */
+function MockStatus({ hints, host, session }: MockScene['status']) {
+  return (
+    <footer className="uim-status">
+      <span className="uim-hints">
+        {hints.map((hint, i) => (
+          <span key={hint.key}>
+            {i > 0 && <span className="uim-hint-sep"> · </span>}
+            <span className="uim-hint-bracket">[</span>
+            <kbd className="uim-hint-key">{hint.key}</kbd>
+            <span className="uim-hint-bracket">]</span>{' '}
+            <span className="uim-hint-label">{hint.label}</span>
+          </span>
+        ))}
+      </span>
+      <span className="uim-status-right">
+        <span className="uim-host">{host}</span>
+        <span className="uim-session">{session}</span>
+      </span>
+    </footer>
   );
 }
 
@@ -176,7 +222,7 @@ export function UiMock({
   cols: number;
   rows: number;
 }) {
-  const { cw, padding } = useThemeCell();
+  const { cw, gap, padding } = useThemeCell();
   const tiles = scene.panes.map((p) => ({ ...p, tmuxId: p.id }));
   const slack = gridSlack(tiles, padding, scene.tree);
   const grid = {
@@ -187,7 +233,14 @@ export function UiMock({
     <div
       className="uim"
       data-ui-mock
-      style={{ width: frame.width, height: frame.height, '--cw': `${cw}px` } as CSSProperties}
+      style={
+        {
+          width: frame.width,
+          height: frame.height,
+          '--cw': `${cw}px`,
+          '--cell-gap': `${gap}px`,
+        } as CSSProperties
+      }
     >
       <nav className="uim-tabs" aria-label="Mock tabs">
         <span className="uim-cluster">
@@ -208,7 +261,9 @@ export function UiMock({
               <span className="uim-tab-n">{NUMERALS[i]}</span>
               <span className="uim-tab-name">{tab.name}</span>
               <span className="uim-tab-x">
-                <span>✕</span>
+                <span>
+                  <CloseGlyph />
+                </span>
               </span>
             </span>
           ))}
@@ -232,6 +287,9 @@ export function UiMock({
           {scene.panes.map((pane) => (
             <MockPane key={pane.id} pane={pane} slack={slack.panes.get(pane.id) ?? NONE} />
           ))}
+          {scene.panes.map((pane) => (
+            <MockCursor key={pane.id} pane={pane} slack={slack.panes.get(pane.id) ?? NONE} />
+          ))}
         </div>
         {scene.floats.map((f) => (
           <section
@@ -241,23 +299,11 @@ export function UiMock({
             aria-label={`Mock float ${f.id}`}
             style={{ '--float-cols': f.cols, '--float-rows': f.rows } as CSSProperties}
           >
-            <div className="uim-head">
-              <span className="uim-icon">
-                <TerminalIcon />
-              </span>
-              <span className="uim-titles">
-                <span className="uim-tab-title">
-                  <span className="uim-title">{f.title}</span>
-                </span>
-              </span>
-            </div>
+            <MockHead title={f.title} close={false} />
           </section>
         ))}
       </div>
-      <footer className="uim-status">
-        <span>{scene.status.left}</span>
-        <span>{scene.status.right}</span>
-      </footer>
+      <MockStatus {...scene.status} />
     </div>
   );
 }

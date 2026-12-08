@@ -8,11 +8,10 @@
 import type { Fixture } from '../fixtures/FixtureAdapter';
 import type { PaneTree } from '../../domain/wire';
 import type { MockScene } from './UiMock';
+import { rowRuns } from './mockCells';
 
 type State = Fixture['states'][string];
 type WirePane = State['panes'][number];
-
-const lineText = (row: readonly { c: string }[]): string => row.map((cell) => cell.c).join('');
 
 /** What the header names a pane by: its title, or the program it runs. */
 const titleOf = (pane: WirePane): string => pane.title || pane.command;
@@ -49,7 +48,12 @@ export function sceneFromFixture(fixture: Fixture, stateName: string): MockScene
       height: p.height,
       title: titleOf(p),
       active: p.tmux_id === state.active_pane_id && !keyboardInFloat,
-      lines: p.content.map(lineText),
+      rows: p.content.map(rowRuns),
+      // The block the app draws over the active pane's cell (SmoothCursor).
+      cursor:
+        p.tmux_id === state.active_pane_id && !keyboardInFloat && !p.cursor_hidden
+          ? { x: p.cursor_x, y: p.cursor_y, char: p.content[p.cursor_y]?.[p.cursor_x]?.c ?? ' ' }
+          : null,
     }));
   const prefix = keyLabel(fixture.keybindings.prefix_key);
   return {
@@ -57,9 +61,16 @@ export function sceneFromFixture(fixture: Fixture, stateName: string): MockScene
     panes,
     tree: (window?.pane_tree ?? null) as PaneTree | null,
     floats,
+    // The app's normal-mode hints (`components/statusLineHints.ts`): the
+    // prefix, the ctrl+hjkl panes the recorded config binds, the tab chord.
     status: {
-      left: `[${prefix}] prefix · [ctrl+hjkl] panes · [ctrl+1-9] tabs`,
-      right: `${fixture.hostname ?? 'localhost'}  [${state.session_name}]`,
+      hints: [
+        { key: prefix, label: 'prefix' },
+        { key: 'ctrl+hjkl', label: 'panes' },
+        { key: 'ctrl+1-9', label: 'tabs' },
+      ],
+      host: fixture.hostname ?? 'localhost',
+      session: `[${state.session_name}]`,
     },
   };
 }
