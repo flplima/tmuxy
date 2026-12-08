@@ -92,6 +92,38 @@ export function cycleTimeline(steps: CycleStep[]): Loop {
   return { tl, segments, passMs, stillMs: moving[0].end };
 }
 
+/**
+ * The mock draws each cursor on the grid, over its pane's resting place. This
+ * returns what keeps them on their panes: called after the timeline writes a
+ * frame, it moves every cursor by as much as its pane is off its resting
+ * place, and fades it with the pane.
+ */
+function cursorsOnPanes(owner: HTMLElement): () => void {
+  const pairs = [...owner.querySelectorAll<HTMLElement>('.uim-term-cursor[data-pane-id]')].flatMap(
+    (cursor) => {
+      const pane = cursor.parentElement?.querySelector<HTMLElement>(
+        `.uim-pane[data-pane-id="${CSS.escape(cursor.dataset.paneId!)}"]`,
+      );
+      if (!pane) return [];
+      const { left, top } = pane.style;
+      pane.style.left = '';
+      pane.style.top = '';
+      const rest = { left: pane.offsetLeft, top: pane.offsetTop };
+      pane.style.left = left;
+      pane.style.top = top;
+      return [{ cursor, pane, rest }];
+    },
+  );
+  return () => {
+    for (const { cursor, pane, rest } of pairs) {
+      const dx = pane.offsetLeft - rest.left;
+      const dy = pane.offsetTop - rest.top;
+      cursor.style.translate = dx || dy ? `${dx}px ${dy}px` : '';
+      cursor.style.opacity = pane.style.opacity;
+    }
+  };
+}
+
 /** Whether the page asks for no motion: a loop then shows where its first motion ends, and stays. */
 export const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -116,7 +148,11 @@ export class LoopPlayer {
     this.name = name;
     livePlayers.add(this);
     this.stopFollowing ??= subscribePlayback(this.follow);
-    loop.tl.onUpdate = () => this.setStep(labelAt(loop.segments, loop.tl.iterationCurrentTime));
+    const placeCursors = cursorsOnPanes(owner);
+    loop.tl.onUpdate = () => {
+      placeCursors();
+      this.setStep(labelAt(loop.segments, loop.tl.iterationCurrentTime));
+    };
     loop.tl.seek(reducedMotion() ? loop.stillMs : 0);
     this.follow();
   }
@@ -124,6 +160,10 @@ export class LoopPlayer {
   /** Stops the loop, takes its styles off the pieces it moved, and forgets it. */
   detach(): void {
     this.loop?.tl.revert();
+    for (const cursor of this.owner?.querySelectorAll<HTMLElement>('.uim-term-cursor') ?? []) {
+      cursor.style.translate = '';
+      cursor.style.opacity = '';
+    }
     this.loop = null;
     livePlayers.delete(this);
     this.stopFollowing?.();
