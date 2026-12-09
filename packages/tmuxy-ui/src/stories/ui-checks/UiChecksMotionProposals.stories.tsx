@@ -14,6 +14,7 @@ import { checkCycle, checkPlayback, setPlayback } from './loopCheck';
 import { MotionProposals } from './MotionProposals';
 import { PROPOSALS } from './motionsProposed';
 import type { StepInfo } from './motionEntry';
+import { wholeMockOff } from './mockStages';
 
 const meta: Meta = {
   title: 'UI checks/Motion proposals',
@@ -59,7 +60,7 @@ export const ProposalDemos: Story = {
     const built = () =>
       canvasElement.querySelectorAll('[data-motion-demo^="proposal-"][data-steps]');
     await waitFor(() => expect(built().length).toBe(DEMO_COUNT), { timeout: 10000 });
-    const off = stepsOff(canvasElement);
+    const off = [...stepsOff(canvasElement), ...wholeMockOff(canvasElement)];
     expect(off, off.join('\n')).toEqual([]);
     expect(
       canvasElement.querySelector('[data-motion-proposals]')?.textContent,

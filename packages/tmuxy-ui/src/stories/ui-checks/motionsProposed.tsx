@@ -10,8 +10,7 @@ import { asFixture } from '../fixtures/FixtureAdapter';
 import panes from '../fixtures/gen/ui-check-panes.json';
 import moves from '../fixtures/gen/ui-check-moves.json';
 import zoom from '../fixtures/gen/ui-check-zoom.json';
-import { at } from './demoParts';
-import { FocusPane, MiniPane } from './demoPieces';
+import { DESK_LEFT, FLOAT_SCENE } from './mockStages';
 import type { Step, StepInfo } from './motionEntry';
 import { PiecePair, ScenePair } from './ProposalPair';
 import * as S from './proposalSteps';
@@ -192,7 +191,7 @@ export const PROPOSALS: Proposal[] = [
       <PiecePair
         id="proposal-float"
         name="Float"
-        stage={() => <MiniPane name="float" on box={at(60, 20, 240, 110)} />}
+        stage={{ kind: 'desk', scene: FLOAT_SCENE }}
         now={S.FLOAT_NOW}
         proposed={S.FLOAT_PROPOSED}
       />
@@ -222,12 +221,7 @@ export const PROPOSALS: Proposal[] = [
       <PiecePair
         id="proposal-focus"
         name="Focus"
-        stage={() => (
-          <>
-            <FocusPane name="a" box={at(8, 8, 168, 134)} text="$ make" />
-            <FocusPane name="b" on box={at(184, 8, 168, 134)} text="$ git status" />
-          </>
-        )}
+        stage={{ kind: 'desk', layers: [DESK_LEFT] }}
         now={S.FOCUS_NOW}
         proposed={S.FOCUS_PROPOSED}
       />

@@ -5,14 +5,15 @@
  * the app's own timing, so a pass ends where the next begins. Two motions
  * that are the halves of one cycle (split and close, zoom in and out, a menu
  * opening and closing) share one demo. Also the helpers the demos are built
- * with: a piece moving on a motion's timing, a stage of plain pieces, a pane
- * scene from recorded states.
+ * with: a piece moving on a motion's timing, a demo over the whole mock with
+ * its pieces, a pane scene from recorded states.
  */
 
 import type { ReactNode } from 'react';
 import type { Timeline } from 'animejs';
 import type { Fixture } from '../fixtures/FixtureAdapter';
-import { MotionDemo, SceneDemo, type Cycle, type SceneStates } from './MotionDemo';
+import { SceneDemo, type Cycle, type SceneStates } from './MotionDemo';
+import { StageDemo, type Stage } from './mockStages';
 import type { CycleStep } from './motionLoop';
 import type { Moves, Timing } from './motionReference';
 
@@ -91,25 +92,28 @@ const cycleOf = <S,>(steps: Step<S>[], s: S): CycleStep[] =>
 const listed = <S,>(steps: Step<S>[]): StepInfo[] =>
   steps.map(({ label, timing, motion, note }) => ({ label, timing, motion, note }));
 
-/** A demo over a stage of plain pieces. */
+/** Puts a demo's pieces where the app puts them, measured on its stage before the cycle is built. */
+export type Place = (stage: HTMLElement) => void;
+
+/** A demo over the whole mock, its pieces placed by `place`. */
 export function pieceDemo(def: {
   id: string;
   name: string;
   motions: MotionEntry[];
   steps: Step<HTMLElement>[];
-  stage: ReactNode;
+  stage: Stage;
+  place?: Place;
 }): DemoEntry {
-  const cycle: Cycle = (stage) => cycleOf(def.steps, stage);
+  const cycle: Cycle = (stage) => {
+    def.place?.(stage);
+    return cycleOf(def.steps, stage);
+  };
   return {
     id: def.id,
     name: def.name,
     motions: def.motions,
     steps: listed(def.steps),
-    Demo: () => (
-      <MotionDemo id={def.id} name={def.name} cycle={cycle}>
-        {def.stage}
-      </MotionDemo>
-    ),
+    Demo: () => <StageDemo id={def.id} name={def.name} cycle={cycle} stage={def.stage} />,
   };
 }
 
@@ -146,8 +150,10 @@ export function sceneDemo(def: {
 export const single = (
   motion: MotionEntry,
   steps: Step<HTMLElement>[],
-  stage: ReactNode,
-): DemoEntry => pieceDemo({ id: motion.id, name: motion.name, motions: [motion], steps, stage });
+  stage: Stage,
+  place?: Place,
+): DemoEntry =>
+  pieceDemo({ id: motion.id, name: motion.name, motions: [motion], steps, stage, place });
 
 export const CHECKED: Record<Checked, string> = {
   app: 'Checked against the app',

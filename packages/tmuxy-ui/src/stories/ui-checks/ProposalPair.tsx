@@ -7,7 +7,8 @@
 
 import { useCallback, useMemo, type ReactNode } from 'react';
 import type { Fixture } from '../fixtures/FixtureAdapter';
-import { MotionDemo, SceneDemo, type SceneStates } from './MotionDemo';
+import { SceneDemo, type SceneStates } from './MotionDemo';
+import { StageDemo, type Stage } from './mockStages';
 import { PassSync, type CycleStep } from './motionLoop';
 import type { Step } from './motionEntry';
 
@@ -63,11 +64,11 @@ export function ScenePair(p: {
   );
 }
 
-/** Two demos over a stage of plain pieces, today's above the proposal. */
+/** Two demos over the whole mock and its pieces, today's above the proposal. */
 export function PiecePair(p: {
   id: string;
   name: string;
-  stage: () => ReactNode;
+  stage: Stage;
   now: Step<HTMLElement>[];
   proposed: Step<HTMLElement>[];
 }) {
@@ -80,19 +81,22 @@ export function PiecePair(p: {
   return (
     <>
       <Side which="Now">
-        <MotionDemo id={`${p.id}-now`} name={`${p.name}, now`} cycle={now} together={together}>
-          {p.stage()}
-        </MotionDemo>
+        <StageDemo
+          id={`${p.id}-now`}
+          name={`${p.name}, now`}
+          cycle={now}
+          together={together}
+          stage={p.stage}
+        />
       </Side>
       <Side which="Proposed">
-        <MotionDemo
+        <StageDemo
           id={`${p.id}-proposed`}
           name={`${p.name}, proposed`}
           cycle={proposed}
           together={together}
-        >
-          {p.stage()}
-        </MotionDemo>
+          stage={p.stage}
+        />
       </Side>
     </>
   );

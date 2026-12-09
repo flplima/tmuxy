@@ -8,14 +8,17 @@ import { MotionProposals } from './MotionProposals';
 # Every motion
 
 Every way tmuxy's UI moves, written down and played by [anime.js](https://animejs.com) over
-plain pieces of the mock (`uiMock.css`, the same mock the UI checks hold the app to). There is
+the whole plain mock (`uiMock.css`, the same mock the UI checks hold the app to). There is
 no app on this page: no app component, no state machine, only the timings the app's own CSS and
 code state, copied into `motionReference.ts`. The motion checks use those same constants, so a
 demo here and the reference a check measures the app against cannot drift apart.
 
-Each demo is drawn as wide as this column, at its own number of rows and columns, and plays a
-cycle: three seconds on where it starts, the motion, a short hold, then the motion that brings the
-UI back where it began (a close after a split, a zoom out after a zoom in, the drawer going after it
+Each demo draws the whole UI, and the motion where the app makes it: a menu drops from its
+button, a toast sits under the top bar, a drawer slides over the panes. A desktop demo is the top
+bar, the panes and the status line at 80 by 24 cells, as wide as this column. A phone demo is the
+whole phone screen, upright: the tab strip, the terminal, the keys and the sheet under them
+(`PhoneMock.tsx`). Each plays a cycle: one second on where it starts, the motion, one second on
+where it ends, then the motion that brings the UI back where it began (a close after a split, a zoom out after a zoom in, the drawer going after it
 slid in), each on the app's own timing for it. The last frame of a pass is the first of the next,
 so nothing snaps. Two motions that are the halves of one cycle share one demo, which lists its
 steps in order; the table keeps one row per motion, and its link lands on the motion's own entry
@@ -27,7 +30,8 @@ The holds are part of each demo's timeline, so they slow down with it.
 **Pause** and **Speed** (0.25x, 0.5x, 1x) are in Storybook's toolbar above this page: one setting
 for every demo on it at once, and for the looping mock of each `UI checks/Motion` story. They show
 on those pages only. With reduced motion on, a demo shows where its first motion ends and does not
-loop.
+loop. A demo plays only while it is on screen or close to it, so the page stays light; scrolled
+away, it holds where it was.
 
 **Checked against the app** means a story runs the same move through the app's user path and
 holds it to the timeline: under `UI checks/Motion` every frame the app paints is compared with

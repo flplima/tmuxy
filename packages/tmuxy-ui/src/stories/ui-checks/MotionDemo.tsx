@@ -1,8 +1,8 @@
 /**
  * One demo of the motion catalogue: a cycle of motions played by anime.js
- * over plain mock pieces in a loop, paused and sped as the toolbar says
+ * over the whole plain mock in a loop, paused and sped as the toolbar says
  * (`motionPlayback.ts`), with the step it is in named under it. No app
- * component: a stage of plain elements (`uiMock.css`), or the mock of
+ * component: the mock and its pieces (`mockStages.tsx`), or the mock of
  * recorded states (`SceneDemo`).
  *
  * A stage lays out at its own size and is drawn as wide as the column it
@@ -22,6 +22,7 @@ import { UiMock } from './UiMock';
 import { sceneFromFixture } from './mockScene';
 import { relativeBox } from './drawnCompare';
 import { useGridBox } from '../gridBox';
+import './demoMock.css';
 import type { Fixture } from '../fixtures/FixtureAdapter';
 import type { Frame } from './motionCompare';
 import type { MockSides } from './paneReferences';
@@ -31,11 +32,18 @@ export type Cycle = (stage: HTMLElement) => CycleStep[];
 
 const figure = { margin: '8px 0 24px' } as const;
 
-/** A stage of plain pieces, in its own px: 360 by 150 inside its 1px border, where `at` places them. */
-const STAGE = { width: 362, height: 152 } as const;
+/** How far outside the viewport a demo still plays, so one scrolled to is already moving. */
+const NEAR = '200px 0px';
 
-/** How far to zoom a stage `width` wide to fill the figure, followed as the figure resizes. */
-function useFitZoom(width: number) {
+/** The size a stage holds while the grid it draws is still being measured. */
+export const STAGE = { width: 362, height: 152 } as const;
+
+/**
+ * How far to zoom a stage to fill the figure's width, followed as the figure
+ * resizes; a stage taller than `aspect` times that width (a phone) is drawn
+ * that tall instead, and centred.
+ */
+function useFitZoom({ width, height }: { width: number; height: number }, aspect = Infinity) {
   const ref = useRef<HTMLElement>(null);
   const [room, setRoom] = useState<number | null>(null);
   useEffect(() => {
@@ -46,7 +54,8 @@ function useFitZoom(width: number) {
     return () => observer.disconnect();
   }, []);
   // A hair under the room, so rounding never makes the page scroll sideways.
-  return { ref, zoom: room ? Math.max(room - 1, 0) / width : null };
+  const fill = room ? Math.max(room - 1, 0) : null;
+  return { ref, zoom: fill && Math.min(fill / width, (fill * aspect) / height) };
 }
 
 /**
@@ -75,8 +84,8 @@ export function MotionDemo({
   name,
   cycle,
   ready = true,
-  className = 'uim uim-demo',
-  size = STAGE,
+  size,
+  aspect,
   together,
   children,
 }: {
@@ -87,17 +96,28 @@ export function MotionDemo({
   together?: PassSync;
   /** False while the stage is still measuring what the motion needs. */
   ready?: boolean;
-  className?: string;
   /** The stage's own size, in px, before it is zoomed to the figure's width. */
-  size?: { width: number; height: number };
+  size: { width: number; height: number };
+  /** The tallest the stage is drawn, as a share of the figure's width. */
+  aspect?: number;
   children: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
-  const fit = useFitZoom(size.width);
+  const fit = useFitZoom(size, aspect);
   const [player] = useState(() => new LoopPlayer());
   const [steps, setSteps] = useState<string | null>(null);
   const fontLoaded = useMonoFont();
   const drawn = ready && fontLoaded && fit.zoom !== null;
+  useEffect(() => {
+    const el = fit.ref.current;
+    if (!el) return;
+    // Only a demo near the viewport plays: a page of dozens stays light.
+    const observer = new IntersectionObserver(([entry]) => player.setNear(entry.isIntersecting), {
+      rootMargin: NEAR,
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fit.ref, player]);
   useEffect(() => {
     const el = stage.current;
     if (!drawn || !el) return;
@@ -127,8 +147,8 @@ export function MotionDemo({
     >
       <div
         ref={stage}
-        className={className}
-        style={{ ...size, zoom: fit.zoom ?? 1, boxSizing: 'border-box' }}
+        className="uim-demo-scene"
+        style={{ ...size, zoom: fit.zoom ?? 1, boxSizing: 'border-box', margin: '0 auto' }}
         aria-label={`${name} demo`}
         role="img"
       >
@@ -231,18 +251,17 @@ export function SceneDemo({
       name={name}
       cycle={run}
       ready={!!frame}
-      className="uim-demo-scene"
       size={frame ?? STAGE}
       together={together}
     >
       {frame && (
         <div style={{ position: 'relative', width: frame.width }}>
           <div data-scene-shown>
-            <UiMock scene={scenes.get(show)!} frame={frame} {...grid} />
+            <UiMock scene={scenes.get(show)!} frame={frame} plain {...grid} />
           </div>
           {states.map((state) => (
             <div key={state} data-scene-state={state} style={hidden} aria-hidden="true">
-              <UiMock scene={scenes.get(state)!} frame={frame} {...grid} />
+              <UiMock scene={scenes.get(state)!} frame={frame} plain {...grid} />
             </div>
           ))}
         </div>

@@ -42,6 +42,7 @@ import { LoopPlayer, livePlayers } from './motionLoop';
 import { checkCycle, checkPlayback, setPlayback } from './loopCheck';
 import { MotionCatalogue, MotionTable } from './MotionCatalogue';
 import { DEMOS, MOTIONS } from './motionList';
+import { wholeMockOff } from './mockStages';
 
 /** The mock's loop, one per story page: the frame shows its controls, the check hands it a timeline. */
 const loop = new LoopPlayer();
@@ -66,7 +67,7 @@ const meta: Meta<Args> = {
       story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own, as a cycle: three seconds on the start state, the motion, a hold, then the motion that brings it back (a split closes again, a zoom zooms back out, a float goes at once), so each pass ends where the next begins, with the step in progress named beside it (Pause, and 0.25x, 0.5x or 1x, in Storybook’s toolbar). The close story’s mock draws only the pane left, so it plays its motion and holds. The app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
+          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own, as a cycle: one second on the start state, the motion, one second on its end, then the motion that brings it back (a split closes again, a zoom zooms back out, a float goes at once), so each pass ends where the next begins, with the step in progress named beside it (Pause, and 0.25x, 0.5x or 1x, in Storybook’s toolbar). The close story’s mock draws only the pane left, so it plays its motion and holds. The app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
       },
     },
   },
@@ -367,7 +368,8 @@ function fontsOff(canvasElement: HTMLElement): string[] {
  * loop each one builds plays the steps its entry lists, each motion is a step
  * of its demo on its constant in motionReference.ts, and its anchor lands on
  * that demo; every demo's text is in the mono font, its face loaded (the
- * docs page's own typography must not reach it). It runs under reduced
+ * docs page's own typography must not reach it), and every demo draws the
+ * whole mock (`wholeMockOff`). It runs under reduced
  * motion, so every demo stands still where its first motion ends while axe reads the page: a looping fade caught half
  * way is a contrast the page never keeps. The motion stories above hold the
  * controls to axe and to what they do.
@@ -390,6 +392,7 @@ export const EveryMotionDemo: Story = {
       ...stepsOff(canvasElement),
       ...motionsOff(canvasElement),
       ...fontsOff(canvasElement),
+      ...wholeMockOff(canvasElement),
     ];
     expect(off, off.join('\n')).toEqual([]);
     const note = canvasElement.querySelector('[data-loop-note]');
@@ -398,8 +401,8 @@ export const EveryMotionDemo: Story = {
 };
 
 /**
- * The same page, playing: each demo is a cycle (its start held three
- * seconds, its motion, a hold, its way back) that ends as it began, so the
+ * The same page, playing: each demo is a cycle (its start held one
+ * second, its motion, a one second hold, its way back) that ends as it began, so the
  * next pass goes on without a snap; every hold is still and every step moves
  * from where its constant says it starts to where it ends, and the pass lasts
  * its holds and steps (`checkCycle`, read by seeking each timeline, never by

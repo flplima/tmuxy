@@ -10,7 +10,7 @@ import { applyTheme, STYLESHEET_LOADED_EVENT } from '../../infra/themeManager';
 import { BUNDLED_THEMES } from '../../domain/tmuxyConstants.gen';
 import { CHECKED, type DemoEntry, type MotionEntry, type StepInfo } from './motionEntry';
 import { DEMOS, MOTIONS } from './motionList';
-import { HOLD_MS, START_HOLD_MS } from './motionLoop';
+import { HOLD_MS } from './motionLoop';
 import { PlaybackStatus } from './PlaybackStatus';
 
 /** Above the demos: the theme, and how they play. */
@@ -96,13 +96,15 @@ const stepText = ({ label, timing, note }: StepInfo) =>
     ? `${label}: at once (${note})`
     : `${label}: ${timing.duration}ms, ${timing.easing}${note ? ` (${note})` : ''}`;
 
+const HOLD = `${HOLD_MS / 1000}s`;
+
 /** The cycle, step by step, holds included. */
 function Steps({ steps }: { steps: StepInfo[] }) {
   return (
     <>
       <p>
-        Each pass: {START_HOLD_MS / 1000}s on the start, then
-        {steps.length > 1 ? ` ${HOLD_MS}ms between steps:` : `, and ${HOLD_MS}ms on its end:`}
+        Each pass: {HOLD} on the start, then
+        {steps.length > 1 ? ` ${HOLD} between steps:` : `, and ${HOLD} on its end:`}
       </p>
       <ol>
         {steps.map((step) => (

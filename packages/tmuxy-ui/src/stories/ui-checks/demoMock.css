@@ -1,0 +1,555 @@
+/*
+ * The pieces the motion catalogue (`Motion.mdx`) moves over the whole mock,
+ * for chrome the mock itself does not draw, and the phone mock
+ * (`PhoneMock.tsx`). Each restates its app rule, named above it, in theme
+ * tokens only, like `uiMock.css`; a demo puts it where the app puts it
+ * (`mockStages.tsx`).
+ */
+
+.uim-demo-scene {
+  overflow: hidden;
+}
+
+/* Over the mock's panes, its cursor included. */
+.uim-piece {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 3;
+}
+
+/* The floating menu (floating/Menu.css): square, bordered, on the dark
+   ground, its items 4px by 12px in the base size. */
+.uim-menu-list {
+  min-width: 200px;
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  border: 1px solid var(--border-medium);
+  font-size: var(--font-size-base);
+}
+
+.uim-menu-list > div {
+  padding: 4px 12px;
+}
+
+.uim-menu-sep {
+  height: 1px;
+  background: var(--border-medium);
+}
+
+/* The tab preview (TabPreview.css, 280px wide, TabPreview.tsx): a picture of
+   the tab in a padded card. */
+.uim-preview {
+  width: 280px;
+  padding: var(--spacing-2xl);
+  background: var(--bg-dark);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.uim-preview-frame {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(var(--pane-header-bg) 0 12%, var(--term-background) 0);
+}
+
+/* The tooltip (Tooltip.css). */
+.uim-tooltip {
+  padding: 3px 7px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--font-size-base);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* A tmux message (Snackbar.css, `.snackbar.is-info`): under the top bar,
+   12px from the right edge. */
+.uim-toast {
+  top: calc(var(--statusbar-height) + 6px);
+  right: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--term-background);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-md);
+  font-size: var(--font-size-md);
+  line-height: 1.4;
+}
+
+.uim-toast-x {
+  width: 18px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* A sidebar peeking (styles/sidebars.css): the backdrop over the pane area,
+   the column over its left side, 30 cells wide (SIDEBAR_DOCK), on the
+   window's ground. */
+.uim-peek-backdrop {
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.uim-peek-column {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(30 * var(--cw));
+  background: rgb(var(--window-bg-rgb));
+  border-right: 1px solid var(--border-medium);
+}
+
+/* The tree in the column (styles/sidebar-tree.css). */
+.uim-tree {
+  --tree-row: calc(var(--line-height-terminal) * 0.85);
+  padding: var(--spacing-lg) 0;
+  color: var(--term-foreground);
+  font-size: var(--tmuxy-small-font-size);
+}
+
+.uim-tree-row {
+  display: flex;
+  align-items: center;
+  height: var(--tree-row);
+  margin-inline: var(--spacing-md);
+  padding: 0 calc(var(--spacing-2xl) - var(--spacing-md));
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.uim-tree-tab {
+  padding-block: 3px;
+  font-weight: 600;
+}
+
+.uim-tree-children {
+  overflow: hidden;
+}
+
+/* A drawer (FloatPane.tsx, Modal.css): docked to the pane area's left edge,
+   its full height, under the modal's 28px header. */
+.uim-drawer {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(40 * var(--cw));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-black);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.uim-drawer-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--spacing-lg);
+  background: var(--bg-elevated-alt);
+  font-size: var(--font-size-md);
+}
+
+.uim-drawer-text {
+  padding: 0 calc(var(--cw) / 2);
+  color: var(--term-foreground);
+  font-size: var(--tmuxy-font-size, 15px);
+  line-height: var(--line-height-terminal);
+  white-space: pre;
+}
+
+/* A divider in its gutter, drawn as a line so its glide shows (the app's is
+   a clear hit area, `.resize-divider`). */
+.uim-divider {
+  width: 2px;
+  background: var(--pane-focus-border);
+}
+
+/* The drop ghost (`.pane-drag-ghost`, styles/pane-layout.css). */
+.uim-ghost {
+  border: 1px dotted var(--theme-accent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--theme-accent) 25%, var(--term-background));
+  opacity: 0.3;
+}
+
+/* The copy flash's wash over the copied text (`.copy-flash`). */
+.uim-wash {
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--theme-accent) 55%, transparent);
+}
+
+/* The scroll position thumb (terminal/TerminalPaneScroll.tsx): 7px wide, 3px
+   from the pane's right edge. */
+.uim-thumb {
+  width: 7px;
+  min-height: 30px;
+  border-radius: var(--radius-lg);
+  background: rgb(255 255 255 / 0.4);
+  opacity: 0;
+}
+
+/* A tab under the pointer (WindowTabs.css `.tab-name:hover`), laid over the
+   tab and shown by its opacity. */
+.uim-tab.uim-tab-hover {
+  background-color: var(--tab-bg-hover);
+  color: var(--text-primary);
+  font-size: var(--tmuxy-small-font-size);
+}
+
+/* The Tab Overview (styles/tab-overview.css): over the pane area, a card per
+   tab, three across; the panes shrink into the current tab's card, over it. */
+.uim-overview {
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--spacing-2xl);
+  padding: var(--spacing-2xl);
+  background: color-mix(in srgb, var(--term-background) 78%, transparent);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+}
+
+.uim-body:has(> .uim-overview) > .uim-grid {
+  z-index: 1;
+  transform-origin: 0 0;
+}
+
+.uim-overview-slot {
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  background: var(--term-background);
+  color: var(--text-primary);
+  font-size: var(--tmuxy-small-font-size);
+}
+
+.uim-overview-slot.uim-on {
+  border-color: var(--accent-green);
+  color: var(--accent-green);
+}
+
+.uim-overview-head {
+  display: flex;
+  align-items: center;
+  height: var(--line-height-terminal);
+  padding: 0 var(--spacing-md) 0 var(--spacing-lg);
+}
+
+.uim-overview-frame {
+  margin: 0 var(--spacing-md) var(--spacing-md);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--term-background) 60%, var(--bg-medium));
+}
+
+/* The connection overlay (ConnectionOverlay.css): a blur over the pane area,
+   a card in its middle with the spinner and what it is doing. */
+.uim-connection {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+}
+
+.uim-connection-scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--term-background) 45%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.uim-connection-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 28px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--term-background) 85%, transparent);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--tmuxy-font-size, 15px);
+}
+
+.uim-spinner {
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--text-primary) 25%, transparent);
+  border-top-color: var(--text-primary);
+  border-radius: 50%;
+}
+
+/* The phone, upright (styles/phone.css, PhoneMock.tsx). */
+.uim-phone {
+  width: 100%;
+  height: 100%;
+}
+
+/* The desktop's strip a notch smaller: 11px names in a 30px strip. */
+.uim-phone-strip {
+  --statusbar-height: calc(var(--tmuxy-font-size, 15px) * 2);
+  flex: none;
+  padding: 0 var(--spacing-md);
+}
+
+.uim-phone-strip .uim-tab {
+  max-width: 20ch;
+  height: calc(var(--tmuxy-font-size, 15px) * 1.27 + 2 * var(--spacing-md));
+  font-size: calc(var(--tmuxy-font-size, 15px) * 0.73);
+}
+
+.uim-phone-top {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-dark);
+}
+
+.uim-phone-grid {
+  padding: 0 var(--phone-pad) var(--phone-pad);
+}
+
+/* tmux's status line: one 12px row in 80% of the phone's terminal type. */
+.uim-phone-status {
+  height: var(--phone-status);
+}
+
+.uim-phone-status .uim-status {
+  height: 100%;
+  border-width: 0;
+}
+
+.uim-phone-status .uim-hints {
+  padding: 0;
+  line-height: var(--phone-status);
+}
+
+.uim-phone-status :is(.uim-host, .uim-session) {
+  padding: 0 var(--spacing-md);
+  line-height: var(--phone-status);
+}
+
+/* The key row (phone/KeyRow.css): rows of six, edge to edge. */
+.uim-keys {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-top: 1px solid var(--border-medium);
+  background: var(--term-background);
+  font-size: 14px;
+}
+
+.uim-key {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: 32px;
+  border: solid var(--border-medium);
+  border-width: 0 1px 1px 0;
+  color: var(--text-primary);
+}
+
+/* The sheet: rounded above, its handle, the views' tabs, the view in front. */
+.uim-phone-lower {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
+  background: rgb(var(--window-bg-rgb));
+}
+
+.uim-phone-handle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+}
+
+.uim-phone-handle > span,
+.uim-compose-handle {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border-medium);
+}
+
+.uim-phone-views {
+  flex: none;
+  display: flex;
+  height: 32px;
+  border-bottom: 1px solid var(--border-medium);
+  font-size: 11px;
+}
+
+.uim-phone-view {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.uim-phone-view-on {
+  color: var(--theme-accent);
+}
+
+.uim-phone-view-on::after {
+  content: '';
+  position: absolute;
+  right: 18%;
+  bottom: -1px;
+  left: 18%;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--theme-accent);
+}
+
+.uim-phone-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* A sideways slide moves the views' track (PhoneBottomView.tsx); the next
+   view waits beside the one in front. */
+.uim-phone-track {
+  position: absolute;
+  inset: 0;
+}
+
+.uim-phone-track > :last-child {
+  translate: 100%;
+}
+
+/* The phone menu (phone/PhoneMenu.css). */
+.uim-phone-menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.uim-phone-menu-bar {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-medium) 35%, transparent);
+}
+
+.uim-phone-menu-title {
+  font-weight: 600;
+}
+
+.uim-phone-menu-back {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  color: var(--theme-accent);
+}
+
+.uim-phone-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-medium) 20%, transparent);
+}
+
+.uim-phone-menu-chevron {
+  color: var(--text-muted);
+}
+
+/* The compose sheet (phone/ComposeSheet.css): over the whole screen, a card
+   risen from the bottom, its bar on top, Send at the bottom right. */
+.uim-compose {
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--spacing-xl);
+  background: rgb(0 0 0 / 0.5);
+}
+
+.uim-compose-sheet {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px 16px 0 0;
+  background: var(--bg-dark);
+  color: var(--text-primary);
+}
+
+.uim-compose-bar {
+  padding: 6px 12px 10px;
+  border-bottom: 1px solid var(--border-medium);
+  font-size: 14px;
+}
+
+.uim-compose-handle {
+  margin: 0 auto 8px;
+}
+
+.uim-compose-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.uim-compose-x {
+  width: 36px;
+  color: var(--text-quiet);
+  font-size: 24px;
+  line-height: 36px;
+  text-align: center;
+}
+
+.uim-compose-text {
+  padding: 12px 14px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.uim-compose-send {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  min-width: 88px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: var(--theme-accent);
+  color: var(--term-background);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 44px;
+  text-align: center;
+}

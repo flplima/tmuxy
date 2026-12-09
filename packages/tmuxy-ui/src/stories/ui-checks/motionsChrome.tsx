@@ -1,12 +1,15 @@
 /**
  * The sidebar, menu, tooltip and toast motions in the motion list
- * (`motionList.tsx`), each demo a cycle over plain pieces: the motion, then
- * the way back. A menu opening, turning from the tab preview into a menu,
- * and closing are one cycle.
+ * (`motionList.tsx`), each demo a cycle over the whole mock
+ * (`mockStages.tsx`), its piece where the app draws it: the motion, then the
+ * way back. A menu opening, turning from the tab preview into a menu, and
+ * closing are one cycle.
  */
 
-import { at, MENU_BOX, part } from './demoParts';
-import { Menu, MiniPane } from './demoPieces';
+import { Fragment } from 'react';
+import { part } from './demoParts';
+import { boxFor, find, put, tab, Tree, underTab } from './mockStages';
+import { relativeBox } from './drawnCompare';
 import {
   AT_ONCE,
   MENU_IN,
@@ -82,17 +85,26 @@ const MENU_CLOSE: MotionEntry = {
   checked: 'app',
 };
 
-/** The tab preview's card, where the menu grows from. */
-const CARD = at(30, 40, 150, 90);
+/** A tab's context menu (`menu.tab`), a divider between its groups. */
+const TAB_MENU = [
+  ['New Tab', 'Show All Tabs'],
+  ['Next Tab', 'Previous Tab', 'Last Tab'],
+  ['Stacked Panes', 'Rename Tab'],
+  ['Close Tab'],
+];
 
 /** `floating-surface-morph`: from the card's box (offsets and scales as Menu.tsx measures them), at 0.35. */
-const MORPH: Moves = {
-  translateX: { from: CARD.left - MENU_BOX.left, to: 0 },
-  translateY: { from: CARD.top - MENU_BOX.top, to: 0 },
-  scaleX: { from: CARD.width / MENU_BOX.width, to: 1 },
-  scaleY: { from: CARD.height / MENU_BOX.height, to: 1 },
-  opacity: { from: 0.35, to: 1 },
-};
+function morph(s: HTMLElement): Moves {
+  const card = relativeBox(part(s, 'card'), s);
+  const menu = relativeBox(part(s, 'menu'), s);
+  return {
+    translateX: { from: card.left - menu.left, to: 0 },
+    translateY: { from: card.top - menu.top, to: 0 },
+    scaleX: { from: card.width / menu.width, to: 1 },
+    scaleY: { from: card.height / menu.height, to: 1 },
+    opacity: { from: 0.35, to: 1 },
+  };
+}
 
 /** The menu before it is mounted, and once it has gone. */
 const MENU_ABSENT = { opacity: 0, translateX: 0, translateY: 0, scaleX: 1, scaleY: 1 };
@@ -117,8 +129,9 @@ const menuDemo = pieceDemo({
       timing: TRANSITION_NORMAL,
       motion: 'menu-morph',
       play: (s, tl, t) => {
+        const moves = morph(s);
         land(tl, part(s, 'card'), MENU_IN, t);
-        move(tl, part(s, 'menu'), MORPH, TRANSITION_NORMAL, t);
+        move(tl, part(s, 'menu'), moves, TRANSITION_NORMAL, t);
       },
     },
     {
@@ -132,13 +145,51 @@ const menuDemo = pieceDemo({
       },
     },
   ],
-  stage: (
+  stage: {
+    kind: 'desk',
+    over: (
+      <>
+        <div className="uim-piece uim-preview" data-part="card" style={{ opacity: 0 }}>
+          <div className="uim-preview-frame" />
+        </div>
+        <div
+          className="uim-piece uim-menu-list"
+          data-part="menu"
+          style={{ opacity: 0, transformOrigin: 'top left' }}
+        >
+          {TAB_MENU.map((group, i) => (
+            <Fragment key={group[0]}>
+              {i > 0 && <div className="uim-menu-sep" />}
+              {group.map((item) => (
+                <div key={item}>{item}</div>
+              ))}
+            </Fragment>
+          ))}
+        </div>
+      </>
+    ),
+  },
+  // The preview under the tab; the menu where the pointer right-clicked it, at its middle.
+  place: (s) => {
+    underTab(s, part(s, 'card'), 'bravo');
+    const menu = part(s, 'menu');
+    const t = boxFor(menu, tab(s, 'bravo'));
+    put(menu, { left: t.left + t.width / 2, top: t.top + t.height / 2 });
+  },
+});
+
+/** The column a peek slides in, over the pane area's left side, with the tree in it. */
+const peekStage = {
+  kind: 'desk',
+  body: (
     <>
-      <div className="uim-piece uim-surface" data-part="card" style={{ ...CARD, opacity: 0 }} />
-      <Menu style={{ opacity: 0, transformOrigin: 'top left' }} />
+      <div className="uim-piece uim-peek-backdrop" data-part="backdrop" />
+      <div className="uim-piece uim-peek-column" data-part="column">
+        <Tree />
+      </div>
     </>
   ),
-});
+} as const;
 
 export const CHROME_DEMOS: DemoEntry[] = [
   single(
@@ -171,14 +222,7 @@ export const CHROME_DEMOS: DemoEntry[] = [
         },
       },
     ],
-    <>
-      <MiniPane name="a" box={at(8, 8, 344, 134)} />
-      <div className="uim-piece uim-backdrop" data-part="backdrop" />
-      <div className="uim-piece uim-surface" data-part="column" style={at(0, 0, 130, 150)}>
-        <div className="uim-menu-item">alpha</div>
-        <div className="uim-menu-item">bravo</div>
-      </div>
-    </>,
+    peekStage,
   ),
   single(
     {
@@ -203,14 +247,7 @@ export const CHROME_DEMOS: DemoEntry[] = [
         move(tl, children, i === 0 ? moves : back(moves), TRANSITION_NORMAL, t);
       },
     })),
-    <div className="uim-piece uim-surface" style={at(8, 8, 200, 134)}>
-      <div className="uim-menu-item">▾ alpha</div>
-      <div data-part="children" style={{ overflow: 'hidden' }}>
-        <div className="uim-menu-item"> bash</div>
-        <div className="uim-menu-item"> vim</div>
-      </div>
-      <div className="uim-menu-item">▸ bravo</div>
-    </div>,
+    peekStage,
   ),
   menuDemo,
   single(
@@ -224,13 +261,20 @@ export const CHROME_DEMOS: DemoEntry[] = [
       checked: 'app',
     },
     inThenGone('tip', TOOLTIP_MOVES, TRANSITION_FAST, ['appear', 'leave'], 'tooltip'),
-    <div
-      className="uim-piece uim-surface uim-menu-item"
-      data-part="tip"
-      style={{ left: 120, top: 60 }}
-    >
-      Split right
-    </div>,
+    {
+      kind: 'desk',
+      over: (
+        <div className="uim-piece uim-tooltip" data-part="tip">
+          New tab
+        </div>
+      ),
+    },
+    // Under the new tab button, centred on it, 6px below (Tooltip.tsx).
+    (s) => {
+      const tip = part(s, 'tip');
+      const b = boxFor(tip, find(s, '[data-bar-button="new tab"]'));
+      put(tip, { left: b.left + b.width / 2 - tip.offsetWidth / 2, top: b.top + b.height + 6 });
+    },
   ),
   single(
     {
@@ -243,12 +287,14 @@ export const CHROME_DEMOS: DemoEntry[] = [
       checked: 'app',
     },
     inThenGone('toast', TOAST_MOVES, TOAST_IN, ['come in', 'leave'], 'toast'),
-    <div
-      className="uim-piece uim-surface uim-menu-item"
-      data-part="toast"
-      style={{ right: 12, bottom: 12 }}
-    >
-      Copied 3 lines
-    </div>,
+    {
+      kind: 'desk',
+      over: (
+        <div className="uim-piece uim-toast" data-part="toast">
+          <span>Config reloaded</span>
+          <span className="uim-toast-x">✕</span>
+        </div>
+      ),
+    },
   ),
 ];

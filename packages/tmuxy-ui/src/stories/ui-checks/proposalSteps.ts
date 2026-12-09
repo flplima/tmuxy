@@ -8,7 +8,7 @@
 
 import type { Timeline } from 'animejs';
 import type { Frame } from './motionCompare';
-import { part } from './demoParts';
+import { find } from './mockStages';
 import { move, type Step } from './motionEntry';
 import type { SceneStates } from './MotionDemo';
 import {
@@ -182,17 +182,19 @@ export const SWAP_PROPOSED: SceneStep[] = [
 
 /* Float: today's unfolding and closing at once, and an even scale both ways. */
 
+const floatOf = (s: HTMLElement) => find(s, '[data-float-id]');
+
 export const FLOAT_NOW: PieceStep[] = [
   {
     label: 'open',
     timing: FLOAT_APPEAR,
-    play: (s, tl, at) => unfold(tl, part(s, 'float'), FLOAT_APPEAR, at),
+    play: (s, tl, at) => unfold(tl, floatOf(s), FLOAT_APPEAR, at),
   },
   {
     label: 'close',
     timing: AT_ONCE,
     note: 'it is unmounted, with no leaving animation',
-    play: (s, tl, at) => tl.set(part(s, 'float'), FLOAT_HIDDEN, at),
+    play: (s, tl, at) => tl.set(floatOf(s), FLOAT_HIDDEN, at),
   },
 ];
 
@@ -205,43 +207,47 @@ export const FLOAT_PROPOSED: PieceStep[] = [
   {
     label: 'open',
     timing: FLOAT_OPEN,
-    play: (s, tl, at) => move(tl, part(s, 'float'), floatShown(true), FLOAT_OPEN, at),
+    play: (s, tl, at) => move(tl, floatOf(s), floatShown(true), FLOAT_OPEN, at),
   },
   {
     label: 'close',
     timing: FLOAT_CLOSE,
-    play: (s, tl, at) => move(tl, part(s, 'float'), floatShown(false), FLOAT_CLOSE, at),
+    play: (s, tl, at) => move(tl, floatOf(s), floatShown(false), FLOAT_CLOSE, at),
   },
 ];
 
-/* Focus: today the outline and header snap and the text fades; then all three fade. */
+/*
+ * Focus, over the mock and a layer of it with the focus on the left pane:
+ * showing the layer moves the outline, the header and the cursor; today it
+ * is shown at once and the text fades, proposed it fades in with the text.
+ * Both layers' text fades alike, so whichever is shown is right.
+ */
 
+const FOCUS_LAYER = '[data-part="layer-1"]';
 const SHOW = { opacity: { from: 0, to: 1 } };
 const HIDE = { opacity: { from: 1, to: 0 } };
+const texts = (s: HTMLElement, pane: string) => [
+  ...s.querySelectorAll<HTMLElement>(`[data-pane-id="${pane}"] .uim-text`),
+];
 
-/** The focus moving to `to` from the other pane; the outline and header at once when `cue` is null. */
-function focusTo(s: HTMLElement, tl: Timeline, at: number, to: 'a' | 'b', cue: Timing | null) {
-  const from = to === 'a' ? 'b' : 'a';
+/** The focus moving to the left pane (`left`) or back to the right one; the outline and header at once when `cue` is null. */
+function focusTo(s: HTMLElement, tl: Timeline, at: number, left: boolean, cue: Timing | null) {
   const text = cue ?? TRANSITION_ACTIVE;
-  move(tl, part(s, `${to}-text`), FOCUS_IN, text, at);
-  move(tl, part(s, `${from}-text`), FOCUS_OUT, text, at);
-  for (const [pane, moves] of [
-    [to, SHOW],
-    [from, HIDE],
-  ] as const) {
-    for (const piece of [`${pane}-ring`, `${pane}-head-on`]) {
-      if (cue) move(tl, part(s, piece), moves, cue, at);
-      else tl.set(part(s, piece), { opacity: moves.opacity.to }, at);
-    }
-  }
+  const [to, from] = left ? ['%0', '%1'] : ['%1', '%0'];
+  for (const el of texts(s, to)) move(tl, el, FOCUS_IN, text, at);
+  for (const el of texts(s, from)) move(tl, el, FOCUS_OUT, text, at);
+  const layer = s.querySelector<HTMLElement>(FOCUS_LAYER)!;
+  const shown = left ? SHOW : HIDE;
+  if (cue) move(tl, layer, shown, cue, at);
+  else tl.set(layer, { opacity: shown.opacity.to }, at);
 }
 
 const focusSteps = (cue: Timing | null): PieceStep[] =>
-  (['a', 'b'] as const).map((to, i) => ({
-    label: i === 0 ? 'focus left' : 'focus back',
+  [true, false].map((left) => ({
+    label: left ? 'focus left' : 'focus back',
     timing: cue ?? TRANSITION_ACTIVE,
     ...(cue ? {} : { note: 'the text fades; the outline and the header switch at once' }),
-    play: (s, tl, at) => focusTo(s, tl, at, to, cue),
+    play: (s, tl, at) => focusTo(s, tl, at, left, cue),
   }));
 
 export const FOCUS_NOW = focusSteps(null);

@@ -1,11 +1,26 @@
 /**
  * The divider, focus, float, drawer and tab motions in the motion list
- * (`motionList.tsx`), each demo a cycle over plain pieces: the motion, then
- * the way back.
+ * (`motionList.tsx`), each demo a cycle over the whole mock (`mockStages.tsx`),
+ * its piece where the app draws it: the motion, then the way back.
  */
 
-import { at, part } from './demoParts';
-import { MiniPane, Tabs } from './demoPieces';
+import { part } from './demoParts';
+import {
+  boxFor,
+  cellOf,
+  DESK,
+  DESK_LEFT,
+  find,
+  FLOAT_SCENE,
+  pane,
+  put,
+  tab,
+  Tree,
+  underTab,
+} from './mockStages';
+import { MENU_ROOT, PhoneMenuPage } from './PhoneMock';
+import { FOCUS_NOW } from './proposalSteps';
+import { relativeBox } from './drawnCompare';
 import {
   AT_ONCE,
   DRAG_GHOST,
@@ -13,15 +28,13 @@ import {
   DRAWER_SLIDE,
   FLOAT_APPEAR,
   FLOAT_HIDDEN,
-  FOCUS_IN,
-  FOCUS_OUT,
   SWIPE_SETTLE,
   TAB_MAKE_WAY,
   TAB_OVERVIEW,
-  TRANSITION_ACTIVE,
   TRANSITION_LAYOUT,
   TRANSITION_NORMAL,
   unfold,
+  type Moves,
 } from './motionReference';
 import { back, land, move, single, type DemoEntry, type Step } from './motionEntry';
 
@@ -29,26 +42,58 @@ const SAME_WAY_BACK = 'the same transition, the other way';
 const UNMOUNTED = 'it is unmounted, with no leaving animation: lands at once';
 const FINGER = 'it follows the finger, at no pace of the app’s: drawn at once';
 
-/** A piece's `key` from `from` to `to` on `timing`, and back on the same transition. */
+/** A piece moved by `moves` (measured on the stage) on `timing`, and back on the same transition. */
 function there(
-  part_: string,
-  key: string,
-  ends: [number, number],
+  name: (s: HTMLElement) => HTMLElement,
+  moves: (s: HTMLElement) => Moves,
   timing: Step<HTMLElement>['timing'],
   [go, ret]: [string, string],
   motion: string,
 ): Step<HTMLElement>[] {
-  const moves = { [key]: { from: ends[0], to: ends[1] } };
   return [
-    { label: go, timing, motion, play: (s, tl, t) => move(tl, part(s, part_), moves, timing, t) },
+    { label: go, timing, motion, play: (s, tl, t) => move(tl, name(s), moves(s), timing, t) },
     {
       label: ret,
       timing,
       note: SAME_WAY_BACK,
-      play: (s, tl, t) => move(tl, part(s, part_), back(moves), timing, t),
+      play: (s, tl, t) => move(tl, name(s), back(moves(s)), timing, t),
     },
   ];
 }
+
+const sideways = (to: number): Moves => ({ translateX: { from: 0, to } });
+
+const centreX = (s: HTMLElement, name: string) => {
+  const t = relativeBox(tab(s, name), s);
+  return t.left + t.width / 2;
+};
+
+/** The Tab Overview's cards, one per tab, the current one's frame where the panes shrink to. */
+const Overview = () => (
+  <div className="uim-piece uim-overview" data-part="overview">
+    {DESK.tabs.map((t) => (
+      <div key={t.name} className={t.active ? 'uim-overview-slot uim-on' : 'uim-overview-slot'}>
+        <div className="uim-overview-head">{t.name}</div>
+        <div className="uim-overview-frame" data-part={t.active ? 'frame' : undefined} />
+      </div>
+    ))}
+  </div>
+);
+
+/** The grid's FLIP into the current tab's card: from where it rests, to the frame. */
+function intoCard(s: HTMLElement): Moves {
+  const grid = find(s, '.uim-grid');
+  const from = relativeBox(grid, s);
+  const to = relativeBox(part(s, 'frame'), s);
+  return {
+    translateX: { from: 0, to: to.left - from.left },
+    translateY: { from: 0, to: to.top - from.top },
+    scaleX: { from: 1, to: to.width / from.width },
+    scaleY: { from: 1, to: to.height / from.height },
+  };
+}
+
+const floatOf = (s: HTMLElement) => find(s, '[data-float-id]');
 
 export const LAYOUT_DEMOS: DemoEntry[] = [
   single(
@@ -61,11 +106,20 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       timing: TRANSITION_LAYOUT,
       checked: 'app',
     },
-    there('divider', 'left', [140, 210], TRANSITION_LAYOUT, ['move', 'move back'], 'divider'),
-    <>
-      <MiniPane name="a" box={at(8, 8, 344, 134)} />
-      <div className="uim-piece uim-divider" data-part="divider" style={{ top: 8, height: 134 }} />
-    </>,
+    there(
+      (s) => part(s, 'divider'),
+      (s) => sideways(8 * cellOf(s).cw),
+      TRANSITION_LAYOUT,
+      ['move', 'move back'],
+      'divider',
+    ),
+    { kind: 'desk', body: <div className="uim-piece uim-divider" data-part="divider" /> },
+    // In the gutter between the two panes, their height.
+    (s) => {
+      const divider = part(s, 'divider');
+      const [a, b] = ['%0', '%1'].map((id) => boxFor(divider, pane(s, id)));
+      put(divider, { left: (a.left + a.width + b.left) / 2 - 1, top: a.top, height: a.height });
+    },
   ),
   single(
     {
@@ -75,25 +129,11 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       when: 'The keyboard moves to another pane (or the right sidebar): its text brightens, the one left dims. The outline itself snaps.',
       source:
         '--transition-active, --inactive-pane-opacity (styles.css); .pane-layout-item .pane-content (styles/pane-layout.css); styles/sidebars.css',
-      timing: TRANSITION_ACTIVE,
+      timing: FOCUS_NOW[0].timing,
       checked: 'app',
     },
-    [
-      ['focus right', FOCUS_OUT, FOCUS_IN],
-      ['focus back', FOCUS_IN, FOCUS_OUT],
-    ].map(([label, a, b], i) => ({
-      label: label as string,
-      timing: TRANSITION_ACTIVE,
-      ...(i === 0 ? { motion: 'focus' } : { note: SAME_WAY_BACK }),
-      play: (s, tl, t) => {
-        move(tl, part(s, 'a-text'), a as typeof FOCUS_IN, TRANSITION_ACTIVE, t);
-        move(tl, part(s, 'b-text'), b as typeof FOCUS_IN, TRANSITION_ACTIVE, t);
-      },
-    })),
-    <>
-      <MiniPane name="a" box={at(8, 8, 168, 134)} text="$ make" />
-      <MiniPane name="b" on box={at(184, 8, 168, 134)} text="$ git status" />
-    </>,
+    FOCUS_NOW.map((step, i) => (i === 0 ? { ...step, motion: 'focus' } : step)),
+    { kind: 'desk', layers: [DESK_LEFT] },
   ),
   single(
     {
@@ -105,11 +145,20 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       timing: DRAG_GHOST,
       checked: 'documented',
     },
-    there('ghost', 'left', [8, 180], DRAG_GHOST, ['right half', 'left half'], 'drag-ghost'),
-    <>
-      <MiniPane name="a" box={at(8, 8, 344, 134)} />
-      <div className="uim-piece uim-wash" data-part="ghost" style={at(8, 30, 172, 112)} />
-    </>,
+    there(
+      (s) => part(s, 'ghost'),
+      (s) => sideways(part(s, 'ghost').offsetWidth),
+      DRAG_GHOST,
+      ['right half', 'left half'],
+      'drag-ghost',
+    ),
+    { kind: 'desk', body: <div className="uim-piece uim-ghost" data-part="ghost" /> },
+    // Over the left half of the right pane, the drop target.
+    (s) => {
+      const ghost = part(s, 'ghost');
+      const b = boxFor(ghost, pane(s, '%1'));
+      put(ghost, { left: b.left, top: b.top, width: b.width / 2, height: b.height });
+    },
   ),
   single(
     {
@@ -126,16 +175,16 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
         label: 'appear',
         timing: FLOAT_APPEAR,
         motion: 'float-appear',
-        play: (s, tl, t) => unfold(tl, part(s, 'float'), FLOAT_APPEAR, t),
+        play: (s, tl, t) => unfold(tl, floatOf(s), FLOAT_APPEAR, t),
       },
       {
         label: 'close',
         timing: AT_ONCE,
         note: UNMOUNTED,
-        play: (s, tl, t) => tl.set(part(s, 'float'), FLOAT_HIDDEN, t),
+        play: (s, tl, t) => tl.set(floatOf(s), FLOAT_HIDDEN, t),
       },
     ],
-    <MiniPane name="float" on box={at(60, 20, 240, 110)} />,
+    { kind: 'desk', scene: FLOAT_SCENE },
   ),
   single(
     {
@@ -161,14 +210,24 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
         play: (s, tl, t) => land(tl, part(s, 'drawer'), DRAWER_LEFT_MOVES, t),
       },
     ],
-    <MiniPane name="drawer" on box={at(0, 0, 150, 150)} />,
+    {
+      kind: 'desk',
+      body: (
+        <div className="uim-piece uim-drawer" data-part="drawer">
+          <div className="uim-drawer-head">logs</div>
+          <div className="uim-drawer-text">
+            {'$ tail -f app.log\nGET /api 200 4ms\nGET /api 200 3ms'}
+          </div>
+        </div>
+      ),
+    },
   ),
   single(
     {
       id: 'make-way',
       name: 'Tabs make way',
       area: 'Tabs',
-      when: 'A tab is dragged along the strip: the tab it passes steps aside, and back if the drag goes back.',
+      when: 'A tab is dragged along the strip: the tab it passes steps aside, and back if the drag goes back. The dragged tab follows the pointer.',
       source: '.tab-name.is-making-way (components/WindowTabs.css)',
       timing: TAB_MAKE_WAY,
       checked: 'documented',
@@ -178,12 +237,15 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       timing: TAB_MAKE_WAY,
       ...(i === 0 ? { motion: 'make-way' } : { note: SAME_WAY_BACK }),
       play: (s, tl, t) => {
-        const width = part(s, 'charlie').offsetWidth;
-        const moves = { translateX: { from: 0, to: width } };
-        move(tl, part(s, 'bravo'), i === 0 ? moves : back(moves), TAB_MAKE_WAY, t);
+        const [bravo, charlie] = [tab(s, 'bravo'), tab(s, 'charlie')];
+        const end = (el: HTMLElement) => el.offsetLeft + el.offsetWidth;
+        const aside = sideways(end(charlie) - end(bravo));
+        // The dragged tab follows the pointer, at once, onto the tab it passes, and back.
+        tl.set(charlie, { translateX: i === 0 ? bravo.offsetLeft - charlie.offsetLeft : 0 }, t);
+        move(tl, bravo, i === 0 ? aside : back(aside), TAB_MAKE_WAY, t);
       },
     })),
-    <Tabs />,
+    { kind: 'desk' },
   ),
   single(
     {
@@ -195,24 +257,22 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       timing: TRANSITION_NORMAL,
       checked: 'app',
     },
-    ['bravo', 'alpha'].map((to, i) => ({
-      label: `to ${to}`,
-      timing: TRANSITION_NORMAL,
-      ...(i === 0 ? { motion: 'tab-preview' } : { note: SAME_WAY_BACK }),
-      play: (s, tl, t) => {
-        const ends = [part(s, 'alpha').offsetLeft, part(s, 'bravo').offsetLeft];
-        const [from, end] = i === 0 ? ends : ends.reverse();
-        move(tl, part(s, 'preview'), { left: { from, to: end } }, TRANSITION_NORMAL, t);
-      },
-    })),
-    <>
-      <Tabs />
-      <div
-        className="uim-piece uim-surface"
-        data-part="preview"
-        style={{ top: 44, width: 150, height: 90 }}
-      />
-    </>,
+    there(
+      (s) => part(s, 'preview'),
+      (s) => sideways(centreX(s, 'bravo') - centreX(s, 'alpha')),
+      TRANSITION_NORMAL,
+      ['to bravo', 'to alpha'],
+      'tab-preview',
+    ),
+    {
+      kind: 'desk',
+      over: (
+        <div className="uim-piece uim-preview" data-part="preview">
+          <div className="uim-preview-frame" />
+        </div>
+      ),
+    },
+    (s) => underTab(s, part(s, 'preview'), 'alpha'),
   ),
   single(
     {
@@ -224,24 +284,25 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       timing: TAB_OVERVIEW,
       checked: 'documented',
     },
-    [0, 1].map((i) => {
-      const moves = {
-        scale: { from: 1, to: 0.45 },
-        translateX: { from: 0, to: -90 },
-        translateY: { from: 0, to: -38 },
-      };
-      return {
-        label: i === 0 ? 'open' : 'pick a card',
-        timing: TAB_OVERVIEW,
-        ...(i === 0 ? { motion: 'overview' } : { note: SAME_WAY_BACK }),
-        play: (s, tl, t) =>
-          move(tl, part(s, 'grid'), i === 0 ? moves : back(moves), TAB_OVERVIEW, t),
-      } satisfies Step<HTMLElement>;
-    }),
-    <div className="uim-piece" data-part="grid" style={at(8, 8, 344, 134)}>
-      <MiniPane name="a" box={at(0, 0, 170, 134)} />
-      <MiniPane name="b" on box={at(174, 0, 170, 134)} />
-    </div>,
+    [0, 1].map((i) => ({
+      label: i === 0 ? 'open' : 'pick a card',
+      timing: TAB_OVERVIEW,
+      ...(i === 0 ? { motion: 'overview' } : { note: SAME_WAY_BACK }),
+      play: (s, tl, t) => {
+        const moves = intoCard(s);
+        move(tl, find(s, '.uim-grid'), i === 0 ? moves : back(moves), TAB_OVERVIEW, t);
+        // The overview is there at once, and gone once the grid is back.
+        const at = i === 0 ? t : t + TAB_OVERVIEW.duration;
+        tl.set(part(s, 'overview'), { opacity: i === 0 ? 1 : 0 }, at);
+      },
+    })),
+    { kind: 'desk', body: <Overview /> },
+    // Each card's frame has the grid's shape (TabOverview's `--tab-overview-aspect`).
+    (s) => {
+      const grid = find(s, '.uim-grid');
+      for (const frame of s.querySelectorAll<HTMLElement>('.uim-overview-frame'))
+        frame.style.aspectRatio = `${grid.offsetWidth} / ${grid.offsetHeight}`;
+    },
   ),
   single(
     {
@@ -256,23 +317,32 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
     },
     (
       [
-        ['drag', AT_ONCE, 0, -120],
-        ['settle', SWIPE_SETTLE, -120, -360],
-        ['drag back', AT_ONCE, -360, -240],
-        ['settle back', SWIPE_SETTLE, -240, 0],
+        ['drag', AT_ONCE, 0, -1 / 3],
+        ['settle', SWIPE_SETTLE, -1 / 3, -1],
+        ['drag back', AT_ONCE, -1, -2 / 3],
+        ['settle back', SWIPE_SETTLE, -2 / 3, 0],
       ] as const
     ).map(([label, timing, from, to], i) => ({
       label,
       timing,
       ...(i === 1 ? { motion: 'swipe' } : { note: timing === AT_ONCE ? FINGER : SAME_WAY_BACK }),
-      play: (s, tl, t) =>
-        timing === AT_ONCE
-          ? tl.set(part(s, 'track'), { translateX: to }, t)
-          : move(tl, part(s, 'track'), { translateX: { from, to } }, timing, t),
+      play: (s, tl, t) => {
+        const track = part(s, 'track');
+        const w = track.offsetWidth;
+        if (timing === AT_ONCE) tl.set(track, { translateX: to * w }, t);
+        else move(tl, track, { translateX: { from: from * w, to: to * w } }, timing, t);
+      },
     })),
-    <div className="uim-piece" data-part="track" style={at(0, 0, 720, 150)}>
-      <MiniPane name="a" box={at(8, 8, 344, 134)} text="$ tab one" />
-      <MiniPane name="b" on box={at(368, 8, 344, 134)} text="$ tab two" />
-    </div>,
+    {
+      kind: 'phone',
+      view: (
+        <div className="uim-phone-track" data-part="track">
+          <PhoneMenuPage title="Menu" rows={MENU_ROOT} name="menu" />
+          <div className="uim-phone-menu">
+            <Tree />
+          </div>
+        </div>
+      ),
+    },
   ),
 ];
