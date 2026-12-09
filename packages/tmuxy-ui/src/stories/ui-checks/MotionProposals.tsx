@@ -1,14 +1,16 @@
 /**
  * The `Proposed pane motions` section of the `Every motion` page: a summary
- * table, then each proposal (`motionsProposed.tsx`) with what is off today,
- * what it would do, its timing, and its two demos, the app today above and
- * the mock below. Then the pane motions looked at and left alone. The mocks
+ * table, the proposed look, then each proposal (`motionsProposed.tsx`,
+ * `motionsGroups.tsx`) with what is off today, what it would do, its timing,
+ * and its two demos side by side, the app today on the left and the mock on
+ * the right. Then the pane motions looked at and left alone. The mocks
  * already move this way; the app does not yet, and no check holds it to it.
  */
 
-import type { StepInfo } from './motionEntry';
+import { leadText, type StepInfo } from './motionEntry';
 import { PROPOSALS, type Proposal } from './motionsProposed';
 import { PlaybackStatus } from './PlaybackStatus';
+import './motionPage.css';
 
 const cell = {
   padding: '4px 10px',
@@ -19,10 +21,10 @@ const cell = {
 
 const notice = { border: '1px solid #8888', padding: '8px 12px', margin: '12px 0' } as const;
 
-const stepText = ({ label, timing, note }: StepInfo) =>
+const stepText = ({ label, timing, note, lead }: StepInfo) =>
   timing.duration === 0
-    ? `${label}: at once${note ? ` (${note})` : ''}`
-    : `${label}: ${timing.duration}ms, ${timing.easing}${note ? `; ${note}` : ''}`;
+    ? `${label}: ${leadText(lead)}at once${note ? ` (${note})` : ''}`
+    : `${label}: ${leadText(lead)}${timing.duration}ms, ${timing.easing}${note ? `; ${note}` : ''}`;
 
 /** Every proposal in one table: one row per motion it changes. */
 export function ProposalTable() {
@@ -82,8 +84,14 @@ function ProposalSection({ proposal: p }: { proposal: Proposal }) {
       <p>
         <strong>Proposed.</strong> {p.change}
       </p>
-      <Steps title="App today, each step:" steps={p.now} />
-      <Steps title="Mock (proposed), each step:" steps={p.proposed} />
+      <div className="mp-pair">
+        <div>
+          <Steps title="App today, each step:" steps={p.now} />
+        </div>
+        <div>
+          <Steps title="Mock (proposed), each step:" steps={p.proposed} />
+        </div>
+      </div>
       <p>
         <strong>Reduced motion.</strong> {p.reduced}
       </p>
@@ -95,6 +103,39 @@ function ProposalSection({ proposal: p }: { proposal: Proposal }) {
     </section>
   );
 }
+
+/**
+ * Where the mocks of this page look unlike the app, on purpose: the proposed
+ * look (`proposedLook.css`, `mockLook.ts`). Each item: what the mock draws,
+ * then what the app draws today.
+ */
+const PROPOSED_LOOK: [string, string, string][] = [
+  [
+    'Pane header',
+    'a ground darker than the pane’s text (the theme’s pane colour taken 45% toward black, 12% on a light face), its title and icon in the theme’s accent on every header, an inactive one’s a step quieter; the active header keeps its tint of the focus colour and its focus line.',
+    'the theme’s header ground, the title in the quiet text colour, the accent on the active pane’s title and icon only.',
+  ],
+  [
+    'Lines in a header',
+    'the line under a header and the lines between a group’s tabs are as wide as the pane’s outline (one token; 1px on the themes that draw a card’s edge with a shadow).',
+    '1px, whatever the outline.',
+  ],
+  [
+    'Float',
+    'the same header as a pane, ✕ and minimize included, and a frame of the pane’s line in the focus colour.',
+    'the same header, but the frame is always 1px of the theme’s green.',
+  ],
+  [
+    'Phone lines',
+    'hairlines: one device pixel on the pane outline, the key grid, the sheet’s tab rule and the menu rows, whatever the zoom.',
+    '1 CSS pixel, three device pixels on a 3x phone.',
+  ],
+  [
+    'Connecting overlay',
+    'the blur and its card over the whole app, the tab strip and status line too.',
+    'over the pane area only.',
+  ],
+];
 
 /** Pane motions looked at, and why each is fine as it is. */
 const LEFT_ALONE: [string, string][] = [
@@ -123,16 +164,30 @@ const LEFT_ALONE: [string, string][] = [
 
 export function MotionProposals() {
   return (
-    <div data-motion-proposals>
+    <div data-motion-proposals className="mp-page">
       <p style={notice}>
         <strong>The mocks already move this way; the app does not yet.</strong> Every mock on this
         page plays these motions as proposed, from <code>motionProposals.ts</code>. Here each one
-        plays twice over the same scene, in step: <strong>App today</strong> above, from{' '}
-        <code>motionReference.ts</code>, and <strong>Mock (proposed)</strong> below. The motion
-        checks still hold the app to its motion today; no check compares a proposal with the app.
+        plays twice over the same scene, in step: <strong>App today</strong> on the left, from{' '}
+        <code>motionReference.ts</code>, and <strong>Mock (proposed)</strong> on the right. The
+        motion checks still hold the app to its motion today; no check compares a proposal with the
+        app.
       </p>
       <PlaybackStatus />
       <ProposalTable />
+      <h3 id="proposed-look">Proposed look</h3>
+      <p>
+        Every mock on this page draws a proposed look too, but for the <strong>App today</strong>{' '}
+        side of a pair, which draws the app’s. The static UI checks still hold the app to its look
+        today, pixel for pixel.
+      </p>
+      <ul data-proposed-look>
+        {PROPOSED_LOOK.map(([what, mock, app]) => (
+          <li key={what}>
+            <strong>{what}</strong>: {mock} The app today: {app}
+          </li>
+        ))}
+      </ul>
       <p>
         <strong>Timing.</strong> The pane curve puts a third of the travel in the first frame and
         four fifths in the first three, so today’s 150, 160 and 180ms all read as a quick move and a

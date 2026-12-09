@@ -15,10 +15,21 @@
  * timings it claims to show.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { LoopPlayer, cycleTimeline, type CycleStep, type PassSync } from './motionLoop';
 import { StepLabel } from './PlaybackStatus';
 import { UiMock } from './UiMock';
+import { MockLookContext, type MockLook } from './mockLook';
+import { handOf, type PointerShape } from './pointer';
+import { Pointer } from './PointerGlyph';
 import { sceneFromFixture } from './mockScene';
 import { relativeBox } from './drawnCompare';
 import { useGridBox } from '../gridBox';
@@ -79,6 +90,16 @@ function useMonoFont(): boolean {
   return loaded;
 }
 
+/**
+ * One device pixel inside a stage drawn at `zoom`: what a hairline of the
+ * proposed look is (`proposedLook.css`), so zooming a mock does not thicken it.
+ */
+const hairline = (zoom: number | null) =>
+  ({
+    boxSizing: 'border-box',
+    '--uim-hair': `${1 / ((zoom ?? 1) * (window.devicePixelRatio || 1))}px`,
+  }) as CSSProperties;
+
 export function MotionDemo({
   id,
   name,
@@ -87,11 +108,17 @@ export function MotionDemo({
   size,
   aspect,
   together,
+  look = 'proposed',
+  pointer,
   children,
 }: {
   id: string;
   name: string;
   cycle: Cycle;
+  /** The look its mock draws: the proposed one, but for a pair's "App today" side. */
+  look?: MockLook;
+  /** The pointer it draws, when a mouse or a finger drives its motion. */
+  pointer?: PointerShape;
   /** Demos this one starts its passes with, side by side. */
   together?: PassSync;
   /** False while the stage is still measuring what the motion needs. */
@@ -148,16 +175,18 @@ export function MotionDemo({
       className="sb-unstyled"
       data-motion-demo={id}
       data-steps={steps ?? undefined}
+      data-hand={handOf(pointer)}
+      data-look={look}
       style={figure}
     >
       <div
         ref={stage}
         className="uim-demo-scene"
-        style={{ ...size, zoom: fit.zoom ?? 1, boxSizing: 'border-box', margin: '0 auto' }}
+        style={{ ...size, zoom: fit.zoom ?? 1, ...hairline(fit.zoom), margin: '0 auto' }}
         aria-label={`${name} demo`}
         role="img"
       >
-        {children}
+        <MockLookContext.Provider value={look}>{children}</MockLookContext.Provider>
       </div>
       <figcaption>
         <StepLabel player={player} />
@@ -168,6 +197,8 @@ export function MotionDemo({
 
 /** The mock's panes in every recorded state a cycle passes through. */
 export interface SceneStates {
+  /** The stage the scene is drawn on: where a demo's pointer is. */
+  stage: HTMLElement;
   /** A pane as the mock draws it, by tmux id. */
   el: (id: string) => HTMLElement;
   /** The change from one state to another, as a pane reference reads it; `new` is the pane `from` has not. */
@@ -206,6 +237,7 @@ function sceneStates(stage: HTMLElement, states: string[]): SceneStates {
   };
   const box = (id: string, state: string) => boxes.get(state)?.get(id) ?? null;
   return {
+    stage,
     el,
     sides: (from, to) => {
       const known = boxes.get(from)!;
@@ -234,6 +266,8 @@ export function SceneDemo({
   states,
   cycle,
   together,
+  look,
+  pointer,
 }: {
   id: string;
   name: string;
@@ -242,6 +276,8 @@ export function SceneDemo({
   states: string[];
   cycle: (s: SceneStates) => CycleStep[];
   together?: PassSync;
+  look?: MockLook;
+  pointer?: PointerShape;
 }) {
   const frame = useGridBox(fixture.cols, fixture.rows);
   const scenes = useMemo(
@@ -258,11 +294,15 @@ export function SceneDemo({
       ready={!!frame}
       size={frame ?? STAGE}
       together={together}
+      look={look}
+      pointer={pointer}
     >
       {frame && (
         <div style={{ position: 'relative', width: frame.width }}>
           <div data-scene-shown>
-            <UiMock scene={scenes.get(show)!} frame={frame} plain {...grid} />
+            <UiMock scene={scenes.get(show)!} frame={frame} plain {...grid}>
+              {pointer && <Pointer shape={pointer} />}
+            </UiMock>
           </div>
           {states.map((state) => (
             <div key={state} data-scene-state={state} style={hidden} aria-hidden="true">

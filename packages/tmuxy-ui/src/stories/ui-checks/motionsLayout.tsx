@@ -39,6 +39,18 @@ import {
   type Moves,
 } from './motionReference';
 import { FLOAT_OPEN, FOCUS_CUE } from './motionProposals';
+import {
+  by,
+  click,
+  CLICK_MS,
+  glide,
+  handPace,
+  press,
+  putPointer,
+  REACH_MS,
+  spot,
+  type Pt,
+} from './pointer';
 import { back, land, move, single, type DemoEntry, type Step } from './motionEntry';
 
 const SAME_WAY_BACK = 'the same transition, the other way';
@@ -65,6 +77,20 @@ function there(
 }
 
 const sideways = (to: number): Moves => ({ translateX: { from: 0, to } });
+
+/** Where the finger is, across the view, as each step of the swipe starts and ends. */
+const SWIPE_FINGER = [
+  [0.7, 0.37],
+  [0.37, 0.3],
+  [0.3, 0.63],
+  [0.63, 0.7],
+];
+
+/** Where the pointer rests over the panes, and the Tab Overview button it clicks. */
+function overviewSpots(s: HTMLElement): [Pt, Pt] {
+  const button = spot(s, find(s, '[data-bar-button="tab overview"]'));
+  return [by(button, -60, 90), button];
+}
 
 const centreX = (s: HTMLElement, name: string) => {
   const t = relativeBox(tab(s, name), s);
@@ -151,19 +177,33 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       timing: DRAG_GHOST,
       checked: 'documented',
     },
-    there(
-      (s) => part(s, 'ghost'),
-      (s) => sideways(part(s, 'ghost').offsetWidth),
-      DRAG_GHOST,
-      ['right half', 'left half'],
-      'drag-ghost',
-    ),
-    { kind: 'desk', body: <div className="uim-piece uim-ghost" data-part="ghost" /> },
-    // Over the left half of the right pane, the drop target.
+    // The pointer, holding the dragged pane, crosses the target's middle; the ghost follows it over.
+    [0, 1].map((i) => ({
+      label: i === 0 ? 'right half' : 'left half',
+      timing: DRAG_GHOST,
+      lead: REACH_MS,
+      ...(i === 0 ? { motion: 'drag-ghost' } : { note: SAME_WAY_BACK }),
+      hand: (s, tl, t) => {
+        const [left, right] = [0.25, 0.7].map((fx) => spot(s, pane(s, '%1'), fx, 0.5));
+        glide(tl, s, i === 0 ? left : right, i === 0 ? right : left, REACH_MS, t);
+      },
+      play: (s, tl, t) => {
+        const moves = sideways(part(s, 'ghost').offsetWidth);
+        move(tl, part(s, 'ghost'), i === 0 ? moves : back(moves), DRAG_GHOST, t);
+      },
+    })),
+    {
+      kind: 'desk',
+      body: <div className="uim-piece uim-ghost" data-part="ghost" />,
+      pointer: 'arrow',
+    },
+    // Over the left half of the right pane, the drop target; the pointer on it, its button held.
     (s) => {
       const ghost = part(s, 'ghost');
       const b = boxFor(ghost, pane(s, '%1'));
       put(ghost, { left: b.left, top: b.top, width: b.width / 2, height: b.height });
+      putPointer(s, spot(s, pane(s, '%1'), 0.25, 0.5));
+      part(s, 'press').style.opacity = '1';
     },
   ),
   single(
@@ -233,17 +273,31 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
     [0, 1].map((i) => ({
       label: i === 0 ? 'step aside' : 'step back',
       timing: TAB_MAKE_WAY,
+      lead: REACH_MS,
       ...(i === 0 ? { motion: 'make-way' } : { note: SAME_WAY_BACK }),
+      // The dragged tab follows the pointer onto the tab it passes, and back.
+      hand: (s, tl, t) => {
+        const [bravo, charlie] = [tab(s, 'bravo'), tab(s, 'charlie')];
+        const dx = bravo.offsetLeft - charlie.offsetLeft;
+        const home = spot(s, charlie);
+        const [from, to] = i === 0 ? [home, by(home, dx)] : [by(home, dx), home];
+        glide(tl, s, from, to, REACH_MS, t);
+        const follow = { translateX: { from: 0, to: dx } };
+        move(tl, charlie, i === 0 ? follow : back(follow), handPace(REACH_MS), t);
+      },
       play: (s, tl, t) => {
         const [bravo, charlie] = [tab(s, 'bravo'), tab(s, 'charlie')];
         const end = (el: HTMLElement) => el.offsetLeft + el.offsetWidth;
         const aside = sideways(end(charlie) - end(bravo));
-        // The dragged tab follows the pointer, at once, onto the tab it passes, and back.
-        tl.set(charlie, { translateX: i === 0 ? bravo.offsetLeft - charlie.offsetLeft : 0 }, t);
         move(tl, bravo, i === 0 ? aside : back(aside), TAB_MAKE_WAY, t);
       },
     })),
-    { kind: 'desk' },
+    { kind: 'desk', pointer: 'grabbing' },
+    // The pointer on the dragged tab, its button held.
+    (s) => {
+      putPointer(s, spot(s, tab(s, 'charlie')));
+      part(s, 'press').style.opacity = '1';
+    },
   ),
   single(
     {
@@ -261,7 +315,14 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       TRANSITION_NORMAL,
       ['to bravo', 'to alpha'],
       'tab-preview',
-    ),
+    ).map((step, i) => ({
+      ...step,
+      lead: REACH_MS,
+      hand: (s, tl, t) => {
+        const [alpha, bravo] = [spot(s, tab(s, 'alpha')), spot(s, tab(s, 'bravo'))];
+        glide(tl, s, i === 0 ? alpha : bravo, i === 0 ? bravo : alpha, REACH_MS, t);
+      },
+    })),
     {
       kind: 'desk',
       over: (
@@ -269,8 +330,12 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
           <div className="uim-preview-frame" />
         </div>
       ),
+      pointer: 'arrow',
     },
-    (s) => underTab(s, part(s, 'preview'), 'alpha'),
+    (s) => {
+      underTab(s, part(s, 'preview'), 'alpha');
+      putPointer(s, spot(s, tab(s, 'alpha')));
+    },
   ),
   single(
     {
@@ -285,7 +350,16 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
     [0, 1].map((i) => ({
       label: i === 0 ? 'open' : 'pick a card',
       timing: TAB_OVERVIEW,
+      lead: REACH_MS + CLICK_MS,
       ...(i === 0 ? { motion: 'overview' } : { note: SAME_WAY_BACK }),
+      // From the panes to the Tab Overview button, a click; to the current tab's card, a click, and back.
+      hand: (s, tl, t, at) => {
+        const [rest, button] = overviewSpots(s);
+        const card = spot(s, part(s, 'frame'));
+        glide(tl, s, i === 0 ? rest : button, i === 0 ? button : card, REACH_MS, t);
+        click(tl, s, at - CLICK_MS);
+        if (i === 1) glide(tl, s, card, rest, TAB_OVERVIEW.duration, at);
+      },
       play: (s, tl, t) => {
         const moves = intoCard(s);
         move(tl, find(s, '.uim-grid'), i === 0 ? moves : back(moves), TAB_OVERVIEW, t);
@@ -294,12 +368,13 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
         tl.set(part(s, 'overview'), { opacity: i === 0 ? 1 : 0 }, at);
       },
     })),
-    { kind: 'desk', body: <Overview /> },
+    { kind: 'desk', body: <Overview />, pointer: 'arrow' },
     // Each card's frame has the grid's shape (TabOverview's `--tab-overview-aspect`).
     (s) => {
       const grid = find(s, '.uim-grid');
       for (const frame of s.querySelectorAll<HTMLElement>('.uim-overview-frame'))
         frame.style.aspectRatio = `${grid.offsetWidth} / ${grid.offsetHeight}`;
+      putPointer(s, overviewSpots(s)[0]);
     },
   ),
   single(
@@ -323,7 +398,18 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
     ).map(([label, timing, from, to], i) => ({
       label,
       timing,
+      ...(timing === AT_ONCE ? { lead: REACH_MS } : {}),
       ...(i === 1 ? { motion: 'swipe' } : { note: timing === AT_ONCE ? FINGER : SAME_WAY_BACK }),
+      // A drag: the finger down, the track under it; a settle: the finger up, back where the next drag starts.
+      hand: (s, tl, t) => {
+        const track = part(s, 'track');
+        const w = track.offsetWidth;
+        const [a, b] = SWIPE_FINGER[i].map((fx) => spot(s, track, fx, 0.45));
+        press(tl, s, timing === AT_ONCE, t);
+        glide(tl, s, a, b, timing === AT_ONCE ? REACH_MS : timing.duration, t);
+        if (timing === AT_ONCE)
+          move(tl, track, { translateX: { from: from * w, to: to * w } }, handPace(REACH_MS), t);
+      },
       play: (s, tl, t) => {
         const track = part(s, 'track');
         const w = track.offsetWidth;
@@ -333,6 +419,7 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
     })),
     {
       kind: 'phone',
+      pointer: 'touch',
       view: (
         <div className="uim-phone-track" data-part="track">
           <PhoneMenuPage title="Menu" rows={MENU_ROOT} name="menu" />
@@ -342,5 +429,6 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
         </div>
       ),
     },
+    (s) => putPointer(s, spot(s, part(s, 'track'), SWIPE_FINGER[0][0], 0.45)),
   ),
 ];

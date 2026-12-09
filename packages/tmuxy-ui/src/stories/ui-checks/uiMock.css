@@ -464,3 +464,53 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
 }
+
+/* A float's header is a pane header, as tall as one (it is not stood in by a
+   card's inset), and the float has the keyboard: the active header, with a
+   minimize and a close on the right (FloatPane.tsx, PaneHeaderArea.tsx). */
+.uim-float .uim-head {
+  height: var(--pane-header-height);
+  background: var(--pane-header-bg-active);
+}
+
+.uim-float .uim-head::after {
+  background: var(--pane-header-border-active);
+}
+
+.uim-float :is(.uim-tab-title, .uim-icon-glyph) {
+  color: var(--pane-header-accent);
+}
+
+/* A pane group's header (`.pane-tabs-group`, pane-header.css): one equal
+   share per member, a quiet line between them, each with its icon, title
+   and ✕; a parked member's share dimmed by its ground, and in the quiet
+   text, since the accent marks the pane being typed into. */
+.uim-group-head {
+  align-items: stretch;
+}
+
+.uim-share {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid color-mix(in srgb, var(--border-medium) 50%, transparent);
+}
+
+.uim-share:last-child {
+  border-right: none;
+}
+
+.uim-share:not(.uim-share-on) {
+  background-color: color-mix(in srgb, #000 22%, transparent);
+}
+
+.uim-share .uim-tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.uim-pane-on .uim-share:not(.uim-share-on) :is(.uim-tab-title, .uim-icon-glyph) {
+  color: var(--pane-header-text-inactive);
+}

@@ -55,6 +55,8 @@ import { checkCycle, checkPlayback, setPlayback } from './loopCheck';
 import { MotionCatalogue, MotionTable } from './MotionCatalogue';
 import { DEMOS, MOTIONS } from './motionList';
 import { wholeMockOff } from './mockStages';
+import { stepMs } from './motionEntry';
+import { pointersOff, widthsOff } from './pointerCheck';
 
 /** The mock's loop, one per story page: the frame shows its controls, the check hands it a timeline. */
 const loop = new LoopPlayer();
@@ -366,7 +368,7 @@ function stepsOff(canvasElement: HTMLElement): string[] {
   return DEMOS.flatMap((demo) => {
     const figure = canvasElement.querySelector(`[data-motion-demo="${demo.id}"]`);
     const built = figure?.getAttribute('data-steps');
-    const listed = demo.steps.map((s) => `${s.label} ${s.timing.duration}`).join('|');
+    const listed = demo.steps.map((s) => `${s.label} ${stepMs(s)}`).join('|');
     return built === listed
       ? []
       : [`${demo.name}: the loop plays "${built}", the page lists "${listed}"`];
@@ -427,8 +429,11 @@ function fontsOff(canvasElement: HTMLElement): string[] {
  * loop each one builds plays the steps its entry lists, each motion is a step
  * of its demo on its constant in motionReference.ts, and its anchor lands on
  * that demo; every demo's text is in the mono font, its face loaded (the
- * docs page's own typography must not reach it), and every demo draws the
- * whole mock (`wholeMockOff`). It runs under reduced
+ * docs page's own typography must not reach it), every demo draws the
+ * whole mock (`wholeMockOff`), each mock is narrower than half the page
+ * (`widthsOff`), and each demo a mouse or a finger drives draws a pointer
+ * that moves in its pass and ends where it began, while no other demo draws
+ * one (`pointersOff`, read by seeking each loop). It runs under reduced
  * motion, so every demo stands still where its first motion ends while axe reads the page: a looping fade caught half
  * way is a contrast the page never keeps. The motion stories above hold the
  * controls to axe and to what they do.
@@ -444,6 +449,7 @@ export const EveryMotionDemo: Story = {
   play: async ({ canvasElement }) => {
     const built = () => canvasElement.querySelectorAll('[data-motion-demo][data-steps]');
     await waitFor(() => expect(built().length).toBe(DEMOS.length), { timeout: 10000 });
+    await waitFor(() => expect(livePlayers.size).toBe(DEMOS.length));
     expect(canvasElement.querySelectorAll('tbody tr').length, 'one row per motion').toBe(
       MOTIONS.length,
     );
@@ -452,7 +458,11 @@ export const EveryMotionDemo: Story = {
       ...motionsOff(canvasElement),
       ...fontsOff(canvasElement),
       ...wholeMockOff(canvasElement),
+      ...widthsOff(canvasElement),
+      ...pointersOff(canvasElement, livePlayers),
     ];
+    // Still again where each first motion ends, for axe.
+    livePlayers.forEach((p) => p.showEnd());
     expect(off, off.join('\n')).toEqual([]);
     const note = canvasElement.querySelector('[data-loop-note]');
     expect(note, 'the page says its demos stand still').toBeTruthy();

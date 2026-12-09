@@ -10,11 +10,12 @@
 import { useEffect, useState } from 'react';
 import { applyTheme, STYLESHEET_LOADED_EVENT } from '../../infra/themeManager';
 import { BUNDLED_THEMES } from '../../domain/tmuxyConstants.gen';
-import { CHECKED, type DemoEntry, type MotionEntry, type StepInfo } from './motionEntry';
+import { CHECKED, leadText, type DemoEntry, type MotionEntry, type StepInfo } from './motionEntry';
 import type { Timing } from './motionReference';
 import { DEMOS, MOTIONS } from './motionList';
 import { HOLD_MS } from './motionLoop';
 import { PlaybackStatus } from './PlaybackStatus';
+import './motionPage.css';
 
 /** Above the demos: the theme, and how they play. */
 const bar = { display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' } as const;
@@ -61,11 +62,12 @@ export function MotionTable() {
 /** A theme face to see the demos in, put on as the app would, without the app. */
 function ThemePicker({ onLoaded }: { onLoaded: () => void }) {
   const [theme, setTheme] = useState('default');
+  // The page starts in the default theme's own sheet, as the app does: its
+  // focus colour is darker than the fallback the bare stylesheet carries. Once,
+  // so a later render does not put back the default over a picked theme.
+  useEffect(() => applyTheme('default', 'auto'), []);
   useEffect(() => {
     window.addEventListener(STYLESHEET_LOADED_EVENT, onLoaded);
-    // The page starts in the default theme's own sheet, as the app does: its
-    // focus colour is darker than the fallback the bare stylesheet carries.
-    applyTheme('default', 'auto');
     return () => window.removeEventListener(STYLESHEET_LOADED_EVENT, onLoaded);
   }, [onLoaded]);
   return (
@@ -111,10 +113,10 @@ function About({ motion: m }: { motion: MotionEntry }) {
   );
 }
 
-const stepText = ({ label, timing, note }: StepInfo) =>
+const stepText = ({ label, timing, note, lead }: StepInfo) =>
   timing.duration === 0
-    ? `${label}: at once (${note})`
-    : `${label}: ${timing.duration}ms, ${timing.easing}${note ? ` (${note})` : ''}`;
+    ? `${label}: ${leadText(lead)}at once (${note})`
+    : `${label}: ${leadText(lead)}${timing.duration}ms, ${timing.easing}${note ? ` (${note})` : ''}`;
 
 const HOLD = `${HOLD_MS / 1000}s`;
 
@@ -145,18 +147,24 @@ function DemoSection({ demo }: { demo: DemoEntry }) {
       <h3 id={title}>
         {merged ? demo.name : only.name} <small style={{ fontWeight: 400 }}>({only.area})</small>
       </h3>
-      {merged ? (
-        demo.motions.map((m) => (
-          <div key={m.id} id={`motion-${m.id}`}>
-            <h4>{m.name}</h4>
-            <About motion={m} />
-          </div>
-        ))
-      ) : (
-        <About motion={only} />
-      )}
-      <Steps steps={demo.steps} />
-      <demo.Demo />
+      <div className="mp-row">
+        <div className="mp-mock">
+          <demo.Demo />
+        </div>
+        <div className="mp-text">
+          {merged ? (
+            demo.motions.map((m) => (
+              <div key={m.id} id={`motion-${m.id}`}>
+                <h4>{m.name}</h4>
+                <About motion={m} />
+              </div>
+            ))
+          ) : (
+            <About motion={only} />
+          )}
+          <Steps steps={demo.steps} />
+        </div>
+      </div>
     </section>
   );
 }
@@ -166,7 +174,7 @@ export function MotionCatalogue() {
   // A face's sheet changes the cell and the pieces' sizes: the demos measure again.
   const [face, setFace] = useState(0);
   return (
-    <div>
+    <div className="mp-page">
       <div style={bar}>
         <ThemePicker onLoaded={() => setFace((n) => n + 1)} />
         <PlaybackStatus />

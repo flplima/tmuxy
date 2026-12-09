@@ -1,0 +1,49 @@
+/*
+ * The `Every motion` page's layout (`MotionCatalogue.tsx`,
+ * `MotionProposals.tsx`): a demo sits at the left, under half the page's
+ * width, and what it shows (when, timing, steps) beside it at the right; a
+ * proposal's two demos, App today and Mock (proposed), side by side. On a
+ * page narrower than 900px they stack.
+ */
+
+.mp-page {
+  container-type: inline-size;
+}
+
+.mp-row,
+.mp-pair {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.mp-row > .mp-mock {
+  flex: 0 0 calc(50% - 13px);
+  min-width: 0;
+}
+
+.mp-row > .mp-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.mp-row > .mp-text > :first-child {
+  margin-top: 0;
+}
+
+.mp-pair > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@container (max-width: 900px) {
+  .mp-row,
+  .mp-pair {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mp-row > .mp-mock {
+    flex-basis: auto;
+  }
+}

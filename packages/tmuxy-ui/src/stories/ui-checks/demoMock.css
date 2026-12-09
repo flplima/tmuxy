@@ -299,10 +299,16 @@
   border-radius: 50%;
 }
 
-/* The phone, upright (styles/phone.css, PhoneMock.tsx). */
+/* The phone, upright (styles/phone.css, PhoneMock.tsx). Under the strip the
+   app's body is the terminal's black (`.app-body-phone`): it shows at the
+   sheet's rounded corners. */
 .uim-phone {
   width: 100%;
   height: 100%;
+  background: linear-gradient(
+    rgb(var(--window-bg-rgb)) calc(var(--tmuxy-font-size, 15px) * 2),
+    var(--term-black) 0
+  );
 }
 
 /* The desktop's strip a notch smaller: 11px names in a 30px strip. */
@@ -368,7 +374,8 @@
   color: var(--text-primary);
 }
 
-/* The sheet: rounded above, its handle, the views' tabs, the view in front. */
+/* The sheet: rounded above by the phone's card radius (`--phone-card-radius`,
+   16px), its handle, the views' tabs, the view in front. */
 .uim-phone-lower {
   position: relative;
   z-index: 1;
@@ -559,4 +566,155 @@
   font-weight: 700;
   line-height: 44px;
   text-align: center;
+}
+
+/* The pointer (pointer.tsx): the system's arrow, white with a dark edge, its
+   tip where it points; a resize or grabbing shape centred there. Over
+   everything in the mock, the layers included; it never takes a click. */
+.uim-pointer {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.uim-pointer svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 14px;
+  height: 19px;
+  overflow: visible;
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45));
+}
+
+.uim-pointer:is(.uim-pointer-ew-resize, .uim-pointer-col-resize) svg {
+  left: -10px;
+  top: -8px;
+  width: 20px;
+  height: 16px;
+}
+
+.uim-pointer-grabbing svg {
+  left: -10px;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+}
+
+/* Where it presses: a ring in the accent, shown while the button is down. */
+.uim-press {
+  position: absolute;
+  left: -10px;
+  top: -10px;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--theme-accent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--theme-accent) 30%, transparent);
+  opacity: 0;
+}
+
+/* Shift held: a key cap below and right of the pointer. */
+.uim-shift {
+  position: absolute;
+  left: 14px;
+  top: 18px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  background: var(--bg-elevated-alt);
+  color: var(--text-primary);
+  box-shadow: 0 2px 0 var(--border-medium);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+/* A finger on the phone: a soft dot, there only while it touches. */
+.uim-pointer-touch .uim-press {
+  left: -16px;
+  top: -16px;
+  width: 32px;
+  height: 32px;
+  border-color: rgb(255 255 255 / 0.9);
+  background: rgb(255 255 255 / 0.35);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+}
+
+/* The connection overlay over the whole app, its tab strip and status line
+   too: a proposed look (the app's covers the pane area only). */
+.uim-connection-all {
+  z-index: 5;
+}
+
+/* The left sidebar docked open (styles/sidebars.css): its column at the
+   window's left edge, the pane area's height, the tree in it, its edge the
+   divider; the resize handle inside that edge, 9px, lit while it is held
+   (`.sidebar-resize-handle.is-dragging`). */
+.uim-dock {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--border-medium);
+  background: rgb(var(--window-bg-rgb));
+}
+
+.uim-dock-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 9px;
+  background: color-mix(in srgb, var(--accent-blue-light) 35%, transparent);
+  opacity: 0;
+}
+
+/* The top bar's cluster over a docked column (StatusBar.css `.is-docked`):
+   as wide as the column, the divider's other half on its right. */
+.uim-cluster.uim-docked {
+  box-sizing: border-box;
+  align-self: stretch;
+  border-right: 1px solid var(--border-medium);
+}
+
+/* A piece's content, as large as the piece. */
+.uim-fill {
+  position: absolute;
+  inset: 0;
+}
+
+/* The proposed join target under a Shift drag: the pane lit in the accent. */
+.uim-join-cue {
+  box-sizing: border-box;
+  border: 2px solid var(--theme-accent);
+  background: color-mix(in srgb, var(--theme-accent) 12%, transparent);
+}
+
+/* The app's mark for a drop at a header's end (`.pane-tab-drop-after`). */
+.uim-drop-mark {
+  background: var(--term-white);
+}
+
+/* The proposed drag chip: the dragged pane's title under the pointer. */
+.uim-chip {
+  z-index: 5;
+  padding: 2px 8px;
+  border: 1px solid var(--theme-accent);
+  background: var(--bg-dark);
+  color: var(--theme-accent);
+  box-shadow: var(--shadow-md);
+  font-size: var(--tmuxy-small-font-size);
+  white-space: nowrap;
 }

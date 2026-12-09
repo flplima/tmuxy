@@ -15,6 +15,9 @@ import { CLOSE_FOLD, SPLIT_GROW, SWAP_GLIDE, ZOOM_GROW } from './motionProposals
 import { settle } from './paneReferences';
 import { SPLIT_PROPOSED, SWAP_PROPOSED, ZOOM_PROPOSED } from './proposalSteps';
 import { sceneDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
+import type { SceneStates } from './MotionDemo';
+import { glide, press, putPointer, REACH_MS, spot, type Pt } from './pointer';
+import { POINTER_WAITS } from './motionReference';
 
 const LAYOUT = 'styles/pane-layout.css';
 
@@ -116,14 +119,48 @@ const SWAP: MotionEntry = {
   id: 'swap',
   name: 'Swap',
   area: 'Panes',
-  when: 'Two panes trade places, by a key or by dropping a dragged pane on another: both glide to their new place.',
+  when: 'Two panes trade places, by a key or by a drag that rests on another pane (the demo drags): both glide to their new place.',
   source: `.pane-layout-item (${LAYOUT}); suppressLayoutTransition (machines/app/actions/layout/modelUpdate.ts)`,
   timing: SWAP_GLIDE,
   checked: 'documented',
-  ahead: { proposal: 'proposal-swap', today: 'the boxes trade places at once', app: AT_ONCE },
+  ahead: { proposal: 'proposal-swap', today: 'the boxes trade places', app: AT_ONCE },
 };
 
 const BOTH = ['%0', '%1'];
+
+/** The dragged pane's header, where the pointer takes it, and the middles of the two panes. */
+function swapSpots(s: SceneStates): [Pt, Pt, Pt] {
+  const head = s.el('%0').querySelector('.uim-head')!;
+  return [
+    spot(s.stage, head),
+    spot(s.stage, s.el('%1'), 0.5, 0.5),
+    spot(s.stage, s.el('%0'), 0.5, 0.5),
+  ];
+}
+
+/** Over the other pane, the pointer rests for the swap's dwell before the panes trade places. */
+const SWAP_LEAD = REACH_MS + POINTER_WAITS.swapDwell;
+
+/**
+ * A swap by a drag: the pointer takes the left pane by its header, rests on
+ * the right pane until they trade places, then drags back over the left one
+ * for the swap back, and lets go.
+ */
+const SWAP_BY_DRAG: Step<SceneStates>[] = SWAP_PROPOSED.map((step, i) => ({
+  ...step,
+  lead: SWAP_LEAD,
+  hand: (s, tl, t, at) => {
+    const [head, right, left] = swapSpots(s);
+    if (i === 0) {
+      press(tl, s.stage, true, t);
+      glide(tl, s.stage, head, right, REACH_MS, t);
+    } else {
+      glide(tl, s.stage, right, left, REACH_MS, t);
+      press(tl, s.stage, false, at);
+      glide(tl, s.stage, left, head, SWAP_GLIDE.duration, at);
+    }
+  },
+}));
 
 export const PANE_DEMOS: DemoEntry[] = [
   sceneDemo({
@@ -192,6 +229,8 @@ export const PANE_DEMOS: DemoEntry[] = [
     fixture: asFixture(moves),
     show: 'two',
     states: ['two', 'swapped'],
-    steps: playing(SWAP_PROPOSED, ['swap']),
+    steps: playing(SWAP_BY_DRAG, ['swap']),
+    pointer: 'arrow',
+    place: (s) => putPointer(s.stage, swapSpots(s)[0]),
   }),
 ];

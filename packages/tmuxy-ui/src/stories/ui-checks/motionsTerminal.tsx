@@ -31,6 +31,18 @@ import {
   type Timing,
 } from './motionReference';
 import { back, land, move, single, type DemoEntry, type Step } from './motionEntry';
+import {
+  by,
+  click,
+  CLICK_MS,
+  glide,
+  handPace,
+  press,
+  putPointer,
+  REACH_MS,
+  spot,
+  type Pt,
+} from './pointer';
 
 const SPINNER_FRAMES = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
 const SAME_WAY_BACK = 'the same transition, the other way';
@@ -59,6 +71,21 @@ const once = (label: string, timing: Timing, motion: string, play: Step<HTMLElem
 
 const cursor = (s: HTMLElement) => find(s, '.uim-term-cursor');
 
+/** The phone menu's Tab row, and the Tab page's way back, where a finger taps. */
+const menuSpots = (s: HTMLElement): [Pt, Pt] => [
+  spot(s, [...part(s, 'menu').querySelectorAll('.uim-phone-menu-row')][1]),
+  spot(s, find(s, '.uim-phone-menu-back')),
+];
+
+/** The compose sheet's bar, where a finger takes it. */
+const composeSpot = (s: HTMLElement) => spot(s, find(s, '.uim-compose-bar'), 0.4, 0.5);
+
+/** Where the pointer rests over the panes, and the first tab it goes over. */
+function hoverSpots(s: HTMLElement): [Pt, Pt] {
+  const onTab = spot(s, tab(s, 'alpha'));
+  return [by(onTab, 20, 100), onTab];
+}
+
 /** How each page of the phone menu demo comes in: the new page forward, the first one back. */
 const PAGE_IN: Record<string, Moves> = { page: PHONE_MENU_FORWARD, menu: PHONE_MENU_BACK };
 
@@ -78,11 +105,23 @@ const WORKING = {
   panes: DESK.panes.map((p, i) => (i === 0 ? { ...p, icon: SPINNER_FRAMES[0] } : p)),
 };
 
-/** The sheet raised to the top of the screen, the page and the strip fading under it. */
+/** How far a finger pulls the phone's sheet before it lets go, in px. */
+const PULL_PX = 70;
+
+/**
+ * The sheet let go `PULL_PX` up from where it rests, settling the rest of the
+ * way to the top of the screen, the page and the strip fading under it.
+ */
 function raise(s: HTMLElement): Record<string, Moves> {
   const sheet = part(s, 'sheet');
   const fade = { opacity: { from: 1, to: 0 } };
-  return { sheet: { marginTop: { from: 0, to: -sheet.offsetTop } }, top: fade, strip: fade };
+  return { sheet: { marginTop: { from: -PULL_PX, to: -sheet.offsetTop } }, top: fade, strip: fade };
+}
+
+/** The sheet's handle, resting and raised, where a finger takes it. */
+function handleSpots(s: HTMLElement): [Pt, Pt] {
+  const rest = spot(s, find(s, '.uim-phone-handle'));
+  return [rest, by(rest, 0, -part(s, 'sheet').offsetTop)];
 }
 
 export const TERMINAL_DEMOS: DemoEntry[] = [
@@ -127,7 +166,7 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
       id: 'spinner',
       name: 'Reconnect spinner',
       area: 'Overlays',
-      when: 'The connection is lost and the app is reconnecting.',
+      when: 'The connection is lost and the app is reconnecting. The mock covers the whole app with it, the tab strip and the status line too: a proposed look, the app covers the pane area only.',
       source: 'connection-spin (components/ConnectionOverlay.css)',
       timing: CONNECTION_SPIN,
       checked: 'documented',
@@ -137,8 +176,8 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
     ),
     {
       kind: 'desk',
-      body: (
-        <div className="uim-piece uim-connection">
+      over: (
+        <div className="uim-piece uim-connection uim-connection-all">
           <div className="uim-connection-scrim" />
           <div className="uim-connection-card">
             <span className="uim-spinner" data-part="spinner" />
@@ -162,12 +201,33 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
       label,
       timing: PHONE_SHEET_SETTLE,
       ...(i === 0 ? { motion: 'sheet' } : { note: SAME_WAY_BACK }),
+      // The finger pulls the handle, the sheet under it, then lets go.
+      lead: REACH_MS,
+      hand: (s, tl, t, at) => {
+        const [rest, raised] = handleSpots(s);
+        const from = i === 0 ? rest : raised;
+        const pull = i === 0 ? -PULL_PX : PULL_PX;
+        const top = -part(s, 'sheet').offsetTop;
+        press(tl, s, true, t);
+        glide(tl, s, from, by(from, 0, pull), REACH_MS, t);
+        const sheet = i === 0 ? { from: 0, to: -PULL_PX } : { from: top, to: top + PULL_PX };
+        move(tl, part(s, 'sheet'), { marginTop: sheet }, handPace(REACH_MS), t);
+        press(tl, s, false, at);
+        // Lifted, the finger goes back to where the next pull starts.
+        glide(tl, s, by(from, 0, pull), i === 0 ? raised : rest, PHONE_SHEET_SETTLE.duration, at);
+      },
       play: (s, tl, t) => {
-        for (const [name, moves] of Object.entries(raise(s)))
-          move(tl, part(s, name), i === 0 ? moves : back(moves), PHONE_SHEET_SETTLE, t);
+        const moves = raise(s);
+        if (i === 1) {
+          const top = -part(s, 'sheet').offsetTop;
+          moves.sheet = { marginTop: { from: top + PULL_PX, to: 0 } };
+        }
+        for (const [name, m] of Object.entries(moves))
+          move(tl, part(s, name), i === 0 || name === 'sheet' ? m : back(m), PHONE_SHEET_SETTLE, t);
       },
     })),
-    { kind: 'phone' },
+    { kind: 'phone', pointer: 'touch' },
+    (s) => putPointer(s, handleSpots(s)[0]),
   ),
   single(
     {
@@ -187,6 +247,14 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
       label,
       timing: TRANSITION_NORMAL,
       ...(i === 0 ? { motion: 'phone-menu' } : { note: 'phone-menu-back, on --transition-normal' }),
+      // A tap on the Tab row; a tap on the way back, and the finger off where it began.
+      lead: i === 0 ? CLICK_MS : REACH_MS + CLICK_MS,
+      hand: (s, tl, t, at) => {
+        const [row, backButton] = menuSpots(s);
+        if (i === 1) glide(tl, s, row, backButton, REACH_MS, t);
+        click(tl, s, at - CLICK_MS);
+        if (i === 1) glide(tl, s, backButton, row, TRANSITION_NORMAL.duration, at);
+      },
       play: (s, tl, t) => {
         // The page left is replaced at once, put where its own way in starts; the one shown comes in.
         land(tl, part(s, leaving), PAGE_IN[leaving], t);
@@ -207,7 +275,9 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
           />
         </>
       ),
+      pointer: 'touch',
     },
+    (s) => putPointer(s, menuSpots(s)[0]),
   ),
   single(
     {
@@ -224,12 +294,31 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
         label: 'pull',
         timing: AT_ONCE,
         note: 'it follows the finger, at no pace of the app’s: drawn at once',
+        lead: REACH_MS,
+        hand: (s, tl, t) => {
+          const bar = composeSpot(s);
+          press(tl, s, true, t);
+          glide(tl, s, bar, by(bar, 0, 40), REACH_MS, t);
+          move(
+            tl,
+            part(s, 'sheet-card'),
+            { translateY: { from: 0, to: 40 } },
+            handPace(REACH_MS),
+            t,
+          );
+        },
         play: (s, tl, t) => tl.set(part(s, 'sheet-card'), { translateY: 40 }, t),
       },
       {
         label: 'return',
         timing: TRANSITION_FAST,
         motion: 'compose',
+        // Let go; the lifted finger is back where it took the bar.
+        hand: (s, tl, t) => {
+          const bar = composeSpot(s);
+          press(tl, s, false, t);
+          glide(tl, s, by(bar, 0, 40), bar, TRANSITION_FAST.duration, t);
+        },
         play: (s, tl, t) =>
           move(tl, part(s, 'sheet-card'), { translateY: { from: 40, to: 0 } }, TRANSITION_FAST, t),
       },
@@ -251,7 +340,9 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
           </div>
         </div>
       ),
+      pointer: 'touch',
     },
+    (s) => putPointer(s, composeSpot(s)),
   ),
   single(
     {
@@ -342,7 +433,14 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
       TRANSITION_FAST,
       ['pointer over', 'pointer away'],
       'hover',
-    ),
+    ).map((step, i) => ({
+      ...step,
+      lead: REACH_MS,
+      hand: (s, tl, t) => {
+        const [rest, onTab] = hoverSpots(s);
+        glide(tl, s, i === 0 ? rest : onTab, i === 0 ? onTab : rest, REACH_MS, t);
+      },
+    })),
     {
       kind: 'desk',
       over: (
@@ -356,12 +454,14 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
           </span>
         </span>
       ),
+      pointer: 'arrow',
     },
     // Over the first tab, its own box.
     (s) => {
       const hover = part(s, 'hover');
       const b = boxFor(hover, tab(s, 'alpha'));
       put(hover, { left: b.left, top: b.top, width: b.width, height: b.height });
+      putPointer(s, hoverSpots(s)[0]);
     },
   ),
 ];

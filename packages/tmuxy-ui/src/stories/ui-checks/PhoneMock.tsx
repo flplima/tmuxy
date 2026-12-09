@@ -25,6 +25,7 @@ import {
   useThemeCell,
   type MockScene,
 } from './UiMock';
+import { useLookClass } from './mockLook';
 import './demoMock.css';
 
 /** A phone upright, as wide as a common phone and as tall. */
@@ -91,6 +92,7 @@ export function PhoneMock({
   children?: ReactNode;
 }) {
   const cell = usePhoneCell(PHONE_SCREEN.width);
+  const look = useLookClass();
   const terminal = {
     '--tmuxy-font-size': `${cell.fontSize}px`,
     '--tmuxy-small-font-size': `${cell.fontSize * 0.8}px`,
@@ -104,7 +106,7 @@ export function PhoneMock({
   } as CSSProperties;
   const grid = { width: PHONE_COLS * cell.cellWidth, height: PHONE_ROWS * cell.rowHeight };
   return (
-    <div className="uim uim-phone" data-ui-mock>
+    <div className={`uim uim-phone${look}`} data-ui-mock>
       <div className="uim-tabs uim-phone-strip" data-part="strip">
         <MockTabStrip tabs={scene.tabs} />
       </div>

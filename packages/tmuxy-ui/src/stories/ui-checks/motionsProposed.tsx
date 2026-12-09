@@ -1,7 +1,7 @@
 /**
  * Proposed motions: what each changes, why, how the app would do it, and its
- * pair of demos, the app's motion today above and the mock's (the proposal)
- * below, over the same scene at the same size, starting their passes
+ * pair of demos, the app's motion today on the left and the mock's (the
+ * proposal) on the right, over the same scene at the same size, starting their passes
  * together (`ProposalPair.tsx`). Every other mock of these motions plays the
  * proposal too. Shown on the `Every motion` page by `MotionProposals.tsx`.
  */
@@ -12,11 +12,12 @@ import panes from '../fixtures/gen/ui-check-panes.json';
 import moves from '../fixtures/gen/ui-check-moves.json';
 import zoom from '../fixtures/gen/ui-check-zoom.json';
 import { DESK_LEFT, FLOAT_SCENE, placeWash, WASH_STAGE } from './mockStages';
-import type { Step, StepInfo } from './motionEntry';
+import { listed, type StepInfo } from './motionEntry';
 import { PiecePair, ScenePair } from './ProposalPair';
 import * as S from './proposalSteps';
 import { FLOAT_HIDDEN } from './motionReference';
 import { COPY_FLASH_ON_MS, FLOAT_SCALE, REDUCED_FADE, ZOOM_OTHERS_SCALE } from './motionProposals';
+import { GROUP_PROPOSALS } from './motionsGroups';
 
 type Cost = 'small' | 'medium' | 'large';
 
@@ -46,9 +47,6 @@ export interface Proposal {
   proposed: StepInfo[];
   Demo: () => ReactNode;
 }
-
-const listed = <T,>(steps: Step<T>[]): StepInfo[] =>
-  steps.map(({ label, timing, note }) => ({ label, timing, note }));
 
 const ms = (t: { duration: number }) => `${t.duration}ms`;
 const PANES = asFixture(panes);
@@ -260,4 +258,5 @@ export const PROPOSALS: Proposal[] = [
       />
     ),
   },
+  ...GROUP_PROPOSALS,
 ];

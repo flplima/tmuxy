@@ -1,6 +1,6 @@
 /**
  * The `Proposed pane motions` section of the `Every motion` page, in
- * stories: each proposal's two demos (the app today above, the mock below) are
+ * stories: each proposal's two demos (the app today on the left, the mock on the right) are
  * held to the steps the page lists for them, and to each other: they play
  * the same number of steps, each pair of steps in one slot, and start their
  * passes together. Played, each pass ends as it began. Nothing here is
@@ -13,8 +13,9 @@ import { livePlayers, type LoopPlayer } from './motionLoop';
 import { checkCycle, checkPlayback, setPlayback } from './loopCheck';
 import { MotionProposals } from './MotionProposals';
 import { PROPOSALS } from './motionsProposed';
-import type { StepInfo } from './motionEntry';
+import { stepMs, type StepInfo } from './motionEntry';
 import { wholeMockOff } from './mockStages';
+import { pairsSideBySide, pointersOff, widthsOff } from './pointerCheck';
 
 const meta: Meta = {
   title: 'UI checks/Motion proposals',
@@ -29,8 +30,7 @@ export default meta;
 type Story = StoryObj;
 
 const DEMO_COUNT = PROPOSALS.length * 2;
-const written = (steps: StepInfo[]) =>
-  steps.map((s) => `${s.label} ${s.timing.duration}`).join('|');
+const written = (steps: StepInfo[]) => steps.map((s) => `${s.label} ${stepMs(s)}`).join('|');
 
 /** What each figure says its loop plays, against the steps the page lists for that side. */
 function stepsOff(canvas: HTMLElement): string[] {
@@ -53,14 +53,26 @@ function stepsOff(canvas: HTMLElement): string[] {
   ]);
 }
 
-/** Every proposal's two demos built, and each figure playing the steps it lists. */
+/**
+ * Every proposal's two demos built, each figure playing the steps it lists,
+ * side by side and each under half the page, and each pointer (the group
+ * drags') moving in its pass and ending where it began.
+ */
 export const ProposalDemos: Story = {
   tags: ['reduced-motion'],
   play: async ({ canvasElement }) => {
     const built = () =>
       canvasElement.querySelectorAll('[data-motion-demo^="proposal-"][data-steps]');
     await waitFor(() => expect(built().length).toBe(DEMO_COUNT), { timeout: 10000 });
-    const off = [...stepsOff(canvasElement), ...wholeMockOff(canvasElement)];
+    await waitFor(() => expect(livePlayers.size).toBe(DEMO_COUNT));
+    const off = [
+      ...stepsOff(canvasElement),
+      ...wholeMockOff(canvasElement),
+      ...pairsSideBySide(canvasElement),
+      ...widthsOff(canvasElement),
+      ...pointersOff(canvasElement, livePlayers),
+    ];
+    livePlayers.forEach((p) => p.showEnd());
     expect(off, off.join('\n')).toEqual([]);
     expect(
       canvasElement.querySelector('[data-motion-proposals]')?.textContent,

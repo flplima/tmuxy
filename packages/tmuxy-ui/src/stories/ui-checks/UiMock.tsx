@@ -18,7 +18,9 @@ import { gridSlack } from '../../domain/paneSlack';
 import type { PaneTree } from '../../domain/wire';
 import { CloseGlyph, MenuGlyph, OverviewGlyph, SidebarGlyph, TERMINAL_GLYPH } from './mockGlyphs';
 import type { MockRun } from './mockCells';
+import { useLookClass } from './mockLook';
 import './uiMock.css';
+import './proposedLook.css';
 
 export interface MockPaneSpec {
   id: string;
@@ -35,6 +37,10 @@ export interface MockPaneSpec {
   cursor: { x: number; y: number; char: string } | null;
   /** What leads the header in place of the shell's icon (a working pane's state mark). */
   icon?: string;
+  /** A pane group's members, by title, in order: the header is shared out between them. */
+  members?: string[];
+  /** Which member is shown, by its place in `members`. */
+  shown?: number;
 }
 
 export interface MockHint {
@@ -124,14 +130,16 @@ export function MockTabStrip({ tabs }: { tabs: MockScene['tabs'] }) {
   );
 }
 
-/** The header's icon, title and close, as a tiled pane and a float draw them. */
+/** The header's icon, title and close, as a tiled pane and a float draw them; a float adds a minimize. */
 function MockHead({
   title,
   close,
+  minimize = false,
   icon = TERMINAL_GLYPH,
 }: {
   title: string;
   close: boolean;
+  minimize?: boolean;
   icon?: string;
 }) {
   return (
@@ -144,11 +152,44 @@ function MockHead({
           <span className="uim-title">{title}</span>
         </span>
       </span>
+      {minimize && (
+        <span className="uim-close uim-minimize" aria-hidden="true">
+          {'\u2212'}
+        </span>
+      )}
       {close && (
         <span className="uim-close" aria-hidden="true">
           ✕
         </span>
       )}
+    </div>
+  );
+}
+
+/**
+ * A pane group's header (`.pane-tabs-group`): shared out equally between its
+ * members, each share with its own icon, title and ✕; the shown one lit.
+ */
+function MockGroupHead({ members, shown }: { members: string[]; shown: number }) {
+  return (
+    <div className="uim-head uim-group-head">
+      {members.map((title, i) => (
+        <span
+          key={title}
+          className={i === shown ? 'uim-share uim-share-on' : 'uim-share'}
+          data-share={title}
+        >
+          <span className="uim-icon">
+            <span className="uim-icon-glyph">{TERMINAL_GLYPH}</span>
+          </span>
+          <span className="uim-tab-title">
+            <span className="uim-title">{title}</span>
+          </span>
+          <span className="uim-close" aria-hidden="true">
+            ✕
+          </span>
+        </span>
+      ))}
     </div>
   );
 }
@@ -222,7 +263,11 @@ export function MockPane({
       aria-label={label}
       style={paneVars(pane, slack)}
     >
-      <MockHead title={pane.title} close icon={pane.icon} />
+      {pane.members ? (
+        <MockGroupHead members={pane.members} shown={pane.shown ?? 0} />
+      ) : (
+        <MockHead title={pane.title} close icon={pane.icon} />
+      )}
       <MockText pane={pane} />
     </Tag>
   );
@@ -282,7 +327,7 @@ function MockFloat({ float: f, plain }: { float: MockScene['floats'][number]; pl
       aria-label={label}
       style={{ '--float-cols': f.cols, '--float-rows': f.rows } as CSSProperties}
     >
-      <MockHead title={f.title} close={false} />
+      <MockHead title={f.title} close minimize />
     </Tag>
   );
 }
@@ -312,6 +357,7 @@ export function UiMock({
   children?: ReactNode;
 }) {
   const tabs = mark(plain, 'nav', 'Mock tabs');
+  const look = useLookClass();
   const { cw, gap, padding } = useThemeCell();
   const tiles = scene.panes.map((p) => ({ ...p, tmuxId: p.id }));
   const slack = gridSlack(tiles, padding, scene.tree);
@@ -321,7 +367,7 @@ export function UiMock({
   };
   return (
     <div
-      className="uim"
+      className={`uim${look}`}
       data-ui-mock
       style={
         {

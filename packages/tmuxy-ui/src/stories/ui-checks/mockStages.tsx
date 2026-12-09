@@ -22,6 +22,9 @@ import { part } from './demoParts';
 import { sceneFromFixture } from './mockScene';
 import { PhoneMock, PHONE_SCREEN } from './PhoneMock';
 import { UiMock, type MockScene } from './UiMock';
+import type { MockLook } from './mockLook';
+import type { PointerShape } from './pointer';
+import { Pointer } from './PointerGlyph';
 
 const COLS = 80;
 const ROWS = 24;
@@ -77,6 +80,8 @@ export interface DeskStage {
   body?: ReactNode;
   /** Over the whole mock. */
   over?: ReactNode;
+  /** The pointer, when the mouse drives the motion. */
+  pointer?: Exclude<PointerShape, 'touch'>;
 }
 
 /** The whole phone screen: `view` in its sheet, `over` over everything. */
@@ -84,6 +89,8 @@ export interface PhoneStage {
   kind: 'phone';
   view?: ReactNode;
   over?: ReactNode;
+  /** A touch dot, when a finger drives the motion. */
+  pointer?: 'touch';
 }
 
 export type Stage = DeskStage | PhoneStage;
@@ -95,11 +102,12 @@ function DeskDemo({ stage, ...demo }: DemoProps & { stage: DeskStage }) {
   const frame = useGridBox(COLS, ROWS);
   const grid = { cols: COLS, rows: ROWS };
   return (
-    <MotionDemo {...demo} ready={!!frame} size={frame ?? STAGE}>
+    <MotionDemo {...demo} ready={!!frame} size={frame ?? STAGE} pointer={stage.pointer}>
       {frame && (
         <div style={{ position: 'relative', width: frame.width }}>
           <UiMock scene={stage.scene ?? DESK} frame={frame} plain body={stage.body} {...grid}>
             {stage.over}
+            {stage.pointer && <Pointer shape={stage.pointer} />}
           </UiMock>
           {stage.layers?.map((scene, i) => (
             <div key={i} data-part={`layer-${i + 1}`} style={hiddenLayer}>
@@ -112,14 +120,15 @@ function DeskDemo({ stage, ...demo }: DemoProps & { stage: DeskStage }) {
   );
 }
 
-/** A phone is drawn as tall as a desktop demo is, so it does not take a screen of its own. */
-const PHONE_ASPECT = 0.9;
+/** A phone is drawn at most a little taller than its column is wide. */
+const PHONE_ASPECT = 1.15;
 
 function PhoneDemo({ stage, ...demo }: DemoProps & { stage: PhoneStage }) {
   return (
-    <MotionDemo {...demo} size={PHONE_SCREEN} aspect={PHONE_ASPECT}>
+    <MotionDemo {...demo} size={PHONE_SCREEN} aspect={PHONE_ASPECT} pointer={stage.pointer}>
       <PhoneMock scene={PHONE} view={stage.view}>
         {stage.over}
+        {stage.pointer && <Pointer shape="touch" />}
       </PhoneMock>
     </MotionDemo>
   );
@@ -130,6 +139,7 @@ interface DemoProps {
   name: string;
   cycle: Cycle;
   together?: PassSync;
+  look?: MockLook;
 }
 
 /** A demo over the whole mock, desktop or phone, with its pieces. */

@@ -17,10 +17,14 @@ import { PANE_DEMOS } from './motionsPanes';
 import { LAYOUT_DEMOS } from './motionsLayout';
 import { CHROME_DEMOS } from './motionsChrome';
 import { TERMINAL_DEMOS } from './motionsTerminal';
+import { DRAG_DEMOS } from './motionsDrags';
+import { GROUP_DEMOS } from './motionsGroups';
 
 export const DEMOS: DemoEntry[] = [
   ...PANE_DEMOS,
+  ...GROUP_DEMOS,
   ...LAYOUT_DEMOS,
+  ...DRAG_DEMOS,
   ...CHROME_DEMOS,
   ...TERMINAL_DEMOS,
 ];

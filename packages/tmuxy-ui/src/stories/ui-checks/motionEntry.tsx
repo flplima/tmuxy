@@ -15,6 +15,7 @@ import type { Timeline } from 'animejs';
 import type { Fixture } from '../fixtures/FixtureAdapter';
 import { SceneDemo, type Cycle, type SceneStates } from './MotionDemo';
 import { StageDemo, type Stage } from './mockStages';
+import { handOf, type PointerShape } from './pointer';
 import type { CycleStep } from './motionLoop';
 import type { Moves, Timing } from './motionReference';
 
@@ -53,11 +54,32 @@ export interface StepInfo {
   motion?: string;
   /** Where a way back's timing comes from, when it is not a motion of the list. */
   note?: string;
+  /**
+   * How long the pointer travels before the motion starts, inside the step
+   * (it reaches the tab, presses, drags): the hand's pace, not the app's.
+   */
+  lead?: number;
 }
 
 /** A step and what it moves, over `S`: a stage of pieces, or a scene's panes. */
 export interface Step<S> extends StepInfo {
+  /** The motion, from `at`: after the step's `lead`. */
   play: (s: S, tl: Timeline, at: number) => void;
+  /** The pointer, from the step's start (`start`) through its motion (from `at`). */
+  hand?: (s: S, tl: Timeline, start: number, at: number) => void;
+}
+
+/** A step's pointer travel, said before its motion. */
+export const leadText = (lead?: number) => (lead ? `the pointer moves for ${lead}ms, then ` : '');
+
+/** How long a step lasts in its pass: the pointer's lead, then the motion. */
+export const stepMs = (step: StepInfo) => (step.lead ?? 0) + step.timing.duration;
+
+/** A step's lead and its motion written into `tl`, the step starting `start` ms in. */
+export function playStep<S>(step: Step<S>, s: S, tl: Timeline, start: number) {
+  const at = start + (step.lead ?? 0);
+  step.hand?.(s, tl, start, at);
+  step.play(s, tl, at);
 }
 
 /** One demo: the motions it plays (one row each in the table) and its cycle's steps, in order. */
@@ -66,6 +88,8 @@ export interface DemoEntry {
   name: string;
   motions: MotionEntry[];
   steps: StepInfo[];
+  /** What drives it, when a mouse or a finger does: its demo draws a pointer. */
+  hand?: 'mouse' | 'touch';
   Demo: () => ReactNode;
 }
 
@@ -98,12 +122,12 @@ export const land = (tl: Timeline, el: HTMLElement, moves: Moves, at: number) =>
 const cycleOf = <S,>(steps: Step<S>[], s: S): CycleStep[] =>
   steps.map((step) => ({
     label: step.label,
-    ms: step.timing.duration,
-    play: (tl, at) => step.play(s, tl, at),
+    ms: stepMs(step),
+    play: (tl, at) => playStep(step, s, tl, at),
   }));
 
-const listed = <S,>(steps: Step<S>[]): StepInfo[] =>
-  steps.map(({ label, timing, motion, note }) => ({ label, timing, motion, note }));
+export const listed = <S,>(steps: Step<S>[]): StepInfo[] =>
+  steps.map(({ label, timing, motion, note, lead }) => ({ label, timing, motion, note, lead }));
 
 /** Puts a demo's pieces where the app puts them, measured on its stage before the cycle is built. */
 export type Place = (stage: HTMLElement) => void;
@@ -126,6 +150,7 @@ export function pieceDemo(def: {
     name: def.name,
     motions: def.motions,
     steps: listed(def.steps),
+    hand: handOf(def.stage.pointer),
     Demo: () => <StageDemo id={def.id} name={def.name} cycle={cycle} stage={def.stage} />,
   };
 }
@@ -139,13 +164,20 @@ export function sceneDemo(def: {
   show: string;
   states: string[];
   steps: Step<SceneStates>[];
+  pointer?: PointerShape;
+  /** Puts the pointer where a pass starts, once the scene is measured. */
+  place?: (s: SceneStates) => void;
 }): DemoEntry {
-  const cycle = (s: SceneStates) => cycleOf(def.steps, s);
+  const cycle = (s: SceneStates) => {
+    def.place?.(s);
+    return cycleOf(def.steps, s);
+  };
   return {
     id: def.id,
     name: def.name,
     motions: def.motions,
     steps: listed(def.steps),
+    hand: handOf(def.pointer),
     Demo: () => (
       <SceneDemo
         id={def.id}
@@ -154,6 +186,7 @@ export function sceneDemo(def: {
         show={def.show}
         states={def.states}
         cycle={cycle}
+        pointer={def.pointer}
       />
     ),
   };

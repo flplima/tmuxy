@@ -81,3 +81,23 @@ export const COPY_FLASH_ONCE: Timing = {
 
 /** Under reduced motion: a fade in place, with no movement, for what appears or goes. */
 export const REDUCED_FADE: Timing = { duration: 80, ...OUT };
+
+/*
+ * Pane groups. Switching a member and every group change land at once in the
+ * app today; the Shift drags are a new action, not in the app at all.
+ */
+
+/** Switching the member a group shows: the two cross fade in place (today: at once). */
+export const GROUP_SWITCH: Timing = { duration: 120, ...OUT };
+
+/** A pane joining a group: it folds into its new tab in the group's header, on the pane curve. */
+export const GROUP_JOIN: Timing = { duration: 180, ...PANE };
+
+/** The joining pane's fade, done before it is the size of a tab. */
+export const GROUP_JOIN_FADE: Timing = { duration: 120, ...OUT };
+
+/** A member leaving its group: it opens out of its tab to the half it was dropped on, fading in on `SPLIT_FADE_IN` as a split's new pane does. */
+export const GROUP_LEAVE: Timing = { duration: 180, ...PANE };
+
+/** The drop cue (the target lit, or the ghost of where it lands) coming and going under a Shift drag. */
+export const GROUP_CUE: Timing = { duration: 100, ...OUT };

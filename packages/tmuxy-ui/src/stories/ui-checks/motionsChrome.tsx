@@ -8,10 +8,12 @@
 
 import { Fragment } from 'react';
 import { part } from './demoParts';
-import { boxFor, find, put, tab, Tree, underTab } from './mockStages';
+import { boxFor, find, pane, put, tab, Tree, underTab } from './mockStages';
+import { by, click, CLICK_MS, glide, putPointer, REACH_MS, spot, type Pt } from './pointer';
 import { relativeBox } from './drawnCompare';
 import {
   AT_ONCE,
+  POINTER_WAITS,
   MENU_IN,
   MENU_OUT,
   PEEK_BACKDROP,
@@ -106,6 +108,31 @@ function morph(s: HTMLElement): Moves {
   };
 }
 
+/** Where the pointer rests over the panes, and on the tab it previews. */
+function menuSpots(s: HTMLElement): [Pt, Pt] {
+  const onTab = spot(s, tab(s, 'bravo'));
+  return [by(onTab, 30, 110), onTab];
+}
+
+/** Where the pointer rests over the right pane, and the left sidebar's toggle it goes to. */
+const peekSpots = (s: HTMLElement): [Pt, Pt] => [
+  spot(s, pane(s, '%1'), 0.5, 0.4),
+  spot(s, find(s, '[data-bar-button="left sidebar"]')),
+];
+
+/** The current tab's row in the tree, which folds; where the pointer rests beside it. */
+function treeSpots(s: HTMLElement): [Pt, Pt] {
+  const row = part(s, 'children').previousElementSibling!;
+  const onRow = spot(s, row, 0.1, 0.5);
+  return [by(onRow, 70, 60), onRow];
+}
+
+/** Where the pointer rests over the panes, and the new tab button it rests on. */
+function tipSpots(s: HTMLElement): [Pt, Pt] {
+  const button = spot(s, find(s, '[data-bar-button="new tab"]'));
+  return [by(button, -50, 80), button];
+}
+
 /** The menu before it is mounted, and once it has gone. */
 const MENU_ABSENT = { opacity: 0, translateX: 0, translateY: 0, scaleX: 1, scaleY: 1 };
 
@@ -118,6 +145,9 @@ const menuDemo = pieceDemo({
       label: 'preview opens',
       timing: TRANSITION_NORMAL,
       motion: 'menu-open',
+      // Onto the tab, and resting there for the preview's delay.
+      lead: REACH_MS + POINTER_WAITS.tabPreview,
+      hand: (s, tl, t) => glide(tl, s, ...menuSpots(s), REACH_MS, t),
       play: (s, tl, t) => {
         move(tl, part(s, 'card'), MENU_IN, TRANSITION_NORMAL, t);
         // The menu is not there yet: held as it is, or the morph's first frame would show early.
@@ -128,6 +158,9 @@ const menuDemo = pieceDemo({
       label: 'becomes a menu',
       timing: TRANSITION_NORMAL,
       motion: 'menu-morph',
+      // A right-click where it rests.
+      lead: CLICK_MS,
+      hand: (s, tl, t) => click(tl, s, t),
       play: (s, tl, t) => {
         const moves = morph(s);
         land(tl, part(s, 'card'), MENU_IN, t);
@@ -138,6 +171,13 @@ const menuDemo = pieceDemo({
       label: 'close',
       timing: TRANSITION_NORMAL,
       motion: 'menu-close',
+      // A click on the panes, away from the menu.
+      lead: REACH_MS + CLICK_MS,
+      hand: (s, tl, t) => {
+        const [rest, onTab] = menuSpots(s);
+        glide(tl, s, onTab, rest, REACH_MS, t);
+        click(tl, s, t + REACH_MS);
+      },
       play: (s, tl, t) => {
         move(tl, part(s, 'menu'), MENU_OUT, TRANSITION_NORMAL, t);
         // Gone once it has left: unmounted, as it was before the morph.
@@ -168,6 +208,7 @@ const menuDemo = pieceDemo({
         </div>
       </>
     ),
+    pointer: 'arrow',
   },
   // The preview under the tab; the menu where the pointer right-clicked it, at its middle.
   place: (s) => {
@@ -175,6 +216,7 @@ const menuDemo = pieceDemo({
     const menu = part(s, 'menu');
     const t = boxFor(menu, tab(s, 'bravo'));
     put(menu, { left: t.left + t.width / 2, top: t.top + t.height / 2 });
+    putPointer(s, menuSpots(s)[0]);
   },
 });
 
@@ -207,6 +249,9 @@ export const CHROME_DEMOS: DemoEntry[] = [
         label: 'peek',
         timing: SIDEBAR_PEEK,
         motion: 'sidebar-peek',
+        // Onto the sidebar's toggle, resting for the peek's delay.
+        lead: REACH_MS + POINTER_WAITS.peek,
+        hand: (s, tl, t) => glide(tl, s, ...peekSpots(s), REACH_MS, t),
         play: (s, tl, t) => {
           move(tl, part(s, 'backdrop'), PEEK_BACKDROP, SIDEBAR_PEEK, t);
           move(tl, part(s, 'column'), PEEK_MOVES, SIDEBAR_PEEK, t);
@@ -216,13 +261,20 @@ export const CHROME_DEMOS: DemoEntry[] = [
         label: 'leave',
         timing: AT_ONCE,
         note: UNMOUNTED,
+        // Back over the panes, past the column, and its delay to close.
+        lead: REACH_MS + POINTER_WAITS.peekClose,
+        hand: (s, tl, t) => {
+          const [rest, toggle] = peekSpots(s);
+          glide(tl, s, toggle, rest, REACH_MS, t);
+        },
         play: (s, tl, t) => {
           land(tl, part(s, 'backdrop'), PEEK_BACKDROP, t);
           land(tl, part(s, 'column'), PEEK_MOVES, t);
         },
       },
     ],
-    peekStage,
+    { ...peekStage, pointer: 'arrow' },
+    (s) => putPointer(s, peekSpots(s)[0]),
   ),
   single(
     {
@@ -238,6 +290,14 @@ export const CHROME_DEMOS: DemoEntry[] = [
       label: i === 0 ? 'fold' : 'unfold',
       timing: TRANSITION_NORMAL,
       ...(i === 0 ? { motion: 'tree-fold' } : { note: 'the same transition, the other way' }),
+      // A click on the tab's row; the second, and the pointer back to where it rested.
+      lead: i === 0 ? REACH_MS + CLICK_MS : CLICK_MS,
+      hand: (s, tl, t, at) => {
+        const [rest, onRow] = treeSpots(s);
+        if (i === 0) glide(tl, s, rest, onRow, REACH_MS, t);
+        click(tl, s, at - CLICK_MS);
+        if (i === 1) glide(tl, s, onRow, rest, TRANSITION_NORMAL.duration, at);
+      },
       play: (s, tl, t) => {
         const children = part(s, 'children');
         const moves: Moves = {
@@ -247,7 +307,8 @@ export const CHROME_DEMOS: DemoEntry[] = [
         move(tl, children, i === 0 ? moves : back(moves), TRANSITION_NORMAL, t);
       },
     })),
-    peekStage,
+    { ...peekStage, pointer: 'arrow' },
+    (s) => putPointer(s, treeSpots(s)[0]),
   ),
   menuDemo,
   single(
@@ -260,7 +321,17 @@ export const CHROME_DEMOS: DemoEntry[] = [
       timing: TRANSITION_FAST,
       checked: 'app',
     },
-    inThenGone('tip', TOOLTIP_MOVES, TRANSITION_FAST, ['appear', 'leave'], 'tooltip'),
+    // Onto the button and resting there for the tooltip's delay; then away, and it goes.
+    inThenGone('tip', TOOLTIP_MOVES, TRANSITION_FAST, ['appear', 'leave'], 'tooltip').map(
+      (step, i) => ({
+        ...step,
+        lead: REACH_MS + (i === 0 ? POINTER_WAITS.tooltip : 0),
+        hand: (s, tl, t) => {
+          const [rest, button] = tipSpots(s);
+          glide(tl, s, i === 0 ? rest : button, i === 0 ? button : rest, REACH_MS, t);
+        },
+      }),
+    ),
     {
       kind: 'desk',
       over: (
@@ -268,12 +339,14 @@ export const CHROME_DEMOS: DemoEntry[] = [
           New tab
         </div>
       ),
+      pointer: 'arrow',
     },
     // Under the new tab button, centred on it, 6px below (Tooltip.tsx).
     (s) => {
       const tip = part(s, 'tip');
       const b = boxFor(tip, find(s, '[data-bar-button="new tab"]'));
       put(tip, { left: b.left + b.width / 2 - tip.offsetWidth / 2, top: b.top + b.height + 6 });
+      putPointer(s, tipSpots(s)[0]);
     },
   ),
   single(
