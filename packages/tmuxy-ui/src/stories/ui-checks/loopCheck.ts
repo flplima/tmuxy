@@ -48,14 +48,21 @@ export const drawn = (root: HTMLElement) =>
     })
     .join('|') + root.textContent;
 
-/** Resolves once every one of `els` has been drawn differently on one frame than on the frame before. */
+/**
+ * Resolves once every one of `els` has been drawn differently from how it was
+ * drawn when the wait began: each is playing. Against the first reading, not
+ * the frame before, so a demo whose motion is a short stretch of its pass (a
+ * change made at once, after the pointer's travel) is seen however far apart
+ * the readings fall on a slow machine; a mock already seen moving is not read
+ * again.
+ */
 async function allMoving(els: HTMLElement[]): Promise<void> {
+  const first = els.map(drawn);
   const seen = new Set<HTMLElement>();
   await waitFor(
     async () => {
-      const before = els.map(drawn);
       await frame();
-      els.forEach((el, i) => drawn(el) !== before[i] && seen.add(el));
+      els.forEach((el, i) => !seen.has(el) && drawn(el) !== first[i] && seen.add(el));
       const still = els.length - seen.size;
       expect(still, `${still} of ${els.length} mocks never moved`).toBe(0);
     },
