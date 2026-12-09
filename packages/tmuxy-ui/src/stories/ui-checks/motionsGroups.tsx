@@ -188,7 +188,7 @@ export const GROUP_PROPOSALS: Proposal[] = [
     files: 'components/PaneHeader.tsx, styles/pane-header.css',
     today:
       'A click on a member’s tab swaps the shown pane in one frame (`groupSwitchPaneIds`, and the layout’s transitions are off for it). The text under the header changes all at once, and the only sign of which tab did it is its colour.',
-    change: `The member that comes in fades in over the one that goes, in ${ms(GROUP_SWITCH)}, in place: nothing moves, so it stays quick for a keyboard user who cycles through a group. In the mocks the member shown in the active pane has the active header’s ground (the accent made very dark) on its tab alone, so the lit tab moves with the click; the rest of the strip keeps the inactive ground.`,
+    change: `The member that comes in fades in over the one that goes, in ${ms(GROUP_SWITCH)}, in place: nothing moves, so it stays quick for a keyboard user who cycles through a group. In the mocks the member shown in the active pane has the active header’s ground (the accent made very dark) and the accent text on its tab alone, so the lit tab moves with the click; the other members keep the inactive ground and the muted gray.`,
     reduced: 'The same: a fade in place, which reduced motion keeps.',
     build:
       'The pane being switched in takes a short opacity transition from 0 when its group switch lands; the one leaving is already gone (it is parked in another window), so only the one coming in fades.',

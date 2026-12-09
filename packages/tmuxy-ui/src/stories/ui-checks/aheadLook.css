@@ -4,9 +4,9 @@
  * (`aheadOfApp.ts`) and hold both sides to it.
  *
  * - The pane header on a ground darker than the pane's text: the theme's own
- *   pane colour taken toward black, less on a light face. Its title, icon and
- *   close in the theme's accent on every header; an inactive header's a step
- *   quieter, mixed toward its ground. The active header (and a float's) on the
+ *   pane colour taken toward black, less on a light face. Without the
+ *   keyboard, its title, icon and close in the theme's muted text, never the
+ *   accent; a group's member shown there, a step stronger. The active header (and a float's) on the
  *   accent taken 70% of the way to black, its text the accent, lifted where it
  *   is too dark to read there; in a group's header only the member shown in
  *   the active pane takes it.
@@ -22,20 +22,23 @@
 .uim {
   --uim-line: max(var(--pane-outline-width), 1px);
   --uim-head-bg: color-mix(in oklab, var(--term-background) 55%, black);
-  --uim-head-text: color-mix(in oklab, var(--theme-accent) 78%, var(--uim-head-bg));
+  /* Every header without the keyboard: the theme's muted text, never the
+     accent (light gray on a dark face, the theme's own muted tone on a light
+     one), its lightness kept where it reads on the ground. The member shown
+     in a group without the keyboard: the same gray, a step stronger. */
+  --uim-head-text: oklch(from var(--text-muted) max(l, 0.62) c h);
+  --uim-head-shown: oklch(from var(--uim-head-text) calc(l + 0.12) c h);
   /* The active header: the accent taken most of the way to black, on every
      face, light ones too; its text the accent, lifted to a lightness that
      reads on that ground where a theme's accent is itself dark. */
   --uim-head-on-bg: color-mix(in oklab, var(--theme-accent) 30%, black);
   --uim-head-on-text: oklch(from var(--theme-accent) max(l, 0.7) c h);
-  /* A parked group member in a pane without the keyboard: a step under the
-     member shown, which keeps the quiet text. */
-  --uim-head-parked: color-mix(in oklab, var(--uim-head-text) 70%, var(--uim-head-bg));
 }
 
 :root.theme-light .uim {
   --uim-head-bg: color-mix(in oklab, var(--term-background) 88%, black);
-  --uim-head-text: color-mix(in oklab, var(--theme-accent) 85%, var(--uim-head-bg));
+  --uim-head-text: oklch(from var(--text-muted) min(l, 0.33) c h);
+  --uim-head-shown: oklch(from var(--uim-head-text) calc(l - 0.12) c h);
 }
 
 .uim .uim-head {
@@ -78,15 +81,18 @@
   color: inherit;
 }
 
-/* A parked member reads as an inactive pane's header, the accent quieter;
-   in a pane without the keyboard, a step quieter still than the member shown,
-   besides the app's darker ground on its share. Its ✕ too. */
+/* A parked member reads as an inactive pane's header, its ✕ too. Its share
+   drops the app's darker ground: with the muted text on it that falls under
+   4.5:1 on some light faces (fallout's, tokyonight's), and the member shown
+   is told apart already. In a pane without the keyboard nothing is in the
+   accent: the member shown is the same gray a step stronger. */
 .uim .uim-share:not(.uim-share-on) {
-  color: var(--uim-head-parked);
+  background-color: transparent;
+  color: var(--uim-head-text);
 }
 
-.uim .uim-pane-on .uim-share:not(.uim-share-on) {
-  color: var(--uim-head-text);
+.uim .uim-pane:not(.uim-pane-on) .uim-share-on {
+  color: var(--uim-head-shown);
 }
 
 .uim .uim-head .uim-share:not(.uim-share-on) :is(.uim-tab-title, .uim-icon-glyph) {
