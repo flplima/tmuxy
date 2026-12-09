@@ -63,6 +63,9 @@ function ThemePicker({ onLoaded }: { onLoaded: () => void }) {
   const [theme, setTheme] = useState('default');
   useEffect(() => {
     window.addEventListener(STYLESHEET_LOADED_EVENT, onLoaded);
+    // The page starts in the default theme's own sheet, as the app does: its
+    // focus colour is darker than the fallback the bare stylesheet carries.
+    applyTheme('default', 'auto');
     return () => window.removeEventListener(STYLESHEET_LOADED_EVENT, onLoaded);
   }, [onLoaded]);
   return (
