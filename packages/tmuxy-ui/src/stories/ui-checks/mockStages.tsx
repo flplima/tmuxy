@@ -18,6 +18,7 @@ import { useGridBox } from '../gridBox';
 import { MotionDemo, STAGE, type Cycle } from './MotionDemo';
 import type { PassSync } from './motionLoop';
 import { relativeBox } from './drawnCompare';
+import { part } from './demoParts';
 import { sceneFromFixture } from './mockScene';
 import { PhoneMock, PHONE_SCREEN } from './PhoneMock';
 import { UiMock, type MockScene } from './UiMock';
@@ -168,6 +169,26 @@ export function put(
 export function cellOf(stage: HTMLElement): { cw: number; ch: number } {
   const s = getComputedStyle(find(stage, '.uim-grid'));
   return { cw: parseFloat(s.getPropertyValue('--cw')), ch: parseFloat(s.getPropertyValue('--ch')) };
+}
+
+/** The copy flash's wash (`.copy-flash`), washed out until a flash shows it. */
+export const WASH_STAGE: DeskStage = {
+  kind: 'desk',
+  body: <div className="uim-piece uim-wash" data-part="wash" style={{ opacity: 0 }} />,
+};
+
+/** The wash over the two lines copied: the right pane's second and third, as far as their text goes. */
+export function placeWash(s: HTMLElement) {
+  const wash = part(s, 'wash');
+  const [a, b] = [...pane(s, '%1').querySelectorAll('.uim-row')]
+    .slice(1, 3)
+    .map((row) => boxFor(wash, row.firstElementChild!));
+  put(wash, {
+    left: a.left,
+    top: a.top,
+    width: Math.max(a.width, b.width),
+    height: b.top + b.height - a.top,
+  });
 }
 
 /** The desktop scene with the focus on the left pane: its cursor there, on its prompt. */

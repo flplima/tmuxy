@@ -1,6 +1,8 @@
 /**
  * The pane motions in the motion list (`motionList.tsx`), each demo a cycle
- * over the mock of recorded states: the motion, then the way back.
+ * over the mock of recorded states: the motion, then the way back. A split,
+ * a close, a zoom and a swap play their proposals (`proposalSteps.ts`): the
+ * mock is ahead of the app there, and each entry says what the app does today.
  */
 
 import { asFixture } from '../fixtures/FixtureAdapter';
@@ -8,36 +10,46 @@ import panes from '../fixtures/gen/ui-check-panes.json';
 import moves from '../fixtures/gen/ui-check-moves.json';
 import stack from '../fixtures/gen/ui-check-stack.json';
 import zoom from '../fixtures/gen/ui-check-zoom.json';
-import { PANE_ENTER, PANE_SIZE, PANE_ZOOM } from './motionReference';
-import {
-  closeAfterSplit,
-  settle,
-  splitReference,
-  zoomInReference,
-  zoomOutReference,
-} from './paneReferences';
-import { sceneDemo, type DemoEntry, type MotionEntry } from './motionEntry';
+import { AT_ONCE, PANE_ENTER, PANE_SIZE, PANE_ZOOM } from './motionReference';
+import { CLOSE_FOLD, SPLIT_GROW, SWAP_GLIDE, ZOOM_GROW } from './motionProposals';
+import { settle } from './paneReferences';
+import { SPLIT_PROPOSED, SWAP_PROPOSED, ZOOM_PROPOSED } from './proposalSteps';
+import { sceneDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
 
 const LAYOUT = 'styles/pane-layout.css';
+
+/** A proposal's steps, each named after the motion of the list it plays, where it plays one. */
+const playing = <S,>(steps: Step<S>[], motions: (string | undefined)[]): Step<S>[] =>
+  steps.map((step, i) => (motions[i] ? { ...step, motion: motions[i] } : step));
 
 const SPLIT: MotionEntry = {
   id: 'split',
   name: 'Split',
   area: 'Panes',
-  when: 'A pane is split: the new pane grows out of the one it split from, which makes room.',
+  when: 'A pane is split: the new pane opens out of the split side’s edge and fades in, while the one it split from makes room.',
   source: `--transition-pane-enter (styles.css); .pane-entering, .pane-shifting (${LAYOUT}); the FLIP in components/PaneLayoutMorph.ts`,
-  timing: PANE_ENTER,
+  timing: SPLIT_GROW,
   checked: 'app',
+  ahead: {
+    proposal: 'proposal-split',
+    today: 'grows out of the whole pane it split from',
+    app: PANE_ENTER,
+  },
 };
 
 const CLOSE: MotionEntry = {
   id: 'close',
   name: 'Close',
   area: 'Panes',
-  when: 'A pane is closed: it is gone at once, and the panes left take its room.',
+  when: 'A pane is closed: it folds to its outer edge and fades out, while the panes left take its room.',
   source: `--transition-pane-enter (styles.css); .pane-shifting (${LAYOUT}); components/PaneLayoutMorph.ts`,
-  timing: PANE_ENTER,
+  timing: CLOSE_FOLD,
   checked: 'app',
+  ahead: {
+    proposal: 'proposal-split',
+    today: 'gone at once; the panes left grow',
+    app: PANE_ENTER,
+  },
 };
 
 const RESIZE: MotionEntry = {
@@ -74,20 +86,41 @@ const ZOOM_IN: MotionEntry = {
   id: 'zoom-in',
   name: 'Zoom in',
   area: 'Panes',
-  when: 'A pane is zoomed: it grows to fill the grid, the others fold into the grid’s centre, shrinking to 0.4 and fading.',
+  when: 'A pane is zoomed: it grows to fill the grid, and the others fade where they are, settling a little.',
   source: `--transition-pane-zoom, --zoom-collapse-scale (styles.css); .pane-zoom-collapsing (${LAYOUT}); flipZoom in components/paneWrapperHooks.ts`,
-  timing: PANE_ZOOM,
+  timing: ZOOM_GROW,
   checked: 'app',
+  ahead: {
+    proposal: 'proposal-zoom',
+    today: 'the others fold into the grid’s centre at 0.4',
+    app: PANE_ZOOM,
+  },
 };
 
 const ZOOM_OUT: MotionEntry = {
   id: 'zoom-out',
   name: 'Zoom out',
   area: 'Panes',
-  when: 'The zoom is undone: the pane shrinks back, the others unfold out of the grid’s centre, from 0.4, and fade in.',
+  when: 'The zoom is undone: the pane shrinks back, and the others fade in where they were, once it has begun to give room.',
   source: `--transition-pane-zoom (styles.css); .pane-zoom-expanding (${LAYOUT}); components/paneWrapperHooks.ts`,
-  timing: PANE_ZOOM,
+  timing: ZOOM_GROW,
   checked: 'app',
+  ahead: {
+    proposal: 'proposal-zoom',
+    today: 'the others unfold out of the grid’s centre, from 0.4',
+    app: PANE_ZOOM,
+  },
+};
+
+const SWAP: MotionEntry = {
+  id: 'swap',
+  name: 'Swap',
+  area: 'Panes',
+  when: 'Two panes trade places, by a key or by dropping a dragged pane on another: both glide to their new place.',
+  source: `.pane-layout-item (${LAYOUT}); suppressLayoutTransition (machines/app/actions/layout/modelUpdate.ts)`,
+  timing: SWAP_GLIDE,
+  checked: 'documented',
+  ahead: { proposal: 'proposal-swap', today: 'the boxes trade places at once', app: AT_ONCE },
 };
 
 const BOTH = ['%0', '%1'];
@@ -100,20 +133,7 @@ export const PANE_DEMOS: DemoEntry[] = [
     fixture: asFixture(panes),
     show: 'side-by-side',
     states: ['one', 'side-by-side'],
-    steps: [
-      {
-        label: 'split',
-        timing: PANE_ENTER,
-        motion: 'split',
-        play: (s, tl, at) => splitReference(s.sides('one', 'side-by-side'), tl, at),
-      },
-      {
-        label: 'close',
-        timing: PANE_ENTER,
-        motion: 'close',
-        play: (s, tl, at) => closeAfterSplit(s.sides('one', 'side-by-side'), tl, at),
-      },
-    ],
+    steps: playing(SPLIT_PROPOSED, ['split', 'close']),
   }),
   sceneDemo({
     id: 'resize',
@@ -163,19 +183,15 @@ export const PANE_DEMOS: DemoEntry[] = [
     fixture: asFixture(zoom),
     show: 'zoomed',
     states: ['two', 'zoomed'],
-    steps: [
-      {
-        label: 'zoom in',
-        timing: PANE_ZOOM,
-        motion: 'zoom-in',
-        play: (s, tl, at) => zoomInReference(s.sides('two', 'zoomed'), tl, at),
-      },
-      {
-        label: 'zoom out',
-        timing: PANE_ZOOM,
-        motion: 'zoom-out',
-        play: (s, tl, at) => zoomOutReference(s.sides('zoomed', 'two'), tl, at),
-      },
-    ],
+    steps: playing(ZOOM_PROPOSED, ['zoom-in', 'zoom-out']),
+  }),
+  sceneDemo({
+    id: 'swap',
+    name: 'Swap',
+    motions: [SWAP],
+    fixture: asFixture(moves),
+    show: 'two',
+    states: ['two', 'swapped'],
+    steps: playing(SWAP_PROPOSED, ['swap']),
   }),
 ];

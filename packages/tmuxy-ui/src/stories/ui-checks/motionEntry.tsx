@@ -2,7 +2,8 @@
  * The shape of the motion list (`motionList.tsx`): each motion, what
  * "checked" means, and the demos that play them. A demo is a cycle: the
  * motion, then the motion(s) that bring the UI back where it began, each on
- * the app's own timing, so a pass ends where the next begins. Two motions
+ * the app's own timing (or the proposal's, where the mock is ahead of the
+ * app), so a pass ends where the next begins. Two motions
  * that are the halves of one cycle (split and close, zoom in and out, a menu
  * opening and closing) share one demo. Also the helpers the demos are built
  * with: a piece moving on a motion's timing, a demo over the whole mock with
@@ -28,8 +29,20 @@ export interface MotionEntry {
   when: string;
   /** The rule or token it comes from, by file. */
   source: string;
+  /** The timing its demo plays: the proposal's, where the mock is ahead of the app. */
   timing: Timing;
   checked: Checked;
+  /** Where the mock is ahead of the app: the proposal it plays, and the app's motion today. */
+  ahead?: Ahead;
+}
+
+/** A motion the mocks make as a proposal (`motionProposals.ts`) and the app does not make yet. */
+export interface Ahead {
+  /** The proposal's section on the page. */
+  proposal: string;
+  /** What the app does today, in a few words, and on what timing. */
+  today: string;
+  app: Timing;
 }
 
 /** One step of a demo's cycle, as the page lists it. */

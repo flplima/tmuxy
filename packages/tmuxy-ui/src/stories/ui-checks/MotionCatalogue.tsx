@@ -2,13 +2,16 @@
  * The motion catalogue as a page: one table of every motion, then each demo
  * (`motionList.tsx`) with the motions it plays and its cycle's steps, and a
  * theme face to see them in. A motion's anchor (`#motion-<id>`) is on its
- * own entry, inside the demo that plays it.
+ * own entry, inside the demo that plays it. Where the mock is ahead of the
+ * app (it plays a proposal), the table and the entry say so, with the app's
+ * timing today beside the proposal's.
  */
 
 import { useEffect, useState } from 'react';
 import { applyTheme, STYLESHEET_LOADED_EVENT } from '../../infra/themeManager';
 import { BUNDLED_THEMES } from '../../domain/tmuxyConstants.gen';
 import { CHECKED, type DemoEntry, type MotionEntry, type StepInfo } from './motionEntry';
+import type { Timing } from './motionReference';
 import { DEMOS, MOTIONS } from './motionList';
 import { HOLD_MS } from './motionLoop';
 import { PlaybackStatus } from './PlaybackStatus';
@@ -18,13 +21,19 @@ const bar = { display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }
 
 const cell = { padding: '4px 10px', borderBottom: '1px solid #8884', textAlign: 'left' } as const;
 
+const timed = (t: Timing) => (t.duration === 0 ? 'at once' : `${t.duration}ms, ${t.easing}`);
+
+/** What the app does, beside the mock: the same, or what it does today where the mock is ahead. */
+const appSays = (m: MotionEntry) =>
+  m.ahead ? `Ahead of the app. The app today: ${m.ahead.today}, ${timed(m.ahead.app)}.` : 'Same';
+
 /** Every motion in one table: duration, easing, and how far a check holds the app to it. */
 export function MotionTable() {
   return (
     <table style={{ borderCollapse: 'collapse', fontSize: 14 }}>
       <thead>
         <tr>
-          {['Motion', 'Area', 'Duration', 'Easing', 'Checked'].map((h) => (
+          {['Motion', 'Area', 'Duration', 'Easing', 'The app', 'Checked'].map((h) => (
             <th key={h} style={cell} scope="col">
               {h}
             </th>
@@ -40,6 +49,7 @@ export function MotionTable() {
             <td style={cell}>{m.area}</td>
             <td style={cell}>{m.timing.duration}ms</td>
             <td style={cell}>{m.timing.easing}</td>
+            <td style={cell}>{appSays(m)}</td>
             <td style={cell}>{CHECKED[m.checked]}</td>
           </tr>
         ))}
@@ -78,7 +88,7 @@ function ThemePicker({ onLoaded }: { onLoaded: () => void }) {
   );
 }
 
-/** A motion: when it happens, its timing and source, and how far it is checked. */
+/** A motion: when it happens, its timing and source, how far it is checked, and whether the mock is ahead. */
 function About({ motion: m }: { motion: MotionEntry }) {
   return (
     <>
@@ -87,6 +97,13 @@ function About({ motion: m }: { motion: MotionEntry }) {
         <strong>{m.timing.duration}ms</strong>, {m.timing.easing}. From {m.source}.{' '}
         <em>{CHECKED[m.checked]}.</em>
       </p>
+      {m.ahead && (
+        <p data-ahead={m.id}>
+          <strong>Ahead of the app.</strong> The demo plays the{' '}
+          <a href={`#${m.ahead.proposal}`}>proposal</a>. The app today: {m.ahead.today},{' '}
+          {timed(m.ahead.app)}.{m.checked === 'app' && ' Its check holds the app to that.'}
+        </p>
+      )}
     </>
   );
 }

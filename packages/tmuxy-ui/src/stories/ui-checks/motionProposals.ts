@@ -1,9 +1,12 @@
 /**
- * Timings for pane motions the app does not make yet: a proposal, shown on
- * the `Every motion` page beside the motion as the app makes it today. Kept
- * apart from `motionReference.ts` on purpose: that file is the app's truth,
- * which the motion checks hold the app to; nothing here is compared with the
- * app, and nothing here changes a reference.
+ * Timings for the motions the mocks make and the app does not make yet: the
+ * proposals. Every mock of such a motion plays it this way (the `Every
+ * motion` demos, the loops beside the app in `UI checks/Motion`), and the
+ * `Proposed pane motions` section plays it under the motion as the app makes
+ * it today. Kept apart from `motionReference.ts` on purpose: that file is the
+ * app's truth, which the motion checks hold the app to; nothing here is
+ * compared with the app, and nothing here changes a reference. The one
+ * source of these numbers: the page, the demos and the loops read them here.
  */
 
 import { cubicBezier } from 'animejs';
@@ -59,6 +62,22 @@ export const FLOAT_SCALE = 0.96;
 
 /** The focus cue: the outline and the header fade with the text, on today's 80ms. */
 export const FOCUS_CUE: Timing = { duration: 80, ...OUT };
+
+/** The copy flash's clock: today's, so copy mode still closes when the flash ends. */
+const COPY_FLASH_CLOCK = 450;
+
+/** How long the copied text's wash shows, from the first frame, in its one flash. */
+export const COPY_FLASH_ON_MS = 300;
+
+/**
+ * The copy flash (today: two blinks in 450ms): one flash, on at once and off
+ * after `COPY_FLASH_ON_MS`, on today's clock.
+ */
+export const COPY_FLASH_ONCE: Timing = {
+  duration: COPY_FLASH_CLOCK,
+  easing: `steps(1, end): on at once, off at ${COPY_FLASH_ON_MS}ms`,
+  ease: (t) => (t < COPY_FLASH_ON_MS / COPY_FLASH_CLOCK ? 0 : 1),
+};
 
 /** Under reduced motion: a fade in place, with no movement, for what appears or goes. */
 export const REDUCED_FADE: Timing = { duration: 80, ...OUT };

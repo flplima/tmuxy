@@ -5,7 +5,9 @@
  * timeline seeked to that frame's time (motionCheck.ts). The mock plays
  * on the left of the app, so a person sees both move; once the check is
  * over it replays the motion and its way back in a loop (motionLoop.ts),
- * the app holds its end.
+ * the app holds its end. Where the mocks are ahead of the app (a split, a
+ * close, a zoom, a float: `motionProposals.ts`), that loop plays the
+ * proposal, for the eye; the check still holds the app to its motion today.
  */
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -38,6 +40,16 @@ import {
   zoomInReference,
   zoomOutReference,
 } from './paneReferences';
+import {
+  closeAfterSplitProposed,
+  closeProposed,
+  floatClose,
+  floatOpen,
+  splitProposed,
+  zoomInProposed,
+  zoomOutProposed,
+} from './proposalSteps';
+import { CLOSE_FOLD, FLOAT_CLOSE, FLOAT_OPEN, SPLIT_GROW, ZOOM_GROW } from './motionProposals';
 import { LoopPlayer, livePlayers } from './motionLoop';
 import { checkCycle, checkPlayback, setPlayback } from './loopCheck';
 import { MotionCatalogue, MotionTable } from './MotionCatalogue';
@@ -67,13 +79,22 @@ const meta: Meta<Args> = {
       story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own, as a cycle: one second on the start state, the motion, one second on its end, then the motion that brings it back (a split closes again, a zoom zooms back out, a float goes at once), so each pass ends where the next begins, with the step in progress named beside it (Pause, and 0.25x, 0.5x or 1x, in Storybook’s toolbar). The close story’s mock draws only the pane left, so it plays its motion and holds. The app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
+          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own, as a cycle: one second on the start state, the motion, one second on its end, then the motion that brings it back (a split closes again, a zoom zooms back out, a float fades out), so each pass ends where the next begins, with the step in progress named beside it (Pause, and 0.25x, 0.5x or 1x, in Storybook’s toolbar). The close story’s mock draws only the pane left, so it plays its motion and holds. Where the mocks are ahead of the app, the loop plays the proposed motion (the `Every motion` page, Proposed pane motions), while the check holds the app to its motion today. The app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
       },
     },
   },
 };
 export default meta;
 type Story = StoryObj<Args>;
+
+/** A story's description: the mock on the left plays the proposal, ahead of the app. */
+const ahead = (motion: string) => ({
+  docs: {
+    description: {
+      story: `The mock on the left loops the proposed ${motion}, ahead of the app; the check holds the app to its ${motion} today (\`motionReference.ts\`).`,
+    },
+  },
+});
 
 const run = (command: string) => () => {
   storyApp().send({ type: 'SEND_TMUX_COMMAND', command });
@@ -94,6 +115,10 @@ const SPLIT: MotionCheck = {
   act: run('split-window -h'),
   reference: splitReference,
   back: { label: 'close', timing: PANE_ENTER, reference: closeAfterSplit },
+  eye: [
+    { label: 'split', timing: SPLIT_GROW, reference: splitProposed },
+    { label: 'close', timing: CLOSE_FOLD, reference: closeAfterSplitProposed },
+  ],
 };
 
 const RESIZE_ARGS: Args = {
@@ -128,6 +153,7 @@ const ZOOM_ARGS: Args = {
 
 export const ClosePane: Story = {
   tags: ['nightly'],
+  parameters: ahead('close'),
   args: {
     fixture: asFixture(panes),
     start: 'side-by-side',
@@ -146,6 +172,7 @@ export const ClosePane: Story = {
         locate: paneLocator([]),
         act: run('kill-pane -t %1'),
         reference: closeReference,
+        eye: [{ label: 'close', timing: CLOSE_FOLD, reference: closeProposed }],
       },
       loop,
     ),
@@ -180,6 +207,7 @@ export const StackOpensARow: Story = {
 
 export const ZoomPane: Story = {
   tags: ['nightly'],
+  parameters: ahead('zoom'),
   args: ZOOM_ARGS,
   play: ({ canvasElement }) =>
     runMotionCheck(
@@ -195,6 +223,14 @@ export const ZoomPane: Story = {
           timing: PANE_ZOOM,
           reference: (m, tl, at) => zoomOutReference(reversed(m), tl, at),
         },
+        eye: [
+          { label: 'zoom in', timing: ZOOM_GROW, reference: zoomInProposed },
+          {
+            label: 'zoom out',
+            timing: ZOOM_GROW,
+            reference: (m, tl, at) => zoomOutProposed(reversed(m), tl, at),
+          },
+        ],
       },
       loop,
     ),
@@ -202,6 +238,7 @@ export const ZoomPane: Story = {
 
 export const ZoomOutPane: Story = {
   tags: ['nightly'],
+  parameters: ahead('zoom out'),
   args: {
     fixture: asFixture(headerOps),
     start: 'zoomed',
@@ -222,6 +259,14 @@ export const ZoomOutPane: Story = {
           timing: PANE_ZOOM,
           reference: (m, tl, at) => zoomInReference(reversed(m), tl, at),
         },
+        eye: [
+          { label: 'zoom out', timing: ZOOM_GROW, reference: zoomOutProposed },
+          {
+            label: 'zoom in',
+            timing: ZOOM_GROW,
+            reference: (m, tl, at) => zoomInProposed(reversed(m), tl, at),
+          },
+        ],
       },
       loop,
     ),
@@ -229,6 +274,7 @@ export const ZoomOutPane: Story = {
 
 export const OpenFloat: Story = {
   tags: ['nightly'],
+  parameters: ahead('float opening and closing'),
   args: {
     fixture: asFixture(floats),
     start: 'one',
@@ -255,6 +301,18 @@ export const OpenFloat: Story = {
           timing: AT_ONCE,
           reference: (m, tl, at = 0) => tl.set(m.el('float'), FLOAT_HIDDEN, at),
         },
+        eye: [
+          {
+            label: 'appear',
+            timing: FLOAT_OPEN,
+            reference: (m, tl, at) => floatOpen(tl, m.el('float'), at),
+          },
+          {
+            label: 'close',
+            timing: FLOAT_CLOSE,
+            reference: (m, tl, at) => floatClose(tl, m.el('float'), at),
+          },
+        ],
       },
       loop,
     ),
@@ -262,6 +320,7 @@ export const OpenFloat: Story = {
 
 export const SplitPane: Story = {
   tags: ['nightly'],
+  parameters: ahead('split'),
   args: SPLIT_ARGS,
   play: ({ canvasElement }) => runMotionCheck(canvasElement, SPLIT, loop),
 };

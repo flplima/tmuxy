@@ -1,10 +1,10 @@
 /**
  * The `Proposed pane motions` section of the `Every motion` page, in
- * stories: each proposal's two demos (today above, the proposal below) are
+ * stories: each proposal's two demos (the app today above, the mock below) are
  * held to the steps the page lists for them, and to each other: they play
  * the same number of steps, each pair of steps in one slot, and start their
  * passes together. Played, each pass ends as it began. Nothing here is
- * compared with the app: the proposals are not what the app does.
+ * compared with the app: the mocks play the proposals, the app does not yet.
  */
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -64,8 +64,8 @@ export const ProposalDemos: Story = {
     expect(off, off.join('\n')).toEqual([]);
     expect(
       canvasElement.querySelector('[data-motion-proposals]')?.textContent,
-      'the section says it is a proposal',
-    ).toContain('the app does not move this way yet');
+      'the section says the mocks are ahead of the app',
+    ).toContain('The mocks already move this way; the app does not yet.');
   },
 };
 

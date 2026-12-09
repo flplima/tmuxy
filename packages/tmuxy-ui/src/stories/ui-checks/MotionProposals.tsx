@@ -1,9 +1,9 @@
 /**
  * The `Proposed pane motions` section of the `Every motion` page: a summary
  * table, then each proposal (`motionsProposed.tsx`) with what is off today,
- * what it would do, its timing, and its two demos, today above and the
- * proposal below. Then the pane motions looked at and left alone. A
- * proposal only: the app does not move this way, and no check holds it to it.
+ * what it would do, its timing, and its two demos, the app today above and
+ * the mock below. Then the pane motions looked at and left alone. The mocks
+ * already move this way; the app does not yet, and no check holds it to it.
  */
 
 import type { StepInfo } from './motionEntry';
@@ -30,7 +30,7 @@ export function ProposalTable() {
     <table style={{ borderCollapse: 'collapse', fontSize: 14 }}>
       <thead>
         <tr>
-          {['Motion', 'Now', 'Proposed', 'Why', 'In the app'].map((h) => (
+          {['Motion', 'App today', 'Mock (proposed)', 'Why', 'In the app'].map((h) => (
             <th key={h} style={cell} scope="col">
               {h}
             </th>
@@ -82,8 +82,8 @@ function ProposalSection({ proposal: p }: { proposal: Proposal }) {
       <p>
         <strong>Proposed.</strong> {p.change}
       </p>
-      <Steps title="Now, each step:" steps={p.now} />
-      <Steps title="Proposed, each step:" steps={p.proposed} />
+      <Steps title="App today, each step:" steps={p.now} />
+      <Steps title="Mock (proposed), each step:" steps={p.proposed} />
       <p>
         <strong>Reduced motion.</strong> {p.reduced}
       </p>
@@ -125,10 +125,11 @@ export function MotionProposals() {
   return (
     <div data-motion-proposals>
       <p style={notice}>
-        <strong>A proposal: the app does not move this way yet.</strong> Each demo below plays a
-        pane motion twice over the same scene: <strong>Now</strong> as the app makes it, from{' '}
-        <code>motionReference.ts</code>, and <strong>Proposed</strong> from{' '}
-        <code>motionProposals.ts</code>. No check compares a proposal with the app.
+        <strong>The mocks already move this way; the app does not yet.</strong> Every mock on this
+        page plays these motions as proposed, from <code>motionProposals.ts</code>. Here each one
+        plays twice over the same scene, in step: <strong>App today</strong> above, from{' '}
+        <code>motionReference.ts</code>, and <strong>Mock (proposed)</strong> below. The motion
+        checks still hold the app to its motion today; no check compares a proposal with the app.
       </p>
       <PlaybackStatus />
       <ProposalTable />

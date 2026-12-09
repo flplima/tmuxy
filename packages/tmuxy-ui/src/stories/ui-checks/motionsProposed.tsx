@@ -1,8 +1,9 @@
 /**
- * Proposed pane motions: what each changes, why, how the app would do it,
- * and its pair of demos, today's motion above and the proposal below, over
- * the same scene at the same size, starting their passes together
- * (`ProposalPair.tsx`). Shown on the `Every motion` page by `MotionProposals.tsx`.
+ * Proposed motions: what each changes, why, how the app would do it, and its
+ * pair of demos, the app's motion today above and the mock's (the proposal)
+ * below, over the same scene at the same size, starting their passes
+ * together (`ProposalPair.tsx`). Every other mock of these motions plays the
+ * proposal too. Shown on the `Every motion` page by `MotionProposals.tsx`.
  */
 
 import type { ReactNode } from 'react';
@@ -10,12 +11,12 @@ import { asFixture } from '../fixtures/FixtureAdapter';
 import panes from '../fixtures/gen/ui-check-panes.json';
 import moves from '../fixtures/gen/ui-check-moves.json';
 import zoom from '../fixtures/gen/ui-check-zoom.json';
-import { DESK_LEFT, FLOAT_SCENE } from './mockStages';
+import { DESK_LEFT, FLOAT_SCENE, placeWash, WASH_STAGE } from './mockStages';
 import type { Step, StepInfo } from './motionEntry';
 import { PiecePair, ScenePair } from './ProposalPair';
 import * as S from './proposalSteps';
 import { FLOAT_HIDDEN } from './motionReference';
-import { FLOAT_SCALE, REDUCED_FADE, ZOOM_OTHERS_SCALE } from './motionProposals';
+import { COPY_FLASH_ON_MS, FLOAT_SCALE, REDUCED_FADE, ZOOM_OTHERS_SCALE } from './motionProposals';
 
 type Cost = 'small' | 'medium' | 'large';
 
@@ -224,6 +225,38 @@ export const PROPOSALS: Proposal[] = [
         stage={{ kind: 'desk', layers: [DESK_LEFT] }}
         now={S.FOCUS_NOW}
         proposed={S.FOCUS_PROPOSED}
+      />
+    ),
+  },
+  {
+    id: 'proposal-copy-flash',
+    name: 'Copy flash',
+    rows: [
+      {
+        motion: 'Copy flash',
+        now: `two blinks in ${ms(S.COPY_NOW[0].timing)}`,
+        proposed: `one flash, on at once for ${COPY_FLASH_ON_MS}ms`,
+        why: 'feedback on the first frame',
+      },
+    ],
+    cost: 'small',
+    files: 'styles/pane-layout.css',
+    today: `The copied text’s wash blinks twice in ${ms(S.COPY_NOW[0].timing)}, and the first blink comes a quarter of the way in, so for the first frames nothing says the copy happened. Two blinks also read as a warning more than as a done.`,
+    change: `One flash: the wash is on from the first frame, holds ${COPY_FLASH_ON_MS}ms, and goes. It keeps today’s ${ms(S.COPY_NOW[0].timing)} clock, so copy mode still closes when the flash ends.`,
+    reduced:
+      'The same: a wash in place, with no movement. With animations off it stays a steady highlight for the same time, as today.',
+    build:
+      'The copy-flash keyframes become one step: on at 0%, off from two thirds. COPY_FLASH_MS and the copy mode timer stay at 450ms.',
+    now: listed(S.COPY_NOW),
+    proposed: listed(S.COPY_PROPOSED),
+    Demo: () => (
+      <PiecePair
+        id="proposal-copy-flash"
+        name="Copy flash"
+        stage={WASH_STAGE}
+        place={placeWash}
+        now={S.COPY_NOW}
+        proposed={S.COPY_PROPOSED}
       />
     ),
   },

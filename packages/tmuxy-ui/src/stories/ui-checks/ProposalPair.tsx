@@ -1,5 +1,6 @@
 /**
- * A proposal's two demos, today's motion above and the proposal below, over
+ * A proposal's two demos, the app's motion today above and the mock's
+ * (the proposal) below, over
  * the same scene at the same size, starting their passes together
  * (`PassSync`). A step shorter than its partner is padded with a hold, so the
  * two stay in step.
@@ -10,7 +11,7 @@ import type { Fixture } from '../fixtures/FixtureAdapter';
 import { SceneDemo, type SceneStates } from './MotionDemo';
 import { StageDemo, type Stage } from './mockStages';
 import { PassSync, type CycleStep } from './motionLoop';
-import type { Step } from './motionEntry';
+import type { Place, Step } from './motionEntry';
 
 /** A side's steps as a cycle, each step's slot as long as the longer of the pair's. */
 const slotted = <T,>(steps: Step<T>[], other: Step<T>[], s: T): CycleStep[] =>
@@ -21,10 +22,13 @@ const slotted = <T,>(steps: Step<T>[], other: Step<T>[], s: T): CycleStep[] =>
     play: (tl, t) => step.play(s, tl, t),
   }));
 
-const Side = ({ which, children }: { which: string; children: ReactNode }) => (
+/** What each side is called on the page. */
+const SIDE = { now: 'App today', proposed: 'Mock (proposed)' } as const;
+
+const Side = ({ which, children }: { which: keyof typeof SIDE; children: ReactNode }) => (
   <div data-proposal-side={which}>
     <p style={{ margin: '12px 0 0' }}>
-      <strong>{which}</strong>
+      <strong>{SIDE[which]}</strong>
     </p>
     {children}
   </div>
@@ -49,10 +53,10 @@ export function ScenePair(p: {
   const scene = { fixture: p.fixture, show: p.show, states: p.states, together };
   return (
     <>
-      <Side which="Now">
+      <Side which="now">
         <SceneDemo id={`${p.id}-now`} name={`${p.name}, now`} cycle={now} {...scene} />
       </Side>
-      <Side which="Proposed">
+      <Side which="proposed">
         <SceneDemo
           id={`${p.id}-proposed`}
           name={`${p.name}, proposed`}
@@ -64,23 +68,34 @@ export function ScenePair(p: {
   );
 }
 
-/** Two demos over the whole mock and its pieces, today's above the proposal. */
+/** Two demos over the whole mock and its pieces (placed by `place`), today's above the proposal. */
 export function PiecePair(p: {
   id: string;
   name: string;
   stage: Stage;
+  place?: Place;
   now: Step<HTMLElement>[];
   proposed: Step<HTMLElement>[];
 }) {
   const together = useMemo(() => new PassSync(2), []);
-  const now = useCallback((s: HTMLElement) => slotted(p.now, p.proposed, s), [p.now, p.proposed]);
+  const { place } = p;
+  const now = useCallback(
+    (s: HTMLElement) => {
+      place?.(s);
+      return slotted(p.now, p.proposed, s);
+    },
+    [p.now, p.proposed, place],
+  );
   const proposed = useCallback(
-    (s: HTMLElement) => slotted(p.proposed, p.now, s),
-    [p.now, p.proposed],
+    (s: HTMLElement) => {
+      place?.(s);
+      return slotted(p.proposed, p.now, s);
+    },
+    [p.now, p.proposed, place],
   );
   return (
     <>
-      <Side which="Now">
+      <Side which="now">
         <StageDemo
           id={`${p.id}-now`}
           name={`${p.name}, now`}
@@ -89,7 +104,7 @@ export function PiecePair(p: {
           stage={p.stage}
         />
       </Side>
-      <Side which="Proposed">
+      <Side which="proposed">
         <StageDemo
           id={`${p.id}-proposed`}
           name={`${p.name}, proposed`}

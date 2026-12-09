@@ -1,7 +1,9 @@
 /**
  * The divider, focus, float, drawer and tab motions in the motion list
  * (`motionList.tsx`), each demo a cycle over the whole mock (`mockStages.tsx`),
- * its piece where the app draws it: the motion, then the way back.
+ * its piece where the app draws it: the motion, then the way back. The focus
+ * cue and the float play their proposals (`proposalSteps.ts`): the mock is
+ * ahead of the app there.
  */
 
 import { part } from './demoParts';
@@ -19,7 +21,7 @@ import {
   underTab,
 } from './mockStages';
 import { MENU_ROOT, PhoneMenuPage } from './PhoneMock';
-import { FOCUS_NOW } from './proposalSteps';
+import { FLOAT_PROPOSED, FOCUS_PROPOSED } from './proposalSteps';
 import { relativeBox } from './drawnCompare';
 import {
   AT_ONCE,
@@ -31,11 +33,12 @@ import {
   SWIPE_SETTLE,
   TAB_MAKE_WAY,
   TAB_OVERVIEW,
+  TRANSITION_ACTIVE,
   TRANSITION_LAYOUT,
   TRANSITION_NORMAL,
-  unfold,
   type Moves,
 } from './motionReference';
+import { FLOAT_OPEN, FOCUS_CUE } from './motionProposals';
 import { back, land, move, single, type DemoEntry, type Step } from './motionEntry';
 
 const SAME_WAY_BACK = 'the same transition, the other way';
@@ -93,8 +96,6 @@ function intoCard(s: HTMLElement): Moves {
   };
 }
 
-const floatOf = (s: HTMLElement) => find(s, '[data-float-id]');
-
 export const LAYOUT_DEMOS: DemoEntry[] = [
   single(
     {
@@ -126,13 +127,18 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       id: 'focus',
       name: 'Focus cue',
       area: 'Panes',
-      when: 'The keyboard moves to another pane (or the right sidebar): its text brightens, the one left dims. The outline itself snaps.',
+      when: 'The keyboard moves to another pane (or the right sidebar): its text brightens, the one left dims, and the outline and the header fade with them.',
       source:
         '--transition-active, --inactive-pane-opacity (styles.css); .pane-layout-item .pane-content (styles/pane-layout.css); styles/sidebars.css',
-      timing: FOCUS_NOW[0].timing,
+      timing: FOCUS_CUE,
       checked: 'app',
+      ahead: {
+        proposal: 'proposal-focus',
+        today: 'the text fades; the outline and the header switch at once',
+        app: TRANSITION_ACTIVE,
+      },
     },
-    FOCUS_NOW.map((step, i) => (i === 0 ? { ...step, motion: 'focus' } : step)),
+    FOCUS_PROPOSED.map((step, i) => (i === 0 ? { ...step, motion: 'focus' } : step)),
     { kind: 'desk', layers: [DESK_LEFT] },
   ),
   single(
@@ -165,25 +171,17 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       id: 'float-appear',
       name: 'Float appears',
       area: 'Floats and drawers',
-      when: '`tmuxy pane float` opens a float: it fades in and unfolds from 85% of its height. Closed, it goes at once.',
+      when: '`tmuxy pane float` opens a float: it fades in from a little short of its size. Closed, it fades out to that size, faster.',
       source: 'float-appear (components/FloatPane.css)',
-      timing: FLOAT_APPEAR,
+      timing: FLOAT_OPEN,
       checked: 'app',
+      ahead: {
+        proposal: 'proposal-float',
+        today: `unfolds from ${FLOAT_HIDDEN.scaleY * 100}% of its height; closes at once`,
+        app: FLOAT_APPEAR,
+      },
     },
-    [
-      {
-        label: 'appear',
-        timing: FLOAT_APPEAR,
-        motion: 'float-appear',
-        play: (s, tl, t) => unfold(tl, floatOf(s), FLOAT_APPEAR, t),
-      },
-      {
-        label: 'close',
-        timing: AT_ONCE,
-        note: UNMOUNTED,
-        play: (s, tl, t) => tl.set(floatOf(s), FLOAT_HIDDEN, t),
-      },
-    ],
+    FLOAT_PROPOSED.map((step, i) => (i === 0 ? { ...step, motion: 'float-appear' } : step)),
     { kind: 'desk', scene: FLOAT_SCENE },
   ),
   single(

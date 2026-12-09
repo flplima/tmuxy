@@ -10,6 +10,13 @@
   overflow: hidden;
 }
 
+/* The phone's screen edge: one hairline in the theme's border colour, drawn
+   outside the screen so it takes nothing from it. The lines inside are the
+   app's own at a phone width (`phone.css`, `KeyRow.css`): 1px each. */
+.uim-demo-scene:has(> .uim-phone) {
+  outline: 1px solid var(--border-medium);
+}
+
 /* Over the mock's panes, its cursor included. */
 .uim-piece {
   position: absolute;

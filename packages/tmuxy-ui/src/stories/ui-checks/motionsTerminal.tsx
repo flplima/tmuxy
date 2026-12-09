@@ -4,10 +4,14 @@
  * phone (`mockStages.tsx`), its piece where the app draws it: the motion,
  * then the way back. A motion that is periodic (a blink, a spinner) or ends
  * where it began (the copy flash) plays once and holds, as it always has.
+ * The copy flash plays its proposal, one flash (`proposalSteps.ts`): the
+ * mock is ahead of the app there.
  */
 
 import { part } from './demoParts';
-import { boxFor, cellOf, DESK, find, pane, put, tab } from './mockStages';
+import { boxFor, cellOf, DESK, find, pane, placeWash, put, tab, WASH_STAGE } from './mockStages';
+import { COPY_PROPOSED } from './proposalSteps';
+import { COPY_FLASH_ONCE } from './motionProposals';
 import { MENU_ROOT, PhoneMenuPage } from './PhoneMock';
 import { CloseGlyph } from './mockGlyphs';
 import {
@@ -254,40 +258,15 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
       id: 'copy-flash',
       name: 'Copy flash',
       area: 'Terminal',
-      when: 'Text is copied: the copied text’s wash blinks twice.',
+      when: 'Text is copied: the copied text’s wash flashes once.',
       source: 'copy-flash (styles/pane-layout.css); infra/dom/copyFlash.ts',
-      timing: COPY_FLASH,
+      timing: COPY_FLASH_ONCE,
       checked: 'documented',
+      ahead: { proposal: 'proposal-copy-flash', today: 'two blinks', app: COPY_FLASH },
     },
-    once('flash', COPY_FLASH, 'copy-flash', (s, tl, t) => {
-      const quarter = { ...COPY_FLASH, duration: COPY_FLASH.duration / 4 };
-      [0, 1, 0, 1].forEach((from, i) =>
-        move(
-          tl,
-          part(s, 'wash'),
-          { opacity: { from, to: 1 - from } },
-          quarter,
-          t + i * quarter.duration,
-        ),
-      );
-    }),
-    {
-      kind: 'desk',
-      body: <div className="uim-piece uim-wash" data-part="wash" style={{ opacity: 0 }} />,
-    },
-    // Over the two lines copied, the right pane's second and third, as far as their text goes.
-    (s) => {
-      const wash = part(s, 'wash');
-      const [a, b] = [...pane(s, '%1').querySelectorAll('.uim-row')]
-        .slice(1, 3)
-        .map((row) => boxFor(wash, row.firstElementChild!));
-      put(wash, {
-        left: a.left,
-        top: a.top,
-        width: Math.max(a.width, b.width),
-        height: b.top + b.height - a.top,
-      });
-    },
+    COPY_PROPOSED.map((step) => ({ ...step, motion: 'copy-flash' })),
+    WASH_STAGE,
+    placeWash,
   ),
   single(
     {

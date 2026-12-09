@@ -1,9 +1,11 @@
 /**
- * The steps of each proposed pane motion, and of the same motion as the app
+ * The steps of each proposed motion, and of the same motion as the app
  * makes it today, over the same scene: the pair a proposal's two demos play
  * (`motionsProposed.tsx`). Today's steps use the app's references
  * (`motionReference.ts`, `paneReferences.ts`); the proposed ones use
- * `motionProposals.ts` only.
+ * `motionProposals.ts` only. The proposed motions are also written here as
+ * references over a mock's sides, for every mock that plays them: the `Every
+ * motion` demos and the loops beside the app in `UI checks/Motion`.
  */
 
 import type { Timeline } from 'animejs';
@@ -13,6 +15,7 @@ import { move, type Step } from './motionEntry';
 import type { SceneStates } from './MotionDemo';
 import {
   AT_ONCE,
+  COPY_FLASH,
   FLOAT_APPEAR,
   FLOAT_HIDDEN,
   FOCUS_IN,
@@ -25,13 +28,18 @@ import {
 } from './motionReference';
 import {
   closeAfterSplit,
+  settle,
   splitReference,
   zoomInReference,
   zoomOutReference,
+  type MockSides,
+  type PaneReference,
 } from './paneReferences';
+import { part } from './demoParts';
 import {
   CLOSE_FADE_OUT,
   CLOSE_FOLD,
+  COPY_FLASH_ONCE,
   FLOAT_CLOSE,
   FLOAT_OPEN,
   FLOAT_SCALE,
@@ -64,14 +72,35 @@ const placeAt = (tl: Timeline, el: HTMLElement, f: Frame, at: number) =>
 
 /* Split and close: today, and opening from the split side's edge. */
 
-const SPLIT = (s: SceneStates) => {
-  const m = s.sides('one', 'side-by-side');
+/** The split's boxes, over its sides (one pane, then two). */
+const splitBoxes = (m: MockSides) => {
   const source = m.before('%0')!;
   const end = m.after('new');
   // The split side's edge: where the source ends today, and the new pane will.
   const edge = { ...end, left: source.left + source.width, width: 0 };
-  return { m, source, end, edge };
+  return { source, end, edge };
 };
+
+/** A split, proposed: the new pane opens out of the split side's edge and fades in; the source makes room. */
+export const splitProposed: PaneReference = (m, tl, at = 0) => {
+  const { source, end, edge } = splitBoxes(m);
+  move(tl, m.el('%0'), boxMoves(source, m.after('%0')), SPLIT_GROW, at);
+  move(tl, m.el('new'), boxMoves(edge, end), SPLIT_GROW, at);
+  move(tl, m.el('new'), { opacity: { from: 0, to: 1 } }, SPLIT_FADE_IN, at);
+};
+
+/** The split run back, proposed, over the split's sides: the new pane folds to its outer edge and fades out. */
+export const closeAfterSplitProposed: PaneReference = (m, tl, at = 0) => {
+  const { source, end, edge } = splitBoxes(m);
+  move(tl, m.el('%0'), boxMoves(m.after('%0'), source), CLOSE_FOLD, at);
+  move(tl, m.el('new'), boxMoves(end, edge), CLOSE_FOLD, at);
+  move(tl, m.el('new'), { opacity: { from: 1, to: 0 } }, CLOSE_FADE_OUT, at);
+};
+
+/** A close, proposed, over a mock of the pane left only: it takes the room on the close's clock. */
+export const closeProposed: PaneReference = settle(['%0'], CLOSE_FOLD);
+
+const SPLIT_SIDES = (s: SceneStates) => s.sides('one', 'side-by-side');
 
 export const SPLIT_NOW: SceneStep[] = [
   {
@@ -92,23 +121,13 @@ export const SPLIT_PROPOSED: SceneStep[] = [
     label: 'split',
     timing: SPLIT_GROW,
     note: `the new pane fades in over ${said(SPLIT_FADE_IN)}`,
-    play: (s, tl, at) => {
-      const { m, source, end, edge } = SPLIT(s);
-      move(tl, m.el('%0'), boxMoves(source, m.after('%0')), SPLIT_GROW, at);
-      move(tl, m.el('new'), boxMoves(edge, end), SPLIT_GROW, at);
-      move(tl, m.el('new'), { opacity: { from: 0, to: 1 } }, SPLIT_FADE_IN, at);
-    },
+    play: (s, tl, at) => splitProposed(SPLIT_SIDES(s), tl, at),
   },
   {
     label: 'close',
     timing: CLOSE_FOLD,
     note: `the closed pane folds to its outer edge and fades out over ${said(CLOSE_FADE_OUT)}`,
-    play: (s, tl, at) => {
-      const { m, source, end, edge } = SPLIT(s);
-      move(tl, m.el('%0'), boxMoves(m.after('%0'), source), CLOSE_FOLD, at);
-      move(tl, m.el('new'), boxMoves(end, edge), CLOSE_FOLD, at);
-      move(tl, m.el('new'), { opacity: { from: 1, to: 0 } }, CLOSE_FADE_OUT, at);
-    },
+    play: (s, tl, at) => closeAfterSplitProposed(SPLIT_SIDES(s), tl, at),
   },
 ];
 
@@ -132,26 +151,30 @@ const fadeInPlace = (from: number, to: number) => ({
   scale: { from: from ? 1 : ZOOM_OTHERS_SCALE, to: to ? 1 : ZOOM_OTHERS_SCALE },
 });
 
+/** A zoom, proposed: the zoomed pane grows as today; the other fades and settles where it is. */
+export const zoomInProposed: PaneReference = (m, tl, at = 0) => {
+  move(tl, m.el('%1'), boxMoves(m.before('%1')!, m.after('%1')), ZOOM_GROW, at);
+  move(tl, m.el('%0'), fadeInPlace(1, 0), ZOOM_OTHERS_OUT, at);
+};
+
+/** The zoom undone, proposed: the other pane comes back where it was, once the zoomed one gives room. */
+export const zoomOutProposed: PaneReference = (m, tl, at = 0) => {
+  move(tl, m.el('%1'), boxMoves(m.before('%1')!, m.after('%1')), ZOOM_GROW, at);
+  move(tl, m.el('%0'), fadeInPlace(0, 1), ZOOM_OTHERS_IN, at + ZOOM_OTHERS_IN_DELAY);
+};
+
 export const ZOOM_PROPOSED: SceneStep[] = [
   {
     label: 'zoom in',
     timing: ZOOM_GROW,
     note: `the other pane fades and shrinks to ${ZOOM_OTHERS_SCALE} in place over ${said(ZOOM_OTHERS_OUT)}`,
-    play: (s, tl, at) => {
-      const m = s.sides('two', 'zoomed');
-      move(tl, m.el('%1'), boxMoves(m.before('%1')!, m.after('%1')), ZOOM_GROW, at);
-      move(tl, m.el('%0'), fadeInPlace(1, 0), ZOOM_OTHERS_OUT, at);
-    },
+    play: (s, tl, at) => zoomInProposed(s.sides('two', 'zoomed'), tl, at),
   },
   {
     label: 'zoom out',
     timing: ZOOM_GROW,
     note: `the other pane comes back in place from ${ZOOM_OTHERS_IN_DELAY}ms, over ${said(ZOOM_OTHERS_IN)}`,
-    play: (s, tl, at) => {
-      const m = s.sides('zoomed', 'two');
-      move(tl, m.el('%1'), boxMoves(m.before('%1')!, m.after('%1')), ZOOM_GROW, at);
-      move(tl, m.el('%0'), fadeInPlace(0, 1), ZOOM_OTHERS_IN, at + ZOOM_OTHERS_IN_DELAY);
-    },
+    play: (s, tl, at) => zoomOutProposed(s.sides('zoomed', 'two'), tl, at),
   },
 ];
 
@@ -203,17 +226,17 @@ const floatShown = (shown: boolean) => ({
   scale: shown ? { from: FLOAT_SCALE, to: 1 } : { from: 1, to: FLOAT_SCALE },
 });
 
+/** A float opening, proposed: a fade from a whole scale a little short of its size. */
+export const floatOpen = (tl: Timeline, el: HTMLElement, at = 0) =>
+  move(tl, el, floatShown(true), FLOAT_OPEN, at);
+
+/** A float closing, proposed: the same fade and scale back, shorter, speeding up. */
+export const floatClose = (tl: Timeline, el: HTMLElement, at = 0) =>
+  move(tl, el, floatShown(false), FLOAT_CLOSE, at);
+
 export const FLOAT_PROPOSED: PieceStep[] = [
-  {
-    label: 'open',
-    timing: FLOAT_OPEN,
-    play: (s, tl, at) => move(tl, floatOf(s), floatShown(true), FLOAT_OPEN, at),
-  },
-  {
-    label: 'close',
-    timing: FLOAT_CLOSE,
-    play: (s, tl, at) => move(tl, floatOf(s), floatShown(false), FLOAT_CLOSE, at),
-  },
+  { label: 'open', timing: FLOAT_OPEN, play: (s, tl, at) => floatOpen(tl, floatOf(s), at) },
+  { label: 'close', timing: FLOAT_CLOSE, play: (s, tl, at) => floatClose(tl, floatOf(s), at) },
 ];
 
 /*
@@ -252,3 +275,37 @@ const focusSteps = (cue: Timing | null): PieceStep[] =>
 
 export const FOCUS_NOW = focusSteps(null);
 export const FOCUS_PROPOSED = focusSteps(FOCUS_CUE);
+
+/*
+ * The copy flash, over a wash laid on the copied text (`data-part="wash"`):
+ * today two blinks, the keyframes' four quarters; proposed one flash, on at
+ * once and off before the clock ends. Each ends where it began, washed out.
+ */
+
+const wash = (s: HTMLElement) => part(s, 'wash');
+
+export const COPY_NOW: PieceStep[] = [
+  {
+    label: 'flash',
+    timing: COPY_FLASH,
+    note: 'two blinks, one in each half',
+    play: (s, tl, t) => {
+      const quarter = { ...COPY_FLASH, duration: COPY_FLASH.duration / 4 };
+      [0, 1, 0, 1].forEach((from, i) =>
+        move(tl, wash(s), { opacity: { from, to: 1 - from } }, quarter, t + i * quarter.duration),
+      );
+    },
+  },
+];
+
+export const COPY_PROPOSED: PieceStep[] = [
+  {
+    label: 'flash',
+    timing: COPY_FLASH_ONCE,
+    note: 'one blink',
+    play: (s, tl, t) => {
+      tl.set(wash(s), { opacity: 1 }, t);
+      move(tl, wash(s), { opacity: { from: 1, to: 0 } }, COPY_FLASH_ONCE, t);
+    },
+  },
+];

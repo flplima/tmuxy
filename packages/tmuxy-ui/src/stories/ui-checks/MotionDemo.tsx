@@ -111,10 +111,15 @@ export function MotionDemo({
   useEffect(() => {
     const el = fit.ref.current;
     if (!el) return;
-    // Only a demo near the viewport plays: a page of dozens stays light.
-    const observer = new IntersectionObserver(([entry]) => player.setNear(entry.isIntersecting), {
-      rootMargin: NEAR,
-    });
+    // Only a demo near the viewport plays: a page of dozens stays light. One
+    // delivery can hold several entries for the demo (it came near, then the
+    // page grew under it): the last one is where it is now.
+    const observer = new IntersectionObserver(
+      (entries) => player.setNear(entries[entries.length - 1].isIntersecting),
+      {
+        rootMargin: NEAR,
+      },
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, [fit.ref, player]);
