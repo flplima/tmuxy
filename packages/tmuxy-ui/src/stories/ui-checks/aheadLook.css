@@ -6,8 +6,10 @@
  * - The pane header on a ground darker than the pane's text: the theme's own
  *   pane colour taken toward black, less on a light face. Its title, icon and
  *   close in the theme's accent on every header; an inactive header's a step
- *   quieter, mixed toward its ground. The active header keeps its tint of the
- *   focus colour and its focus line.
+ *   quieter, mixed toward its ground. The active header (and a float's) on the
+ *   accent taken 70% of the way to black, its text the accent, lifted where it
+ *   is too dark to read there; in a group's header only the member shown in
+ *   the active pane takes it.
  * - Every line in a header (its bottom rule, the lines between a group's
  *   shares) as wide as the pane's outline: one token, `--uim-line`. A theme
  *   that draws its card's edge with a shadow (an outline of 0) keeps 1px.
@@ -20,8 +22,15 @@
 .uim {
   --uim-line: max(var(--pane-outline-width), 1px);
   --uim-head-bg: color-mix(in oklab, var(--term-background) 55%, black);
-  --uim-head-on-bg: color-mix(in oklab, var(--pane-focus-border) 14%, var(--uim-head-bg));
   --uim-head-text: color-mix(in oklab, var(--theme-accent) 78%, var(--uim-head-bg));
+  /* The active header: the accent taken most of the way to black, on every
+     face, light ones too; its text the accent, lifted to a lightness that
+     reads on that ground where a theme's accent is itself dark. */
+  --uim-head-on-bg: color-mix(in oklab, var(--theme-accent) 30%, black);
+  --uim-head-on-text: oklch(from var(--theme-accent) max(l, 0.7) c h);
+  /* A parked group member in a pane without the keyboard: a step under the
+     member shown, which keeps the quiet text. */
+  --uim-head-parked: color-mix(in oklab, var(--uim-head-text) 70%, var(--uim-head-bg));
 }
 
 :root.theme-light .uim {
@@ -42,7 +51,25 @@
 
 .uim :is(.uim-pane-on, .uim-float) .uim-head {
   background-color: var(--uim-head-on-bg);
-  color: var(--theme-accent);
+  color: var(--uim-head-on-text);
+}
+
+/* In a group's header only the member shown in the active pane takes the
+   active ground; the rest of the strip keeps the inactive one. */
+.uim .uim-pane-on .uim-group-head {
+  background-color: var(--uim-head-bg);
+}
+
+.uim .uim-pane-on .uim-share-on {
+  background-color: var(--uim-head-on-bg);
+}
+
+/* A theme that sets the title on a ground of its own (lisa's, punched out of
+   its rules) has it take the active ground there, so the lifted text reads on
+   it; elsewhere that ground is the header's own colour. */
+.uim :is(.uim-pane-on, .uim-float) .uim-head:not(.uim-group-head),
+.uim .uim-pane-on .uim-share-on {
+  --pane-title-bg: var(--uim-head-on-bg);
 }
 
 .uim .uim-head :is(.uim-tab-title, .uim-icon-glyph),
@@ -51,9 +78,19 @@
   color: inherit;
 }
 
-/* A parked member reads as an inactive pane's header, the accent quieter. */
-.uim .uim-pane-on .uim-share:not(.uim-share-on) :is(.uim-tab-title, .uim-icon-glyph) {
+/* A parked member reads as an inactive pane's header, the accent quieter;
+   in a pane without the keyboard, a step quieter still than the member shown,
+   besides the app's darker ground on its share. Its ✕ too. */
+.uim .uim-share:not(.uim-share-on) {
+  color: var(--uim-head-parked);
+}
+
+.uim .uim-pane-on .uim-share:not(.uim-share-on) {
   color: var(--uim-head-text);
+}
+
+.uim .uim-head .uim-share:not(.uim-share-on) :is(.uim-tab-title, .uim-icon-glyph) {
+  color: inherit;
 }
 
 .uim .uim-share {

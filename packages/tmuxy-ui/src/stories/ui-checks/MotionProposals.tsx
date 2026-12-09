@@ -113,8 +113,8 @@ function ProposalSection({ proposal: p }: { proposal: Proposal }) {
 const PROPOSED_LOOK: [string, string, string][] = [
   [
     'Pane header',
-    'a ground darker than the pane’s text (the theme’s pane colour taken 45% toward black, 12% on a light face), its title, icon and close in the theme’s accent on every header, an inactive one’s a step quieter, the theme’s pattern on it kept; the active header keeps its tint of the focus colour and its focus line.',
-    'the theme’s header ground, the title and close in the quiet text colour, the accent on the active pane’s title and icon only.',
+    'an inactive header on a ground darker than the pane’s text (the theme’s pane colour taken 45% toward black, 12% on a light face), its title, icon and close in the theme’s accent a step quieter. The active header, and a float’s, on the theme’s accent taken 70% of the way to black, on light faces too (one token, `color-mix(in oklab, var(--theme-accent) 30%, black)`), its title, icon and close in the accent, lifted to at least 0.7 lightness where the accent is too dark to read there (at least 6.6:1 on every face); its focus line kept. In a group’s header only the member shown in the active pane takes that ground; in a pane without the keyboard the member shown keeps the quiet text and the parked ones are a step quieter still. The theme’s pattern on a header is kept.',
+    'the theme’s header ground (the default theme’s active one is a dark green, rgb(0, 33, 0), set by hand; charmmy’s is its full pink accent), the title and close in the quiet text colour, the accent on the active pane’s title and icon only; a group’s whole strip takes the active ground.',
   ],
   [
     'Lines in a header',
@@ -123,7 +123,7 @@ const PROPOSED_LOOK: [string, string, string][] = [
   ],
   [
     'Float',
-    'the same header as a pane, ✕ and minimize included, and a frame of the pane’s line in the focus colour.',
+    'the same header as an active pane (the accent-dark ground), ✕ and minimize included, and a frame of the pane’s line in the focus colour.',
     'the same header, but the frame is always 1px of the theme’s green.',
   ],
   [
