@@ -718,3 +718,40 @@
   font-size: var(--tmuxy-small-font-size);
   white-space: nowrap;
 }
+
+/* A minimized float's pill in the queue (`.float-queue-pill`, FloatQueue.css):
+   at the right end of the pane area's bottom edge, the pane's face and title
+   and a ✕, on the medium ground with a light border and a shadow. */
+.uim-pill {
+  right: var(--spacing-lg);
+  bottom: var(--spacing-lg);
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-medium);
+  color: var(--text-primary);
+  font-size: var(--tmuxy-small-font-size);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+  white-space: nowrap;
+}
+
+.uim-pill-part {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-xs) var(--spacing-md);
+}
+
+.uim-pill-close {
+  opacity: 0.6;
+}
+
+/* The proposed cue once a float lands in its pill: an accent ring, faded out. */
+.uim-pill-cue {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--theme-accent);
+  border-radius: inherit;
+  pointer-events: none;
+}

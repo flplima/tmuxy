@@ -101,3 +101,30 @@ export const GROUP_LEAVE: Timing = { duration: 180, ...PANE };
 
 /** The drop cue (the target lit, or the ghost of where it lands) coming and going under a Shift drag. */
 export const GROUP_CUE: Timing = { duration: 100, ...OUT };
+
+/*
+ * A float minimized to the queue at its tab's bottom edge, and back. Today it
+ * is gone at once, and comes back unfolding in place as when it opens.
+ */
+
+/** A float shrinking into its pill and fading as it goes: like a close, speeding up, but it travels. */
+export const FLOAT_MINIMIZE: Timing = { duration: 140, ...ACCELERATE };
+
+/** The pill's cue once the float has landed in it: its accent ring fading out. */
+export const PILL_CUE: Timing = { duration: 100, ...OUT };
+
+/** A minimize as its step plays it: the float's shrink, then the pill's cue. */
+export const FLOAT_PARK: Timing = {
+  duration: FLOAT_MINIMIZE.duration + PILL_CUE.duration,
+  easing: `${ACCELERATE.easing} for the ${FLOAT_MINIMIZE.duration}ms shrink, then the pill's ${PILL_CUE.duration}ms cue`,
+  ease: (t) =>
+    ACCELERATE.ease(
+      Math.min(1, (t * (FLOAT_MINIMIZE.duration + PILL_CUE.duration)) / FLOAT_MINIMIZE.duration),
+    ),
+};
+
+/** A float coming back out of its pill to its place, on the pane curve as it opens; longer than it left. */
+export const FLOAT_RESTORE: Timing = { duration: 180, ...PANE };
+
+/** The restored float's fade in, over the first half of its way back. */
+export const FLOAT_RESTORE_FADE: Timing = { duration: 90, ...OUT };

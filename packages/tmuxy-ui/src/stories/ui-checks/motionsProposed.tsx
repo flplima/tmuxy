@@ -18,6 +18,7 @@ import * as S from './proposalSteps';
 import { FLOAT_HIDDEN } from './motionReference';
 import { COPY_FLASH_ON_MS, FLOAT_SCALE, REDUCED_FADE, ZOOM_OTHERS_SCALE } from './motionProposals';
 import { GROUP_PROPOSALS } from './motionsGroups';
+import { FLOAT_QUEUE_PROPOSALS } from './motionsFloatQueue';
 
 type Cost = 'small' | 'medium' | 'large';
 
@@ -196,6 +197,7 @@ export const PROPOSALS: Proposal[] = [
       />
     ),
   },
+  ...FLOAT_QUEUE_PROPOSALS,
   {
     id: 'proposal-focus',
     name: 'Focus moves between panes',
