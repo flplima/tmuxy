@@ -1,7 +1,6 @@
 /**
  * A proposal's two demos side by side, the app's motion today on the left
- * (in the app's look) and the mock's (the proposal, in the proposed look) on
- * the right, over the same scene at the same size, starting their passes
+ * and the mock's (the proposal) on the right, over the same scene at the same size, starting their passes
  * together (`PassSync`). A step shorter than its partner is padded with a
  * hold, so the two stay in step. On a narrow page they stack.
  */
@@ -69,7 +68,7 @@ export function ScenePair(p: {
   return (
     <Pair>
       <Side which="now">
-        <SceneDemo id={`${p.id}-now`} name={`${p.name}, now`} cycle={now} look="app" {...scene} />
+        <SceneDemo id={`${p.id}-now`} name={`${p.name}, now`} cycle={now} {...scene} />
       </Side>
       <Side which="proposed">
         <SceneDemo
@@ -117,7 +116,6 @@ export function PiecePair(p: {
           cycle={now}
           together={together}
           stage={p.stage}
-          look="app"
         />
       </Side>
       <Side which="proposed">

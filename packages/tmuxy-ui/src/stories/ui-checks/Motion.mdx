@@ -52,12 +52,13 @@ Moves the keyboard or a command makes (a split, a zoom, the divider moved by a c
 pointer. Delays the app waits through before a pointer's move takes effect (a tooltip after 400ms,
 a tab preview after 500ms, a peek after 150ms, a swap after 250ms over a pane) are in the travel.
 
-**The proposed look.** The mocks on this page also draw a few looks the app does not have yet, all
-listed under the proposals: the pane header on a darker ground with its title in the theme's
+**The proposed look.** Every mock draws a few looks the app does not have yet, all listed under
+the proposals: the pane header on a darker ground with its title, icon and close in the theme's
 accent, every header line as wide as the pane's outline, a float framed as a pane, the phone's
 lines one device pixel wide, and the connecting spinner over the whole app, tab strip included.
-The "App today" side of a proposal draws the app's look. The static checks and the looping mocks
-the motion checks compare draw the app's look too, so they still hold the app to what it is.
+Both sides of a pair draw it, and so do the static checks' mocks. Those checks know each
+difference the header's look makes (`aheadOfApp.ts`, listed under the proposals) and hold the app
+to today's value and the mock to the proposed one, so the day the app takes the look they say so.
 
 **Drags.** The pane divider and the sidebar's edge each have a demo where the pointer drags them:
 the panes follow a cell at a time, as the app moves them, with no easing between cells. The

@@ -10,6 +10,7 @@
 import { leadText, type StepInfo } from './motionEntry';
 import { PROPOSALS, type Proposal } from './motionsProposed';
 import { PlaybackStatus } from './PlaybackStatus';
+import { AheadOfAppList } from './AheadOfAppList';
 import './motionPage.css';
 
 const cell = {
@@ -105,15 +106,15 @@ function ProposalSection({ proposal: p }: { proposal: Proposal }) {
 }
 
 /**
- * Where the mocks of this page look unlike the app, on purpose: the proposed
- * look (`proposedLook.css`, `mockLook.ts`). Each item: what the mock draws,
- * then what the app draws today.
+ * Where every mock looks unlike the app, on purpose: the proposed look
+ * (`aheadLook.css`). Each item: what the mock draws, then what the app draws
+ * today.
  */
 const PROPOSED_LOOK: [string, string, string][] = [
   [
     'Pane header',
-    'a ground darker than the pane’s text (the theme’s pane colour taken 45% toward black, 12% on a light face), its title and icon in the theme’s accent on every header, an inactive one’s a step quieter; the active header keeps its tint of the focus colour and its focus line.',
-    'the theme’s header ground, the title in the quiet text colour, the accent on the active pane’s title and icon only.',
+    'a ground darker than the pane’s text (the theme’s pane colour taken 45% toward black, 12% on a light face), its title, icon and close in the theme’s accent on every header, an inactive one’s a step quieter, the theme’s pattern on it kept; the active header keeps its tint of the focus colour and its focus line.',
+    'the theme’s header ground, the title and close in the quiet text colour, the accent on the active pane’s title and icon only.',
   ],
   [
     'Lines in a header',
@@ -177,9 +178,7 @@ export function MotionProposals() {
       <ProposalTable />
       <h3 id="proposed-look">Proposed look</h3>
       <p>
-        Every mock on this page draws a proposed look too, but for the <strong>App today</strong>{' '}
-        side of a pair, which draws the app’s. The static UI checks still hold the app to its look
-        today, pixel for pixel.
+        Every mock draws this look: on this page, both sides of a pair, and in the static UI checks.
       </p>
       <ul data-proposed-look>
         {PROPOSED_LOOK.map(([what, mock, app]) => (
@@ -188,6 +187,17 @@ export function MotionProposals() {
           </li>
         ))}
       </ul>
+      <h4 id="ahead-of-app">Ahead of the app, as the checks hold it</h4>
+      <p>
+        The static UI checks compare the mock with the app. Each difference the header’s look makes
+        is listed here (<code>aheadOfApp.ts</code>), with the value each side draws on each theme
+        the checks use. For a listed element a check holds the app to today’s value and the mock to
+        the proposed one, exactly, and the pixel check leaves the header strips out. When the app
+        takes the look, its check fails and says to delete the entry; with none left, the pixels of
+        the headers are compared too. The header’s line is 1px on both sides on these themes, and no
+        static check draws a float, so neither has an entry.
+      </p>
+      <AheadOfAppList />
       <p>
         <strong>Timing.</strong> The pane curve puts a third of the travel in the first frame and
         four fifths in the first three, so today’s 150, 160 and 180ms all read as a quick move and a

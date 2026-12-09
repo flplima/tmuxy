@@ -18,9 +18,8 @@ import { gridSlack } from '../../domain/paneSlack';
 import type { PaneTree } from '../../domain/wire';
 import { CloseGlyph, MenuGlyph, OverviewGlyph, SidebarGlyph, TERMINAL_GLYPH } from './mockGlyphs';
 import type { MockRun } from './mockCells';
-import { useLookClass } from './mockLook';
 import './uiMock.css';
-import './proposedLook.css';
+import './aheadLook.css';
 
 export interface MockPaneSpec {
   id: string;
@@ -357,7 +356,6 @@ export function UiMock({
   children?: ReactNode;
 }) {
   const tabs = mark(plain, 'nav', 'Mock tabs');
-  const look = useLookClass();
   const { cw, gap, padding } = useThemeCell();
   const tiles = scene.panes.map((p) => ({ ...p, tmuxId: p.id }));
   const slack = gridSlack(tiles, padding, scene.tree);
@@ -367,7 +365,7 @@ export function UiMock({
   };
   return (
     <div
-      className={`uim${look}`}
+      className="uim"
       data-ui-mock
       style={
         {

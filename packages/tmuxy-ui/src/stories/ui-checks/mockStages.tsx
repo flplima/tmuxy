@@ -22,7 +22,6 @@ import { part } from './demoParts';
 import { sceneFromFixture } from './mockScene';
 import { PhoneMock, PHONE_SCREEN } from './PhoneMock';
 import { UiMock, type MockScene } from './UiMock';
-import type { MockLook } from './mockLook';
 import type { PointerShape } from './pointer';
 import { Pointer } from './PointerGlyph';
 
@@ -139,7 +138,6 @@ interface DemoProps {
   name: string;
   cycle: Cycle;
   together?: PassSync;
-  look?: MockLook;
 }
 
 /** A demo over the whole mock, desktop or phone, with its pieces. */

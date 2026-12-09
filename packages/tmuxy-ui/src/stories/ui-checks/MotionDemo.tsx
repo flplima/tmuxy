@@ -27,7 +27,6 @@ import {
 import { LoopPlayer, cycleTimeline, type CycleStep, type PassSync } from './motionLoop';
 import { StepLabel } from './PlaybackStatus';
 import { UiMock } from './UiMock';
-import { MockLookContext, type MockLook } from './mockLook';
 import { handOf, type PointerShape } from './pointer';
 import { Pointer } from './PointerGlyph';
 import { sceneFromFixture } from './mockScene';
@@ -92,7 +91,7 @@ function useMonoFont(): boolean {
 
 /**
  * One device pixel inside a stage drawn at `zoom`: what a hairline of the
- * proposed look is (`proposedLook.css`), so zooming a mock does not thicken it.
+ * phone's line is (`aheadLook.css`), so zooming a mock does not thicken it.
  */
 const hairline = (zoom: number | null) =>
   ({
@@ -108,15 +107,12 @@ export function MotionDemo({
   size,
   aspect,
   together,
-  look = 'proposed',
   pointer,
   children,
 }: {
   id: string;
   name: string;
   cycle: Cycle;
-  /** The look its mock draws: the proposed one, but for a pair's "App today" side. */
-  look?: MockLook;
   /** The pointer it draws, when a mouse or a finger drives its motion. */
   pointer?: PointerShape;
   /** Demos this one starts its passes with, side by side. */
@@ -176,7 +172,6 @@ export function MotionDemo({
       data-motion-demo={id}
       data-steps={steps ?? undefined}
       data-hand={handOf(pointer)}
-      data-look={look}
       style={figure}
     >
       <div
@@ -186,7 +181,7 @@ export function MotionDemo({
         aria-label={`${name} demo`}
         role="img"
       >
-        <MockLookContext.Provider value={look}>{children}</MockLookContext.Provider>
+        {children}
       </div>
       <figcaption>
         <StepLabel player={player} />
@@ -266,7 +261,6 @@ export function SceneDemo({
   states,
   cycle,
   together,
-  look,
   pointer,
 }: {
   id: string;
@@ -276,7 +270,6 @@ export function SceneDemo({
   states: string[];
   cycle: (s: SceneStates) => CycleStep[];
   together?: PassSync;
-  look?: MockLook;
   pointer?: PointerShape;
 }) {
   const frame = useGridBox(fixture.cols, fixture.rows);
@@ -294,7 +287,6 @@ export function SceneDemo({
       ready={!!frame}
       size={frame ?? STAGE}
       together={together}
-      look={look}
       pointer={pointer}
     >
       {frame && (

@@ -16,7 +16,6 @@ import { useGridBox } from '../gridBox';
 import { UiMock, type MockScene } from './UiMock';
 import { PlaybackStatus, StepLabel } from './PlaybackStatus';
 import type { LoopPlayer } from './motionLoop';
-import { MockLookContext } from './mockLook';
 
 const GAP = 16;
 const PAD = 12;
@@ -119,19 +118,14 @@ export function UiCheckFrame({
               )
             }
           >
-            {/* A motion story's mock loops for the eye, ahead of the app: the
-                proposed look. Its check compares boxes and opacity only, which
-                the look leaves alone; the static checks draw the app's look. */}
-            <MockLookContext.Provider value={loop ? 'proposed' : 'app'}>
-              <div data-ui-mock-frame style={{ position: 'relative' }}>
-                <UiMock scene={scene} frame={frame} {...grid} />
-                {before && (
-                  <div data-ui-mock-before style={hidden} aria-hidden="true">
-                    <UiMock scene={before} frame={frame} {...grid} />
-                  </div>
-                )}
-              </div>
-            </MockLookContext.Provider>
+            <div data-ui-mock-frame style={{ position: 'relative' }}>
+              <UiMock scene={scene} frame={frame} {...grid} />
+              {before && (
+                <div data-ui-mock-before style={hidden} aria-hidden="true">
+                  <UiMock scene={before} frame={frame} {...grid} />
+                </div>
+              )}
+            </div>
           </Side>
           <Side name="App" frame={frame} scale={scale}>
             <div data-ui-app>

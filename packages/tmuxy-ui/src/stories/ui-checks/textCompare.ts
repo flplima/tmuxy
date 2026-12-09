@@ -9,6 +9,7 @@
  */
 
 import { compareBox, find, sameColour, type Mismatch, type Roots } from './drawnCompare';
+import { compareAhead, type AheadElement, type PaneState } from './aheadOfApp';
 
 const FONT = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing'] as const;
 
@@ -31,13 +32,18 @@ function strength(el: Element, root: Element): number {
   return alpha;
 }
 
-/** One piece of text: its words, font, colour, strength and box. */
+/**
+ * One piece of text: its words, font, colour, strength and box. A piece the
+ * mock draws ahead of the app (`ahead`) has its colour held to both listed
+ * values, where `aheadOfApp.ts` lists it on the face in force.
+ */
 export function compareText(
   what: string,
   app: Element,
   mock: Element,
   roots: Roots,
   tolPx: number,
+  ahead?: { element: AheadElement; state: PaneState },
 ): Mismatch[] {
   const [a, m] = [getComputedStyle(app), getComputedStyle(mock)];
   const out: Mismatch[] = [];
@@ -47,7 +53,9 @@ export function compareText(
   for (const p of FONT) {
     if (!sameFontValue(a[p], m[p])) out.push({ what: `${what} ${p}`, app: a[p], mock: m[p] });
   }
-  if (!sameColour(a.color, m.color))
+  const listed = ahead && compareAhead(what, ahead.element, ahead.state, 'color', a.color, m.color);
+  if (listed) out.push(...listed);
+  else if (!sameColour(a.color, m.color))
     out.push({ what: `${what} color`, app: a.color, mock: m.color });
   const [as, ms] = [strength(app, roots.app), strength(mock, roots.mock)];
   if (Math.abs(as - ms) > 0.01) {
@@ -102,6 +110,7 @@ export function compareTabTexts(roots: Roots, tolPx: number): Mismatch[] {
 /** A pane's header text, its terminal runs row by row, and its cursor. */
 export function comparePaneTexts(
   id: string,
+  state: PaneState,
   appPane: Element,
   mockPane: Element,
   roots: Roots,
@@ -124,13 +133,20 @@ export function comparePaneTexts(
         )
       : [{ what: `${name} row count`, app: String(appRows.length), mock: String(mockRows.length) }];
   return [
-    ...compareText(`${name} icon`, ...pair('.pane-tab-icon', '.uim-icon-glyph'), roots, tolPx),
-    ...compareText(`${name} title text`, ...pair('.pane-tab-title', '.uim-title'), roots, tolPx),
+    ...compareText(`${name} icon`, ...pair('.pane-tab-icon', '.uim-icon-glyph'), roots, tolPx, {
+      element: 'header glyph',
+      state,
+    }),
+    ...compareText(`${name} title text`, ...pair('.pane-tab-title', '.uim-title'), roots, tolPx, {
+      element: 'header title',
+      state,
+    }),
     ...compareText(
       `${name} close glyph`,
       ...pair('.pane-header-close', '.uim-close'),
       roots,
       tolPx,
+      { element: 'close button', state },
     ),
     ...rows,
     ...compareCursor(id, appPane, roots, tolPx),
