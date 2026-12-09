@@ -122,10 +122,10 @@ items = [
 [areas."topbar.right"]
 items = ["core.topbar.right-sidebar-title", "core.topbar.right-sidebar"]
 
-# Inside every tab, around its title: its icon and the jump hint before
-# it, the stacked and zoom badges after, then one slot at the end that holds
-# the close button, or what its panes are doing while they are doing
-# something. A `text` item here is expanded for that tab.
+# Inside every tab, around its title: its icon (or what its panes are
+# doing, while they are doing something) and the jump hint before it, the
+# stacked and zoom badges and the close button after. A `text` item here is
+# expanded for that tab.
 
 [areas."tab.left"]
 items = ["core.tab.icon", "core.tab.jump-hint"]
@@ -134,7 +134,6 @@ items = ["core.tab.icon", "core.tab.jump-hint"]
 items = [
   "core.tab.stacked-badge",
   "core.tab.zoom-badge",
-  "core.tab.state-mark",
   "core.tab.close-button",
 ]
 
@@ -394,10 +393,6 @@ title = "Right Sidebar Toggle"
 [items."core.tab.icon"]
 kind = "builtin"
 title = "Tab Icon"
-
-[items."core.tab.state-mark"]
-kind = "builtin"
-title = "Tab State"
 
 [items."core.tab.jump-hint"]
 kind = "builtin"

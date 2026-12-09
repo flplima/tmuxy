@@ -24,4 +24,4 @@ items = []
 items = ["core.tab.icon"]
 
 [areas."tab.right"]
-items = ["core.tab.state-mark"]
+items = []
