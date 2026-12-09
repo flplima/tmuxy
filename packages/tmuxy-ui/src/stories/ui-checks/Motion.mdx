@@ -39,6 +39,37 @@ on those pages only. With reduced motion on, a demo shows where its first motion
 loop. A demo plays only while it is on screen or close to it, so the page stays light; scrolled
 away, it holds where it was.
 
+**Layout.** A demo's mock takes less than half the column, its text beside it. A proposal plays
+the app's motion today and the proposed one side by side, in step. Where the page is narrower than
+900px, each mock stacks above its text and a pair stacks too.
+
+**The pointer.** A motion the mouse or a finger makes shows the pointer making it: it travels to
+where the move starts, presses, drags, and lets go. Its shape is the app's cursor there: an arrow,
+`ew-resize` on a pane divider, `col-resize` on the sidebar's edge, `grabbing` on a dragged tab, and
+a touch dot on the phone. When a move needs Shift held, a Shift key shows beside the pointer. The
+pointer's travel is part of the step, before the motion, and the step's line says how long it is.
+Moves the keyboard or a command makes (a split, a zoom, the divider moved by a command) show no
+pointer. Delays the app waits through before a pointer's move takes effect (a tooltip after 400ms,
+a tab preview after 500ms, a peek after 150ms, a swap after 250ms over a pane) are in the travel.
+
+**The proposed look.** The mocks on this page also draw a few looks the app does not have yet, all
+listed under the proposals: the pane header on a darker ground with its title in the theme's
+accent, every header line as wide as the pane's outline, a float framed as a pane, the phone's
+lines one device pixel wide, and the connecting spinner over the whole app, tab strip included.
+The "App today" side of a proposal draws the app's look. The static checks and the looping mocks
+the motion checks compare draw the app's look too, so they still hold the app to what it is.
+
+**Drags.** The pane divider and the sidebar's edge each have a demo where the pointer drags them:
+the panes follow a cell at a time, as the app moves them, with no easing between cells. The
+sidebar demo opens the sidebar with its tree, so the edge has something to resize.
+
+**Pane groups.** Two demos and two proposals show a group: panes that share one place, one shown
+and the others parked as tabs in its header. Switching the member shown, dropping a pane onto
+another's header to join its group, and dragging a parked member's tab out to leave it. Today the
+app joins on a drop on the header, with no key held, and a member switch or a join snaps. The
+proposals hold Shift for both: Shift and drag onto a pane to join its group, Shift and drag a tab
+out to leave it, each with a ghost of where it lands, and a short cross fade for a switch.
+
 **Checked against the app** means a story runs the same move through the app's user path and
 holds it to the timeline: under `UI checks/Motion` every frame the app paints is compared with
 the timeline seeked to that frame's time, and under `UI checks/Motion steps` the app's own CSS
@@ -63,8 +94,10 @@ timing from `motionReference.ts`.
 In the app these change the screen at once. The proposals above animate swapping panes, a float
 closing and the focus outline, and the mocks already do.
 
-- **Swapping panes**, **switching a pane group's member** and **dragging a divider**: the boxes
-  snap (a box permutation or a drag turns the geometry transitions off, `styles/pane-layout.css`).
+- **Swapping panes**, **switching a pane group's member**, **joining or leaving a group** and
+  **dragging a divider**: the boxes snap (a box permutation or a drag turns the geometry
+  transitions off, `styles/pane-layout.css`). The proposals fade a member switch and grow a pane
+  out of the group it leaves; a divider drag stays a cell at a time.
 - **Closing a float, a drawer, a tab or a toast**, a tooltip leaving and a peek ending: they go
   at once (their demos draw it so; the float's fades out, as proposed).
 - **The focus outline**: the outline's colour snaps; only the text dims and brightens.
