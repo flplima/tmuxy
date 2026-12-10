@@ -87,10 +87,46 @@ function face(theme: Theme, mode: Mode): Story {
         '.pane-layout-item.pane-active',
       ) as HTMLElement;
       const status = canvasElement.querySelector('.tmux-status-bar') as HTMLElement;
+      const inactivePane = canvasElement.querySelector(
+        '.pane-layout-item:not(.pane-active)',
+      ) as HTMLElement;
+      const header = (pane: HTMLElement) => pane.querySelector('.pane-header') as HTMLElement;
+      const title = (pane: HTMLElement) => pane.querySelector('.pane-tab-title') as HTMLElement;
+      // The header's tokens are derived (`color-mix`, relative colours), so
+      // each is painted on a probe of its own, made once here: a probe made
+      // or changed inside `waitFor` would re-trigger it.
+      const probes = new Map(
+        [
+          '--pane-header-bg-active',
+          '--pane-header-accent',
+          '--pane-header-bg',
+          '--pane-header-text-inactive',
+        ].map((token) => {
+          const probe = document.createElement('span');
+          probe.hidden = true;
+          probe.style.color = `var(${token})`;
+          canvasElement.appendChild(probe);
+          return [token, probe] as const;
+        }),
+      );
+      const tokenPaint = (token: string) => paint(probes.get(token)!, 'color');
       // The old face stays applied for a beat after the new sheet loads, and
       // the chrome's colours transition into the new face's.
       await waitFor(
         () => {
+          // The pane header: the active one on the accent's dark ground, its
+          // title the lifted accent; the other on the pane's dark ground, its
+          // title the quiet gray.
+          expect(paint(header(activePane), 'backgroundColor')).toEqual(
+            tokenPaint('--pane-header-bg-active'),
+          );
+          expect(paint(title(activePane), 'color')).toEqual(tokenPaint('--pane-header-accent'));
+          expect(paint(header(inactivePane), 'backgroundColor')).toEqual(
+            tokenPaint('--pane-header-bg'),
+          );
+          expect(paint(title(inactivePane), 'color')).toEqual(
+            tokenPaint('--pane-header-text-inactive'),
+          );
           expect(paint(tab, 'color')).toEqual(token('--tab-text-active'));
           expect(paint(activePane, 'outlineColor')).toEqual(token('--pane-focus-border'));
           expect(paint(status, 'backgroundColor')).toEqual(token('--tmux-status-bg'));
@@ -98,6 +134,7 @@ function face(theme: Theme, mode: Mode): Story {
         },
         { timeout: 5000, interval: 100 },
       );
+      probes.forEach((probe) => probe.remove());
 
       // A 256-colour cell (196, pure red) draws --term-extended-colors of its own
       // colour and the rest its lightness (21%) between the pane's foreground

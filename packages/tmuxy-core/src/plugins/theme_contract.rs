@@ -7,10 +7,11 @@ use crate::session::{without_comments, DEFAULT_MODE_TOKEN};
 
 /// The custom properties a theme sets: [`DEFAULT_MODE_TOKEN`], and in
 /// `:root.theme-dark` and `:root.theme-light` every one `themes/default.css`
-/// sets (a test holds the two equal; the pane headers' grounds and the active
-/// outline among them, which the app's stylesheet also declares, so a theme
-/// may leave them out), then the fonts and the chrome's shapes the app's own
-/// stylesheet sets, each defaulting to the look without them.
+/// sets (a test holds the two equal; the active outline among them, which the
+/// app's stylesheet also declares, so a theme may leave it out), then the
+/// fonts, the chrome's shapes and the pane headers the app's own stylesheet
+/// sets, each defaulting to the look without them (the headers derived from
+/// the palette and the accent).
 pub const TOKENS: &[&str] = &[
     "--accent-blue-bg",
     "--accent-blue-bg-active",
@@ -37,13 +38,6 @@ pub const TOKENS: &[&str] = &[
     "--link-color",
     "--link-hover",
     "--pane-focus-border",
-    "--pane-header-accent",
-    "--pane-header-bg",
-    "--pane-header-bg-active",
-    "--pane-header-border",
-    "--pane-header-border-active",
-    "--pane-header-text-active",
-    "--pane-header-text-inactive",
     "--shadow-lg",
     "--shadow-md",
     "--shadow-sm",
@@ -92,6 +86,17 @@ pub const TOKENS: &[&str] = &[
     "--pane-inactive-filter",
     "--pane-title-bg",
     "--pane-title-align",
+    "--pane-header-bg",
+    "--pane-header-bg-active",
+    "--pane-header-accent",
+    "--pane-header-text-active",
+    "--pane-header-text-inactive",
+    "--pane-header-text-shown",
+    "--pane-header-pattern",
+    "--pane-header-pattern-active",
+    "--pane-header-border",
+    "--pane-header-border-active",
+    "--pane-line",
     "--tab-radius",
     "--tab-bg",
     "--tab-bg-hover",
@@ -269,8 +274,8 @@ mod tests {
     use super::*;
 
     /// The tokens of [`TOKENS`] that `styles.css` itself declares, with the
-    /// default look: the fonts, then the chrome's shapes.
-    const STYLESHEET_TOKENS: usize = 30;
+    /// default look: the fonts, then the chrome's shapes and the pane headers.
+    const STYLESHEET_TOKENS: usize = 41;
 
     #[test]
     fn the_tokens_are_every_property_the_default_theme_sets() {

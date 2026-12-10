@@ -9,19 +9,8 @@
      here. The block also tells the server the theme has a dark palette. */
   --cursor-inactive: var(--term-bright-black);
 
-  /* The headers and the active outline, the design's values: the header a
-     step off the pane, the active one the pane tinted 16% with the accent,
-     the outline the accent stepped back to 60% toward the pane. Inactive
-     titles are xterm's bright black, lifted to 4.5:1 on the header.
-     The line under a header is its inactive title 30% over it, the
-     active one's the outline. */
-  --pane-header-bg: #1b1b1b;
-  --pane-header-text-inactive: #858585;
-  --pane-header-bg-active: #002100;
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #007b00;
-  --pane-header-border: #3b3b3b;
-  --pane-header-border-active: var(--pane-focus-border);
-  --pane-header-accent: var(--pane-header-text-active);
 }
 
 :root.theme-light {
@@ -65,9 +54,6 @@
   --border-medium: #d0d0d0;
   --border-light: #c0c0c0;
 
-  --pane-header-text-active: #1e1e1e;
-  --pane-header-text-inactive: #6c6d73;
-
   --accent-green: #007838;
   --theme-accent: var(--accent-green);
   --accent-orange: #c2410c;
@@ -95,12 +81,6 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
 
-  /* The headers, the line under each and the active outline, by the dark
-     face's rules. */
-  --pane-header-bg: #f1f1f1;
-  --pane-header-bg-active: #d2e5db;
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #64ac86;
-  --pane-header-border: #c9c9cb;
-  --pane-header-border-active: var(--pane-focus-border);
-  --pane-header-accent: var(--pane-header-text-active);
 }

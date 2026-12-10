@@ -9,7 +9,6 @@
  */
 
 import type { Roots } from './drawnCompare';
-import { headersAhead } from './aheadOfApp';
 
 declare global {
   interface Window {
@@ -71,66 +70,20 @@ function frameSize(roots: Roots): DOMRect {
   return new DOMRect(0, 0, Math.floor(r.width), Math.floor(r.height));
 }
 
-/**
- * The pixels left out, one byte each over the frame: every pane header's
- * strip, the app's and the mock's, while `aheadOfApp.ts` lists a difference
- * the mock draws there on purpose. Every whole pixel a header touches is out;
- * with no entry left, nothing is.
- */
-function headerMask(roots: Roots, size: DOMRect): Uint8Array {
-  const mask = new Uint8Array(size.width * size.height);
-  if (!headersAhead()) return mask;
-  const strips = (root: Element, selector: string) => {
-    const o = root.getBoundingClientRect();
-    return [...root.querySelectorAll(selector)].map((el) => {
-      const r = el.getBoundingClientRect();
-      return {
-        x: r.left - o.left,
-        y: r.top - o.top,
-        right: r.right - o.left,
-        bottom: r.bottom - o.top,
-      };
-    });
-  };
-  const all = [...strips(roots.app, '.pane-header'), ...strips(roots.mock, '.uim-head')];
-  for (const b of all) {
-    const [x0, y0] = [Math.max(0, Math.floor(b.x)), Math.max(0, Math.floor(b.y))];
-    const [x1, y1] = [
-      Math.min(size.width, Math.ceil(b.right)),
-      Math.min(size.height, Math.ceil(b.bottom)),
-    ];
-    for (let y = y0; y < y1; y++)
-      mask.fill(1, y * size.width + x0, y * size.width + Math.max(x0, x1));
-  }
-  return mask;
-}
-
-/** The share of the frame's pixels the check leaves out (`headerMask`). */
-export function maskedShare(roots: Roots): number {
-  const mask = headerMask(roots, frameSize(roots));
-  return mask.reduce((n, v) => n + v, 0) / mask.length;
-}
-
-/**
- * The share of the frames' pixels that differ, of those not left out
- * (`headerMask`), or null where no screenshot is lent.
- */
+/** The share of the frames' pixels that differ, or null where no screenshot is lent. */
 export async function differingShare(roots: Roots): Promise<number | null> {
   const shoot = window.__probeScreenshot;
   if (!shoot) return null;
   holdCursorOn();
   await nextPaint();
   const size = frameSize(roots);
-  const mask = headerMask(roots, size);
   const app = await pixels(shoot, roots.app, size);
   const mock = await pixels(shoot, roots.mock, size);
   if (app.width !== size.width || mock.width !== size.width) {
-    throw new Error('the screenshot is not one pixel per CSS pixel: the header mask would miss');
+    throw new Error('the screenshot is not one pixel per CSS pixel: the frames would not line up');
   }
-  let [differ, counted] = [0, 0];
+  let differ = 0;
   for (let i = 0; i < app.data.length; i += 4) {
-    if (mask[i / 4]) continue;
-    counted++;
     for (let c = 0; c < 3; c++) {
       if (Math.abs(app.data[i + c] - mock.data[i + c]) > CHANNEL_TOLERANCE) {
         differ++;
@@ -138,5 +91,5 @@ export async function differingShare(roots: Roots): Promise<number | null> {
       }
     }
   }
-  return differ / counted;
+  return differ / (app.data.length / 4);
 }

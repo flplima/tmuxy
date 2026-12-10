@@ -61,9 +61,6 @@
   --border-medium: var(--lisa-fg);
   --border-light: var(--lisa-fg);
 
-  --pane-header-text-active: var(--lisa-fg);
-  --pane-header-text-inactive: var(--lisa-dim);
-
   --accent-green: var(--lisa-fg);
   --theme-accent: var(--accent-green);
   --accent-orange: var(--lisa-fg);
@@ -111,16 +108,14 @@
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) left / 2px 100% no-repeat,
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) right / 2px 100% no-repeat,
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat;
-  --pane-header-bg: var(--lisa-header-edge), var(--lisa-bg);
-  --pane-header-bg-active:
+  --pane-header-pattern: var(--lisa-header-edge);
+  --pane-header-pattern-active:
     var(--lisa-header-edge),
     repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
-      calc(100% - 3.5em) 11px no-repeat,
-    var(--lisa-bg);
+      calc(100% - 3.5em) 11px no-repeat;
   /* The line under a header is ink, as every edge is. */
   --pane-header-border: var(--lisa-fg);
   --pane-header-border-active: var(--lisa-fg);
-  --pane-header-accent: var(--lisa-fg);
   --pane-title-bg: var(--lisa-bg);
   --pane-title-align: center;
 
@@ -181,9 +176,6 @@
   --border-medium: var(--lisa-fg);
   --border-light: var(--lisa-fg);
 
-  --pane-header-text-active: var(--lisa-fg);
-  --pane-header-text-inactive: var(--lisa-dim);
-
   --accent-green: var(--lisa-fg);
   --theme-accent: var(--accent-green);
   --accent-orange: var(--lisa-fg);
@@ -230,16 +222,14 @@
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) left / 2px 100% no-repeat,
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) right / 2px 100% no-repeat,
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat;
-  --pane-header-bg: var(--lisa-header-edge), var(--lisa-bg);
-  --pane-header-bg-active:
+  --pane-header-pattern: var(--lisa-header-edge);
+  --pane-header-pattern-active:
     var(--lisa-header-edge),
     repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
-      calc(100% - 3.5em) 11px no-repeat,
-    var(--lisa-bg);
+      calc(100% - 3.5em) 11px no-repeat;
   /* The line under a header is ink, as every edge is. */
   --pane-header-border: var(--lisa-fg);
   --pane-header-border-active: var(--lisa-fg);
-  --pane-header-accent: var(--lisa-fg);
   --pane-title-bg: var(--lisa-bg);
   --pane-title-align: center;
 

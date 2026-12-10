@@ -45,9 +45,6 @@
   --border-medium: #292e42;
   --border-light: #343a52;
 
-  --pane-header-text-active: var(--theme-accent);
-  --pane-header-text-inactive: #858eb9;
-
   --accent-green: #9ece6a;
   /* The accent: tokyo night's blue (#7aa2f7, #2e7de9 on the light face), its
      lightness moved just enough to read at 4.5:1 on every ground it is
@@ -78,19 +75,8 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.6);
 
-  /* The headers and the active outline, by the design's rules: the header
-     90% of the chrome over the pane, the active one the pane tinted 16%
-     with the accent, the outline the accent stepped back to 60% toward the
-     pane. Inactive titles are tokyo night's comment, lifted to 4.5:1 on the
-     header; the active title is the accent where it reads at 4.5:1 on its
-     header, else the nearest shade of it that does.
-     The line under a header is its inactive title 30% over it, the
-     active one's the outline. */
-  --pane-header-bg: #232739;
-  --pane-header-bg-active: #2a3147;
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #556da3;
-  --pane-header-border: #40465f;
-  --pane-header-border-active: var(--pane-focus-border);
 }
 
 :root.theme-light {
@@ -134,9 +120,6 @@
   --border-medium: #c4c5ca;
   --border-light: #b8b9be;
 
-  --pane-header-text-active: #1253ac;
-  --pane-header-text-inactive: #535c8b;
-
   --accent-green: #4c6531;
   --theme-accent: #145bbc;
   /* Darkened to 4.5:1 on the panes and the chrome. */
@@ -165,12 +148,6 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
 
-  /* The headers, the line under each and the active outline, by the dark
-     face's rules. */
-  --pane-header-bg: #d8d9de;
-  --pane-header-bg-active: #c0cce0;
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #6691cd;
-  --pane-header-border: #b0b3c5;
-  --pane-header-border-active: var(--pane-focus-border);
-  --pane-header-accent: var(--pane-header-text-active);
 }

@@ -30,11 +30,16 @@ async function iconPixels(page, paneId) {
     const shape = root.getBBox();
     host.remove();
     const slack = 0.01;
+    // Painted, not parsed: a computed colour may be oklch() or color(), which
+    // a canvas keeps as written, so its sRGB bytes are read off one pixel.
     const rgb = (value) => {
-      const probe = document.createElement('canvas').getContext('2d');
-      probe.fillStyle = value;
-      const hex = probe.fillStyle.slice(1);
-      return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      const probe = document.createElement('canvas');
+      probe.width = 1;
+      probe.height = 1;
+      const c = probe.getContext('2d');
+      c.fillStyle = value;
+      c.fillRect(0, 0, 1, 1);
+      return [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)];
     };
     const icon = el.parentElement;
     return {

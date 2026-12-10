@@ -10,7 +10,6 @@
 import { channels } from '../colorChannels';
 import { alphaOf } from '../animationStoryHelpers';
 import { comparePaneTexts, compareStatusTexts, compareTabTexts } from './textCompare';
-import { compareAhead, type AheadElement, type PaneState } from './aheadOfApp';
 
 export interface Mismatch {
   what: string;
@@ -126,33 +125,23 @@ function comparePane(id: string, roots: Roots, tolPx: number): Mismatch[] {
     getComputedStyle(appHead, '::after'),
     getComputedStyle(mockHead, '::after'),
   ];
-  const state: PaneState = mockPane.classList.contains('uim-pane-on') ? 'active' : 'inactive';
-  // A listed element's paint is held to both of its listed values instead.
-  const paint = (
-    what: string,
-    element: AheadElement,
-    a: CSSStyleDeclaration,
-    m: CSSStyleDeclaration,
-    p: 'backgroundColor' | 'color',
-  ) => compareAhead(what, element, state, p, a[p], m[p]) ?? compareColour(what, a, m, p);
   out.push(
     ...compareColour(`pane ${id} surface`, ap, mp, 'backgroundColor'),
     ...compareColour(`pane ${id} outline`, ap, mp, 'outlineColor'),
     ...compareText(`pane ${id} outline width`, ap.outlineWidth, mp.outlineWidth),
     ...compareText(`pane ${id} backgroundClip`, ap.backgroundClip, mp.backgroundClip),
     ...compareText(`pane ${id} ring (box-shadow)`, ap.boxShadow, mp.boxShadow),
-    ...paint(`pane ${id} header`, 'pane header', ah, mh, 'backgroundColor'),
+    ...compareColour(`pane ${id} header`, ah, mh, 'backgroundColor'),
     ...compareText(`pane ${id} header backgroundImage`, ah.backgroundImage, mh.backgroundImage),
     ...compareColour(`pane ${id} header bottom line`, aLine, mLine, 'backgroundColor'),
     ...compareText(`pane ${id} header bottom line height`, aLine.height, mLine.height),
-    ...paint(
+    ...compareColour(
       `pane ${id} title`,
-      'header title',
       getComputedStyle(appTitle),
       getComputedStyle(mockTitle),
       'color',
     ),
-    ...comparePaneTexts(id, state, appPane, mockPane, roots, tolPx),
+    ...comparePaneTexts(id, appPane, mockPane, roots, tolPx),
   );
   return out;
 }

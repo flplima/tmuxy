@@ -66,9 +66,6 @@
   --border-medium: var(--fallout-highlight);
   --border-light: var(--fallout-highlight-alt);
 
-  --pane-header-text-active: var(--fallout-fg);
-  --pane-header-text-inactive: var(--text-dimmed);
-
   --accent-green: var(--fallout-fg);
   --theme-accent: var(--accent-green);
   --accent-orange: var(--text-primary);
@@ -98,15 +95,8 @@
 
   --terminal-text-glow: 0 0 5px rgba(51, 255, 51, 0.5);
 
-  /* The headers and the active outline: the header 90% of the chrome over
-     the pane, the active one 16% fg, the outline 60% fg.
-     The line under a header is its inactive title 30% over it, the
-     active one's the outline. */
-  --pane-header-bg: #0c240c; /* 5% fg */
-  --pane-header-bg-active: #113f11; /* 16% fg */
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #23a323; /* 60% fg */
-  --pane-header-border: #134c13;
-  --pane-header-border-active: var(--pane-focus-border);
 }
 
 :root.theme-light {
@@ -165,9 +155,6 @@
   --border-medium: #a0a680; /* 24% fg */
   --border-light: #959c76; /* 31% fg */
 
-  --pane-header-text-active: var(--fallout-light-fg);
-  --pane-header-text-inactive: var(--text-dimmed);
-
   --accent-green: var(--fallout-light-fg);
   --theme-accent: var(--accent-green);
   --accent-orange: var(--text-primary);
@@ -195,11 +182,6 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
 
-  /* The headers, the line under each and the active outline, by the dark
-     face's rules. */
-  --pane-header-bg: #babe96; /* 7% fg */
-  --pane-header-bg-active: #acb18b; /* 16% fg */
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #687350; /* 60% fg */
-  --pane-header-border: #929974;
-  --pane-header-border-active: var(--pane-focus-border);
 }

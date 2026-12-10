@@ -13,6 +13,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { mixOklab, withLightness, type Rgb } from './helpers/oklab';
 
 /** The tmuxy-ui package. Not `new URL(…, import.meta.url)`: Vite rewrites that into an asset import. */
 const UI_DIR = resolvePath(fileURLToPath(import.meta.url), '../../../..');
@@ -96,23 +97,6 @@ function rgbOf(color: string): [number, number, number] {
   throw new Error(`not a colour: ${color}`);
 }
 
-/**
- * The colour under a background the face declares itself: its last layer,
- * which an opaque colour ends. Undefined when the face leaves it to the base.
- */
-function ownGround(face: Face, token: string): [number, number, number] | undefined {
-  if (!(token in face.own) || face.own[token] === ROOT[token]) return undefined;
-  const value = resolve(face.vars, face.own[token]);
-  let depth = 0;
-  let start = 0;
-  [...value].forEach((ch, i) => {
-    if (ch === '(') depth += 1;
-    else if (ch === ')') depth -= 1;
-    else if (ch === ',' && depth === 0) start = i + 1;
-  });
-  return rgbOf(value.slice(start).trim());
-}
-
 function colorOf(face: Face, token: string): [number, number, number] {
   return rgbOf(resolve(face.vars, `var(${token})`));
 }
@@ -128,6 +112,53 @@ function luminance([r, g, b]: [number, number, number]): number {
 function contrast(a: [number, number, number], b: [number, number, number]): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
+}
+
+const BLACK: Rgb = [0, 0, 0];
+const WHITE: Rgb = [255, 255, 255];
+
+/**
+ * A pane header's colours on a face, as styles.css derives them: the ground
+ * the pane's colour toward black (45%, 12% on a light face), the active one
+ * the accent 75% of the way to black; the quiet text `--text-muted` at an
+ * oklch lightness of at least 0.62 (at most 0.33 on a light face), a group's
+ * member shown a step (0.12) stronger, and the active text the accent at a
+ * lightness of at least 0.7. `fallback` is what a webview without relative
+ * colours draws instead: the text taken toward white (black) by a share.
+ */
+function headerOf(face: Face, fallback = false) {
+  const light = face.mode === 'light';
+  const muted = colorOf(face, '--text-muted');
+  const accent = colorOf(face, '--theme-accent');
+  const toward = light ? BLACK : WHITE;
+  const inactiveText = fallback
+    ? mixOklab(muted, light ? 0.55 : 0.75, toward)
+    : withLightness(muted, (l) => (light ? Math.min(l, 0.33) : Math.max(l, 0.62)));
+  const shownText = fallback
+    ? mixOklab(muted, light ? 0.35 : 0.5, toward)
+    : withLightness(inactiveText, (l) => l + (light ? -0.12 : 0.12));
+  return {
+    inactiveGround: mixOklab(colorOf(face, '--term-background'), light ? 0.88 : 0.55, BLACK),
+    activeGround: mixOklab(accent, 0.25, BLACK),
+    inactiveText,
+    shownText,
+    activeText: fallback
+      ? mixOklab(accent, 0.4, WHITE)
+      : withLightness(accent, (l) => Math.max(l, 0.7)),
+  };
+}
+
+/** Each text of a pane header on its ground, with relative colours and without. */
+function headerContrasts(face: Face): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const fallback of [false, true]) {
+    const h = headerOf(face, fallback);
+    const tag = fallback ? ' (no relative colours)' : '';
+    out[`inactive header text${tag}`] = contrast(h.inactiveText, h.inactiveGround);
+    out[`group member shown, inactive pane${tag}`] = contrast(h.shownText, h.inactiveGround);
+    out[`active header text${tag}`] = contrast(h.activeText, h.activeGround);
+  }
+  return out;
 }
 
 describe('theme faces', () => {
@@ -173,8 +204,8 @@ describe('theme faces', () => {
   });
 
   // The design's standard: the active pane's outline is the accent stepped
-  // back to 60% toward the panes, and its header the panes tinted 16% with
-  // the accent. A face that leaves the outline to the base keeps it the accent.
+  // back to 60% toward the panes. A face that leaves the outline to the base
+  // keeps it the accent.
   it.each(FACES.map((f) => [f.name, f] as const))(
     '%s: the active pane outline is the accent, stepped back toward the panes',
     (_, face) => {
@@ -190,38 +221,29 @@ describe('theme faces', () => {
       expect({ outline: near(colorOf(face, '--pane-focus-border'), mix(0.6)) }).toEqual({
         outline: true,
       });
-      expect({ header: near(colorOf(face, '--pane-header-bg-active'), mix(0.16)) }).toEqual({
-        header: true,
-      });
     },
   );
 
-  // The line under a pane header: the inactive title 30% over the header,
-  // and the active outline's colour under the active one. A theme drawing its
-  // own headers (a layered background, as charmmy and lisa do) picks lines of
-  // its own; every face declares both, and each reads against its header.
+  // The line under a pane header: the quiet text 40% over the header, and
+  // the active outline's colour under the active one. A face that lays a
+  // pattern of its own over its headers (charmmy, lisa) picks lines of its
+  // own, which read against the header or, where the header is as dark as
+  // its ink, against the pane under it.
   it.each(FACES.map((f) => [f.name, f] as const))(
-    '%s: the line under each pane header follows the standard',
+    '%s: the line under each pane header reads',
     (_, face) => {
-      expect({
-        declared: ['--pane-header-border', '--pane-header-border-active'].filter(
-          (name) => name in face.own,
-        ),
-      }).toEqual({ declared: ['--pane-header-border', '--pane-header-border-active'] });
-      const header = ownGround(face, '--pane-header-bg')!;
-      const activeHeader = ownGround(face, '--pane-header-bg-active') ?? header;
-      const line = colorOf(face, '--pane-header-border');
+      const h = headerOf(face);
+      const pane = colorOf(face, '--term-background');
+      const own = (face.own['--pane-header-pattern'] ?? 'none') !== 'none';
+      const line = own
+        ? colorOf(face, '--pane-header-border')
+        : mixOklab(h.inactiveText, 0.4, h.inactiveGround);
       const activeLine = colorOf(face, '--pane-header-border-active');
-      const layered = resolve(face.vars, face.own['--pane-header-bg']).includes('(');
-      if (!layered) {
-        const title = colorOf(face, '--pane-header-text-inactive');
-        const mix = header.map((c, i) => Math.round(c * 0.7 + title[i] * 0.3));
-        const near = (a: number[], b: number[]) => a.every((c, i) => Math.abs(c - b[i]) <= 1);
-        expect({ inactive: near(line, mix) }).toEqual({ inactive: true });
-        expect(activeLine).toEqual(colorOf(face, '--pane-focus-border'));
-      }
-      expect({ inactive: contrast(line, header) >= 1.3 }).toEqual({ inactive: true });
-      expect({ active: contrast(activeLine, activeHeader) >= 1.3 }).toEqual({ active: true });
+      if (!own) expect(activeLine).toEqual(colorOf(face, '--pane-focus-border'));
+      const reads = (c: Rgb, ground: Rgb) =>
+        Math.max(contrast(c, ground), own ? contrast(c, pane) : 0) >= 1.3;
+      expect({ inactive: reads(line, h.inactiveGround) }).toEqual({ inactive: true });
+      expect({ active: reads(activeLine, h.activeGround) }).toEqual({ active: true });
     },
   );
 
@@ -267,7 +289,6 @@ describe('theme faces', () => {
         ['--text-dimmed', '--window-bg-rgb'],
         ['--text-dimmed', '--bg-medium'],
         ['--text-dimmed', '--term-background'],
-        ['--pane-header-text-inactive', '--window-bg-rgb'],
         ['--text-quiet', '--window-bg-rgb'],
         ['--text-quiet', '--bg-medium'],
         ['--theme-accent', '--bg-medium'],
@@ -279,36 +300,9 @@ describe('theme faces', () => {
         const ratio = contrast(colorOf(face, fg), colorOf(face, bg));
         expect({ what, ok: ratio >= 4.5 }).toEqual({ what, ok: true });
       }
-      // A pane's header: 30% of --border-medium over the pane (`.pane-header`),
-      // or the colour under a theme's own header background (its last layer).
-      const border = colorOf(face, '--border-medium');
-      const pane = colorOf(face, '--term-background');
-      const header = border.map((c, i) => Math.round(c * 0.3 + pane[i] * 0.7)) as [
-        number,
-        number,
-        number,
-      ];
-      const activeHeader =
-        ownGround(face, '--pane-header-bg-active') ?? ownGround(face, '--pane-header-bg') ?? header;
-      for (const fg of ['--pane-header-accent', '--pane-header-text-active']) {
-        const what = `${fg} on the active pane's header`;
-        const ratio = contrast(colorOf(face, fg), activeHeader);
-        expect({ what, ok: ratio >= 4.5 }).toEqual({ what, ok: true });
-      }
-      // An inactive pane's header: the same 30% over a pane that is itself the
-      // pane colour at the shipped --inactive-pane-opacity (0.7) over the window.
-      const window = colorOf(face, '--window-bg-rgb');
-      // Rounded at each step, as a browser composites one layer onto the next.
-      const inactivePane = pane.map((c, i) => Math.round(c * 0.7 + window[i] * 0.3));
-      const inactiveHeader = border.map((c, i) => Math.round(c * 0.3 + inactivePane[i] * 0.7)) as [
-        number,
-        number,
-        number,
-      ];
-      const own = ownGround(face, '--pane-header-bg');
-      for (const ground of own ? [own] : [header, inactiveHeader]) {
-        const what = '--pane-header-text-inactive on an inactive pane header';
-        const ratio = contrast(colorOf(face, '--pane-header-text-inactive'), ground);
+      // A pane's header: every text on its ground, in a browser with
+      // relative colours and in a webview without them (the fallback).
+      for (const [what, ratio] of Object.entries(headerContrasts(face))) {
         expect({ what, ok: ratio >= 4.5 }).toEqual({ what, ok: true });
       }
     },

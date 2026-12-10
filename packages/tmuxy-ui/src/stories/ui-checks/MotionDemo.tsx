@@ -72,7 +72,7 @@ function useMonoFont(): boolean {
 
 /**
  * One device pixel inside a stage drawn at `zoom`: what a hairline of the
- * phone's line is (`aheadLook.css`), so zooming a mock does not thicken it.
+ * phone's line is (`phoneLines.css`), so zooming a mock does not thicken it.
  */
 const hairline = (zoom: number | null) =>
   ({

@@ -97,6 +97,14 @@
   box-shadow: var(--pane-shadow-active);
 }
 
+/* A pane group's card has no top edge: its outline is cut above the header
+   (and, on a theme whose edge is an inset shadow, the 2px it draws there),
+   staying on the sides and the bottom. The header's line and the box around
+   the member shown take its place (pane-header.css). */
+.pane-layout-item:has(.pane-tabs-group) {
+  clip-path: inset(calc(var(--pane-inset) + var(--pane-head-cut)) -100vmax -100vmax);
+}
+
 .pane-layout-item.pane-inactive .pane-content {
   filter: var(--pane-inactive-filter);
 }

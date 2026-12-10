@@ -5,7 +5,7 @@
  */
 .uim-ghost-cue {
   box-sizing: border-box;
-  border: var(--uim-line) dashed var(--border-medium);
+  border: var(--pane-line) dashed var(--border-medium);
   background-color: color-mix(in srgb, var(--theme-accent) 18%, transparent);
 }
 
@@ -15,9 +15,9 @@
 }
 
 .uim .uim-ghost-head .uim-share.uim-ghost-cue {
-  border-right: var(--uim-line) dashed var(--border-medium);
+  border-right: var(--pane-line) dashed var(--border-medium);
   background-color: color-mix(in srgb, var(--theme-accent) 18%, transparent);
-  color: var(--uim-head-text);
+  color: var(--pane-header-text-inactive);
 }
 
 /* A leave: the pane where the split puts it, its header on no ground. */

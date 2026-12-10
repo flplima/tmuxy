@@ -10,7 +10,6 @@
 import { leadText, type StepInfo } from './motionEntry';
 import { PROPOSALS, type Proposal } from './motionsProposed';
 import { PlaybackStatus } from './PlaybackStatus';
-import { AheadOfAppList } from './AheadOfAppList';
 import { StackLook } from './StackLook';
 import './motionPage.css';
 
@@ -108,44 +107,14 @@ function ProposalSection({ proposal: p }: { proposal: Proposal }) {
 
 /**
  * Where every mock looks unlike the app, on purpose: the proposed look
- * (`aheadLook.css`). Each item: what the mock draws, then what the app draws
+ * (`aheadLook.css`), a stack's folded rows. Each item: what the mock draws, then what the app draws
  * today.
  */
 const PROPOSED_LOOK: [string, string, string][] = [
   [
-    'Pane header',
-    'an inactive header on a ground darker than the pane’s text (the theme’s pane colour taken 45% toward black, 12% on a light face), its title, icon and close in the theme’s muted text (`--text-muted`, kept at least 4.9:1 on that ground), never the accent. The active header, and a float’s, on the theme’s accent taken 75% of the way to black, on light faces too (one token, `color-mix(in oklab, var(--theme-accent) 25%, black)`; on the default dark face a deep green, rgb(0, 25, 0)), its title, icon and close in the accent, lifted to at least 0.7 lightness where the accent is too dark to read there (at least 6.8:1 on every face); its focus line kept. The accent is the active pane’s alone: in a group’s header only the member shown in the active pane takes that ground and the accent text, every other member is in the muted gray; in a pane without the keyboard no member has the accent, and the member shown is the same gray a step stronger. A parked member’s tab loses the app’s darker ground, under which the gray falls below 4.5:1 on some light faces. The theme’s pattern on a header is kept.',
-    'the theme’s header ground (the default theme’s active one is a dark green, rgb(0, 33, 0), set by hand; charmmy’s is its full pink accent), the title and close in the quiet text colour, the accent on the active pane’s title and icon only; a group’s whole strip takes the active ground.',
-  ],
-  [
-    'Lines in a header',
-    'the line under a header and the lines between a group’s tabs are as wide as the pane’s outline (one token; 1px on the themes that draw a card’s edge with a shadow).',
-    '1px, whatever the outline.',
-  ],
-  [
-    'Pane group header',
-    'no line over the header: the pane’s edge runs down its sides and under the header, and only the member shown is boxed, on its top and sides, in the pane’s edge colour (the focus colour in the active pane) and width. The lines between the other members stay.',
-    'the pane’s edge goes around the whole card, over the header too, and the member shown has no box.',
-  ],
-  [
-    'Float',
-    'the same header as an active pane (the accent-dark ground), ✕ and minimize included, and a frame of the pane’s line in the focus colour.',
-    'the same header, but the frame is always 1px of the theme’s green.',
-  ],
-  [
-    'Phone lines',
-    'hairlines: one device pixel on the pane outline, the key grid, the sheet’s tab rule and the menu rows, whatever the zoom.',
-    '1 CSS pixel, three device pixels on a 3x phone.',
-  ],
-  [
     'Pane stack',
     'each row folded to its header is a card behind the open one: one step back it stands in 12px from each side and is drawn at 0.8; each step further, 12px more and 0.8 of the one in front, up to five steps (0.8, 0.64, 0.51, 0.41, 0.33). All the folded rows share a fixed area two rows tall, so the open row always keeps the tab’s rows minus two (below).',
     'every folded row two rows of its own, as wide as the open one, at full strength.',
-  ],
-  [
-    'Connecting overlay',
-    'the blur and its card over the whole app, the tab strip and status line too.',
-    'over the pane area only.',
   ],
 ];
 
@@ -189,7 +158,8 @@ export function MotionProposals() {
       <ProposalTable />
       <h3 id="proposed-look">Proposed look</h3>
       <p>
-        Every mock draws this look: on this page, both sides of a pair, and in the static UI checks.
+        Every mock draws this look: on this page, both sides of a pair. No static UI check draws a
+        stack.
       </p>
       <ul data-proposed-look>
         {PROPOSED_LOOK.map(([what, mock, app]) => (
@@ -199,17 +169,6 @@ export function MotionProposals() {
         ))}
       </ul>
       <StackLook />
-      <h4 id="ahead-of-app">Ahead of the app, as the checks hold it</h4>
-      <p>
-        The static UI checks compare the mock with the app. Each difference the header’s look makes
-        is listed here (<code>aheadOfApp.ts</code>), with the value each side draws on each theme
-        the checks use. For a listed element a check holds the app to today’s value and the mock to
-        the proposed one, exactly, and the pixel check leaves the header strips out. When the app
-        takes the look, its check fails and says to delete the entry; with none left, the pixels of
-        the headers are compared too. The header’s line is 1px on both sides on these themes, and no
-        static check draws a float, so neither has an entry.
-      </p>
-      <AheadOfAppList />
       <p>
         <strong>Timing.</strong> The pane curve puts a third of the travel in the first frame and
         four fifths in the first three, so today’s 150, 160 and 180ms all read as a quick move and a

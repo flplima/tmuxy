@@ -59,9 +59,6 @@
   --border-medium: #e6c6f2;
   --border-light: #f0d8f7;
 
-  --pane-header-text-active: var(--charmmy-on-accent);
-  --pane-header-text-inactive: #5a3d6b;
-
   --accent-green: #b81f66;
   --theme-accent: var(--accent-green);
   --accent-orange: #b4500c;
@@ -108,19 +105,18 @@
   --pane-shadow: inset 0 0 0 2px var(--charmmy-edge);
   --pane-shadow-active: inset 0 0 0 2px var(--theme-accent), inset 0 0 0 6px var(--charmmy-glow);
   --pane-inactive-filter: saturate(0.75);
-  --pane-header-bg:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.35) 0 4px, transparent 4px 8px),
-    var(--charmmy-edge);
-  --pane-header-bg-active:
+  --pane-header-pattern: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.35) 0 4px,
+    transparent 4px 8px
+  );
+  --pane-header-pattern-active:
     radial-gradient(circle, rgba(255, 255, 255, 0.3) 1.4px, transparent 2px) 0 0 / 9px 9px,
-    radial-gradient(circle, rgba(255, 255, 255, 0.3) 1.4px, transparent 2px) 4.5px 4.5px / 9px 9px,
-    var(--theme-accent);
-  /* The line under a header: its inactive title 30% over the stripes'
-     ground, as on every theme; the active one a plum a step off the
-     accent, since the outline's colour is that header's own. */
+    radial-gradient(circle, rgba(255, 255, 255, 0.3) 1.4px, transparent 2px) 4.5px 4.5px / 9px 9px;
+  /* The line under a header, a step off its stripes; the active one a plum
+     a step off the accent. */
   --pane-header-border: #bc9dc9;
   --pane-header-border-active: #7a1446;
-  --pane-header-accent: var(--charmmy-on-accent);
 
   --tab-radius: 999px;
   --tab-bg: var(--charmmy-tab);
@@ -188,9 +184,6 @@
   --border-medium: #5d3a6e;
   --border-light: #6e4880;
 
-  --pane-header-text-active: var(--charmmy-on-accent);
-  --pane-header-text-inactive: #ffe1f0;
-
   --accent-green: #ff7ab8;
   --theme-accent: var(--accent-green);
   --accent-orange: #ffb36b;
@@ -236,19 +229,18 @@
   --pane-shadow: inset 0 0 0 2px var(--charmmy-edge);
   --pane-shadow-active: inset 0 0 0 2px var(--theme-accent), inset 0 0 0 6px var(--charmmy-glow);
   --pane-inactive-filter: saturate(0.75);
-  --pane-header-bg:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.06) 0 4px, transparent 4px 8px),
-    var(--charmmy-edge);
-  --pane-header-bg-active:
+  --pane-header-pattern: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.06) 0 4px,
+    transparent 4px 8px
+  );
+  --pane-header-pattern-active:
     radial-gradient(circle, rgba(43, 16, 48, 0.22) 1.4px, transparent 2px) 0 0 / 9px 9px,
-    radial-gradient(circle, rgba(43, 16, 48, 0.22) 1.4px, transparent 2px) 4.5px 4.5px / 9px 9px,
-    var(--theme-accent);
-  /* The line under a header: its inactive title 30% over the stripes'
-     ground, as on every theme; the active one a plum a step off the
-     accent, since the outline's colour is that header's own. */
+    radial-gradient(circle, rgba(43, 16, 48, 0.22) 1.4px, transparent 2px) 4.5px 4.5px / 9px 9px;
+  /* The line under a header, a step off its stripes; the active one a plum
+     a step off the accent. */
   --pane-header-border: #8e6c95;
   --pane-header-border-active: #d2508f;
-  --pane-header-accent: var(--charmmy-on-accent);
 
   --tab-radius: 999px;
   --tab-bg: var(--charmmy-tab);

@@ -166,7 +166,7 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
       id: 'spinner',
       name: 'Reconnect spinner',
       area: 'Overlays',
-      when: 'The connection is lost and the app is reconnecting. The mock covers the whole app with it, the tab strip and the status line too: a proposed look, the app covers the pane area only.',
+      when: 'The connection is lost and the app is reconnecting. It covers the whole app, the tab strip and the status line too.',
       source: 'connection-spin (components/ConnectionOverlay.css)',
       timing: CONNECTION_SPIN,
       checked: 'documented',

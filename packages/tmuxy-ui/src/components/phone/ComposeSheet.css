@@ -48,7 +48,7 @@
 .compose-sheet-bar {
   flex: none;
   padding: 6px 12px 10px;
-  border-bottom: 1px solid var(--border-medium);
+  border-bottom: var(--hair) solid var(--border-medium);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;

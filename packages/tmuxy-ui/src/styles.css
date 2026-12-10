@@ -61,9 +61,6 @@
   --border-medium: #3d3d3d;
   --border-light: #4a4a4a;
 
-  --pane-header-text-active: var(--term-bright-white);
-  --pane-header-text-inactive: var(--text-dimmed);
-
   --accent-green: var(--term-green);
   --accent-green-bg: #1a3d1a;
   /* tmux's marked pane (prefix m). Themes may override. */
@@ -177,15 +174,37 @@
   --pane-shadow-active: var(--pane-shadow);
   /* A filter on the text of a pane the keyboard is not in. */
   --pane-inactive-filter: none;
-  /* The pane header: its background, the active one's, the active title's
-     colour, the title's own ground and where it sits. */
-  --pane-header-bg: color-mix(in srgb, var(--border-medium) 30%, transparent);
-  --pane-header-bg-active: var(--pane-header-bg);
-  /* The 1px line along a header's bottom edge, inside its row, and the
-     active header's: the border colour, and the active outline's. */
-  --pane-header-border: var(--border-medium);
+  /* The pane header. Its ground is darker than the pane's text: the pane's
+     colour taken 45% toward black (12% on a light face, below). Without the
+     keyboard its title, icon and ✕ are the muted text, its lightness kept
+     where it reads on that ground, never the accent; a group's member shown
+     there, the same gray a step stronger. The active header (and a float's)
+     is the accent taken 75% of the way to black on every face, its text the
+     accent lifted to a lightness that reads there. A theme may set each, and
+     lay a pattern over either ground (--pane-header-pattern*). */
+  --pane-header-bg: color-mix(in oklab, var(--term-background) 55%, black);
+  --pane-header-bg-active: color-mix(in oklab, var(--theme-accent) 25%, black);
+  --pane-header-text-inactive: oklch(from var(--text-muted) max(l, 0.62) c h);
+  --pane-header-text-shown: oklch(from var(--pane-header-text-inactive) calc(l + 0.12) c h);
+  --pane-header-text-active: oklch(from var(--theme-accent) max(l, 0.7) c h);
+  --pane-header-accent: var(--pane-header-text-active);
+  --pane-header-pattern: none;
+  --pane-header-pattern-active: none;
+  /* The line along a header's bottom edge, inside its row, and the active
+     header's: the quiet text 40% over the ground, and the active outline's.
+     Every line in a header is as wide as the pane's outline, 1px at least. */
+  --pane-header-border: color-mix(
+    in oklab,
+    var(--pane-header-text-inactive) 40%,
+    var(--pane-header-bg)
+  );
   --pane-header-border-active: var(--pane-focus-border);
-  --pane-header-accent: var(--theme-accent);
+  --pane-line: max(var(--pane-outline-width), 1px);
+  /* A pane's edge as a line in its header: the outline's width, or 2px on a
+     theme that draws its edge with an inset shadow (an outline of 0), and
+     how much of the header's top that shadow takes. */
+  --pane-edge-width: max(var(--pane-outline-width), 2px - 2 * var(--pane-outline-width));
+  --pane-head-cut: calc(var(--pane-edge-width) - var(--pane-outline-width));
   --pane-title-bg: transparent;
   --pane-title-align: flex-start;
   /* The window tabs, the + beside them, and the status line. */
@@ -276,6 +295,47 @@
   /* The installed phone app's edge bands (App.tsx, standalone.css): over
      the safe areas only, where nothing else is drawn, so above everything. */
   --z-edge-band: 10002;
+}
+
+/* One device pixel, the phone's hairline: a border this thin is drawn one
+   device pixel wide on a dense screen. */
+:root {
+  --hair: 1px;
+}
+
+@media (min-resolution: 2dppx) {
+  :root {
+    --hair: 0.5px;
+  }
+}
+
+@media (min-resolution: 3dppx) {
+  :root {
+    --hair: calc(1px / 3);
+  }
+}
+
+/* A light face: the header's ground only a step under the pane, its quiet
+   text darkened to read on it. */
+:root.theme-light {
+  --pane-header-bg: color-mix(in oklab, var(--term-background) 88%, black);
+  --pane-header-text-inactive: oklch(from var(--text-muted) min(l, 0.33) c h);
+  --pane-header-text-shown: oklch(from var(--pane-header-text-inactive) calc(l - 0.12) c h);
+}
+
+/* A webview without relative colours (WebKitGTK before 2.46): the header's
+   text taken toward white (toward black on a light face) by a fixed share. */
+@supports not (color: oklch(from red l c h)) {
+  :root {
+    --pane-header-text-inactive: color-mix(in oklab, var(--text-muted) 75%, white);
+    --pane-header-text-shown: color-mix(in oklab, var(--text-muted) 50%, white);
+    --pane-header-text-active: color-mix(in oklab, var(--theme-accent) 40%, white);
+  }
+
+  :root.theme-light {
+    --pane-header-text-inactive: color-mix(in oklab, var(--text-muted) 55%, black);
+    --pane-header-text-shown: color-mix(in oklab, var(--text-muted) 35%, black);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

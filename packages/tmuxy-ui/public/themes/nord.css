@@ -45,9 +45,6 @@
   --border-medium: #3b4252;
   --border-light: #4c566a;
 
-  --pane-header-text-active: var(--theme-accent);
-  --pane-header-text-inactive: #a5aebf;
-
   --accent-green: #a3be8c;
   /* The accent: nord's frost — nord8, and nord10 (#5e81ac) on the light
      face, darkened just enough to read at 4.5:1 there, hue and saturation
@@ -79,19 +76,8 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.6);
 
-  /* The headers and the active outline, by the design's rules: the header
-     90% of the chrome over the pane, the active one the pane tinted 16%
-     with the accent, the outline the accent stepped back to 60% toward the
-     pane. Inactive titles are nord's comment (nord3, brightened), lifted to
-     4.5:1 on the header; the active title is the accent where it reads at
-     4.5:1 on its header, else the nearest shade of it that does.
-     The line under a header is its inactive title 30% over it, the
-     active one's the outline. */
-  --pane-header-bg: #3a4150;
-  --pane-header-bg-active: #3c4a57;
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #648896;
-  --pane-header-border: #5a6271;
-  --pane-header-border-active: var(--pane-focus-border);
 }
 
 :root.theme-light {
@@ -135,9 +121,6 @@
   --border-medium: #d8dee9;
   --border-light: #cdd3de;
 
-  --pane-header-text-active: #476183;
-  --pane-header-text-inactive: #5d6982;
-
   --accent-green: #566e3d;
   --theme-accent: #4a6990;
   /* nord12, darkened to 4.5:1 on the panes and the chrome. */
@@ -166,12 +149,6 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
 
-  /* The headers, the line under each and the active outline, by the dark
-     face's rules. */
-  --pane-header-bg: #e6eaf0;
-  --pane-header-bg-active: #d2dae4;
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #8b9fb8;
-  --pane-header-border: #bdc3cf;
-  --pane-header-border-active: var(--pane-focus-border);
-  --pane-header-accent: var(--pane-header-text-active);
 }

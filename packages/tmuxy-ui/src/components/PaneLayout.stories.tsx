@@ -9,6 +9,7 @@ import { storyApp } from '../stories/storyApp';
 import { expect, within, userEvent, waitFor } from 'storybook/test';
 import { FixtureApp } from '../stories/FixtureHarness';
 import { asFixture } from '../stories/fixtures/FixtureAdapter';
+import { channels } from '../stories/colorChannels';
 import panes from '../stories/fixtures/gen/panes.json';
 import paneFocus from '../stories/fixtures/gen/pane-focus-tree.json';
 import panePadding from '../stories/fixtures/gen/pane-padding.json';
@@ -82,28 +83,22 @@ export const ActivePaneOutlineDefaultAndGruvbox: Story = {
   },
 };
 
-/**
- * A computed colour as 0–255 channels plus alpha. A `color-mix()` computes to
- * `color(srgb r g b / a)` with 0–1 channels rather than to `rgb()`.
- */
+/** A painted colour's 0–255 channels and its alpha, whatever form it computes to. */
 const colorOf = (value: string) => {
-  const numbers = (value.match(/[\d.]+/g) ?? []).map(Number);
-  const srgb = value.startsWith('color(srgb');
-  const rgb = numbers.slice(0, 3).map((c) => (srgb ? c * 255 : c));
-  return { rgb, alpha: numbers.length > 3 ? numbers[3] : 1 };
+  const alpha = value.match(/\/\s*([\d.]+)\s*\)$/) ?? value.match(/^rgba\([^)]*,\s*([\d.]+)\)$/);
+  return { rgb: channels(value), alpha: alpha ? Number(alpha[1]) : 1 };
 };
 
 const headers = () => {
+  const header = (state: string) =>
+    document.querySelector<HTMLElement>(`.pane-layout-item.${state} .pane-header`);
   const bar = (state: string) => {
-    const el = document.querySelector<HTMLElement>(`.pane-layout-item.${state} .pane-header`);
+    const el = header(state);
     return el ? colorOf(getComputedStyle(el).backgroundColor) : null;
   };
-  const title = document.querySelector<HTMLElement>(
-    '.pane-layout-item.pane-active .pane-header .pane-tab-title',
-  );
   // The line under each header: drawn inside its row, which keeps its height.
   const line = (state: string) => {
-    const el = document.querySelector<HTMLElement>(`.pane-layout-item.${state} .pane-header`);
+    const el = header(state);
     if (!el) return null;
     const after = getComputedStyle(el, '::after');
     return {
@@ -113,21 +108,52 @@ const headers = () => {
       rowHeight: el.getBoundingClientRect().height,
     };
   };
+  const title = (state: string) => {
+    const el = header(state)?.querySelector<HTMLElement>('.pane-tab-title');
+    return el ? colorOf(getComputedStyle(el).color) : null;
+  };
   return {
     active: bar('pane-active'),
     inactive: bar('pane-inactive'),
     activeLine: line('pane-active'),
     inactiveLine: line('pane-inactive'),
-    title: title ? colorOf(getComputedStyle(title).color) : null,
+    title: title('pane-active'),
+    inactiveTitle: title('pane-inactive'),
   };
 };
 
+/** The header's tokens, each painted on a probe made once, outside any `waitFor`. */
+const HEADER_TOKENS = [
+  '--pane-header-bg',
+  '--pane-header-bg-active',
+  '--pane-header-border',
+  '--pane-header-border-active',
+  '--pane-header-accent',
+  '--pane-header-text-inactive',
+] as const;
+
+function tokenProbes(root: HTMLElement) {
+  const probes = HEADER_TOKENS.map((token) => {
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    probe.style.color = `var(${token})`;
+    root.appendChild(probe);
+    return [token, probe] as const;
+  });
+  return {
+    paint: (token: (typeof HEADER_TOKENS)[number]) =>
+      channels(getComputedStyle(probes.find(([t]) => t === token)![1]).color),
+    remove: () => probes.forEach(([, probe]) => probe.remove()),
+  };
+}
+
 /**
- * A pane header's bar is solid, in the theme's own colours: an inactive one a
- * step off the pane, the active one the pane tinted with the accent. Along its
- * bottom runs a 1px line inside the row: the inactive title 30% over the bar,
- * and under the active one the outline's colour. Gruvbox writes the active
- * header's title in its yellow accent.
+ * A pane header's bar is solid, from the theme's tokens: an inactive one the
+ * pane taken toward black, the active one the accent taken most of the way
+ * to black. Along its bottom runs a 1px line inside the row: the quiet title
+ * over the bar, and under the active one the outline's colour. The active
+ * title is the accent, lifted to read; the inactive one the quiet gray.
+ * Gruvbox's yellow accent shows through in its dark face and its light one.
  */
 export const PaneHeaderGrayAndGruvboxAccent: Story = {
   tags: ['nightly'],
@@ -135,78 +161,55 @@ export const PaneHeaderGrayAndGruvboxAccent: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('group', { name: /Pane %1/i }, { timeout: 8000 });
+    const tokens = tokenProbes(canvasElement);
 
-    const expectBars = (
-      inactive: number[],
-      active: number[],
-      [inactiveLine, activeLine]: number[][],
-    ) => {
+    const expectBars = () => {
       const seen = headers();
-      expect(seen.inactive!.rgb).toEqual(inactive);
-      expect(seen.active!.rgb).toEqual(active);
-      for (const [line, rgb] of [
-        [seen.inactiveLine!, inactiveLine],
-        [seen.activeLine!, activeLine],
-      ] as const) {
-        expect(line.rgb).toEqual(rgb);
+      expect(seen.inactive!.rgb).toEqual(tokens.paint('--pane-header-bg'));
+      expect(seen.active!.rgb).toEqual(tokens.paint('--pane-header-bg-active'));
+      expect(seen.inactiveLine!.rgb).toEqual(tokens.paint('--pane-header-border'));
+      expect(seen.activeLine!.rgb).toEqual(tokens.paint('--pane-header-border-active'));
+      expect(seen.title!.rgb).toEqual(tokens.paint('--pane-header-accent'));
+      expect(seen.inactiveTitle!.rgb).toEqual(tokens.paint('--pane-header-text-inactive'));
+      for (const line of [seen.inactiveLine!, seen.activeLine!]) {
         expect(line.height).toBe('1px');
         expect(line.bottom).toBe('0px');
         expect(line.rowHeight).toBe(24);
       }
-      expect(seen.inactive!.alpha).toBe(1);
-      expect(seen.active!.alpha).toBe(1);
-      expect(seen.title!.alpha).toBe(1);
-      return seen.title!;
+      for (const solid of [seen.inactive!, seen.active!, seen.title!]) expect(solid.alpha).toBe(1);
+      return seen;
     };
 
     storyApp().send({ type: 'SET_THEME', name: 'default' });
     storyApp().send({ type: 'SET_THEME_MODE', mode: 'dark' });
     await waitFor(
-      () =>
-        expectBars(
-          [0x1b, 0x1b, 0x1b],
-          [0x00, 0x21, 0x00],
-          [
-            [0x3b, 0x3b, 0x3b],
-            [0x00, 0x7b, 0x00],
-          ],
-        ),
-      { timeout: 8000 },
-    );
-
-    storyApp().send({ type: 'SET_THEME', name: 'gruvbox' });
-    await waitFor(
       () => {
-        const title = expectBars(
-          [0x31, 0x2f, 0x2e],
-          [0x44, 0x3a, 0x27],
-          [
-            [0x54, 0x4e, 0x47],
-            [0x91, 0x6c, 0x24],
-          ],
-        );
-        expect(title.rgb).toEqual([215, 153, 33]);
+        const seen = expectBars();
+        // The default dark face: a black bar, the active one a deep green.
+        expect(seen.inactive!.rgb).toEqual([0, 0, 0]);
+        expect(seen.active!.rgb).toEqual([0, 25, 0]);
       },
       { timeout: 8000 },
     );
 
-    // Gruvbox, light: the same rule on the cream, and the title a darker
-    // yellow, so it reads at 4.5:1 on the tinted bar.
-    storyApp().send({ type: 'SET_THEME_MODE', mode: 'light' });
-    await waitFor(
-      () => {
-        const title = expectBars(
-          [0xf3, 0xe6, 0xbd],
-          [0xe9, 0xd9, 0xaa],
-          [
-            [0xcc, 0xbf, 0xa0],
-            [0xb8, 0x97, 0x59],
-          ],
-        );
-        expect(title.rgb).toEqual([0x82, 0x57, 0x13]);
-      },
-      { timeout: 8000 },
-    );
+    for (const mode of ['dark', 'light'] as const) {
+      storyApp().send({ type: 'SET_THEME', name: 'gruvbox' });
+      storyApp().send({ type: 'SET_THEME_MODE', mode });
+      await waitFor(
+        () => {
+          expect(document.getElementById('tmuxy-theme')?.getAttribute('href')).toBe(
+            '/themes/gruvbox.css',
+          );
+          expect(document.documentElement.classList.contains(`theme-${mode}`)).toBe(true);
+          const seen = expectBars();
+          // The yellow accent shows in the title: red above blue.
+          const [r, , b] = seen.title!.rgb;
+          expect(r).toBeGreaterThan(b + 60);
+        },
+        { timeout: 8000 },
+      );
+    }
+    tokens.remove();
     storyApp().send({ type: 'SET_THEME_MODE', mode: 'dark' });
   },
 };

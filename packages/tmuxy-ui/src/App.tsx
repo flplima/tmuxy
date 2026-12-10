@@ -16,7 +16,11 @@ import { ActivityInbox } from './components/ActivityInbox';
 import { Sidebar } from './components/Sidebar';
 import { TabOverview } from './components/TabOverview';
 import { GestureStage } from './components/gestures/GestureStage';
-import { ConnectionOverlay, type ConnectionOverlayMode } from './components/ConnectionOverlay';
+import {
+  ConnectionOverlay,
+  ConnectionPlaceholder,
+  type ConnectionOverlayMode,
+} from './components/ConnectionOverlay';
 import { SessionList } from './components/SessionList';
 import { useAppSelector, useAppSend, useAppState, useAppConfig } from './machines/appHooks';
 import {
@@ -196,19 +200,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
       {showLayout && <KeysView />}
       {showLayout && <ActivityInbox />}
       {showLayout && <CloseConfirm />}
-      {overlayMode && (
-        <ConnectionOverlay
-          mode={overlayMode}
-          hasLayout={showLayout}
-          error={error}
-          fatalError={fatalError}
-          log={log}
-          onRetry={retry}
-          sessionEnded={sessionEnded}
-        >
-          <SessionList />
-        </ConnectionOverlay>
-      )}
+      {overlayMode && !showLayout && <ConnectionPlaceholder />}
     </div>
   );
 
@@ -286,6 +278,18 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
       {phone && <div className="edge-band edge-band-top" aria-hidden="true" />}
       {phone && <div className="edge-band edge-band-bottom" aria-hidden="true" />}
       {showLayout && <CommandPalette />}
+      {overlayMode && (
+        <ConnectionOverlay
+          mode={overlayMode}
+          error={error}
+          fatalError={fatalError}
+          log={log}
+          onRetry={retry}
+          sessionEnded={sessionEnded}
+        >
+          <SessionList />
+        </ConnectionOverlay>
+      )}
       <Snackbar />
       <SmoothCursor />
       {latencyTracker.isEnabled() && <PerfHud />}

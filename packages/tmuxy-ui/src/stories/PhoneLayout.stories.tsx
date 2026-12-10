@@ -13,7 +13,7 @@ import { TmuxyApp } from '../lib';
 import { FixtureApp, FixtureProvider } from './FixtureHarness';
 import { asFixture } from './fixtures/FixtureAdapter';
 import phoneTwoTabs from './fixtures/gen/phone-two-tabs.json';
-import { box, ctx, tapAt } from './phoneStoryHelpers';
+import { box, ctx, expectHairlines, tapAt } from './phoneStoryHelpers';
 import {
   PHONE_LANDSCAPE_KEYS,
   PHONE_SIDE_MIN,
@@ -207,6 +207,7 @@ export const PhoneKeyboardDown: Story = {
     await userEvent.click(ctrl);
     await userEvent.click(canvasElement.querySelector('[data-key-row="⏎"]') as HTMLElement);
     expect(ctrl.getAttribute('aria-pressed')).toBe('false');
+    expectHairlines(canvasElement);
   },
 };
 

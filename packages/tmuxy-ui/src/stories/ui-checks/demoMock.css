@@ -653,7 +653,7 @@
 }
 
 /* The connection overlay over the whole app, its tab strip and status line
-   too: a proposed look (the app's covers the pane area only). */
+   too, as the app's (ConnectionOverlay.css). */
 .uim-connection-all {
   z-index: 5;
 }
