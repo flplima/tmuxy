@@ -37,6 +37,12 @@ describe('testTitles', () => {
     ].join('\n');
     expect(testTitles('a.rs', text)).toEqual(['plain', 'spawned']);
   });
+
+  it('reads a test attribute over a line of many slashes in linear time', () => {
+    const started = performance.now();
+    expect(testTitles('a.rs', `#[test]\n${'//'.repeat(50_000)}x`)).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
 });
 
 describe('titleMatches', () => {

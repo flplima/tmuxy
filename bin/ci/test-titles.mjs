@@ -23,7 +23,7 @@ const EACH = new RegExp(
 );
 const STORY = /^export const ([A-Z]\w*)\b/gm;
 const RUST_TEST =
-  /#\[(?:\w+::)*test\b[^\]]*\]\s*(?:(?:#\[[^\]]*\]|\/\/[^\n]*)\s*)*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)/g;
+  /#\[(?:\w+::)*test\b[^\]]*\]\s*(?:#\[[^\]]*\]\s*|\/\/[^\n]*\n\s*)*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)/g;
 
 function unquote(joined) {
   return [...joined.matchAll(new RegExp(STRING, 'g'))]
