@@ -135,3 +135,18 @@ export const FLOAT_RESTORE: Timing = { duration: 180, ...PANE };
 
 /** The restored float's fade in, over the first half of its way back. */
 export const FLOAT_RESTORE_FADE: Timing = { duration: 90, ...OUT };
+
+/*
+ * Pane stacks. A new row comes by a key and its stack folds on the pane
+ * clock; a resting drag swaps two rows at once; no drop leaves a stack or
+ * moves a row in it. The drags below are new.
+ */
+
+/** A folded card sliding to its new place in the fold area while the others make room (today: a swap at once). */
+export const STACK_SLIDE: Timing = { duration: 150, ...PANE };
+
+/** A row leaving its stack for a split: it opens out of its card into the half it was dropped on. */
+export const STACK_LEAVE: Timing = { duration: 180, ...PANE };
+
+/** A pane joining a stack: it folds into its card in the fold area while the others make room. */
+export const STACK_JOIN: Timing = { duration: 180, ...PANE };

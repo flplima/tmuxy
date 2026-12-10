@@ -40,7 +40,7 @@ import {
 type PieceStep = Step<HTMLElement>;
 
 /** A pane lifted by a drag (`.pane-dragging`, styles/pane-layout.css). */
-const DRAGGED_OPACITY = 0.85;
+export const DRAGGED_OPACITY = 0.85;
 
 /** How long a drag across from one pane to the other takes the hand. */
 export const DRAG_MS = 2 * REACH_MS;

@@ -87,6 +87,8 @@ export function PiecePair(p: {
   id: string;
   name: string;
   stage: Stage;
+  /** Today's stage, where it differs from the proposal's (a stack sized as tmux does it now). */
+  nowStage?: Stage;
   place?: Place;
   now: Step<HTMLElement>[];
   proposed: Step<HTMLElement>[];
@@ -115,7 +117,7 @@ export function PiecePair(p: {
           name={`${p.name}, now`}
           cycle={now}
           together={together}
-          stage={p.stage}
+          stage={p.nowStage ?? p.stage}
         />
       </Side>
       <Side which="proposed">
