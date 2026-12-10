@@ -124,7 +124,6 @@
     "tab.right": [
       "core.tab.stacked-badge",
       "core.tab.zoom-badge",
-      "core.tab.state-mark",
       "core.tab.close-button"
     ],
     "topbar.actions": [
@@ -717,10 +716,6 @@
     "core.tab.stacked-badge": {
       "kind": "builtin",
       "title": "Stacked Panes"
-    },
-    "core.tab.state-mark": {
-      "kind": "builtin",
-      "title": "Tab State"
     },
     "core.tab.zoom-badge": {
       "kind": "builtin",

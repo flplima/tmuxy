@@ -50,8 +50,7 @@
 }
 
 /* A box of its own, so a state glyph and a numeral take the same room. */
-.tab-icon,
-.tab-mark {
+.tab-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -61,72 +60,55 @@
   line-height: 1;
 }
 
-/* The tab's end: one box the close button and the state mark share, the
-   mark on top while there is a state, so swapping them never moves the
-   title. The box is as wide as the mark's glyph, and no taller than a row. */
-.tab-end {
-  display: inline-grid;
+/* The icon's slot: while the tab has a state, its mark is laid over the
+   icon's box and the icon waits under it, hidden, so the box (and the tab's
+   width) is the icon's whatever the state. The mark is the tab's colour,
+   as the icon is; needs input and error keep their own. */
+.tab-icon-slot {
+  position: relative;
+  display: inline-flex;
   flex: 0 0 auto;
-  place-items: center;
-  width: 1.25em;
-  height: 1.25em;
+}
+
+.tab-icon-slot[data-state] > .tab-icon {
+  visibility: hidden;
+}
+
+.tab-icon-slot > .tab-mark {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
   font-size: 1.25em;
-  line-height: 1;
 }
 
-.tab-end > * {
-  grid-area: 1 / 1;
-}
-
-.tab-end > .tab-mark {
-  font-size: 1em;
-}
-
-/* Dimmed: the strip's icon-button colour (the + beside it) at half
-   strength. The close button wears it at rest, and so does the busy spinner
-   of a tab that is not in front: it moves, and needs no more than that. The
-   marks that ask for you (error, needs input) keep their own colours. */
-.tab-close,
-.tab-mark.is-working {
-  color: color-mix(in srgb, var(--text-subtle) 50%, transparent);
-}
-
-/* The active tab's spinner is the colour of its name. */
-.tab-name-active .tab-mark.is-working {
-  color: inherit;
-}
-
-/* At rest dimmed, the full colour once the pointer is on the tab, and the
-   icon-button hover on the icon itself. */
+/* The close button at the tab's end: the strip's icon-button colour (the +
+   beside it) at half strength at rest, the full colour once the pointer is
+   on the tab, and the icon-button hover on the icon itself. */
 .tab-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
+  flex: 0 0 auto;
+  width: 1.25em;
+  height: 1.25em;
   margin: 0;
   padding: 0;
   background: transparent;
   border: none;
   border-radius: var(--radius-md);
-  font-size: 0.8em;
+  color: color-mix(in srgb, var(--text-subtle) 50%, transparent);
+  font-size: 1.25em;
+  line-height: 1;
   cursor: pointer;
   transition:
     color var(--transition-fast),
-    opacity var(--transition-fast),
     background-color var(--transition-fast);
 }
 
 .tab-close svg {
-  width: 1em;
-  height: 1em;
-}
-
-/* While the tab has a state, the mark holds the slot and the button waits
-   under it, out of the pointer's way. */
-.tab-end[data-state] > .tab-close {
-  opacity: 0;
-  pointer-events: none;
+  width: 0.8em;
+  height: 0.8em;
 }
 
 /* A box sized to the ink rather than inline text: the layout gets a glyph's
@@ -184,18 +166,6 @@
 
   .tab-name:hover .tab-close {
     color: var(--text-subtle);
-  }
-
-  /* A busy tab can still be closed with the mouse: on the tab, the button
-     comes back over the mark. */
-  .tab-name:hover .tab-end[data-state] > .tab-close {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .tab-name:hover .tab-end[data-state] > .tab-mark {
-    opacity: 0;
-    pointer-events: none;
   }
 
   .tab-name .tab-close:hover {

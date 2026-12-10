@@ -1,8 +1,8 @@
 /**
  * Every tab carries a close button at its end (`core.tab.close-button`,
  * bars/TabArea.tsx), dimmed until the pointer is on the tab so a strip of
- * them does not read as a strip of targets; the tab's state takes its place
- * while there is one.
+ * them does not read as a strip of targets. The tab's state takes its icon's
+ * place, at its start, while there is one.
  *
  * A pane dragged onto the strip belongs to the drag machine, which owns the
  * pointer; the strip only shows where the drop would land.

@@ -112,9 +112,7 @@
     "tab.left": [
       "core.tab.icon"
     ],
-    "tab.right": [
-      "core.tab.state-mark"
-    ],
+    "tab.right": [],
     "topbar.actions": [],
     "topbar.left": [
       "core.topbar.menu"
@@ -695,10 +693,6 @@
     "core.tab.stacked-badge": {
       "kind": "builtin",
       "title": "Stacked Panes"
-    },
-    "core.tab.state-mark": {
-      "kind": "builtin",
-      "title": "Tab State"
     },
     "core.tab.zoom-badge": {
       "kind": "builtin",
