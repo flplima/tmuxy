@@ -1,4 +1,6 @@
 import type { PaneId } from '../../domain/ids';
+import { setImeComposition } from './imeComposition';
+import { PANE_SURFACE, TERMINAL_CURSOR, dot } from './terminalDom';
 /**
  * The hidden text input that desktop IMEs and touch keyboards type into.
  *
@@ -31,6 +33,16 @@ let suppressCommittedText: string | null = null;
 let clearSuppressionTimer: number | null = null;
 let keyboardTarget = '';
 
+function previewSelection(field: HTMLInputElement) {
+  if (!isComposing || !compositionPaneId || document.activeElement !== field) return;
+  const text = field.value;
+  const offset =
+    field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd;
+  setImeComposition(
+    text ? { paneId: compositionPaneId, text, offset: offset ?? text.length } : null,
+  );
+}
+
 function ensureInput(): HTMLInputElement {
   if (!input) {
     input = document.createElement('input');
@@ -50,6 +62,8 @@ function ensureInput(): HTMLInputElement {
       position: 'fixed',
       opacity: '0',
       pointerEvents: 'none',
+      padding: '0',
+      border: '0',
       width: '1px',
       height: '1px',
       top: '-100px',
@@ -66,7 +80,13 @@ function ensureInput(): HTMLInputElement {
       }
     });
 
+    const field = input;
+    const followSelection = () => previewSelection(field);
+    field.addEventListener('selectionchange', followSelection);
+    field.addEventListener('blur', () => setImeComposition(null));
+
     input.addEventListener('compositionend', (event) => {
+      setImeComposition(null);
       isComposing = false;
       const targetPaneId = compositionPaneId ?? activePaneId;
       compositionPaneId = null;
@@ -83,17 +103,22 @@ function ensureInput(): HTMLInputElement {
 
     input.addEventListener('input', (event) => {
       const inputEvent = event as InputEvent;
-      if (inputEvent.isComposing || isComposing) return;
+      if (inputEvent.isComposing || isComposing) {
+        followSelection();
+        return;
+      }
 
-      if (inputEvent.inputType === 'insertText' && inputEvent.data && onText) {
-        if (inputEvent.data === suppressCommittedText) {
+      const { inputType } = inputEvent;
+      const text = inputEvent.data ?? input?.value;
+      if ((inputType === 'insertText' || inputType === 'insertReplacementText') && text && onText) {
+        if (text === suppressCommittedText) {
           suppressCommittedText = null;
           if (clearSuppressionTimer !== null) {
             window.clearTimeout(clearSuppressionTimer);
             clearSuppressionTimer = null;
           }
         } else {
-          onText(inputEvent.data, activePaneId);
+          onText(text, activePaneId);
         }
       }
       if (input) input.value = '';
@@ -129,6 +154,7 @@ export function setupMobileKeyboard(
   ensureInput();
   return () => {
     if (handlerOwner !== owner) return;
+    setImeComposition(null);
     handlerOwner = null;
     onText = null;
     activePaneId = null;
@@ -166,11 +192,30 @@ export function markKeyboardTarget(target: string): void {
   if (input) input.dataset.keyboardTarget = target;
 }
 
+/** The OS queries the focused field's screen bounds to place its native candidates. */
+export function alignImeInputWithCursor(anchor: HTMLElement, box = anchor.getBoundingClientRect()) {
+  if (
+    !input ||
+    !activePaneId ||
+    anchor.closest<HTMLElement>(PANE_SURFACE)?.dataset.paneId !== activePaneId
+  )
+    return;
+  if (!box.height) return;
+  input.style.left = `${box.left}px`;
+  input.style.top = `${box.top}px`;
+  input.style.height = `${box.height}px`;
+}
+
 function focusInput(paneId: PaneId): void {
   setKeyboardInputTarget(paneId);
   const inp = ensureInput();
   if (document.activeElement !== inp) {
     inp.value = '';
+    const pane = Array.from(document.querySelectorAll<HTMLElement>(PANE_SURFACE)).find(
+      (el) => el.dataset.paneId === paneId,
+    );
+    const cursor = pane?.querySelector<HTMLElement>(dot(TERMINAL_CURSOR));
+    if (cursor) alignImeInputWithCursor(cursor);
     inp.focus({ preventScroll: true });
   }
 }

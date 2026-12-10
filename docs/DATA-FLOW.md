@@ -149,7 +149,7 @@ After the first full snapshot the server sends deltas:
 ## Keyboard Input Flow
 
 1. User presses a key in the browser
-2. `keyboardActor` captures the DOM `keydown` event. A hidden text input (`tmuxy-ui/src/infra/dom/mobileKeyboard.ts`) owns browser focus on every device and follows the pane holding the keyboard (pane, float, or dock); an IME can only begin a composition inside an editable element. Text typed into it reaches the actor as `input` events and is sent once; its keydowns still run through the prefix and binding checks so a bound printable key wins
+2. `keyboardActor` handles key bindings. Its focused text field (`infra/dom/mobileKeyboard.ts`) follows the pane, float or dock. During IME composition, the terminal grid previews the text and positions native candidates at the caret. Confirmed text and dictation go through the actor once. Bound printable keys still take precedence.
 3. If in copy mode: key routed to `COPY_MODE_KEY` handler (handled client-side, see [COPY-MODE.md](COPY-MODE.md))
 4. If prefix key pressed: enters prefix mode, waits for next key to match a binding
 5. Otherwise the keydown is classified as text or chord (see below) and `keyboardActor` sends `DISPATCH_OP`: a `SendText` op for literal text, a `SendKeys` op for a chord (a tmux key name)
