@@ -15,6 +15,7 @@ import {
 } from './animationObservers';
 import {
   paneNodes,
+  geometrySeconds,
   getPaneLayout,
   waitForPaneCount,
   waitForAnimationsEnabled,
@@ -243,7 +244,7 @@ export const SwapPanes: Story = {
     docs: {
       description: {
         story:
-          'A swap hands the same two boxes to the other pane, in one commit. There is no size change to follow and an animated permutation would slide the panes through each other, so command-driven geometry snaps by design (BUG-6: `suppressLayoutTransition` latches `.pane-layout-resizing` for exactly that commit): every sampled frame has each pane at one of the two positions and never between them. The same two DOM nodes end up with left and right exchanged — no node added or removed, no enter/leave lifecycle — and the gate lets go afterwards, the 0.1s layout transition back on both panes for whatever comes next.',
+          'A swap hands the same two boxes to the other pane, in one commit. There is no size change to follow and an animated permutation would slide the panes through each other, so command-driven geometry snaps by design (BUG-6: `suppressLayoutTransition` latches `.pane-layout-resizing` for exactly that commit): every sampled frame has each pane at one of the two positions and never between them. The same two DOM nodes end up with left and right exchanged — no node added or removed, no enter/leave lifecycle — and the gate lets go afterwards, the geometry transition back on both panes for whatever comes next.',
       },
     },
   },
@@ -301,7 +302,7 @@ export const SwapPanes: Story = {
         { timeout: 4000 },
       );
       for (const node of paneNodes(canvasElement)) {
-        expect(getComputedStyle(node).transitionDuration).toContain('0.1s');
+        expect(geometrySeconds(node), 'the geometry transition is not back').toBeGreaterThan(0);
       }
     } finally {
       lifecycle.stop();
@@ -332,7 +333,7 @@ export const ConfigAnimationsOff: Story = {
     docs: {
       description: {
         story:
-          '`set -g @tmuxy-animations off` in tmuxy.conf reaches the client with the appearance (THEME_SETTINGS_RECEIVED). The switch holds `.pane-layout-no-animations` on the grid and `.app-no-animations` on the chrome whatever the settle logic decides, and PaneLayout skips the enter/leave lifecycle: a split lands as two tiled panes with no `transitionstart`, no `.pane-entering`, and a 0s geometry transition, and a resize arrives in a single frame — the pane is at its old width or its new one, never between. Turning the option back on (a `source-file` re-push) restores the 0.1s transition.',
+          '`set -g @tmuxy-animations off` in tmuxy.conf reaches the client with the appearance (THEME_SETTINGS_RECEIVED). The switch holds `.pane-layout-no-animations` on the grid and `.app-no-animations` on the chrome whatever the settle logic decides, and PaneLayout skips the enter/leave lifecycle: a split lands as two tiled panes with no `transitionstart`, no `.pane-entering`, and a 0s geometry transition, and a resize arrives in a single frame — the pane is at its old width or its new one, never between. Turning the option back on (a `source-file` re-push) restores the geometry transition.',
       },
     },
   },
@@ -385,7 +386,7 @@ export const ConfigAnimationsOff: Story = {
       pushAnimations(true);
       await waitForAnimationsEnabled(layout);
       expect(canvasElement.querySelector('.app-container.app-no-animations')).toBeNull();
-      expect(getComputedStyle(paneNodes(canvasElement)[0]).transitionDuration).toContain('0.1s');
+      expect(geometrySeconds(paneNodes(canvasElement)[0])).toBeGreaterThan(0);
     } finally {
       lifecycle.stop();
       layout.removeEventListener('transitionstart', onTransitionStart);

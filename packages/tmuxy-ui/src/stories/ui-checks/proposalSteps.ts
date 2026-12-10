@@ -15,14 +15,9 @@ import { move, type Step } from './motionEntry';
 import type { SceneStates } from './MotionDemo';
 import {
   AT_ONCE,
-  COPY_FLASH,
   FLOAT_APPEAR,
   FLOAT_HIDDEN,
-  FOCUS_IN,
-  FOCUS_OUT,
   PANE_ENTER,
-  PANE_ZOOM,
-  TRANSITION_ACTIVE,
   unfold,
   type Timing,
 } from './motionReference';
@@ -30,28 +25,18 @@ import {
   closeAfterSplit,
   settle,
   splitReference,
-  zoomInReference,
-  zoomOutReference,
   type MockSides,
   type PaneReference,
 } from './paneReferences';
-import { part } from './demoParts';
 import {
   CLOSE_FADE_OUT,
   CLOSE_FOLD,
-  COPY_FLASH_ONCE,
   FLOAT_CLOSE,
   FLOAT_OPEN,
   FLOAT_SCALE,
-  FOCUS_CUE,
   SPLIT_FADE_IN,
   SPLIT_GROW,
   SWAP_GLIDE,
-  ZOOM_GROW,
-  ZOOM_OTHERS_IN,
-  ZOOM_OTHERS_IN_DELAY,
-  ZOOM_OTHERS_OUT,
-  ZOOM_OTHERS_SCALE,
 } from './motionSpecs';
 
 type SceneStep = Step<SceneStates>;
@@ -131,53 +116,6 @@ export const SPLIT_PROPOSED: SceneStep[] = [
   },
 ];
 
-/* Zoom: today's fold into the grid's centre, and a fade in place. */
-
-export const ZOOM_NOW: SceneStep[] = [
-  {
-    label: 'zoom in',
-    timing: PANE_ZOOM,
-    play: (s, tl, at) => zoomInReference(s.sides('two', 'zoomed'), tl, at),
-  },
-  {
-    label: 'zoom out',
-    timing: PANE_ZOOM,
-    play: (s, tl, at) => zoomOutReference(s.sides('zoomed', 'two'), tl, at),
-  },
-];
-
-const fadeInPlace = (from: number, to: number) => ({
-  opacity: { from, to },
-  scale: { from: from ? 1 : ZOOM_OTHERS_SCALE, to: to ? 1 : ZOOM_OTHERS_SCALE },
-});
-
-/** A zoom, proposed: the zoomed pane grows as today; the other fades and settles where it is. */
-export const zoomInProposed: PaneReference = (m, tl, at = 0) => {
-  move(tl, m.el('%1'), boxMoves(m.before('%1')!, m.after('%1')), ZOOM_GROW, at);
-  move(tl, m.el('%0'), fadeInPlace(1, 0), ZOOM_OTHERS_OUT, at);
-};
-
-/** The zoom undone, proposed: the other pane comes back where it was, once the zoomed one gives room. */
-export const zoomOutProposed: PaneReference = (m, tl, at = 0) => {
-  move(tl, m.el('%1'), boxMoves(m.before('%1')!, m.after('%1')), ZOOM_GROW, at);
-  move(tl, m.el('%0'), fadeInPlace(0, 1), ZOOM_OTHERS_IN, at + ZOOM_OTHERS_IN_DELAY);
-};
-
-export const ZOOM_PROPOSED: SceneStep[] = [
-  {
-    label: 'zoom in',
-    timing: ZOOM_GROW,
-    note: `the other pane fades and shrinks to ${ZOOM_OTHERS_SCALE} in place over ${said(ZOOM_OTHERS_OUT)}`,
-    play: (s, tl, at) => zoomInProposed(s.sides('two', 'zoomed'), tl, at),
-  },
-  {
-    label: 'zoom out',
-    timing: ZOOM_GROW,
-    note: `the other pane comes back in place from ${ZOOM_OTHERS_IN_DELAY}ms, over ${said(ZOOM_OTHERS_IN)}`,
-    play: (s, tl, at) => zoomOutProposed(s.sides('zoomed', 'two'), tl, at),
-  },
-];
-
 /* Swap: today at once, and a glide. */
 
 const swapStep = (label: string, way: [string, string], timing: Timing): SceneStep => ({
@@ -237,75 +175,4 @@ export const floatClose = (tl: Timeline, el: HTMLElement, at = 0) =>
 export const FLOAT_PROPOSED: PieceStep[] = [
   { label: 'open', timing: FLOAT_OPEN, play: (s, tl, at) => floatOpen(tl, floatOf(s), at) },
   { label: 'close', timing: FLOAT_CLOSE, play: (s, tl, at) => floatClose(tl, floatOf(s), at) },
-];
-
-/*
- * Focus, over the mock and a layer of it with the focus on the left pane:
- * showing the layer moves the outline, the header and the cursor; today it
- * is shown at once and the text fades, proposed it fades in with the text.
- * Both layers' text fades alike, so whichever is shown is right.
- */
-
-const FOCUS_LAYER = '[data-part="layer-1"]';
-const SHOW = { opacity: { from: 0, to: 1 } };
-const HIDE = { opacity: { from: 1, to: 0 } };
-const texts = (s: HTMLElement, pane: string) => [
-  ...s.querySelectorAll<HTMLElement>(`[data-pane-id="${pane}"] .uim-text`),
-];
-
-/** The focus moving to the left pane (`left`) or back to the right one; the outline and header at once when `cue` is null. */
-function focusTo(s: HTMLElement, tl: Timeline, at: number, left: boolean, cue: Timing | null) {
-  const text = cue ?? TRANSITION_ACTIVE;
-  const [to, from] = left ? ['%0', '%1'] : ['%1', '%0'];
-  for (const el of texts(s, to)) move(tl, el, FOCUS_IN, text, at);
-  for (const el of texts(s, from)) move(tl, el, FOCUS_OUT, text, at);
-  const layer = s.querySelector<HTMLElement>(FOCUS_LAYER)!;
-  const shown = left ? SHOW : HIDE;
-  if (cue) move(tl, layer, shown, cue, at);
-  else tl.set(layer, { opacity: shown.opacity.to }, at);
-}
-
-const focusSteps = (cue: Timing | null): PieceStep[] =>
-  [true, false].map((left) => ({
-    label: left ? 'focus left' : 'focus back',
-    timing: cue ?? TRANSITION_ACTIVE,
-    ...(cue ? {} : { note: 'the text fades; the outline and the header switch at once' }),
-    play: (s, tl, at) => focusTo(s, tl, at, left, cue),
-  }));
-
-export const FOCUS_NOW = focusSteps(null);
-export const FOCUS_PROPOSED = focusSteps(FOCUS_CUE);
-
-/*
- * The copy flash, over a wash laid on the copied text (`data-part="wash"`):
- * today two blinks, the keyframes' four quarters; proposed one flash, on at
- * once and off before the clock ends. Each ends where it began, washed out.
- */
-
-const wash = (s: HTMLElement) => part(s, 'wash');
-
-export const COPY_NOW: PieceStep[] = [
-  {
-    label: 'flash',
-    timing: COPY_FLASH,
-    note: 'two blinks, one in each half',
-    play: (s, tl, t) => {
-      const quarter = { ...COPY_FLASH, duration: COPY_FLASH.duration / 4 };
-      [0, 1, 0, 1].forEach((from, i) =>
-        move(tl, wash(s), { opacity: { from, to: 1 - from } }, quarter, t + i * quarter.duration),
-      );
-    },
-  },
-];
-
-export const COPY_PROPOSED: PieceStep[] = [
-  {
-    label: 'flash',
-    timing: COPY_FLASH_ONCE,
-    note: 'one blink',
-    play: (s, tl, t) => {
-      tl.set(wash(s), { opacity: 1 }, t);
-      move(tl, wash(s), { opacity: { from: 1, to: 0 } }, COPY_FLASH_ONCE, t);
-    },
-  },
 ];

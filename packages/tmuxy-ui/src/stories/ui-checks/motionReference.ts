@@ -43,6 +43,19 @@ const CSS_EASE_OUT = curve('ease-out', cubicBezier(0, 0, 0.58, 1));
 const LINEAR = curve('linear', (t) => t);
 const STEP_END = curve('step-end', (t) => (t < 1 ? 0 : 1));
 
+/**
+ * `--transition-pane-zoom-fade`: the panes a zoom covers fading where they
+ * are, quicker than the zoom, so they are gone before it covers them; and
+ * coming back on zoom out.
+ */
+export const PANE_ZOOM_FADE: Timing = { duration: 100, ...CSS_EASE_OUT };
+
+/** `--zoom-others-in-delay`: how long into a zoom out the covered panes begin to come back. */
+export const ZOOM_OTHERS_IN_DELAY = 60;
+
+/** `--zoom-collapse-scale`: how far the covered panes settle about their own centre as they fade. */
+export const ZOOM_COLLAPSE_SCALE = 0.96;
+
 /** `float-appear` (FloatPane.css): CSS `ease-out`, a float unfolding from 85% of its height. */
 export const FLOAT_APPEAR: Timing = { duration: 200, ...CSS_EASE_OUT };
 
@@ -114,8 +127,19 @@ export const CURSOR_GLIDE: Timing = {
 /** `smooth-cursor-blink` (SmoothCursor.css): on half, off half, 1.06s. */
 export const CURSOR_BLINK: Timing = { duration: 1060, ...STEP_END };
 
-/** `copy-flash` (pane-layout.css): the copied text's wash blinks twice in 450ms. */
-export const COPY_FLASH: Timing = { duration: 450, ...curve('steps(1, end)', STEP_END.ease) };
+/** How long the copied text's wash shows, from the first frame, in its one flash. */
+export const COPY_FLASH_ON_MS = 300;
+
+/**
+ * `copy-flash` (pane-layout.css): one flash, on at once and off after
+ * `COPY_FLASH_ON_MS`, on `COPY_FLASH_MS`'s 450ms clock (infra/dom/copyFlash.ts),
+ * so copy mode closes when the flash ends.
+ */
+export const COPY_FLASH: Timing = {
+  duration: 450,
+  easing: `steps(1, end): on at once, off at ${COPY_FLASH_ON_MS}ms`,
+  ease: (t) => (t < COPY_FLASH_ON_MS / 450 ? 0 : 1),
+};
 
 /** `connection-spin` (ConnectionOverlay.css): one turn of the reconnect spinner. */
 export const CONNECTION_SPIN: Timing = { duration: 900, ...LINEAR };
@@ -240,48 +264,38 @@ export function glide(
   );
 }
 
-/** `--zoom-collapse-scale` (styles.css). */
-const ZOOM_COLLAPSE_SCALE = 0.4;
-
 /**
- * The panes a zoom hides fold into the grid's centre: each moves its own
- * centre there, shrinks to `--zoom-collapse-scale` and fades
- * (`collapseTransform`, components/AnimatedPaneWrapper.tsx;
- * `.pane-zoom-collapsing`). Undoing the zoom runs it back out
- * (`.pane-zoom-expanding`). `box` is the pane's box, `centre` the grid's,
- * both in the pane's positioned parent.
+ * A pane a zoom covers, fading where it is and settling to
+ * `ZOOM_COLLAPSE_SCALE` about its own centre (`.pane-zoom-collapsing`); on
+ * zoom out (`way` 'out', `.pane-zoom-expanding`) it comes back, after
+ * `ZOOM_OTHERS_IN_DELAY` unless `delay` is 0 (a zoom undone mid-fade).
  */
-export function zoomFold(
+export function zoomFade(
   tl: Timeline,
   el: HTMLElement,
-  box: Frame,
-  centre: { x: number; y: number },
-  timing: Timing,
   way: 'in' | 'out',
   at = 0,
+  delay = way === 'out' ? ZOOM_OTHERS_IN_DELAY : 0,
 ) {
-  const folded = {
-    translateX: centre.x - (box.left + box.width / 2),
-    translateY: centre.y - (box.top + box.height / 2),
-    scale: ZOOM_COLLAPSE_SCALE,
-    opacity: 0,
+  const [from, to] = way === 'in' ? [1, 0] : [0, 1];
+  const { duration, ease } = PANE_ZOOM_FADE;
+  // The wait is the tween's own first stretch, held where it starts, so a
+  // timeline seeked anywhere before it draws the pane at its start.
+  const waited = (t: number) => {
+    const ms = t * (delay + duration);
+    return ms < delay ? 0 : ease((ms - delay) / duration);
   };
-  const open = { translateX: 0, translateY: 0, scale: 1, opacity: 1 };
-  const [from, to] = way === 'in' ? [open, folded] : [folded, open];
-  const props = Object.fromEntries(
-    Object.keys(open).map((k) => [
-      k,
-      { from: from[k as keyof typeof open], to: to[k as keyof typeof open] },
-    ]),
+  tl.add(
+    el,
+    {
+      opacity: { from, to },
+      scale: { from: from || ZOOM_COLLAPSE_SCALE, to: to || ZOOM_COLLAPSE_SCALE },
+      duration: delay + duration,
+      ease: waited,
+    },
+    at,
   );
-  tl.add(el, { ...props, duration: timing.duration, ease: timing.ease }, at);
 }
-
-/** The centre of a box: where a zoom folds the other panes to. */
-export const centreOf = (box: Frame) => ({
-  x: box.left + box.width / 2,
-  y: box.top + box.height / 2,
-});
 
 /** The float's unfolding: its opacity and vertical scale, about its centre. */
 export function unfold(tl: Timeline, el: HTMLElement, timing: Timing, at = 0) {

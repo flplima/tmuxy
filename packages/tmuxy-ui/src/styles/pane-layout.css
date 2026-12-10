@@ -37,9 +37,11 @@
      (getPaneStyle), so adjacent outlines coincide at the shared edge and the
      grid reads as one frame. */
   outline: var(--pane-outline-width) solid color-mix(in srgb, var(--border-medium) 35%, transparent);
-  /* Opacity and background-color carry the active/inactive cue: without them
-     here every focus change, swap and tab switch flips the pane's dim and
-     surface in one frame. */
+  /* Opacity, background-color, the outline's colour and a theme's edge
+     shadow carry the active/inactive cue, on the one clock the header's
+     ground fades on (pane-header.css): without them here every focus
+     change, swap and tab switch flips the pane's dim, surface and edge in
+     one frame. */
   transition:
     /* A resize or a stack navigation moves the shrinking pane's origin as well
        as its size, so all four ride the same clock — split between two curves
@@ -53,9 +55,10 @@
        makes zoom-OUT (class removed → transform back to identity) expand out of
        the centre on the same clock the collapse used. */
     transform var(--transition-pane-zoom),
-    box-shadow var(--transition-layout),
+    box-shadow var(--transition-active),
     opacity var(--transition-active),
-    background-color var(--transition-active);
+    background-color var(--transition-active),
+    outline-color var(--transition-active);
 }
 
 /* A widget has no cells to line up with the tmux separator column, so it
@@ -119,28 +122,35 @@
     background-color var(--transition-active);
 }
 
-/* Kept rendered (not display: none) for the animation; the inline transform
-   carries the collapse toward the centre. */
+/* Kept rendered (not display: none) for the animation: the panes a zoom
+   covers fade where they are, settling a little about their own centre (the
+   inline transform), on a clock quicker than the zoom, so they are gone
+   before the zoomed pane covers them. */
 .pane-layout-item.pane-zoom-collapsing,
 .pane-layout-resizing .pane-layout-item.pane-zoom-collapsing {
   opacity: 0;
   pointer-events: none;
   z-index: 0;
   transition:
-    transform var(--transition-pane-zoom),
-    opacity var(--transition-pane-zoom);
+    transform var(--transition-pane-zoom-fade),
+    opacity var(--transition-pane-zoom-fade);
 }
 
-/* Zoom-OUT: the siblings expanding back out of the centre. The
-   `pane-zoom-collapsing` class is already gone (they're rendered at their slots
-   again), so this transient class carries the transform+opacity transition back
-   to identity — repeated under the suppression gate the unzoom sets, so it wins
-   the same commit (mirrors the collapse and grow carve-outs). */
+/* Zoom-OUT: the covered panes coming back where they were, once the zoomed
+   pane has begun to give room. The `pane-zoom-collapsing` class is already
+   gone, so this transient class carries the transition back to identity,
+   repeated under the suppression gate the unzoom sets so it wins the same
+   commit. An unzoom that catches them still fading out (`pane-zoom-reversing`)
+   turns them round at once: a wait there would hold a half-faded pane still. */
 .pane-layout-item.pane-zoom-expanding,
 .pane-layout-resizing .pane-layout-item.pane-zoom-expanding {
   transition:
-    transform var(--transition-pane-zoom),
-    opacity var(--transition-pane-zoom);
+    transform var(--transition-pane-zoom-fade) var(--zoom-others-in-delay),
+    opacity var(--transition-pane-zoom-fade) var(--zoom-others-in-delay);
+}
+
+.pane-layout-item.pane-zoom-expanding.pane-zoom-reversing {
+  transition-delay: 0ms;
 }
 
 .pane-layout-item.pane-active.pane-copy-mode {
@@ -239,31 +249,31 @@
 }
 
 /* The three gates below suppress geometry only. Each keeps the focus cue's
-   opacity and background-color: the text dim lives on `.pane-content`, which
-   no gate covers, so a gate dropping background-color flips the surface in one
-   frame while the text still fades (the pane pops opaque, then its text
+   opacity, background-color and outline colour: the text dim lives on
+   `.pane-content`, which no gate covers, so a gate dropping background-color
+   flips the surface in one frame while the text still fades (the pane pops opaque, then its text
    catches up). */
 
 .pane-layout-dragging .pane-layout-item:not(.pane-dragging) {
   transition:
     opacity var(--transition-active),
-    background-color var(--transition-active);
+    background-color var(--transition-active),
+    outline-color var(--transition-active);
 }
 
-/* The blink that says "copied" (infra/dom/copyFlash.ts). Copy mode paints its own
-   selection, so its copied cells blink in place; a browser selection is covered
+/* The flash that says "copied" (infra/dom/copyFlash.ts). Copy mode paints
+   its own selection, so its copied cells flash in place; a browser selection is covered
    by fixed boxes laid over its rectangles. An inset shadow draws over a cell's
    background and the selection's wash (a background image) and under its
    text, so the text stays readable through the flash. */
 @keyframes copy-flash {
-  0%,
-  50%,
+  /* One flash: on from the first frame, off two thirds in (300ms of 450ms). */
+  0% {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--theme-accent) 55%, transparent);
+  }
+  66.667%,
   100% {
     box-shadow: inset 0 0 0 100vmax transparent;
-  }
-  25%,
-  75% {
-    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--theme-accent) 55%, transparent);
   }
 }
 
@@ -297,7 +307,8 @@
 .pane-layout-no-animations .pane-layout-item {
   transition:
     opacity var(--transition-active),
-    background-color var(--transition-active);
+    background-color var(--transition-active),
+    outline-color var(--transition-active);
 }
 
 /* The zoom's fold and unfold carry their transition under the resizing gate
@@ -309,9 +320,10 @@
 
 .pane-layout-resizing .pane-layout-item {
   transition:
-    box-shadow var(--transition-layout),
+    box-shadow var(--transition-active),
     opacity var(--transition-active),
-    background-color var(--transition-active);
+    background-color var(--transition-active),
+    outline-color var(--transition-active);
 }
 
 /* Except the zoomed pane: a zoom changes surviving geometry, which sets

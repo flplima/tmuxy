@@ -16,6 +16,8 @@
   padding: 0;
   gap: 0;
   position: relative;
+  /* The focus cue: the ground fades with the pane's outline and text. */
+  transition: background-color var(--transition-active);
 }
 
 /* The line under the header (--pane-header-border): over its title and
@@ -29,6 +31,7 @@
   height: var(--pane-line);
   background: var(--pane-header-border);
   pointer-events: none;
+  transition: background-color var(--transition-active);
 }
 
 .pane-header-active {
@@ -144,6 +147,19 @@
   border: var(--pane-edge-width) solid var(--pane-edge);
   border-bottom: none;
   pointer-events: none;
+}
+
+/* The focus cue in a group's header: the member shown takes or leaves the
+   active ground and the focus colour on the clock the pane's outline and
+   text fade on. */
+.pane-tabs-group > .pane-tab-selected {
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-active);
+}
+
+.pane-tabs-group > .pane-tab-selected::before {
+  transition: border-color var(--transition-active);
 }
 
 .pane-tabs-group > .pane-tab-selected:first-child::before {

@@ -13,8 +13,8 @@ no app on this page: no app component, no state machine, only the timings the ap
 code state, copied into `motionReference.ts`. The motion checks use those same constants, so a
 demo here and the reference a check measures the app against cannot drift apart.
 
-**Some mocks are ahead of the app.** A split, a close, a zoom, a swap, a float, a float minimized
-and restored, the pane stack's changes, the focus cue and the copy flash play the motions proposed below (`motionSpecs.ts`), not the ones the app makes
+**Some mocks are ahead of the app.** A split, a close, a swap, a float, a float minimized
+and restored and the pane stack's changes play the motions proposed below (`motionSpecs.ts`), not the ones the app makes
 today. The table marks those rows "Ahead of the app" with the app's timing beside them, and each
 entry links to its proposal. The checks still hold the app to its motion today.
 
@@ -116,8 +116,8 @@ timing from `motionReference.ts`.
 
 ## Moves that do not animate
 
-In the app these change the screen at once. The proposals above animate swapping panes, a float
-closing and the focus outline, and the mocks already do.
+In the app these change the screen at once. The proposals above animate swapping panes and a
+float closing, and the mocks already do.
 
 - **Swapping panes**, **switching a pane group's member**, **joining or leaving a group** and
   **dragging a divider**: the boxes snap (a box permutation or a drag turns the geometry
@@ -127,7 +127,6 @@ closing and the focus outline, and the mocks already do.
   at once (their demos draw it so; the float's fades out, as proposed).
 - **Minimizing a float**: it is gone and its pill there in one frame. The proposal shrinks it into
   the pill.
-- **The focus outline**: the outline's colour snaps; only the text dims and brightens.
 
 These scroll smoothly at the browser's own pace, with no duration of tmuxy's: the tab strip's
 pager buttons (`TabStripScroll.tsx`), the active tab scrolled into view (`windowTabState.ts`)
@@ -137,7 +136,8 @@ and the selected header tab scrolled into view (`PaneHeader.tsx`).
 
 Under `prefers-reduced-motion: reduce` nothing on this page moves. `styles.css` sets
 `--transition-pane-enter`, `--transition-pane-zoom` and `--transition-pane-size` to 0ms, so splits,
-closes, resizes, stacks and zooms snap, and `PaneLayoutMorph.ts` drops its timers with them. Every
+closes, resizes, stacks and zooms snap, and `PaneLayoutMorph.ts` drops its timers with them; the
+panes a zoom covers fade in place over 80ms, with no scale and no wait. Every
 other motion that travels has a rule of its own that turns it off: menus, the tab preview,
 tooltips, toasts, the sidebar peek and tree, the Tab Overview, the phone sheet and menu pages, the
 cursor's blink and glide, the reconnect spinner, the float's appearing and the drawers' sliding
@@ -147,8 +147,9 @@ the divider and the drop ghost (`pane-layout.css`), and a swipe's settle (`Gestu
 
 Four fades stay, because nothing in them moves: WCAG 2.3.3 asks for motion animation to be
 optional, and a change of colour or opacity in place is not motion. **The focus cue** and **the
-hover colours** fade a colour in 80 and 100ms. **The copy flash** washes the copied text twice in
-450ms (once, as proposed), under the three flashes a second of WCAG 2.3.1, and is the only sign the
+hover colours** fade a colour in 80 and 100ms: the focus cue's text, outline and header ground on
+one clock. **The copy flash** washes the copied text once, for 300ms of its 450ms clock, under the
+three flashes a second of WCAG 2.3.1, and is the only sign the
 copy happened. The proposals keep to this: under reduced motion what appears or goes may fade in
 place, and nothing moves.
 **The scroll badge** fades out in 300ms, once.

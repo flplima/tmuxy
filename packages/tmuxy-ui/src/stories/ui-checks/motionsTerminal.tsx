@@ -4,14 +4,10 @@
  * phone (`mockStages.tsx`), its piece where the app draws it: the motion,
  * then the way back. A motion that is periodic (a blink, a spinner) or ends
  * where it began (the copy flash) plays once and holds, as it always has.
- * The copy flash plays its proposal, one flash (`proposalSteps.ts`): the
- * mock is ahead of the app there.
  */
 
 import { part } from './demoParts';
 import { boxFor, cellOf, DESK, find, pane, placeWash, put, tab, WASH_STAGE } from './mockStages';
-import { COPY_PROPOSED } from './proposalSteps';
-import { COPY_FLASH_ONCE } from './motionSpecs';
 import { MENU_ROOT, PhoneMenuPage } from './PhoneMock';
 import { CloseGlyph } from './mockGlyphs';
 import {
@@ -351,11 +347,20 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
       area: 'Terminal',
       when: 'Text is copied: the copied text’s wash flashes once.',
       source: 'copy-flash (styles/pane-layout.css); infra/dom/copyFlash.ts',
-      timing: COPY_FLASH_ONCE,
-      checked: 'documented',
-      ahead: { proposal: 'proposal-copy-flash', today: 'two blinks', app: COPY_FLASH },
+      timing: COPY_FLASH,
+      checked: 'app',
     },
-    COPY_PROPOSED.map((step) => ({ ...step, motion: 'copy-flash' })),
+    [
+      {
+        label: 'flash',
+        timing: COPY_FLASH,
+        motion: 'copy-flash',
+        play: (s, tl, t) => {
+          tl.set(part(s, 'wash'), { opacity: 1 }, t);
+          move(tl, part(s, 'wash'), { opacity: { from: 1, to: 0 } }, COPY_FLASH, t);
+        },
+      },
+    ],
     WASH_STAGE,
     placeWash,
   ),

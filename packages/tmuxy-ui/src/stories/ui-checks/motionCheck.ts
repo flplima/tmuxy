@@ -228,7 +228,7 @@ export async function runMotionCheck(
 export type Stillness = 'reduced-motion' | 'animations-off';
 
 /** `@tmuxy-animations off` reaching the client, as tmuxy.conf's appearance does. */
-async function turnAnimationsOff(layout: HTMLElement) {
+export async function turnAnimationsOff(layout: HTMLElement) {
   storyApp().send({
     type: 'THEME_SETTINGS_RECEIVED',
     theme: 'default',
@@ -241,12 +241,15 @@ async function turnAnimationsOff(layout: HTMLElement) {
 /**
  * Under `prefers-reduced-motion`, or with animations off, nothing travels:
  * every frame the app paints shows each element where it started or where
- * it ends, never between.
+ * it ends, never between. The elements `fades` names may fade in place (a
+ * change of opacity, which reduced motion keeps): their box still never
+ * leaves its ends, and nothing but their opacity transitions.
  */
 export async function runStillCheck(
   canvasElement: HTMLElement,
   check: MotionCheck,
   why: Stillness = 'reduced-motion',
+  fades: string[] = [],
 ) {
   if (why === 'reduced-motion') {
     expect(
@@ -265,6 +268,7 @@ export async function runStillCheck(
     check.ids.map((id) => [id, [mock.before(id), mock.after(id)].filter((f) => !!f).map(inRoot)]),
   );
 
+  const fading = (id: string, f: Frame) => (fades.includes(id) ? { ...f, opacity: NaN } : f);
   const rec = recordMotion(roots, check.ids, check.locate);
   try {
     await check.act();
@@ -273,7 +277,8 @@ export async function runStillCheck(
         for (const id of check.ids) {
           const el = check.locate(roots.app, id);
           expect(el, `the app draws no ${id}`).toBeTruthy();
-          expect(near(readFrame(el!, roots.app), inRoot(mock.after(id)))).toBe(true);
+          const drawn = readFrame(el!, roots.app);
+          expect(near(fading(id, drawn), fading(id, inRoot(mock.after(id))))).toBe(true);
         }
         expect(rec.samples.length).toBeGreaterThan(2);
       },
@@ -284,13 +289,19 @@ export async function runStillCheck(
   }
   const between = rec.samples.flatMap((s) =>
     [...s.frames]
-      .filter(([id, f]) => !ends.get(id)!.some((end) => near(f, end)))
+      .filter(([id, f]) => !ends.get(id)!.some((end) => near(fading(id, f), fading(id, end))))
       .map(([id, f]) => `${id} drawn between its ends: ${JSON.stringify(f)}`),
   );
   // A frame a busy page never painted would hide a glide: a transition of
   // any length on what moves is travel, painted or not.
+  const fadeTargets = fades.map((id) => check.locate(roots.app, id));
+  const fadesInPlace = (a: Animation) =>
+    a instanceof CSSTransition &&
+    a.transitionProperty === 'opacity' &&
+    fadeTargets.includes((a.effect as KeyframeEffect).target as HTMLElement);
   const glides = [...rec.animations]
-    .filter((a) => ofTheMotion(a) && Number(a.effect?.getComputedTiming().duration) > 0)
+    .filter((a) => ofTheMotion(a) && !fadesInPlace(a))
+    .filter((a) => Number(a.effect?.getComputedTiming().duration) > 0)
     .map((a) => `${describe(a)} runs ${Number(a.effect!.getComputedTiming().duration)}ms`);
   const problems = [...between.slice(0, 8), ...glides];
   expect(problems, problems.join('\n')).toEqual([]);
@@ -299,7 +310,10 @@ export async function runStillCheck(
 const describe = (a: Animation) =>
   a instanceof CSSTransition ? `a ${a.transitionProperty} transition` : `animation ${a.id}`;
 
+/** Two frames alike; an opacity of NaN on both is left out (a fade in place). */
 const near = (a: Frame, b: Frame) =>
   (['left', 'top', 'width', 'height'] as const).every(
     (k) => Math.abs(a[k] - b[k]) <= TOLERANCE.px,
-  ) && Math.abs(a.opacity - b.opacity) <= TOLERANCE.opacity;
+  ) &&
+  ((Number.isNaN(a.opacity) && Number.isNaN(b.opacity)) ||
+    Math.abs(a.opacity - b.opacity) <= TOLERANCE.opacity);

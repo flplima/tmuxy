@@ -1,5 +1,5 @@
 /**
- * The blink that says "copied".
+ * The flash that says "copied": one flash, on from the first frame.
  *
  * A copy gives no feedback of its own (the clipboard is invisible), so whatever
  * is copied flashes briefly where it sits on screen, in both selection models:
@@ -12,10 +12,10 @@
  *
  * Both use the same keyframes and the same duration, and both follow the
  * animations switch: with animations off the highlight holds steady for the
- * same time instead of blinking.
+ * same time instead of flashing.
  */
 
-/** How long the copied text blinks before copy mode closes. */
+/** The copy flash's clock: copy mode closes when it ends. */
 export const COPY_FLASH_MS = 450;
 
 export function flashCopiedRange(range: Range | null | undefined): void {

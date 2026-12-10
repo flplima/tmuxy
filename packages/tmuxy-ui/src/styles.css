@@ -234,8 +234,12 @@
      theme may change either. */
   --transition-pane-enter: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --transition-pane-zoom: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* A non-zoomed pane's scale as it collapses on zoom-in (0 = to a point). */
-  --zoom-collapse-scale: 0.4;
+  /* The panes a zoom covers: they fade in place on this clock, settling to
+     --zoom-collapse-scale about their own centre, and on zoom out come back
+     --zoom-others-in-delay after the zoomed pane starts to give room. */
+  --transition-pane-zoom-fade: 100ms ease-out;
+  --zoom-collapse-scale: 0.96;
+  --zoom-others-in-delay: 60ms;
 
   /* A hard offset block, like a TUI window's drop shadow. Light faces use
      0.25 (themes/*.css). */
@@ -343,5 +347,9 @@
     --transition-pane-enter: 0ms linear;
     --transition-pane-zoom: 0ms linear;
     --transition-pane-size: 0ms linear;
+    /* The panes a zoom covers fade in place, with no movement and no wait. */
+    --transition-pane-zoom-fade: 80ms ease-out;
+    --zoom-collapse-scale: 1;
+    --zoom-others-in-delay: 0ms;
   }
 }

@@ -1,7 +1,7 @@
 /**
  * The pane motions in the motion list (`motionList.tsx`), each demo a cycle
  * over the mock of recorded states: the motion, then the way back. A split,
- * a close, a zoom and a swap play their proposals (`proposalSteps.ts`): the
+ * a close and a swap play their proposals (`proposalSteps.ts`): the
  * mock is ahead of the app there, and each entry says what the app does today.
  */
 
@@ -11,9 +11,9 @@ import moves from '../fixtures/gen/ui-check-moves.json';
 import stack from '../fixtures/gen/ui-check-stack.json';
 import zoom from '../fixtures/gen/ui-check-zoom.json';
 import { AT_ONCE, PANE_ENTER, PANE_SIZE, PANE_ZOOM } from './motionReference';
-import { CLOSE_FOLD, SPLIT_GROW, SWAP_GLIDE, ZOOM_GROW } from './motionSpecs';
-import { settle } from './paneReferences';
-import { SPLIT_PROPOSED, SWAP_PROPOSED, ZOOM_PROPOSED } from './proposalSteps';
+import { CLOSE_FOLD, SPLIT_GROW, SWAP_GLIDE } from './motionSpecs';
+import { settle, zoomInReference, zoomOutReference } from './paneReferences';
+import { SPLIT_PROPOSED, SWAP_PROPOSED } from './proposalSteps';
 import { sceneDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
 import type { SceneStates } from './MotionDemo';
 import { glide, press, putPointer, REACH_MS, spot, type Pt } from './pointer';
@@ -90,14 +90,9 @@ const ZOOM_IN: MotionEntry = {
   name: 'Zoom in',
   area: 'Panes',
   when: 'A pane is zoomed: it grows to fill the grid, and the others fade where they are, settling a little.',
-  source: `--transition-pane-zoom, --zoom-collapse-scale (styles.css); .pane-zoom-collapsing (${LAYOUT}); flipZoom in components/paneWrapperHooks.ts`,
-  timing: ZOOM_GROW,
+  source: `--transition-pane-zoom, --transition-pane-zoom-fade, --zoom-collapse-scale (styles.css); .pane-zoom-collapsing (${LAYOUT}); flipZoom in components/paneWrapperHooks.ts`,
+  timing: PANE_ZOOM,
   checked: 'app',
-  ahead: {
-    proposal: 'proposal-zoom',
-    today: 'the others fold into the grid’s centre at 0.4',
-    app: PANE_ZOOM,
-  },
 };
 
 const ZOOM_OUT: MotionEntry = {
@@ -105,14 +100,9 @@ const ZOOM_OUT: MotionEntry = {
   name: 'Zoom out',
   area: 'Panes',
   when: 'The zoom is undone: the pane shrinks back, and the others fade in where they were, once it has begun to give room.',
-  source: `--transition-pane-zoom (styles.css); .pane-zoom-expanding (${LAYOUT}); components/paneWrapperHooks.ts`,
-  timing: ZOOM_GROW,
+  source: `--transition-pane-zoom, --zoom-others-in-delay (styles.css); .pane-zoom-expanding (${LAYOUT}); components/paneWrapperHooks.ts`,
+  timing: PANE_ZOOM,
   checked: 'app',
-  ahead: {
-    proposal: 'proposal-zoom',
-    today: 'the others unfold out of the grid’s centre, from 0.4',
-    app: PANE_ZOOM,
-  },
 };
 
 const SWAP: MotionEntry = {
@@ -220,7 +210,20 @@ export const PANE_DEMOS: DemoEntry[] = [
     fixture: asFixture(zoom),
     show: 'zoomed',
     states: ['two', 'zoomed'],
-    steps: playing(ZOOM_PROPOSED, ['zoom-in', 'zoom-out']),
+    steps: [
+      {
+        label: 'zoom in',
+        timing: PANE_ZOOM,
+        motion: 'zoom-in',
+        play: (s, tl, at) => zoomInReference(s.sides('two', 'zoomed'), tl, at),
+      },
+      {
+        label: 'zoom out',
+        timing: PANE_ZOOM,
+        motion: 'zoom-out',
+        play: (s, tl, at) => zoomOutReference(s.sides('zoomed', 'two'), tl, at),
+      },
+    ],
   }),
   sceneDemo({
     id: 'swap',

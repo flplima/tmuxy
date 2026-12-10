@@ -105,8 +105,9 @@ export function usePaneZoomObserver({
           send({ type: 'GESTURE_SETTLE' });
         }
         // With animations off (`@tmuxy-animations off`) the pane lands at once.
+        // A zoom undone mid-flight turns round from where the pane is drawn.
         if (!container.classList.contains('pane-layout-no-animations')) {
-          flipZoom(node, handoff ?? from);
+          flipZoom(node, handoff ?? drawnInFlight(node) ?? from);
         }
       }
       // The FLIP's own writes are not zooms.
@@ -132,11 +133,27 @@ function styleBox(style: string): PaneBox | null {
   return { left, top, width, height };
 }
 
+/** Where a pane still gliding from an earlier zoom is drawn now; null when it is not gliding. */
+function drawnInFlight(node: HTMLElement): PaneBox | null {
+  if (!flightEnds.has(node)) return null;
+  const s = getComputedStyle(node);
+  return {
+    left: parseFloat(s.left),
+    top: parseFloat(s.top),
+    width: parseFloat(s.width),
+    height: parseFloat(s.height),
+  };
+}
+
+/** Each gliding pane's end of flight, so a flip that takes over ends the earlier one's hold on it. */
+const flightEnds = new WeakMap<HTMLElement, () => void>();
+
 /**
  * The transition is set inline so it wins over the suppression classes the
  * zoom's layout change carries.
  */
 function flipZoom(node: HTMLElement, from: PaneBox): void {
+  flightEnds.get(node)?.();
   const to = {
     left: node.style.left,
     top: node.style.top,
@@ -152,16 +169,18 @@ function flipZoom(node: HTMLElement, from: PaneBox): void {
   node.getBoundingClientRect();
   node.style.transition = ZOOM_FLIP_TRANSITION;
   Object.assign(node.style, to);
-  let done = false;
   let timer = 0;
-  const finish = () => {
-    if (done) return;
-    done = true;
+  const release = () => {
     unlisten();
     clearTimeout(timer);
+    flightEnds.delete(node);
+  };
+  const finish = () => {
+    release();
     node.style.transition = '';
     node.style.zIndex = '';
   };
   const unlisten = onMorphEnd(node, finish);
   timer = window.setTimeout(finish, morphFallbackMs(node));
+  flightEnds.set(node, release);
 }

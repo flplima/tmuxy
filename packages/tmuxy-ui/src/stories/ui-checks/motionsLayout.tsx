@@ -1,9 +1,8 @@
 /**
  * The divider, focus, float, drawer and tab motions in the motion list
  * (`motionList.tsx`), each demo a cycle over the whole mock (`mockStages.tsx`),
- * its piece where the app draws it: the motion, then the way back. The focus
- * cue and the float play their proposals (`proposalSteps.ts`): the mock is
- * ahead of the app there.
+ * its piece where the app draws it: the motion, then the way back. The float
+ * plays its proposal (`proposalSteps.ts`): the mock is ahead of the app there.
  */
 
 import { part } from './demoParts';
@@ -21,7 +20,7 @@ import {
   underTab,
 } from './mockStages';
 import { MENU_ROOT, PhoneMenuPage } from './PhoneMock';
-import { FLOAT_PROPOSED, FOCUS_PROPOSED } from './proposalSteps';
+import { FLOAT_PROPOSED } from './proposalSteps';
 import { relativeBox } from './drawnCompare';
 import {
   AT_ONCE,
@@ -30,6 +29,8 @@ import {
   DRAWER_SLIDE,
   FLOAT_APPEAR,
   FLOAT_HIDDEN,
+  FOCUS_IN,
+  FOCUS_OUT,
   SWIPE_SETTLE,
   TAB_MAKE_WAY,
   TAB_OVERVIEW,
@@ -38,7 +39,7 @@ import {
   TRANSITION_NORMAL,
   type Moves,
 } from './motionReference';
-import { FLOAT_OPEN, FOCUS_CUE } from './motionSpecs';
+import { FLOAT_OPEN } from './motionSpecs';
 import {
   by,
   click,
@@ -98,6 +99,29 @@ const centreX = (s: HTMLElement, name: string) => {
 };
 
 /** The Tab Overview's cards, one per tab, the current one's frame where the panes shrink to. */
+/*
+ * Focus, over the mock and a layer of it with the focus on the left pane:
+ * showing the layer moves the outline, the header and the cursor, which fade
+ * in with the text on the one clock. Both layers' text fades alike, so
+ * whichever is shown is right.
+ */
+const SHOWN = { opacity: { from: 0, to: 1 } };
+const texts = (s: HTMLElement, id: string) => [
+  ...s.querySelectorAll<HTMLElement>(`[data-pane-id="${id}"] .uim-text`),
+];
+
+const FOCUS_STEPS: Step<HTMLElement>[] = [true, false].map((left) => ({
+  label: left ? 'focus left' : 'focus back',
+  timing: TRANSITION_ACTIVE,
+  play: (s, tl, at) => {
+    const [to, from] = left ? ['%0', '%1'] : ['%1', '%0'];
+    for (const el of texts(s, to)) move(tl, el, FOCUS_IN, TRANSITION_ACTIVE, at);
+    for (const el of texts(s, from)) move(tl, el, FOCUS_OUT, TRANSITION_ACTIVE, at);
+    const layer = s.querySelector<HTMLElement>('[data-part="layer-1"]')!;
+    move(tl, layer, left ? SHOWN : back(SHOWN), TRANSITION_ACTIVE, at);
+  },
+}));
+
 const Overview = () => (
   <div className="uim-piece uim-overview" data-part="overview">
     {DESK.tabs.map((t) => (
@@ -156,15 +180,10 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       when: 'The keyboard moves to another pane (or the right sidebar): its text brightens, the one left dims, and the outline and the header fade with them.',
       source:
         '--transition-active, --inactive-pane-opacity (styles.css); .pane-layout-item .pane-content (styles/pane-layout.css); styles/sidebars.css',
-      timing: FOCUS_CUE,
+      timing: TRANSITION_ACTIVE,
       checked: 'app',
-      ahead: {
-        proposal: 'proposal-focus',
-        today: 'the text fades; the outline and the header switch at once',
-        app: TRANSITION_ACTIVE,
-      },
     },
-    FOCUS_PROPOSED.map((step, i) => (i === 0 ? { ...step, motion: 'focus' } : step)),
+    FOCUS_STEPS.map((step, i) => (i === 0 ? { ...step, motion: 'focus' } : step)),
     { kind: 'desk', layers: [DESK_LEFT] },
   ),
   single(
