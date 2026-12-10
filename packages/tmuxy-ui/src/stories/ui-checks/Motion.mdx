@@ -13,8 +13,7 @@ no app on this page: no app component, no state machine, only the timings the ap
 code state, copied into `motionReference.ts`. The motion checks use those same constants, so a
 demo here and the reference a check measures the app against cannot drift apart.
 
-**Some mocks are ahead of the app.** A split, a close, a swap, a float, a float minimized
-and restored and the pane stack's changes play the motions proposed below (`motionSpecs.ts`), not the ones the app makes
+**Some mocks are ahead of the app.** A split, a close, a swap and the pane stack's changes play the motions proposed below (`motionSpecs.ts`), not the ones the app makes
 today. The table marks those rows "Ahead of the app" with the app's timing beside them, and each
 entry links to its proposal. The checks still hold the app to its motion today.
 
@@ -28,7 +27,7 @@ zoom out after a zoom in, the drawer going after it slid in), each on the app's 
 or the proposal's where the mock is ahead. The last frame of a pass is the first of the next,
 so nothing snaps. Two motions that are the halves of one cycle share one demo, which lists its
 steps in order; the table keeps one row per motion, and its link lands on the motion's own entry
-inside that demo. A way back the app does not animate (a float, a drawer, a tooltip, a toast or a
+inside that demo. A way back the app does not animate (a drawer, a tooltip, a toast or a
 peek going; a closed pane; whatever a finger drags) is drawn landing at once, and the step says so.
 A motion that repeats on its own (the blinks, the spinners, the copy flash) plays once and holds.
 Under each demo, a line names the step it is in.
@@ -89,11 +88,10 @@ make room. A card dragged among the cards shows a line where it goes, and the ca
 of two panes side by side moves as one card, both panes together; today only the dragged pane
 swaps, and the row splits up. Each pair draws today's side on a stack as tmux sizes it now.
 
-**Minimize a float.** One demo and one proposal show a float sent to the queue at its tab's
-bottom edge and brought back. The pointer presses the minimize button in the float's header, and
-later the pill the float left there. Today the float is gone in one frame and its pill shows up in
-the same frame, and back, it unfolds in place as when it opens. The proposal shrinks the float
-into its pill, lights the pill's ring once, and grows the float back out of the pill.
+**Minimize a float.** One demo shows a float sent to the queue at its tab's bottom edge and
+brought back. The pointer presses the minimize button in the float's header, and later the pill
+the float left there. The float shrinks into its pill, the pill's ring lights once, and the float
+grows back out of the pill (`UI checks/Float motion` holds the app to each).
 
 **Checked against the app** means a story runs the same move through the app's user path and
 holds it to the timeline: under `UI checks/Motion` every frame the app paints is compared with
@@ -116,17 +114,15 @@ timing from `motionReference.ts`.
 
 ## Moves that do not animate
 
-In the app these change the screen at once. The proposals above animate swapping panes and a
-float closing, and the mocks already do.
+In the app these change the screen at once. The proposals above animate swapping panes, and the
+mocks already do.
 
 - **Swapping panes**, **switching a pane group's member**, **joining or leaving a group** and
   **dragging a divider**: the boxes snap (a box permutation or a drag turns the geometry
   transitions off, `styles/pane-layout.css`). The proposals fade a member switch and grow a pane
   out of the group it leaves; a divider drag stays a cell at a time.
-- **Closing a float, a drawer, a tab or a toast**, a tooltip leaving and a peek ending: they go
-  at once (their demos draw it so; the float's fades out, as proposed).
-- **Minimizing a float**: it is gone and its pill there in one frame. The proposal shrinks it into
-  the pill.
+- **Closing a drawer, a tab or a toast**, a tooltip leaving and a peek ending: they go at once
+  (their demos draw it so). A float closing fades out.
 
 These scroll smoothly at the browser's own pace, with no duration of tmuxy's: the tab strip's
 pager buttons (`TabStripScroll.tsx`), the active tab scrolled into view (`windowTabState.ts`)
@@ -140,16 +136,17 @@ closes, resizes, stacks and zooms snap, and `PaneLayoutMorph.ts` drops its timer
 panes a zoom covers fade in place over 80ms, with no scale and no wait. Every
 other motion that travels has a rule of its own that turns it off: menus, the tab preview,
 tooltips, toasts, the sidebar peek and tree, the Tab Overview, the phone sheet and menu pages, the
-cursor's blink and glide, the reconnect spinner, the float's appearing and the drawers' sliding
-(`FloatPane.css`), the tabs making way (`WindowTabs.css`), the compose sheet (`ComposeSheet.css`),
+cursor's blink and glide, the reconnect spinner, the drawers' sliding (`FloatPane.css`), the tabs making way (`WindowTabs.css`), the compose sheet (`ComposeSheet.css`),
 the divider and the drop ghost (`pane-layout.css`), and a swipe's settle (`GestureStage.tsx`,
 `PhoneBottomView.tsx`, which land at once). The working spinner shows a still glyph.
 
-Four fades stay, because nothing in them moves: WCAG 2.3.3 asks for motion animation to be
+Five fades stay, because nothing in them moves: WCAG 2.3.3 asks for motion animation to be
 optional, and a change of colour or opacity in place is not motion. **The focus cue** and **the
 hover colours** fade a colour in 80 and 100ms: the focus cue's text, outline and header ground on
 one clock. **The copy flash** washes the copied text once, for 300ms of its 450ms clock, under the
 three flashes a second of WCAG 2.3.1, and is the only sign the
 copy happened. The proposals keep to this: under reduced motion what appears or goes may fade in
 place, and nothing moves.
-**The scroll badge** fades out in 300ms, once.
+**The scroll badge** fades out in 300ms, once. **A float** fades in place over 80ms as it opens,
+closes, minimizes or comes back, with no scale and no travel; its pill fades in as it goes, with no
+ring.

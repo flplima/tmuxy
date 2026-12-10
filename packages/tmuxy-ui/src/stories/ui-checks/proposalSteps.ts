@@ -10,17 +10,9 @@
 
 import type { Timeline } from 'animejs';
 import type { Frame } from './motionCompare';
-import { find } from './mockStages';
 import { move, type Step } from './motionEntry';
 import type { SceneStates } from './MotionDemo';
-import {
-  AT_ONCE,
-  FLOAT_APPEAR,
-  FLOAT_HIDDEN,
-  PANE_ENTER,
-  unfold,
-  type Timing,
-} from './motionReference';
+import { AT_ONCE, PANE_ENTER, type Timing } from './motionReference';
 import {
   closeAfterSplit,
   settle,
@@ -28,19 +20,9 @@ import {
   type MockSides,
   type PaneReference,
 } from './paneReferences';
-import {
-  CLOSE_FADE_OUT,
-  CLOSE_FOLD,
-  FLOAT_CLOSE,
-  FLOAT_OPEN,
-  FLOAT_SCALE,
-  SPLIT_FADE_IN,
-  SPLIT_GROW,
-  SWAP_GLIDE,
-} from './motionSpecs';
+import { CLOSE_FADE_OUT, CLOSE_FOLD, SPLIT_FADE_IN, SPLIT_GROW, SWAP_GLIDE } from './motionSpecs';
 
 type SceneStep = Step<SceneStates>;
-type PieceStep = Step<HTMLElement>;
 
 /** A timing as the page says it: "90ms, ease-out". */
 export const said = (t: Timing) => `${t.duration}ms, ${t.easing}`;
@@ -139,40 +121,4 @@ export const SWAP_NOW: SceneStep[] = [
 export const SWAP_PROPOSED: SceneStep[] = [
   swapStep('swap', ['two', 'swapped'], SWAP_GLIDE),
   swapStep('swap back', ['swapped', 'two'], SWAP_GLIDE),
-];
-
-/* Float: today's unfolding and closing at once, and an even scale both ways. */
-
-const floatOf = (s: HTMLElement) => find(s, '[data-float-id]');
-
-export const FLOAT_NOW: PieceStep[] = [
-  {
-    label: 'open',
-    timing: FLOAT_APPEAR,
-    play: (s, tl, at) => unfold(tl, floatOf(s), FLOAT_APPEAR, at),
-  },
-  {
-    label: 'close',
-    timing: AT_ONCE,
-    note: 'it is unmounted, with no leaving animation',
-    play: (s, tl, at) => tl.set(floatOf(s), FLOAT_HIDDEN, at),
-  },
-];
-
-const floatShown = (shown: boolean) => ({
-  opacity: shown ? { from: 0, to: 1 } : { from: 1, to: 0 },
-  scale: shown ? { from: FLOAT_SCALE, to: 1 } : { from: 1, to: FLOAT_SCALE },
-});
-
-/** A float opening, proposed: a fade from a whole scale a little short of its size. */
-export const floatOpen = (tl: Timeline, el: HTMLElement, at = 0) =>
-  move(tl, el, floatShown(true), FLOAT_OPEN, at);
-
-/** A float closing, proposed: the same fade and scale back, shorter, speeding up. */
-export const floatClose = (tl: Timeline, el: HTMLElement, at = 0) =>
-  move(tl, el, floatShown(false), FLOAT_CLOSE, at);
-
-export const FLOAT_PROPOSED: PieceStep[] = [
-  { label: 'open', timing: FLOAT_OPEN, play: (s, tl, at) => floatOpen(tl, floatOf(s), at) },
-  { label: 'close', timing: FLOAT_CLOSE, play: (s, tl, at) => floatClose(tl, floatOf(s), at) },
 ];

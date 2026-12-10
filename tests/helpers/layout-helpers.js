@@ -11,6 +11,14 @@ const { cursorPolygon } = storyModule('cursorShape.ts');
  * Returns { floatRect, contentRect } for further assertions.
  */
 async function verifyFloatVisible(page) {
+  // A float opens, or grows back out of its pill, over a few frames: measure it once it has landed.
+  await page.waitForFunction(
+    () => {
+      const box = document.querySelector('.modal-container');
+      return !!box && box.getAnimations().every((a) => a.playState !== 'running');
+    },
+    { timeout: 5000, polling: 50 },
+  );
   const info = await page.evaluate(() => {
     // Find the float container (centered float) or modal-container (drawer)
     const fc =

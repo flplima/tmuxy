@@ -56,8 +56,42 @@ export const ZOOM_OTHERS_IN_DELAY = 60;
 /** `--zoom-collapse-scale`: how far the covered panes settle about their own centre as they fade. */
 export const ZOOM_COLLAPSE_SCALE = 0.96;
 
-/** `float-appear` (FloatPane.css): CSS `ease-out`, a float unfolding from 85% of its height. */
-export const FLOAT_APPEAR: Timing = { duration: 200, ...CSS_EASE_OUT };
+/** Gathering speed as it goes, for something leaving: `cubic-bezier(0.4, 0, 1, 1)`. */
+const ACCELERATE = curve('cubic-bezier(0.4, 0, 1, 1)', cubicBezier(0.4, 0, 1, 1));
+
+/** `float-appear` (FloatPane.css): a float opening, a fade and an even scale on the pane curve. */
+export const FLOAT_APPEAR: Timing = { duration: 160, ...PANE_CURVE };
+
+/** `float-leave` (FloatPane.css): a float closing, shorter than it opened, speeding up. */
+export const FLOAT_LEAVE: Timing = { duration: 120, ...ACCELERATE };
+
+/** Where a float opens from and closes to: a whole scale, so its text keeps its shape. */
+export const FLOAT_SCALE = 0.96;
+
+/** `float-minimize` (FloatPane.css): a float shrinking onto its pill and fading, speeding up. */
+export const FLOAT_MINIMIZE: Timing = { duration: 140, ...ACCELERATE };
+
+/** `pill-cue` (FloatQueue.css): once the float has landed, the pill's accent ring fading out. */
+export const PILL_CUE: Timing = { duration: 100, ...CSS_EASE_OUT };
+
+/** A minimize as its demo's step plays it: the float's shrink, then the pill's cue. */
+export const FLOAT_PARK: Timing = {
+  duration: FLOAT_MINIMIZE.duration + PILL_CUE.duration,
+  easing: `${ACCELERATE.easing} for the ${FLOAT_MINIMIZE.duration}ms shrink, then the pill's ${PILL_CUE.duration}ms cue`,
+  ease: (t) =>
+    ACCELERATE.ease(
+      Math.min(1, (t * (FLOAT_MINIMIZE.duration + PILL_CUE.duration)) / FLOAT_MINIMIZE.duration),
+    ),
+};
+
+/** `float-restore` (FloatPane.css): a float growing back out of its pill, on the pane curve. */
+export const FLOAT_RESTORE: Timing = { duration: 180, ...PANE_CURVE };
+
+/** `float-restore-fade`: the restored float's fade in, over the first half of its way back. */
+export const FLOAT_RESTORE_FADE: Timing = { duration: 90, ...CSS_EASE_OUT };
+
+/** `float-fade-in`, `float-fade-out`: under reduced motion a float fades in place, either way. */
+export const FLOAT_FADE: Timing = { duration: 80, ...CSS_EASE_OUT };
 
 /*
  * The motions the UI checks do not hold the app to yet, written down for the
@@ -155,7 +189,7 @@ export const SCROLL_BADGE_FADE: Timing = { duration: 300, ...CSS_EASE_OUT };
 
 /**
  * A change the app makes with no motion of its own, drawn landing at once:
- * a float, a drawer, a tooltip, a toast or a peek going (each is unmounted,
+ * a drawer, a tooltip, a toast or a peek going (each is unmounted,
  * with no leaving animation in its CSS), a closed pane (gone at once; the
  * panes left glide into its room), and whatever a finger drags (it follows
  * the finger, at no pace of the app's). Every other way back is a CSS
@@ -297,13 +331,15 @@ export function zoomFade(
   );
 }
 
-/** The float's unfolding: its opacity and vertical scale, about its centre. */
-export function unfold(tl: Timeline, el: HTMLElement, timing: Timing, at = 0) {
+/** A float shown (`float-appear`) or going (`float-leave`): its opacity and its whole scale, about its centre. */
+function floatShown(tl: Timeline, el: HTMLElement, shown: boolean, timing: Timing, at: number) {
+  const [from, to] = shown ? [0, 1] : [1, 0];
+  const [small, whole] = shown ? [FLOAT_SCALE, 1] : [1, FLOAT_SCALE];
   tl.add(
     el,
     {
-      opacity: { from: 0, to: 1 },
-      scaleY: { from: 0.85, to: 1 },
+      opacity: { from, to },
+      scale: { from: small, to: whole },
       duration: timing.duration,
       ease: timing.ease,
     },
@@ -311,8 +347,13 @@ export function unfold(tl: Timeline, el: HTMLElement, timing: Timing, at = 0) {
   );
 }
 
-/** Where `unfold` starts: a float, before it appears and once it has closed. */
-export const FLOAT_HIDDEN = { opacity: 0, scaleY: 0.85 };
+/** A float opening: a fade from a whole scale a little short of its size. */
+export const floatOpen = (tl: Timeline, el: HTMLElement, at = 0) =>
+  floatShown(tl, el, true, FLOAT_APPEAR, at);
+
+/** A float closing: the same fade and scale back, shorter, speeding up. */
+export const floatClose = (tl: Timeline, el: HTMLElement, at = 0) =>
+  floatShown(tl, el, false, FLOAT_LEAVE, at);
 
 /** A timeline the check drives: it plays once for the eye, then is seeked. */
 export const referenceTimeline = (): Timeline => createTimeline({ autoplay: false });

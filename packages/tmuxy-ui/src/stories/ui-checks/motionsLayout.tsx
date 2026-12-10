@@ -1,8 +1,8 @@
 /**
  * The divider, focus, float, drawer and tab motions in the motion list
  * (`motionList.tsx`), each demo a cycle over the whole mock (`mockStages.tsx`),
- * its piece where the app draws it: the motion, then the way back. The float
- * plays its proposal (`proposalSteps.ts`): the mock is ahead of the app there.
+ * its piece where the app draws it: the motion, then the way back, on the
+ * app's own timings.
  */
 
 import { part } from './demoParts';
@@ -20,7 +20,6 @@ import {
   underTab,
 } from './mockStages';
 import { MENU_ROOT, PhoneMenuPage } from './PhoneMock';
-import { FLOAT_PROPOSED } from './proposalSteps';
 import { relativeBox } from './drawnCompare';
 import {
   AT_ONCE,
@@ -28,7 +27,9 @@ import {
   DRAWER_LEFT_MOVES,
   DRAWER_SLIDE,
   FLOAT_APPEAR,
-  FLOAT_HIDDEN,
+  FLOAT_LEAVE,
+  floatClose,
+  floatOpen,
   FOCUS_IN,
   FOCUS_OUT,
   SWIPE_SETTLE,
@@ -39,7 +40,6 @@ import {
   TRANSITION_NORMAL,
   type Moves,
 } from './motionReference';
-import { FLOAT_OPEN } from './motionSpecs';
 import {
   by,
   click,
@@ -231,16 +231,23 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
       name: 'Float appears',
       area: 'Floats and drawers',
       when: '`tmuxy pane float` opens a float: it fades in from a little short of its size. Closed, it fades out to that size, faster.',
-      source: 'float-appear (components/FloatPane.css)',
-      timing: FLOAT_OPEN,
+      source: 'float-appear, float-leave (components/FloatPane.css)',
+      timing: FLOAT_APPEAR,
       checked: 'app',
-      ahead: {
-        proposal: 'proposal-float',
-        today: `unfolds from ${FLOAT_HIDDEN.scaleY * 100}% of its height; closes at once`,
-        app: FLOAT_APPEAR,
-      },
     },
-    FLOAT_PROPOSED.map((step, i) => (i === 0 ? { ...step, motion: 'float-appear' } : step)),
+    [
+      {
+        label: 'open',
+        timing: FLOAT_APPEAR,
+        motion: 'float-appear',
+        play: (s, tl, at) => floatOpen(tl, find(s, '[data-float-id]'), at),
+      },
+      {
+        label: 'close',
+        timing: FLOAT_LEAVE,
+        play: (s, tl, at) => floatClose(tl, find(s, '[data-float-id]'), at),
+      },
+    ],
     { kind: 'desk', scene: FLOAT_SCENE },
   ),
   single(

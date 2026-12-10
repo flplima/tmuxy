@@ -10,14 +10,11 @@ import type { ReactNode } from 'react';
 import { asFixture } from '../fixtures/FixtureAdapter';
 import panes from '../fixtures/gen/ui-check-panes.json';
 import moves from '../fixtures/gen/ui-check-moves.json';
-import { FLOAT_SCENE } from './mockStages';
 import { listed, type StepInfo } from './motionEntry';
-import { PiecePair, ScenePair } from './ProposalPair';
+import { ScenePair } from './ProposalPair';
 import * as S from './proposalSteps';
-import { FLOAT_HIDDEN } from './motionReference';
-import { FLOAT_SCALE, REDUCED_FADE } from './motionSpecs';
+import { REDUCED_FADE } from './motionSpecs';
 import { GROUP_PROPOSALS } from './motionsGroups';
-import { FLOAT_QUEUE_PROPOSALS } from './motionsFloatQueue';
 import { STACK_PROPOSALS } from './stackProposals';
 
 type Cost = 'small' | 'medium' | 'large';
@@ -133,37 +130,6 @@ export const PROPOSALS: Proposal[] = [
       />
     ),
   },
-  {
-    id: 'proposal-float',
-    name: 'Float opens and closes',
-    rows: [
-      {
-        motion: 'Float appears, closes',
-        now: `unfolds from ${FLOAT_HIDDEN.scaleY * 100}% of its height, ${ms(S.FLOAT_NOW[0].timing)}; closes at once`,
-        proposed: `fades from ${FLOAT_SCALE} of its size, ${ms(S.FLOAT_PROPOSED[0].timing)}; closes in ${ms(S.FLOAT_PROPOSED[1].timing)}`,
-        why: 'text not squashed; no pop',
-      },
-    ],
-    cost: 'medium',
-    files: 'components/FloatPane.css, components/FloatPane.tsx',
-    today: `A float unfolds from ${FLOAT_HIDDEN.scaleY * 100}% of its height only, so for its first frames its text is squashed, shorter than it is wide. Closed, it is gone in one frame. A drawer does the same: it slides in, and vanishes.`,
-    change: `The float fades in from ${FLOAT_SCALE} of its size, the same both ways, on the pane curve, so its text keeps its shape. Closed, it fades out to the same size in ${ms(S.FLOAT_PROPOSED[1].timing)}, speeding up as it goes: it leaves faster than it came. A drawer would slide back out to its edge on the same timing.`,
-    reduced: `The float fades in and out over ${ms(REDUCED_FADE)}, with no scale.`,
-    build:
-      'float-appear scales both axes. FloatPane keeps the float mounted with a leaving class until its animationend, then unmounts it.',
-    now: listed(S.FLOAT_NOW),
-    proposed: listed(S.FLOAT_PROPOSED),
-    Demo: () => (
-      <PiecePair
-        id="proposal-float"
-        name="Float"
-        stage={{ kind: 'desk', scene: FLOAT_SCENE }}
-        now={S.FLOAT_NOW}
-        proposed={S.FLOAT_PROPOSED}
-      />
-    ),
-  },
-  ...FLOAT_QUEUE_PROPOSALS,
   ...GROUP_PROPOSALS,
   ...STACK_PROPOSALS,
 ];

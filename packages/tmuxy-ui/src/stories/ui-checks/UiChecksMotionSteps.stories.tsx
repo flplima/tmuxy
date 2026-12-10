@@ -22,6 +22,7 @@ import {
   COPY_FLASH,
   DRAWER_LEFT_MOVES,
   DRAWER_SLIDE,
+  FLOAT_FADE,
   FOCUS_IN,
   MENU_IN,
   MENU_OUT,
@@ -386,10 +387,12 @@ export const ReducedMotionFloat: Story = {
     transitions: [{ match: /^send-keys -t %0 Enter$/, to: 'float' }],
   },
   play: () =>
-    runNoMotionCheck({
+    // A fade in place, with no scale: the transform stays none.
+    runStepCheck({
       act: () => typeAtPrompt('tmuxy pane float'),
-      pick: named('float-appear'),
-      landed: () => !!document.querySelector('.float-modal .modal-container'),
+      pick: named('float-fade-in'),
+      reference: (stand, tl) => move(tl, stand, { opacity: { from: 0, to: 1 } }, FLOAT_FADE),
+      props: ['opacity', 'transform'],
     }),
 };
 

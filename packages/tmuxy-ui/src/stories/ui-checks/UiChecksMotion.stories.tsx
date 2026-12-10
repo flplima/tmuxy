@@ -6,7 +6,7 @@
  * on the left of the app, so a person sees both move; once the check is
  * over it replays the motion and its way back in a loop (motionLoop.ts),
  * the app holds its end. Where the mocks are ahead of the app (a split, a
- * close, a float: `motionSpecs.ts`), that loop plays the
+ * close: `motionSpecs.ts`), that loop plays the
  * proposal, for the eye; the check still holds the app to its motion today.
  */
 
@@ -23,13 +23,12 @@ import { sceneFromFixture } from './mockScene';
 import { UiCheckFrame } from './UiCheckFrame';
 import { paneLocator, runMotionCheck, runStillCheck, type MotionCheck } from './motionCheck';
 import {
-  AT_ONCE,
-  FLOAT_APPEAR,
-  FLOAT_HIDDEN,
+  FLOAT_LEAVE,
+  floatClose,
+  floatOpen,
   PANE_ENTER,
   PANE_SIZE,
   PANE_ZOOM,
-  unfold,
 } from './motionReference';
 import {
   closeAfterSplit,
@@ -40,14 +39,8 @@ import {
   zoomInReference,
   zoomOutReference,
 } from './paneReferences';
-import {
-  closeAfterSplitProposed,
-  closeProposed,
-  floatClose,
-  floatOpen,
-  splitProposed,
-} from './proposalSteps';
-import { CLOSE_FOLD, FLOAT_CLOSE, FLOAT_OPEN, SPLIT_GROW } from './motionSpecs';
+import { closeAfterSplitProposed, closeProposed, splitProposed } from './proposalSteps';
+import { CLOSE_FOLD, SPLIT_GROW } from './motionSpecs';
 import { LoopPlayer, livePlayers } from './motionLoop';
 import { checkCycle, checkPlayback, setPlayback } from './loopCheck';
 import { MotionCatalogue, MotionTable } from './MotionCatalogue';
@@ -256,7 +249,6 @@ export const ZoomOutPane: Story = {
 
 export const OpenFloat: Story = {
   tags: ['nightly'],
-  parameters: ahead('float opening and closing'),
   args: {
     fixture: asFixture(floats),
     start: 'one',
@@ -276,25 +268,13 @@ export const OpenFloat: Story = {
           await waitFor(() => expect(document.activeElement?.tagName).toBe('INPUT'));
           await userEvent.keyboard('tmuxy pane float{Enter}');
         },
-        reference: (m, tl, at) => unfold(tl, m.el('float'), FLOAT_APPEAR, at),
-        // Closed, a float goes at once (FloatPane.css has no leaving animation).
+        reference: (m, tl, at) => floatOpen(tl, m.el('float'), at),
+        // Closed, it fades back out (`float-leave`), held by `Float motion` CloseFloat.
         back: {
           label: 'close',
-          timing: AT_ONCE,
-          reference: (m, tl, at = 0) => tl.set(m.el('float'), FLOAT_HIDDEN, at),
+          timing: FLOAT_LEAVE,
+          reference: (m, tl, at) => floatClose(tl, m.el('float'), at),
         },
-        eye: [
-          {
-            label: 'appear',
-            timing: FLOAT_OPEN,
-            reference: (m, tl, at) => floatOpen(tl, m.el('float'), at),
-          },
-          {
-            label: 'close',
-            timing: FLOAT_CLOSE,
-            reference: (m, tl, at) => floatClose(tl, m.el('float'), at),
-          },
-        ],
       },
       loop,
     ),

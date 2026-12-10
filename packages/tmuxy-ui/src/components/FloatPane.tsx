@@ -1,9 +1,11 @@
 /**
  * A float centred over the tab, or a drawer docked to an edge. The backdrop,
- * Esc and × all close the float, which kills its pane.
+ * Esc and × all close the float, which kills its pane. A float closed or
+ * minimized stays drawn, out of reach, until its leaving motion ends
+ * (floatPresence.ts, floatMotion.ts).
  */
 
-import React, { useCallback, useRef, type RefObject } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 import { Modal, MODAL_HEADER_HEIGHT } from './Modal';
 import './FloatPane.css';
 import { Terminal } from './terminal/Terminal';
@@ -18,7 +20,7 @@ import {
   selectContainerSize,
   selectPhoneLayout,
 } from '../machines/selectors/layout';
-import { selectVisibleFloats } from '../machines/selectors/panesAndSidebars';
+import { selectMinimizedFloats, selectVisibleFloats } from '../machines/selectors/panesAndSidebars';
 import { selectFocusedFloat } from '../machines/selectors/keyboard';
 import { LogProfiler } from './renderLog';
 import { FloatQueue } from './FloatQueue';
@@ -29,27 +31,67 @@ import { CONTAINER_PADDING_BOTTOM, containerPaddingX } from '../constants/layout
 import type { FloatPaneState } from '../machines/types/domain';
 import type { TmuxPane } from '../domain/client';
 import { wholeCells } from '../domain/cellGeometry';
+import type { PaneId } from '../domain/ids';
+import { arrivingPills, shownFloats, useFloatPresence, type FloatMotion } from './floatPresence';
+import { pillOf, startFloatMotion, type PillBoxes } from './floatMotion';
 
 interface FloatPaneProps {
   floatState: FloatPaneState;
   /** Its place among the visible floats, lowest first. */
   stack: number;
+  motion: FloatMotion;
+  pillBoxes: PillBoxes;
+  /** Its leaving motion has ended: it can go. Stable, so a motion starts once. */
+  onLeft: (paneId: PaneId) => void;
 }
 
-export function FloatPane({ floatState, stack }: FloatPaneProps) {
+export function FloatPane(props: FloatPaneProps) {
   return (
-    <LogProfiler id={`FloatPane:${floatState.paneId}`}>
-      <FloatPaneInner floatState={floatState} stack={stack} />
+    <LogProfiler id={`FloatPane:${props.floatState.paneId}`}>
+      <FloatPaneInner {...props} />
     </LogProfiler>
   );
 }
 
-function FloatPaneInner({ floatState, stack }: FloatPaneProps) {
+/** The float's pane; once tmux has killed it (a closed float fading out), its last frame. */
+function useHeldPane(paneId: PaneId): TmuxPane | undefined {
+  const live = useAppSelector((ctx) => ctx.panes.find((p: TmuxPane) => p.tmuxId === paneId));
+  const last = useRef(live);
+  if (live) last.current = live;
+  return live ?? last.current;
+}
+
+/** Starts the float's motion on its box once per motion: a resize or a new frame of its text does not restart it. */
+function useFloatMotion(
+  paneId: PaneId,
+  motion: FloatMotion,
+  pillBoxes: PillBoxes,
+  onLeft: (paneId: PaneId) => void,
+) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    return startFloatMotion({
+      el,
+      motion,
+      pill: motion === 'minimize' ? pillOf(el, paneId) : null,
+      pillBox: pillBoxes.get(paneId) ?? null,
+      onLeft: () => onLeft(paneId),
+    });
+  }, [motion, paneId, pillBoxes, onLeft]);
+  return boxRef;
+}
+
+function FloatPaneInner({ floatState, stack, motion, pillBoxes, onLeft }: FloatPaneProps) {
   const send = useAppSend();
-  const pane = useAppSelector((ctx) =>
-    ctx.panes.find((p: TmuxPane) => p.tmuxId === floatState.paneId),
+  const pane = useHeldPane(floatState.paneId);
+  const leaving = motion === 'leave' || motion === 'minimize';
+  const boxRef = useFloatMotion(floatState.paneId, motion, pillBoxes, onLeft);
+  // A float on its way out has handed the keyboard on.
+  const isFocused = useAppSelector(
+    (ctx) => !leaving && selectFocusedFloat(ctx) === floatState.paneId,
   );
-  const isFocused = useAppSelector((ctx) => selectFocusedFloat(ctx) === floatState.paneId);
   const { charHeight } = useAppSelector(selectCharSize);
   const { width: containerWidth, height: containerHeight } = useAppSelector(selectContainerSize);
   const paddingX = containerPaddingX(useAppSelector(selectPhoneLayout));
@@ -156,6 +198,8 @@ function FloatPaneInner({ floatState, stack }: FloatPaneProps) {
       stack={stack}
       className="float-modal"
       containerStyle={{ left, top, width: floatWidth, height: floatHeight }}
+      containerRef={boxRef}
+      inert={leaving}
       backdrop={backdrop}
       hideHeader
       closable
@@ -246,14 +290,25 @@ function FloatBody({
  * opened over, so switching tabs takes it off screen.
  */
 export function FloatContainer() {
-  const visibleFloats = useAppSelector(selectVisibleFloats);
+  const visible = useAppSelector(selectVisibleFloats);
+  const minimized = useAppSelector(selectMinimizedFloats);
+  const windowId = useAppSelector((ctx) => ctx.activeWindowId);
+  const { presence, settle } = useFloatPresence(visible, minimized, windowId);
+  const pillBoxes = useRef<PillBoxes>(new Map()).current;
 
   return (
     <>
-      {visibleFloats.map((floatState, index) => (
-        <FloatPane key={floatState.paneId} floatState={floatState} stack={1 + index} />
+      {shownFloats(presence).map(({ float, stack, motion }) => (
+        <FloatPane
+          key={float.paneId}
+          floatState={float}
+          stack={stack}
+          motion={motion}
+          pillBoxes={pillBoxes}
+          onLeft={settle}
+        />
       ))}
-      <FloatQueue />
+      <FloatQueue arriving={arrivingPills(presence)} pillBoxes={pillBoxes} />
     </>
   );
 }
