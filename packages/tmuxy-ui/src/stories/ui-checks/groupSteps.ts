@@ -18,6 +18,7 @@ import type { Frame } from './motionCompare';
 import { AT_ONCE, PANE_ENTER, type Timing } from './motionReference';
 import {
   GROUP_CUE,
+  GROUP_GHOST_OPACITY,
   GROUP_JOIN,
   GROUP_JOIN_FADE,
   GROUP_LEAVE,
@@ -121,6 +122,20 @@ function carry(tl: Timeline, s: HTMLElement, a: Pt, b: Pt, ms: number, at: numbe
 /** A piece faded in over `timing`, at `at`; or out. */
 const fade = (tl: Timeline, el: HTMLElement, on: boolean, timing: Timing, at: number) =>
   move(tl, el, { opacity: on ? { from: 0, to: 1 } : { from: 1, to: 0 } }, timing, at);
+
+/**
+ * `git`'s tab in the group's header kept as an empty place while the leave
+ * ghost carries its glyph and title, so the two are never drawn over each
+ * other: its face faded out and its ground faint, or back as it was.
+ */
+function emptyShare(tl: Timeline, s: HTMLElement, empty: boolean, timing: Timing, at: number) {
+  const share = inLayer(s, '[data-share="git"]');
+  const ground = empty
+    ? { from: 1, to: GROUP_GHOST_OPACITY }
+    : { from: GROUP_GHOST_OPACITY, to: 1 };
+  move(tl, share, { opacity: ground }, timing, at);
+  for (const el of share.children) fade(tl, el as HTMLElement, !empty, timing, at);
+}
 
 /** The join ghost's box over `make`'s header, and over the group's header once `git` has joined. */
 function ghostHeads(s: HTMLElement) {
@@ -270,11 +285,14 @@ const LEAVE_PROPOSED: PieceStep = {
     glide(tl, s, g.shareSpot, g.rightHalf, DRAG_MS, t + REACH_MS);
     carry(tl, s, g.shareSpot, g.rightHalf, DRAG_MS, t + REACH_MS);
     fade(tl, part(s, 'leave-ghost'), true, GROUP_CUE, t + REACH_MS + DRAG_MS * 0.5);
+    emptyShare(tl, s, true, GROUP_CUE, t + REACH_MS + DRAG_MS * 0.5);
     press(tl, s, false, at);
     holdShift(tl, s, false, at);
     // Gone, and back by `git`'s header, where the next pass takes it.
     tl.set(part(s, 'chip'), { opacity: 0, ...chipAt(g.gitHead) }, at);
     fade(tl, part(s, 'leave-ghost'), false, GROUP_CUE, at);
+    // The layer goes at the drop; its tab is whole again for the next join.
+    emptyShare(tl, s, false, AT_ONCE, at);
     glide(tl, s, g.rightHalf, g.gitHead, GROUP_LEAVE.duration, at);
   },
   play: (s, tl, at) => {
