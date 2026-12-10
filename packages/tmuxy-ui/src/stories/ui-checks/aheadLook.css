@@ -7,7 +7,7 @@
  *   pane colour taken toward black, less on a light face. Without the
  *   keyboard, its title, icon and close in the theme's muted text, never the
  *   accent; a group's member shown there, a step stronger. The active header (and a float's) on the
- *   accent taken 80% of the way to black, its text the accent, lifted where it
+ *   accent taken 75% of the way to black, its text the accent, lifted where it
  *   is too dark to read there; in a group's header only the member shown in
  *   the active pane takes it.
  * - Every line in a header (its bottom rule, the lines between a group's
@@ -36,7 +36,7 @@
   /* The active header: the accent taken most of the way to black, on every
      face, light ones too; its text the accent, lifted to a lightness that
      reads on that ground where a theme's accent is itself dark. */
-  --uim-head-on-bg: color-mix(in oklab, var(--theme-accent) 20%, black);
+  --uim-head-on-bg: color-mix(in oklab, var(--theme-accent) 25%, black);
   --uim-head-on-text: oklch(from var(--theme-accent) max(l, 0.7) c h);
 }
 
