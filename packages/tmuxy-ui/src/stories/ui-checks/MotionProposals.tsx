@@ -122,6 +122,11 @@ const PROPOSED_LOOK: [string, string, string][] = [
     '1px, whatever the outline.',
   ],
   [
+    'Pane group header',
+    'no line over the header: the pane’s edge runs down its sides and under the header, and only the member shown is boxed, on its top and sides, in the pane’s edge colour (the focus colour in the active pane) and width. The lines between the other members stay.',
+    'the pane’s edge goes around the whole card, over the header too, and the member shown has no box.',
+  ],
+  [
     'Float',
     'the same header as an active pane (the accent-dark ground), ✕ and minimize included, and a frame of the pane’s line in the focus colour.',
     'the same header, but the frame is always 1px of the theme’s green.',
