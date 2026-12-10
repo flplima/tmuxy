@@ -1,5 +1,5 @@
 /**
- * Input & Interaction E2E Tests (Layout, Keyboard Basics, Paste, International Input, Multi-Viewport)
+ * Input & Interaction E2E Tests (Layout, Keyboard Basics, Paste, Multi-Viewport)
  */
 
 const {
@@ -15,8 +15,6 @@ const {
   shownPanes,
   GRID_PANE,
   typeInTerminal,
-  typeComposedChar,
-  typeComposedText,
   pressEnter,
   sendKeyCombo,
   waitForPaneCount,
@@ -26,7 +24,6 @@ const {
   waitForCondition,
   pasteText,
 } = require('./helpers');
-const { tmuxSideOfSession } = require('./helpers/tmux-side');
 const { tmuxPanes } = require('./helpers/tmux-read');
 
 const BRACKETED_PASTE_SCRIPT = require('path').join(__dirname, 'helpers', 'bracketed-paste.py');
@@ -343,49 +340,6 @@ describeE2E('Scenario 2b: Browser Paste', {}, (ctx) => {
       expect(pasted?.trimEnd()).toBe(`PASTED:echo safe${kept}; touch /tmp/never`);
     }
   }, 60000);
-});
-
-// ==================== Scenario 2c: International Input ====================
-
-describeE2E('Scenario 2c: International Input', {}, (ctx) => {
-  test('dead-key, Option, AltGr and IME characters reach the shell as text', async () => {
-    await ctx.setupPage();
-    await focusTerminal(ctx.page);
-
-    // Three of the four ways a keyboard produces a character arrive wearing
-    // flags that read like a command chord (keyCode 229, altKey, ctrl+alt).
-    // Forwarded as tmux key names they become ESC-prefixed meta sequences the
-    // shell throws away — which is what made diacritics untypable.
-    const marker = `INTL${Date.now()}`;
-    const payload = 'áéõñçø@€日本語';
-
-    await typeInTerminal(ctx.page, `echo ${marker}`);
-    for (const ch of 'áéõñ') await typeComposedChar(ctx.page, ch, 'dead');
-    for (const ch of 'çø') await typeComposedChar(ctx.page, ch, 'option');
-    for (const ch of '@€') await typeComposedChar(ctx.page, ch, 'altgr');
-    await typeComposedText(ctx.page, '日本語');
-    await pressEnter(ctx.page);
-
-    // Echoed back by bash, so the assertion is on bytes the PROGRAM received
-    // through real tmux — not merely on what was painted while typing. Two
-    // occurrences: the command line, then echo's output.
-    //
-    // Wide CJK glyphs are rendered with the blank continuation cell tmux emits
-    // beside them, so the row reads "日 本 語"; compare with whitespace stripped.
-    const squash = (s) => s.replace(/\s+/g, '');
-    const expected = squash(`${marker}${payload}`);
-    await waitForCondition(
-      ctx.page,
-      async () => squash(await getTerminalText(ctx.page)).split(expected).length - 1 >= 2,
-      20000,
-      // CI has lost this twice with nothing to go on: show what the client
-      // drew and what tmux holds, a delivery fault apart from a drawing one.
-      async () =>
-        `the composed text to be on screen twice: typed, then echoed. Client screen: ` +
-        `${JSON.stringify((await getTerminalText(ctx.page)).trim().slice(-300))}\n` +
-        (await tmuxSideOfSession(ctx.page)),
-    );
-  }, 90000);
 });
 
 // ==================== Scenario 23: Multi-Viewport Layout ====================

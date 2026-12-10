@@ -166,10 +166,10 @@ Step 5 cannot be decided by "no modifiers held". Keyboards compose characters th
 | Path | What the keydown looks like | Example |
 | --- | --- | --- |
 | Dead key | the finished character on one keydown, stamped `keyCode` 229 because the OS composed it through the IME | `´` then `a` → `á` |
-| macOS Option as compose key | `altKey` set, but the letter already replaced by a non-ASCII character | Option+c → `ç` |
+| macOS Option as compose key | `altKey` set, the key's own character replaced by another | Option+c → `ç`; Option+Q on Turkish-Q → `@` |
 | AltGr third level | legacy ctrl+alt flags; only the `AltGraph` modifier state separates it from a real Ctrl+Alt chord | AltGr+Q on ABNT2 → `@` |
 
-Forwarded as a tmux key name, none is rejected — tmux accepts `send-keys M-ç` and delivers ESC + `ç`, an unbound meta sequence the application discards. The classifier reads a non-ASCII key under bare Alt (and any key with `AltGraph`) as text, an ASCII key under Alt as a chord, and anything under Ctrl or Cmd as a chord. IME composition bypasses keydown and sends the committed string whole on `compositionend`.
+Sent as a key name, tmux takes `send-keys M-ç` and delivers ESC + `ç`, a meta sequence the app discards. Text: any key with `AltGraph`; under bare Alt, a non-ASCII key, or on a Mac one that is not its physical key's (`code`) own character. Anything else under Alt, Ctrl or Cmd is a chord. IME composition bypasses keydown and sends the committed string whole on `compositionend`.
 
 ## Servers, Sessions and the 4-Step Connect Flow
 

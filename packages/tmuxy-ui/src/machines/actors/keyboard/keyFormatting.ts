@@ -69,6 +69,44 @@ function charCount(s: string): number {
   return Array.from(s).length;
 }
 
+/** The character a punctuation key's `code` names, unshifted, on a US layout. */
+const PUNCTUATION_CODE: Record<string, string> = {
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Backquote: '`',
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+};
+
+/** The character the physical key `code` names (KeyQ → q, Digit2 → 2), if any. */
+function baseCharOf(code: string): string | undefined {
+  const match = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(code);
+  if (match) return (match[1] ?? match[2]).toLowerCase();
+  return PUNCTUATION_CODE[code];
+}
+
+/**
+ * macOS Option as the layout's compose level: Option+Q is `@` on Turkish-Q,
+ * Option+7 is `|` on German. The keydown carries that character with altKey
+ * set, the same flags as an Alt chord; what tells them apart is that the
+ * character is not the one printed on the physical key. Elsewhere Alt+Shift+2
+ * is `@` too, and there it is the chord M-@, so this holds on a Mac only.
+ */
+function isOptionComposed(event: KeyboardEvent): boolean {
+  if (!event.altKey || event.ctrlKey || event.metaKey || charCount(event.key) !== 1) return false;
+  if (MACOS_OPTION_KEY_MAP[event.key]) return false;
+  if (event.key.codePointAt(0)! > 0x7f) return true;
+  if (!isMacPlatform()) return false;
+  const base = baseCharOf(event.code);
+  return base !== undefined && event.key.toLowerCase() !== base;
+}
+
 /**
  * True when the keydown carries literal text the user typed, rather than a
  * chord to be forwarded as a tmux key name.
@@ -78,7 +116,7 @@ export function isTextKey(event: KeyboardEvent): boolean {
   if (MACOS_OPTION_KEY_MAP[event.key]) return false;
   if (event.getModifierState?.('AltGraph')) return true;
   if (event.ctrlKey || event.metaKey) return false;
-  if (event.altKey) return event.key.codePointAt(0)! > 0x7f;
+  if (event.altKey) return isOptionComposed(event);
   return true;
 }
 
@@ -102,6 +140,7 @@ export function withKeyName(event: KeyboardEvent): KeyboardEvent {
 }
 
 export function formatTmuxKey(event: KeyboardEvent): string {
+  if (isOptionComposed(event)) return event.key;
   const modifiers: string[] = [];
   if (event.ctrlKey) modifiers.push('C');
   if (event.altKey || event.metaKey) modifiers.push('M');

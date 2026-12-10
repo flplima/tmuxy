@@ -215,13 +215,16 @@ async function typeInTerminal(page, text, { target } = {}) {
  * reproduction is the event the browser itself fires for them:
  *   'dead'   the accent key yields `Dead`, then the FINISHED character arrives
  *            stamped keyCode 229, because the OS composed it via the IME
- *   'option' macOS Option as a compose key: the character with altKey set
+ *   'option' macOS Option as a compose key: the character with altKey set,
+ *            on the physical key `code` (Option+KeyQ is `@` on Turkish-Q).
+ *            The page reads as a Mac while the key is down, since only there
+ *            is Alt a compose key; `code` defaults to none.
  *   'altgr'  the layout's third level (`@ { } ~` on ABNT2): legacy ctrl+alt
  *            flags plus the AltGraph modifier state that identifies it
  */
-async function typeComposedChar(page, char, via) {
+async function typeComposedChar(page, char, via, code = '') {
   await page.evaluate(
-    ({ char, via }) => {
+    ({ char, via, code }) => {
       const fire = (init) =>
         window.dispatchEvent(
           new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }),
@@ -230,12 +233,21 @@ async function typeComposedChar(page, char, via) {
         fire({ key: 'Dead', keyCode: 229 });
         fire({ key: char, keyCode: 229 });
       } else if (via === 'option') {
-        fire({ key: char, altKey: true });
+        asMac(() => fire({ key: char, code, altKey: true }));
       } else {
         fire({ key: char, ctrlKey: true, altKey: true, modifierAltGraph: true });
       }
+
+      function asMac(run) {
+        Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel', configurable: true });
+        try {
+          run();
+        } finally {
+          delete navigator.platform;
+        }
+      }
     },
-    { char, via },
+    { char, via, code },
   );
 }
 
