@@ -11,7 +11,7 @@
 import { part } from './demoParts';
 import { boxFor, cellOf, DESK, find, pane, placeWash, put, tab, WASH_STAGE } from './mockStages';
 import { COPY_PROPOSED } from './proposalSteps';
-import { COPY_FLASH_ONCE } from './motionProposals';
+import { COPY_FLASH_ONCE } from './motionSpecs';
 import { MENU_ROOT, PhoneMenuPage } from './PhoneMock';
 import { CloseGlyph } from './mockGlyphs';
 import {

@@ -20,7 +20,7 @@ import {
   STACK_JOIN,
   STACK_LEAVE,
   STACK_SLIDE,
-} from './motionProposals';
+} from './motionSpecs';
 import { PLACES, STAGES } from './motionsStack';
 import * as S from './stackDemoSteps';
 

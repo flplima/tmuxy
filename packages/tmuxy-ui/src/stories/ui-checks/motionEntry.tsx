@@ -37,7 +37,7 @@ export interface MotionEntry {
   ahead?: Ahead;
 }
 
-/** A motion the mocks make as a proposal (`motionProposals.ts`) and the app does not make yet. */
+/** A motion the mocks make as a proposal (`motionSpecs.ts`) and the app does not make yet. */
 export interface Ahead {
   /** The proposal's section on the page. */
   proposal: string;

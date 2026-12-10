@@ -5,7 +5,7 @@
  * again, a row dragged out is dragged back, a card moved is moved back.
  * Today's steps play what the app does (a new row on a key, a swap once the
  * pointer rests on a row, landing at once or on the pane clock); the
- * proposed ones play the drags and timings of `motionProposals.ts`.
+ * proposed ones play the drags and timings of `motionSpecs.ts`.
  */
 
 import type { Timeline } from 'animejs';
@@ -22,7 +22,7 @@ import {
   STACK_JOIN,
   STACK_LEAVE,
   STACK_SLIDE,
-} from './motionProposals';
+} from './motionSpecs';
 import { DRAG_MS, DRAGGED_OPACITY } from './groupSteps';
 import type { Frame } from './motionCompare';
 import { glide, handPace, holdShift, press, putPointer, REACH_MS, type Pt } from './pointer';

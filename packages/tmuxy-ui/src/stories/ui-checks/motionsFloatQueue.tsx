@@ -6,7 +6,7 @@
  * unmounted at once and a pill takes its place in the queue
  * (`FloatQueue.tsx`); a click on the pill brings it back, and it mounts again
  * with the float's own `float-appear`, in place. The mocks play a proposal
- * (`motionProposals.ts`, `floatQueueSteps.ts`): the float shrinks into its
+ * (`motionSpecs.ts`, `floatQueueSteps.ts`): the float shrinks into its
  * pill and grows back out of it.
  */
 
@@ -21,7 +21,7 @@ import {
   FLOAT_RESTORE_FADE,
   PILL_CUE,
   REDUCED_FADE,
-} from './motionProposals';
+} from './motionSpecs';
 import { PiecePair } from './ProposalPair';
 import type { Proposal } from './motionsProposed';
 import { MINIMIZE_NOW, MINIMIZE_PROPOSED, placePointer } from './floatQueueSteps';

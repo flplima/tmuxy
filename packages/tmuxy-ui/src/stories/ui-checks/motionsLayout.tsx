@@ -38,7 +38,7 @@ import {
   TRANSITION_NORMAL,
   type Moves,
 } from './motionReference';
-import { FLOAT_OPEN, FOCUS_CUE } from './motionProposals';
+import { FLOAT_OPEN, FOCUS_CUE } from './motionSpecs';
 import {
   by,
   click,

@@ -16,7 +16,7 @@ import { listed, type StepInfo } from './motionEntry';
 import { PiecePair, ScenePair } from './ProposalPair';
 import * as S from './proposalSteps';
 import { FLOAT_HIDDEN } from './motionReference';
-import { COPY_FLASH_ON_MS, FLOAT_SCALE, REDUCED_FADE, ZOOM_OTHERS_SCALE } from './motionProposals';
+import { COPY_FLASH_ON_MS, FLOAT_SCALE, REDUCED_FADE, ZOOM_OTHERS_SCALE } from './motionSpecs';
 import { GROUP_PROPOSALS } from './motionsGroups';
 import { FLOAT_QUEUE_PROPOSALS } from './motionsFloatQueue';
 import { STACK_PROPOSALS } from './stackProposals';

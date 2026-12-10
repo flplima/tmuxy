@@ -11,7 +11,7 @@ import moves from '../fixtures/gen/ui-check-moves.json';
 import stack from '../fixtures/gen/ui-check-stack.json';
 import zoom from '../fixtures/gen/ui-check-zoom.json';
 import { AT_ONCE, PANE_ENTER, PANE_SIZE, PANE_ZOOM } from './motionReference';
-import { CLOSE_FOLD, SPLIT_GROW, SWAP_GLIDE, ZOOM_GROW } from './motionProposals';
+import { CLOSE_FOLD, SPLIT_GROW, SWAP_GLIDE, ZOOM_GROW } from './motionSpecs';
 import { settle } from './paneReferences';
 import { SPLIT_PROPOSED, SWAP_PROPOSED, ZOOM_PROPOSED } from './proposalSteps';
 import { sceneDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';

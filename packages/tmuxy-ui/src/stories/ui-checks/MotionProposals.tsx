@@ -179,8 +179,8 @@ export function MotionProposals() {
     <div data-motion-proposals className="mp-page">
       <p style={notice}>
         <strong>The mocks already move this way; the app does not yet.</strong> Every mock on this
-        page plays these motions as proposed, from <code>motionProposals.ts</code>. Here each one
-        plays twice over the same scene, in step: <strong>App today</strong> on the left, from{' '}
+        page plays these motions as proposed, from <code>motionSpecs.ts</code>. Here each one plays
+        twice over the same scene, in step: <strong>App today</strong> on the left, from{' '}
         <code>motionReference.ts</code>, and <strong>Mock (proposed)</strong> on the right. The
         motion checks still hold the app to its motion today; no check compares a proposal with the
         app.

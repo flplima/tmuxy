@@ -4,7 +4,7 @@
  * header, one shown at a time. In the app a member's tab click, a drop on a
  * header (`pane-group join`) and a member's tab dragged out
  * (`pane-group leave`) change the group, and none of it animates beyond the
- * pane clock. The mocks play proposals (`motionProposals.ts`, `groupSteps.ts`):
+ * pane clock. The mocks play proposals (`motionSpecs.ts`, `groupSteps.ts`):
  * a cross fade between members, and Shift drags, a new action, to join a group
  * from anywhere on a pane and to leave one, each pane folding into its tab
  * and opening out of it.
@@ -23,7 +23,7 @@ import {
   GROUP_JOIN,
   GROUP_LEAVE,
   GROUP_SWITCH,
-} from './motionProposals';
+} from './motionSpecs';
 import { TERMINAL_GLYPH } from './mockGlyphs';
 import './groupGhost.css';
 import { PiecePair } from './ProposalPair';

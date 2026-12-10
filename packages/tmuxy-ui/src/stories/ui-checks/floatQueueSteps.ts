@@ -7,7 +7,7 @@
  * goes to the float's minimize button and presses it, then comes back and
  * presses the pill. Today's steps play what the app does (the float gone at
  * once; back, it unfolds in place as when it opens); the proposed ones play
- * `motionProposals.ts`: the float shrinks into the pill and grows back out
+ * `motionSpecs.ts`: the float shrinks into the pill and grows back out
  * of it.
  */
 
@@ -22,7 +22,7 @@ import {
   FLOAT_RESTORE,
   FLOAT_RESTORE_FADE,
   PILL_CUE,
-} from './motionProposals';
+} from './motionSpecs';
 import { click, CLICK_MS, glide, putPointer, REACH_MS, spot, type Pt } from './pointer';
 
 type PieceStep = Step<HTMLElement>;

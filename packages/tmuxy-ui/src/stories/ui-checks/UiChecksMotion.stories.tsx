@@ -6,7 +6,7 @@
  * on the left of the app, so a person sees both move; once the check is
  * over it replays the motion and its way back in a loop (motionLoop.ts),
  * the app holds its end. Where the mocks are ahead of the app (a split, a
- * close, a zoom, a float: `motionProposals.ts`), that loop plays the
+ * close, a zoom, a float: `motionSpecs.ts`), that loop plays the
  * proposal, for the eye; the check still holds the app to its motion today.
  */
 
@@ -49,7 +49,7 @@ import {
   zoomInProposed,
   zoomOutProposed,
 } from './proposalSteps';
-import { CLOSE_FOLD, FLOAT_CLOSE, FLOAT_OPEN, SPLIT_GROW, ZOOM_GROW } from './motionProposals';
+import { CLOSE_FOLD, FLOAT_CLOSE, FLOAT_OPEN, SPLIT_GROW, ZOOM_GROW } from './motionSpecs';
 import { LoopPlayer, livePlayers } from './motionLoop';
 import { checkCycle, checkPlayback, setPlayback } from './loopCheck';
 import { MotionCatalogue, MotionTable } from './MotionCatalogue';

@@ -20,7 +20,7 @@ import {
   STACK_JOIN,
   STACK_LEAVE,
   STACK_SLIDE,
-} from './motionProposals';
+} from './motionSpecs';
 import { paneOf, stackScene, type Row, type StackLayout } from './stackScenes';
 import type { MockScene } from './UiMock';
 import {

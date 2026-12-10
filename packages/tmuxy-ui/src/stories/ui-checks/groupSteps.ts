@@ -6,7 +6,7 @@
  * goes into the group and back out, so it ends where it began. Today's steps
  * play what the app does (a drop on a header, a member's tab dragged out,
  * the group's changes landing on the pane clock or at once); the proposed
- * ones play the Shift drags and the motions of `motionProposals.ts`.
+ * ones play the Shift drags and the motions of `motionSpecs.ts`.
  */
 
 import type { Timeline } from 'animejs';
@@ -24,7 +24,7 @@ import {
   GROUP_LEAVE,
   GROUP_SWITCH,
   SPLIT_FADE_IN,
-} from './motionProposals';
+} from './motionSpecs';
 import {
   click,
   CLICK_MS,

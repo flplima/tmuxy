@@ -3,7 +3,7 @@
  * makes it today, over the same scene: the pair a proposal's two demos play
  * (`motionsProposed.tsx`). Today's steps use the app's references
  * (`motionReference.ts`, `paneReferences.ts`); the proposed ones use
- * `motionProposals.ts` only. The proposed motions are also written here as
+ * `motionSpecs.ts` only. The proposed motions are also written here as
  * references over a mock's sides, for every mock that plays them: the `Every
  * motion` demos and the loops beside the app in `UI checks/Motion`.
  */
@@ -52,7 +52,7 @@ import {
   ZOOM_OTHERS_IN_DELAY,
   ZOOM_OTHERS_OUT,
   ZOOM_OTHERS_SCALE,
-} from './motionProposals';
+} from './motionSpecs';
 
 type SceneStep = Step<SceneStates>;
 type PieceStep = Step<HTMLElement>;

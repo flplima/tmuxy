@@ -3,7 +3,7 @@
  * its from- and to-boxes, the app's elements sampled while the same action
  * runs through the app's user path, the mock played beside it for the eye,
  * then every sample compared with the timeline seeked to its time. Where
- * the mocks are ahead of the app (`motionProposals.ts`), the mock's loop
+ * the mocks are ahead of the app (`motionSpecs.ts`), the mock's loop
  * afterwards plays the proposal (`eye`); the check stays on the reference.
  */
 
