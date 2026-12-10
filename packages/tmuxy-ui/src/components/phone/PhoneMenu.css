@@ -16,7 +16,7 @@
   align-items: center;
   justify-content: center;
   height: 40px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-medium) 35%, transparent);
+  border-bottom: var(--hair) solid color-mix(in srgb, var(--border-medium) 35%, transparent);
 }
 
 .phone-menu-title {
@@ -91,7 +91,7 @@
   min-height: 44px;
   padding: 0 14px;
   border: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-medium) 20%, transparent);
+  border-bottom: var(--hair) solid color-mix(in srgb, var(--border-medium) 20%, transparent);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -149,5 +149,5 @@
 
 .phone-menu-gap {
   height: 12px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-medium) 20%, transparent);
+  border-bottom: var(--hair) solid color-mix(in srgb, var(--border-medium) 20%, transparent);
 }

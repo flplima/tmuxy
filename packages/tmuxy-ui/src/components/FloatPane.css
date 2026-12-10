@@ -1,9 +1,11 @@
-/* Border on the outer modal-container so its overflow:hidden doesn't clip it. */
+/* A float is framed as a pane with the keyboard: the pane's line in the
+   focus colour, on the outer modal-container so its overflow:hidden doesn't
+   clip it. */
 .float-modal .modal-container {
-  border: 1px solid var(--accent-green);
+  border: var(--pane-line) solid var(--pane-focus-border);
   /* FloatPane centres the float's cells; the border lies outside them, so
-     it steps back its own width, or the float sits 1px right and low. */
-  margin: -1px;
+     it steps back its own width, or the float sits right and low. */
+  margin: calc(-1 * var(--pane-line));
   box-shadow: var(--shadow-lg);
   animation: float-appear 200ms ease-out both;
 }

@@ -26,6 +26,7 @@ import {
   type MockScene,
 } from './UiMock';
 import './demoMock.css';
+import './phoneLines.css';
 
 /** A phone upright, as wide as a common phone and as tall. */
 export const PHONE_SCREEN = { width: 390, height: 844 } as const;

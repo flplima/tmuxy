@@ -1,0 +1,64 @@
+/* The phone's hairlines, one device pixel whatever the mock's zoom
+   (`--uim-hair`, which MotionDemo works out from it); the app's are borders of
+   `--hair` (styles/phone.css). Chrome draws a border or an outline at least
+   one CSS pixel wide after the mock's zoom, so each line here is an inset
+   shadow (or a ring), which it draws as thin as asked. A phone pane is edge to edge, so
+   its ring takes the place of the theme's card shadow. */
+.uim.uim-phone {
+  --pane-line: var(--uim-hair, 1px);
+}
+
+.uim.uim-phone .uim-pane {
+  outline: none;
+  box-shadow: 0 0 0 min(var(--pane-outline-width), var(--pane-line))
+    color-mix(in srgb, var(--border-medium) 35%, transparent);
+}
+
+.uim.uim-phone .uim-pane-on {
+  box-shadow: 0 0 0 min(var(--pane-outline-width), var(--pane-line)) var(--pane-focus-border);
+}
+
+/* The header's rule as a box of no height with a shadow the line's width,
+   lifted to end at the header's foot: a box that thin snaps to two pixels. */
+.uim.uim-phone .uim-head::after {
+  height: 0;
+  box-shadow: 0 calc(-0.5 * var(--pane-line)) 0 calc(0.5 * var(--pane-line))
+    var(--pane-header-border);
+}
+
+.uim.uim-phone .uim-pane-on .uim-head::after {
+  box-shadow: 0 calc(-0.5 * var(--pane-line)) 0 calc(0.5 * var(--pane-line))
+    var(--pane-header-border-active);
+}
+
+.uim.uim-phone .uim-keys {
+  border-top: none;
+  box-shadow: inset 0 var(--pane-line) 0 var(--border-medium);
+}
+
+.uim.uim-phone .uim-key {
+  border: none;
+  box-shadow: inset calc(-1 * var(--pane-line)) calc(-1 * var(--pane-line)) 0 var(--border-medium);
+}
+
+.uim.uim-phone :is(.uim-phone-views, .uim-compose-bar) {
+  border-bottom: none;
+  box-shadow: inset 0 calc(-1 * var(--pane-line)) 0 var(--border-medium);
+}
+
+.uim.uim-phone .uim-phone-menu-bar {
+  border-bottom: none;
+  box-shadow: inset 0 calc(-1 * var(--pane-line)) 0
+    color-mix(in srgb, var(--border-medium) 35%, transparent);
+}
+
+.uim.uim-phone .uim-phone-menu-row {
+  border-bottom: none;
+  box-shadow: inset 0 calc(-1 * var(--pane-line)) 0
+    color-mix(in srgb, var(--border-medium) 20%, transparent);
+}
+
+.uim-demo-scene:has(> .uim.uim-phone) {
+  outline: none;
+  box-shadow: 0 0 0 var(--uim-hair, 1px) var(--border-medium);
+}

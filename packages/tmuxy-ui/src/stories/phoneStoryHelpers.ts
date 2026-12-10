@@ -86,3 +86,27 @@ export async function phoneGridSettled(root: Element) {
     { timeout: 8000, interval: 100 },
   );
 }
+
+/**
+ * Every line on the phone is a hairline, one device pixel: the key row's top
+ * and its grid, the sheet's tab rule, the pane's outline and its header's
+ * rule. A border thinner than a device pixel computes as one.
+ */
+export function expectHairlines(root: Element): void {
+  const hair = 1 / window.devicePixelRatio;
+  const width = (selector: string, property: string, pseudo?: string) =>
+    parseFloat(getComputedStyle(root.querySelector(selector)!, pseudo).getPropertyValue(property));
+  const lines = {
+    'key row top': width('.key-row', 'border-top-width'),
+    'key right': width('.key-row-key', 'border-right-width'),
+    'sheet tab rule': width('.phone-tabs', 'border-bottom-width'),
+    'pane outline': width('.pane-layout-item', 'outline-width'),
+    'header rule': width('.pane-header', 'height', '::after'),
+  };
+  for (const [line, px] of Object.entries(lines)) {
+    expect({ line, px: Math.round(px * 100) / 100 }).toEqual({
+      line,
+      px: Math.round(hair * 100) / 100,
+    });
+  }
+}

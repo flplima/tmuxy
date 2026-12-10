@@ -1,8 +1,8 @@
-/* Sits over the pane container (which is positioned), above panes, floats
-   and the tab overview. */
+/* Over the whole app, its tab strip and status line too (App.tsx mounts it
+   at the app's root), above panes, floats and the tab overview. */
 
 .connection-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: var(--z-connection-overlay);
   display: flex;
@@ -13,8 +13,8 @@
   user-select: none;
 }
 
-/* First load: the frame a pane will occupy, in the theme's colours, so the
-   screen already has the shape of the app while tmux answers. */
+/* First load: the frame a pane will occupy, in the pane area, under the
+   overlay. */
 .connection-placeholder {
   position: absolute;
   inset: 0 12px 4px;
@@ -34,7 +34,7 @@
 }
 
 /* The blur: over the placeholder on first load, over the last snapshot of
-   the panes behind a fatal or a detach. */
+   the app behind a fatal or a detach. */
 .connection-overlay-scrim {
   position: absolute;
   inset: 0;

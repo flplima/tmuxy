@@ -46,9 +46,6 @@
   --border-medium: #44475a;
   --border-light: #525570;
 
-  --pane-header-text-active: var(--text-primary);
-  --pane-header-text-inactive: #95a0bf;
-
   --accent-green: #50fa7b;
   /* The accent: dracula's green, exactly; on the light face it is darkened
      just enough to read at 4.5:1, hue and saturation kept. */
@@ -80,18 +77,8 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.6);
 
-  /* The headers and the active outline, the design's values: the header a
-     step off the pane, the active one the pane tinted 16% with the accent,
-     the outline the accent stepped back to 60% toward the pane. Inactive
-     titles are dracula's comment, lifted to 4.5:1 on the header.
-     The line under a header is its inactive title 30% over it, the
-     active one's the outline. */
-  --pane-header-bg: #353746;
-  --pane-header-bg-active: #2e4b41;
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #40a75f;
-  --pane-header-border: #52576a;
-  --pane-header-border-active: var(--pane-focus-border);
-  --pane-header-accent: var(--pane-header-text-active);
 }
 
 :root.theme-light {
@@ -135,9 +122,6 @@
   --border-medium: #d0d0d0;
   --border-light: #c0c0c0;
 
-  --pane-header-text-active: var(--text-primary);
-  --pane-header-text-inactive: #5c6b99;
-
   --accent-green: #007a3e;
   --theme-accent: #047e23;
   --accent-orange: #c2410c;
@@ -166,12 +150,6 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
 
-  /* The headers, the line under each and the active outline, by the dark
-     face's rules. */
-  --pane-header-bg: #f0f0ef;
-  --pane-header-bg-active: #d1e4d1;
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #66af76;
-  --pane-header-border: #c4c8d5;
-  --pane-header-border-active: var(--pane-focus-border);
-  --pane-header-accent: var(--pane-header-text-active);
 }

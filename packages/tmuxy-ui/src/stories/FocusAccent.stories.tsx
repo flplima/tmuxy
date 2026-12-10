@@ -38,7 +38,7 @@ export const TheAccentFollowsTheKeyboard: Story = {
       story: { inline: false, iframeHeight: 500 },
       description: {
         story:
-          'With the keyboard in the panes the active pane’s outline wears the accent; opening the tree column and focusing it hands it to the column’s title, and leaving the column takes it back. The current tab wears the accent throughout. Asserted on the painted colours, with the theme’s own tokens as the expected values — a rule that never applied would pass a class check.',
+          'With the keyboard in the panes the active pane’s outline wears the accent, and its header the accent taken most of the way to black under the accent’s title; opening the tree column and focusing it hands it to the column’s title, and leaving the column takes it back. The current tab wears the accent throughout. Asserted on the painted colours, with the theme’s own tokens as the expected values — a rule that never applied would pass a class check.',
       },
     },
   },
@@ -64,6 +64,11 @@ export const TheAccentFollowsTheKeyboard: Story = {
     };
     const accentPainted = painted('--theme-accent');
     const outlinePainted = painted('--pane-focus-border');
+    // The active pane's header is drawn from the accent too: its ground the
+    // accent taken 75% of the way to black, its title the accent lifted to
+    // read there.
+    const headerGroundPainted = painted('--pane-header-bg-active');
+    const headerTitlePainted = painted('--pane-header-accent');
 
     const activeTab = () => canvasElement.querySelector<HTMLElement>('.tab-name-active')!;
     const activePane = () =>
@@ -72,6 +77,9 @@ export const TheAccentFollowsTheKeyboard: Story = {
     await waitFor(() => {
       expect(getComputedStyle(activePane()).outlineColor).toBe(outlinePainted);
       expect(colourOf(activeTab())).toBe(accentPainted);
+      const header = activePane().querySelector('.pane-header')!;
+      expect(getComputedStyle(header).backgroundColor).toBe(headerGroundPainted);
+      expect(colourOf(header.querySelector('.pane-tab-title')!)).toBe(headerTitlePainted);
     });
 
     await userEvent.keyboard('{Control>}a{/Control}s');

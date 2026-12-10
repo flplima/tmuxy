@@ -49,8 +49,6 @@
   /* The accent: gruvbox's yellow, for the current tab and the active pane's
      title alike. */
   --theme-accent: var(--term-yellow);
-  --pane-header-text-active: var(--theme-accent);
-  --pane-header-text-inactive: #a59581;
 
   --accent-green: #98971a;
   --accent-orange: #fe8019;
@@ -78,17 +76,8 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.6);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.6);
 
-  /* The headers and the active outline, the design's values: the header a
-     step off the pane, the active one the pane tinted 16% with the accent,
-     the outline the accent stepped back to 60% toward the pane. Inactive
-     titles are gruvbox's gray, lifted to 4.5:1 on the header.
-     The line under a header is its inactive title 30% over it, the
-     active one's the outline. */
-  --pane-header-bg: #312f2e;
-  --pane-header-bg-active: #443a27;
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #916c24;
-  --pane-header-border: #544e47;
-  --pane-header-border-active: var(--pane-focus-border);
 }
 
 :root.theme-light {
@@ -133,8 +122,6 @@
 
   /* Gruvbox's yellow, a shade darker so it reads at 4.5:1 on the cream. */
   --theme-accent: #8b5b0f;
-  --pane-header-text-active: #825713;
-  --pane-header-text-inactive: #70655b;
 
   --accent-green: #797403;
   --accent-orange: #af3a03;
@@ -163,12 +150,6 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
 
-  /* The headers, the line under each and the active outline, by the dark
-     face's rules. */
-  --pane-header-bg: #f3e6bd;
-  --pane-header-bg-active: #e9d9aa;
+  /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #b89759;
-  --pane-header-border: #ccbfa0;
-  --pane-header-border-active: var(--pane-focus-border);
-  --pane-header-accent: var(--pane-header-text-active);
 }

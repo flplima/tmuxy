@@ -240,7 +240,7 @@
   display: flex;
   align-items: center;
   height: calc(var(--pane-header-height) - var(--pane-inset));
-  background: var(--pane-header-bg);
+  background: var(--pane-header-pattern), var(--pane-header-bg);
   color: var(--pane-header-text-inactive);
   font-size: calc(var(--tmuxy-font-size, 15px) * 0.75);
 }
@@ -249,12 +249,20 @@
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 1px;
+  height: var(--pane-line);
   background: var(--pane-header-border);
 }
 
-.uim-pane-on .uim-head {
-  background: var(--pane-header-bg-active);
+/* The active header (and a float's): the accent's dark ground, its text the
+   lifted accent; a title on a ground of its own (lisa's) takes that ground. */
+.uim :is(.uim-pane-on, .uim-float) .uim-head {
+  background: var(--pane-header-pattern-active), var(--pane-header-bg-active);
+  color: var(--pane-header-accent);
+}
+
+.uim :is(.uim-pane-on, .uim-float) .uim-head:not(.uim-group-head),
+.uim .uim-pane-on .uim-share-on {
+  --pane-title-bg: var(--pane-header-bg-active);
 }
 
 .uim-pane-on .uim-head::after {
@@ -271,7 +279,7 @@
 }
 
 /* The icon is the Nerd Font's terminal glyph at three quarters of the
-   header, a step quieter than the title; the active pane's in its accent. */
+   header, a step quieter than the title, in the header's colour. */
 .uim-icon-glyph {
   display: flex;
   align-items: center;
@@ -280,10 +288,6 @@
   height: calc(var(--pane-header-height) * 0.75);
   font-size: calc(var(--pane-header-height) * 0.75);
   opacity: 0.7;
-}
-
-.uim-pane-on .uim-icon-glyph {
-  color: var(--pane-header-accent);
 }
 
 /* Lisa centres the title (--pane-title-align); the others start it after the
@@ -311,13 +315,8 @@
     0.75ch 0 0 var(--pane-title-bg);
 }
 
-.uim-pane-on .uim-tab-title {
-  color: var(--pane-header-accent);
-}
-
 /* The close is a button in the app, which keeps the browser's own control
-   font rather than the theme's; the same quiet tone on every header, at half
-   strength. */
+   font rather than the theme's; the header's colour at half strength. */
 .uim-close {
   font: -webkit-small-control;
   font-size: calc(var(--pane-header-height) * 0.6);
@@ -458,9 +457,9 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--term-background);
-  /* The app's float frame: a 1px border outside its cells, in the theme's
-     green, and the modal's rounding. */
-  border: 1px solid var(--accent-green);
+  /* Framed as a pane with the keyboard: the pane's line in the focus colour,
+     outside its cells, and the modal's rounding. */
+  border: var(--pane-line) solid var(--pane-focus-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
 }
@@ -470,39 +469,33 @@
    minimize and a close on the right (FloatPane.tsx, PaneHeaderArea.tsx). */
 .uim-float .uim-head {
   height: var(--pane-header-height);
-  background: var(--pane-header-bg-active);
 }
 
 .uim-float .uim-head::after {
   background: var(--pane-header-border-active);
 }
 
-.uim-float :is(.uim-tab-title, .uim-icon-glyph) {
-  color: var(--pane-header-accent);
-}
-
 /* A pane group's header (`.pane-tabs-group`, pane-header.css): one equal
-   share per member, a quiet line between them, each with its icon, title
-   and ✕; a parked member's share dimmed by its ground, and in the quiet
-   text, since the accent marks the pane being typed into. */
+   share per member, a line as wide as the pane's between them, each with
+   its icon, title and ✕. A parked member reads as an inactive pane's header;
+   in a pane without the keyboard the member shown is the same gray a step
+   stronger. In the active pane only the member shown takes the active
+   ground; the rest of the strip keeps the inactive one. */
 .uim-group-head {
   align-items: stretch;
 }
 
 .uim-share {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   display: flex;
   align-items: center;
-  border-right: 1px solid color-mix(in srgb, var(--border-medium) 50%, transparent);
+  border-right: var(--pane-line) solid color-mix(in srgb, var(--border-medium) 50%, transparent);
 }
 
 .uim-share:last-child {
   border-right: none;
-}
-
-.uim-share:not(.uim-share-on) {
-  background-color: color-mix(in srgb, #000 22%, transparent);
 }
 
 .uim-share .uim-tab-title {
@@ -511,6 +504,58 @@
   overflow: hidden;
 }
 
-.uim-pane-on .uim-share:not(.uim-share-on) :is(.uim-tab-title, .uim-icon-glyph) {
+.uim .uim-share:not(.uim-share-on) {
   color: var(--pane-header-text-inactive);
+}
+
+.uim .uim-pane:not(.uim-pane-on) .uim-share-on {
+  color: var(--pane-header-text-shown);
+}
+
+.uim .uim-pane-on .uim-group-head {
+  background: var(--pane-header-pattern-active), var(--pane-header-bg);
+}
+
+.uim .uim-pane-on .uim-share-on {
+  background-color: var(--pane-header-bg-active);
+}
+
+/* No line over a group's header: the pane's edge drops its top
+   (pane-layout.css), the line under the header is that edge, and the member
+   shown is boxed in it on its top and sides, inside the header, covering the
+   lines beside it; a side on the pane's own edge is left to that edge. */
+.uim .uim-pane:has(> .uim-group-head) {
+  --pane-edge: color-mix(in srgb, var(--border-medium) 35%, transparent);
+  clip-path: inset(calc(var(--pane-inset) + var(--pane-head-cut)) -100vmax -100vmax);
+}
+
+.uim .uim-pane-on:has(> .uim-group-head) {
+  --pane-edge: var(--pane-focus-border);
+}
+
+.uim .uim-pane .uim-group-head::after {
+  height: var(--pane-edge-width);
+  background: var(--pane-edge);
+}
+
+.uim .uim-share-on,
+.uim .uim-share:has(+ .uim-share-on) {
+  border-right-color: transparent;
+}
+
+.uim .uim-share-on::before {
+  content: '';
+  position: absolute;
+  inset: var(--pane-head-cut) calc(-1 * var(--pane-line)) var(--pane-edge-width);
+  border: var(--pane-edge-width) solid var(--pane-edge);
+  border-bottom: none;
+  pointer-events: none;
+}
+
+.uim .uim-share-on:first-child::before {
+  left: calc(-1 * var(--pane-outline-width));
+}
+
+.uim .uim-share-on:last-child::before {
+  right: calc(-1 * var(--pane-outline-width));
 }

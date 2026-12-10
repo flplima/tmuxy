@@ -13,6 +13,9 @@
    `--phone-status-row`, `--phone-landscape-keys`) on the app body. */
 .app-body-phone {
   --phone-card-radius: 16px;
+  /* Every line on the phone is a hairline (--hair): the panes' outline and
+     their headers' rules too. */
+  --pane-line: var(--hair);
   flex-direction: column;
   background-color: var(--term-black);
 }
@@ -146,6 +149,10 @@
   touch-action: none;
 }
 
+.app-body-phone .pane-layout-item {
+  outline-width: min(var(--pane-outline-width), var(--hair));
+}
+
 .phone-divider-handle {
   width: 40px;
   height: 5px;
@@ -178,12 +185,12 @@
 
 .phone-side-left {
   grid-area: 1 / 1;
-  border-right: 1px solid var(--border-medium);
+  border-right: var(--hair) solid var(--border-medium);
 }
 
 .phone-side-right {
   grid-area: 1 / 3;
-  border-left: 1px solid var(--border-medium);
+  border-left: var(--hair) solid var(--border-medium);
 }
 
 .app-body-phone.is-landscape .phone-pty {
@@ -198,8 +205,8 @@
 
 /* The row's top hairline and its keys make `--phone-landscape-keys`. */
 .app-body-phone.is-landscape .key-row-key {
-  height: calc(var(--phone-landscape-keys) - 1px);
-  border-width: 0 1px 0 0;
+  height: calc(var(--phone-landscape-keys) - var(--hair));
+  border-width: 0 var(--hair) 0 0;
   font-size: 12px;
 }
 
@@ -362,7 +369,7 @@
   display: flex;
   flex: none;
   height: 32px;
-  border-bottom: 1px solid var(--border-medium);
+  border-bottom: var(--hair) solid var(--border-medium);
 }
 
 .phone-tab {
@@ -392,7 +399,7 @@
 .phone-tab.is-active::after {
   position: absolute;
   right: 18%;
-  bottom: -1px;
+  bottom: calc(-1 * var(--hair));
   left: 18%;
   height: 3px;
   border-radius: 3px 3px 0 0;
