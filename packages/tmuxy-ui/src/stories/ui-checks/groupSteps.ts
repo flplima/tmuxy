@@ -3,10 +3,8 @@
  * two panes (`make` on the left, `git` on the right, the one with the
  * keyboard) and a layer of the same session once `git` has joined `make`'s
  * group: one pane, its header shared out between the two members. Each pass
- * goes into the group and back out, so it ends where it began. Today's steps
- * play what the app does (a drop on a header, a member's tab dragged out,
- * the group's changes landing on the pane clock or at once); the proposed
- * ones play the Shift drags and the motions of `motionSpecs.ts`.
+ * goes into the group and back out, so it ends where it began: the Shift
+ * drags, and a click on each member's tab, on the app's timings.
  */
 
 import type { Timeline } from 'animejs';
@@ -15,16 +13,17 @@ import { boxFor, pane } from './mockStages';
 import { move, type Step } from './motionEntry';
 import { relativeBox } from './drawnCompare';
 import type { Frame } from './motionCompare';
-import { AT_ONCE, PANE_ENTER, type Timing } from './motionReference';
 import {
+  AT_ONCE,
   GROUP_CUE,
   GROUP_GHOST_OPACITY,
   GROUP_JOIN,
   GROUP_JOIN_FADE,
   GROUP_LEAVE,
+  GROUP_LEAVE_FADE,
   GROUP_SWITCH,
-  SPLIT_FADE_IN,
-} from './motionSpecs';
+  type Timing,
+} from './motionReference';
 import {
   click,
   CLICK_MS,
@@ -93,9 +92,9 @@ const boxMoves = (a: Frame, b: Frame) =>
 const placeAt = (tl: Timeline, el: HTMLElement, f: Frame, opacity: number, at: number) =>
   tl.set(el, { ...Object.fromEntries(BOX.map((k) => [k, px(f[k])])), opacity }, at);
 
-/** A piece over `el`'s box (`edit` changing it first). */
-function cover(piece: HTMLElement, el: Element, edit = (b: Frame) => b) {
-  const box = edit({ ...boxFor(piece, el), opacity: 1 });
+/** A piece over `el`'s box. */
+function cover(piece: HTMLElement, el: Element) {
+  const box = boxFor(piece, el);
   for (const k of BOX) piece.style.setProperty(k, px(box[k]));
 }
 
@@ -152,17 +151,9 @@ function ghostHeads(s: HTMLElement) {
 export function placeGroup(s: HTMLElement) {
   const g = spots(s);
   cover(part(s, 'cue'), g.make);
-  cover(part(s, 'ghost'), g.git);
   cover(part(s, 'join-ghost'), g.make.querySelector('.uim-head')!);
   // The half `git` takes when it leaves: its own box beside `make`.
   cover(part(s, 'leave-ghost'), g.git);
-  cover(part(s, 'whole'), inLayer(s, '[data-pane-id="%0"]'));
-  // The app's mark for a drop at the end of a header: a 3px bar inside its right edge.
-  cover(part(s, 'mark'), g.make.querySelector('.uim-head')!, (b) => ({
-    ...b,
-    left: b.left + b.width - 3,
-    width: 3,
-  }));
   const pointer = part(s, 'pointer');
   pointer.style.left = px(g.gitHead.x);
   pointer.style.top = px(g.gitHead.y);
@@ -172,70 +163,11 @@ export function placeGroup(s: HTMLElement) {
 /* Join and leave by a drag. */
 
 /**
- * Today: `git` dragged by its header onto `make`'s header, lifted where it is
- * (`.pane-dragging`), the ghost on its own box and the drop mark at the
- * header's end; released, it is gone at once and `make` grows.
- */
-const JOIN_NOW: PieceStep = {
-  label: 'drop on the header',
-  timing: PANE_ENTER,
-  lead: DRAG_MS,
-  note: 'the dropped pane goes at once; the pane left grows, as after a close',
-  hand: (s, tl, t, at) => {
-    const g = spots(s);
-    press(tl, s, true, t);
-    glide(tl, s, g.gitHead, g.makeHead, DRAG_MS, t);
-    tl.set(g.git, { opacity: DRAGGED_OPACITY }, t);
-    tl.set(part(s, 'ghost'), { opacity: 1 }, t);
-    tl.set(part(s, 'mark'), { opacity: 1 }, t + DRAG_MS * 0.8);
-    press(tl, s, false, at);
-    for (const name of ['ghost', 'mark']) tl.set(part(s, name), { opacity: 0 }, at);
-  },
-  play: (s, tl, at) => {
-    const g = spots(s);
-    placeAt(tl, g.git, g.boxes.share, 0, at);
-    move(tl, g.make, boxMoves(g.boxes.make, g.boxes.grouped), PANE_ENTER, at);
-    tl.set(part(s, 'layer-1'), { opacity: 1 }, at + PANE_ENTER.duration);
-  },
-};
-
-/** Today: `git`'s tab dragged out onto the right of the grouped pane; it comes back as a split does. */
-const LEAVE_NOW: PieceStep = {
-  label: 'drag the tab out',
-  timing: PANE_ENTER,
-  lead: OUT_MS,
-  note: 'the member grows out of the whole pane, as a split does today',
-  hand: (s, tl, t, at) => {
-    const g = spots(s);
-    glide(tl, s, g.makeHead, g.shareSpot, REACH_MS, t);
-    press(tl, s, true, t + REACH_MS);
-    glide(tl, s, g.shareSpot, g.rightHalf, DRAG_MS, t + REACH_MS);
-    // Over a pane, the app's ghost marks the pane it would leave beside.
-    tl.set(part(s, 'whole'), { opacity: 1 }, t + REACH_MS + DRAG_MS * 0.5);
-    press(tl, s, false, at);
-    tl.set(part(s, 'whole'), { opacity: 0 }, at);
-    glide(tl, s, g.rightHalf, g.gitHead, PANE_ENTER.duration, at);
-  },
-  play: (s, tl, at) => {
-    const g = spots(s);
-    tl.set(part(s, 'layer-1'), { opacity: 0 }, at);
-    move(
-      tl,
-      g.git,
-      { ...boxMoves(g.boxes.grouped, g.boxes.git), opacity: { from: 0, to: 1 } },
-      PANE_ENTER,
-      at,
-    );
-    move(tl, g.make, boxMoves(g.boxes.grouped, g.boxes.make), PANE_ENTER, at);
-  },
-};
-
-/**
- * Proposed: Shift held, `git` dragged anywhere onto `make`, which lights, and
+ * Shift held, `git` dragged anywhere onto `make`, which lights, and
  * `make`'s header splits to show the ghost of the tab `git` would become;
  * released, `git` folds into that tab, and the ghost is the real tab.
  */
-const JOIN_PROPOSED: PieceStep = {
+const JOIN: PieceStep = {
   label: 'Shift-drag onto make',
   timing: GROUP_JOIN,
   lead: DRAG_MS,
@@ -267,16 +199,16 @@ const JOIN_PROPOSED: PieceStep = {
 };
 
 /**
- * Proposed: Shift held, `git`'s tab dragged out onto the right half, where a
+ * Shift held, `git`'s tab dragged out onto the right half, where a
  * ghost of the pane (its header too) shows the half the split gives it; the
  * group stays as it is until the drop, and `git` opens out of its tab into
  * the ghost's box.
  */
-const LEAVE_PROPOSED: PieceStep = {
+const LEAVE: PieceStep = {
   label: 'Shift-drag the tab out',
   timing: GROUP_LEAVE,
   lead: OUT_MS,
-  note: `a ghost pane shows the half git would take, over ${GROUP_CUE.duration}ms; released, git opens out of its tab into it, fading in over ${SPLIT_FADE_IN.duration}ms`,
+  note: `a ghost pane shows the half git would take, over ${GROUP_CUE.duration}ms; released, git opens out of its tab into it, fading in over ${GROUP_LEAVE_FADE.duration}ms`,
   hand: (s, tl, t, at) => {
     const g = spots(s);
     glide(tl, s, g.makeMiddle, g.shareSpot, REACH_MS, t);
@@ -299,13 +231,12 @@ const LEAVE_PROPOSED: PieceStep = {
     const g = spots(s);
     tl.set(part(s, 'layer-1'), { opacity: 0 }, at);
     move(tl, g.git, boxMoves(g.boxes.share, g.boxes.git), GROUP_LEAVE, at);
-    fade(tl, g.git, true, SPLIT_FADE_IN, at);
+    fade(tl, g.git, true, GROUP_LEAVE_FADE, at);
     move(tl, g.make, boxMoves(g.boxes.grouped, g.boxes.make), GROUP_LEAVE, at);
   },
 };
 
-export const GROUP_DRAG_NOW: PieceStep[] = [JOIN_NOW, LEAVE_NOW];
-export const GROUP_DRAG_PROPOSED: PieceStep[] = [JOIN_PROPOSED, LEAVE_PROPOSED];
+export const GROUP_DRAG: PieceStep[] = [JOIN, LEAVE];
 
 /* Switching the member a group shows. */
 
@@ -315,27 +246,18 @@ const tabSpots = (s: HTMLElement): [Pt, Pt] =>
     spot(s, pane(s, '%0').querySelector(`[data-share="${title}"]`)!, 0.5, 0.5),
   ) as [Pt, Pt];
 
-/** The pointer onto the other tab and a click; the layer showing `git` comes in on `timing`. */
-const switchSteps = (timing: Timing): PieceStep[] =>
-  [true, false].map((toGit) => ({
-    label: toGit ? 'click git' : 'click make',
-    timing,
-    lead: REACH_MS + CLICK_MS,
-    ...(timing === AT_ONCE ? { note: 'the shown member changes at once' } : {}),
-    hand: (s, tl, t, at) => {
-      const [make, git] = tabSpots(s);
-      glide(tl, s, toGit ? make : git, toGit ? git : make, REACH_MS, t);
-      click(tl, s, at - CLICK_MS);
-    },
-    play: (s, tl, at) => {
-      const layer = part(s, 'layer-1');
-      if (timing === AT_ONCE) tl.set(layer, { opacity: toGit ? 1 : 0 }, at);
-      else fade(tl, layer, toGit, timing, at);
-    },
-  }));
-
-export const GROUP_SWITCH_NOW = switchSteps(AT_ONCE);
-export const GROUP_SWITCH_PROPOSED = switchSteps(GROUP_SWITCH);
+/** The pointer onto the other tab and a click; the layer showing `git` fades in or out. */
+export const GROUP_SWITCH_STEPS: PieceStep[] = [true, false].map((toGit) => ({
+  label: toGit ? 'click git' : 'click make',
+  timing: GROUP_SWITCH,
+  lead: REACH_MS + CLICK_MS,
+  hand: (s, tl, t, at) => {
+    const [make, git] = tabSpots(s);
+    glide(tl, s, toGit ? make : git, toGit ? git : make, REACH_MS, t);
+    click(tl, s, at - CLICK_MS);
+  },
+  play: (s, tl, at) => fade(tl, part(s, 'layer-1'), toGit, GROUP_SWITCH, at),
+}));
 
 /** The pointer on the `make` tab: where a switch pass starts. */
 export const placeSwitch = (s: HTMLElement) => {

@@ -201,6 +201,49 @@
     background-color var(--transition-active);
 }
 
+/* Pane groups (components/paneGroupMotion.ts). A member a switch brings
+   into view fades in where it is: nothing moves, so reduced motion keeps it. */
+@keyframes group-switch-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.pane-layout-item.pane-group-switch-in {
+  animation: group-switch-in var(--transition-group-switch);
+}
+
+/* A pane joined by a Shift drag folds into its new tab and fades; parked,
+   it is drawn only for that. A member taken out opens out of its tab on the
+   pane clock, fading in on a shorter one. Repeated under the gates, which
+   fire on the commits these animate. */
+.pane-layout-item.pane-group-joining,
+.pane-layout-no-animations .pane-layout-item.pane-group-joining,
+.pane-layout-resizing .pane-layout-item.pane-group-joining {
+  z-index: var(--z-pane-anim);
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition:
+    left var(--transition-pane-enter),
+    top var(--transition-pane-enter),
+    width var(--transition-pane-enter),
+    height var(--transition-pane-enter),
+    opacity var(--transition-group-join-fade);
+}
+
+.pane-layout-item.pane-entering.pane-group-leaving,
+.pane-layout-no-animations .pane-layout-item.pane-entering.pane-group-leaving,
+.pane-layout-resizing .pane-layout-item.pane-entering.pane-group-leaving {
+  transition:
+    left var(--transition-pane-enter),
+    top var(--transition-pane-enter),
+    width var(--transition-pane-enter),
+    height var(--transition-pane-enter),
+    opacity var(--transition-group-leave-fade),
+    background-color var(--transition-active);
+}
+
 /* Invisible hit areas; the visible line is the panes' outline. */
 .resize-divider {
   position: absolute;
@@ -372,6 +415,63 @@
     top 60ms ease-out,
     width 60ms ease-out,
     height 60ms ease-out;
+}
+
+/* A Shift drag (machines/drag/groupDrop.ts): the pane it would join lit, and
+   the ghost of the pane a parked member would become, on the half the split
+   gives it, its header too. The ghosts (this one, and the ghost tab in
+   pane-header.css) have one look: a dashed edge in the pane's border colour,
+   a faint accent fill, at --group-ghost-opacity. Each comes in on the cue's
+   clock, to the opacity it is drawn at. */
+@keyframes group-cue-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.pane-join-cue,
+.pane-leave-ghost {
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: var(--z-pane-chrome);
+  animation: group-cue-in var(--transition-group-cue);
+}
+
+.pane-join-cue {
+  border: 2px solid var(--theme-accent);
+  background: color-mix(in srgb, var(--theme-accent) 12%, transparent);
+}
+
+.pane-leave-ghost {
+  border: var(--pane-line) dashed var(--border-medium);
+  background-color: color-mix(in srgb, var(--theme-accent) 18%, transparent);
+  opacity: var(--group-ghost-opacity);
+}
+
+/* The ghost's header: the member's face and title, on no ground. */
+.pane-leave-ghost-header {
+  display: flex;
+  align-items: center;
+  height: calc(var(--pane-header-height) - var(--pane-inset));
+  font-family: var(--font-mono);
+  font-size: calc(var(--tmuxy-font-size, 15px) * 0.75);
+  color: var(--pane-header-text-inactive);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* The dragged pane's title by the pointer. */
+.pane-drag-chip {
+  position: absolute;
+  z-index: var(--z-pane-chrome);
+  padding: 2px 8px;
+  border: 1px solid var(--theme-accent);
+  background: var(--bg-dark);
+  color: var(--theme-accent);
+  box-shadow: var(--shadow-md);
+  font-size: var(--tmuxy-small-font-size);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* Reduced motion: a divider and the drop ghost take their new place at once. */

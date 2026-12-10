@@ -1,0 +1,98 @@
+/**
+ * What a Shift drag draws over the pane area (machines/drag/groupDrop.ts):
+ * the pane it would join lit, the ghost of the pane a parked member would
+ * become on the half the split gives it (its header too), and a chip with
+ * the dragged pane's title by the pointer. The ghost tab of a join is the
+ * target's header's own (PaneTab's `PaneTabGhost`).
+ */
+
+import { paneBox, type GridOffset, type PaneBox } from '../domain/paneGeometry';
+import type { GridSlack } from '../domain/paneSlack';
+import type { TmuxPane } from '../domain/client';
+import { useAppSelector } from '../machines/appHooks';
+import {
+  selectShiftDrag,
+  selectShiftJoinTarget,
+  selectShiftLeave,
+} from '../machines/selectors/layout';
+import { splitHalf } from '../machines/drag/groupDrop';
+import { PaneFace } from './PaneTab';
+import { getTabLabel } from './paneTabDisplay';
+
+/** Where the chip sits from the pointer: above and right of it, clear of the cursor. */
+const CHIP_OFFSET = { x: 16, y: -26 };
+
+interface GroupDragCuesProps {
+  panes: TmuxPane[];
+  charWidth: number;
+  charHeight: number;
+  origin: GridOffset;
+  slack: GridSlack;
+}
+
+const boxStyle = (box: PaneBox): React.CSSProperties => ({
+  position: 'absolute',
+  left: box.left,
+  top: box.top,
+  width: box.width,
+  height: box.height,
+});
+
+export function GroupDragCues({ panes, charWidth, charHeight, origin, slack }: GroupDragCuesProps) {
+  const shift = useAppSelector(selectShiftDrag);
+  const joinId = useAppSelector(selectShiftJoinTarget);
+  const leave = useAppSelector(selectShiftLeave);
+  const dragged = useAppSelector((c) =>
+    c.drag ? (c.panes.find((p) => p.tmuxId === c.drag?.draggedPaneId) ?? null) : null,
+  );
+  // The pointer in the pane area's coordinates.
+  const pointerX = useAppSelector((c) => (c.drag ? c.drag.currentX - c.drag.area.left : 0));
+  const pointerY = useAppSelector((c) => (c.drag ? c.drag.currentY - c.drag.area.top : 0));
+  if (!shift || !dragged) return null;
+
+  const boxOf = (pane: TmuxPane, withSlack = true) =>
+    paneBox(
+      pane,
+      charWidth,
+      charHeight,
+      origin.x,
+      origin.y,
+      withSlack ? slack.panes.get(pane.tmuxId) : undefined,
+    );
+  const joinTarget = joinId ? panes.find((p) => p.tmuxId === joinId) : undefined;
+  const leaveTarget = leave ? panes.find((p) => p.tmuxId === leave.targetId) : undefined;
+
+  return (
+    <>
+      {joinTarget && (
+        <div
+          className="pane-join-cue"
+          data-join-cue={joinTarget.tmuxId}
+          style={boxStyle(boxOf(joinTarget))}
+        />
+      )}
+      {leave && leaveTarget && (
+        <div
+          className="pane-leave-ghost"
+          data-leave-ghost={leave.paneId}
+          style={boxStyle(boxOf({ ...leaveTarget, ...splitHalf(leaveTarget, leave.side) }, false))}
+        >
+          <div className="pane-leave-ghost-header">
+            <PaneFace pane={dragged} />
+            <span className="pane-tab-title">{getTabLabel(dragged)}</span>
+          </div>
+        </div>
+      )}
+      <div
+        className="pane-drag-chip"
+        aria-hidden="true"
+        style={{
+          left: pointerX + CHIP_OFFSET.x,
+          top: pointerY + CHIP_OFFSET.y,
+        }}
+      >
+        {getTabLabel(dragged)}
+      </div>
+    </>
+  );
+}

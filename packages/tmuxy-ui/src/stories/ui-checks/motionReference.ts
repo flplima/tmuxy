@@ -94,6 +94,37 @@ export const FLOAT_RESTORE_FADE: Timing = { duration: 90, ...CSS_EASE_OUT };
 export const FLOAT_FADE: Timing = { duration: 80, ...CSS_EASE_OUT };
 
 /*
+ * Pane groups (components/paneGroupMotion.ts, the tokens in styles.css). A
+ * Shift drag joins a pane to a group, or takes a member out of one; a click
+ * on a member's tab switches the one shown.
+ */
+
+/** `--transition-group-switch`: the member a switch brings into view fading in where it is. */
+export const GROUP_SWITCH: Timing = { duration: 120, ...CSS_EASE_OUT };
+
+/** `--transition-pane-enter`, `.pane-group-joining`: a joined pane folding into its new tab. */
+export const GROUP_JOIN: Timing = { duration: 180, ...PANE_CURVE };
+
+/** `--transition-group-join-fade`: the joining pane's fade, done before it is the size of a tab. */
+export const GROUP_JOIN_FADE: Timing = { duration: 120, ...CSS_EASE_OUT };
+
+/** `--transition-pane-enter`, `.pane-group-leaving`: a member opening out of its tab to the half it was dropped on. */
+export const GROUP_LEAVE: Timing = { duration: 180, ...PANE_CURVE };
+
+/** `--transition-group-leave-fade`: the member taken out fading in, over the first half of its opening. */
+export const GROUP_LEAVE_FADE: Timing = { duration: 90, ...CSS_EASE_OUT };
+
+/** `--transition-group-cue`: a Shift drag's lit target and ghosts coming in. */
+export const GROUP_CUE: Timing = { duration: 100, ...CSS_EASE_OUT };
+
+/**
+ * `--group-ghost-opacity`: how strong a Shift drag's ghost is drawn, the tab
+ * a join makes or the pane a leave puts in its half. Half, so what is under
+ * it still reads.
+ */
+export const GROUP_GHOST_OPACITY = 0.5;
+
+/*
  * The motions the UI checks do not hold the app to yet, written down for the
  * motion catalogue (`motionCatalogue.tsx`) from the rule each comes from. A
  * check that comes later takes its timing from here.

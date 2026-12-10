@@ -12,7 +12,7 @@ The browser + tmux suites, the latency gate and the Tauri suite. Part of [TESTS.
 | --- | --- | --- |
 | `input` | `1-input-interaction` and its `-clipboard`, `-copy`, `-keys`, `-mouse`, `-scrollback-select` | Keyboard, paste, international input, mouse click/scroll/drag/SGR, selection, copy mode navigate/yank, OSC 52, viewport resize |
 | `layout` | `2-layout-navigation` and `-float`, `-groups`, `-overview`, `-panes`, `-zoom-drag` | Windows/tabs, tab overview, marked and collapsible panes, zoom, drag to tab strip, pane groups, float lifecycle and close paths, status bar, fzf in a float |
-| `layout-tree` | `2-layout-navigation-dock`, `-float-scope`, `-group-drag`, `-peek`, `-tree`, `-tree-drag`, `-tree-rows` | Sidebar tree and its drags, pinned dock, peek, float scope |
+| `layout-tree` | `2-layout-navigation-dock`, `-float-scope`, `-group-drag`, `-group-shift-drag`, `-peek`, `-tree`, `-tree-drag`, `-tree-rows` | Tree and group drags, the dock, peek, float scope |
 | `rendering-text` | `3-rendering-protocols-links`, `-unicode` | OSC 8 hyperlinks, Unicode widths, SGR faint |
 | `rendering-images` | `3-rendering-protocols`, `-images` | Image protocols and the other OSCs |
 | `session` | `4-session-connectivity`, `-multi`, `snapshots/snapshot` | Reload preserves state, offline/online overlay, multi-client, command routing, multi-session sidebar; the screen against tmux (`assertScreenMatchesTmux`) |

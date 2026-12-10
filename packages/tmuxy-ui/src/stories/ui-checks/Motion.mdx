@@ -65,15 +65,14 @@ pixel wide, and the connecting spinner over the whole app; the static checks hol
 the panes follow a cell at a time, as the app moves them, with no easing between cells. The
 sidebar demo opens the sidebar with its tree, so the edge has something to resize.
 
-**Pane groups.** Two demos and two proposals show a group: panes that share one place, one shown
-and the others parked as tabs in its header. Switching the member shown, dropping a pane onto
-another's header to join its group, and dragging a parked member's tab out to leave it. Today the
-app joins on a drop on the header, with no key held, and a member switch or a join snaps. The
-proposals hold Shift for both: Shift and drag onto a pane to join its group, Shift and drag a tab
-out to leave it, and a short cross fade for a switch. Each drag shows a ghost of where the pane
-lands, dashed and at half strength. Over a pane to join, its header splits and a ghost tab shows
-the tab the dragged pane becomes; let go, and the ghost is that tab. Dragging a tab out, a ghost
-pane, header and all, shows the half the split gives it; let go, and the pane opens into it.
+**Pane groups.** Two demos show a group: panes that share one place, one shown and the others
+parked as tabs in its header. A click on a member's tab switches the one shown, which fades in
+where it is. With Shift held a drag is about the group: onto any part of another pane, that pane
+lights and its header splits, a ghost of the tab the dragged pane becomes beside its own; let go,
+and the pane folds into that tab. A parked member's tab dragged out shows a ghost pane, header
+and all, on the half the split gives it; let go, and it opens out of its tab into it. Each ghost
+is dashed and at half strength, and goes when the pointer leaves the target. Without Shift a drop
+on a header still joins, and a drag over a pane still swaps.
 
 **Pane stacks.** Four demos and four proposals show a stack: a tab whose rows are folded to
 cards behind the open one. The folded rows share a fixed area two rows tall, so the open row keeps
@@ -117,10 +116,9 @@ timing from `motionReference.ts`.
 In the app these change the screen at once. The proposals above animate swapping panes, and the
 mocks already do.
 
-- **Swapping panes**, **switching a pane group's member**, **joining or leaving a group** and
-  **dragging a divider**: the boxes snap (a box permutation or a drag turns the geometry
-  transitions off, `styles/pane-layout.css`). The proposals fade a member switch and grow a pane
-  out of the group it leaves; a divider drag stays a cell at a time.
+- **Swapping panes**, **joining or leaving a group without Shift** and **dragging a divider**: the
+  boxes snap (a box permutation or a drag turns the geometry transitions off,
+  `styles/pane-layout.css`); a divider drag stays a cell at a time.
 - **Closing a drawer, a tab or a toast**, a tooltip leaving and a peek ending: they go at once
   (their demos draw it so). A float closing fades out.
 

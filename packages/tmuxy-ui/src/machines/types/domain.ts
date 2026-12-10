@@ -121,6 +121,8 @@ export interface DragState {
    * drawn panes' extent (and its centring) changes under the pointer.
    */
   origin: GridOffset;
+  /** The pane area's place in the viewport when the drag started, which the pointer is measured in. */
+  area: { left: number; top: number };
   /** Original position of dragged pane (for stable visual tracking during swaps) */
   originalX: number;
   originalY: number;
@@ -150,6 +152,12 @@ export interface DragState {
    */
   memberDrag: boolean;
   leaveSide: Side | null;
+  /**
+   * Shift held: the drag is about pane groups, never a swap. Over another
+   * pane it joins that pane's group (`groupDrop`, a join at its end); a parked
+   * member over a pane leaves beside it, its ghost on the half it would take.
+   */
+  shift: boolean;
 }
 
 /** A pane's box in cells, as the resize snapshot and the limits see it. */
@@ -341,7 +349,7 @@ export type DragMachineEvent =
       memberDrag: boolean;
       slack: GridSlack;
     }
-  | { type: 'DRAG_MOVE'; clientX: number; clientY: number }
+  | { type: 'DRAG_MOVE'; clientX: number; clientY: number; shift: boolean }
   | { type: 'SWAP_DWELL'; paneId: PaneId }
   | { type: 'DRAG_END' }
   | KeyPressEvent;

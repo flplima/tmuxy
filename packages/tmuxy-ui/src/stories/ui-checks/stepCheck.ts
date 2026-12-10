@@ -16,9 +16,9 @@ import { referenceTimeline } from './motionReference';
 /** The computed properties a stepped check reads, on both sides. */
 export type StepProp = 'opacity' | 'transform' | 'left' | 'top' | 'width' | 'height';
 
-export interface StepCheck {
-  act: () => void | Promise<void>;
-  /** The app's animation the motion is: by its target and its name or property. */
+/** One animation a motion runs, and the reference it is held to. */
+export interface StepPick {
+  /** The app's animation: by its target and its name or property. */
   pick: (a: Animation) => boolean;
   /**
    * Writes the reference into `tl` over `stand`, a stand-in of the moving
@@ -56,6 +56,10 @@ function onTwin(anim: Animation): Animation {
   // The app's own goes on as if nothing had looked at it.
   anim.play();
   return copy;
+}
+
+export interface StepCheck extends StepPick {
+  act: () => void | Promise<void>;
 }
 
 const POINTS = 10;
@@ -112,27 +116,45 @@ const label = (a: Animation) =>
     ? `the ${a.transitionProperty} transition`
     : `animation ${(a as CSSAnimation).animationName}`;
 
+/** Runs `check`, and fails naming what the app does off the reference. */
+export const runStepCheck = ({ act, ...pick }: StepCheck) => runStepChecks(act, [pick]);
+
 /**
- * Runs `check`, and fails naming what the app does off the reference: its
- * length, and each stepped point where a property is off.
+ * Runs `act` once and holds each animation it starts that a pick takes (two
+ * transitions of one move, a box and a fade): every one is caught as it
+ * starts and stepped in turn. Fails naming, for each, its length and each
+ * stepped point where a property is off.
  */
-export async function runStepCheck(check: StepCheck): Promise<void> {
-  const watch = catchAnimation(check.pick);
-  let caught: Animation;
+export async function runStepChecks(
+  act: () => void | Promise<void>,
+  picks: StepPick[],
+): Promise<void> {
+  const watches = picks.map((p) => catchAnimation(p.pick));
+  let anims: Animation[];
   try {
-    await check.act();
-    caught = await waitFor(
-      () => {
-        const a = watch.get();
-        expect(a, 'the app ran no animation for the motion').toBeTruthy();
-        return a!;
-      },
+    await act();
+    anims = await waitFor(
+      () =>
+        watches.map((w) => {
+          const a = w.get();
+          expect(a, 'the app ran no animation for the motion').toBeTruthy();
+          return a!;
+        }),
       { timeout: 8000 },
     );
   } finally {
-    watch.stop();
+    for (const w of watches) w.stop();
   }
-  const anim = check.twin ? onTwin(caught) : caught;
+  // A twin is taken at once, before the app's own element can go.
+  const held = anims.map((a, i) => (picks[i].twin ? onTwin(a) : a));
+  const problems = picks.flatMap((p, i) => step(held[i], p));
+  expect(problems, `the app does not move as the reference does:\n${problems.join('\n')}`).toEqual(
+    [],
+  );
+}
+
+/** Steps `anim` through eleven points against `check`'s reference; what is off, as lines. */
+function step(anim: Animation, check: StepPick): string[] {
   const effect = anim.effect as KeyframeEffect;
   const el = effect.target as HTMLElement;
   const lasts = Number(effect.getComputedTiming().duration);
@@ -172,7 +194,9 @@ export async function runStepCheck(check: StepCheck): Promise<void> {
         const a = numbers(prop, value);
         const b = numbers(prop, ref[i][1]);
         if (a.length !== b.length || a.some((v, j) => !within(prop, j, v, b[j]))) {
-          problems.push(`${prop} at ${t.toFixed(0)}ms: app ${value}, reference ${ref[i][1]}`);
+          problems.push(
+            `${label(anim)}: ${prop} at ${t.toFixed(0)}ms: app ${value}, reference ${ref[i][1]}`,
+          );
         }
       });
     }
@@ -183,9 +207,7 @@ export async function runStepCheck(check: StepCheck): Promise<void> {
     if (Number.isFinite(Number(effect.getComputedTiming().endTime))) anim.finish();
     else anim.play();
   }
-  expect(problems, `the app does not move as the reference does:\n${problems.join('\n')}`).toEqual(
-    [],
-  );
+  return problems;
 }
 
 /**

@@ -188,6 +188,29 @@
   opacity: 0.45;
 }
 
+/* A Shift drag onto this pane: the ghost of the tab the dragged pane would
+   become, one more equal share of the header (pane-layout.css has the ghosts'
+   one look). */
+.pane-tabs-group > .pane-tab.pane-tab-ghost {
+  box-sizing: border-box;
+  border: var(--pane-line) dashed var(--border-medium);
+  background-color: color-mix(in srgb, var(--theme-accent) 18%, transparent);
+  color: var(--pane-header-text-inactive);
+  opacity: var(--group-ghost-opacity);
+  pointer-events: none;
+  animation: group-cue-in var(--transition-group-cue);
+}
+
+/* A parked member dragged out with Shift: its tab an empty place, faint,
+   while the ghost of its pane carries its face and title. */
+.pane-tab.pane-tab-placeholder {
+  opacity: var(--group-ghost-opacity);
+}
+
+.pane-tab.pane-tab-placeholder > * {
+  opacity: 0;
+}
+
 .pane-tab-controls {
   display: flex;
   align-items: center;

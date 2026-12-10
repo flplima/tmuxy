@@ -53,7 +53,8 @@ interface PaneLayoutItemProps {
   totalWidth: number;
   charWidth: number;
   draggedPaneId: string | null;
-  isDragging: boolean;
+  /** The dragged pane follows the pointer (a Shift drag keeps it in place). */
+  followsPointer: boolean;
   dragOffset: { x: number; y: number };
   groupSwitchPanes: ReadonlySet<string> | null;
   gesturePaneId: string | null;
@@ -67,7 +68,7 @@ export function PaneLayoutItem({
   totalWidth,
   charWidth,
   draggedPaneId,
-  isDragging,
+  followsPointer,
   dragOffset,
   groupSwitchPanes,
   gesturePaneId,
@@ -75,7 +76,24 @@ export function PaneLayoutItem({
   getPaneClassName,
   renderChild,
 }: PaneLayoutItemProps) {
-  const { key, pane, hidden, zoomCollapsed, swipeSide } = item;
+  const { key, pane, hidden, zoomCollapsed, swipeSide, foldTo } = item;
+
+  if (foldTo) {
+    // Joined to a group and parked: drawn on its way into its tab, then gone.
+    return (
+      <AnimatedPaneWrapper
+        paneKey={key}
+        pane={pane}
+        className="pane-layout-item pane-inactive pane-group-joining"
+        style={{ ...getPaneStyle(pane), ...foldTo }}
+        targetX={0}
+        targetY={0}
+        elevated={false}
+      >
+        {renderChild(pane)}
+      </AnimatedPaneWrapper>
+    );
+  }
 
   if (zoomCollapsed) {
     // A zoomed sibling fades where it is, settling about its own centre.
@@ -136,7 +154,7 @@ export function PaneLayoutItem({
   const isGroupSwitchPane = groupSwitchPanes?.has(pane.tmuxId) ?? false;
   const style = isGroupSwitchPane ? { ...baseStyle, transition: 'none' } : baseStyle;
 
-  const shouldFollowCursor = isDraggedPane && isDragging;
+  const shouldFollowCursor = isDraggedPane && followsPointer;
 
   // A pinch draws this pane where the fingers have it: no transform of
   // React's own, so GestureStage's inline one stands.

@@ -25,6 +25,7 @@ import {
   selectGridDimensions,
   selectContainerSize,
   selectDropTarget,
+  selectShiftDrag,
 } from '../machines/selectors/layout';
 import {
   selectEnableAnimations,
@@ -50,11 +51,16 @@ import {
 import { PaneLayoutItem } from './AnimatedPaneWrapper';
 import { usePaneZoomObserver } from './paneWrapperHooks';
 import { useMorphContentAnchor } from './paneContentAnchor';
+import { GroupDragCues } from './GroupDragCues';
+import { detectGroupMotions, useGroupMotionCommit, usePaneGroupMotion } from './paneGroupMotion';
 
 interface PaneLayoutProps {
   children: (pane: TmuxPane) => ReactNode;
 }
 
+/** An entering pane's classes: a member a Shift drag took out of its group also fades in on its own clock. */
+const enteringClasses = (anim: EnterAnim): string[] =>
+  anim.groupLeave ? ['pane-entering', 'pane-group-leaving'] : ['pane-entering'];
 export function PaneLayout({ children }: PaneLayoutProps) {
   const send = useAppSend();
 
@@ -95,6 +101,8 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   const gesturePaneId = useAppSelector(selectGesturePaneId);
   const isDragging = useIsDragging();
   const isResizing = useIsResizing();
+  // Shift held, the dragged pane stays where it is and a chip follows the pointer.
+  const shiftDrag = useAppSelector(selectShiftDrag);
 
   const dragOffset = useMemo(
     () => ({ x: dragOffsetX, y: dragOffsetY }),
@@ -136,6 +144,11 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   const centeringOffset = dragOrigin ?? liveCenteringOffset;
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const { refs: groupMotion, groupedPaneIds } = usePaneGroupMotion(
+    containerRef,
+    draggedPaneId,
+    isDragging,
+  );
 
   const [, bumpAnimTick] = useReducer((x: number) => x + 1, 0);
   const enterAnimsRef = useRef(new Map<string, EnterAnim>());
@@ -197,16 +210,18 @@ export function PaneLayout({ children }: PaneLayoutProps) {
         if (zoomExpand.reversing.has(key)) classes.push('pane-zoom-reversing');
       }
       if (pane.tmuxId === draggedPaneId) {
-        classes.push('pane-dragging');
+        // Under Shift it stays as it is, where it is: the chip carries it.
+        if (!shiftDrag) classes.push('pane-dragging');
       } else if (enterAnimsRef.current.has(key)) {
-        classes.push('pane-entering');
+        classes.push(...enteringClasses(enterAnimsRef.current.get(key)!));
       } else if (shiftAnimsRef.current.has(key)) {
         classes.push('pane-shifting');
       }
+      if (groupMotion.switchIns.current.has(key)) classes.push('pane-group-switch-in');
       if (swipeStill) classes.push('pane-swipe-still');
       return classes.join(' ');
     },
-    [draggedPaneId, keyboardElsewhere, zoomedPaneId, swipeStill],
+    [draggedPaneId, shiftDrag, keyboardElsewhere, zoomedPaneId, swipeStill, groupMotion.switchIns],
   );
 
   // Detection in the render phase only adds, keyed, so StrictMode's double
@@ -231,7 +246,19 @@ export function PaneLayout({ children }: PaneLayoutProps) {
     !isResizing &&
     activeWindowId === prevActiveWindowIdRef.current;
 
+  const holdShifts = detectGroupMotions({
+    enabled: lifecycleEnabled,
+    refs: groupMotion,
+    prevView,
+    currView,
+    prevAllPaneIds: prevAllPaneIdsRef.current,
+    allPanes,
+    groupedPaneIds,
+    enterAnims: enterAnimsRef.current,
+  });
+
   detectPaneLifecycle({
+    holdShifts,
     lifecycleEnabled,
     prevView,
     currView,
@@ -249,15 +276,24 @@ export function PaneLayout({ children }: PaneLayoutProps) {
     groupSwitchPanes,
   });
 
-  const renderItems: RenderItem[] = renderedPanes.map(
-    ({ pane, hidden, zoomCollapsed, swipeSide }) => ({
+  const renderItems: RenderItem[] = [
+    ...renderedPanes.map(({ pane, hidden, zoomCollapsed, swipeSide }) => ({
       key: paneKeyOverrides[pane.tmuxId] ?? pane.tmuxId,
       pane,
       hidden,
       zoomCollapsed,
       swipeSide,
-    }),
-  );
+    })),
+    // A pane joined by a Shift drag, parked now, drawn while it folds into its tab.
+    ...[...groupMotion.folds.current].map(([key, fold]) => ({
+      key,
+      pane: fold.pane,
+      hidden: false,
+      zoomCollapsed: false,
+      swipeSide: 0,
+      foldTo: fold.toBox,
+    })),
+  ];
 
   usePaneMorphCommit({
     containerRef,
@@ -275,6 +311,8 @@ export function PaneLayout({ children }: PaneLayoutProps) {
     prevAllPaneIdsRef,
     bumpAnimTick,
   });
+
+  useGroupMotionCommit(groupMotion, containerRef, bumpAnimTick);
 
   useMorphContentAnchor(containerRef, currView);
 
@@ -300,7 +338,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
           totalWidth={totalWidth}
           charWidth={charWidth}
           draggedPaneId={draggedPaneId}
-          isDragging={isDragging}
+          followsPointer={isDragging && !shiftDrag}
           dragOffset={dragOffset}
           groupSwitchPanes={groupSwitchPanes}
           gesturePaneId={gesturePaneId}
@@ -312,6 +350,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
 
       {dropTarget &&
         isDragging &&
+        !shiftDrag &&
         (() => {
           const box = paneBox(
             dropTarget,
@@ -332,6 +371,16 @@ export function PaneLayout({ children }: PaneLayoutProps) {
           );
           return <div className="pane-drag-ghost" style={{ position: 'absolute', ...box }} />;
         })()}
+
+      {isDragging && (
+        <GroupDragCues
+          panes={visiblePanes}
+          charWidth={charWidth}
+          charHeight={charHeight}
+          origin={centeringOffset}
+          slack={slack}
+        />
+      )}
 
       <ResizeDividers
         panes={visiblePanes}

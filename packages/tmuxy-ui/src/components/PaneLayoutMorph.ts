@@ -99,6 +99,8 @@ export interface EnterAnim {
   fromBox: PaneBox;
   flipped: boolean;
   startedAt: number;
+  /** A member leaving its group by a Shift drag: it fades in on its own, shorter clock. */
+  groupLeave?: boolean;
   timer?: number;
   unlisten?: () => void;
 }
@@ -136,6 +138,8 @@ export interface RenderItem {
   hidden: boolean;
   zoomCollapsed: boolean;
   swipeSide: number;
+  /** A pane joined to a group by a Shift drag, folding into its new tab's box. */
+  foldTo?: PaneBox;
 }
 
 // How the JS timers outlive the CSS transition, so the lifecycle class is
@@ -158,6 +162,8 @@ export function morphFallbackMs(el: Element): number {
     cssDurationMs(el, '--transition-pane-enter'),
     cssDurationMs(el, '--transition-pane-zoom'),
     cssDurationMs(el, '--transition-pane-size'),
+    // A member leaving its group fades in even where boxes land at once.
+    cssDurationMs(el, '--transition-group-leave-fade'),
   );
   return longest * 4;
 }
@@ -201,6 +207,8 @@ interface DetectPaneLifecycleArgs {
   leavingRef: React.MutableRefObject<Map<string, LeaveAnim>>;
   draggedPaneId: string | null;
   groupSwitchPanes: ReadonlySet<string> | null;
+  /** Another motion (a group join's fold) holds the shifts open, as an enter or a leave does. */
+  holdShifts: boolean;
 }
 
 export function detectPaneLifecycle({
@@ -219,6 +227,7 @@ export function detectPaneLifecycle({
   leavingRef,
   draggedPaneId,
   groupSwitchPanes,
+  holdShifts,
 }: DetectPaneLifecycleArgs): void {
   if (!lifecycleEnabled && leavingRef.current.size > 0) {
     // The growth these held open belongs to a layout that no longer exists.
@@ -299,7 +308,7 @@ export function detectPaneLifecycle({
     // Shifts: while any enter/leave is in flight, pre-existing panes whose
     // box changed must animate on the enter clock (not the generic 100ms
     // layout transition) so the converging edges track.
-    if (enterAnimsRef.current.size > 0 || leavingRef.current.size > 0) {
+    if (enterAnimsRef.current.size > 0 || leavingRef.current.size > 0 || holdShifts) {
       for (const [key, v] of currView) {
         if (v.hidden || !v.box) continue;
         if (enterAnimsRef.current.has(key) || shiftAnimsRef.current.has(key)) continue;
