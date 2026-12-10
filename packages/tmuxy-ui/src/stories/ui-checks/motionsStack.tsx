@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
 import type { DeskStage } from './mockStages';
 import { TERMINAL_GLYPH } from './mockGlyphs';
 import { pieceDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
-import { AT_ONCE, GROUP_GHOST_OPACITY, PANE_ENTER, PANE_SIZE } from './motionReference';
+import { GROUP_GHOST_OPACITY, PANE_ENTER, PANE_SIZE } from './motionReference';
 import { CLOSE_FOLD, STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
 import { paneOf, stackScene, type Row } from './stackScenes';
 import type { MockScene } from './UiMock';
@@ -230,8 +230,8 @@ const REORDER: MotionEntry = {
   checked: 'documented',
   ahead: {
     proposal: 'proposal-stack-reorder',
-    today: 'resting on another row swaps the two at once',
-    app: AT_ONCE,
+    today: 'resting on another row swaps the two, gliding',
+    app: PANE_SIZE,
   },
 };
 
@@ -245,8 +245,8 @@ const ROW_MOVE: MotionEntry = {
   checked: 'documented',
   ahead: {
     proposal: 'proposal-stack-row',
-    today: 'only the dragged pane swaps, at once; the row splits up',
-    app: AT_ONCE,
+    today: 'only the dragged pane swaps, gliding; the row splits up',
+    app: PANE_SIZE,
   },
 };
 

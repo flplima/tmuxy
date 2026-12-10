@@ -12,7 +12,6 @@ import type { Timeline } from 'animejs';
 import { part } from './demoParts';
 import { move, type Step } from './motionEntry';
 import {
-  AT_ONCE,
   GROUP_CUE,
   GROUP_GHOST_OPACITY,
   PANE_FADE_IN,
@@ -271,8 +270,8 @@ export const REMOVE_NOW: PieceStep[] = [
   dragStep(
     'drag tests onto shell, and rest',
     { from: P0, to: on(SHELL, 0, 0.75, 0.55), lifted: [TESTS], today: { ghost: boxOf(TESTS, 0) } },
-    { from: 0, to: 1, timing: PANE_SIZE, swapped: [TESTS, SHELL] },
-    `after ${DWELL}ms the two swap at once; the keyboard stays on shell, so the stack folds again around it`,
+    { from: 0, to: 1, timing: PANE_SIZE },
+    `after ${DWELL}ms the two glide to each other's place; the keyboard stays on shell, so the stack folds again around it`,
   ),
   dragStep(
     'drag tests onto shell again, and rest',
@@ -283,8 +282,8 @@ export const REMOVE_NOW: PieceStep[] = [
       lifted: [TESTS],
       today: { ghost: boxOf(TESTS, 1) },
     },
-    { from: 1, to: 0, timing: PANE_SIZE, swapped: [TESTS, SHELL] },
-    'they swap back at once, and the stack folds as it was',
+    { from: 1, to: 0, timing: PANE_SIZE },
+    'they glide back, and the stack folds as it was',
   ),
 ];
 
@@ -326,20 +325,20 @@ function reorderProposed(ids: string[], name: string, above: string, nearest: st
   ];
 }
 
-/** Today: the dragged pane rests on another and the two swap at once, there and back. */
+/** Today: the dragged pane rests on another and the two glide to each other's place, there and back. */
 function reorderNow(id: string, name: string, other: string, otherName: string): PieceStep[] {
   return [
     dragStep(
       `drag ${name} onto ${otherName}, and rest`,
       { from: on(id), to: on(other, 0, 0.5, 0.5), lifted: [id], today: { ghost: boxOf(id, 0) } },
-      { from: 0, to: 1, timing: AT_ONCE },
-      `after ${DWELL}ms the two swap at once`,
+      { from: 0, to: 1, timing: PANE_SIZE },
+      `after ${DWELL}ms the two glide to each other's place`,
     ),
     dragStep(
       `drag ${name} back onto ${otherName}, and rest`,
       { from: on(id, 1, 0.5, 0.5), to: on(id), lifted: [id], today: { ghost: boxOf(id, 1) } },
-      { from: 1, to: 0, timing: AT_ONCE },
-      'they swap back at once',
+      { from: 1, to: 0, timing: PANE_SIZE },
+      'they glide back',
     ),
   ];
 }

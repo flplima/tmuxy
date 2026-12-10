@@ -54,6 +54,7 @@ import { useMorphContentAnchor } from './paneContentAnchor';
 import { GroupDragCues } from './GroupDragCues';
 import { stackFade, stackInset, type PaneFold } from '../domain/stackFold';
 import { detectGroupMotions, useGroupMotionCommit, usePaneGroupMotion } from './paneGroupMotion';
+import { useDropGlide } from './paneDropGlide';
 
 interface PaneLayoutProps {
   children: (pane: TmuxPane) => ReactNode;
@@ -332,6 +333,8 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   useGroupMotionCommit(groupMotion, containerRef, bumpAnimTick);
 
   useMorphContentAnchor(containerRef, currView);
+
+  useDropGlide({ containerRef, draggedPaneId, dragOffset, currView, paneKeyOverrides });
 
   usePaneZoomObserver({
     containerRef,

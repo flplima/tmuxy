@@ -13,7 +13,7 @@ no app on this page: no app component, no state machine, only the timings the ap
 code state, copied into `motionReference.ts`. The motion checks use those same constants, so a
 demo here and the reference a check measures the app against cannot drift apart.
 
-**Some mocks are ahead of the app.** A close, a swap and the pane stack's changes play the motions proposed below (`motionSpecs.ts`), not the ones the app makes
+**Some mocks are ahead of the app.** A close and the pane stack's changes play the motions proposed below (`motionSpecs.ts`), not the ones the app makes
 today. The table marks those rows "Ahead of the app" with the app's timing beside them, and each
 entry links to its proposal. The checks still hold the app to its motion today.
 
@@ -78,7 +78,7 @@ cards behind the open one. The folded rows share a fixed area two rows tall, so 
 the tab's rows minus two however many are folded; the look beside the proposals shows one, three
 and five, and says how tmux sizes the window for it. A row is added with `prefix p s` and closed
 with `prefix x`: today the new row grows from the bottom edge; proposed, it opens out of the bottom
-edge and the row that was open folds into the nearest card. Today a drag that rests on another row swaps the two, at once. The proposals move
+edge and the row that was open folds into the nearest card. Today a drag that rests on another row swaps the two, gliding. The proposals move
 instead: Shift and drag a card onto the open row and a ghost pane shows the half it takes beside
 it; Shift and drag it back into the fold area and a ghost card shows where it lands while the cards
 make room. A card dragged among the cards shows a line where it goes, and the cards slide. A row
@@ -111,12 +111,11 @@ timing from `motionReference.ts`.
 
 ## Moves that do not animate
 
-In the app these change the screen at once. The proposals above animate swapping panes, and the
-mocks already do.
+In the app these change the screen at once.
 
-- **Swapping panes**, **joining or leaving a group without Shift** and **dragging a divider**: the
-  boxes snap (a box permutation or a drag turns the geometry transitions off,
-  `styles/pane-layout.css`); a divider drag stays a cell at a time.
+- **Joining or leaving a group without Shift** and **dragging a divider**: the boxes snap (a
+  drag turns the geometry transitions off, `styles/pane-layout.css`); a divider drag stays a cell
+  at a time.
 - **Closing a drawer, a tab or a toast**, a tooltip leaving and a peek ending: they go at once
   (their demos draw it so). A float closing fades out.
 

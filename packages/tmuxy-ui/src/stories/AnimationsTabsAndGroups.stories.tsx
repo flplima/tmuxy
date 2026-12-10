@@ -244,7 +244,7 @@ export const SwapPanes: Story = {
     docs: {
       description: {
         story:
-          'A swap hands the same two boxes to the other pane, in one commit. There is no size change to follow and an animated permutation would slide the panes through each other, so command-driven geometry snaps by design (BUG-6: `suppressLayoutTransition` latches `.pane-layout-resizing` for exactly that commit): every sampled frame has each pane at one of the two positions and never between them. The same two DOM nodes end up with left and right exchanged — no node added or removed, no enter/leave lifecycle — and the gate lets go afterwards, the geometry transition back on both panes for whatever comes next.',
+          'A swap hands the same two boxes to the other pane, in one commit, and both glide to their new place on `--transition-pane-size`, the focused one drawn above: no gate is latched (`animatesGeometry`, machines/app/layoutChange.ts), a `left` transition runs on both panes, and every sampled frame has each pane between the two positions, never past them. The same two DOM nodes end up with left and right exchanged — no node added or removed, no enter/leave lifecycle. `UI checks/Motion` holds the glide to its reference frame by frame.',
       },
     },
   },
@@ -265,6 +265,13 @@ export const SwapPanes: Story = {
     const gateWatcher = watchResizingGate(layout);
     const lifecycle = watchLifecycleClasses(layout);
     const recorder = new LayoutMutationRecorder(layout);
+    // transitionstart can be dispatched late under load, but it is dispatched.
+    const glided = new Set<string>();
+    const onStart = (e: Event) => {
+      const t = e as TransitionEvent;
+      if (t.propertyName === 'left') glided.add((t.target as HTMLElement).dataset.paneId ?? '');
+    };
+    layout.addEventListener('transitionstart', onStart);
     try {
       const frames = await sampleFrames(canvasElement, () => {
         storyApp().send({ type: 'SEND_TMUX_COMMAND', command: `select-pane -t ${rightPane.id}` });
@@ -284,13 +291,15 @@ export const SwapPanes: Story = {
       const lefts = before.map((b) => b.left);
       for (const shot of frames) {
         for (const box of shot.values()) {
-          expect(Math.min(...lefts.map((l) => Math.abs(l - box.left)))).toBeLessThanOrEqual(2);
+          expect(box.left).toBeGreaterThanOrEqual(Math.min(...lefts) - 2);
+          expect(box.left).toBeLessThanOrEqual(Math.max(...lefts) + 2);
         }
       }
+      await waitFor(() => expect([...glided].sort()).toEqual([leftPane.id, rightPane.id].sort()));
       expect(recorder.geometryRewrites).toBeGreaterThan(0);
       expect(recorder.addedPaneIds.size).toBe(0);
       expect(recorder.removedPaneIds.size).toBe(0);
-      expect(gateWatcher.wasGated()).toBe(true);
+      expect(gateWatcher.wasGated()).toBe(false);
       lifecycle.stop();
       expect(lifecycle.sawLifecycle()).toBe(false);
 
@@ -305,6 +314,7 @@ export const SwapPanes: Story = {
         expect(geometrySeconds(node), 'the geometry transition is not back').toBeGreaterThan(0);
       }
     } finally {
+      layout.removeEventListener('transitionstart', onStart);
       lifecycle.stop();
       recorder.disconnect();
       gateWatcher.disconnect();

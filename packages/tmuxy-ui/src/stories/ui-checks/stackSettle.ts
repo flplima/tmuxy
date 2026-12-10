@@ -89,12 +89,10 @@ export function carryPane(
   stop: StateBox,
   timing: Timing,
   at: number,
-  /** Every key, not only those that change: a pane that jumps to `start` first (a swap). */
-  all = false,
 ) {
   const keys = [...BOX, ...VARS];
   const value = (b: StateBox, k: string) => (k in b.vars ? b.vars[k] : b[k as Box]);
-  const changed = keys.filter((k) => all || value(start, k) !== value(stop, k));
+  const changed = keys.filter((k) => value(start, k) !== value(stop, k));
   if (changed.length === 0) return;
   if (timing.duration === 0) {
     tl.set(el, Object.fromEntries(changed.map((k) => [k, spelled(k, value(stop, k))])), at);
@@ -115,8 +113,6 @@ export interface Settle {
   absent?: string[];
   /** Panes already where `to` puts them (they made room while the pointer was there). */
   moved?: string[];
-  /** Two panes that trade places at once first (a swap), then move on to `to`. */
-  swapped?: [string, string];
   /** The panes carried by the hand: every other pane that moves hides its title until it lands. */
   carried?: string[];
   /** A pane coming in fades in on this; one going fades out on `fadeOut`. At once when not given. */
@@ -130,27 +126,11 @@ export interface Settle {
 export function settle(s: HTMLElement, tl: Timeline, at: number, o: Settle) {
   const a = boxesOf(s, o.from, o.absent);
   const b = boxesOf(s, o.to, o.absent);
-  if (o.swapped) {
-    const [x, y] = o.swapped;
-    const [bx, by] = [a.get(x)!, a.get(y)!];
-    // Each held where it is until the swap, a moment before it: a timeline
-    // draws a tween's start from the first frame when nothing comes before it.
-    for (const [id, box] of [
-      [x, bx],
-      [y, by],
-    ] as const) {
-      const keys = [...BOX, ...VARS];
-      const held = keys.map((k) => [k, spelled(k, k in box.vars ? box.vars[k] : box[k as Box])]);
-      tl.set(paneIn(s, 0, id), Object.fromEntries(held), at - 1);
-    }
-    a.set(x, by).set(y, bx);
-  }
   if (o.from > 0) tl.set(part(s, `layer-${o.from}`), { opacity: 0 }, at);
   for (const [id, el] of baseEls(s)) {
     const [fa, fb] = [a.get(id), b.get(id)];
     if ((!fa && !fb) || o.moved?.includes(id)) continue;
-    const jumps = o.swapped?.includes(id) ?? false;
-    carryPane(tl, el, fa ?? edgeOf(fb!), fb ?? edgeOf(fa!), o.timing, at, jumps);
+    carryPane(tl, el, fa ?? edgeOf(fb!), fb ?? edgeOf(fa!), o.timing, at);
     if (o.carried && !o.carried.includes(id) && fa && fb && fa.top !== fb.top) {
       hush(tl, el, at, o.timing);
     }

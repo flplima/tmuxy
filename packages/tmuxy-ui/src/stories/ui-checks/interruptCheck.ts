@@ -52,7 +52,7 @@ function tracks(samples: Sample[], ids: string[]) {
 }
 
 /** Frames outside the band between where a pane was first drawn and where it ends. */
-export function bandOff(samples: Sample[], ids: string[]): string[] {
+function bandOff(samples: Sample[], ids: string[]): string[] {
   return tracks(samples, ids).flatMap(({ id, track }) => {
     if (track.length === 0) return [`${id} was never drawn`];
     const [start, end] = [track[0].f, track[track.length - 1].f];
@@ -74,7 +74,7 @@ export function bandOff(samples: Sample[], ids: string[]): string[] {
  * a frame's skew. A pane new to the motion is held the same way from
  * nothing: its first frame is within that of no width or no height.
  */
-export function jumpsOff(samples: Sample[], ids: string[], timing: Timing): string[] {
+function jumpsOff(samples: Sample[], ids: string[], timing: Timing): string[] {
   const reach = (ms: number) => timing.ease(Math.min(1, (ms + TOLERANCE.skewMs) / timing.duration));
   return tracks(samples, ids).flatMap(({ id, track }) => {
     if (track.length === 0) return [];

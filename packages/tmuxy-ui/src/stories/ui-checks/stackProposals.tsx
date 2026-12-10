@@ -110,7 +110,7 @@ export const STACK_PROPOSALS: Proposal[] = [
     rows: [
       {
         motion: 'Card moves in a stack',
-        now: `resting ${DWELL} on another row swaps the two, ${AT_ONCE.easing}`,
+        now: `resting ${DWELL} on another row swaps the two, gliding, ${ms(PANE_SIZE)}`,
         proposed: `a line shows where it goes; it slides there and the cards between make room, ${ms(STACK_SLIDE)}`,
         why: 'it goes where you drop it, and you see the others move',
       },

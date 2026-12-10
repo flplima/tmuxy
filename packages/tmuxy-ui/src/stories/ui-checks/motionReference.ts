@@ -43,7 +43,7 @@ export const PANE_FADE_IN: Timing = { duration: 90, ...CSS_EASE_OUT };
  */
 export const REDUCED_FADE: Timing = { duration: 80, ...CSS_EASE_OUT };
 
-/** `--transition-pane-size`: a resize, a stack opening the row the focus moved to. */
+/** `--transition-pane-size`: a resize, a stack opening the row the focus moved to, two panes swapped, a dropped pane landing. */
 export const PANE_SIZE: Timing = { duration: 150, ...PANE_CURVE };
 
 /** `--transition-pane-zoom`: a pane zooming to fill the grid, and back. */

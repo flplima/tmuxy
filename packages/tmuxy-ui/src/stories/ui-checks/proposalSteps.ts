@@ -8,11 +8,9 @@
  * motion` demos and the loops beside the app in `UI checks/Motion`.
  */
 
-import type { Timeline } from 'animejs';
-import type { Frame } from './motionCompare';
 import { move, type Step } from './motionEntry';
 import type { SceneStates } from './MotionDemo';
-import { AT_ONCE, PANE_ENTER, PANE_FADE_IN, type Timing } from './motionReference';
+import { PANE_ENTER, PANE_FADE_IN, type Timing } from './motionReference';
 import {
   boxMoves,
   closeAfterSplit,
@@ -21,18 +19,12 @@ import {
   splitReference,
   type PaneReference,
 } from './paneReferences';
-import { CLOSE_FADE_OUT, CLOSE_FOLD, SWAP_GLIDE } from './motionSpecs';
+import { CLOSE_FADE_OUT, CLOSE_FOLD } from './motionSpecs';
 
 type SceneStep = Step<SceneStates>;
 
 /** A timing as the page says it: "90ms, ease-out". */
 export const said = (t: Timing) => `${t.duration}ms, ${t.easing}`;
-
-const BOX = ['left', 'top', 'width', 'height'] as const;
-
-/** A pane's box, put there at once. */
-const placeAt = (tl: Timeline, el: HTMLElement, f: Frame, at: number) =>
-  tl.set(el, Object.fromEntries(BOX.map((k) => [k, `${f[k]}px`])), at);
 
 /* Split and close: the split as the app makes it, and the close today and folding to its edge. */
 
@@ -75,29 +67,4 @@ export const SPLIT_PROPOSED: SceneStep[] = [
     note: `the closed pane folds to its outer edge and fades out over ${said(CLOSE_FADE_OUT)}`,
     play: (s, tl, at) => closeAfterSplitProposed(SPLIT_SIDES(s), tl, at),
   },
-];
-
-/* Swap: today at once, and a glide. */
-
-const swapStep = (label: string, way: [string, string], timing: Timing): SceneStep => ({
-  label,
-  timing,
-  ...(timing === AT_ONCE ? { note: 'the boxes trade places at once' } : {}),
-  play: (s, tl, at) => {
-    const m = s.sides(...way);
-    for (const id of ['%0', '%1']) {
-      if (timing === AT_ONCE) placeAt(tl, m.el(id), m.after(id), at);
-      else move(tl, m.el(id), boxMoves(m.before(id)!, m.after(id)), timing, at);
-    }
-  },
-});
-
-export const SWAP_NOW: SceneStep[] = [
-  swapStep('swap', ['two', 'swapped'], AT_ONCE),
-  swapStep('swap back', ['swapped', 'two'], AT_ONCE),
-];
-
-export const SWAP_PROPOSED: SceneStep[] = [
-  swapStep('swap', ['two', 'swapped'], SWAP_GLIDE),
-  swapStep('swap back', ['swapped', 'two'], SWAP_GLIDE),
 ];

@@ -24,16 +24,13 @@ export const CLOSE_FOLD: Timing = { duration: 150, ...PANE };
 /** The closed pane's fade out, done before it is a sliver. */
 export const CLOSE_FADE_OUT: Timing = { duration: 100, ...OUT };
 
-/** Two panes trading places, by a swap or a drop (today: at once). */
-export const SWAP_GLIDE: Timing = { duration: 150, ...PANE };
-
 /*
  * Pane stacks. A new row comes by a key and its stack folds on the pane
- * clock; a resting drag swaps two rows at once; no drop leaves a stack or
+ * clock; a resting drag swaps two rows, gliding; no drop leaves a stack or
  * moves a row in it. The drags below are new.
  */
 
-/** A folded card sliding to its new place in the fold area while the others make room (today: a swap at once). */
+/** A folded card sliding to its new place in the fold area while the others make room (today: a swap, gliding). */
 export const STACK_SLIDE: Timing = { duration: 150, ...PANE };
 
 /** A row leaving its stack for a split: it opens out of its card into the half it was dropped on. */

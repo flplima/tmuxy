@@ -9,7 +9,6 @@
 import type { ReactNode } from 'react';
 import { asFixture } from '../fixtures/FixtureAdapter';
 import panes from '../fixtures/gen/ui-check-panes.json';
-import moves from '../fixtures/gen/ui-check-moves.json';
 import { listed, type StepInfo } from './motionEntry';
 import { ScenePair } from './ProposalPair';
 import * as S from './proposalSteps';
@@ -47,9 +46,7 @@ export interface Proposal {
 
 const ms = (t: { duration: number }) => `${t.duration}ms`;
 const PANES = asFixture(panes);
-const MOVES = asFixture(moves);
 const SPLIT_STATES = ['one', 'side-by-side'];
-const SWAP_STATES = ['two', 'swapped'];
 
 export const PROPOSALS: Proposal[] = [
   {
@@ -83,40 +80,6 @@ export const PROPOSALS: Proposal[] = [
         states={SPLIT_STATES}
         now={S.SPLIT_NOW}
         proposed={S.SPLIT_PROPOSED}
-      />
-    ),
-  },
-  {
-    id: 'proposal-swap',
-    name: 'Swap, and a dragged pane dropped',
-    rows: [
-      {
-        motion: 'Swap, drop',
-        now: 'the boxes trade places at once',
-        proposed: `both glide to their new place, ${ms(S.SWAP_PROPOSED[0].timing)}`,
-        why: 'you see where each went',
-      },
-    ],
-    cost: 'medium',
-    files: 'machines/app/actions/layout/modelUpdate.ts, styles/pane-layout.css',
-    today:
-      'Swapping two panes, by a key or by dropping a dragged pane on another, moves them in one frame. Two panes of the same size and the same prompt look the same before and after, so the swap can look as if nothing happened, or the eye loses which pane is which.',
-    change:
-      'Both panes glide to their new place on the resize clock, the focused one above. A drop starts from where the dragged pane was let go, so the pane lands instead of jumping back first.',
-    reduced: 'The boxes trade places at once, as today.',
-    build:
-      'A box permutation sets suppressLayoutTransition today; it would leave the geometry transition on for a swap. A drop would start its FLIP from the dragged pane’s last drawn box.',
-    now: listed(S.SWAP_NOW),
-    proposed: listed(S.SWAP_PROPOSED),
-    Demo: () => (
-      <ScenePair
-        id="proposal-swap"
-        name="Swap"
-        fixture={MOVES}
-        show="two"
-        states={SWAP_STATES}
-        now={S.SWAP_NOW}
-        proposed={S.SWAP_PROPOSED}
       />
     ),
   },
