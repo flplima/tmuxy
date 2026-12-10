@@ -19,6 +19,10 @@ interface ModalProps {
   hideHeader?: boolean;
   /** Whether it can be dismissed at all: false drops the close button, and a click on the backdrop does nothing. */
   closable?: boolean;
+  /** Its box, for a caller that moves it (a float's motions, FloatPane.tsx). */
+  containerRef?: React.Ref<HTMLDivElement>;
+  /** On its way off the screen: drawn, but out of reach of the pointer, the keyboard and the focus. */
+  inert?: boolean;
 }
 
 export function Modal({
@@ -33,6 +37,8 @@ export function Modal({
   backdrop = 'dim',
   hideHeader = false,
   closable = true,
+  containerRef,
+  inert = false,
 }: ModalProps) {
   const handleBackdropClick = useCallback(() => {
     if (closable) onClose();
@@ -76,9 +82,11 @@ export function Modal({
     <div
       className={`modal-overlay${centered ? ' modal-overlay-centered' : ''}${className ? ` ${className}` : ''}`}
       style={{ '--float-stack': stack } as React.CSSProperties}
+      inert={inert}
     >
       <div className={backdropClass} onClick={handleBackdropClick} />
       <div
+        ref={containerRef}
         className="modal-container"
         style={{ ...containerStyle, ...(width ? { width } : undefined) }}
       >

@@ -28,6 +28,42 @@
   font-size: var(--tmuxy-small-font-size);
   box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
   pointer-events: auto;
+  /* The anchor for its ring. */
+  position: relative;
+}
+
+/* Its float is still shrinking into it: it waits, out of sight and reach. */
+.float-queue-pill.is-arriving {
+  visibility: hidden;
+}
+
+/* Once the float has landed: the pill's accent ring, fading out once. */
+.float-queue-cue {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--theme-accent);
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  animation: pill-cue 100ms ease-out both;
+}
+
+@keyframes pill-cue {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pill-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .float-queue-restore,
@@ -58,4 +94,21 @@
 .float-queue-close:hover {
   background: var(--bg-highlight);
   opacity: 1;
+}
+
+/* Reduced motion: no ring; the pill fades in as its float fades out, in place. */
+@media (prefers-reduced-motion: reduce) {
+  .float-queue-cue {
+    display: none;
+  }
+
+  .float-queue-pill.is-arriving {
+    visibility: visible;
+    animation: pill-fade-in 80ms ease-out both;
+  }
+}
+
+/* `@tmuxy-animations off`: the pill is there at once, with no ring. */
+.app-no-animations .float-queue-cue {
+  display: none;
 }

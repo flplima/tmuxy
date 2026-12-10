@@ -18,9 +18,6 @@ const PANE = { easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', ease: cubicBezier(0.2, 
 /** A fade that starts at once and settles. */
 const OUT = { easing: 'ease-out', ease: cubicBezier(0, 0, 0.58, 1) };
 
-/** Gathering speed as it goes, for something leaving for good. */
-const ACCELERATE = { easing: 'cubic-bezier(0.4, 0, 1, 1)', ease: cubicBezier(0.4, 0, 1, 1) };
-
 /** A split's new pane, opening out of the split side's edge (as today's 180ms). */
 export const SPLIT_GROW: Timing = { duration: 180, ...PANE };
 
@@ -35,15 +32,6 @@ export const CLOSE_FADE_OUT: Timing = { duration: 100, ...OUT };
 
 /** Two panes trading places, by a swap or a drop (today: at once). */
 export const SWAP_GLIDE: Timing = { duration: 150, ...PANE };
-
-/** A float opening: a fade and an even scale, so its text is never squashed. */
-export const FLOAT_OPEN: Timing = { duration: 160, ...PANE };
-
-/** A float closing (today: at once), shorter than it opened. */
-export const FLOAT_CLOSE: Timing = { duration: 120, ...ACCELERATE };
-
-/** Where a float opens from and closes to: a whole scale, not only its height. */
-export const FLOAT_SCALE = 0.96;
 
 /** Under reduced motion: a fade in place, with no movement, for what appears or goes. */
 export const REDUCED_FADE: Timing = { duration: 80, ...OUT };
@@ -74,33 +62,6 @@ export const GROUP_CUE: Timing = { duration: 100, ...OUT };
  * put it (a leave). Half, so what is under it still reads.
  */
 export const GROUP_GHOST_OPACITY = 0.5;
-
-/*
- * A float minimized to the queue at its tab's bottom edge, and back. Today it
- * is gone at once, and comes back unfolding in place as when it opens.
- */
-
-/** A float shrinking into its pill and fading as it goes: like a close, speeding up, but it travels. */
-export const FLOAT_MINIMIZE: Timing = { duration: 140, ...ACCELERATE };
-
-/** The pill's cue once the float has landed in it: its accent ring fading out. */
-export const PILL_CUE: Timing = { duration: 100, ...OUT };
-
-/** A minimize as its step plays it: the float's shrink, then the pill's cue. */
-export const FLOAT_PARK: Timing = {
-  duration: FLOAT_MINIMIZE.duration + PILL_CUE.duration,
-  easing: `${ACCELERATE.easing} for the ${FLOAT_MINIMIZE.duration}ms shrink, then the pill's ${PILL_CUE.duration}ms cue`,
-  ease: (t) =>
-    ACCELERATE.ease(
-      Math.min(1, (t * (FLOAT_MINIMIZE.duration + PILL_CUE.duration)) / FLOAT_MINIMIZE.duration),
-    ),
-};
-
-/** A float coming back out of its pill to its place, on the pane curve as it opens; longer than it left. */
-export const FLOAT_RESTORE: Timing = { duration: 180, ...PANE };
-
-/** The restored float's fade in, over the first half of its way back. */
-export const FLOAT_RESTORE_FADE: Timing = { duration: 90, ...OUT };
 
 /*
  * Pane stacks. A new row comes by a key and its stack folds on the pane

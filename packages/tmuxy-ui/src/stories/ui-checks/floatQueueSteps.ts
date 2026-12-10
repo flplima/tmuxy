@@ -5,24 +5,22 @@
  * edge, hidden until a step shows it. A pass minimizes the float and brings
  * it back, so it ends where it began. The pointer rests on the pill's place,
  * goes to the float's minimize button and presses it, then comes back and
- * presses the pill. Today's steps play what the app does (the float gone at
- * once; back, it unfolds in place as when it opens); the proposed ones play
- * `motionSpecs.ts`: the float shrinks into the pill and grows back out
- * of it.
+ * presses the pill. The float shrinks into the pill and grows back out of
+ * it, on the app's timings (`motionReference.ts`).
  */
 
 import type { Timeline } from 'animejs';
 import { part } from './demoParts';
 import { find } from './mockStages';
 import { back, move, type Step } from './motionEntry';
-import { AT_ONCE, FLOAT_APPEAR, FLOAT_HIDDEN, unfold, type Timing } from './motionReference';
 import {
   FLOAT_MINIMIZE,
   FLOAT_PARK,
   FLOAT_RESTORE,
   FLOAT_RESTORE_FADE,
   PILL_CUE,
-} from './motionSpecs';
+  type Timing,
+} from './motionReference';
 import { click, CLICK_MS, glide, putPointer, REACH_MS, spot, type Pt } from './pointer';
 
 type PieceStep = Step<HTMLElement>;
@@ -83,29 +81,7 @@ const step = (
 const show = (tl: Timeline, el: HTMLElement, on: boolean, at: number) =>
   tl.set(el, { opacity: on ? 1 : 0 }, at);
 
-export const MINIMIZE_NOW: PieceStep[] = [
-  step(
-    true,
-    AT_ONCE,
-    (s, tl, at) => {
-      // As the app's float closing leaves it, so its unfolding back starts there.
-      tl.set(floatOf(s), FLOAT_HIDDEN, at);
-      show(tl, part(s, 'pill'), true, at);
-    },
-    'the float is unmounted and its pill drawn in the same frame',
-  ),
-  step(
-    false,
-    FLOAT_APPEAR,
-    (s, tl, at) => {
-      show(tl, part(s, 'pill'), false, at);
-      unfold(tl, floatOf(s), FLOAT_APPEAR, at);
-    },
-    'the pill goes at once; the float mounts again and unfolds in place, as when it opens',
-  ),
-];
-
-export const MINIMIZE_PROPOSED: PieceStep[] = [
+export const MINIMIZE_STEPS: PieceStep[] = [
   step(
     true,
     FLOAT_PARK,

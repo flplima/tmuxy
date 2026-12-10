@@ -7,7 +7,42 @@
      it steps back its own width, or the float sits right and low. */
   margin: calc(-1 * var(--pane-line));
   box-shadow: var(--shadow-lg);
-  animation: float-appear 200ms ease-out both;
+  /* Opening: a fade and an even scale on the pane curve, so its text keeps its shape. */
+  animation: float-appear 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* The boxes a minimize and a restore travel between (floatMotion.ts):
+     a translate and a scale per axis about the float's centre. */
+  --from-x: 0px;
+  --from-y: 0px;
+  --from-sx: 1;
+  --from-sy: 1;
+  --from-o: 1;
+  --to-x: 0px;
+  --to-y: 0px;
+  --to-sx: 1;
+  --to-sy: 1;
+}
+
+/* Closed: it fades back to the size it opened from, faster, speeding up. */
+.float-modal .modal-container[data-float-motion='leave'] {
+  animation: float-leave 120ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* Minimized: it shrinks onto its pill and fades, speeding up, like a close. */
+.float-modal .modal-container[data-float-motion='minimize'] {
+  animation: float-minimize 140ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* Restored: it grows back out of its pill on the pane curve, fading in over
+   the first half of the way. */
+.float-modal .modal-container[data-float-motion='restore'] {
+  animation:
+    float-restore 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    float-restore-fade 90ms ease-out both;
+}
+
+/* A float on its way out lets the panes under it have the pointer at once. */
+.float-modal[inert] .modal-backdrop {
+  visibility: hidden;
 }
 
 .float-container {
@@ -31,11 +66,70 @@
 @keyframes float-appear {
   from {
     opacity: 0;
-    transform: scaleY(0.85);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
-    transform: scaleY(1);
+    transform: scale(1);
+  }
+}
+
+@keyframes float-leave {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes float-minimize {
+  from {
+    opacity: var(--from-o);
+    transform: translate(var(--from-x), var(--from-y)) scale(var(--from-sx), var(--from-sy));
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--to-x), var(--to-y)) scale(var(--to-sx), var(--to-sy));
+  }
+}
+
+@keyframes float-restore {
+  from {
+    transform: translate(var(--from-x), var(--from-y)) scale(var(--from-sx), var(--from-sy));
+  }
+  to {
+    transform: translate(0, 0) scale(1, 1);
+  }
+}
+
+@keyframes float-restore-fade {
+  from {
+    opacity: var(--from-o);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Under reduced motion a float fades in place, with no movement, both ways. */
+@keyframes float-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes float-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
@@ -98,10 +192,25 @@
   }
 }
 
-/* Reduced motion: a float or a drawer is there at once. Last in the file, so
-   it outweighs the float's and each drawer's animation at the same weight. */
+/* Reduced motion: a drawer is there at once, and a float fades in place over
+   80ms, either way. Last in the file, so it outweighs the float's and each
+   drawer's animation at the same weight. */
 @media (prefers-reduced-motion: reduce) {
   .modal-overlay .modal-container {
     animation: none;
   }
+
+  .float-modal .modal-container,
+  .float-modal .modal-container[data-float-motion='restore'] {
+    animation: float-fade-in 80ms ease-out both;
+  }
+
+  .float-modal .modal-container:is([data-float-motion='leave'], [data-float-motion='minimize']) {
+    animation: float-fade-out 80ms ease-out both;
+  }
+}
+
+/* `@tmuxy-animations off`: a float comes and goes at once, every way. */
+.app-no-animations .modal-overlay.float-modal .modal-container {
+  animation: none;
 }
