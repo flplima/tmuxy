@@ -18,6 +18,8 @@
  *   sides.
  * - A float's header and frame as a pane's: the same header, a frame of the
  *   pane's line in the focus colour.
+ * - A stack's folded rows as cards behind the open one, each a step further
+ *   back a little narrower and fainter.
  * - On the phone, every line a hairline: one device pixel, whatever the
  *   mock's zoom (`--uim-hair`, which MotionDemo works out from it).
  */
@@ -222,4 +224,82 @@
 .uim-demo-scene:has(> .uim.uim-phone) {
   outline: none;
   box-shadow: 0 0 0 var(--uim-hair, 1px) var(--border-medium);
+}
+
+/* A stack: every row but the open one folded to its header. A folded row is
+   drawn as a card stacked behind the open one, each step back standing in
+   12px more from each side and drawn at 0.8 of the step before, up to three
+   steps (0.8, 0.64, 0.51); the open row is whole. A stack's pane draws its
+   card on a child (`.uim-stack-card`), so the card can stand in while the
+   pane's box, which the motion checks hold, stays where tmux puts it, and
+   the pane clips 6px outside its box, where the card's outline is.
+   Folded is read from the pane's drawn height (a header and one row is
+   under 70px, two rows are 72px or more), so a row that opens or folds while
+   the mock moves changes look as it goes. */
+.uim .uim-pane[data-stack-step] {
+  container: uim-stack / size;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  background: none;
+  box-shadow: none;
+  outline-color: transparent;
+}
+
+.uim .uim-pane[data-stack-step='1'] {
+  --uim-stack-in: 12px;
+  --uim-stack-fade: 0.8;
+}
+
+.uim .uim-pane[data-stack-step='2'] {
+  --uim-stack-in: 24px;
+  --uim-stack-fade: 0.64;
+}
+
+.uim .uim-pane[data-stack-step='3'] {
+  --uim-stack-in: 36px;
+  --uim-stack-fade: 0.51;
+}
+
+/* The pane's own card, as `.uim-pane` draws it, on its border box. */
+.uim-stack-card {
+  position: absolute;
+  inset: calc(-1 * var(--pane-inset)) calc(-1 * var(--side)) 0;
+  z-index: -1;
+  box-sizing: border-box;
+  border: inherit;
+  border-radius: inherit;
+  background:
+    var(--pane-bg-image),
+    color-mix(
+      in srgb,
+      var(--term-background) calc(var(--inactive-pane-opacity) * 100%),
+      transparent
+    );
+  background-clip: padding-box;
+  box-shadow: var(--pane-shadow);
+  outline: var(--pane-outline-width) solid color-mix(in srgb, var(--border-medium) 35%, transparent);
+}
+
+.uim-pane-on > .uim-stack-card {
+  background-color: color-mix(
+    in srgb,
+    var(--term-background) calc(var(--active-pane-opacity) * 100%),
+    transparent
+  );
+  box-shadow: var(--pane-shadow-active);
+  outline-color: var(--pane-focus-border);
+}
+
+@container uim-stack (max-height: 70px) {
+  .uim .uim-pane[data-stack-step] > .uim-stack-card {
+    inset-inline: var(--uim-stack-in);
+  }
+
+  .uim .uim-pane[data-stack-step] > :is(.uim-head, .uim-text-area) {
+    margin-inline: var(--uim-stack-in);
+  }
+
+  .uim .uim-pane[data-stack-step] > * {
+    opacity: var(--uim-stack-fade);
+  }
 }

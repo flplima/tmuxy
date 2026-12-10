@@ -32,6 +32,7 @@ import { Pointer } from './PointerGlyph';
 import { sceneFromFixture } from './mockScene';
 import { relativeBox } from './drawnCompare';
 import { useGridBox } from '../gridBox';
+import { useFitZoom } from './fitZoom';
 import './demoMock.css';
 import type { Fixture } from '../fixtures/FixtureAdapter';
 import type { Frame } from './motionCompare';
@@ -47,26 +48,6 @@ const NEAR = '200px 0px';
 
 /** The size a stage holds while the grid it draws is still being measured. */
 export const STAGE = { width: 362, height: 152 } as const;
-
-/**
- * How far to zoom a stage to fill the figure's width, followed as the figure
- * resizes; a stage taller than `aspect` times that width (a phone) is drawn
- * that tall instead, and centred.
- */
-function useFitZoom({ width, height }: { width: number; height: number }, aspect = Infinity) {
-  const ref = useRef<HTMLElement>(null);
-  const [room, setRoom] = useState<number | null>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setRoom(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  // A hair under the room, so rounding never makes the page scroll sideways.
-  const fill = room ? Math.max(room - 1, 0) : null;
-  return { ref, zoom: fill && Math.min(fill / width, (fill * aspect) / height) };
-}
 
 /**
  * Whether the mock's mono font has loaded, regular and bold: until then a

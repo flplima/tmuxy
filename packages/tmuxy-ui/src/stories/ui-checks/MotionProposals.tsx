@@ -11,6 +11,7 @@ import { leadText, type StepInfo } from './motionEntry';
 import { PROPOSALS, type Proposal } from './motionsProposed';
 import { PlaybackStatus } from './PlaybackStatus';
 import { AheadOfAppList } from './AheadOfAppList';
+import { StackLook } from './StackLook';
 import './motionPage.css';
 
 const cell = {
@@ -137,6 +138,11 @@ const PROPOSED_LOOK: [string, string, string][] = [
     '1 CSS pixel, three device pixels on a 3x phone.',
   ],
   [
+    'Pane stack',
+    'each row folded to its header is a card behind the open one: one step back it stands in 12px from each side and is drawn at 0.8; each step further, 12px more and 0.8 of the one in front, up to three steps (0.8, 0.64, 0.51). The open row is whole. The boxes stay where tmux puts them.',
+    'every folded row as wide as the open one, at full strength.',
+  ],
+  [
     'Connecting overlay',
     'the blur and its card over the whole app, the tab strip and status line too.',
     'over the pane area only.',
@@ -192,6 +198,7 @@ export function MotionProposals() {
           </li>
         ))}
       </ul>
+      <StackLook />
       <h4 id="ahead-of-app">Ahead of the app, as the checks hold it</h4>
       <p>
         The static UI checks compare the mock with the app. Each difference the header’s look makes

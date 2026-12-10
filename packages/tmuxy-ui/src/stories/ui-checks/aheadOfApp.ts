@@ -15,7 +15,8 @@
  * compared as anything else is. The header's line keeps its width (1px on
  * every face the checks draw, the pane's outline being 1px or 0), so it has no
  * entry and its height is compared like any box. No static story draws a
- * float, so its header has no entry either.
+ * float, so its header has no entry either, nor a stack, so the folded rows'
+ * look (narrower and fainter cards) has none.
  */
 
 import type { Mismatch } from './drawnCompare';
