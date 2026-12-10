@@ -33,21 +33,6 @@ export const CLOSE_FOLD: Timing = { duration: 150, ...PANE };
 /** The closed pane's fade out, done before it is a sliver. */
 export const CLOSE_FADE_OUT: Timing = { duration: 100, ...OUT };
 
-/** The zoomed pane growing to fill the grid and back (as today's 160ms). */
-export const ZOOM_GROW: Timing = { duration: 160, ...PANE };
-
-/** The other panes, fading in place as the zoomed one covers them. */
-export const ZOOM_OTHERS_OUT: Timing = { duration: 100, ...OUT };
-
-/** The other panes coming back, once the zoomed pane has started to give room. */
-export const ZOOM_OTHERS_IN: Timing = { duration: 100, ...OUT };
-
-/** How long after the zoom out starts the other panes begin to come back. */
-export const ZOOM_OTHERS_IN_DELAY = 60;
-
-/** How far the other panes shrink in place while they fade, about their own centre. */
-export const ZOOM_OTHERS_SCALE = 0.96;
-
 /** Two panes trading places, by a swap or a drop (today: at once). */
 export const SWAP_GLIDE: Timing = { duration: 150, ...PANE };
 
@@ -59,25 +44,6 @@ export const FLOAT_CLOSE: Timing = { duration: 120, ...ACCELERATE };
 
 /** Where a float opens from and closes to: a whole scale, not only its height. */
 export const FLOAT_SCALE = 0.96;
-
-/** The focus cue: the outline and the header fade with the text, on today's 80ms. */
-export const FOCUS_CUE: Timing = { duration: 80, ...OUT };
-
-/** The copy flash's clock: today's, so copy mode still closes when the flash ends. */
-const COPY_FLASH_CLOCK = 450;
-
-/** How long the copied text's wash shows, from the first frame, in its one flash. */
-export const COPY_FLASH_ON_MS = 300;
-
-/**
- * The copy flash (today: two blinks in 450ms): one flash, on at once and off
- * after `COPY_FLASH_ON_MS`, on today's clock.
- */
-export const COPY_FLASH_ONCE: Timing = {
-  duration: COPY_FLASH_CLOCK,
-  easing: `steps(1, end): on at once, off at ${COPY_FLASH_ON_MS}ms`,
-  ease: (t) => (t < COPY_FLASH_ON_MS / COPY_FLASH_CLOCK ? 0 : 1),
-};
 
 /** Under reduced motion: a fade in place, with no movement, for what appears or goes. */
 export const REDUCED_FADE: Timing = { duration: 80, ...OUT };

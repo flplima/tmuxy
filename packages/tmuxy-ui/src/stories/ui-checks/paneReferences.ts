@@ -7,7 +7,7 @@
 
 import type { Timeline } from 'animejs';
 import type { Frame } from './motionCompare';
-import { PANE_ENTER, PANE_ZOOM, centreOf, glide, zoomFold, type Timing } from './motionReference';
+import { PANE_ENTER, PANE_ZOOM, glide, zoomFade, type Timing } from './motionReference';
 
 /** The mock's side of a motion: its elements, and where each starts and ends in its grid. */
 export interface MockSides {
@@ -60,14 +60,14 @@ const goneAt = (f: Frame) => ({
   opacity: 0,
 });
 
-/** A zoom: the zoomed pane grows to fill the grid; the other folds into the grid's centre. */
+/** A zoom: the zoomed pane grows to fill the grid; the other fades and settles where it is. */
 export const zoomInReference: PaneReference = (m, tl, at = 0) => {
   settle(['%1'], PANE_ZOOM)(m, tl, at);
-  zoomFold(tl, m.el('%0'), m.before('%0')!, centreOf(m.after('%1')), PANE_ZOOM, 'in', at);
+  zoomFade(tl, m.el('%0'), 'in', at);
 };
 
-/** The zoom undone: the zoomed pane shrinks back; the other unfolds out of the grid's centre. */
+/** The zoom undone: the zoomed pane shrinks back; the other comes back where it was, once it gives room. */
 export const zoomOutReference: PaneReference = (m, tl, at = 0) => {
   settle(['%1'], PANE_ZOOM)(m, tl, at);
-  zoomFold(tl, m.el('%0'), m.after('%0'), centreOf(m.before('%1')!), PANE_ZOOM, 'out', at);
+  zoomFade(tl, m.el('%0'), 'out', at);
 };

@@ -119,6 +119,17 @@ export interface LeaveAnim {
   timer?: number;
 }
 
+/**
+ * The panes a zoom out brings back (`.pane-zoom-expanding`), and those of
+ * them it caught still fading out (`.pane-zoom-reversing`): those turn round
+ * at once, without the wait the others keep.
+ */
+export interface ZoomExpand {
+  keys: Set<string>;
+  reversing: Set<string>;
+  timer?: number;
+}
+
 export interface RenderItem {
   key: string;
   pane: TmuxPane;
@@ -166,13 +177,22 @@ export function onMorphEnd(node: HTMLElement, done: () => void): () => void {
   return () => node.removeEventListener('transitionend', handler);
 }
 
+/** A pane a zoom covered that is still drawn: its fade out had not ended. */
+function stillDrawn(container: HTMLElement | null, key: string): boolean {
+  const node = container?.querySelector<HTMLElement>(
+    `[data-pane-key="${key}"].pane-zoom-collapsing`,
+  );
+  return !!node && parseFloat(getComputedStyle(node).opacity) > 0;
+}
+
 interface DetectPaneLifecycleArgs {
   lifecycleEnabled: boolean;
   prevView: Map<string, RenderedPaneView> | null;
   currView: Map<string, RenderedPaneView>;
   zoomedPaneId: string | null;
   prevZoomedRef: React.MutableRefObject<string | null>;
-  zoomExpandRef: React.MutableRefObject<{ keys: Set<string>; timer?: number } | null>;
+  zoomExpandRef: React.MutableRefObject<ZoomExpand | null>;
+  container: HTMLElement | null;
   paneKeyOverrides: Readonly<Record<string, string>>;
   allPanes: readonly TmuxPane[];
   prevAllPaneIdsRef: React.MutableRefObject<Set<string>>;
@@ -190,6 +210,7 @@ export function detectPaneLifecycle({
   zoomedPaneId,
   prevZoomedRef,
   zoomExpandRef,
+  container,
   paneKeyOverrides,
   allPanes,
   prevAllPaneIdsRef,
@@ -220,17 +241,23 @@ export function detectPaneLifecycle({
       const zoomingIn = zoomedPaneId !== null;
       const changedId = zoomedPaneId ?? prevZoomedRef.current;
       const changedKey = changedId ? (paneKeyOverrides[changedId] ?? changedId) : undefined;
-      // Zoom-out: the siblings (everything but the shrinking pane) expand back
-      // out of the centre. Tag them so a gated transition survives the
-      // suppression class the unzoom sets.
+      // Zoom-out: the siblings (everything but the shrinking pane) come back
+      // where they were. Tag them so a gated transition survives the
+      // suppression class the unzoom sets; one still drawn (its fade out not
+      // over) is turned round at once.
       if (!zoomingIn) {
         const keys = new Set<string>();
-        for (const key of currBoxes.keys()) if (key !== changedKey) keys.add(key);
+        const reversing = new Set<string>();
+        for (const key of currBoxes.keys()) {
+          if (key === changedKey) continue;
+          keys.add(key);
+          if (stillDrawn(container, key)) reversing.add(key);
+        }
         // A second zoom-out within the first's window: its timer would end
         // this tag early.
         const previous = zoomExpandRef.current;
         if (previous?.timer !== undefined) clearTimeout(previous.timer);
-        zoomExpandRef.current = keys.size > 0 ? { keys } : null;
+        zoomExpandRef.current = keys.size > 0 ? { keys, reversing } : null;
       }
     }
 
@@ -299,7 +326,7 @@ interface UsePaneMorphCommitArgs {
   enterAnimsRef: React.MutableRefObject<Map<string, EnterAnim>>;
   shiftAnimsRef: React.MutableRefObject<Map<string, ShiftAnim>>;
   leavingRef: React.MutableRefObject<Map<string, LeaveAnim>>;
-  zoomExpandRef: React.MutableRefObject<{ keys: Set<string>; timer?: number } | null>;
+  zoomExpandRef: React.MutableRefObject<ZoomExpand | null>;
   prevZoomedRef: React.MutableRefObject<string | null>;
   prevViewRef: React.MutableRefObject<Map<string, RenderedPaneView> | null>;
   prevActiveWindowIdRef: React.MutableRefObject<string | null | undefined>;
@@ -400,7 +427,11 @@ export function usePaneMorphCommit({
           zoomExpandRef.current = null;
           bumpAnimTick();
         },
-        cssDurationMs(timingRoot, '--transition-pane-zoom') + ANIM_TIMER_SLACK_MS,
+        Math.max(
+          cssDurationMs(timingRoot, '--transition-pane-zoom'),
+          cssDurationMs(timingRoot, '--zoom-others-in-delay') +
+            cssDurationMs(timingRoot, '--transition-pane-zoom-fade'),
+        ) + ANIM_TIMER_SLACK_MS,
       );
     }
     prevZoomedRef.current = zoomedPaneId;

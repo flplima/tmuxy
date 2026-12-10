@@ -54,6 +54,15 @@ export function alphaOf(color: string): number {
   return 1;
 }
 
+/** How long a pane's `left` transitions for, in seconds: 0 while a gate holds its geometry still. */
+export function geometrySeconds(node: HTMLElement): number {
+  const style = getComputedStyle(node);
+  const props = style.transitionProperty.split(', ');
+  const durations = style.transitionDuration.split(', ');
+  const i = props.findIndex((p) => p === 'left' || p === 'all');
+  return i < 0 ? 0 : parseFloat(durations[i % durations.length]);
+}
+
 /** The shipped appearance, with no macOS blur behind a story. */
 export const APPEARANCE = { ...DEFAULT_APPEARANCE, blur: false };
 

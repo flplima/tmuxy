@@ -27,6 +27,35 @@ export interface StepCheck {
    */
   reference: (stand: HTMLElement, tl: Timeline, keyframes: ComputedKeyframe[]) => void;
   props: StepProp[];
+  /**
+   * For a motion no stand-in can draw the same (a colour, a wash): how far
+   * along the app's element is at each point, 0 to 1, held to the stand-in's
+   * opacity, which the reference moves from 0 to 1 on the motion's timing.
+   */
+  level?: (el: HTMLElement, anim: Animation) => number;
+  /**
+   * For an animation whose element the app removes on a timer of its own
+   * (the copy flash closes copy mode when its clock ends, however long the
+   * stepping takes): its keyframes and timing, copied the moment it starts
+   * onto a twin that stays, are stepped instead.
+   */
+  twin?: boolean;
+}
+
+/** The caught animation's keyframes and timing on a hidden twin of its element, paused. */
+function onTwin(anim: Animation): Animation {
+  const effect = anim.effect as KeyframeEffect;
+  const twin = document.createElement('div');
+  Object.assign(twin.style, { position: 'fixed', visibility: 'hidden', pointerEvents: 'none' });
+  document.body.append(twin);
+  const copy = new Animation(
+    new KeyframeEffect(twin, effect.getKeyframes(), effect.getTiming()),
+    document.timeline,
+  );
+  copy.pause();
+  // The app's own goes on as if nothing had looked at it.
+  anim.play();
+  return copy;
 }
 
 const POINTS = 10;
@@ -89,10 +118,10 @@ const label = (a: Animation) =>
  */
 export async function runStepCheck(check: StepCheck): Promise<void> {
   const watch = catchAnimation(check.pick);
-  let anim: Animation;
+  let caught: Animation;
   try {
     await check.act();
-    anim = await waitFor(
+    caught = await waitFor(
       () => {
         const a = watch.get();
         expect(a, 'the app ran no animation for the motion').toBeTruthy();
@@ -103,6 +132,7 @@ export async function runStepCheck(check: StepCheck): Promise<void> {
   } finally {
     watch.stop();
   }
+  const anim = check.twin ? onTwin(caught) : caught;
   const effect = anim.effect as KeyframeEffect;
   const el = effect.target as HTMLElement;
   const lasts = Number(effect.getComputedTiming().duration);
@@ -129,6 +159,13 @@ export async function runStepCheck(check: StepCheck): Promise<void> {
       const t = (k / POINTS) * tl.duration;
       anim.currentTime = Math.min(t, lasts);
       tl.seek(t);
+      if (check.level) {
+        const a = check.level(el, anim);
+        const b = parseFloat(getComputedStyle(stand).opacity);
+        if (!within('opacity', 0, a, b)) {
+          problems.push(`level at ${t.toFixed(0)}ms: app ${a.toFixed(3)}, reference ${b}`);
+        }
+      }
       const app = read(el, check.props);
       const ref = read(stand, check.props);
       app.forEach(([prop, value], i) => {
@@ -141,6 +178,7 @@ export async function runStepCheck(check: StepCheck): Promise<void> {
     }
   } finally {
     stand.remove();
+    if (check.twin) el.remove();
     // A looping animation has no end to finish at: it goes on from where it stood.
     if (Number.isFinite(Number(effect.getComputedTiming().endTime))) anim.finish();
     else anim.play();

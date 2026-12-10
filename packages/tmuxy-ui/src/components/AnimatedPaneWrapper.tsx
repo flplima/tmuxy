@@ -50,7 +50,6 @@ export function AnimatedPaneWrapper({
 
 interface PaneLayoutItemProps {
   item: RenderItem;
-  zoomCenter: { x: number; y: number };
   totalWidth: number;
   charWidth: number;
   draggedPaneId: string | null;
@@ -65,7 +64,6 @@ interface PaneLayoutItemProps {
 
 export function PaneLayoutItem({
   item,
-  zoomCenter,
   totalWidth,
   charWidth,
   draggedPaneId,
@@ -80,21 +78,18 @@ export function PaneLayoutItem({
   const { key, pane, hidden, zoomCollapsed, swipeSide } = item;
 
   if (zoomCollapsed) {
-    // A zoomed sibling collapses toward the grid centre, scaled and faded.
+    // A zoomed sibling fades where it is, settling about its own centre.
     // Its node persists by key, so the transition also runs on zoom out.
-    const box = getPaneStyle(pane);
-    const cx = (box.left as number) + (box.width as number) / 2;
-    const cy = (box.top as number) + (box.height as number) / 2;
     return (
       <AnimatedPaneWrapper
         paneKey={key}
         pane={pane}
         className="pane-layout-item pane-inactive pane-zoom-collapsing"
-        style={box}
+        style={getPaneStyle(pane)}
         targetX={0}
         targetY={0}
         elevated={false}
-        collapseTransform={`translate(${zoomCenter.x - cx}px, ${zoomCenter.y - cy}px) scale(var(--zoom-collapse-scale))`}
+        collapseTransform="scale(var(--zoom-collapse-scale))"
       >
         {renderChild(pane)}
       </AnimatedPaneWrapper>

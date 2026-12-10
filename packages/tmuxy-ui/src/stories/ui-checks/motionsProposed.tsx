@@ -10,13 +10,12 @@ import type { ReactNode } from 'react';
 import { asFixture } from '../fixtures/FixtureAdapter';
 import panes from '../fixtures/gen/ui-check-panes.json';
 import moves from '../fixtures/gen/ui-check-moves.json';
-import zoom from '../fixtures/gen/ui-check-zoom.json';
-import { DESK_LEFT, FLOAT_SCENE, placeWash, WASH_STAGE } from './mockStages';
+import { FLOAT_SCENE } from './mockStages';
 import { listed, type StepInfo } from './motionEntry';
 import { PiecePair, ScenePair } from './ProposalPair';
 import * as S from './proposalSteps';
 import { FLOAT_HIDDEN } from './motionReference';
-import { COPY_FLASH_ON_MS, FLOAT_SCALE, REDUCED_FADE, ZOOM_OTHERS_SCALE } from './motionSpecs';
+import { FLOAT_SCALE, REDUCED_FADE } from './motionSpecs';
 import { GROUP_PROPOSALS } from './motionsGroups';
 import { FLOAT_QUEUE_PROPOSALS } from './motionsFloatQueue';
 import { STACK_PROPOSALS } from './stackProposals';
@@ -53,9 +52,7 @@ export interface Proposal {
 const ms = (t: { duration: number }) => `${t.duration}ms`;
 const PANES = asFixture(panes);
 const MOVES = asFixture(moves);
-const ZOOM = asFixture(zoom);
 const SPLIT_STATES = ['one', 'side-by-side'];
-const ZOOM_STATES = ['two', 'zoomed'];
 const SWAP_STATES = ['two', 'swapped'];
 
 export const PROPOSALS: Proposal[] = [
@@ -99,38 +96,6 @@ export const PROPOSALS: Proposal[] = [
         states={SPLIT_STATES}
         now={S.SPLIT_NOW}
         proposed={S.SPLIT_PROPOSED}
-      />
-    ),
-  },
-  {
-    id: 'proposal-zoom',
-    name: 'Zoom in and out',
-    rows: [
-      {
-        motion: 'Zoom in, zoom out',
-        now: `the other panes fold into the grid's centre at 0.4, ${ms(S.ZOOM_NOW[0].timing)}`,
-        proposed: `they fade where they are, ${ms(S.ZOOM_PROPOSED[0].timing)}`,
-        why: 'no crossing paths',
-      },
-    ],
-    cost: 'small',
-    files: 'components/AnimatedPaneWrapper.tsx, styles.css, styles/pane-layout.css',
-    today:
-      'The zoomed pane grows toward the grid’s far edges while the others travel the other way, into the grid’s centre, and shrink to 0.4. The two motions cross, and the pane that folds runs under the one that grows. On zoom out the others fly back out of the centre, from a place they never were.',
-    change: `The zoomed pane grows as today, above the others. The others stay where they are: they fade and settle a little, to ${ZOOM_OTHERS_SCALE} about their own centre, quicker than the zoom, so they are gone before it covers them. On zoom out they come back where they were, once the zoomed pane has begun to give room.`,
-    reduced: `The zoomed pane takes its box at once; the others fade out and in over ${ms(REDUCED_FADE)}.`,
-    build: `collapseTransform drops its translate and keeps a scale about the pane’s own centre; --zoom-collapse-scale becomes ${ZOOM_OTHERS_SCALE}. The fade gets its own shorter duration, and a transition-delay on .pane-zoom-expanding.`,
-    now: listed(S.ZOOM_NOW),
-    proposed: listed(S.ZOOM_PROPOSED),
-    Demo: () => (
-      <ScenePair
-        id="proposal-zoom"
-        name="Zoom in and out"
-        fixture={ZOOM}
-        show="zoomed"
-        states={ZOOM_STATES}
-        now={S.ZOOM_NOW}
-        proposed={S.ZOOM_PROPOSED}
       />
     ),
   },
@@ -199,68 +164,6 @@ export const PROPOSALS: Proposal[] = [
     ),
   },
   ...FLOAT_QUEUE_PROPOSALS,
-  {
-    id: 'proposal-focus',
-    name: 'Focus moves between panes',
-    rows: [
-      {
-        motion: 'Focus cue',
-        now: `text fades ${ms(S.FOCUS_NOW[0].timing)}; outline and header switch at once`,
-        proposed: `all three fade on one ${ms(S.FOCUS_PROPOSED[0].timing)} clock`,
-        why: 'one cue, one clock',
-      },
-    ],
-    cost: 'small',
-    files: 'styles/pane-layout.css, styles/pane-header.css',
-    today: `The text dims and brightens over ${ms(S.FOCUS_NOW[0].timing)}, but the outline and the header’s colour switch in the first frame. For that time the pane with the outline still has dim text, and the pane without it still has bright text.`,
-    change: `The outline and the header fade with the text, on the same ${ms(S.FOCUS_PROPOSED[0].timing)}. It stays as quick as today, and the three parts of the cue agree on every frame.`,
-    reduced: 'The same: it is a change of colour in place, which reduced motion keeps.',
-    build:
-      'The outline and the header ground take a colour transition on --transition-active, or the outline is a ring of its own whose opacity fades on the compositor.',
-    now: listed(S.FOCUS_NOW),
-    proposed: listed(S.FOCUS_PROPOSED),
-    Demo: () => (
-      <PiecePair
-        id="proposal-focus"
-        name="Focus"
-        stage={{ kind: 'desk', layers: [DESK_LEFT] }}
-        now={S.FOCUS_NOW}
-        proposed={S.FOCUS_PROPOSED}
-      />
-    ),
-  },
-  {
-    id: 'proposal-copy-flash',
-    name: 'Copy flash',
-    rows: [
-      {
-        motion: 'Copy flash',
-        now: `two blinks in ${ms(S.COPY_NOW[0].timing)}`,
-        proposed: `one flash, on at once for ${COPY_FLASH_ON_MS}ms`,
-        why: 'feedback on the first frame',
-      },
-    ],
-    cost: 'small',
-    files: 'styles/pane-layout.css',
-    today: `The copied text’s wash blinks twice in ${ms(S.COPY_NOW[0].timing)}, and the first blink comes a quarter of the way in, so for the first frames nothing says the copy happened. Two blinks also read as a warning more than as a done.`,
-    change: `One flash: the wash is on from the first frame, holds ${COPY_FLASH_ON_MS}ms, and goes. It keeps today’s ${ms(S.COPY_NOW[0].timing)} clock, so copy mode still closes when the flash ends.`,
-    reduced:
-      'The same: a wash in place, with no movement. With animations off it stays a steady highlight for the same time, as today.',
-    build:
-      'The copy-flash keyframes become one step: on at 0%, off from two thirds. COPY_FLASH_MS and the copy mode timer stay at 450ms.',
-    now: listed(S.COPY_NOW),
-    proposed: listed(S.COPY_PROPOSED),
-    Demo: () => (
-      <PiecePair
-        id="proposal-copy-flash"
-        name="Copy flash"
-        stage={WASH_STAGE}
-        place={placeWash}
-        now={S.COPY_NOW}
-        proposed={S.COPY_PROPOSED}
-      />
-    ),
-  },
   ...GROUP_PROPOSALS,
   ...STACK_PROPOSALS,
 ];

@@ -45,6 +45,7 @@ import {
   type RenderedPaneView,
   type RenderItem,
   type ShiftAnim,
+  type ZoomExpand,
 } from './PaneLayoutMorph';
 import { PaneLayoutItem } from './AnimatedPaneWrapper';
 import { usePaneZoomObserver } from './paneWrapperHooks';
@@ -134,23 +135,18 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   const dragOrigin = useAppSelector((ctx) => ctx.drag?.origin ?? null);
   const centeringOffset = dragOrigin ?? liveCenteringOffset;
 
-  const zoomCenter = useMemo(
-    () => ({ x: centeringOffset.x + grid.width / 2, y: centeringOffset.y + grid.height / 2 }),
-    [centeringOffset, grid],
-  );
-
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [, bumpAnimTick] = useReducer((x: number) => x + 1, 0);
   const enterAnimsRef = useRef(new Map<string, EnterAnim>());
   const shiftAnimsRef = useRef(new Map<string, ShiftAnim>());
-  // For the zoom-out sibling expand; the zooming pane's own grow/shrink is
+  // For the zoom-out siblings coming back; the zooming pane's own grow/shrink is
   // usePaneZoomObserver's.
   const prevZoomedRef = useRef<string | null>(null);
   // On zoom out the siblings lose `pane-zoom-collapsing` in the same commit that
   // suppresses layout transitions; `pane-zoom-expanding` carries a gated
   // transition so they do not snap back to their slots.
-  const zoomExpandRef = useRef<{ keys: Set<string>; timer?: number } | null>(null);
+  const zoomExpandRef = useRef<ZoomExpand | null>(null);
   const leavingRef = useRef(new Map<string, LeaveAnim>());
   const prevViewRef = useRef<Map<string, RenderedPaneView> | null>(null);
   const prevActiveWindowIdRef = useRef<string | null | undefined>(undefined);
@@ -195,8 +191,10 @@ export function PaneLayout({ children }: PaneLayoutProps) {
       if (pane.tmuxId === zoomedPaneId) {
         classes.push('pane-zoomed');
       }
-      if (zoomExpandRef.current?.keys.has(key)) {
+      const zoomExpand = zoomExpandRef.current;
+      if (zoomExpand?.keys.has(key)) {
         classes.push('pane-zoom-expanding');
+        if (zoomExpand.reversing.has(key)) classes.push('pane-zoom-reversing');
       }
       if (pane.tmuxId === draggedPaneId) {
         classes.push('pane-dragging');
@@ -240,6 +238,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
     zoomedPaneId,
     prevZoomedRef,
     zoomExpandRef,
+    container: containerRef.current,
     paneKeyOverrides,
     allPanes,
     prevAllPaneIdsRef,
@@ -298,7 +297,6 @@ export function PaneLayout({ children }: PaneLayoutProps) {
         <PaneLayoutItem
           key={item.key}
           item={item}
-          zoomCenter={zoomCenter}
           totalWidth={totalWidth}
           charWidth={charWidth}
           draggedPaneId={draggedPaneId}
