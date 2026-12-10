@@ -17,7 +17,15 @@ import { DESK, type DeskStage } from './mockStages';
 import { sceneFromFixture } from './mockScene';
 import { listed, pieceDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
 import { AT_ONCE, PANE_ENTER } from './motionReference';
-import { GROUP_CUE, GROUP_JOIN, GROUP_LEAVE, GROUP_SWITCH } from './motionProposals';
+import {
+  GROUP_CUE,
+  GROUP_GHOST_OPACITY,
+  GROUP_JOIN,
+  GROUP_LEAVE,
+  GROUP_SWITCH,
+} from './motionProposals';
+import { TERMINAL_GLYPH } from './mockGlyphs';
+import './groupGhost.css';
 import { PiecePair } from './ProposalPair';
 import type { MockScene } from './UiMock';
 import type { Proposal } from './motionsProposed';
@@ -68,11 +76,46 @@ const piece = (name: string, inner: ReactNode) => (
   </div>
 );
 
+/** A header's icon and title, as a tab of a group's header draws them. */
+const tabFace = (title: string) => (
+  <>
+    <span className="uim-icon">
+      <span className="uim-icon-glyph">{TERMINAL_GLYPH}</span>
+    </span>
+    <span className="uim-tab-title">
+      <span className="uim-title">{title}</span>
+    </span>
+  </>
+);
+
+const ghostLook = { opacity: GROUP_GHOST_OPACITY };
+
+/**
+ * The proposed join ghost, over `make`'s header: the header split in two
+ * halves, `make`'s own tab and the ghost of the tab `git` would become.
+ */
+const joinGhost = (
+  <div className="uim-head uim-ghost-head">
+    <span className="uim-share">{tabFace('make')}</span>
+    <span className="uim-share uim-ghost-cue" data-ghost-tab="git" style={ghostLook}>
+      {tabFace('git')}
+    </span>
+  </div>
+);
+
+/** The proposed leave ghost, on the half `git` would take: the pane, its header and all. */
+const leaveGhost = (
+  <div className="uim-ghost-cue uim-fill" style={ghostLook}>
+    <div className="uim-head">{tabFace('git')}</div>
+  </div>
+);
+
 /**
  * The two panes, the group they make as a layer over them, and the drag's
  * cues: the app's ghost (on the dragged pane, or on the pane it would leave
- * beside) and drop mark, the proposed lit target and landing ghost, and the
- * proposed chip under the pointer.
+ * beside) and drop mark, the proposed lit target, the proposed ghosts (the
+ * tab a join makes in the target's header, the pane a leave puts in its
+ * half), and the proposed chip under the pointer.
  */
 const DRAG_STAGE: DeskStage = {
   kind: 'desk',
@@ -84,6 +127,8 @@ const DRAG_STAGE: DeskStage = {
       {piece('whole', <div className="uim-ghost uim-fill" />)}
       {piece('cue', <div className="uim-join-cue uim-fill" />)}
       {piece('mark', <div className="uim-drop-mark uim-fill" />)}
+      {piece('join-ghost', joinGhost)}
+      {piece('leave-ghost', leaveGhost)}
     </>
   ),
   over: (
@@ -121,13 +166,14 @@ const JOIN: MotionEntry = {
   id: 'group-join',
   name: 'Join a group by a Shift drag',
   area: 'Pane groups',
-  when: 'Shift held, a pane is dragged anywhere onto another: that pane lights, and on release the dragged one folds into a tab of its header, joining its group (or making one with it) while it takes the room.',
+  when: 'Shift held, a pane is dragged anywhere onto another: that pane lights and its header splits, a ghost of the tab the dragged pane would become beside its own. On release the dragged one folds into that tab, joining its group (or making one with it) while it takes the room. Dragged away without a drop, the ghost goes and the header is whole again.',
   source: `${DRAGS} (pane-group join)`,
   timing: GROUP_JOIN,
   checked: 'documented',
   ahead: {
     proposal: 'proposal-group-drag',
-    today: 'no Shift: a drop on the header joins; the pane goes at once and the other grows',
+    today:
+      'no Shift: a drop on the header joins, a bar marking the gap; the pane goes at once and the other grows',
     app: PANE_ENTER,
   },
 };
@@ -136,13 +182,14 @@ const LEAVE: MotionEntry = {
   id: 'group-leave',
   name: 'Leave a group by a Shift drag',
   area: 'Pane groups',
-  when: 'Shift held, a member’s tab is dragged out onto a pane: a ghost shows the half it lands in, and on release it opens out of its tab there, a pane of its own, while the pane it lands beside makes room.',
+  when: 'Shift held, a member’s tab is dragged out onto a pane: a ghost of the pane, its header too, shows the half the split gives it, and the group stays as it is. On release it opens out of its tab into the ghost’s box, a pane of its own, while the pane it lands beside makes room.',
   source: `${DRAGS} (pane-group leave)`,
   timing: GROUP_LEAVE,
   checked: 'documented',
   ahead: {
     proposal: 'proposal-group-drag',
-    today: 'no Shift: its tab dragged out; it grows out of the whole pane, as a split does',
+    today:
+      'no Shift: its tab dragged out; the ghost covers the whole pane, and it grows out of it, as a split does',
     app: PANE_ENTER,
   },
 };
@@ -211,25 +258,25 @@ export const GROUP_PROPOSALS: Proposal[] = [
     rows: [
       {
         motion: 'Join a group',
-        now: `drop on the header only; the pane goes at once, the other grows, ${ms(PANE_ENTER)}`,
-        proposed: `Shift drag onto any of the pane; it folds into its tab, ${ms(GROUP_JOIN)}`,
-        why: 'a big target; you see where it went',
+        now: `drop on the header only, a bar marks the gap; the pane goes at once, the other grows, ${ms(PANE_ENTER)}`,
+        proposed: `Shift drag onto any of the pane; a ghost tab splits its header; it folds into that tab, ${ms(GROUP_JOIN)}`,
+        why: 'a big target; you see the tab it becomes before you let go',
       },
       {
         motion: 'Leave a group',
-        now: `its tab dragged out; it grows out of the whole pane, ${ms(PANE_ENTER)}`,
-        proposed: `Shift drag; a ghost shows the half; it opens out of its tab, ${ms(GROUP_LEAVE)}`,
+        now: `its tab dragged out; the ghost covers the whole pane; it grows out of it, ${ms(PANE_ENTER)}`,
+        proposed: `Shift drag; a ghost pane shows the half; it opens out of its tab into it, ${ms(GROUP_LEAVE)}`,
         why: 'you see where it lands, and from where',
       },
     ],
     cost: 'large',
-    files: `${DRAGS}, components/PaneLayout.tsx, components/PaneLayoutMorph.ts, styles/pane-layout.css`,
+    files: `${DRAGS}, components/PaneHeader.tsx, components/PaneTab.tsx, components/PaneLayout.tsx, components/PaneLayoutMorph.ts, styles/pane-header.css, styles/pane-layout.css`,
     today:
-      'A pane joins a group when it is dropped on another pane’s header, a target one row tall: missed by a little, the drop swaps the two panes instead. On release the pane is gone in one frame and the other grows into its room. A member leaves when its tab is dragged out onto a pane: the ghost covers that whole pane, not the half the member lands in, and the member grows out of the whole pane, as a split does today. Nothing follows the pointer: the dragged pane is lifted where it is.',
-    change: `With Shift held, a drag is about the group, never a swap. Over any part of another pane, that pane lights (in ${ms(GROUP_CUE)}), and on release the dragged pane folds into its new tab in that pane’s header, fading, while the other takes its room (${ms(GROUP_JOIN)}). A member’s tab dragged out with Shift shows the ghost of the half it will land in, and on release it opens out of its tab to that half (${ms(GROUP_LEAVE)}). A chip with the pane’s title follows the pointer, and a Shift key cap shows while it is held. Without Shift a drag swaps and drops as today.`,
-    reduced: `The boxes land at once; the pane joining fades out and the member leaving fades in over ${ms(GROUP_CUE)}, where they are.`,
+      'A pane joins a group when it is dropped on another pane’s header, a target one row tall: missed by a little, the drop swaps the two panes instead. Over a header, a 3px white bar marks the gap it would join at; the header itself does not change. On release the pane is gone in one frame and the other grows into its room. A member leaves when its tab is dragged out onto a pane: the ghost covers that whole pane, not the half the member lands in, and the member grows out of the whole pane, as a split does today. Nothing follows the pointer: the dragged pane is lifted where it is.',
+    change: `With Shift held, a drag is about the group, never a swap. Over any part of another pane, that pane lights (in ${ms(GROUP_CUE)}) and its header splits to make room for a ghost of the tab the dragged pane would become: two halves for a plain pane, one more equal tab for a group. Moved off without a drop, the ghost goes and the header is whole again. On release the dragged pane folds into its new tab in that pane’s header, fading, while the other takes its room (${ms(GROUP_JOIN)}). A member’s tab dragged out with Shift shows a ghost of the pane where the split puts it, its header too, on the half it will take; the group stays as it is until the drop, and on release it opens out of its tab into the ghost’s box (${ms(GROUP_LEAVE)}). Both ghosts have one look: a dashed edge in the pane’s border colour, a faint accent fill, at half strength (\`GROUP_GHOST_OPACITY\`, ${GROUP_GHOST_OPACITY}), coming and going in ${ms(GROUP_CUE)}. A chip with the pane’s title follows the pointer, and a Shift key cap shows while it is held. Without Shift a drag swaps and drops as today.`,
+    reduced: `The boxes land at once; the pane joining fades out and the member leaving fades in over ${ms(GROUP_CUE)}, where they are. The ghosts appear and go at once.`,
     build:
-      'The drag machine reads the Shift key on its moves: held, it hit-tests whole panes for a join (`groupDropAt` with the pane’s box, not its header row) and the half under the pointer for a leave (`sideOf`), and draws the lit target or the half ghost. PaneLayoutMorph treats a join as a close whose pane leaves toward its new tab’s box, and a leave as a split whose from-box is that tab.',
+      'The drag machine reads the Shift key on its moves: held, it hit-tests whole panes for a join (`groupDropAt` with the pane’s box, not its header row) and the half under the pointer for a leave (`sideOf`), and draws the lit target or the half ghost. For a join, the target’s header draws one more tab, a ghost (`.pane-tab-ghost`), from the group intent in the drag context; for a leave, `.pane-drag-ghost` takes the half’s box and a header. PaneLayoutMorph treats a join as a close whose pane leaves toward its new tab’s box, and a leave as a split whose from-box is that tab.',
     now: listed(GROUP_DRAG_NOW),
     proposed: listed(GROUP_DRAG_PROPOSED),
     Demo: () => (

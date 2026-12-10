@@ -102,6 +102,13 @@ export const GROUP_LEAVE: Timing = { duration: 180, ...PANE };
 /** The drop cue (the target lit, or the ghost of where it lands) coming and going under a Shift drag. */
 export const GROUP_CUE: Timing = { duration: 100, ...OUT };
 
+/**
+ * How strong a Shift drag's ghost is drawn: the tab the dragged pane would
+ * become in the target's header (a join), or the pane where the split would
+ * put it (a leave). Half, so what is under it still reads.
+ */
+export const GROUP_GHOST_OPACITY = 0.5;
+
 /*
  * A float minimized to the queue at its tab's bottom edge, and back. Today it
  * is gone at once, and comes back unfolding in place as when it opens.

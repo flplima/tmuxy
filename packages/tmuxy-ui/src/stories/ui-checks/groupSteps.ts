@@ -122,11 +122,25 @@ function carry(tl: Timeline, s: HTMLElement, a: Pt, b: Pt, ms: number, at: numbe
 const fade = (tl: Timeline, el: HTMLElement, on: boolean, timing: Timing, at: number) =>
   move(tl, el, { opacity: on ? { from: 0, to: 1 } : { from: 1, to: 0 } }, timing, at);
 
+/** The join ghost's box over `make`'s header, and over the group's header once `git` has joined. */
+function ghostHeads(s: HTMLElement) {
+  const ghost = part(s, 'join-ghost');
+  const box = (el: Element): Frame => ({ ...boxFor(ghost, el), opacity: 1 });
+  return {
+    ghost,
+    make: box(pane(s, '%0').querySelector('.uim-head')!),
+    grouped: box(inLayer(s, '[data-pane-id="%0"] .uim-head')),
+  };
+}
+
 /** Puts the drop pieces where they go and the pointer on `git`'s header: a pass's start. */
 export function placeGroup(s: HTMLElement) {
   const g = spots(s);
   cover(part(s, 'cue'), g.make);
   cover(part(s, 'ghost'), g.git);
+  cover(part(s, 'join-ghost'), g.make.querySelector('.uim-head')!);
+  // The half `git` takes when it leaves: its own box beside `make`.
+  cover(part(s, 'leave-ghost'), g.git);
   cover(part(s, 'whole'), inLayer(s, '[data-pane-id="%0"]'));
   // The app's mark for a drop at the end of a header: a 3px bar inside its right edge.
   cover(part(s, 'mark'), g.make.querySelector('.uim-head')!, (b) => ({
@@ -201,12 +215,16 @@ const LEAVE_NOW: PieceStep = {
   },
 };
 
-/** Proposed: Shift held, `git` dragged anywhere onto `make`, which lights; released, `git` folds into its tab. */
+/**
+ * Proposed: Shift held, `git` dragged anywhere onto `make`, which lights, and
+ * `make`'s header splits to show the ghost of the tab `git` would become;
+ * released, `git` folds into that tab, and the ghost is the real tab.
+ */
 const JOIN_PROPOSED: PieceStep = {
   label: 'Shift-drag onto make',
   timing: GROUP_JOIN,
   lead: DRAG_MS,
-  note: `it fades over ${GROUP_JOIN_FADE.duration}ms; the lit target comes in over ${GROUP_CUE.duration}ms and goes as it lands`,
+  note: `over make, its header splits in two and a ghost tab shows where git goes, over ${GROUP_CUE.duration}ms; released, git folds into that tab, fading over ${GROUP_JOIN_FADE.duration}ms`,
   hand: (s, tl, t, at) => {
     const g = spots(s);
     holdShift(tl, s, true, t);
@@ -214,6 +232,7 @@ const JOIN_PROPOSED: PieceStep = {
     glide(tl, s, g.gitHead, g.makeMiddle, DRAG_MS, t);
     carry(tl, s, g.gitHead, g.makeMiddle, DRAG_MS, t);
     fade(tl, part(s, 'cue'), true, GROUP_CUE, t + DRAG_MS * 0.5);
+    fade(tl, part(s, 'join-ghost'), true, GROUP_CUE, t + DRAG_MS * 0.5);
     press(tl, s, false, at);
     holdShift(tl, s, false, at);
     tl.set(part(s, 'chip'), { opacity: 0 }, at);
@@ -221,19 +240,28 @@ const JOIN_PROPOSED: PieceStep = {
   },
   play: (s, tl, at) => {
     const g = spots(s);
+    const heads = ghostHeads(s);
     move(tl, g.git, boxMoves(g.boxes.git, g.boxes.share), GROUP_JOIN, at);
     fade(tl, g.git, false, GROUP_JOIN_FADE, at);
     move(tl, g.make, boxMoves(g.boxes.make, g.boxes.grouped), GROUP_JOIN, at);
+    // The split header grows with `make`; landed, the group's own tabs take its place.
+    move(tl, heads.ghost, boxMoves(heads.make, heads.grouped), GROUP_JOIN, at);
     tl.set(part(s, 'layer-1'), { opacity: 1 }, at + GROUP_JOIN.duration);
+    placeAt(tl, heads.ghost, heads.make, 0, at + GROUP_JOIN.duration);
   },
 };
 
-/** Proposed: Shift held, `git`'s tab dragged out onto the right half, its ghost there; it opens out of its tab. */
+/**
+ * Proposed: Shift held, `git`'s tab dragged out onto the right half, where a
+ * ghost of the pane (its header too) shows the half the split gives it; the
+ * group stays as it is until the drop, and `git` opens out of its tab into
+ * the ghost's box.
+ */
 const LEAVE_PROPOSED: PieceStep = {
   label: 'Shift-drag the tab out',
   timing: GROUP_LEAVE,
   lead: OUT_MS,
-  note: `it fades in over ${SPLIT_FADE_IN.duration}ms; the ghost of the half it lands in comes in over ${GROUP_CUE.duration}ms`,
+  note: `a ghost pane shows the half git would take, over ${GROUP_CUE.duration}ms; released, git opens out of its tab into it, fading in over ${SPLIT_FADE_IN.duration}ms`,
   hand: (s, tl, t, at) => {
     const g = spots(s);
     glide(tl, s, g.makeMiddle, g.shareSpot, REACH_MS, t);
@@ -241,12 +269,12 @@ const LEAVE_PROPOSED: PieceStep = {
     press(tl, s, true, t + REACH_MS);
     glide(tl, s, g.shareSpot, g.rightHalf, DRAG_MS, t + REACH_MS);
     carry(tl, s, g.shareSpot, g.rightHalf, DRAG_MS, t + REACH_MS);
-    fade(tl, part(s, 'ghost'), true, GROUP_CUE, t + REACH_MS + DRAG_MS * 0.5);
+    fade(tl, part(s, 'leave-ghost'), true, GROUP_CUE, t + REACH_MS + DRAG_MS * 0.5);
     press(tl, s, false, at);
     holdShift(tl, s, false, at);
     // Gone, and back by `git`'s header, where the next pass takes it.
     tl.set(part(s, 'chip'), { opacity: 0, ...chipAt(g.gitHead) }, at);
-    fade(tl, part(s, 'ghost'), false, GROUP_LEAVE, at);
+    fade(tl, part(s, 'leave-ghost'), false, GROUP_CUE, at);
     glide(tl, s, g.rightHalf, g.gitHead, GROUP_LEAVE.duration, at);
   },
   play: (s, tl, at) => {
