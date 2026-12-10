@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { PaneBox } from '../domain/paneGeometry';
 import { flipFrom } from './paneTransitions';
-import { morphFallbackMs, onMorphEnd, type RenderedPaneView } from './PaneLayoutMorph';
+import { armMorphFallback, onMorphEnd, type RenderedPaneView } from './PaneLayoutMorph';
 
 /**
  * The dropped pane's glide, inline so no gate of the layout's (a swap's
@@ -57,6 +57,6 @@ export function useDropGlide({
       node.style.transition = '';
     };
     glide.unlisten = onMorphEnd(node, landed);
-    glide.timer = window.setTimeout(landed, morphFallbackMs(node));
+    armMorphFallback(glide, node, node, landed);
   });
 }

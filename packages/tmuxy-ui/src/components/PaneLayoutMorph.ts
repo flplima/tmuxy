@@ -191,6 +191,34 @@ function stillDrawn(container: HTMLElement | null, key: string): boolean {
   return !!node && parseFloat(getComputedStyle(node).opacity) > 0;
 }
 
+/** Whether `node` has a geometry transition still waiting to run or running. */
+const morphRunning = (node: HTMLElement) =>
+  'getAnimations' in node &&
+  node
+    .getAnimations()
+    .some((a) => a instanceof CSSTransition && MORPH_PROPERTIES.has(a.transitionProperty));
+
+/**
+ * Calls `finish` after morphFallbackMs, into `holder.timer`, unless `node`
+ * still runs its morph then: under load a transition can start a second
+ * after its FLIP, and ending it early drops the class mid-flight, which
+ * snaps the pane to its end box. A running morph rearms the timer; its own
+ * `transitionend` (onMorphEnd) ends it first.
+ */
+export function armMorphFallback(
+  holder: { timer?: number },
+  node: HTMLElement | null | undefined,
+  root: Element,
+  finish: () => void,
+): void {
+  const ms = morphFallbackMs(node ?? root);
+  const check = () => {
+    if (node && morphRunning(node)) holder.timer = window.setTimeout(check, ms);
+    else finish();
+  };
+  holder.timer = window.setTimeout(check, ms);
+}
+
 /**
  * Where a pane is drawn this frame, in the layout's coordinates: between its
  * boxes while a morph is in flight. Read off the computed style, which a
@@ -417,7 +445,7 @@ export function usePaneMorphCommit({
         bumpAnimTick();
       };
       if (node) anim.unlisten = onMorphEnd(node, finish);
-      anim.timer = window.setTimeout(finish, morphFallbackMs(node ?? timingRoot));
+      armMorphFallback(anim, node, timingRoot, finish);
     }
 
     for (const [key, shift] of shiftAnimsRef.current) {
@@ -430,7 +458,7 @@ export function usePaneMorphCommit({
       };
       const node = container?.querySelector<HTMLElement>(`[data-pane-key="${key}"]`);
       if (node) shift.unlisten = onMorphEnd(node, finish);
-      shift.timer = window.setTimeout(finish, morphFallbackMs(node ?? timingRoot));
+      armMorphFallback(shift, node, timingRoot, finish);
     }
 
     const ze = zoomExpandRef.current;
