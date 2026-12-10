@@ -582,7 +582,7 @@ jobs:
       - name: npm audit (production dependencies, high and above)
         run: npm audit --omit=dev --audit-level=high
 
-      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2
         with:
           tool: cargo-audit
 
