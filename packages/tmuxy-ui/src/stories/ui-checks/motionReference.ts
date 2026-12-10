@@ -26,10 +26,22 @@ const PANE_CURVE = curve('cubic-bezier(0.2, 0.8, 0.2, 1)', cubicBezier(0.2, 0.8,
 
 /**
  * `--transition-pane-enter` (styles.css, PaneLayoutMorph.ts): a split's new
- * pane growing out of the one it split from, and every pane that makes room
+ * pane opening out of the split side's edge, and every pane that makes room
  * for it or takes a closed pane's room, on the one clock.
  */
 export const PANE_ENTER: Timing = { duration: 180, ...PANE_CURVE };
+
+/** CSS's `ease-out`, as an anime.js ease. */
+const CSS_EASE_OUT = curve('ease-out', cubicBezier(0, 0, 0.58, 1));
+
+/** `--transition-pane-fade-in` (styles.css): a split's new pane fading in, over the first half of its growth. */
+export const PANE_FADE_IN: Timing = { duration: 90, ...CSS_EASE_OUT };
+
+/**
+ * `--transition-pane-fade-in` under `prefers-reduced-motion`: no box moves,
+ * and what appears fades in where it is.
+ */
+export const REDUCED_FADE: Timing = { duration: 80, ...CSS_EASE_OUT };
 
 /** `--transition-pane-size`: a resize, a stack opening the row the focus moved to. */
 export const PANE_SIZE: Timing = { duration: 150, ...PANE_CURVE };
@@ -37,9 +49,8 @@ export const PANE_SIZE: Timing = { duration: 150, ...PANE_CURVE };
 /** `--transition-pane-zoom`: a pane zooming to fill the grid, and back. */
 export const PANE_ZOOM: Timing = { duration: 160, ...PANE_CURVE };
 
-/** CSS's own `ease`, `ease-out`, `linear` and `step-end` (`steps(1, end)`), as anime.js eases. */
+/** CSS's own `ease`, `linear` and `step-end` (`steps(1, end)`), as anime.js eases. */
 const CSS_EASE = curve('ease', cubicBezier(0.25, 0.1, 0.25, 1));
-const CSS_EASE_OUT = curve('ease-out', cubicBezier(0, 0, 0.58, 1));
 const LINEAR = curve('linear', (t) => t);
 const STEP_END = curve('step-end', (t) => (t < 1 ? 0 : 1));
 

@@ -46,7 +46,7 @@ export const SplitPane: Story = {
       story: { inline: false, iframeHeight: 600 },
       description: {
         story:
-          'Splitting runs the enter morph: the new pane mounts with `.pane-entering`, is FLIP-rewound to the source pane’s pre-split box, transparent, and transitions into its final half-width box while fading in; the cursor is drawn once it has landed, not along its slide; the source pane gets `.pane-shifting` and converges on the same clock. Asserted via `transitionstart` events, a paint-aligned rAF rect/opacity sampler on the entering pane (starts materially larger and translucent, converges smaller), and the settled end state (two panes, no lifecycle classes, no overlap).',
+          'Splitting runs the enter morph: the new pane mounts with `.pane-entering`, is FLIP-rewound to a box of no width on the split side’s edge of the source pane, transparent, and opens into its final half-width box while fading in over the first half of the clock; the cursor is drawn once it has landed, not along its slide; the source pane gets `.pane-shifting` and converges on the same clock. Asserted via `transitionstart` events, a paint-aligned rAF rect/opacity sampler on the entering pane (starts with no area and transparent, opens to its half), and the settled end state (two panes, no lifecycle classes, no overlap).',
       },
     },
   },
@@ -125,14 +125,14 @@ export const SplitPane: Story = {
         { timeout: 8000 },
       );
 
-      // The new pane starts at about the source pane's pre-split box,
-      // transparent, and converges to its half.
+      // The new pane starts as the split side's edge, transparent, and opens
+      // to its half.
       expect(enterStart, 'the entering pane was never seen').not.toBeNull();
       const settledArea = (() => {
         const r = entering!.getBoundingClientRect();
         return r.width * r.height;
       })();
-      expect(enterStart!.area).toBeGreaterThan(settledArea * 1.3);
+      expect(enterStart!.area).toBeLessThan(settledArea * 0.05);
       // From nothing: anything more draws its empty ground over the source
       // pane's text on the first frame.
       expect(enterStart!.opacity).toBeLessThan(0.05);

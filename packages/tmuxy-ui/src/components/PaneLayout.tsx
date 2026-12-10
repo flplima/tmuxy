@@ -275,6 +275,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
 
   detectPaneLifecycle({
     holdShifts,
+    layoutRef: containerRef,
     lifecycleEnabled,
     prevView,
     currView,

@@ -15,20 +15,13 @@ import {
   AT_ONCE,
   GROUP_CUE,
   GROUP_GHOST_OPACITY,
+  PANE_FADE_IN,
   PANE_ENTER,
   PANE_SIZE,
   POINTER_WAITS,
   type Timing,
 } from './motionReference';
-import {
-  CLOSE_FADE_OUT,
-  CLOSE_FOLD,
-  SPLIT_FADE_IN,
-  SPLIT_GROW,
-  STACK_JOIN,
-  STACK_LEAVE,
-  STACK_SLIDE,
-} from './motionSpecs';
+import { CLOSE_FADE_OUT, CLOSE_FOLD, STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
 import { DRAG_MS, DRAGGED_OPACITY } from './groupSteps';
 import type { Frame } from './motionCompare';
 import { glide, handPace, holdShift, press, putPointer, REACH_MS, type Pt } from './pointer';
@@ -197,7 +190,7 @@ const addSteps = (grow: Timing, close: Timing, fade: boolean): PieceStep[] => [
     label: 'press prefix p s',
     timing: grow,
     note: fade
-      ? `the new row opens out of the bottom edge and fades in over ${SPLIT_FADE_IN.duration}ms; the open row folds into the nearest card, the others make room`
+      ? `the new row opens out of the bottom edge and fades in over ${PANE_FADE_IN.duration}ms; the open row folds into the nearest card, the others make room`
       : 'the new row grows from the bottom edge; the open row folds to its header, and each folded row takes two rows of its own',
     play: (s, tl, at) => {
       keys(tl, s, 'keys-add', at, grow.duration);
@@ -207,7 +200,7 @@ const addSteps = (grow: Timing, close: Timing, fade: boolean): PieceStep[] => [
         timing: grow,
         absent: ['%9'],
         land: true,
-        ...(fade ? { fadeIn: SPLIT_FADE_IN } : {}),
+        ...(fade ? { fadeIn: PANE_FADE_IN } : {}),
       });
     },
   },
@@ -231,7 +224,7 @@ const addSteps = (grow: Timing, close: Timing, fade: boolean): PieceStep[] => [
 ];
 
 export const ADD_NOW = addSteps(PANE_ENTER, PANE_ENTER, false);
-export const ADD_PROPOSED = addSteps(SPLIT_GROW, CLOSE_FOLD, true);
+export const ADD_PROPOSED = addSteps(PANE_ENTER, CLOSE_FOLD, true);
 
 /** Hides the pane a pass brings in: a pass starts without it. */
 export const placeAdd = (s: HTMLElement) => {

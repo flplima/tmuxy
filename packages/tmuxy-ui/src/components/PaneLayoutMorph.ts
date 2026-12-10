@@ -4,7 +4,7 @@ import { cssDurationMs } from '../infra/dom/cssTiming';
 import { paneBox, type PaneBox } from '../domain/paneGeometry';
 import { useAppSelector } from '../machines/appHooks';
 import { selectGridSlack } from '../machines/selectors/panesAndSidebars';
-import { findEnterFromBox } from './paneTransitions';
+import { findEnterFromBox, flipFrom } from './paneTransitions';
 import { parseSwipeNeighbor } from '../machines/gestures/gestures';
 import type { TmuxPane } from '../domain/client';
 
@@ -191,7 +191,24 @@ function stillDrawn(container: HTMLElement | null, key: string): boolean {
   return !!node && parseFloat(getComputedStyle(node).opacity) > 0;
 }
 
+/**
+ * Where a pane is drawn this frame, in the layout's coordinates: between its
+ * boxes while a morph is in flight. Read off the computed style, which a
+ * running transition writes, so the app's own scale does not enter it.
+ */
+export function drawnBox(node: HTMLElement): PaneBox {
+  const s = getComputedStyle(node);
+  return {
+    left: parseFloat(s.left),
+    top: parseFloat(s.top),
+    width: parseFloat(s.width),
+    height: parseFloat(s.height),
+  };
+}
+
 interface DetectPaneLifecycleArgs {
+  /** The layout, to read where a pane still morphing is drawn. */
+  layoutRef: React.RefObject<HTMLDivElement | null>;
   lifecycleEnabled: boolean;
   prevView: Map<string, RenderedPaneView> | null;
   currView: Map<string, RenderedPaneView>;
@@ -212,6 +229,7 @@ interface DetectPaneLifecycleArgs {
 }
 
 export function detectPaneLifecycle({
+  layoutRef,
   lifecycleEnabled,
   prevView,
   currView,
@@ -277,8 +295,16 @@ export function detectPaneLifecycle({
     for (const p of allPanes) allPaneIds.add(p.tmuxId);
     const prevAllPaneIds = prevAllPaneIdsRef.current;
 
-    // Enters FLIP from the split source's pre-split box, or fade in place when
-    // nothing plausibly shrank for it.
+    // A pane still morphing is drawn between its boxes: a split of it opens
+    // from the edge drawn, not the one it is heading for.
+    const drawn = (key: string): PaneBox | null => {
+      if (!enterAnimsRef.current.has(key) && !shiftAnimsRef.current.has(key)) return null;
+      const node = layoutRef.current?.querySelector<HTMLElement>(`[data-pane-key="${key}"]`);
+      return node ? drawnBox(node) : null;
+    };
+
+    // Enters FLIP from the split side's edge of the pane that made room, or
+    // fade in place when nothing plausibly shrank for it.
     for (const [key, v] of currView) {
       if (v.hidden || !v.box || prevView.has(key) || enterAnimsRef.current.has(key)) continue;
       const leave = leavingRef.current.get(key);
@@ -290,7 +316,7 @@ export function detectPaneLifecycle({
       }
       if (prevAllPaneIds.has(v.pane.tmuxId)) continue; // moved, not born
       enterAnimsRef.current.set(key, {
-        fromBox: findEnterFromBox(v.box, prevBoxes, currBoxes) ?? v.box,
+        fromBox: findEnterFromBox(v.box, prevBoxes, currBoxes, drawn) ?? v.box,
         flipped: false,
         startedAt: performance.now(),
       });
@@ -378,34 +404,12 @@ export function usePaneMorphCommit({
       }
     }
 
-    // FLIP: rewind to the from-box with transitions off, force a style recalc,
-    // then restore React's own inline values, so neither endpoint is painted
-    // un-animated and a later re-render just retargets the live transition.
+    // FLIP from the from-box, transparent (flipFrom).
     for (const [key, anim] of enterAnimsRef.current) {
       if (anim.flipped) continue;
       anim.flipped = true;
       const node = container?.querySelector<HTMLElement>(`[data-pane-key="${key}"]`);
-      if (node) {
-        const saved = {
-          left: node.style.left,
-          top: node.style.top,
-          width: node.style.width,
-          height: node.style.height,
-        };
-        node.style.transition = 'none';
-        node.style.left = `${anim.fromBox.left}px`;
-        node.style.top = `${anim.fromBox.top}px`;
-        node.style.width = `${anim.fromBox.width}px`;
-        node.style.height = `${anim.fromBox.height}px`;
-        node.style.opacity = `${PANE_ENTER_FROM_OPACITY}`;
-        node.getBoundingClientRect();
-        node.style.transition = '';
-        node.style.left = saved.left;
-        node.style.top = saved.top;
-        node.style.width = saved.width;
-        node.style.height = saved.height;
-        node.style.opacity = '';
-      }
+      if (node) flipFrom(node, anim.fromBox, PANE_ENTER_FROM_OPACITY);
       const finish = () => {
         anim.unlisten?.();
         if (anim.timer !== undefined) clearTimeout(anim.timer);

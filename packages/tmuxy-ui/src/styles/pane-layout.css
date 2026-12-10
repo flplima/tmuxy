@@ -168,8 +168,9 @@
    (.pane-layout-no-animations / .pane-layout-resizing) because the gates fire
    on the very commits that create and destroy panes (suppressLayoutTransition
    is set whenever surviving geometry changes), and these are the commits to
-   animate. The entering pane starts transparent over the pane it splits from
-   and fades in as it slides; the cursor overlay waits for it to land
+   animate. The entering pane opens out of the split side's edge of the pane
+   it splits from, transparent, and fades in over the first half of its
+   growth (--transition-pane-fade-in); the cursor overlay waits for it to land
    (components/terminal/SmoothCursor.tsx). A shifting pane (the split source
    shrinking, the kill survivor growing) rides the entering pane's clock, or
    the converging edges don't track. */
@@ -182,7 +183,7 @@
     top var(--transition-pane-enter),
     width var(--transition-pane-enter),
     height var(--transition-pane-enter),
-    opacity var(--transition-pane-enter),
+    opacity var(--transition-pane-fade-in),
     background-color var(--transition-active);
   will-change: left, top, width, height, opacity;
 }

@@ -1,7 +1,7 @@
 /**
  * The pane motions in the motion list (`motionList.tsx`), each demo a cycle
- * over the mock of recorded states: the motion, then the way back. A split,
- * a close and a swap play their proposals (`proposalSteps.ts`): the
+ * over the mock of recorded states: the motion, then the way back. A close
+ * and a swap play their proposals (`proposalSteps.ts`): the
  * mock is ahead of the app there, and each entry says what the app does today.
  */
 
@@ -11,7 +11,7 @@ import moves from '../fixtures/gen/ui-check-moves.json';
 import stack from '../fixtures/gen/ui-check-stack.json';
 import zoom from '../fixtures/gen/ui-check-zoom.json';
 import { AT_ONCE, PANE_ENTER, PANE_SIZE, PANE_ZOOM } from './motionReference';
-import { CLOSE_FOLD, SPLIT_GROW, SWAP_GLIDE } from './motionSpecs';
+import { CLOSE_FOLD, SWAP_GLIDE } from './motionSpecs';
 import { settle, zoomInReference, zoomOutReference } from './paneReferences';
 import { SPLIT_PROPOSED, SWAP_PROPOSED } from './proposalSteps';
 import { sceneDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
@@ -30,14 +30,9 @@ const SPLIT: MotionEntry = {
   name: 'Split',
   area: 'Panes',
   when: 'A pane is split: the new pane opens out of the split side’s edge and fades in, while the one it split from makes room.',
-  source: `--transition-pane-enter (styles.css); .pane-entering, .pane-shifting (${LAYOUT}); the FLIP in components/PaneLayoutMorph.ts`,
-  timing: SPLIT_GROW,
+  source: `--transition-pane-enter, --transition-pane-fade-in (styles.css); .pane-entering, .pane-shifting (${LAYOUT}); the FLIP in components/PaneLayoutMorph.ts`,
+  timing: PANE_ENTER,
   checked: 'app',
-  ahead: {
-    proposal: 'proposal-split',
-    today: 'grows out of the whole pane it split from',
-    app: PANE_ENTER,
-  },
 };
 
 const CLOSE: MotionEntry = {

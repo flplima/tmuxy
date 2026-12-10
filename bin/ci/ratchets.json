@@ -7,7 +7,7 @@
   },
   "complexity": {
     "typescriptBranchy": 56,
-    "typescriptLong": 59,
+    "typescriptLong": 58,
     "rustLong": 34
   },
   "unsettledExpects": {

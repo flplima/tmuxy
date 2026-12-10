@@ -12,7 +12,7 @@ import type { DeskStage } from './mockStages';
 import { TERMINAL_GLYPH } from './mockGlyphs';
 import { pieceDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
 import { AT_ONCE, GROUP_GHOST_OPACITY, PANE_ENTER, PANE_SIZE } from './motionReference';
-import { CLOSE_FOLD, SPLIT_GROW, STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
+import { CLOSE_FOLD, STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
 import { paneOf, stackScene, type Row } from './stackScenes';
 import type { MockScene } from './UiMock';
 import {
@@ -165,7 +165,7 @@ const ADD: MotionEntry = {
   area: AREA,
   when: 'A row is added to a stacked tab (`prefix p s`, or `tmuxy pane stack new`): a new full-width row opens at the bottom with the keyboard, and the row that was open folds into the nearest card. The cards make room in the two rows of the fold area.',
   source: STACK_SOURCE,
-  timing: SPLIT_GROW,
+  timing: PANE_ENTER,
   checked: 'documented',
   ahead: {
     proposal: 'proposal-stack-add',

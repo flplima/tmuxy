@@ -5,7 +5,7 @@
  * timeline seeked to that frame's time (motionCheck.ts). The mock plays
  * on the left of the app, so a person sees both move; once the check is
  * over it replays the motion and its way back in a loop (motionLoop.ts),
- * the app holds its end. Where the mocks are ahead of the app (a split, a
+ * the app holds its end. Where the mocks are ahead of the app (a
  * close: `motionSpecs.ts`), that loop plays the
  * proposal, for the eye; the check still holds the app to its motion today.
  */
@@ -39,8 +39,9 @@ import {
   zoomInReference,
   zoomOutReference,
 } from './paneReferences';
-import { closeAfterSplitProposed, closeProposed, splitProposed } from './proposalSteps';
-import { CLOSE_FOLD, SPLIT_GROW } from './motionSpecs';
+import { closeProposed } from './proposalSteps';
+import { CLOSE_FOLD } from './motionSpecs';
+import { runInterruptCheck } from './interruptCheck';
 import { LoopPlayer, livePlayers } from './motionLoop';
 import { checkCycle, checkPlayback, setPlayback } from './loopCheck';
 import { MotionCatalogue, MotionTable } from './MotionCatalogue';
@@ -100,7 +101,7 @@ const SPLIT_ARGS: Args = {
   transitions: [{ match: /^split-window\b/, to: 'side-by-side' }],
 };
 
-/** The new pane grows out of the one it split from, from nothing; that one makes room. The mock closes it again. */
+/** The new pane opens out of the split side's edge and fades in; the one it split from makes room. The mock closes it again. */
 const SPLIT: MotionCheck = {
   label: 'split',
   ids: ['%0', 'new'],
@@ -108,10 +109,6 @@ const SPLIT: MotionCheck = {
   act: run('split-window -h'),
   reference: splitReference,
   back: { label: 'close', timing: PANE_ENTER, reference: closeAfterSplit },
-  eye: [
-    { label: 'split', timing: SPLIT_GROW, reference: splitProposed },
-    { label: 'close', timing: CLOSE_FOLD, reference: closeAfterSplitProposed },
-  ],
 };
 
 const RESIZE_ARGS: Args = {
@@ -282,7 +279,6 @@ export const OpenFloat: Story = {
 
 export const SplitPane: Story = {
   tags: ['nightly'],
-  parameters: ahead('split'),
   args: SPLIT_ARGS,
   play: ({ canvasElement }) => runMotionCheck(canvasElement, SPLIT, loop),
 };
@@ -330,10 +326,49 @@ export const ReducedMotionZoom: Story = {
     ),
 };
 
+/** Under reduced motion the boxes land at once; the new pane fades in where it lands. */
 export const ReducedMotionSplit: Story = {
   tags: ['nightly', 'reduced-motion'],
   args: SPLIT_ARGS,
-  play: ({ canvasElement }) => runStillCheck(canvasElement, SPLIT),
+  play: ({ canvasElement }) => runStillCheck(canvasElement, SPLIT, 'reduced-motion', ['new']),
+};
+
+/**
+ * A second split sent as soon as the first one starts moving, so it lands
+ * while the pane is still opening, even on a slow runner: that pane is
+ * split below. Nothing snaps: every pane stays between where it was first
+ * drawn and where it lands, and no frame moves it further than the pane
+ * clock could since the frame before (`interruptCheck.ts`). The mock shows
+ * where the two splits land.
+ */
+export const SplitInterrupted: Story = {
+  tags: ['nightly'],
+  args: {
+    fixture: asFixture(panes),
+    start: 'one',
+    to: 'three',
+    transitions: [
+      { match: /^split-window -h\b/, to: 'side-by-side' },
+      { match: /^split-window -v\b/, to: 'three' },
+    ],
+  },
+  render: ({ fixture, start, to, transitions }) => (
+    <UiCheckFrame
+      fixture={fixture}
+      start={start}
+      transitions={transitions}
+      scene={sceneFromFixture(fixture, to)}
+    />
+  ),
+  play: ({ canvasElement }) =>
+    runInterruptCheck(canvasElement, {
+      ids: ['%0', '%1', '%2'],
+      locate: paneLocator([]),
+      act: run('split-window -h'),
+      at: 0,
+      then: run('split-window -v'),
+      timing: PANE_ENTER,
+    }),
 };
 
 export const ReducedMotionResize: Story = {
