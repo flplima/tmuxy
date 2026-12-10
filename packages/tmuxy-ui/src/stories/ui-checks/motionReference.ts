@@ -144,6 +144,31 @@ export const SCROLL_BADGE_FADE: Timing = { duration: 300, ...CSS_EASE_OUT };
 export const AT_ONCE: Timing = { duration: 0, ...curve('at once', () => 1) };
 
 /**
+ * A drag that the layout follows (a pane divider, a sidebar's edge): nothing
+ * of the app's eases it; the boxes take each whole cell the pointer reaches,
+ * at once. The duration is the demo's hand, not a token of the app's.
+ */
+export const DRAG_FOLLOW: Timing = {
+  duration: 600,
+  ...curve('a cell at a time, under the pointer', (t) => t),
+};
+
+/**
+ * How long the app waits on a resting pointer before it reacts, in ms: a
+ * demo's pointer rests that long before the motion starts. TOOLTIP_DELAY_MS
+ * (components/Tooltip.tsx), TAB_PREVIEW_DELAY_MS (components/TabPreview.tsx),
+ * PEEK_OPEN_DELAY_MS and PEEK_CLOSE_DELAY_MS (components/useSidebarPeek.ts)
+ * and SWAP_DWELL_MS (machines/drag/dragMachine.ts).
+ */
+export const POINTER_WAITS = {
+  tooltip: 400,
+  tabPreview: 500,
+  peek: 150,
+  peekClose: 300,
+  swapDwell: 250,
+} as const;
+
+/**
  * What a motion moves, from and to, where that is the app's own and not the
  * page's: a demo plays it over its piece, a stepped check (`stepCheck.ts`)
  * holds the app's element to it. Numbers are px, or plain for opacity and scale.

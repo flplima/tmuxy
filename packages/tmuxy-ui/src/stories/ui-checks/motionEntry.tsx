@@ -2,17 +2,20 @@
  * The shape of the motion list (`motionList.tsx`): each motion, what
  * "checked" means, and the demos that play them. A demo is a cycle: the
  * motion, then the motion(s) that bring the UI back where it began, each on
- * the app's own timing, so a pass ends where the next begins. Two motions
+ * the app's own timing (or the proposal's, where the mock is ahead of the
+ * app), so a pass ends where the next begins. Two motions
  * that are the halves of one cycle (split and close, zoom in and out, a menu
  * opening and closing) share one demo. Also the helpers the demos are built
- * with: a piece moving on a motion's timing, a stage of plain pieces, a pane
- * scene from recorded states.
+ * with: a piece moving on a motion's timing, a demo over the whole mock with
+ * its pieces, a pane scene from recorded states.
  */
 
 import type { ReactNode } from 'react';
 import type { Timeline } from 'animejs';
 import type { Fixture } from '../fixtures/FixtureAdapter';
-import { MotionDemo, SceneDemo, type Cycle, type SceneStates } from './MotionDemo';
+import { SceneDemo, type Cycle, type SceneStates } from './MotionDemo';
+import { StageDemo, type Stage } from './mockStages';
+import { handOf, type PointerShape } from './pointer';
 import type { CycleStep } from './motionLoop';
 import type { Moves, Timing } from './motionReference';
 
@@ -27,8 +30,20 @@ export interface MotionEntry {
   when: string;
   /** The rule or token it comes from, by file. */
   source: string;
+  /** The timing its demo plays: the proposal's, where the mock is ahead of the app. */
   timing: Timing;
   checked: Checked;
+  /** Where the mock is ahead of the app: the proposal it plays, and the app's motion today. */
+  ahead?: Ahead;
+}
+
+/** A motion the mocks make as a proposal (`motionSpecs.ts`) and the app does not make yet. */
+export interface Ahead {
+  /** The proposal's section on the page. */
+  proposal: string;
+  /** What the app does today, in a few words, and on what timing. */
+  today: string;
+  app: Timing;
 }
 
 /** One step of a demo's cycle, as the page lists it. */
@@ -39,11 +54,32 @@ export interface StepInfo {
   motion?: string;
   /** Where a way back's timing comes from, when it is not a motion of the list. */
   note?: string;
+  /**
+   * How long the pointer travels before the motion starts, inside the step
+   * (it reaches the tab, presses, drags): the hand's pace, not the app's.
+   */
+  lead?: number;
 }
 
 /** A step and what it moves, over `S`: a stage of pieces, or a scene's panes. */
 export interface Step<S> extends StepInfo {
+  /** The motion, from `at`: after the step's `lead`. */
   play: (s: S, tl: Timeline, at: number) => void;
+  /** The pointer, from the step's start (`start`) through its motion (from `at`). */
+  hand?: (s: S, tl: Timeline, start: number, at: number) => void;
+}
+
+/** A step's pointer travel, said before its motion. */
+export const leadText = (lead?: number) => (lead ? `the pointer moves for ${lead}ms, then ` : '');
+
+/** How long a step lasts in its pass: the pointer's lead, then the motion. */
+export const stepMs = (step: StepInfo) => (step.lead ?? 0) + step.timing.duration;
+
+/** A step's lead and its motion written into `tl`, the step starting `start` ms in. */
+export function playStep<S>(step: Step<S>, s: S, tl: Timeline, start: number) {
+  const at = start + (step.lead ?? 0);
+  step.hand?.(s, tl, start, at);
+  step.play(s, tl, at);
 }
 
 /** One demo: the motions it plays (one row each in the table) and its cycle's steps, in order. */
@@ -52,6 +88,8 @@ export interface DemoEntry {
   name: string;
   motions: MotionEntry[];
   steps: StepInfo[];
+  /** What drives it, when a mouse or a finger does: its demo draws a pointer. */
+  hand?: 'mouse' | 'touch';
   Demo: () => ReactNode;
 }
 
@@ -84,32 +122,36 @@ export const land = (tl: Timeline, el: HTMLElement, moves: Moves, at: number) =>
 const cycleOf = <S,>(steps: Step<S>[], s: S): CycleStep[] =>
   steps.map((step) => ({
     label: step.label,
-    ms: step.timing.duration,
-    play: (tl, at) => step.play(s, tl, at),
+    ms: stepMs(step),
+    play: (tl, at) => playStep(step, s, tl, at),
   }));
 
-const listed = <S,>(steps: Step<S>[]): StepInfo[] =>
-  steps.map(({ label, timing, motion, note }) => ({ label, timing, motion, note }));
+export const listed = <S,>(steps: Step<S>[]): StepInfo[] =>
+  steps.map(({ label, timing, motion, note, lead }) => ({ label, timing, motion, note, lead }));
 
-/** A demo over a stage of plain pieces. */
+/** Puts a demo's pieces where the app puts them, measured on its stage before the cycle is built. */
+export type Place = (stage: HTMLElement) => void;
+
+/** A demo over the whole mock, its pieces placed by `place`. */
 export function pieceDemo(def: {
   id: string;
   name: string;
   motions: MotionEntry[];
   steps: Step<HTMLElement>[];
-  stage: ReactNode;
+  stage: Stage;
+  place?: Place;
 }): DemoEntry {
-  const cycle: Cycle = (stage) => cycleOf(def.steps, stage);
+  const cycle: Cycle = (stage) => {
+    def.place?.(stage);
+    return cycleOf(def.steps, stage);
+  };
   return {
     id: def.id,
     name: def.name,
     motions: def.motions,
     steps: listed(def.steps),
-    Demo: () => (
-      <MotionDemo id={def.id} name={def.name} cycle={cycle}>
-        {def.stage}
-      </MotionDemo>
-    ),
+    hand: handOf(def.stage.pointer),
+    Demo: () => <StageDemo id={def.id} name={def.name} cycle={cycle} stage={def.stage} />,
   };
 }
 
@@ -122,13 +164,20 @@ export function sceneDemo(def: {
   show: string;
   states: string[];
   steps: Step<SceneStates>[];
+  pointer?: PointerShape;
+  /** Puts the pointer where a pass starts, once the scene is measured. */
+  place?: (s: SceneStates) => void;
 }): DemoEntry {
-  const cycle = (s: SceneStates) => cycleOf(def.steps, s);
+  const cycle = (s: SceneStates) => {
+    def.place?.(s);
+    return cycleOf(def.steps, s);
+  };
   return {
     id: def.id,
     name: def.name,
     motions: def.motions,
     steps: listed(def.steps),
+    hand: handOf(def.pointer),
     Demo: () => (
       <SceneDemo
         id={def.id}
@@ -137,6 +186,7 @@ export function sceneDemo(def: {
         show={def.show}
         states={def.states}
         cycle={cycle}
+        pointer={def.pointer}
       />
     ),
   };
@@ -146,8 +196,10 @@ export function sceneDemo(def: {
 export const single = (
   motion: MotionEntry,
   steps: Step<HTMLElement>[],
-  stage: ReactNode,
-): DemoEntry => pieceDemo({ id: motion.id, name: motion.name, motions: [motion], steps, stage });
+  stage: Stage,
+  place?: Place,
+): DemoEntry =>
+  pieceDemo({ id: motion.id, name: motion.name, motions: [motion], steps, stage, place });
 
 export const CHECKED: Record<Checked, string> = {
   app: 'Checked against the app',

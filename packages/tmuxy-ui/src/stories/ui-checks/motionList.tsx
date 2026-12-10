@@ -17,10 +17,18 @@ import { PANE_DEMOS } from './motionsPanes';
 import { LAYOUT_DEMOS } from './motionsLayout';
 import { CHROME_DEMOS } from './motionsChrome';
 import { TERMINAL_DEMOS } from './motionsTerminal';
+import { DRAG_DEMOS } from './motionsDrags';
+import { GROUP_DEMOS } from './motionsGroups';
+import { STACK_DEMOS } from './motionsStack';
+import { FLOAT_QUEUE_DEMOS } from './motionsFloatQueue';
 
 export const DEMOS: DemoEntry[] = [
   ...PANE_DEMOS,
+  ...GROUP_DEMOS,
+  ...STACK_DEMOS,
   ...LAYOUT_DEMOS,
+  ...FLOAT_QUEUE_DEMOS,
+  ...DRAG_DEMOS,
   ...CHROME_DEMOS,
   ...TERMINAL_DEMOS,
 ];

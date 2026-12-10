@@ -14,16 +14,18 @@
 import { createTimeline, type Timeline } from 'animejs';
 import { getPlayback, subscribePlayback } from './motionPlayback';
 
-/** How long the start of a cycle stays on screen, each pass, before it plays. */
-export const START_HOLD_MS = 3000;
+/** How long a cycle holds still between two states: on its start before it plays, and between steps. */
+export const HOLD_MS = 1000;
 
-/** How long the cycle holds between one step and the next. */
-export const HOLD_MS = 700;
-
-/** One step of a cycle: a motion, `ms` long, written into the cycle's timeline `at` ms in. */
+/**
+ * One step of a cycle: a motion, `ms` long, written into the cycle's timeline
+ * `at` ms in. A `slot` longer than `ms` is filled with a hold after it, so two
+ * demos played side by side keep their steps in step.
+ */
 export interface CycleStep {
   label: string;
   ms: number;
+  slot?: number;
   play: (tl: Timeline, at: number) => void;
 }
 
@@ -48,21 +50,22 @@ export interface Loop {
 export const HOLD = 'hold';
 
 /**
- * A pass's stretches: `START_HOLD_MS` on the start, then each step with
- * `HOLD_MS` between. A cycle of one step (a spinner, a blink, a flash that
+ * A pass's stretches: `HOLD_MS` on the start, then each step with `HOLD_MS`
+ * between. A cycle of one step (a spinner, a blink, a flash that
  * ends where it began) holds its end too, as it always has.
  */
-function segmentsOf(steps: { label: string; ms: number }[]): Segment[] {
+function segmentsOf(steps: { label: string; ms: number; slot?: number }[]): Segment[] {
   const out: Segment[] = [];
   let t = 0;
   const push = (label: string, ms: number, hold: boolean) => {
     out.push({ label, start: t, end: t + ms, hold });
     t += ms;
   };
-  push(HOLD, START_HOLD_MS, true);
+  push(HOLD, HOLD_MS, true);
   steps.forEach((step, i) => {
     if (i > 0) push(HOLD, HOLD_MS, true);
     push(step.label, step.ms, false);
+    if (step.slot && step.slot > step.ms) push(HOLD, step.slot - step.ms, true);
   });
   if (steps.length === 1) push(HOLD, HOLD_MS, true);
   return out;
@@ -105,10 +108,13 @@ function cursorsOnPanes(owner: HTMLElement): () => void {
         `.uim-pane[data-pane-id="${CSS.escape(cursor.dataset.paneId!)}"]`,
       );
       if (!pane) return [];
+      // Its resting place in CSS pixels, read once: a frame then reads only
+      // what the timeline wrote inline, and forces no layout.
       const { left, top } = pane.style;
       pane.style.left = '';
       pane.style.top = '';
-      const rest = { left: pane.offsetLeft, top: pane.offsetTop };
+      const css = getComputedStyle(pane);
+      const rest = { left: parseFloat(css.left), top: parseFloat(css.top) };
       pane.style.left = left;
       pane.style.top = top;
       return [{ cursor, pane, rest }];
@@ -116,10 +122,11 @@ function cursorsOnPanes(owner: HTMLElement): () => void {
   );
   return () => {
     for (const { cursor, pane, rest } of pairs) {
-      const dx = pane.offsetLeft - rest.left;
-      const dy = pane.offsetTop - rest.top;
+      const dx = pane.style.left ? parseFloat(pane.style.left) - rest.left : 0;
+      const dy = pane.style.top ? parseFloat(pane.style.top) - rest.top : 0;
       cursor.style.translate = dx || dy ? `${dx}px ${dy}px` : '';
-      cursor.style.opacity = pane.style.opacity;
+      // Only a pane the timeline fades: a demo may blink the cursor itself.
+      if (pane.style.opacity) cursor.style.opacity = pane.style.opacity;
     }
   };
 }
@@ -130,11 +137,62 @@ export const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion:
 /** Every player with a timeline, for a check that holds all of a page's loops at once. */
 export const livePlayers = new Set<LoopPlayer>();
 
+/** Whether every loop plays wherever it is on the page: a check that times them all at once. */
+let everyLoopNear = false;
+
+/** Plays every loop, near the viewport or not (`on`), or only those near it again. */
+export function playEveryLoop(on: boolean): void {
+  everyLoopNear = on;
+  livePlayers.forEach((p) => p.resume());
+}
+
+/**
+ * Demos that start their passes together (a motion as the app makes it, and
+ * as a proposal would): once every one of them has its loop, each starts its
+ * pass again from the beginning, on the same frame.
+ */
+export class PassSync {
+  private readonly joined = new Set<LoopPlayer>();
+  constructor(private readonly size: number) {}
+
+  /** Counts `player` in; returns what takes it out again. */
+  join(player: LoopPlayer): () => void {
+    this.joined.add(player);
+    player.sync = this;
+    if (this.joined.size === this.size) this.joined.forEach((p) => p.restart());
+    this.follow();
+    return () => {
+      this.joined.delete(player);
+      player.sync = null;
+      this.follow();
+    };
+  }
+
+  /** Whether any of the demos is near the viewport: then they all play, and stay in step. */
+  get near(): boolean {
+    return [...this.joined].some((p) => p.isNear);
+  }
+
+  /** Puts the page's playback on every demo again, after one came near or went away. */
+  follow(): void {
+    this.joined.forEach((p) => p.resume());
+  }
+}
+
 export class LoopPlayer {
   private loop: Loop | null = null;
   private stopFollowing: (() => void) | null = null;
   private label = '';
+  /**
+   * Puts the cursors on their panes. The timeline calls it before it writes
+   * its pieces, so a seek calls it again once they are written.
+   */
+  private placeCursors: () => void = () => {};
   private readonly stepListeners = new Set<() => void>();
+  /** Whether the demo is near the viewport: a loop far from it holds still and costs nothing. */
+  private near = true;
+  /** The demos this one starts its passes with: it plays while any of them is near. */
+  sync: PassSync | null = null;
   /** What the loop moves: the element a check reads it by. */
   owner: HTMLElement | null = null;
   /** What the loop is called, for a check's message. */
@@ -149,6 +207,7 @@ export class LoopPlayer {
     livePlayers.add(this);
     this.stopFollowing ??= subscribePlayback(this.follow);
     const placeCursors = cursorsOnPanes(owner);
+    this.placeCursors = placeCursors;
     loop.tl.onUpdate = () => {
       placeCursors();
       this.setStep(labelAt(loop.segments, loop.tl.iterationCurrentTime));
@@ -212,6 +271,7 @@ export class LoopPlayer {
     if (!this.loop) return -1;
     this.loop.tl.pause();
     this.loop.tl.seek(ms);
+    this.placeCursors();
     return this.loop.tl.currentIteration;
   }
 
@@ -227,6 +287,7 @@ export class LoopPlayer {
     tl.pause();
     tl.iterationCount = 1;
     tl.seek(this.passMs);
+    this.placeCursors();
     tl.iterationCount = count;
   }
 
@@ -234,9 +295,25 @@ export class LoopPlayer {
     this.follow();
   }
 
+  /** Starts the pass again from its beginning (where its first motion ends, under reduced motion). */
+  restart(): void {
+    this.loop?.tl.seek(reducedMotion() ? this.loop.stillMs : 0);
+  }
+
+  /** Plays the loop while its demo is near the viewport (`near`), and holds it while it is not. */
+  setNear(near: boolean): void {
+    this.near = near;
+    if (this.sync) this.sync.follow();
+    else this.follow();
+  }
+
+  get isNear(): boolean {
+    return this.near;
+  }
+
   /** Puts the loop just before its first motion, so a check sees it move without sitting through the hold. */
   skipToMotion(): void {
-    this.loop?.tl.seek(Math.max(0, START_HOLD_MS - 50));
+    this.loop?.tl.seek(Math.max(0, HOLD_MS - 50));
   }
 
   private setStep(label: string): void {
@@ -252,7 +329,7 @@ export class LoopPlayer {
     const { paused, speed } = getPlayback();
     tl.speed = speed;
     if (reducedMotion()) return;
-    if (paused) tl.pause();
+    if (paused || !(everyLoopNear || (this.sync?.near ?? this.near))) tl.pause();
     else tl.play();
   };
 }

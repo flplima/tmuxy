@@ -465,129 +465,52 @@
   box-shadow: var(--shadow-lg);
 }
 
-/*
- * The pieces the motion catalogue (`motionCatalogue.tsx`) moves, for chrome
- * the whole mock does not draw: a stage, small panes, a menu, a toast, a
- * tooltip, a drawer, a sidebar column, a cursor. Theme tokens only, like
- * everything above; each is placed by its demo.
- */
-.uim-demo {
-  color: var(--text-primary);
-  font-size: var(--tmuxy-small-font-size);
-  border: 1px solid var(--border-medium);
-}
-
-.uim-demo-scene {
-  overflow: hidden;
-}
-
-.uim-piece {
-  position: absolute;
-  box-sizing: border-box;
-}
-
-.uim-mini-pane {
-  position: absolute;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  background: var(--term-background);
-  outline: 1px solid var(--border-medium);
-  overflow: hidden;
-}
-
-/* A small pane in the whole mock's sizes: the header's height, title size
-   and colours, its icon at three quarters of the header; terminal text on
-   its row height, half a cell in from the edge. */
-.uim-mini-pane > .uim-mini-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+/* A float's header is a pane header, as tall as one (it is not stood in by a
+   card's inset), and the float has the keyboard: the active header, with a
+   minimize and a close on the right (FloatPane.tsx, PaneHeaderArea.tsx). */
+.uim-float .uim-head {
   height: var(--pane-header-height);
-  background: var(--pane-header-bg);
-  color: var(--pane-header-text-inactive);
-  font-size: calc(var(--tmuxy-font-size, 15px) * 0.75);
-}
-
-.uim-mini-icon {
-  display: grid;
-  place-items: center;
-  width: var(--pane-header-height);
-  font-size: calc(var(--pane-header-height) * 0.75);
-  opacity: 0.7;
-}
-
-.uim-mini-pane > .uim-mini-text {
-  padding: 0 calc(var(--cw) / 2);
-  color: var(--term-foreground);
-  font-size: var(--tmuxy-font-size, 15px);
-  line-height: var(--line-height-terminal);
-  white-space: pre;
-}
-
-.uim-mini-on {
-  outline-color: var(--pane-focus-border);
-}
-
-.uim-mini-on > .uim-mini-head {
   background: var(--pane-header-bg-active);
+}
+
+.uim-float .uim-head::after {
+  background: var(--pane-header-border-active);
+}
+
+.uim-float :is(.uim-tab-title, .uim-icon-glyph) {
   color: var(--pane-header-accent);
 }
 
-/* A menu as the app's floating menu (Menu.css): square, bordered, on the
-   dark ground, its items 4px by 12px in the base size. */
-.uim-menu-list {
-  background: var(--bg-dark);
-  color: var(--text-primary);
-  border: 1px solid var(--border-medium);
-  font-size: var(--font-size-base);
+/* A pane group's header (`.pane-tabs-group`, pane-header.css): one equal
+   share per member, a quiet line between them, each with its icon, title
+   and ✕; a parked member's share dimmed by its ground, and in the quiet
+   text, since the accent marks the pane being typed into. */
+.uim-group-head {
+  align-items: stretch;
 }
 
-.uim-menu-list > .uim-menu-item {
-  padding: 4px 12px;
+.uim-share {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid color-mix(in srgb, var(--border-medium) 50%, transparent);
 }
 
-.uim-surface {
-  background: var(--bg-medium);
-  color: var(--text-primary);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+.uim-share:last-child {
+  border-right: none;
 }
 
-.uim-menu-item {
-  padding: 3px 10px;
+.uim-share:not(.uim-share-on) {
+  background-color: color-mix(in srgb, #000 22%, transparent);
 }
 
-.uim-wash {
-  background: color-mix(in srgb, var(--theme-accent) 55%, transparent);
+.uim-share .uim-tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
-.uim-hover {
-  background: var(--bg-highlight);
-}
-
-.uim-divider {
-  width: 2px;
-  background: var(--pane-focus-border);
-}
-
-.uim-cursor {
-  width: var(--cw);
-  height: var(--ch);
-  background: var(--text-primary);
-}
-
-.uim-spinner {
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--border-light);
-  border-top-color: var(--theme-accent);
-  border-radius: 50%;
-}
-
-.uim-backdrop {
-  inset: 0;
-  background: rgb(0 0 0 / 0.4);
+.uim-pane-on .uim-share:not(.uim-share-on) :is(.uim-tab-title, .uim-icon-glyph) {
+  color: var(--pane-header-text-inactive);
 }

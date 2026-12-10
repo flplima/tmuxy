@@ -1,0 +1,31 @@
+/*
+ * The proposed ghosts of a Shift drag in a pane group (`motionsGroups.tsx`):
+ * one look for both, a dashed edge in the pane's border colour and a faint
+ * accent fill, drawn at `GROUP_GHOST_OPACITY`.
+ */
+.uim-ghost-cue {
+  box-sizing: border-box;
+  border: var(--uim-line) dashed var(--border-medium);
+  background-color: color-mix(in srgb, var(--theme-accent) 18%, transparent);
+}
+
+/* A join: the target's header split in two, its own tab and the ghost tab. */
+.uim-piece > .uim-ghost-head {
+  height: 100%;
+}
+
+.uim .uim-ghost-head .uim-share.uim-ghost-cue {
+  border-right: var(--uim-line) dashed var(--border-medium);
+  background-color: color-mix(in srgb, var(--theme-accent) 18%, transparent);
+  color: var(--uim-head-text);
+}
+
+/* A leave: the pane where the split puts it, its header on no ground. */
+.uim .uim-ghost-cue > .uim-head {
+  background-color: transparent;
+}
+
+/* Over the group's layer, which the leave starts from. */
+.uim-piece:has(> .uim-ghost-cue) {
+  z-index: 5;
+}

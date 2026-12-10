@@ -12,13 +12,15 @@
  * card's share from it, and `Mocked App/Pane Layout` holds the share-out.
  */
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { measureCellMetrics } from '../../infra/dom/cellMetrics';
 import { gridSlack } from '../../domain/paneSlack';
 import type { PaneTree } from '../../domain/wire';
 import { CloseGlyph, MenuGlyph, OverviewGlyph, SidebarGlyph, TERMINAL_GLYPH } from './mockGlyphs';
 import type { MockRun } from './mockCells';
+import { stackSteps } from './mockStack';
 import './uiMock.css';
+import './aheadLook.css';
 
 export interface MockPaneSpec {
   id: string;
@@ -33,6 +35,19 @@ export interface MockPaneSpec {
   rows: MockRun[][];
   /** The block cursor on the active pane's cell, with the character under it. */
   cursor: { x: number; y: number; char: string } | null;
+  /** What leads the header in place of the shell's icon (a working pane's state mark). */
+  icon?: string;
+  /** A pane group's members, by title, in order: the header is shared out between them. */
+  members?: string[];
+  /** Which member is shown, by its place in `members`. */
+  shown?: number;
+  /**
+   * A folded card in a stack's fixed fold area (`stackFold.ts`): the rows it
+   * is drawn on, in fractions of a row, in place of tmux's own, and its step back.
+   */
+  fold?: { row: number; rows: number; step: number };
+  /** One half of a folded row of two panes side by side: its card stands in on its outer side only. */
+  half?: 'left' | 'right';
 }
 
 export interface MockHint {
@@ -64,7 +79,7 @@ function measure(): ThemeCell {
 }
 
 /** The cell and padding of the theme that is on, measured again when it changes. */
-function useThemeCell(): ThemeCell {
+export function useThemeCell(): ThemeCell {
   const [cell, setCell] = useState<ThemeCell>(measure);
   useEffect(() => {
     const update = () =>
@@ -89,23 +104,99 @@ function useThemeCell(): ThemeCell {
 
 const NUMERALS = '➊➋➌➍➎➏➐➑➒';
 
-/** The header's icon, title and close, as a tiled pane and a float draw them. */
-function MockHead({ title, close }: { title: string; close: boolean }) {
+/** The tab list, then the new tab and Tab Overview buttons after it (the phone's strip too). */
+export function MockTabStrip({ tabs }: { tabs: MockScene['tabs'] }) {
+  return (
+    <>
+      <span className="uim-tablist">
+        {tabs.map((tab, i) => (
+          <span
+            key={tab.name}
+            className={tab.active ? 'uim-tab uim-tab-on' : 'uim-tab'}
+            data-tab={tab.name}
+          >
+            <span className="uim-tab-n">{NUMERALS[i]}</span>
+            <span className="uim-tab-name">{tab.name}</span>
+            <span className="uim-tab-x">
+              <span>
+                <CloseGlyph />
+              </span>
+            </span>
+          </span>
+        ))}
+      </span>
+      <span className="uim-actions">
+        <span className="uim-btn uim-new-tab" data-bar-button="new tab">
+          +
+        </span>
+        <span className="uim-btn" data-bar-button="tab overview">
+          <OverviewGlyph />
+        </span>
+      </span>
+    </>
+  );
+}
+
+/** The header's icon, title and close, as a tiled pane and a float draw them; a float adds a minimize. */
+function MockHead({
+  title,
+  close,
+  minimize = false,
+  icon = TERMINAL_GLYPH,
+}: {
+  title: string;
+  close: boolean;
+  minimize?: boolean;
+  icon?: string;
+}) {
   return (
     <div className="uim-head">
       <span className="uim-icon">
-        <span className="uim-icon-glyph">{TERMINAL_GLYPH}</span>
+        <span className="uim-icon-glyph">{icon}</span>
       </span>
       <span className="uim-titles">
         <span className="uim-tab-title">
           <span className="uim-title">{title}</span>
         </span>
       </span>
+      {minimize && (
+        <span className="uim-close uim-minimize" aria-hidden="true">
+          {'\u2212'}
+        </span>
+      )}
       {close && (
         <span className="uim-close" aria-hidden="true">
           ✕
         </span>
       )}
+    </div>
+  );
+}
+
+/**
+ * A pane group's header (`.pane-tabs-group`): shared out equally between its
+ * members, each share with its own icon, title and ✕; the shown one lit.
+ */
+function MockGroupHead({ members, shown }: { members: string[]; shown: number }) {
+  return (
+    <div className="uim-head uim-group-head">
+      {members.map((title, i) => (
+        <span
+          key={title}
+          className={i === shown ? 'uim-share uim-share-on' : 'uim-share'}
+          data-share={title}
+        >
+          <span className="uim-icon">
+            <span className="uim-icon-glyph">{TERMINAL_GLYPH}</span>
+          </span>
+          <span className="uim-tab-title">
+            <span className="uim-title">{title}</span>
+          </span>
+          <span className="uim-close" aria-hidden="true">
+            ✕
+          </span>
+        </span>
+      ))}
     </div>
   );
 }
@@ -140,31 +231,59 @@ function MockText({ pane }: { pane: MockPaneSpec }) {
 /** A pane's box on the grid, in cells and the pixels of its theme padding. */
 function paneVars(pane: MockPaneSpec, slack: Slack): CSSProperties {
   const headerRows = pane.y > 0 ? 1 : 0;
+  const { fold } = pane;
   return {
     '--col': pane.x - 0.5,
-    '--row': pane.y - headerRows,
+    '--row': fold ? fold.row : pane.y - headerRows,
     '--cols': pane.width + 1,
-    '--rows': pane.height + headerRows,
+    '--rows': fold ? fold.rows : pane.height + headerRows,
     '--text-cols': pane.width,
-    '--text-rows': pane.height,
+    '--text-rows': fold ? fold.rows - 1 : pane.height,
     '--sx': `${slack.beforeX}px`,
-    '--sy': `${slack.beforeY}px`,
+    '--sy': `${fold ? 0 : slack.beforeY}px`,
     '--sw': `${slack.extraX}px`,
-    '--sh': `${slack.extraY}px`,
+    '--sh': `${fold ? 0 : slack.extraY}px`,
   } as CSSProperties;
 }
 
-function MockPane({ pane, slack }: { pane: MockPaneSpec; slack: Slack }) {
+/**
+ * The landmark a part of the mock is drawn as: its element and name, or a
+ * plain unnamed div when the mock is one of many on a page (`plain`), so a
+ * page of mocks does not repeat a landmark.
+ */
+const mark = (plain: boolean, Tag: 'nav' | 'section' | 'footer', label?: string) =>
+  plain ? { Tag: 'div' as const, label: undefined } : { Tag, label };
+
+export function MockPane({
+  pane,
+  slack,
+  plain,
+  stack,
+}: {
+  pane: MockPaneSpec;
+  slack: Slack;
+  plain: boolean;
+  /** In a stack, how far back the pane is drawn when folded (`mockStack.ts`): its card is a child then. */
+  stack?: number;
+}) {
+  const { Tag, label } = mark(plain, 'section', `Mock pane ${pane.id}`);
   return (
-    <section
+    <Tag
       className={pane.active ? 'uim-pane uim-pane-on' : 'uim-pane'}
       data-pane-id={pane.id}
-      aria-label={`Mock pane ${pane.id}`}
+      data-stack-step={pane.fold?.step ?? stack}
+      data-stack-half={pane.half}
+      aria-label={label}
       style={paneVars(pane, slack)}
     >
-      <MockHead title={pane.title} close />
+      {(pane.fold || stack) && <span className="uim-stack-card" aria-hidden="true" />}
+      {pane.members ? (
+        <MockGroupHead members={pane.members} shown={pane.shown ?? 0} />
+      ) : (
+        <MockHead title={pane.title} close icon={pane.icon} />
+      )}
       <MockText pane={pane} />
-    </section>
+    </Tag>
   );
 }
 
@@ -173,7 +292,7 @@ function MockPane({ pane, slack }: { pane: MockPaneSpec; slack: Slack }) {
  * rather than in its pane, as the app draws it on a layer of its own over
  * every pane: inside the pane's layer it would land a fraction of a pixel off.
  */
-function MockCursor({ pane, slack }: { pane: MockPaneSpec; slack: Slack }) {
+export function MockCursor({ pane, slack }: { pane: MockPaneSpec; slack: Slack }) {
   if (!pane.cursor) return null;
   const { x, y, char } = pane.cursor;
   const style = { ...paneVars(pane, slack), '--cx': x, '--cy': y } as CSSProperties;
@@ -185,9 +304,15 @@ function MockCursor({ pane, slack }: { pane: MockPaneSpec; slack: Slack }) {
 }
 
 /** The status line: the key hints on the left, the host and session on the right. */
-function MockStatus({ hints, host, session }: MockScene['status']) {
+export function MockStatus({
+  hints,
+  host,
+  session,
+  plain,
+}: MockScene['status'] & { plain: boolean }) {
+  const { Tag } = mark(plain, 'footer');
   return (
-    <footer className="uim-status">
+    <Tag className="uim-status">
       <span className="uim-hints">
         {hints.map((hint, i) => (
           <span key={hint.key}>
@@ -203,28 +328,53 @@ function MockStatus({ hints, host, session }: MockScene['status']) {
         <span className="uim-host">{host}</span>
         <span className="uim-session">{session}</span>
       </span>
-    </footer>
+    </Tag>
   );
 }
 
-type Slack = { beforeX: number; extraX: number; beforeY: number; extraY: number };
-const NONE: Slack = { beforeX: 0, extraX: 0, beforeY: 0, extraY: 0 };
+function MockFloat({ float: f, plain }: { float: MockScene['floats'][number]; plain: boolean }) {
+  const { Tag, label } = mark(plain, 'section', `Mock float ${f.id}`);
+  return (
+    <Tag
+      className="uim-float"
+      data-float-id={f.id}
+      aria-label={label}
+      style={{ '--float-cols': f.cols, '--float-rows': f.rows } as CSSProperties}
+    >
+      <MockHead title={f.title} close minimize />
+    </Tag>
+  );
+}
+
+export type Slack = { beforeX: number; extraX: number; beforeY: number; extraY: number };
+export const NONE: Slack = { beforeX: 0, extraX: 0, beforeY: 0, extraY: 0 };
 
 export function UiMock({
   scene,
   frame,
   cols,
   rows,
+  plain = false,
+  body,
+  children,
 }: {
   scene: MockScene;
   frame: { width: number; height: number };
   /** The grid tmux drew, in cells. */
   cols: number;
   rows: number;
+  /** One of many mocks on a page: its parts are plain elements, not landmarks. */
+  plain?: boolean;
+  /** Drawn over the pane area, where the app draws what covers its panes (a drawer, an overlay). */
+  body?: ReactNode;
+  /** Drawn over the whole mock, where the app draws what floats over the window (a menu, a toast). */
+  children?: ReactNode;
 }) {
+  const tabs = mark(plain, 'nav', 'Mock tabs');
   const { cw, gap, padding } = useThemeCell();
   const tiles = scene.panes.map((p) => ({ ...p, tmuxId: p.id }));
   const slack = gridSlack(tiles, padding, scene.tree);
+  const stack = stackSteps(scene.panes);
   const grid = {
     width: `calc(${cols} * var(--cw) + ${slack.width}px)`,
     height: `calc(${rows} * var(--ch) + ${slack.height}px)`,
@@ -242,7 +392,7 @@ export function UiMock({
         } as CSSProperties
       }
     >
-      <nav className="uim-tabs" aria-label="Mock tabs">
+      <tabs.Tag className="uim-tabs" aria-label={tabs.label}>
         <span className="uim-cluster">
           <span className="uim-btn uim-menu" data-bar-button="menu">
             <MenuGlyph />
@@ -251,59 +401,35 @@ export function UiMock({
             <SidebarGlyph side="left" />
           </span>
         </span>
-        <span className="uim-tablist">
-          {scene.tabs.map((tab, i) => (
-            <span
-              key={tab.name}
-              className={tab.active ? 'uim-tab uim-tab-on' : 'uim-tab'}
-              data-tab={tab.name}
-            >
-              <span className="uim-tab-n">{NUMERALS[i]}</span>
-              <span className="uim-tab-name">{tab.name}</span>
-              <span className="uim-tab-x">
-                <span>
-                  <CloseGlyph />
-                </span>
-              </span>
-            </span>
-          ))}
-        </span>
-        <span className="uim-actions">
-          <span className="uim-btn uim-new-tab" data-bar-button="new tab">
-            +
-          </span>
-          <span className="uim-btn" data-bar-button="tab overview">
-            <OverviewGlyph />
-          </span>
-        </span>
+        <MockTabStrip tabs={scene.tabs} />
         <span className="uim-cluster">
           <span className="uim-btn" data-bar-button="right sidebar">
             <SidebarGlyph side="right" />
           </span>
         </span>
-      </nav>
+      </tabs.Tag>
       <div className="uim-body">
         <div className="uim-grid" style={grid}>
           {scene.panes.map((pane) => (
-            <MockPane key={pane.id} pane={pane} slack={slack.panes.get(pane.id) ?? NONE} />
+            <MockPane
+              key={pane.id}
+              pane={pane}
+              slack={slack.panes.get(pane.id) ?? NONE}
+              plain={plain}
+              stack={stack?.get(pane.id)}
+            />
           ))}
           {scene.panes.map((pane) => (
             <MockCursor key={pane.id} pane={pane} slack={slack.panes.get(pane.id) ?? NONE} />
           ))}
         </div>
         {scene.floats.map((f) => (
-          <section
-            key={f.id}
-            className="uim-float"
-            data-float-id={f.id}
-            aria-label={`Mock float ${f.id}`}
-            style={{ '--float-cols': f.cols, '--float-rows': f.rows } as CSSProperties}
-          >
-            <MockHead title={f.title} close={false} />
-          </section>
+          <MockFloat key={f.id} float={f} plain={plain} />
         ))}
+        {body}
       </div>
-      <MockStatus {...scene.status} />
+      <MockStatus {...scene.status} plain={plain} />
+      {children}
     </div>
   );
 }

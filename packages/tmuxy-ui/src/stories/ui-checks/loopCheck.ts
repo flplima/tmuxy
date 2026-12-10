@@ -17,7 +17,7 @@
 import { addons } from 'storybook/preview-api';
 import { GLOBALS_UPDATED } from 'storybook/internal/core-events';
 import { expect, waitFor } from 'storybook/test';
-import type { LoopPlayer, Segment } from './motionLoop';
+import { playEveryLoop, type LoopPlayer, type Segment } from './motionLoop';
 import { getPlayback, PLAYBACK_GLOBALS, type Playback } from './motionPlayback';
 
 const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
@@ -48,14 +48,21 @@ export const drawn = (root: HTMLElement) =>
     })
     .join('|') + root.textContent;
 
-/** Resolves once every one of `els` has been drawn differently on one frame than on the frame before. */
+/**
+ * Resolves once every one of `els` has been drawn differently from how it was
+ * drawn when the wait began: each is playing. Against the first reading, not
+ * the frame before, so a demo whose motion is a short stretch of its pass (a
+ * change made at once, after the pointer's travel) is seen however far apart
+ * the readings fall on a slow machine; a mock already seen moving is not read
+ * again.
+ */
 async function allMoving(els: HTMLElement[]): Promise<void> {
+  const first = els.map(drawn);
   const seen = new Set<HTMLElement>();
   await waitFor(
     async () => {
-      const before = els.map(drawn);
       await frame();
-      els.forEach((el, i) => drawn(el) !== before[i] && seen.add(el));
+      els.forEach((el, i) => !seen.has(el) && drawn(el) !== first[i] && seen.add(el));
       const still = els.length - seen.size;
       expect(still, `${still} of ${els.length} mocks never moved`).toBe(0);
     },
@@ -192,11 +199,43 @@ async function allPlaying(players: LoopPlayer[], els: HTMLElement[]): Promise<vo
   await allMoving(els);
 }
 
+/** The loops whose demo is well off the viewport: each holds still there. */
+async function farLoopsHold(players: LoopPlayer[]): Promise<void> {
+  const margin = 400;
+  const far = players.filter((p) => {
+    const r = p.owner!.getBoundingClientRect();
+    // A demo plays with its partner (`PassSync`) while that one is near.
+    return (r.top > innerHeight + margin || r.bottom < -margin) && !p.sync?.near;
+  });
+  await waitFor(async () => {
+    const before = far.map((p) => p.clock);
+    await frame();
+    await frame();
+    const moving = far.filter((p, i) => p.clock !== before[i]).map((p) => p.name);
+    expect(moving, `loops far off the viewport still play: ${moving.join(', ')}`).toEqual([]);
+  });
+}
+
+/**
+ * Holds the page's loops to its playback: far off the viewport they hold
+ * still; played everywhere, each runs 4 times slower at 0.25x than at 1x,
+ * and every one stops while paused.
+ */
 export async function checkPlayback(players: LoopPlayer[], els: HTMLElement[]): Promise<void> {
   expect(getPlayback(), 'the page starts playing at 1x').toEqual({
     paused: PLAYBACK_GLOBALS.motionPaused,
     speed: Number(PLAYBACK_GLOBALS.motionSpeed),
   });
+  await farLoopsHold(players);
+  playEveryLoop(true);
+  try {
+    await playedEverywhere(players, els);
+  } finally {
+    playEveryLoop(false);
+  }
+}
+
+async function playedEverywhere(players: LoopPlayer[], els: HTMLElement[]): Promise<void> {
   // A loop attached a moment ago has not ticked yet: its clock starts on a later frame.
   await waitFor(() => expect(players.every((p) => p.clock > 0)).toBe(true));
   await frame();

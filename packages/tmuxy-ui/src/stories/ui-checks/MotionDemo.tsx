@@ -1,8 +1,8 @@
 /**
  * One demo of the motion catalogue: a cycle of motions played by anime.js
- * over plain mock pieces in a loop, paused and sped as the toolbar says
+ * over the whole plain mock in a loop, paused and sped as the toolbar says
  * (`motionPlayback.ts`), with the step it is in named under it. No app
- * component: a stage of plain elements (`uiMock.css`), or the mock of
+ * component: the mock and its pieces (`mockStages.tsx`), or the mock of
  * recorded states (`SceneDemo`).
  *
  * A stage lays out at its own size and is drawn as wide as the column it
@@ -15,13 +15,25 @@
  * timings it claims to show.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { LoopPlayer, cycleTimeline, type CycleStep } from './motionLoop';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import { LoopPlayer, cycleTimeline, type CycleStep, type PassSync } from './motionLoop';
 import { StepLabel } from './PlaybackStatus';
 import { UiMock } from './UiMock';
+import { handOf, type PointerShape } from './pointer';
+import { Pointer } from './PointerGlyph';
 import { sceneFromFixture } from './mockScene';
 import { relativeBox } from './drawnCompare';
 import { useGridBox } from '../gridBox';
+import { useFitZoom } from './fitZoom';
+import './demoMock.css';
 import type { Fixture } from '../fixtures/FixtureAdapter';
 import type { Frame } from './motionCompare';
 import type { MockSides } from './paneReferences';
@@ -31,67 +43,122 @@ export type Cycle = (stage: HTMLElement) => CycleStep[];
 
 const figure = { margin: '8px 0 24px' } as const;
 
-/** A stage of plain pieces, in its own px: 360 by 150 inside its 1px border, where `at` places them. */
-const STAGE = { width: 362, height: 152 } as const;
+/** How far outside the viewport a demo still plays, so one scrolled to is already moving. */
+const NEAR = '200px 0px';
 
-/** How far to zoom a stage `width` wide to fill the figure, followed as the figure resizes. */
-function useFitZoom(width: number) {
-  const ref = useRef<HTMLElement>(null);
-  const [room, setRoom] = useState<number | null>(null);
+/** The size a stage holds while the grid it draws is still being measured. */
+export const STAGE = { width: 362, height: 152 } as const;
+
+/**
+ * Whether the mock's mono font has loaded, regular and bold: until then a
+ * piece measured (a tab's width, a cell) is the fallback font's. A theme
+ * that changes the font remounts the demos, which load it again.
+ */
+function useMonoFont(): boolean {
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setRoom(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
+    let live = true;
+    const family = getComputedStyle(document.documentElement).getPropertyValue('--font-mono');
+    Promise.all(['400', '700'].map((w) => document.fonts.load(`${w} 15px ${family}`, 'M')))
+      .catch(() => [])
+      .then(() => document.fonts.ready)
+      .then(() => live && setLoaded(true));
+    return () => {
+      live = false;
+    };
   }, []);
-  // A hair under the room, so rounding never makes the page scroll sideways.
-  return { ref, zoom: room ? Math.max(room - 1, 0) / width : null };
+  return loaded;
 }
+
+/**
+ * One device pixel inside a stage drawn at `zoom`: what a hairline of the
+ * phone's line is (`aheadLook.css`), so zooming a mock does not thicken it.
+ */
+const hairline = (zoom: number | null) =>
+  ({
+    boxSizing: 'border-box',
+    '--uim-hair': `${1 / ((zoom ?? 1) * (window.devicePixelRatio || 1))}px`,
+  }) as CSSProperties;
 
 export function MotionDemo({
   id,
   name,
   cycle,
   ready = true,
-  className = 'uim uim-demo',
-  size = STAGE,
+  size,
+  aspect,
+  together,
+  pointer,
   children,
 }: {
   id: string;
   name: string;
   cycle: Cycle;
+  /** The pointer it draws, when a mouse or a finger drives its motion. */
+  pointer?: PointerShape;
+  /** Demos this one starts its passes with, side by side. */
+  together?: PassSync;
   /** False while the stage is still measuring what the motion needs. */
   ready?: boolean;
-  className?: string;
   /** The stage's own size, in px, before it is zoomed to the figure's width. */
-  size?: { width: number; height: number };
+  size: { width: number; height: number };
+  /** The tallest the stage is drawn, as a share of the figure's width. */
+  aspect?: number;
   children: ReactNode;
 }) {
   const stage = useRef<HTMLDivElement>(null);
-  const fit = useFitZoom(size.width);
+  const fit = useFitZoom(size, aspect);
   const [player] = useState(() => new LoopPlayer());
   const [steps, setSteps] = useState<string | null>(null);
-  const drawn = ready && fit.zoom !== null;
+  const fontLoaded = useMonoFont();
+  const drawn = ready && fontLoaded && fit.zoom !== null;
+  useEffect(() => {
+    const el = fit.ref.current;
+    if (!el) return;
+    // Only a demo near the viewport plays: a page of dozens stays light. One
+    // delivery can hold several entries for the demo (it came near, then the
+    // page grew under it): the last one is where it is now.
+    const observer = new IntersectionObserver(
+      (entries) => player.setNear(entries[entries.length - 1].isIntersecting),
+      {
+        rootMargin: NEAR,
+      },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fit.ref, player]);
   useEffect(() => {
     const el = stage.current;
     if (!drawn || !el) return;
     const loop = cycleTimeline(cycle(el));
     player.attach(loop, el, name);
+    const leave = together?.join(player);
     setSteps(
       loop.segments
         .filter((s) => !s.hold)
         .map((s) => `${s.label} ${s.end - s.start}`)
         .join('|'),
     );
-    return () => player.detach();
-  }, [drawn, cycle, player, name]);
+    return () => {
+      leave?.();
+      player.detach();
+    };
+  }, [drawn, cycle, player, name, together]);
   return (
-    <figure ref={fit.ref} data-motion-demo={id} data-steps={steps ?? undefined} style={figure}>
+    // `sb-unstyled`: Storybook's docs typography (its sans font on every div
+    // and span of a docs page) leaves the demo alone, so the mock draws in its own fonts.
+    <figure
+      ref={fit.ref}
+      className="sb-unstyled"
+      data-motion-demo={id}
+      data-steps={steps ?? undefined}
+      data-hand={handOf(pointer)}
+      style={figure}
+    >
       <div
         ref={stage}
-        className={className}
-        style={{ ...size, zoom: fit.zoom ?? 1, boxSizing: 'border-box' }}
+        className="uim-demo-scene"
+        style={{ ...size, zoom: fit.zoom ?? 1, ...hairline(fit.zoom), margin: '0 auto' }}
         aria-label={`${name} demo`}
         role="img"
       >
@@ -106,6 +173,8 @@ export function MotionDemo({
 
 /** The mock's panes in every recorded state a cycle passes through. */
 export interface SceneStates {
+  /** The stage the scene is drawn on: where a demo's pointer is. */
+  stage: HTMLElement;
   /** A pane as the mock draws it, by tmux id. */
   el: (id: string) => HTMLElement;
   /** The change from one state to another, as a pane reference reads it; `new` is the pane `from` has not. */
@@ -144,6 +213,7 @@ function sceneStates(stage: HTMLElement, states: string[]): SceneStates {
   };
   const box = (id: string, state: string) => boxes.get(state)?.get(id) ?? null;
   return {
+    stage,
     el,
     sides: (from, to) => {
       const known = boxes.get(from)!;
@@ -171,6 +241,8 @@ export function SceneDemo({
   show,
   states,
   cycle,
+  together,
+  pointer,
 }: {
   id: string;
   name: string;
@@ -178,6 +250,8 @@ export function SceneDemo({
   show: string;
   states: string[];
   cycle: (s: SceneStates) => CycleStep[];
+  together?: PassSync;
+  pointer?: PointerShape;
 }) {
   const frame = useGridBox(fixture.cols, fixture.rows);
   const scenes = useMemo(
@@ -192,17 +266,20 @@ export function SceneDemo({
       name={name}
       cycle={run}
       ready={!!frame}
-      className="uim-demo-scene"
       size={frame ?? STAGE}
+      together={together}
+      pointer={pointer}
     >
       {frame && (
         <div style={{ position: 'relative', width: frame.width }}>
           <div data-scene-shown>
-            <UiMock scene={scenes.get(show)!} frame={frame} {...grid} />
+            <UiMock scene={scenes.get(show)!} frame={frame} plain {...grid}>
+              {pointer && <Pointer shape={pointer} />}
+            </UiMock>
           </div>
           {states.map((state) => (
             <div key={state} data-scene-state={state} style={hidden} aria-hidden="true">
-              <UiMock scene={scenes.get(state)!} frame={frame} {...grid} />
+              <UiMock scene={scenes.get(state)!} frame={frame} plain {...grid} />
             </div>
           ))}
         </div>
