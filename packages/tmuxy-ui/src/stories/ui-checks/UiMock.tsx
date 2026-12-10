@@ -41,6 +41,13 @@ export interface MockPaneSpec {
   members?: string[];
   /** Which member is shown, by its place in `members`. */
   shown?: number;
+  /**
+   * A folded card in a stack's fixed fold area (`stackFold.ts`): the rows it
+   * is drawn on, in fractions of a row, in place of tmux's own, and its step back.
+   */
+  fold?: { row: number; rows: number; step: number };
+  /** One half of a folded row of two panes side by side: its card stands in on its outer side only. */
+  half?: 'left' | 'right';
 }
 
 export interface MockHint {
@@ -224,17 +231,18 @@ function MockText({ pane }: { pane: MockPaneSpec }) {
 /** A pane's box on the grid, in cells and the pixels of its theme padding. */
 function paneVars(pane: MockPaneSpec, slack: Slack): CSSProperties {
   const headerRows = pane.y > 0 ? 1 : 0;
+  const { fold } = pane;
   return {
     '--col': pane.x - 0.5,
-    '--row': pane.y - headerRows,
+    '--row': fold ? fold.row : pane.y - headerRows,
     '--cols': pane.width + 1,
-    '--rows': pane.height + headerRows,
+    '--rows': fold ? fold.rows : pane.height + headerRows,
     '--text-cols': pane.width,
-    '--text-rows': pane.height,
+    '--text-rows': fold ? fold.rows - 1 : pane.height,
     '--sx': `${slack.beforeX}px`,
-    '--sy': `${slack.beforeY}px`,
+    '--sy': `${fold ? 0 : slack.beforeY}px`,
     '--sw': `${slack.extraX}px`,
-    '--sh': `${slack.extraY}px`,
+    '--sh': `${fold ? 0 : slack.extraY}px`,
   } as CSSProperties;
 }
 
@@ -263,11 +271,12 @@ export function MockPane({
     <Tag
       className={pane.active ? 'uim-pane uim-pane-on' : 'uim-pane'}
       data-pane-id={pane.id}
-      data-stack-step={stack}
+      data-stack-step={pane.fold?.step ?? stack}
+      data-stack-half={pane.half}
       aria-label={label}
       style={paneVars(pane, slack)}
     >
-      {stack && <span className="uim-stack-card" aria-hidden="true" />}
+      {(pane.fold || stack) && <span className="uim-stack-card" aria-hidden="true" />}
       {pane.members ? (
         <MockGroupHead members={pane.members} shown={pane.shown ?? 0} />
       ) : (

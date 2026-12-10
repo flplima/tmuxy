@@ -7,9 +7,10 @@
  */
 
 import { isCollapsedPane } from '../../domain/paneGeometry';
+import { MAX_EDGES } from './stackFold';
 
-/** How many steps back a folded row can be drawn; one further back looks the same. */
-const STACK_STEPS = 3;
+/** How many steps back a folded row can be drawn (the fold area's nearest card and its edges); one further back looks the same. */
+const STACK_STEPS = MAX_EDGES + 1;
 
 interface Cells {
   id: string;

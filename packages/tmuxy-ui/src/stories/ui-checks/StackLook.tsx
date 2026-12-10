@@ -1,75 +1,72 @@
 /**
- * The proposed look of a stack, on the `Every motion` page: a still mock of a
- * tab whose four rows are stacked, three folded to their headers above the
- * open one, each drawn a step further back (`mockStack.ts`, `aheadLook.css`).
+ * The proposed look of a stack, on the `Every motion` page: still mocks of a
+ * tab with one, three and five rows folded behind the open one, all of them
+ * in the same fixed fold area two rows tall (`stackFold.ts`,
+ * `stackScenes.ts`, `aheadLook.css`), and how tmux would size the window
+ * for it.
  */
 
-import { asFixture } from '../fixtures/FixtureAdapter';
-import stack from '../fixtures/gen/ui-check-stack.json';
 import { useGridBox } from '../gridBox';
 import { useFitZoom } from './fitZoom';
-import { sceneFromFixture } from './mockScene';
-import { UiMock, type MockPaneSpec, type MockScene } from './UiMock';
+import { stackScene, STACK_COLS, STACK_ROWS, type Row } from './stackScenes';
+import { UiMock, type MockScene } from './UiMock';
 
-const COLS = 80;
-const ROWS = 24;
+const TITLES = ['lint', 'docs', 'build', 'logs', 'tests'];
 
-/** A folded row at tmux's line `y`: its header and one row, which the app leaves blank. */
-const folded = (id: string, y: number, title: string): MockPaneSpec => ({
-  id,
-  x: 0,
-  y,
-  width: COLS,
-  height: 1,
-  title,
-  active: false,
-  rows: [],
-  cursor: null,
-});
-
-const base = sceneFromFixture(asFixture(stack), 'bottom-open');
-
-/** Three rows folded above the open one, which has the keyboard. */
-export const STACKED: MockScene = {
-  ...base,
-  tree: null,
-  panes: [
-    folded('%0', 1, 'build'),
-    folded('%1', 3, 'logs'),
-    folded('%2', 5, 'tests'),
-    {
-      id: '%3',
-      x: 0,
-      y: 7,
-      width: COLS,
-      height: ROWS - 7,
-      title: 'shell',
-      active: true,
-      rows: ['$ git status', 'On branch main', '$ '].map((text) => [{ text }]),
-      cursor: { x: 2, y: 2, char: ' ' },
-    },
-  ],
+/** `n` rows folded above the open shell, the nearest last. */
+const folded = (n: number): MockScene => {
+  const rows: Row[] = TITLES.slice(-n).map((title, i) => [{ id: `%${i}`, title }]);
+  return stackScene([...rows, [{ id: '%9', title: 'shell' }]], n, '%9', 'fold');
 };
 
-export function StackLook() {
-  const frame = useGridBox(COLS, ROWS);
+const STACK_LOOKS = [1, 3, 5].map((n) => ({ n, scene: folded(n) }));
+
+function Look({ n, scene }: { n: number; scene: MockScene }) {
+  const frame = useGridBox(STACK_COLS, STACK_ROWS);
   const fit = useFitZoom(frame ?? { width: 1, height: 1 });
+  const label = `A stack with ${n} folded ${n === 1 ? 'row' : 'rows'}`;
   return (
-    <div className="mp-row" data-stack-look>
-      <figure ref={fit.ref} className="sb-unstyled mp-mock" style={{ margin: '8px 0 24px' }}>
-        {frame && fit.zoom && (
-          <div style={{ ...frame, zoom: fit.zoom }} role="img" aria-label="A stack of four rows">
-            <UiMock scene={STACKED} frame={frame} cols={COLS} rows={ROWS} plain />
-          </div>
-        )}
-      </figure>
-      <div className="mp-text">
-        <p>
-          <strong>Pane stack.</strong> A tab of four rows, stacked: three are folded to their
-          headers above the open one, each a card a step further back, narrower and fainter. The app
-          today draws every folded row as wide as the open one, at full strength.
-        </p>
+    <figure ref={fit.ref} className="sb-unstyled mp-mock" style={{ margin: '8px 0' }}>
+      {frame && fit.zoom && (
+        <div style={{ ...frame, zoom: fit.zoom }} role="img" aria-label={label} data-fold={n}>
+          <UiMock scene={scene} frame={frame} cols={STACK_COLS} rows={STACK_ROWS} plain />
+        </div>
+      )}
+      <figcaption>{label}</figcaption>
+    </figure>
+  );
+}
+
+export function StackLook() {
+  return (
+    <div data-stack-look>
+      <div className="mp-pair">
+        {STACK_LOOKS.map((look) => (
+          <Look key={look.n} {...look} />
+        ))}
       </div>
+      <p>
+        <strong>Pane stack.</strong> The open row has the keyboard. Every other row is folded to a
+        card behind it, and all the folded rows share one area two rows tall, however many there
+        are. One folded row has both rows. With more, the nearest card has a row and a quarter and
+        shows its glyph and title. The cards further back share the other three quarters of a row as
+        thin edges, each a step narrower and fainter. Up to four edges show; any more are tucked
+        behind the last. With rows folded above and below the open one, each side has one row: its
+        nearest card’s header, the others tucked behind it. The open row always keeps the tab’s rows
+        minus two. The app today gives each folded row two rows of its own, as wide as the open one,
+        at full strength.
+      </p>
+      <p>
+        <strong>In tmux.</strong> tmux gives each folded row two lines: its header and one blank
+        row. So the open row loses two lines for every row folded. To keep the open row at the tab’s
+        rows minus two, the app would make the tmux window taller than the rows it shows, by two
+        lines for every folded row past the first, and draw all the folded rows inside the two rows.
+        For example, 40 rows on screen and 5 rows folded: today the folded rows take 10 lines and
+        the open row has 29 lines of text under its header. Proposed, the tmux window is 48 rows (40
+        + 2 × 4): the folded rows still take 10 lines there, and the open row keeps 37 lines of text
+        under its header, which is what the screen shows under the two rows of cards. With one row
+        folded nothing changes: its two lines are the fold area.
+      </p>
     </div>
   );
 }

@@ -139,8 +139,8 @@ const PROPOSED_LOOK: [string, string, string][] = [
   ],
   [
     'Pane stack',
-    'each row folded to its header is a card behind the open one: one step back it stands in 12px from each side and is drawn at 0.8; each step further, 12px more and 0.8 of the one in front, up to three steps (0.8, 0.64, 0.51). The open row is whole. The boxes stay where tmux puts them.',
-    'every folded row as wide as the open one, at full strength.',
+    'each row folded to its header is a card behind the open one: one step back it stands in 12px from each side and is drawn at 0.8; each step further, 12px more and 0.8 of the one in front, up to five steps (0.8, 0.64, 0.51, 0.41, 0.33). All the folded rows share a fixed area two rows tall, so the open row always keeps the tab’s rows minus two (below).',
+    'every folded row two rows of its own, as wide as the open one, at full strength.',
   ],
   [
     'Connecting overlay',

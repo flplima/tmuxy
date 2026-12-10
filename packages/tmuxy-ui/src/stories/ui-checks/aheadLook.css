@@ -228,8 +228,11 @@
 
 /* A stack: every row but the open one folded to its header. A folded row is
    drawn as a card stacked behind the open one, each step back standing in
-   12px more from each side and drawn at 0.8 of the step before, up to three
-   steps (0.8, 0.64, 0.51); the open row is whole. A stack's pane draws its
+   12px more from each side and drawn at 0.8 of the step before, up to five
+   steps (0.8, 0.64, 0.51, 0.41, 0.33); the open row is whole. In the fixed
+   fold area (`stackFold.ts`) a card thinner than its header shows only its
+   edge, and a folded row of two panes side by side stands in on its outer
+   sides only. A stack's pane draws its
    card on a child (`.uim-stack-card`), so the card can stand in while the
    pane's box, which the motion checks hold, stays where tmux puts it, and
    the pane clips 6px outside its box, where the card's outline is.
@@ -245,6 +248,11 @@
   outline-color: transparent;
 }
 
+/* Its text clipped to the box, not to the 6px margin the card's outline needs. */
+.uim .uim-pane[data-stack-step] > .uim-text-area {
+  overflow: clip;
+}
+
 .uim .uim-pane[data-stack-step='1'] {
   --uim-stack-in: 12px;
   --uim-stack-fade: 0.8;
@@ -258,6 +266,16 @@
 .uim .uim-pane[data-stack-step='3'] {
   --uim-stack-in: 36px;
   --uim-stack-fade: 0.51;
+}
+
+.uim .uim-pane[data-stack-step='4'] {
+  --uim-stack-in: 48px;
+  --uim-stack-fade: 0.41;
+}
+
+.uim .uim-pane[data-stack-step='5'] {
+  --uim-stack-in: 60px;
+  --uim-stack-fade: 0.33;
 }
 
 /* The pane's own card, as `.uim-pane` draws it, on its border box. */
@@ -301,5 +319,39 @@
 
   .uim .uim-pane[data-stack-step] > * {
     opacity: var(--uim-stack-fade);
+  }
+
+  /* A card making room for another hides its title while it moves (`--uim-head-on`: 0). */
+  .uim .uim-pane[data-stack-step] > .uim-head {
+    opacity: calc(var(--uim-stack-fade) * var(--uim-head-on, 1));
+  }
+
+  /* A folded row's blank row, as the app hides it. */
+  .uim .uim-pane[data-stack-step] > .uim-text-area {
+    visibility: hidden;
+  }
+}
+
+@container uim-stack (max-height: 70px) {
+  .uim .uim-pane[data-stack-half='left'] > .uim-stack-card {
+    inset-inline-end: calc(-1 * var(--side));
+  }
+
+  .uim .uim-pane[data-stack-half='right'] > .uim-stack-card {
+    inset-inline-start: calc(-1 * var(--side));
+  }
+
+  .uim .uim-pane[data-stack-half='left'] > .uim-head {
+    margin-inline-end: 0;
+  }
+
+  .uim .uim-pane[data-stack-half='right'] > .uim-head {
+    margin-inline-start: 0;
+  }
+}
+
+@container uim-stack (max-height: 15px) {
+  .uim .uim-pane[data-stack-step] > :is(.uim-head, .uim-text-area) {
+    visibility: hidden;
   }
 }
