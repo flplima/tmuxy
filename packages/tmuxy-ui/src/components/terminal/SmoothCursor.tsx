@@ -256,8 +256,11 @@ export function SmoothCursor() {
         m.target = null;
         root.style.opacity = '0';
         // A pane opening carries its cursor in from off its own edge, and no
-        // render announces the frames in between.
-        if (now < m.followUntil) m.raf = requestAnimationFrame(frame);
+        // render announces the frames in between, nor the enter ending: a
+        // busy browser can start the enter late and outlast FOLLOW_MS, so the
+        // loop runs for as long as the pane is still entering.
+        if (now < m.followUntil || anchor?.closest('.pane-entering'))
+          m.raf = requestAnimationFrame(frame);
         return;
       }
 
