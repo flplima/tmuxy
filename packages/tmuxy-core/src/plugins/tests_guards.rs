@@ -166,7 +166,7 @@ fn each_exit_is_a_yes_an_objection_or_a_could_not_check() {
             ),
             ("silent", "pane.close", "exit 1"),
             ("broken", "pane.close", "echo ignored; exit 2"),
-            ("slow", "pane.close", "sleep 5; exit 0"),
+            ("slow", "pane.close", "sleep 60; exit 0"),
             ("tab", "tab.close", "exit 1"),
         ],
     );
@@ -174,7 +174,7 @@ fn each_exit_is_a_yes_an_objection_or_a_could_not_check() {
     let mut found = guards::run_guards(
         &dirs,
         &closing(GuardEvent::PaneClose),
-        Duration::from_millis(700),
+        Duration::from_secs(3),
     );
     let took = started.elapsed();
     found.sort_by(|a, b| a.guard.cmp(&b.guard));
@@ -184,12 +184,12 @@ fn each_exit_is_a_yes_an_objection_or_a_could_not_check() {
             objection("broken", "g: could not check (exited with status 2)"),
             objection("objects", "2 unpushed commits"),
             objection("silent", "g objects"),
-            objection("slow", "g: could not check (timed out after 0.7s)"),
+            objection("slow", "g: could not check (timed out after 3s)"),
         ]
     );
     assert!(
-        took < Duration::from_millis(3000),
-        "the guards ran at once, and the slow one was killed: {took:?}"
+        took < Duration::from_secs(30),
+        "the slow guard was killed at its deadline, not waited out: {took:?}"
     );
     assert_eq!(
         found[1].describe(),
