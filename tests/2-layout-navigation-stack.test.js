@@ -132,17 +132,28 @@ describeE2E("Scenario 4i: A stack's rows moved by dragging their cards", {}, (ct
 
   /**
    * The card holding `id` pressed by its header and dragged onto the top
-   * edge of the card holding `onto`; let go once the line shows there.
+   * edge of the card holding `onto`, aimed again until the line shows the
+   * slot before that card's row (the cards may still be sliding from the
+   * last change), then let go.
    */
   const dragCard = async (page, id, onto) => {
+    const slot = String((await rows()).findIndex((row) => row.includes(onto)));
     const box = (sel) => page.locator(sel).boundingBox();
     const head = await box(`.pane-layout-item[data-pane-id="${id}"] .pane-header`);
-    const target = await box(`.pane-layout-item[data-pane-id="${onto}"]`);
     await page.mouse.move(head.x + head.width / 4, head.y + head.height / 2);
     await page.mouse.down();
-    const at = { x: target.x + 40, y: target.y + 1 };
-    await page.mouse.move(at.x, at.y, { steps: 8 });
-    await page.locator('.pane-stack-slot').waitFor({ state: 'visible', timeout: 5000 });
+    const shown = () =>
+      page.evaluate(() => document.querySelector('.pane-stack-slot')?.dataset.stackSlot ?? null);
+    await waitForCondition(
+      page,
+      async () => {
+        const target = await box(`.pane-layout-item[data-pane-id="${onto}"]`);
+        await page.mouse.move(target.x + 40, target.y + 1, { steps: 4 });
+        return (await shown()) === slot;
+      },
+      10000,
+      async () => `the line at slot ${slot}, before ${onto} (shows ${await shown()})`,
+    );
     await page.mouse.up();
   };
 
