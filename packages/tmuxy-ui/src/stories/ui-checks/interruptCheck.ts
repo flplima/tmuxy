@@ -5,7 +5,7 @@
  * pane further than its clock could carry it since the frame before: a
  * retarget that restarted from the box the pane was heading for, or a new
  * pane opening from an edge that is not drawn, shows up as such a frame.
- * The second action waits on a state (a sample of the motion past the time),
+ * The second action waits on a state (a frame of the motion past the time),
  * never on a sleep.
  */
 
@@ -106,6 +106,35 @@ function jumpsOff(samples: Sample[], ids: string[], timing: Timing): string[] {
   });
 }
 
+/**
+ * Sends the second action from the first animation frame `check.at` into
+ * the first motion, inside that frame: a `waitFor` poll runs on a timer a
+ * busy main thread can hold back past the whole motion, the frame loop is
+ * the clock the motion itself runs on. `sent` is told the motion's span
+ * just before.
+ */
+function sendInMotion(
+  animations: Set<Animation>,
+  check: InterruptCheck,
+  sent: (span: { start: number; end: number }) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const deadline = performance.now() + 8000;
+    const frame = (time: number) => {
+      const span = motionSpan(animations);
+      if (span && time - span.start >= check.at) {
+        sent(span);
+        Promise.resolve(check.then()).then(resolve, reject);
+      } else if (performance.now() > deadline) {
+        reject(new Error('the first action ran no transition'));
+      } else {
+        requestAnimationFrame(frame);
+      }
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
 /** The interrupted motion, start to end, held to its band and to its clock. */
 export async function runInterruptCheck(canvasElement: HTMLElement, check: InterruptCheck) {
   const roots = await uiCheckRoots(canvasElement);
@@ -115,18 +144,10 @@ export async function runInterruptCheck(canvasElement: HTMLElement, check: Inter
   let sentAt = Infinity;
   try {
     await check.act();
-    await waitFor(
-      () => {
-        const span = motionSpan(rec.animations);
-        expect(span, 'the first action ran no transition').not.toBeNull();
-        const last = rec.samples[rec.samples.length - 1];
-        expect(last.time - span!.start).toBeGreaterThanOrEqual(check.at);
-        firstEnd = span!.end;
-      },
-      { timeout: 8000, interval: 5 },
-    );
-    sentAt = Number(document.timeline.currentTime);
-    await check.then();
+    await sendInMotion(rec.animations, check, (span) => {
+      firstEnd = span.end;
+      sentAt = Number(document.timeline.currentTime);
+    });
     await waitFor(
       () => {
         for (const id of check.ids) expect(check.locate(roots.app, id), id).toBeTruthy();

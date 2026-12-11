@@ -38,7 +38,7 @@ import {
 } from './motionReference';
 import { runNoMotionCheck, runStepCheck } from './stepCheck';
 import { storyApp } from '../storyApp';
-import { alphaOf, getPaneLayout, waitForAnimationsEnabled } from '../animationStoryHelpers';
+import { alphaOf, waitForAnimationsEnabled, waitForPaneLayout } from '../animationStoryHelpers';
 import { turnAnimationsOff } from './motionCheck';
 import { runZoomInterrupt } from './zoomInterrupt';
 import { runCloseInterrupt, runReducedClose } from './closeChecks';
@@ -242,7 +242,7 @@ export const FocusCue: Story = {
 export const FocusCueOutline: Story = {
   args: FOCUS_ARGS,
   play: async ({ canvasElement }) => {
-    await waitForAnimationsEnabled(await waitFor(() => getPaneLayout(canvasElement)));
+    await waitForAnimationsEnabled(await waitForPaneLayout(canvasElement));
     await runStepCheck({
       act: () => clickPane('%0'),
       pick: transitionOf('outline-color', '.pane-layout-item[data-pane-id="%0"]'),
@@ -312,7 +312,7 @@ export const CopyFlash: Story = {
 export const AnimationsOffCopy: Story = {
   args: CopyFlash.args,
   play: async ({ canvasElement }) => {
-    const layout = await waitFor(() => getPaneLayout(canvasElement));
+    const layout = await waitForPaneLayout(canvasElement);
     await waitForAnimationsEnabled(layout);
     await turnAnimationsOff(layout);
     await copyInCopyMode();
@@ -344,7 +344,7 @@ export const ZoomOutInterrupted: Story = {
     ],
   },
   play: async ({ canvasElement }) => {
-    await waitForAnimationsEnabled(await waitFor(() => getPaneLayout(canvasElement)));
+    await waitForAnimationsEnabled(await waitForPaneLayout(canvasElement));
     const toggle = () =>
       storyApp().send({ type: 'SEND_TMUX_COMMAND', command: 'resize-pane -t %1 -Z' });
     const off = await runZoomInterrupt(toggle, '%1', '%0', 80);
@@ -374,7 +374,7 @@ export const CloseInterrupted: Story = {
   tags: ['nightly'],
   args: CLOSE_TWICE,
   play: async ({ canvasElement }) => {
-    const layout = await waitFor(() => getPaneLayout(canvasElement));
+    const layout = await waitForPaneLayout(canvasElement);
     await waitForAnimationsEnabled(layout);
     const off = await runCloseInterrupt(layout, killPane, '%2', '%1', 75);
     expect(off, off.join('\n')).toEqual([]);
@@ -386,7 +386,7 @@ export const ReducedMotionClose: Story = {
   tags: ['nightly', 'reduced-motion'],
   args: { ...CLOSE_TWICE, start: 'side-by-side' },
   play: async ({ canvasElement }) => {
-    const layout = await waitFor(() => getPaneLayout(canvasElement));
+    const layout = await waitForPaneLayout(canvasElement);
     await waitForAnimationsEnabled(layout);
     const off = await runReducedClose(layout, () => killPane('%1'), '%1', '%0');
     expect(off, off.join('\n')).toEqual([]);
@@ -408,7 +408,7 @@ export const DividerMoves: Story = {
   play: ({ canvasElement }) =>
     runStepCheck({
       act: async () => {
-        await waitForAnimationsEnabled(await waitFor(() => getPaneLayout(canvasElement)));
+        await waitForAnimationsEnabled(await waitForPaneLayout(canvasElement));
         storyApp().send({ type: 'SEND_TMUX_COMMAND', command: 'resize-pane -t %0 -R 8' });
       },
       pick: DIVIDER_GLIDE,
@@ -459,7 +459,7 @@ export const ReducedMotionDivider: Story = {
     const divider = () => canvasElement.querySelector<HTMLElement>('.resize-divider');
     return runNoMotionCheck({
       act: async () => {
-        await waitForAnimationsEnabled(await waitFor(() => getPaneLayout(canvasElement)));
+        await waitForAnimationsEnabled(await waitForPaneLayout(canvasElement));
         from = divider()!.getBoundingClientRect().left;
         storyApp().send({ type: 'SEND_TMUX_COMMAND', command: 'resize-pane -t %0 -R 8' });
       },
