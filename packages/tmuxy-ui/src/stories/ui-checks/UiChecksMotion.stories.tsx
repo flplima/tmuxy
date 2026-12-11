@@ -47,6 +47,7 @@ import { DEMOS, MOTIONS } from './motionList';
 import { wholeMockOff } from './mockStages';
 import { pointersOff, widthsOff } from './pointerCheck';
 import { fontsOff, motionsOff, stepsOff } from './catalogueCheck';
+import { CARD_MOVE, moveTo, STACK_MOVES } from './stackMoveChecks';
 
 /** The mock's loop, one per story page: the frame shows its controls, the check hands it a timeline. */
 const loop = new LoopPlayer();
@@ -227,6 +228,18 @@ export const StackOpensARow: Story = {
       },
       loop,
     ),
+};
+
+/** A folded card dragged up among the cards: it and the card making room slide (`stackMoveChecks.ts`). */
+export const StackCardMoves: Story = {
+  tags: ['nightly'],
+  args: {
+    fixture: STACK_MOVES,
+    start: 'four',
+    to: 'card-moved',
+    transitions: moveTo('card-moved', '%2', 1),
+  },
+  play: ({ canvasElement }) => runMotionCheck(canvasElement, CARD_MOVE, loop),
 };
 
 export const ZoomPane: Story = {

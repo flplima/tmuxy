@@ -21,6 +21,10 @@
  * pane leaves beside it on the half under the pointer. Shift is read on every
  * move and on the key itself, so pressing or letting it go mid-drag changes
  * the drop where the pointer rests.
+ *
+ * A stack's folded card stays where it is, faint, and over its fold area it
+ * moves rather than swaps: the slot nearest the pointer, taken on release
+ * (machines/drag/stackDrop).
  */
 
 import { setup, assign, sendParent, enqueueActions, fromCallback, raise, cancel } from 'xstate';
@@ -43,6 +47,7 @@ import {
   shiftJoinAt,
   sideOf,
 } from './groupDrop';
+import { sameSlot, stackMoveOp, stackSlotAt } from './stackDrop';
 import { centeringOffset, gridExtent, paneBox } from '../../domain/paneGeometry';
 import { NO_SLACK } from '../../domain/paneSlack';
 import { TmuxOp } from '../../domain/commands';
@@ -168,6 +173,8 @@ export const dragMachine = setup({
                 memberDrag: event.memberDrag,
                 leaveSide: null,
                 shift: false,
+                stack: event.stack ?? null,
+                stackSlot: null,
               };
               return {
                 drag,
@@ -236,6 +243,7 @@ export const dragMachine = setup({
                 ...context.drag,
                 targetPaneId: null,
                 tabDrop,
+                stackSlot: null,
                 groupDrop: null,
                 leaveSide: null,
                 shift,
@@ -267,12 +275,43 @@ export const dragMachine = setup({
               const found = shiftJoinAt(context.groups, draggedId, paneUnder());
               restOver({
                 ...context.drag,
+                stackSlot: null,
                 targetPaneId: null,
                 tabDrop: null,
                 groupDrop: sameGroupDrop(found, context.drag.groupDrop)
                   ? context.drag.groupDrop
                   : found,
                 leaveSide: null,
+                shift,
+                currentX: event.clientX,
+                currentY: event.clientY,
+              });
+              return;
+            }
+
+            // A folded card over its fold area moves to the slot nearest the pointer.
+            const stack = context.drag.stack;
+            const slot =
+              stack &&
+              stackSlotAt(
+                stack,
+                {
+                  panes: context.panes,
+                  charWidth: context.charWidth,
+                  charHeight: context.charHeight,
+                  origin,
+                  slack: context.slack,
+                },
+                cursorContainerX,
+                cursorContainerY,
+              );
+            if (slot) {
+              restOver({
+                ...context.drag,
+                stackSlot: sameSlot(slot, context.drag.stackSlot) ? context.drag.stackSlot : slot,
+                targetPaneId: null,
+                tabDrop: null,
+                groupDrop: null,
                 shift,
                 currentX: event.clientX,
                 currentY: event.clientY,
@@ -304,6 +343,7 @@ export const dragMachine = setup({
                 ...context.drag,
                 targetPaneId: null,
                 tabDrop: null,
+                stackSlot: null,
                 groupDrop,
                 leaveSide: null,
                 shift,
@@ -377,6 +417,7 @@ export const dragMachine = setup({
                 pendingSwap: targetPaneId !== context.drag.targetPaneId ? targetPaneId : null,
                 drag: {
                   ...context.drag,
+                  stackSlot: null,
                   // Off every pane, the pane it last swapped with may be
                   // swapped with again when the pointer comes back.
                   targetPaneId: targetPaneId === null ? null : context.drag.targetPaneId,
@@ -448,7 +489,9 @@ export const dragMachine = setup({
             // group change is what the release itself decides.
             const drag = context.drag;
             let op: TmuxOp | null = null;
-            if (drag?.groupDrop) {
+            if (drag?.stackSlot) {
+              op = stackMoveOp(drag.stackSlot, drag.draggedPaneId);
+            } else if (drag?.groupDrop) {
               op = groupDropOp(drag.groupDrop, drag.draggedPaneId);
             } else if (drag?.memberDrag && drag.tabDrop) {
               op = leaveOp(drag.draggedPaneId, drag.tabDrop);

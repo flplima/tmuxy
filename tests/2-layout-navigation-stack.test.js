@@ -103,3 +103,74 @@ describeE2E("Scenario 4h: A stack's fold area", {}, (ctx) => {
     );
   }, 150000);
 });
+
+// ==================== Scenario 4i: Moving a stack's rows ====================
+
+describeE2E("Scenario 4i: A stack's rows moved by dragging their cards", {}, (ctx) => {
+  /** The window's panes, top to bottom and left to right, as tmux lays them out. */
+  const panes = async () =>
+    String(
+      await ctx.session.runCommand(
+        `list-panes -t ${ctx.session.name} -F '#{pane_id} #{pane_top} #{pane_left} #{pane_width} #{pane_active}'`,
+      ),
+    )
+      .trim()
+      .split('\n')
+      .map((line) => {
+        const [id, top, left, width, active] = line.trim().split(' ');
+        return { id, top: +top, left: +left, width: +width, active: active === '1' };
+      })
+      .sort((a, b) => a.top - b.top || a.left - b.left);
+
+  /** The first-level rows tmux has, each its panes left to right. */
+  const rows = async () => {
+    const byTop = new Map();
+    for (const p of await panes()) byTop.set(p.top, [...(byTop.get(p.top) ?? []), p.id]);
+    return [...byTop.values()];
+  };
+
+  /**
+   * The card holding `id` pressed by its header and dragged onto the top
+   * edge of the card holding `onto`; let go once the line shows there.
+   */
+  const dragCard = async (page, id, onto) => {
+    const box = (sel) => page.locator(sel).boundingBox();
+    const head = await box(`.pane-layout-item[data-pane-id="${id}"] .pane-header`);
+    const target = await box(`.pane-layout-item[data-pane-id="${onto}"]`);
+    await page.mouse.move(head.x + head.width / 4, head.y + head.height / 2);
+    await page.mouse.down();
+    const at = { x: target.x + 40, y: target.y + 1 };
+    await page.mouse.move(at.x, at.y, { steps: 8 });
+    await page.locator('.pane-stack-slot').waitFor({ state: 'visible', timeout: 5000 });
+    await page.mouse.up();
+  };
+
+  test('four rows stacked → the nearest card dragged up between the first two → tmux has it there, nothing swapped and the open row still open', async () => {
+    await ctx.setupPage();
+    const page = ctx.page;
+    // PANE mode s three times: four rows, the newest open, three folded above it.
+    for (let n = 2; n <= 4; n++) {
+      await sendPrefixCommand(page, 'p');
+      await page.keyboard.press('s');
+      await waitForPaneCount(page, n);
+    }
+    await waitForLayoutSettled(page);
+    const [[a], [b], [c], [open]] = await rows();
+    await page.locator('.pane-stack-card').nth(2).waitFor({ state: 'visible' });
+
+    // The nearest card, c, up between a and b: a move, not a swap, the open row still open.
+    const shape = async () => ({
+      rows: await rows(),
+      active: (await panes()).find((p) => p.active)?.id,
+    });
+    const reaches = (want, what) =>
+      waitForCondition(
+        page,
+        async () => JSON.stringify(await shape()) === JSON.stringify(want),
+        10000,
+        async () => `${what} (${JSON.stringify(await shape())})`,
+      );
+    await dragCard(page, c, b);
+    await reaches({ rows: [[a], [c], [b], [open]], active: open }, `rows ${a} ${c} ${b} ${open}`);
+  }, 150000);
+});

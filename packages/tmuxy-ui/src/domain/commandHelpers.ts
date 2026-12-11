@@ -13,6 +13,7 @@ import {
   PASTE_BUFFER,
   SCRIPT_EFFECT_TAGS,
   SCRIPTS_DIR,
+  STACK_MOVE_VERB,
   STASH_SESSION,
 } from './tmuxyConstants.gen';
 
@@ -93,6 +94,9 @@ export function sessionTarget(name: string): string {
 export function script(name: string, ...args: Array<string | number>): string {
   return `run-shell "${[`${SCRIPTS_DIR}/${name}`, ...args].join(' ')}"`;
 }
+
+/** A stack's row moved: a verb tmux lacks, which the monitor rewrites (`layout::row_move`). */
+export const stackMove = (paneId: PaneId, slot: number) => `${STACK_MOVE_VERB} ${paneId} ${slot}`;
 
 /** Where the `agent-revive --mark` check leaves its answer on a pane. */
 const REVIVABLE_OPTION = '@tmuxy-revivable';

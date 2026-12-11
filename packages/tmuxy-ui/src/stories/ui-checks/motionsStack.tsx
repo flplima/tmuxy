@@ -11,8 +11,14 @@ import type { ReactNode } from 'react';
 import type { DeskStage } from './mockStages';
 import { TERMINAL_GLYPH } from './mockGlyphs';
 import { pieceDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
-import { GROUP_GHOST_OPACITY, PANE_ENTER, PANE_LEAVE, PANE_SIZE } from './motionReference';
-import { STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
+import {
+  GROUP_GHOST_OPACITY,
+  PANE_ENTER,
+  PANE_LEAVE,
+  PANE_SIZE,
+  STACK_SLIDE,
+} from './motionReference';
+import { STACK_JOIN, STACK_LEAVE } from './motionSpecs';
 import { paneOf, stackScene, type Row } from './stackScenes';
 import type { MockScene } from './UiMock';
 import {
@@ -132,10 +138,7 @@ export const STAGES = {
     now: dragStage(FOUR, stackScene([BUILD, LOGS, SHELL, TESTS], 2, '%3'), 'tests'),
     proposed: dragStage(FOUR, open([BUILD, LOGS, [...SHELL, ...TESTS]]), 'tests'),
   },
-  reorder: {
-    now: dragStage(FOUR, open([BUILD, TESTS, LOGS, SHELL]), 'tests'),
-    proposed: dragStage(FOUR, open([BUILD, TESTS, LOGS, SHELL]), 'tests'),
-  },
+  reorder: { proposed: dragStage(FOUR, open([BUILD, TESTS, LOGS, SHELL]), 'tests') },
   row: {
     // Today only lint swaps with logs: logs goes into the row, lint folds alone.
     now: dragStage(
@@ -158,6 +161,8 @@ const AREA = 'Pane stacks';
 const STACK_SOURCE =
   'bin/tmuxy/stack (tmuxy-cli); collapsible_layout_commands (tmuxy-core layout.rs); .pane-layout-item (styles/pane-layout.css)';
 const DRAG_SOURCE = 'machines/drag/dragMachine.ts (SWAP_DWELL_MS, swap-pane -d)';
+const MOVE_SOURCE =
+  'machines/drag/stackDrop.ts (the slot, tmuxy-stack-move); layout::row_move (tmuxy-core); .pane-stack-card (styles/pane-stack.css)';
 
 const ADD: MotionEntry = {
   id: 'stack-add',
@@ -225,14 +230,9 @@ const REORDER: MotionEntry = {
   name: 'Card moves in a stack',
   area: AREA,
   when: 'A folded card is dragged up or down among the cards: a line shows where it goes. On release it slides there, and the cards between slide over to make room.',
-  source: DRAG_SOURCE,
+  source: MOVE_SOURCE,
   timing: STACK_SLIDE,
-  checked: 'documented',
-  ahead: {
-    proposal: 'proposal-stack-reorder',
-    today: 'resting on another row swaps the two, gliding',
-    app: PANE_SIZE,
-  },
+  checked: 'app',
 };
 
 const ROW_MOVE: MotionEntry = {

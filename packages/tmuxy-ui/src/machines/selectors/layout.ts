@@ -7,6 +7,7 @@ import type { TmuxPane } from '../../domain/client';
 import { createMemoizedSelector } from './memoize';
 import type { TabDrop } from '../drag/tabStripDrop';
 import type { GroupDrop } from '../drag/groupDrop';
+import { liftedPanes, type StackSlot } from '../drag/stackDrop';
 import type { PaneId } from '../../domain/ids';
 import type { Side } from '../../domain/commands';
 import { dragCells, resizedBand } from '../resize/limits';
@@ -120,6 +121,17 @@ export function selectGroupDrop(context: AppMachineContext): GroupDrop | null {
 /** Whether the drag in progress has Shift held: about pane groups, its pane kept in place. */
 export function selectShiftDrag(context: AppMachineContext): boolean {
   return context.drag?.shift ?? false;
+}
+
+/** The panes a folded card's drag lifts (both halves of a row side by side), kept where they are. */
+export function selectStackLifted(context: AppMachineContext): readonly PaneId[] | null {
+  const drag = context.drag;
+  return drag?.stack && !drag.shift ? liftedPanes(drag.stack) : null;
+}
+
+/** Where a folded card's drag would move its row, and the line that shows it. */
+export function selectStackSlot(context: AppMachineContext): StackSlot | null {
+  return context.drag?.stackSlot ?? null;
 }
 
 /** The pane a Shift drag would join, which draws a ghost of the new tab in its header. */

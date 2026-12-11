@@ -167,3 +167,55 @@ fn a_stacked_tab_is_made_taller_and_given_back_its_size_when_zoomed_or_unstacked
         "{lines:?}"
     );
 }
+
+/// A client moves a folded row (`tmuxy-stack-move <pane> <slot>`): the
+/// monitor sends one line that swaps the panes into the new order, gives the
+/// keyboard back and sets the reordered layout, every row its height kept.
+#[test]
+fn a_stack_move_is_one_line_of_swaps_and_the_reordered_layout() {
+    let (mut core, now) = core("app");
+    let events = [panes_at(&core, 48), windows(&core, true, false)].concat();
+    steps(&mut core, events, now);
+    steps(&mut core, [layout_at(48)], now);
+
+    // `%2` (the third row) put before the first.
+    let out = core.command("tmuxy-stack-move %2 0", None, now);
+    let line = out
+        .lines
+        .iter()
+        .find(|l| l.contains("select-layout"))
+        .unwrap_or_else(|| panic!("no layout in {:?}", out.lines));
+    let commands: Vec<&str> = line.split(" ; ").collect();
+    assert!(
+        commands
+            .iter()
+            .any(|c| c.starts_with("swap-pane -d -s %2 -t %0")),
+        "{commands:?}"
+    );
+    assert!(commands.contains(&"select-pane -t %5"), "{commands:?}");
+    let layout = commands
+        .iter()
+        .find_map(|c| c.strip_prefix("select-layout -t @0 '"))
+        .and_then(|l| l.split('\'').next())
+        .expect("the layout");
+    assert_eq!(
+        crate::layout::first_level_heights(layout),
+        Some(vec![2, 1, 1, 1, 1, 37])
+    );
+    let tree = crate::layout::parse(layout).expect("parses").pane_tree();
+    let crate::layout::PaneTree::Split { children, .. } = tree else {
+        panic!("not rows: {tree:?}")
+    };
+    let first: Vec<_> = children
+        .iter()
+        .map(|c| match c {
+            crate::layout::PaneTree::Pane(id) => id.number(),
+            _ => panic!("a row of panes"),
+        })
+        .collect();
+    assert_eq!(first, vec![2, 0, 1, 3, 4, 5]);
+
+    // Put back where it is: tmux is asked nothing but the verb, which it refuses.
+    let out = core.command("tmuxy-stack-move %2 3", None, now);
+    assert!(out.lines.iter().all(|l| !l.contains("select-layout")));
+}

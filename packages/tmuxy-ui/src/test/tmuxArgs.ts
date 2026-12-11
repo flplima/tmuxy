@@ -69,6 +69,8 @@ const TEMPLATES: Readonly<Record<string, string>> = {
   'tmuxy-nav-right': '',
   'tmuxy-nav-up': '',
   'tmuxy-nav-down': '',
+  // The monitor's own verb, rewritten before tmux sees it (`layout::STACK_MOVE_VERB`).
+  'tmuxy-stack-move': '',
 };
 
 type Word = { readonly text: string; readonly bare: boolean } | { readonly block: string };

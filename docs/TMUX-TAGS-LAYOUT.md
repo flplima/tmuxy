@@ -18,6 +18,10 @@ The client maps tmux's lines to the screen (`domain/stackFold.ts`, applied as th
 
 Zoomed, a stack's window is the client's size (the zoomed pane fills the screen), and unzooming makes it taller again in the same batch as the relayout. Unstacked, it is the client's size. Floats, sidebars and hidden windows are sized as before, from the client's own size. The phone draws the same mapped grid, so the open row's last line stays above the keys. A plain `tmux` client attached to the same session sees the taller window (every window is `window-size manual`), its bottom lines cut off; tmuxy accepts that.
 
+### Moving a row among the cards
+
+A folded card dragged in the fold area moves its row instead of swapping it (`tmuxy-ui/src/machines/drag/stackDrop.ts`): a 3px accent line shows the slot nearest the pointer, and the release sends `tmuxy-stack-move <pane> <slot>`, a verb tmux does not have. The monitor rewrites it (`MonitorCore::command`, `layout::row_move`): tmux has no command that moves a row, and `join-pane` moves one pane, never a row of two side by side. The rows are reordered in the layout string, each keeping its height and everything inside it, and the stack folded again (the top row's header is its own first line). `select-layout` fills its cells with the window's panes in the order tmux lists them, whatever ids the string names, so the panes are first swapped into the new order (`swap-pane -d`), then the layout set and the keyboard given back to the open pane, all in one control-mode line: tmux reports no layout until the row has landed whole. A row of two panes side by side is one card, dragged by either half. Off the fold area a card's drag is the plain one (a rest swaps).
+
 PANE mode's `s` (`tmuxy-stack`) sets the option and adds a full-width row below (`split-window -v -f`); its `S` (`tmuxy-stack-toggle`) flips it, and turning it off evens the first-level rows back out. The tab's context menu toggles the same option.
 
 ## The marked pane

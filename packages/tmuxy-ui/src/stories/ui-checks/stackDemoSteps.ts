@@ -20,9 +20,10 @@ import {
   PANE_LEAVE_FADE,
   PANE_SIZE,
   POINTER_WAITS,
+  STACK_SLIDE,
   type Timing,
 } from './motionReference';
-import { STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
+import { STACK_JOIN, STACK_LEAVE } from './motionSpecs';
 import { DRAG_MS, DRAGGED_OPACITY } from './groupSteps';
 import type { Frame } from './motionCompare';
 import { glide, handPace, holdShift, press, putPointer, REACH_MS, type Pt } from './pointer';
@@ -344,7 +345,6 @@ function reorderNow(id: string, name: string, other: string, otherName: string):
 }
 
 export const REORDER_PROPOSED = reorderProposed([TESTS], 'tests', '%1', 'logs');
-export const REORDER_NOW = reorderNow(TESTS, 'tests', '%1', 'logs');
 
 const LINT = '%4';
 const TEST = '%5';

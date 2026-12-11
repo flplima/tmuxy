@@ -19,17 +19,20 @@ const DROP_GLIDE = [
  * its slot (the one a swap on the way gave it), instead of jumping back to a
  * slot first: the drawn box of the last frame of the drag is the FLIP's start.
  * While dragging, the pane is drawn at the slot it started from, moved by the
- * drag's offset.
+ * drag's offset. A pane kept in place (a Shift drag, a folded card's) was never
+ * drawn under the pointer, so nothing glides.
  */
 export function useDropGlide({
   containerRef,
   draggedPaneId,
+  keptInPlace,
   dragOffset,
   currView,
   paneKeyOverrides,
 }: {
   containerRef: React.RefObject<HTMLDivElement | null>;
   draggedPaneId: string | null;
+  keptInPlace: boolean;
   dragOffset: { x: number; y: number };
   currView: Map<string, RenderedPaneView>;
   paneKeyOverrides: Readonly<Record<string, string>>;
@@ -40,9 +43,10 @@ export function useDropGlide({
     if (draggedPaneId) {
       const key = paneKeyOverrides[draggedPaneId] ?? draggedPaneId;
       const box = currView.get(key)?.box;
-      drawnRef.current = box
-        ? { key, box: { ...box, left: box.left + dragOffset.x, top: box.top + dragOffset.y } }
-        : null;
+      drawnRef.current =
+        box && !keptInPlace
+          ? { key, box: { ...box, left: box.left + dragOffset.x, top: box.top + dragOffset.y } }
+          : null;
       return;
     }
     drawnRef.current = null;
