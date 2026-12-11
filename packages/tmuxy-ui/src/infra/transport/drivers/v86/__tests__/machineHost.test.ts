@@ -12,28 +12,40 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** An emulator that records what reaches its UART and prints on demand. */
+/** An emulator that records what reaches its UART and prints on demand.
+ *  Its guest reads nothing: what is sent stays in the UART's queue, which a
+ *  restore of v86 leaves as it is. */
 function fakeEmulator() {
   let printByte: (byte: number) => void = () => {};
   const rows = Array.from({ length: 25 }, () => ' '.repeat(80));
   const restored: string[] = [];
+  const uart0 = { input: [] as number[] };
   const emu = {
     add_listener: (event: string, cb: (byte: number) => void) => {
       if (event === 'serial0-output-byte') printByte = cb;
     },
-    serial0_send: vi.fn(),
+    serial0_send: vi.fn((data: string) => {
+      for (const ch of data) uart0.input.push(ch.charCodeAt(0));
+    }),
     restore_state: vi.fn(async (state: ArrayBuffer) => {
       restored.push(new TextDecoder().decode(state));
     }),
     run: vi.fn(async () => {}),
     stop: vi.fn(async () => {}),
     screen_adapter: { get_text_screen: () => [...rows], update_cursor: () => {} },
-    v86: { cpu: { current_tsc: new Uint32Array(2), store_current_tsc() {}, set_tsc() {} } },
+    v86: {
+      cpu: {
+        current_tsc: new Uint32Array(2),
+        store_current_tsc() {},
+        set_tsc() {},
+        devices: { uart0 },
+      },
+    },
   };
   const print = (text: string) => {
     for (const byte of new TextEncoder().encode(text)) printByte(byte);
   };
-  return { emu: emu as V86Emulator, raw: emu, rows, print, restored };
+  return { emu: emu as V86Emulator, raw: emu, rows, print, restored, uart0 };
 }
 
 const GENERIC = '/v86-img/tmux-state.bin.zst';
@@ -141,10 +153,13 @@ describe("the machine's worker", () => {
     await answered(1);
     send({ type: 'write', bytes: new Uint8Array(3 * CHUNK_BYTES) });
     machine.print('old prompt$ ');
+    expect(machine.uart0.input).toHaveLength(CHUNK_BYTES);
     send({ type: 'restore', url: GENERIC, id: 2 });
     await answered(2);
     vi.advanceTimersByTime(100);
     expect(machine.raw.serial0_send).toHaveBeenCalledTimes(1);
+    // The chunk the old guest had not read yet is not read by the new one.
+    expect(machine.uart0.input).toEqual([]);
     expect(events.filter((e) => e.type === 'serial')).toEqual([]);
     expect(machine.raw.restore_state).toHaveBeenCalledTimes(2);
   });
