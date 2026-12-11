@@ -139,15 +139,7 @@ export const STAGES = {
     proposed: dragStage(FOUR, open([BUILD, LOGS, [...SHELL, ...TESTS]]), 'tests'),
   },
   reorder: { proposed: dragStage(FOUR, open([BUILD, TESTS, LOGS, SHELL]), 'tests') },
-  row: {
-    // Today only lint swaps with logs: logs goes into the row, lint folds alone.
-    now: dragStage(
-      WITH_ROW,
-      open([BUILD, row('%4', 'lint'), [LOGS[0], LINT_TEST[1]], SHELL]),
-      'lint',
-    ),
-    proposed: dragStage(WITH_ROW, open([BUILD, LINT_TEST, LOGS, SHELL]), 'lint | test'),
-  },
+  row: { proposed: dragStage(WITH_ROW, open([BUILD, LINT_TEST, LOGS, SHELL]), 'lint | test') },
 };
 
 export const PLACES = {
@@ -240,14 +232,9 @@ const ROW_MOVE: MotionEntry = {
   name: 'Split row moves in a stack',
   area: AREA,
   when: 'A folded row of two panes side by side is dragged up or down: it moves as one card, its divider and both titles with it, and both panes land together.',
-  source: DRAG_SOURCE,
+  source: MOVE_SOURCE,
   timing: STACK_SLIDE,
-  checked: 'documented',
-  ahead: {
-    proposal: 'proposal-stack-row',
-    today: 'only the dragged pane swaps, gliding; the row splits up',
-    app: PANE_SIZE,
-  },
+  checked: 'app',
 };
 
 /** Steps named after the motions of the list they play. */

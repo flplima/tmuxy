@@ -326,30 +326,11 @@ function reorderProposed(ids: string[], name: string, above: string, nearest: st
   ];
 }
 
-/** Today: the dragged pane rests on another and the two glide to each other's place, there and back. */
-function reorderNow(id: string, name: string, other: string, otherName: string): PieceStep[] {
-  return [
-    dragStep(
-      `drag ${name} onto ${otherName}, and rest`,
-      { from: on(id), to: on(other, 0, 0.5, 0.5), lifted: [id], today: { ghost: boxOf(id, 0) } },
-      { from: 0, to: 1, timing: PANE_SIZE },
-      `after ${DWELL}ms the two glide to each other's place`,
-    ),
-    dragStep(
-      `drag ${name} back onto ${otherName}, and rest`,
-      { from: on(id, 1, 0.5, 0.5), to: on(id), lifted: [id], today: { ghost: boxOf(id, 1) } },
-      { from: 1, to: 0, timing: PANE_SIZE },
-      'they glide back',
-    ),
-  ];
-}
-
 export const REORDER_PROPOSED = reorderProposed([TESTS], 'tests', '%1', 'logs');
 
 const LINT = '%4';
 const TEST = '%5';
 export const ROW_PROPOSED = reorderProposed([LINT, TEST], 'the lint | test row', '%1', 'logs');
-export const ROW_NOW = reorderNow(LINT, 'lint', '%1', 'logs');
 
 /** The pointer where a drag pass starts, on the card it drags first, and the chip by it. */
 export const placeOn = (id: string) => (s: HTMLElement) => {

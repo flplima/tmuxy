@@ -47,7 +47,7 @@ import { DEMOS, MOTIONS } from './motionList';
 import { wholeMockOff } from './mockStages';
 import { pointersOff, widthsOff } from './pointerCheck';
 import { fontsOff, motionsOff, stepsOff } from './catalogueCheck';
-import { CARD_MOVE, moveTo, STACK_MOVES } from './stackMoveChecks';
+import { CARD_MOVE, moveTo, ROW_MOVE, STACK_MOVES } from './stackMoveChecks';
 
 /** The mock's loop, one per story page: the frame shows its controls, the check hands it a timeline. */
 const loop = new LoopPlayer();
@@ -240,6 +240,18 @@ export const StackCardMoves: Story = {
     transitions: moveTo('card-moved', '%2', 1),
   },
   play: ({ canvasElement }) => runMotionCheck(canvasElement, CARD_MOVE, loop),
+};
+
+/** A folded row of two dragged by one half: both halves slide as one card, on one timeline. */
+export const StackRowMoves: Story = {
+  tags: ['nightly'],
+  args: {
+    fixture: STACK_MOVES,
+    start: 'row-made',
+    to: 'row-moved',
+    transitions: moveTo('row-moved', '%4', 1),
+  },
+  play: ({ canvasElement }) => runMotionCheck(canvasElement, ROW_MOVE, loop),
 };
 
 export const ZoomPane: Story = {

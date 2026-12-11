@@ -1,9 +1,10 @@
 /**
- * The stack moves `UI checks/Motion` holds the app to (`StackCardMoves`),
- * over a recording of real moves (`ui-check-stack-moves`):
+ * The stack moves `UI checks/Motion` holds the app to (`StackCardMoves`,
+ * `StackRowMoves`), over a recording of real moves (`ui-check-stack-moves`):
  * a folded card dragged by its header up among the cards and let go on the
  * line, through the app's own drag. Every card that moves is held to one
- * timeline: the moved card and the one making room slide on `STACK_SLIDE`.
+ * timeline: the moved card and the one making room slide on `STACK_SLIDE`,
+ * and both halves of a row of two land in the same frame.
  */
 
 import { expect, waitFor } from 'storybook/test';
@@ -69,6 +70,9 @@ const slide = (label: string, ids: string[], act: () => Promise<void>): MotionCh
 
 /** `%2`, the nearest card, up between `%0` and `%1`; `%1` slides down a place. */
 export const CARD_MOVE = slide('move the card', ['%2', '%1'], dragOnto('%2', '%1'));
+
+/** The row of `%1 | %4`, dragged by its right half, up between `%0` and `%2`: both halves as one. */
+export const ROW_MOVE = slide('move the row', ['%1', '%4', '%2'], dragOnto('%4', '%2'));
 
 /** What a check's stack move sends, as the recording made it. */
 export const moveTo = (to: string, pane: string, slot: number) => [

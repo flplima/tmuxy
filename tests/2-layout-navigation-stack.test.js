@@ -10,6 +10,7 @@ const {
   waitForCondition,
 } = require('./helpers/layout-helpers');
 const { getCellSize } = require('./helpers/cell-grid');
+const { tmuxyCli } = require('./helpers/cli');
 
 // ==================== Scenario 4h: A stack's fold area ====================
 
@@ -145,7 +146,7 @@ describeE2E("Scenario 4i: A stack's rows moved by dragging their cards", {}, (ct
     await page.mouse.up();
   };
 
-  test('four rows stacked → the nearest card dragged up between the first two → tmux has it there, nothing swapped and the open row still open', async () => {
+  test('four rows stacked → the nearest card dragged up between the first two → tmux has it there, nothing swapped and the open row still open → that row split in two and dragged up one by its right half → the layout has both halves one row up, their widths kept', async () => {
     await ctx.setupPage();
     const page = ctx.page;
     // PANE mode s three times: four rows, the newest open, three folded above it.
@@ -172,5 +173,52 @@ describeE2E("Scenario 4i: A stack's rows moved by dragging their cards", {}, (ct
       );
     await dragCard(page, c, b);
     await reaches({ rows: [[a], [c], [b], [open]], active: open }, `rows ${a} ${c} ${b} ${open}`);
+
+    // b split beside itself from its own shell, which opens that row (the top
+    // card tucked behind the next, so tmux's list counts the panes); a click on
+    // the old open row's header opens it again: the nearest card is a row of two.
+    tmuxyCli(['pane', 'split', '-h'], { TMUX_PANE: b });
+    await waitForCondition(
+      page,
+      async () => (await panes()).length === 5,
+      10000,
+      'tmux has 5 panes',
+    );
+    await waitForLayoutSettled(page);
+    await page.locator(`.pane-layout-item[data-pane-id="${open}"] .pane-header`).click();
+    let pair = [];
+    await waitForCondition(
+      page,
+      async () => {
+        pair = (await rows())[2];
+        return pair.length === 2;
+      },
+      10000,
+      'the nearest card a row of two',
+    );
+    const widths = async () =>
+      (await panes()).filter((p) => pair.includes(p.id)).map((p) => p.width);
+    const before = await widths();
+
+    // Dragged by its right half up one, between a and c: the whole row moves,
+    // tmux's layout has the side-by-side cell second, both widths kept.
+    const pairSecond = async () => {
+      const layout = String(
+        await ctx.session.runCommand(
+          `display-message -p -t ${ctx.session.name} '#{window_layout}'`,
+        ),
+      ).trim();
+      return layout.startsWith('{')
+        ? JSON.parse(layout).L.c[1].t === 'h'
+        : /^[0-9a-f]{4},\d+x\d+,0,0\[\d+x\d+,0,0,\d+,\d+x\d+,0,\d+\{/.test(layout);
+    };
+    await dragCard(page, pair[1], c);
+    await reaches({ rows: [[a], pair, [c], [open]], active: open }, 'the pair one row up');
+    await waitForCondition(
+      page,
+      async () => (await pairSecond()) && JSON.stringify(await widths()) === JSON.stringify(before),
+      10000,
+      async () => `the pair second in the layout, widths ${before} (${await widths()})`,
+    );
   }, 150000);
 });

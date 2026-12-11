@@ -13,7 +13,7 @@ no app on this page: no app component, no state machine, only the timings the ap
 code state, copied into `motionReference.ts`. The motion checks use those same constants, so a
 demo here and the reference a check measures the app against cannot drift apart.
 
-**Some mocks are ahead of the app.** A stack's row added or dragged out, and a row of two moved, play the motions proposed below (`motionSpecs.ts`), not the ones the app makes
+**Some mocks are ahead of the app.** A stack's row added or dragged out play the motions proposed below (`motionSpecs.ts`), not the ones the app makes
 today. The table marks those rows "Ahead of the app" with the app's timing beside them, and each
 entry links to its proposal. The checks still hold the app to its motion today.
 
@@ -73,15 +73,15 @@ and all, on the half the split gives it; let go, and it opens out of its tab int
 is dashed and at half strength, and goes when the pointer leaves the target. Without Shift a drop
 on a header still joins, and a drag over a pane still swaps.
 
-**Pane stacks.** Four demos and three proposals show a stack: a tab whose rows are folded to
+**Pane stacks.** Four demos and two proposals show a stack: a tab whose rows are folded to
 cards behind the open one. The folded rows share a fixed area two rows tall, so the open row keeps
 the tab's rows minus two however many are folded; the look beside the proposals shows one, three
 and five, and says how tmux sizes the window for it. A row is added with `prefix p s` and closed
 with `prefix x`: today the new row grows from the bottom edge; proposed, it opens out of the bottom
 edge and the row that was open folds into the nearest card. A card dragged among the cards
 shows a line where it goes, and on release it slides there while the cards between make room,
-their titles hidden until they land; the app does it (`StackCardMoves` in `UI checks/Motion`).
-Proposed, a row of two panes side by side moves as one card, both panes landing together.
+their titles hidden until they land; a row of two panes side by side moves as one card, both
+panes landing together. The app does both (`StackCardMoves`, `StackRowMoves` in `UI checks/Motion`).
 Over the open row a drag that rests swaps the two, gliding; the proposal moves instead: Shift and
 drag a card onto the open row and a ghost pane shows the half it takes beside it; Shift and drag
 it back into the fold area and a ghost card shows where it lands while the cards make room. Each
