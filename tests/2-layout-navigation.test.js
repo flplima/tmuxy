@@ -106,8 +106,15 @@ describeE2E('Scenario 4e: Tab Overview and ctrl+N by position', {}, (ctx) => {
       .split('\n')
       .filter((id) => before.some((t) => t.id === id));
     expect(tmuxOrder[0]).toBe(dragged);
+    // The swap remounts the tabs it moves, so the strip can show the dragged
+    // tab first a frame before the others are back.
+    await waitForCondition(
+      page,
+      async () => (await strip()).map((t) => t.id).join() === tmuxOrder.join(),
+      8000,
+      "the strip to show tmux's whole order",
+    );
     const after = await strip();
-    expect(after.map((t) => t.id)).toEqual(tmuxOrder);
     expect(after.find((t) => t.active).id).toBe(activeBefore);
     expect(
       await page.evaluate(() =>

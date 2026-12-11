@@ -5,6 +5,15 @@ import { paneBox, type PaneBox } from '../domain/paneGeometry';
 import { useAppSelector } from '../machines/appHooks';
 import { selectGridSlack } from '../machines/selectors/panesAndSidebars';
 import { findEnterFromBox, flipFrom } from './paneTransitions';
+import {
+  commitLeaves,
+  copyPane,
+  dropLeave,
+  foldedBox,
+  liveLeaves,
+  sameLayout,
+  type LeaveAnim,
+} from './paneLeave';
 import { parseSwipeNeighbor } from '../machines/gestures/gestures';
 import type { TmuxPane } from '../domain/client';
 
@@ -108,17 +117,6 @@ export interface EnterAnim {
 export interface ShiftAnim {
   timer?: number;
   unlisten?: () => void;
-}
-
-/**
- * A pane that has just gone. Nothing of it is drawn (closing is instant), but
- * the entry holds the shift lifecycle open for `--transition-pane-enter`, the
- * clock `.pane-shifting` grows the survivors into its space on, instead of
- * snapping.
- */
-export interface LeaveAnim {
-  pane: TmuxPane;
-  timer?: number;
 }
 
 /**
@@ -275,12 +273,9 @@ export function detectPaneLifecycle({
   groupSwitchPanes,
   holdShifts,
 }: DetectPaneLifecycleArgs): void {
-  if (!lifecycleEnabled && leavingRef.current.size > 0) {
+  if (!lifecycleEnabled) {
     // The growth these held open belongs to a layout that no longer exists.
-    for (const l of leavingRef.current.values()) {
-      if (l.timer !== undefined) clearTimeout(l.timer);
-    }
-    leavingRef.current.clear();
+    for (const l of leavingRef.current.values()) l.cancelled = true;
   }
 
   if (lifecycleEnabled && prevView) {
@@ -288,6 +283,12 @@ export function detectPaneLifecycle({
     for (const [key, v] of prevView) if (!v.hidden && v.box) prevBoxes.set(key, v.box);
     const currBoxes = new Map<string, PaneBox>();
     for (const [key, v] of currView) if (!v.hidden && v.box) currBoxes.set(key, v.box);
+
+    // A new layout while a copy is folding: it goes at once, as the panes
+    // left move on to the new layout from where they are drawn.
+    if (!sameLayout(prevBoxes, currBoxes)) {
+      for (const l of leavingRef.current.values()) if (l.started) l.cancelled = true;
+    }
 
     // Zoom transition. The zooming pane's own grow/shrink is animated by the
     // zoom MutationObserver, from the geometry the DOM actually had; this only
@@ -338,8 +339,7 @@ export function detectPaneLifecycle({
       const leave = leavingRef.current.get(key);
       if (leave) {
         // Kill rollback: the pane came back mid-exit — cancel the leave.
-        if (leave.timer !== undefined) clearTimeout(leave.timer);
-        leavingRef.current.delete(key);
+        leave.cancelled = true;
         continue;
       }
       if (prevAllPaneIds.has(v.pane.tmuxId)) continue; // moved, not born
@@ -356,13 +356,17 @@ export function detectPaneLifecycle({
       if (allPaneIds.has(v.pane.tmuxId)) continue; // moved, not dead
       const enter = enterAnimsRef.current.get(key);
       if (enter && performance.now() - enter.startedAt < TRANSIENT_PANE_MS) continue;
-      leavingRef.current.set(key, { pane: v.pane });
+      const node = container?.querySelector<HTMLElement>(`[data-pane-key="${key}"]`);
+      leavingRef.current.set(key, {
+        pane: v.pane,
+        ...(node ? { copy: copyPane(node, key), to: foldedBox(v.box, currBoxes.values()) } : {}),
+      });
     }
 
     // Shifts: while any enter/leave is in flight, pre-existing panes whose
-    // box changed must animate on the enter clock (not the generic 100ms
-    // layout transition) so the converging edges track.
-    if (enterAnimsRef.current.size > 0 || leavingRef.current.size > 0 || holdShifts) {
+    // box changed must animate on the lifecycle's clock (not the generic
+    // 100ms layout transition) so the converging edges track.
+    if (enterAnimsRef.current.size > 0 || liveLeaves(leavingRef.current) > 0 || holdShifts) {
       for (const [key, v] of currView) {
         if (v.hidden || !v.box) continue;
         if (enterAnimsRef.current.has(key) || shiftAnimsRef.current.has(key)) continue;
@@ -476,16 +480,7 @@ export function usePaneMorphCommit({
       );
     }
     prevZoomedRef.current = zoomedPaneId;
-    for (const [key, leave] of leavingRef.current) {
-      if (leave.timer !== undefined) continue;
-      leave.timer = window.setTimeout(
-        () => {
-          leavingRef.current.delete(key);
-          bumpAnimTick();
-        },
-        cssDurationMs(timingRoot, '--transition-pane-enter') + ANIM_TIMER_SLACK_MS,
-      );
-    }
+    commitLeaves(leavingRef.current, container, timingRoot, ANIM_TIMER_SLACK_MS, bumpAnimTick);
 
     prevViewRef.current = currView;
     prevActiveWindowIdRef.current = activeWindowId;
@@ -507,7 +502,7 @@ export function usePaneMorphCommit({
         if (s.timer !== undefined) clearTimeout(s.timer);
         s.unlisten?.();
       }
-      for (const l of leaves.values()) if (l.timer !== undefined) clearTimeout(l.timer);
+      for (const l of leaves.values()) dropLeave(l);
       const ze = zoomExpandRef.current;
       if (ze?.timer !== undefined) clearTimeout(ze.timer);
     };

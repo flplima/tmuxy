@@ -56,7 +56,7 @@ Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a
 | P8 | Join a pane from another tab | drag a pane onto a tab in the strip | — | `prefix j` `pane g` | — | — | — | `tests/2-layout-navigation-zoom-drag.test.js` |
 | P9 | Move a pane to a new tab | drag it onto the empty strip | `pane-move-new-tab` | `pane b` | `tmuxy pane break` | — | — | `tests/2-layout-navigation-zoom-drag.test.js` |
 | P10 | Zoom | double-click a header; pinch on a trackpad | `view-zoom` | `pane z` | `tmuxy pane zoom` | no: nothing moves the user's focus | `@tmuxy-gesture-pinch-zoom` | `tests/2-layout-navigation-zoom-drag.test.js` |
-| P11 | Close | the header's ✕ | `pane-close` | `pane x` | `tmuxy pane kill` | `pane_kill` | `@tmuxy-confirm-close` | `tests/2-layout-navigation.test.js` |
+| P11 | Close | the header's ✕ | `pane-close` | `pane x` | `tmuxy pane kill` | `pane_kill` | `@tmuxy-confirm-close` | `tests/2-layout-navigation-close.test.js › the header's ✕ closes the right pane → its copy folds to the right edge and fades while the left pane grows → only the left pane is left` |
 | P12 | Rename | rename in the header | `pane-rename` | `pane ,` | — | — | — | `packages/tmuxy-ui/src/stories/InlineRename.stories.tsx` |
 | P13 | Clear the screen | — | `pane-clear` | — | — | — | — | — |
 | P14 | Stack a tab's panes: the other rows fold to cards in a band two rows tall, the open row keeps the rest | click a collapsed row | `tab-stack-toggle` | `pane s` `pane S` | — | — | — | `tests/2-layout-navigation-panes.test.js` `tests/2-layout-navigation-stack.test.js` |

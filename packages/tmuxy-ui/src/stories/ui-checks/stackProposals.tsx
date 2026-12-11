@@ -14,10 +14,12 @@ import {
   PANE_FADE_IN,
   REDUCED_FADE,
   PANE_ENTER,
+  PANE_LEAVE,
+  PANE_LEAVE_FADE,
   PANE_SIZE,
   POINTER_WAITS,
 } from './motionReference';
-import { CLOSE_FADE_OUT, CLOSE_FOLD, STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
+import { STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
 import { PLACES, STAGES } from './motionsStack';
 import * as S from './stackDemoSteps';
 
@@ -59,16 +61,16 @@ export const STACK_PROPOSALS: Proposal[] = [
       },
       {
         motion: 'Row closed in a stack',
-        now: `goes at once; the row above grows, ${ms(PANE_ENTER)}`,
-        proposed: `folds to the bottom edge and fades, ${ms(CLOSE_FOLD)}; the nearest card opens`,
+        now: `folds to the bottom edge and fades, ${ms(PANE_LEAVE)}; the row above grows`,
+        proposed: `folds to the bottom edge and fades, ${ms(PANE_LEAVE)}; the nearest card opens`,
         why: 'you see what closed',
       },
     ],
     cost: 'large',
     files: LAYOUT,
     today:
-      'The key runs `stack new`: tmux splits a full-width row off the bottom (`split-window -v -f`) and gives it the keyboard, and tmuxy-core folds every other row to its header. The new row grows from its edge on the pane clock and the row that was open folds into the fold area on the resize clock; the open row keeps the tab’s rows minus two. `prefix x` closes the new row: it is gone in one frame and the row above grows.',
-    change: `The new row opens out of the bottom edge in ${ms(PANE_ENTER)}, fading in over ${ms(PANE_FADE_IN)}, while the row that was open folds into the nearest card and the cards behind it step back, narrower and fainter. A close runs it back in ${ms(CLOSE_FOLD)}, faster than it came: the row folds to the bottom edge, fading out over ${ms(CLOSE_FADE_OUT)}, and the nearest card opens.`,
+      'The key runs `stack new`: tmux splits a full-width row off the bottom (`split-window -v -f`) and gives it the keyboard, and tmuxy-core folds every other row to its header. The new row grows from its edge on the pane clock and the row that was open folds into the fold area on the resize clock; the open row keeps the tab’s rows minus two. `prefix x` closes the new row: it folds to the bottom edge and fades as the row above grows.',
+    change: `The new row opens out of the bottom edge in ${ms(PANE_ENTER)}, fading in over ${ms(PANE_FADE_IN)}, while the row that was open folds into the nearest card and the cards behind it step back, narrower and fainter. A close runs it back in ${ms(PANE_LEAVE)}, faster than it came: the row folds to the bottom edge, fading out over ${ms(PANE_LEAVE_FADE)}, and the nearest card opens.`,
     reduced: `The boxes land at once; the new row fades in, and a closed one fades out, over ${ms(REDUCED_FADE)}, in place.`,
     build:
       'The split’s FLIP takes its from-box from the bottom edge. A card’s step back (how far it stands in, how faint it is) is already a CSS variable on the pane; transitioned, it moves with the box.',

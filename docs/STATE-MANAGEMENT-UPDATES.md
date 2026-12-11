@@ -6,12 +6,12 @@ Optimistic updates, keystroke routing, user-facing errors and React integration.
 
 Optimistic state lives outside XState in a dedicated client model: `tmuxy-ui/src/domain/store/`. The model splits server-confirmed state from in-flight predictions and replays predictions on top.
 
-| Concept | Lives in | Purpose |
-| --- | --- | --- |
-| `committed` | `TmuxClientModel.committed` | Last server-confirmed snapshot (panes, windows, active\*). |
-| `ops` | `TmuxClientModel.ops` | Ordered log of in-flight optimistic operations. |
-| `derived` | `TmuxClientModel.derived` | `committed` with every `ops[i].patch` replayed in order. UI reads this. |
-| `paneKeyOverrides` | `TmuxClientModel` | Maps real pane IDs to placeholder IDs so React keys stay stable. |
+| Concept            | Lives in                    | Purpose                                                                 |
+| ------------------ | --------------------------- | ----------------------------------------------------------------------- |
+| `committed`        | `TmuxClientModel.committed` | Last server-confirmed snapshot (panes, windows, active\*).              |
+| `ops`              | `TmuxClientModel.ops`       | Ordered log of in-flight optimistic operations.                         |
+| `derived`          | `TmuxClientModel.derived`   | `committed` with every `ops[i].patch` replayed in order. UI reads this. |
+| `paneKeyOverrides` | `TmuxClientModel`           | Maps real pane IDs to placeholder IDs so React keys stay stable.        |
 
 A `TmuxOp` is a typed value, not a parsed command string. The store knows how to:
 
@@ -31,11 +31,11 @@ The XState `appMachine` is a thin bridge: `DISPATCH_OP` (an op) and `SEND_TMUX_C
 
 Anything that changes the user's perceived "focused pane" MUST keep three pieces of state in lockstep, or keystrokes will land in the wrong pane during the brief window before tmux confirms the change:
 
-| State | Owner | Why it matters |
-| --- | --- | --- |
-| `context.activePaneId` | appMachine | Drives the UI focus indicator (PaneHeader tab highlight, pane border, etc.). |
+| State                            | Owner                                  | Why it matters                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `context.activePaneId`           | appMachine                             | Drives the UI focus indicator (PaneHeader tab highlight, pane border, etc.).                                                                                                                                                                                                                                                                                 |
 | `keyboardOwner` + `activePaneId` | keyboardActor, through its key context | Resolved as the `-t` target for every `send-keys`, paste, and IME-commit command (`selectKeyTarget` in `machines/selectors/keyboard.ts`): the float or dock holding the keyboard wins, then the active pane, then the session name; a placeholder id at either step falls through to the session. The hidden keyboard input is re-aimed whenever it changes. |
-| Server-side active pane | tmux | Used by any prefix/root binding that omits `-t` (e.g., `split-window`). |
+| Server-side active pane          | tmux                                   | Used by any prefix/root binding that omits `-t` (e.g., `split-window`).                                                                                                                                                                                                                                                                                      |
 
 Rules an action that flips focus must follow:
 
@@ -92,7 +92,7 @@ Selectors are defined in `tmuxy-ui/src/machines/selectors/` (`layout.ts`, `panes
 Split and kill morphs are deliberately **not** machine state — the lifecycle lives entirely in `tmuxy-ui/src/components/PaneLayout.tsx` as refs plus a tick reducer. Each render is diffed against a snapshot of the previous render, keyed by the pane's effective React key (`paneKeyOverrides` honored, so the optimistic placeholder→real-id swap never re-triggers an animation):
 
 - **Enter** (split): a newly visible key mounts at its final geometry, is FLIP-rewound before paint to a box of no width (or height) on the split side's edge of the sibling that shrank for it, where that sibling is drawn if it is still morphing, then opens into place on `--transition-pane-enter` while fading in over `--transition-pane-fade-in`, the first half of it (`pane-entering`).
-- **Leave** (kill): the closed pane's node goes away in the same commit that drops it from the model; only the survivors animate, growing into the freed space (`pane-shifting`).
+- **Leave** (kill): the closed pane's node goes away in the same commit that drops it from the model, and a still copy of its last frame takes its place (`tmuxy-ui/src/components/paneLeave.ts`, `pane-leaving`): plain DOM cloned before React removes the pane, with no terminal, no listeners and no pane id, which folds to its outer edge (away from the panes taking its room) and fades on `--transition-pane-leave`, then is removed. The survivors grow into the freed space on the same clock (`pane-shifting` under `pane-layout-leaving`). A new layout before the copy is gone, or the pane coming back (a kill rolled back), drops the copy at once; under reduced motion it only fades, where it is.
 - **Shift**: pre-existing panes whose geometry changed alongside an enter/leave animate on the same clock (`pane-shifting`) so converging edges track.
 - **Pane groups** (`tmuxy-ui/src/components/paneGroupMotion.ts`): a group's member a switch brings into view fades in where it is (`pane-group-switch-in`). A Shift drag leaves its intent behind when it is released over its target, with the box of the tab it was about, measured from the DOM: a pane joined that way is drawn a moment longer after tmux parks it, folding from its own box into its new tab while it fades (`pane-group-joining`), and a member taken out is an enter whose from-box is its tab (`pane-group-leaving`, fading in on a shorter clock). The others shift on the pane clock, as for an enter or a leave.
 

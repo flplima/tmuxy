@@ -11,8 +11,8 @@ import type { ReactNode } from 'react';
 import type { DeskStage } from './mockStages';
 import { TERMINAL_GLYPH } from './mockGlyphs';
 import { pieceDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
-import { GROUP_GHOST_OPACITY, PANE_ENTER, PANE_SIZE } from './motionReference';
-import { CLOSE_FOLD, STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
+import { GROUP_GHOST_OPACITY, PANE_ENTER, PANE_LEAVE, PANE_SIZE } from './motionReference';
+import { STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
 import { paneOf, stackScene, type Row } from './stackScenes';
 import type { MockScene } from './UiMock';
 import {
@@ -181,12 +181,12 @@ const CLOSE: MotionEntry = {
   area: AREA,
   when: 'The open row of a stack is closed (`prefix x`): it folds to the bottom edge and fades, and the nearest card opens.',
   source: STACK_SOURCE,
-  timing: CLOSE_FOLD,
+  timing: PANE_LEAVE,
   checked: 'documented',
   ahead: {
     proposal: 'proposal-stack-add',
-    today: 'the closed row goes at once; the row above grows',
-    app: PANE_ENTER,
+    today: 'the closed row folds and fades; the row above grows',
+    app: PANE_LEAVE,
   },
 };
 

@@ -27,9 +27,16 @@ const PANE_CURVE = curve('cubic-bezier(0.2, 0.8, 0.2, 1)', cubicBezier(0.2, 0.8,
 /**
  * `--transition-pane-enter` (styles.css, PaneLayoutMorph.ts): a split's new
  * pane opening out of the split side's edge, and every pane that makes room
- * for it or takes a closed pane's room, on the one clock.
+ * for it, on the one clock.
  */
 export const PANE_ENTER: Timing = { duration: 180, ...PANE_CURVE };
+
+/**
+ * `--transition-pane-leave` (styles.css, components/paneLeave.ts): a closed
+ * pane's still copy folding to its outer edge, and the panes left growing
+ * into its room, on the one clock; shorter than the split.
+ */
+export const PANE_LEAVE: Timing = { duration: 150, ...PANE_CURVE };
 
 /** CSS's `ease-out`, as an anime.js ease. */
 const CSS_EASE_OUT = curve('ease-out', cubicBezier(0, 0, 0.58, 1));
@@ -63,6 +70,13 @@ export const PANE_ZOOM_FADE: Timing = { duration: 100, ...CSS_EASE_OUT };
 
 /** `--zoom-others-in-delay`: how long into a zoom out the covered panes begin to come back. */
 export const ZOOM_OTHERS_IN_DELAY = 60;
+
+/**
+ * `--transition-pane-leave-fade`: the closed pane's copy fading out, gone
+ * before it is a sliver. Under reduced motion it is the only motion of a
+ * close: 80ms, where the copy is.
+ */
+export const PANE_LEAVE_FADE: Timing = { duration: 100, ...CSS_EASE_OUT };
 
 /** `--zoom-collapse-scale`: how far the covered panes settle about their own centre as they fade. */
 export const ZOOM_COLLAPSE_SCALE = 0.96;
@@ -232,8 +246,7 @@ export const SCROLL_BADGE_FADE: Timing = { duration: 300, ...CSS_EASE_OUT };
 /**
  * A change the app makes with no motion of its own, drawn landing at once:
  * a drawer, a tooltip, a toast or a peek going (each is unmounted,
- * with no leaving animation in its CSS), a closed pane (gone at once; the
- * panes left glide into its room), and whatever a finger drags (it follows
+ * with no leaving animation in its CSS), and whatever a finger drags (it follows
  * the finger, at no pace of the app's). Every other way back is a CSS
  * transition running the other way on the same token, so a demo's return
  * takes the forward constant itself: a resize back, a divider, the focus cue,

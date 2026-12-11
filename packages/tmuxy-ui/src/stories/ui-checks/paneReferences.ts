@@ -11,6 +11,8 @@ import { move } from './motionEntry';
 import {
   PANE_ENTER,
   PANE_FADE_IN,
+  PANE_LEAVE,
+  PANE_LEAVE_FADE,
   PANE_ZOOM,
   glide,
   zoomFade,
@@ -70,26 +72,18 @@ export const splitReference: PaneReference = (m, tl, at = 0) => {
   move(tl, m.el('new'), { opacity: { from: 0, to: 1 } }, PANE_FADE_IN, at);
 };
 
-/** A close: the closed pane is gone at once; the one left takes its room. */
-export const closeReference: PaneReference = settle(['%0'], PANE_ENTER);
-
 /**
- * The split run back: the close, over the split's own panes. The new pane
- * goes at once, back to the edge the split opened it from, so the pass ends as it began.
+ * A close, over the split's own panes run back: the new pane (the closed
+ * one, a still copy in the app) folds to the split side's edge it opened
+ * from and fades out before it is a sliver, while the pane left takes its
+ * room on the fold's clock.
  */
 export const closeAfterSplit: PaneReference = (m, tl, at = 0) => {
-  closeReference(reversed(m), tl, at);
-  tl.set(m.el('new'), goneAt(splitBoxes(m).edge), at);
+  const { source, end, edge } = splitBoxes(m);
+  move(tl, m.el('%0'), boxMoves(m.after('%0'), source), PANE_LEAVE, at);
+  move(tl, m.el('new'), boxMoves(end, edge), PANE_LEAVE, at);
+  move(tl, m.el('new'), { opacity: { from: 1, to: 0 } }, PANE_LEAVE_FADE, at);
 };
-
-/** A box as the values `tl.set` writes, gone (opacity 0). */
-const goneAt = (f: Frame) => ({
-  left: `${f.left}px`,
-  top: `${f.top}px`,
-  width: `${f.width}px`,
-  height: `${f.height}px`,
-  opacity: 0,
-});
 
 /** A zoom: the zoomed pane grows to fill the grid; the other fades and settles where it is. */
 export const zoomInReference: PaneReference = (m, tl, at = 0) => {

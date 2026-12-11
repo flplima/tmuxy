@@ -16,11 +16,13 @@ import {
   GROUP_GHOST_OPACITY,
   PANE_FADE_IN,
   PANE_ENTER,
+  PANE_LEAVE,
+  PANE_LEAVE_FADE,
   PANE_SIZE,
   POINTER_WAITS,
   type Timing,
 } from './motionReference';
-import { CLOSE_FADE_OUT, CLOSE_FOLD, STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
+import { STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
 import { DRAG_MS, DRAGGED_OPACITY } from './groupSteps';
 import type { Frame } from './motionCompare';
 import { glide, handPace, holdShift, press, putPointer, REACH_MS, type Pt } from './pointer';
@@ -184,7 +186,7 @@ function keys(tl: Timeline, s: HTMLElement, name: string, at: number, ms: number
   tl.set(part(s, name), { opacity: 0 }, at + Math.max(ms, 1));
 }
 
-const addSteps = (grow: Timing, close: Timing, fade: boolean): PieceStep[] => [
+const addSteps = (grow: Timing, fade: boolean): PieceStep[] => [
   {
     label: 'press prefix p s',
     timing: grow,
@@ -205,25 +207,23 @@ const addSteps = (grow: Timing, close: Timing, fade: boolean): PieceStep[] => [
   },
   {
     label: 'press prefix x',
-    timing: close,
-    note: fade
-      ? `the new row folds to the bottom edge and fades out over ${CLOSE_FADE_OUT.duration}ms; the nearest card opens`
-      : 'the closed row goes at once; the row above grows',
+    timing: PANE_LEAVE,
+    note: `the new row folds to the bottom edge and fades out over ${PANE_LEAVE_FADE.duration}ms; ${fade ? 'the nearest card opens' : 'the row above grows'}`,
     play: (s, tl, at) => {
-      keys(tl, s, 'keys-close', at, close.duration);
+      keys(tl, s, 'keys-close', at, PANE_LEAVE.duration);
       settle(s, tl, at, {
         from: 1,
         to: 0,
-        timing: close,
+        timing: PANE_LEAVE,
         absent: ['%9'],
-        ...(fade ? { fadeOut: CLOSE_FADE_OUT } : {}),
+        fadeOut: PANE_LEAVE_FADE,
       });
     },
   },
 ];
 
-export const ADD_NOW = addSteps(PANE_ENTER, PANE_ENTER, false);
-export const ADD_PROPOSED = addSteps(PANE_ENTER, CLOSE_FOLD, true);
+export const ADD_NOW = addSteps(PANE_ENTER, false);
+export const ADD_PROPOSED = addSteps(PANE_ENTER, true);
 
 /** Hides the pane a pass brings in: a pass starts without it. */
 export const placeAdd = (s: HTMLElement) => {

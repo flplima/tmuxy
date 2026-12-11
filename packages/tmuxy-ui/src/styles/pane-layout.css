@@ -245,6 +245,32 @@
     background-color var(--transition-active);
 }
 
+/* A close (components/paneLeave.ts): the closed pane's still copy, under the
+   panes growing into its room, folds to its outer edge and fades, and the
+   panes left grow on its clock while no split runs beside it. */
+.pane-layout-item.pane-leaving,
+.pane-layout-no-animations .pane-layout-item.pane-leaving,
+.pane-layout-resizing .pane-layout-item.pane-leaving {
+  z-index: 0;
+  pointer-events: none;
+  transition:
+    left var(--transition-pane-leave),
+    top var(--transition-pane-leave),
+    width var(--transition-pane-leave),
+    height var(--transition-pane-leave),
+    opacity var(--transition-pane-leave-fade);
+}
+
+.pane-layout-leaving .pane-layout-item.pane-shifting {
+  transition:
+    left var(--transition-pane-leave),
+    top var(--transition-pane-leave),
+    width var(--transition-pane-leave),
+    height var(--transition-pane-leave),
+    opacity var(--transition-active),
+    background-color var(--transition-active);
+}
+
 /* Invisible hit areas; the visible line is the panes' outline. */
 .resize-divider {
   position: absolute;

@@ -2,9 +2,7 @@
  * One motion check, start to end: the mock's reference timeline built from
  * its from- and to-boxes, the app's elements sampled while the same action
  * runs through the app's user path, the mock played beside it for the eye,
- * then every sample compared with the timeline seeked to its time. Where
- * the mocks are ahead of the app (`motionSpecs.ts`), the mock's loop
- * afterwards plays the proposal (`eye`); the check stays on the reference.
+ * then every sample compared with the timeline seeked to its time.
  */
 
 import type { Timeline } from 'animejs';
@@ -43,18 +41,12 @@ export interface MotionCheck {
    * the loop plays the motion, then this, so a pass ends where the next begins.
    * Never compared with the app: the app makes its move once.
    */
-  back?: EyeStep;
-  /**
-   * What the mock's loop plays once the check is over, where the mocks are
-   * ahead of the app: the proposed motion, then its way back. Never compared
-   * with the app; `reference` stays what the app is held to.
-   */
-  eye?: EyeStep[];
+  back?: LoopStep;
   act: () => void | Promise<void>;
 }
 
 /** One step of the mock's loop: its name, its timing, and what it writes into the timeline. */
-export interface EyeStep {
+export interface LoopStep {
   label: string;
   timing: Timing;
   reference: PaneReference;
@@ -145,28 +137,17 @@ const lookOf = (check: MotionCheck, mock: MockSides) => () =>
 const settledAfter = (samples: Sample[], end: number) =>
   (samples[samples.length - 1]?.time ?? 0) > end + 2 * TOLERANCE.skewMs;
 
-/** The mock's cycle: the proposal where it has one, else the motion, then its way back when it has one. */
+/** The mock's cycle: the motion, then its way back when it has one. */
 function cycleOf(check: MotionCheck, mock: MockSides, motionMs: number): CycleStep[] {
-  const played = (step: EyeStep): CycleStep => ({
+  const played = (step: LoopStep): CycleStep => ({
     label: step.label,
     ms: step.timing.duration,
     play: (tl, at) => step.reference(mock, tl, at),
   });
-  if (check.eye) return check.eye.map(played);
   return [
     { label: check.label, ms: motionMs, play: (tl, at) => check.reference(mock, tl, at) },
     ...(check.back ? [played(check.back)] : []),
   ];
-}
-
-/** Where the loop's first motion starts and lands, as a timeline of that motion alone draws it. */
-function endsOf(step: EyeStep, mock: MockSides, look: () => string) {
-  const tl = referenceTimeline();
-  step.reference(mock, tl);
-  tl.seek(0);
-  const from = look();
-  tl.seek(tl.duration);
-  return { look, from, to: look() };
 }
 
 /**
@@ -176,8 +157,6 @@ function endsOf(step: EyeStep, mock: MockSides, look: () => string) {
  * they belong, read by seeking) and to what the toolbar's Pause and Speed say
  * (`loopCheck.ts`). The check's timeline is never played again, has no start
  * hold, and the loop starts only after the comparison has read everything it compares.
- * Where the check has an `eye`, the loop plays it instead, held to the same
- * cycle, its first step to where a timeline of that step alone starts and lands.
  */
 export async function runMotionCheck(
   canvasElement: HTMLElement,
@@ -201,7 +180,7 @@ export async function runMotionCheck(
       () => {
         const span = motionSpan(rec.animations);
         expect(span, 'the app ran no transition for the motion').not.toBeNull();
-        expect(roots.app.querySelector('.pane-entering, .pane-shifting')).toBeNull();
+        expect(roots.app.querySelector('.pane-entering, .pane-shifting, .pane-leaving')).toBeNull();
         expect(settledAfter(rec.samples, span!.end)).toBe(true);
         expect(tl.completed).toBe(true);
       },
@@ -213,13 +192,12 @@ export async function runMotionCheck(
   const problems = judge(tl, rec, roots, check);
   tl.seek(tl.duration);
   const to = look();
-  const ends = check.eye ? endsOf(check.eye[0], mock, look) : { look, from, to };
   const steps = cycleOf(check, mock, tl.duration);
   loop.attach(cycleTimeline(steps), roots.mock, steps[0].label);
   if (problems.length > 0) {
     throw new Error(`the app does not move as the mock does:\n${problems.join('\n')}`);
   }
-  const off = checkCycle(loop, ends, steps.length > 1);
+  const off = checkCycle(loop, { look, from, to }, steps.length > 1);
   expect(off, off.join('\n')).toEqual([]);
   await checkPlayback([loop], [mock.el(check.ids[0])]);
 }
