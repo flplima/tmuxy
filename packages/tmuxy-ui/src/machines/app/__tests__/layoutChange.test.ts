@@ -1,13 +1,12 @@
 /**
- * Telling a resize from a swap by the boxes alone.
- *
- * This is what decides whether a geometry change animates. A swap must not:
- * animating a permutation slides the two panes through each other.
+ * Which geometry changes glide: a resize, a stack row and a swap do; a split
+ * or a kill has its own morph; a burst mid-change and a held resize are drawn
+ * as they come.
  */
 
 import { describe, it, expect } from 'vitest';
 import { pid } from '../../../test/wire';
-import { isBoxPermutation, samePanes } from '../layoutChange';
+import { animatesGeometry, samePanes } from '../layoutChange';
 import type { PaneId } from '../../../domain/ids';
 
 const pane = (tmuxId: PaneId, x: number, y: number, width: number, height: number) => ({
@@ -18,20 +17,22 @@ const pane = (tmuxId: PaneId, x: number, y: number, width: number, height: numbe
   height,
 });
 
-describe('isBoxPermutation', () => {
-  it('sees a swap: the same two boxes, held by the other pane', () => {
+const QUIET = { quiet: true, held: false };
+
+describe('animatesGeometry', () => {
+  it('glides a swap: the same two boxes, held by the other pane', () => {
     const before = [pane(pid('%0'), 0, 0, 40, 20), pane(pid('%1'), 41, 0, 39, 20)];
     const after = [pane(pid('%0'), 41, 0, 39, 20), pane(pid('%1'), 0, 0, 40, 20)];
-    expect(isBoxPermutation(before, after)).toBe(true);
+    expect(animatesGeometry(before, after, QUIET)).toBe(true);
   });
 
-  it('does not see a resize as one — the boxes themselves changed', () => {
+  it('glides a resize: the boxes themselves changed', () => {
     const before = [pane(pid('%0'), 0, 0, 40, 20), pane(pid('%1'), 41, 0, 39, 20)];
     const after = [pane(pid('%0'), 0, 0, 50, 20), pane(pid('%1'), 51, 0, 29, 20)];
-    expect(isBoxPermutation(before, after)).toBe(false);
+    expect(animatesGeometry(before, after, QUIET)).toBe(true);
   });
 
-  it('does not see a stack opening a row as one', () => {
+  it('glides a stack opening a row', () => {
     const before = [
       pane(pid('%0'), 0, 0, 80, 20),
       pane(pid('%1'), 0, 21, 80, 1),
@@ -42,26 +43,22 @@ describe('isBoxPermutation', () => {
       pane(pid('%1'), 0, 2, 80, 19),
       pane(pid('%2'), 0, 22, 80, 1),
     ];
-    expect(isBoxPermutation(before, after)).toBe(false);
+    expect(animatesGeometry(before, after, QUIET)).toBe(true);
   });
 
-  it('holds for a three-way rotation, not just a pair', () => {
-    const a = pane(pid('%0'), 0, 0, 26, 20);
-    const b = pane(pid('%1'), 27, 0, 26, 20);
-    const c = pane(pid('%2'), 54, 0, 26, 20);
-    const after = [
-      { ...a, x: b.x },
-      { ...b, x: c.x },
-      { ...c, x: a.x },
-    ];
-    expect(isBoxPermutation([a, b, c], after)).toBe(true);
-  });
-
-  it('is false when a pane appeared or went away', () => {
+  it('leaves a split or a kill to its own morph', () => {
     const before = [pane(pid('%0'), 0, 0, 80, 20)];
     const after = [pane(pid('%0'), 0, 0, 40, 20), pane(pid('%1'), 41, 0, 39, 20)];
-    expect(isBoxPermutation(before, after)).toBe(false);
-    expect(isBoxPermutation(after, before)).toBe(false);
+    expect(animatesGeometry(before, after, QUIET)).toBe(false);
+    expect(animatesGeometry(after, before, QUIET)).toBe(false);
+  });
+
+  it('does not glide what did not move, a burst mid-change, or a held resize', () => {
+    const before = [pane(pid('%0'), 0, 0, 40, 20), pane(pid('%1'), 41, 0, 39, 20)];
+    const after = [pane(pid('%0'), 41, 0, 39, 20), pane(pid('%1'), 0, 0, 40, 20)];
+    expect(animatesGeometry(before, before, QUIET)).toBe(false);
+    expect(animatesGeometry(before, after, { quiet: false, held: false })).toBe(false);
+    expect(animatesGeometry(before, after, { quiet: true, held: true })).toBe(false);
   });
 });
 

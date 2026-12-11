@@ -18,31 +18,19 @@ const PANE = { easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', ease: cubicBezier(0.2, 
 /** A fade that starts at once and settles. */
 const OUT = { easing: 'ease-out', ease: cubicBezier(0, 0, 0.58, 1) };
 
-/** A split's new pane, opening out of the split side's edge (as today's 180ms). */
-export const SPLIT_GROW: Timing = { duration: 180, ...PANE };
-
-/** The new pane's fade in, over the first half of its growth. */
-export const SPLIT_FADE_IN: Timing = { duration: 90, ...OUT };
-
 /** A close: the pane folds to its outer edge while the one left grows; shorter than the split. */
 export const CLOSE_FOLD: Timing = { duration: 150, ...PANE };
 
 /** The closed pane's fade out, done before it is a sliver. */
 export const CLOSE_FADE_OUT: Timing = { duration: 100, ...OUT };
 
-/** Two panes trading places, by a swap or a drop (today: at once). */
-export const SWAP_GLIDE: Timing = { duration: 150, ...PANE };
-
-/** Under reduced motion: a fade in place, with no movement, for what appears or goes. */
-export const REDUCED_FADE: Timing = { duration: 80, ...OUT };
-
 /*
  * Pane stacks. A new row comes by a key and its stack folds on the pane
- * clock; a resting drag swaps two rows at once; no drop leaves a stack or
+ * clock; a resting drag swaps two rows, gliding; no drop leaves a stack or
  * moves a row in it. The drags below are new.
  */
 
-/** A folded card sliding to its new place in the fold area while the others make room (today: a swap at once). */
+/** A folded card sliding to its new place in the fold area while the others make room (today: a swap, gliding). */
 export const STACK_SLIDE: Timing = { duration: 150, ...PANE };
 
 /** A row leaving its stack for a split: it opens out of its card into the half it was dropped on. */

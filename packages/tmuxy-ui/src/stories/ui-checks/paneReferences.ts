@@ -7,7 +7,15 @@
 
 import type { Timeline } from 'animejs';
 import type { Frame } from './motionCompare';
-import { PANE_ENTER, PANE_ZOOM, glide, zoomFade, type Timing } from './motionReference';
+import { move } from './motionEntry';
+import {
+  PANE_ENTER,
+  PANE_FADE_IN,
+  PANE_ZOOM,
+  glide,
+  zoomFade,
+  type Timing,
+} from './motionReference';
 
 /** The mock's side of a motion: its elements, and where each starts and ends in its grid. */
 export interface MockSides {
@@ -33,10 +41,33 @@ export const settle =
     for (const id of ids) glide(tl, m.el(id), m.before(id)!, m.after(id), timing, at);
   };
 
-/** A split: the new pane grows out of the one it split from, from nothing; that one makes room. */
+const BOX = ['left', 'top', 'width', 'height'] as const;
+
+/** A pane's box from `from` to `to`, its opacity left alone. */
+export const boxMoves = (from: Omit<Frame, 'opacity'>, to: Omit<Frame, 'opacity'>) =>
+  Object.fromEntries(BOX.map((k) => [k, { from: from[k], to: to[k] }]));
+
+/**
+ * The split's boxes, over its sides (one pane, then two): the source before,
+ * the new pane's end, and the split side's edge it opens from (where the
+ * source ends before the split, and the new pane ends after it).
+ */
+export const splitBoxes = (m: MockSides) => {
+  const source = m.before('%0')!;
+  const end = m.after('new');
+  const edge = { ...end, left: source.left + source.width, width: 0 };
+  return { source, end, edge };
+};
+
+/**
+ * A split: the new pane opens out of the split side's edge of the one it
+ * split from and fades in over the first half of its growth; that one makes room.
+ */
 export const splitReference: PaneReference = (m, tl, at = 0) => {
-  settle(['%0'], PANE_ENTER)(m, tl, at);
-  glide(tl, m.el('new'), { ...m.before('%0')!, opacity: 0 }, m.after('new'), PANE_ENTER, at);
+  const { source, end, edge } = splitBoxes(m);
+  move(tl, m.el('%0'), boxMoves(source, m.after('%0')), PANE_ENTER, at);
+  move(tl, m.el('new'), boxMoves(edge, end), PANE_ENTER, at);
+  move(tl, m.el('new'), { opacity: { from: 0, to: 1 } }, PANE_FADE_IN, at);
 };
 
 /** A close: the closed pane is gone at once; the one left takes its room. */
@@ -44,11 +75,11 @@ export const closeReference: PaneReference = settle(['%0'], PANE_ENTER);
 
 /**
  * The split run back: the close, over the split's own panes. The new pane
- * goes at once, back to where the split grew it from, so the pass ends as it began.
+ * goes at once, back to the edge the split opened it from, so the pass ends as it began.
  */
 export const closeAfterSplit: PaneReference = (m, tl, at = 0) => {
   closeReference(reversed(m), tl, at);
-  tl.set(m.el('new'), goneAt(m.before('%0')!), at);
+  tl.set(m.el('new'), goneAt(splitBoxes(m).edge), at);
 };
 
 /** A box as the values `tl.set` writes, gone (opacity 0). */

@@ -1,16 +1,12 @@
 import type { PaneId } from '../../domain/ids';
 /**
- * Telling one kind of geometry change from another.
+ * Telling which geometry changes glide on screen.
  *
- * A pane's box can change for reasons that want opposite treatment on screen.
- * A resize or a stack navigation changes how big the panes ARE, and reads far
- * better animated — the eye can follow a row opening up. A swap changes only
- * WHICH pane is in which box, and must not animate: the two panes would slide
- * through each other on the way past.
- *
- * The difference is visible in the boxes themselves. A swap is a permutation —
- * the same set of boxes, handed to different panes — so the multiset of boxes
- * is identical before and after. Anything that resizes changes the boxes.
+ * A resize, a stack navigation and a swap change where the same panes are
+ * drawn, and read far better animated: the eye follows a row opening up, or
+ * two panes trading places (the focused one is drawn above, so it is the one
+ * seen passing). A split or a kill adds or drops a pane, and has its own
+ * morph (components/PaneLayoutMorph.ts), so it is not a plain geometry change.
  */
 
 interface Boxed {
@@ -21,28 +17,35 @@ interface Boxed {
   height: number;
 }
 
-function boxKeys(panes: readonly Boxed[]): string[] {
-  return panes.map((p) => `${p.x},${p.y},${p.width},${p.height}`).sort();
-}
-
-/**
- * Whether the panes merely traded boxes: the same boxes are occupied, by
- * different panes. True for a swap, false for anything that resized.
- *
- * A pane appearing or disappearing is not a permutation either — the counts
- * differ — which is right: splits and kills have their own morph and must not
- * be treated as a plain geometry change.
- */
-export function isBoxPermutation(prev: readonly Boxed[], next: readonly Boxed[]): boolean {
-  if (prev.length !== next.length) return false;
-  const before = boxKeys(prev);
-  const after = boxKeys(next);
-  return before.every((key, i) => key === after[i]);
-}
-
 /** Whether the same panes are present, by id, in both snapshots. */
 export function samePanes(prev: readonly Boxed[], next: readonly Boxed[]): boolean {
   if (prev.length !== next.length) return false;
   const ids = new Set(prev.map((p) => p.tmuxId));
   return next.every((p) => ids.has(p.tmuxId));
+}
+
+/** Whether any pane present in both snapshots changed its box. */
+export function boxesChanged(prev: readonly Boxed[], next: readonly Boxed[]): boolean {
+  const before = new Map(prev.map((p) => [p.tmuxId, p]));
+  return next.some((p) => {
+    const old = before.get(p.tmuxId);
+    return (
+      old !== undefined &&
+      (old.x !== p.x || old.y !== p.y || old.width !== p.width || old.height !== p.height)
+    );
+  });
+}
+
+/**
+ * Whether a model update's geometry glides: the same panes in new boxes (a
+ * resize, a stack opening a row, a swap), after an update that moved nothing
+ * (`quiet`: a burst of updates mid-change is drawn as it comes) and with no
+ * resize held under the pointer (`held`: the preview draws that one).
+ */
+export function animatesGeometry(
+  prev: readonly Boxed[],
+  next: readonly Boxed[],
+  { quiet, held }: { quiet: boolean; held: boolean },
+): boolean {
+  return quiet && !held && samePanes(prev, next) && boxesChanged(prev, next);
 }

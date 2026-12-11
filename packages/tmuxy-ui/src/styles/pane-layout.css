@@ -168,8 +168,9 @@
    (.pane-layout-no-animations / .pane-layout-resizing) because the gates fire
    on the very commits that create and destroy panes (suppressLayoutTransition
    is set whenever surviving geometry changes), and these are the commits to
-   animate. The entering pane starts transparent over the pane it splits from
-   and fades in as it slides; the cursor overlay waits for it to land
+   animate. The entering pane opens out of the split side's edge of the pane
+   it splits from, transparent, and fades in over the first half of its
+   growth (--transition-pane-fade-in); the cursor overlay waits for it to land
    (components/terminal/SmoothCursor.tsx). A shifting pane (the split source
    shrinking, the kill survivor growing) rides the entering pane's clock, or
    the converging edges don't track. */
@@ -182,7 +183,7 @@
     top var(--transition-pane-enter),
     width var(--transition-pane-enter),
     height var(--transition-pane-enter),
-    opacity var(--transition-pane-enter),
+    opacity var(--transition-pane-fade-in),
     background-color var(--transition-active);
   will-change: left, top, width, height, opacity;
 }
@@ -291,14 +292,21 @@
   will-change: transform, left, top, width, height;
 }
 
-/* The three gates below suppress geometry only. Each keeps the focus cue's
-   opacity, background-color and outline colour: the text dim lives on
-   `.pane-content`, which no gate covers, so a gate dropping background-color
-   flips the surface in one frame while the text still fades (the pane pops opaque, then its text
+/* The drag's rule and the two gates below (animations off, a held resize or
+   command geometry) each keep the focus cue's opacity, background-color and
+   outline colour: the text dim lives on `.pane-content`, which no gate
+   covers, so a gate dropping background-color flips the surface in one
+   frame while the text still fades (the pane pops opaque, then its text
    catches up). */
 
+/* A drag that rests on a pane swaps it into the dragged pane's slot: it
+   glides there on the resize clock, as a swap by a key does. */
 .pane-layout-dragging .pane-layout-item:not(.pane-dragging) {
   transition:
+    left var(--transition-pane-size),
+    top var(--transition-pane-size),
+    width var(--transition-pane-size),
+    height var(--transition-pane-size),
     opacity var(--transition-active),
     background-color var(--transition-active),
     outline-color var(--transition-active);

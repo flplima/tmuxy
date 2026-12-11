@@ -12,7 +12,7 @@ import type { PaneCellBox } from '../../../types/domain';
 import type { PaneId } from '../../../../domain/ids';
 import type { TmuxClientModel, TmuxSnapshot } from '../../../../domain/store/types';
 import { dragCells, resizedBand } from '../../../resize/limits';
-import { isBoxPermutation, samePanes } from '../../layoutChange';
+import { animatesGeometry, boxesChanged } from '../../layoutChange';
 import {
   buildGroupsFromPanes,
   buildFloatPanesFromWindows,
@@ -206,17 +206,7 @@ export const layoutModelUpdateActions = {
     }
 
     const hasDimensionChange =
-      !context.resizeActive &&
-      transformed.panes.some((newPane) => {
-        const oldPane = context.panes.find((p) => p.tmuxId === newPane.tmuxId);
-        return (
-          oldPane &&
-          (oldPane.x !== newPane.x ||
-            oldPane.y !== newPane.y ||
-            oldPane.width !== newPane.width ||
-            oldPane.height !== newPane.height)
-        );
-      });
+      !context.resizeActive && boxesChanged(context.panes, transformed.panes);
 
     const heldResize =
       context.resizeActive ||
@@ -234,12 +224,10 @@ export const layoutModelUpdateActions = {
         ? context.resize
         : null;
 
-    const animateGeometry =
-      hasDimensionChange &&
-      context.lastUpdateQuiet &&
-      heldResize === null &&
-      samePanes(context.panes, transformed.panes) &&
-      !isBoxPermutation(context.panes, transformed.panes);
+    const animateGeometry = animatesGeometry(context.panes, transformed.panes, {
+      quiet: context.lastUpdateQuiet,
+      held: context.resizeActive || heldResize !== null,
+    });
 
     // tmux names no active pane while the window it has just made current has
     // none listed yet. The pane this client had is held through that only if

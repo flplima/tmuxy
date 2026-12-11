@@ -57,8 +57,9 @@ export interface GlitchPaneRect {
   readonly id: string;
   readonly w: number;
   readonly h: number;
-  /** Pane carried an enter/leave/shift lifecycle class at sample time —
-   * its rect motion is the deliberate split/kill morph, not a glitch. */
+  /** Pane carried an enter/leave/shift lifecycle class, or ran a size
+   * transition (a swap or a drop gliding, a resize), at sample time — its
+   * rect motion is a deliberate morph or glide, not a glitch. */
   readonly animating: boolean;
 }
 
@@ -215,6 +216,17 @@ export function startGlitchCollector(
 
   // Its inner .pane-wrapper mirrors every rect change: sampling both would
   // count each snap twice.
+  // A DOM without Web Animations (jsdom) runs no transition.
+  const resizing = (p: Element) =>
+    'getAnimations' in p &&
+    p
+      .getAnimations()
+      .some(
+        (a) =>
+          a instanceof CSSTransition &&
+          (a.transitionProperty === 'width' || a.transitionProperty === 'height') &&
+          a.playState === 'running',
+      );
   const sample = (): void => {
     const panes = root.querySelectorAll('.pane-layout-item');
     frames.push({
@@ -228,7 +240,8 @@ export function startGlitchCollector(
           animating:
             p.classList.contains('pane-entering') ||
             p.classList.contains('pane-shifting') ||
-            p.classList.contains('pane-leaving'),
+            p.classList.contains('pane-leaving') ||
+            resizing(p),
         };
       }),
     });

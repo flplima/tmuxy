@@ -12,23 +12,15 @@ import type { Timeline } from 'animejs';
 import { part } from './demoParts';
 import { move, type Step } from './motionEntry';
 import {
-  AT_ONCE,
   GROUP_CUE,
   GROUP_GHOST_OPACITY,
+  PANE_FADE_IN,
   PANE_ENTER,
   PANE_SIZE,
   POINTER_WAITS,
   type Timing,
 } from './motionReference';
-import {
-  CLOSE_FADE_OUT,
-  CLOSE_FOLD,
-  SPLIT_FADE_IN,
-  SPLIT_GROW,
-  STACK_JOIN,
-  STACK_LEAVE,
-  STACK_SLIDE,
-} from './motionSpecs';
+import { CLOSE_FADE_OUT, CLOSE_FOLD, STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
 import { DRAG_MS, DRAGGED_OPACITY } from './groupSteps';
 import type { Frame } from './motionCompare';
 import { glide, handPace, holdShift, press, putPointer, REACH_MS, type Pt } from './pointer';
@@ -197,7 +189,7 @@ const addSteps = (grow: Timing, close: Timing, fade: boolean): PieceStep[] => [
     label: 'press prefix p s',
     timing: grow,
     note: fade
-      ? `the new row opens out of the bottom edge and fades in over ${SPLIT_FADE_IN.duration}ms; the open row folds into the nearest card, the others make room`
+      ? `the new row opens out of the bottom edge and fades in over ${PANE_FADE_IN.duration}ms; the open row folds into the nearest card, the others make room`
       : 'the new row grows from the bottom edge; the open row folds to its header, and each folded row takes two rows of its own',
     play: (s, tl, at) => {
       keys(tl, s, 'keys-add', at, grow.duration);
@@ -207,7 +199,7 @@ const addSteps = (grow: Timing, close: Timing, fade: boolean): PieceStep[] => [
         timing: grow,
         absent: ['%9'],
         land: true,
-        ...(fade ? { fadeIn: SPLIT_FADE_IN } : {}),
+        ...(fade ? { fadeIn: PANE_FADE_IN } : {}),
       });
     },
   },
@@ -231,7 +223,7 @@ const addSteps = (grow: Timing, close: Timing, fade: boolean): PieceStep[] => [
 ];
 
 export const ADD_NOW = addSteps(PANE_ENTER, PANE_ENTER, false);
-export const ADD_PROPOSED = addSteps(SPLIT_GROW, CLOSE_FOLD, true);
+export const ADD_PROPOSED = addSteps(PANE_ENTER, CLOSE_FOLD, true);
 
 /** Hides the pane a pass brings in: a pass starts without it. */
 export const placeAdd = (s: HTMLElement) => {
@@ -278,8 +270,8 @@ export const REMOVE_NOW: PieceStep[] = [
   dragStep(
     'drag tests onto shell, and rest',
     { from: P0, to: on(SHELL, 0, 0.75, 0.55), lifted: [TESTS], today: { ghost: boxOf(TESTS, 0) } },
-    { from: 0, to: 1, timing: PANE_SIZE, swapped: [TESTS, SHELL] },
-    `after ${DWELL}ms the two swap at once; the keyboard stays on shell, so the stack folds again around it`,
+    { from: 0, to: 1, timing: PANE_SIZE },
+    `after ${DWELL}ms the two glide to each other's place; the keyboard stays on shell, so the stack folds again around it`,
   ),
   dragStep(
     'drag tests onto shell again, and rest',
@@ -290,8 +282,8 @@ export const REMOVE_NOW: PieceStep[] = [
       lifted: [TESTS],
       today: { ghost: boxOf(TESTS, 1) },
     },
-    { from: 1, to: 0, timing: PANE_SIZE, swapped: [TESTS, SHELL] },
-    'they swap back at once, and the stack folds as it was',
+    { from: 1, to: 0, timing: PANE_SIZE },
+    'they glide back, and the stack folds as it was',
   ),
 ];
 
@@ -333,20 +325,20 @@ function reorderProposed(ids: string[], name: string, above: string, nearest: st
   ];
 }
 
-/** Today: the dragged pane rests on another and the two swap at once, there and back. */
+/** Today: the dragged pane rests on another and the two glide to each other's place, there and back. */
 function reorderNow(id: string, name: string, other: string, otherName: string): PieceStep[] {
   return [
     dragStep(
       `drag ${name} onto ${otherName}, and rest`,
       { from: on(id), to: on(other, 0, 0.5, 0.5), lifted: [id], today: { ghost: boxOf(id, 0) } },
-      { from: 0, to: 1, timing: AT_ONCE },
-      `after ${DWELL}ms the two swap at once`,
+      { from: 0, to: 1, timing: PANE_SIZE },
+      `after ${DWELL}ms the two glide to each other's place`,
     ),
     dragStep(
       `drag ${name} back onto ${otherName}, and rest`,
       { from: on(id, 1, 0.5, 0.5), to: on(id), lifted: [id], today: { ghost: boxOf(id, 1) } },
-      { from: 1, to: 0, timing: AT_ONCE },
-      'they swap back at once',
+      { from: 1, to: 0, timing: PANE_SIZE },
+      'they glide back',
     ),
   ];
 }

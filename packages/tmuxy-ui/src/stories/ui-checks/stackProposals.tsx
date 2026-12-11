@@ -11,20 +11,13 @@ import {
   AT_ONCE,
   GROUP_CUE,
   GROUP_GHOST_OPACITY,
+  PANE_FADE_IN,
+  REDUCED_FADE,
   PANE_ENTER,
   PANE_SIZE,
   POINTER_WAITS,
 } from './motionReference';
-import {
-  CLOSE_FADE_OUT,
-  CLOSE_FOLD,
-  REDUCED_FADE,
-  SPLIT_FADE_IN,
-  SPLIT_GROW,
-  STACK_JOIN,
-  STACK_LEAVE,
-  STACK_SLIDE,
-} from './motionSpecs';
+import { CLOSE_FADE_OUT, CLOSE_FOLD, STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
 import { PLACES, STAGES } from './motionsStack';
 import * as S from './stackDemoSteps';
 
@@ -61,7 +54,7 @@ export const STACK_PROPOSALS: Proposal[] = [
       {
         motion: 'Row added to a stack',
         now: `the new row grows from the bottom edge, ${ms(PANE_ENTER)}; the open row loses two rows for each row folded`,
-        proposed: `opens out of the bottom edge, ${ms(SPLIT_GROW)}; the open row folds into the nearest card; the open row keeps its rows`,
+        proposed: `opens out of the bottom edge, ${ms(PANE_ENTER)}; the open row folds into the nearest card; the open row keeps its rows`,
         why: 'the new row is where you look, and the open row keeps its size',
       },
       {
@@ -75,7 +68,7 @@ export const STACK_PROPOSALS: Proposal[] = [
     files: LAYOUT,
     today:
       'The key runs `stack new`: tmux splits a full-width row off the bottom (`split-window -v -f`) and gives it the keyboard, and tmuxy-core folds every other row to its header. The new row grows from its edge on the pane clock and the row that was open folds into the fold area on the resize clock; the open row keeps the tab’s rows minus two. `prefix x` closes the new row: it is gone in one frame and the row above grows.',
-    change: `The new row opens out of the bottom edge in ${ms(SPLIT_GROW)}, fading in over ${ms(SPLIT_FADE_IN)}, while the row that was open folds into the nearest card and the cards behind it step back, narrower and fainter. A close runs it back in ${ms(CLOSE_FOLD)}, faster than it came: the row folds to the bottom edge, fading out over ${ms(CLOSE_FADE_OUT)}, and the nearest card opens.`,
+    change: `The new row opens out of the bottom edge in ${ms(PANE_ENTER)}, fading in over ${ms(PANE_FADE_IN)}, while the row that was open folds into the nearest card and the cards behind it step back, narrower and fainter. A close runs it back in ${ms(CLOSE_FOLD)}, faster than it came: the row folds to the bottom edge, fading out over ${ms(CLOSE_FADE_OUT)}, and the nearest card opens.`,
     reduced: `The boxes land at once; the new row fades in, and a closed one fades out, over ${ms(REDUCED_FADE)}, in place.`,
     build:
       'The split’s FLIP takes its from-box from the bottom edge. A card’s step back (how far it stands in, how faint it is) is already a CSS variable on the pane; transitioned, it moves with the box.',
@@ -117,7 +110,7 @@ export const STACK_PROPOSALS: Proposal[] = [
     rows: [
       {
         motion: 'Card moves in a stack',
-        now: `resting ${DWELL} on another row swaps the two, ${AT_ONCE.easing}`,
+        now: `resting ${DWELL} on another row swaps the two, gliding, ${ms(PANE_SIZE)}`,
         proposed: `a line shows where it goes; it slides there and the cards between make room, ${ms(STACK_SLIDE)}`,
         why: 'it goes where you drop it, and you see the others move',
       },

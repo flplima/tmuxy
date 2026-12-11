@@ -1,7 +1,7 @@
 /**
  * The pane motions in the motion list (`motionList.tsx`), each demo a cycle
- * over the mock of recorded states: the motion, then the way back. A split,
- * a close and a swap play their proposals (`proposalSteps.ts`): the
+ * over the mock of recorded states: the motion, then the way back. A close
+ * plays its proposal (`proposalSteps.ts`): the
  * mock is ahead of the app there, and each entry says what the app does today.
  */
 
@@ -10,10 +10,10 @@ import panes from '../fixtures/gen/ui-check-panes.json';
 import moves from '../fixtures/gen/ui-check-moves.json';
 import stack from '../fixtures/gen/ui-check-stack.json';
 import zoom from '../fixtures/gen/ui-check-zoom.json';
-import { AT_ONCE, PANE_ENTER, PANE_SIZE, PANE_ZOOM } from './motionReference';
-import { CLOSE_FOLD, SPLIT_GROW, SWAP_GLIDE } from './motionSpecs';
+import { PANE_ENTER, PANE_SIZE, PANE_ZOOM } from './motionReference';
+import { CLOSE_FOLD } from './motionSpecs';
 import { settle, zoomInReference, zoomOutReference } from './paneReferences';
-import { SPLIT_PROPOSED, SWAP_PROPOSED } from './proposalSteps';
+import { SPLIT_PROPOSED } from './proposalSteps';
 import { sceneDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
 import type { SceneStates } from './MotionDemo';
 import { glide, press, putPointer, REACH_MS, spot, type Pt } from './pointer';
@@ -30,14 +30,9 @@ const SPLIT: MotionEntry = {
   name: 'Split',
   area: 'Panes',
   when: 'A pane is split: the new pane opens out of the split side’s edge and fades in, while the one it split from makes room.',
-  source: `--transition-pane-enter (styles.css); .pane-entering, .pane-shifting (${LAYOUT}); the FLIP in components/PaneLayoutMorph.ts`,
-  timing: SPLIT_GROW,
+  source: `--transition-pane-enter, --transition-pane-fade-in (styles.css); .pane-entering, .pane-shifting (${LAYOUT}); the FLIP in components/PaneLayoutMorph.ts`,
+  timing: PANE_ENTER,
   checked: 'app',
-  ahead: {
-    proposal: 'proposal-split',
-    today: 'grows out of the whole pane it split from',
-    app: PANE_ENTER,
-  },
 };
 
 const CLOSE: MotionEntry = {
@@ -109,11 +104,10 @@ const SWAP: MotionEntry = {
   id: 'swap',
   name: 'Swap',
   area: 'Panes',
-  when: 'Two panes trade places, by a key or by a drag that rests on another pane (the demo drags): both glide to their new place.',
-  source: `.pane-layout-item (${LAYOUT}); suppressLayoutTransition (machines/app/actions/layout/modelUpdate.ts)`,
-  timing: SWAP_GLIDE,
-  checked: 'documented',
-  ahead: { proposal: 'proposal-swap', today: 'the boxes trade places', app: AT_ONCE },
+  when: 'Two panes trade places, by a key or by a drag that rests on another pane (the demo drags): both glide to their new place, the focused one above. Let go, a dragged pane glides from where it was dropped.',
+  source: `--transition-pane-size (styles.css); .pane-layout-item, .pane-layout-dragging (${LAYOUT}); animatesGeometry (machines/app/layoutChange.ts); the drop's FLIP in components/paneDropGlide.ts`,
+  timing: PANE_SIZE,
+  checked: 'app',
 };
 
 const BOTH = ['%0', '%1'];
@@ -136,7 +130,17 @@ const SWAP_LEAD = REACH_MS + POINTER_WAITS.swapDwell;
  * the right pane until they trade places, then drags back over the left one
  * for the swap back, and lets go.
  */
-const SWAP_BY_DRAG: Step<SceneStates>[] = SWAP_PROPOSED.map((step, i) => ({
+/** Two panes trading places: both glide on the resize clock. */
+const swapStep = (label: string, from: string, to: string): Step<SceneStates> => ({
+  label,
+  timing: PANE_SIZE,
+  play: (s, tl, at) => settle(BOTH, PANE_SIZE)(s.sides(from, to), tl, at),
+});
+
+const SWAP_BY_DRAG: Step<SceneStates>[] = [
+  swapStep('swap', 'two', 'swapped'),
+  swapStep('swap back', 'swapped', 'two'),
+].map((step, i) => ({
   ...step,
   lead: SWAP_LEAD,
   hand: (s, tl, t, at) => {
@@ -147,7 +151,7 @@ const SWAP_BY_DRAG: Step<SceneStates>[] = SWAP_PROPOSED.map((step, i) => ({
     } else {
       glide(tl, s.stage, right, left, REACH_MS, t);
       press(tl, s.stage, false, at);
-      glide(tl, s.stage, left, head, SWAP_GLIDE.duration, at);
+      glide(tl, s.stage, left, head, PANE_SIZE.duration, at);
     }
   },
 }));
