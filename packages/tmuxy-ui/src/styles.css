@@ -236,6 +236,11 @@
   --transition-pane-enter: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
   /* A split's new pane fading in, over the first half of its growth. */
   --transition-pane-fade-in: 90ms ease-out;
+  /* A close: the closed pane's copy folds to its outer edge, and the panes
+     left grow, on this clock (PaneLayoutMorph.ts reads it); the copy fades
+     out on the shorter one, gone before it is a sliver. */
+  --transition-pane-leave: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-pane-leave-fade: 100ms ease-out;
   --transition-pane-zoom: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
   /* The panes a zoom covers: they fade in place on this clock, settling to
      --zoom-collapse-scale about their own centre, and on zoom out come back
@@ -358,6 +363,9 @@
   :root {
     --transition-pane-enter: 0ms linear;
     --transition-pane-zoom: 0ms linear;
+    /* A closed pane's copy fades out where it is, with no fold. */
+    --transition-pane-leave: 0ms linear;
+    --transition-pane-leave-fade: 80ms ease-out;
     --transition-pane-size: 0ms linear;
     /* The panes a zoom covers fade in place, with no movement and no wait. */
     --transition-pane-zoom-fade: 80ms ease-out;

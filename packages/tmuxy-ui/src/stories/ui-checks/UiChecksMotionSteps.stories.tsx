@@ -1,7 +1,8 @@
 /**
  * Motion checks for the app's chrome: menus and the tab preview, the
- * tooltip, a toast, a drawer, the focus cue, the copy flash and a zoom
- * undone mid-flight. Each runs the motion through
+ * tooltip, a toast, a drawer, the focus cue, the copy flash, a zoom
+ * undone mid-flight, and a close cut short by another or under reduced
+ * motion (`closeChecks.ts`). Each runs the motion through
  * the app's user path and steps the app's own CSS animation or transition
  * against the reference written in `motionReference.ts`, the same timing and
  * from/to the `Every motion` page's demo plays (`stepCheck.ts`).
@@ -15,6 +16,7 @@ import threeTabs from '../fixtures/gen/three-tabs.json';
 import floats from '../fixtures/gen/float-and-drawer.json';
 import moves from '../fixtures/gen/ui-check-moves.json';
 import zoom from '../fixtures/gen/ui-check-zoom.json';
+import panes from '../fixtures/gen/panes.json';
 import { tabButton } from '../tabPreviewHelpers';
 import type { Timeline } from 'animejs';
 import { move } from './motionEntry';
@@ -39,6 +41,7 @@ import { storyApp } from '../storyApp';
 import { alphaOf, getPaneLayout, waitForAnimationsEnabled } from '../animationStoryHelpers';
 import { turnAnimationsOff } from './motionCheck';
 import { runZoomInterrupt } from './zoomInterrupt';
+import { runCloseInterrupt, runReducedClose } from './closeChecks';
 
 const meta: Meta<typeof FixtureApp> = {
   title: 'UI checks/Motion steps',
@@ -345,6 +348,47 @@ export const ZoomOutInterrupted: Story = {
     const toggle = () =>
       storyApp().send({ type: 'SEND_TMUX_COMMAND', command: 'resize-pane -t %1 -Z' });
     const off = await runZoomInterrupt(toggle, '%1', '%0', 80);
+    expect(off, off.join('\n')).toEqual([]);
+  },
+};
+
+const killPane = (id: string) =>
+  storyApp().send({ type: 'SEND_TMUX_COMMAND', command: `kill-pane -t ${id}` });
+
+/** Three panes; %2 (bottom right) closes to two, then %1 to one. */
+const CLOSE_TWICE = {
+  fixture: asFixture(panes),
+  start: 'three',
+  transitions: [
+    { match: /^kill-pane -t %2$/, to: 'side-by-side' },
+    { match: /^kill-pane -t %1$/, to: 'one' },
+  ],
+};
+
+/**
+ * A second close halfway through the first's 150ms: the first copy goes at
+ * once, and the second pane, caught growing into the first's room, folds
+ * from where it is drawn, with no jump.
+ */
+export const CloseInterrupted: Story = {
+  tags: ['nightly'],
+  args: CLOSE_TWICE,
+  play: async ({ canvasElement }) => {
+    const layout = await waitFor(() => getPaneLayout(canvasElement));
+    await waitForAnimationsEnabled(layout);
+    const off = await runCloseInterrupt(layout, killPane, '%2', '%1', 75);
+    expect(off, off.join('\n')).toEqual([]);
+  },
+};
+
+/** Reduced motion: the closed pane's copy fades out where it is, and the pane left takes its room at once. */
+export const ReducedMotionClose: Story = {
+  tags: ['nightly', 'reduced-motion'],
+  args: { ...CLOSE_TWICE, start: 'side-by-side' },
+  play: async ({ canvasElement }) => {
+    const layout = await waitFor(() => getPaneLayout(canvasElement));
+    await waitForAnimationsEnabled(layout);
+    const off = await runReducedClose(layout, () => killPane('%1'), '%1', '%0');
     expect(off, off.join('\n')).toEqual([]);
   },
 };

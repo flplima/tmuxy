@@ -6,11 +6,8 @@
  */
 
 import { useCallback, useMemo, type ReactNode } from 'react';
-import type { Fixture } from '../fixtures/FixtureAdapter';
-import { SceneDemo, type SceneStates } from './MotionDemo';
 import { StageDemo, type Stage } from './mockStages';
 import { PassSync, type CycleStep } from './motionLoop';
-import type { PointerShape } from './pointer';
 import { playStep, stepMs, type Place, type Step } from './motionEntry';
 
 /** A side's steps as a cycle, each step's slot as long as the longer of the pair's. */
@@ -40,47 +37,6 @@ const Pair = ({ children }: { children: ReactNode }) => (
     {children}
   </div>
 );
-
-/** Two demos over the mock of recorded states, today's above the proposal. */
-export function ScenePair(p: {
-  id: string;
-  name: string;
-  fixture: Fixture;
-  show: string;
-  states: string[];
-  now: Step<SceneStates>[];
-  proposed: Step<SceneStates>[];
-  pointer?: PointerShape;
-}) {
-  const together = useMemo(() => new PassSync(2), []);
-  const now = useCallback((s: SceneStates) => slotted(p.now, p.proposed, s), [p.now, p.proposed]);
-  const proposed = useCallback(
-    (s: SceneStates) => slotted(p.proposed, p.now, s),
-    [p.now, p.proposed],
-  );
-  const scene = {
-    fixture: p.fixture,
-    show: p.show,
-    states: p.states,
-    together,
-    pointer: p.pointer,
-  };
-  return (
-    <Pair>
-      <Side which="now">
-        <SceneDemo id={`${p.id}-now`} name={`${p.name}, now`} cycle={now} {...scene} />
-      </Side>
-      <Side which="proposed">
-        <SceneDemo
-          id={`${p.id}-proposed`}
-          name={`${p.name}, proposed`}
-          cycle={proposed}
-          {...scene}
-        />
-      </Side>
-    </Pair>
-  );
-}
 
 /** Two demos over the whole mock and its pieces (placed by `place`), today's above the proposal. */
 export function PiecePair(p: {

@@ -1,0 +1,230 @@
+/**
+ * A closed pane's way out: a still copy of its last frame that folds to its
+ * outer edge and fades, while the panes left grow into its room
+ * (`.pane-leaving`, styles/pane-layout.css). The copy is plain DOM, cloned
+ * from the pane before React removes it: no component, no live terminal, no
+ * listeners. PaneLayoutMorph.ts decides when one starts and when it goes.
+ */
+
+import { cssDurationMs } from '../infra/dom/cssTiming';
+import type { PaneBox } from '../domain/paneGeometry';
+import type { TmuxPane } from '../domain/client';
+
+/** What a leave needs of the pane it copies, read before React removes it. */
+export interface LeavingCopy {
+  node: HTMLElement;
+  /** Where the pane was drawn, mid-transition or not: the copy starts there. */
+  from: PaneBox;
+  /** The scroll position of its terminal, which a clone does not keep. */
+  scrollTop: number;
+}
+
+/** The pane's own lifecycle classes: the copy has a lifecycle of its own. */
+const LIFECYCLE = [
+  'pane-entering',
+  'pane-shifting',
+  'pane-dragging',
+  'pane-zoom-collapsing',
+  'pane-zoom-expanding',
+  'pane-zoom-reversing',
+  'pane-gesture-growing',
+];
+
+/** Attributes that name a live pane, which the copy no longer is. */
+const NAMES_A_PANE = ['data-pane-id', 'data-pane-key', 'data-testid', 'id'];
+
+const SCROLLER = '.pane-scroll-container';
+
+/**
+ * A still copy of `node`, drawn where `node` is drawn now. Only what shows is
+ * cloned: what the pane hides (the live screen behind a scroll view) is left
+ * out, and a scroll view's rows are already only those around its viewport.
+ */
+export function copyPane(node: HTMLElement, key: string): LeavingCopy {
+  const copy = node.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll('[hidden]')) hidden.remove();
+  for (const el of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) {
+    for (const name of NAMES_A_PANE) el.removeAttribute(name);
+  }
+  copy.classList.remove(...LIFECYCLE);
+  copy.classList.add('pane-leaving');
+  copy.dataset.leavingPane = node.dataset.paneId ?? key;
+  copy.setAttribute('aria-hidden', 'true');
+  copy.inert = true;
+  const drawn = getComputedStyle(node);
+  return {
+    node: copy,
+    from: {
+      left: parseFloat(drawn.left),
+      top: parseFloat(drawn.top),
+      width: parseFloat(drawn.width),
+      height: parseFloat(drawn.height),
+    },
+    scrollTop: node.querySelector(SCROLLER)?.scrollTop ?? 0,
+  };
+}
+
+const EDGE_SLACK_PX = 0.5;
+
+/**
+ * Where a closed pane folds to: its edge away from the panes that take its
+ * room, at no width (or no height). With no pane taking its room it stays
+ * where it is, and only fades.
+ */
+export function foldedBox(dead: PaneBox, survivors: Iterable<PaneBox>): PaneBox {
+  const takers = [...survivors].filter(
+    (b) =>
+      b.left < dead.left + dead.width &&
+      b.left + b.width > dead.left &&
+      b.top < dead.top + dead.height &&
+      b.top + b.height > dead.top,
+  );
+  if (takers.length === 0) return dead;
+  const from = (side: (b: PaneBox) => boolean) => takers.some(side);
+  const right = dead.left + dead.width;
+  const bottom = dead.top + dead.height;
+  if (from((b) => b.left < dead.left - EDGE_SLACK_PX)) return { ...dead, left: right, width: 0 };
+  if (from((b) => b.left + b.width > right + EDGE_SLACK_PX)) return { ...dead, width: 0 };
+  if (from((b) => b.top < dead.top - EDGE_SLACK_PX)) return { ...dead, top: bottom, height: 0 };
+  if (from((b) => b.top + b.height > bottom + EDGE_SLACK_PX)) return { ...dead, height: 0 };
+  return dead;
+}
+
+const place = (el: HTMLElement, b: PaneBox) => {
+  el.style.left = `${b.left}px`;
+  el.style.top = `${b.top}px`;
+  el.style.width = `${b.width}px`;
+  el.style.height = `${b.height}px`;
+};
+
+/** How long a leave runs, as `el` computes its clocks: the fold, or the fade under reduced motion. */
+export function leaveMs(el: Element): number {
+  return Math.max(
+    cssDurationMs(el, '--transition-pane-leave'),
+    cssDurationMs(el, '--transition-pane-leave-fade'),
+  );
+}
+
+/**
+ * Draws the copy in `container` where the pane was, then lets its
+ * transitions fold it to `to` and fade it. `done` runs once, when every
+ * transition it started has ended (or was cancelled), or after `fallbackMs`
+ * if none ever starts.
+ */
+export function startLeave(
+  container: HTMLElement,
+  copy: LeavingCopy,
+  to: PaneBox,
+  fallbackMs: number,
+  done: () => void,
+): () => void {
+  const { node } = copy;
+  node.style.transition = 'none';
+  place(node, copy.from);
+  node.style.opacity = '1';
+  container.appendChild(node);
+  const scroller = node.querySelector(SCROLLER);
+  if (scroller) scroller.scrollTop = copy.scrollTop;
+  node.getBoundingClientRect();
+  node.style.transition = '';
+  // With no clock for the fold (reduced motion) the copy fades where it is.
+  if (cssDurationMs(node, '--transition-pane-leave') > 0) place(node, to);
+  node.style.opacity = '0';
+  let over = false;
+  const finish = () => {
+    if (over) return;
+    over = true;
+    clearTimeout(timer);
+    done();
+  };
+  const timer = window.setTimeout(finish, fallbackMs);
+  const running = node.getAnimations?.() ?? [];
+  if (running.length > 0) void Promise.allSettled(running.map((a) => a.finished)).then(finish);
+  return () => {
+    over = true;
+    clearTimeout(timer);
+  };
+}
+
+/**
+ * A pane that has just gone. A still copy of it (paneLeave.ts) folds to its
+ * outer edge and fades on `--transition-pane-leave` while the entry holds the
+ * shift lifecycle open, so `.pane-shifting` grows the survivors into its room
+ * on the same clock instead of snapping. A layout change before it is over,
+ * or the pane coming back (a kill rolled back), cancels it: the copy goes at
+ * once.
+ */
+export interface LeaveAnim {
+  pane: TmuxPane;
+  /** The copy and the box it folds to; none when the pane was not drawn. */
+  copy?: LeavingCopy;
+  to?: PaneBox;
+  started?: boolean;
+  cancelled?: boolean;
+  stop?: () => void;
+}
+
+/** The leaves still running: not cancelled. */
+export const liveLeaves = (leaves: Map<string, LeaveAnim>) =>
+  [...leaves.values()].filter((l) => !l.cancelled).length;
+
+/**
+ * The layout's class while a close is folding and no split is opening: the
+ * survivors then grow on the leave's clock (`.pane-layout-leaving`).
+ */
+export const leavingClass = (
+  leaves: Map<string, LeaveAnim>,
+  enters: ReadonlyMap<string, unknown>,
+) => (liveLeaves(leaves) > 0 && enters.size === 0 ? ' pane-layout-leaving' : '');
+
+/** Every box the same, and the same panes drawn. */
+export function sameLayout(a: Map<string, PaneBox>, b: Map<string, PaneBox>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [key, p] of a) {
+    const q = b.get(key);
+    if (!q || p.left !== q.left || p.top !== q.top || p.width !== q.width || p.height !== q.height)
+      return false;
+  }
+  return true;
+}
+
+/** Takes the copy off the page and lets its clock go. */
+export function dropLeave(leave: LeaveAnim) {
+  leave.stop?.();
+  leave.copy?.node.remove();
+}
+
+/**
+ * The commit's turn for the leaves: a cancelled copy goes at once, a new one
+ * starts folding, and each is dropped when its clock ends (or a timer, where
+ * there is no copy to watch). `slackMs` pads the timers as the morph's do.
+ */
+export function commitLeaves(
+  leaves: Map<string, LeaveAnim>,
+  container: HTMLElement | null,
+  timingRoot: Element,
+  slackMs: number,
+  bump: () => void,
+) {
+  for (const [key, leave] of leaves) {
+    if (leave.cancelled) {
+      dropLeave(leave);
+      leaves.delete(key);
+      continue;
+    }
+    if (leave.started) continue;
+    leave.started = true;
+    const finish = () => {
+      dropLeave(leave);
+      if (leaves.get(key) === leave) leaves.delete(key);
+      bump();
+    };
+    if (container && leave.copy && leave.to) {
+      const fallback = leaveMs(timingRoot) * 4 + slackMs;
+      leave.stop = startLeave(container, leave.copy, leave.to, fallback, finish);
+    } else {
+      const timer = window.setTimeout(finish, leaveMs(timingRoot) + slackMs);
+      leave.stop = () => clearTimeout(timer);
+    }
+  }
+}

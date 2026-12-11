@@ -37,12 +37,12 @@ import {
 } from '../machines/selectors/ui';
 import { selectKeyboardElsewhere } from '../machines/selectors/keyboard';
 import type { TmuxPane } from '../domain/client';
+import { leavingClass, type LeaveAnim } from './paneLeave';
 import {
   detectPaneLifecycle,
   usePaneMorphCommit,
   useRenderedPanesAndView,
   type EnterAnim,
-  type LeaveAnim,
   type RenderedPaneView,
   type RenderItem,
   type ShiftAnim,
@@ -335,6 +335,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   useMorphContentAnchor(containerRef, currView);
 
   useDropGlide({ containerRef, draggedPaneId, dragOffset, currView, paneKeyOverrides });
+  // A close alone: the panes left grow on the leave's clock, the copy's.
 
   usePaneZoomObserver({
     containerRef,
@@ -349,7 +350,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   return (
     <div
       ref={containerRef}
-      className={`pane-layout ${isDragging ? 'pane-layout-dragging' : ''} ${isResizing || suppressLayoutTransition ? 'pane-layout-resizing' : ''} ${!enableAnimations ? 'pane-layout-no-animations' : ''}`}
+      className={`pane-layout ${isDragging ? 'pane-layout-dragging' : ''} ${isResizing || suppressLayoutTransition ? 'pane-layout-resizing' : ''} ${!enableAnimations ? 'pane-layout-no-animations' : ''}${leavingClass(leavingRef.current, enterAnimsRef.current)}`}
     >
       {renderItems.map((item) => (
         <PaneLayoutItem

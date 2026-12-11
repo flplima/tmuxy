@@ -5,9 +5,7 @@
  * timeline seeked to that frame's time (motionCheck.ts). The mock plays
  * on the left of the app, so a person sees both move; once the check is
  * over it replays the motion and its way back in a loop (motionLoop.ts),
- * the app holds its end. Where the mocks are ahead of the app (a
- * close: `motionSpecs.ts`), that loop plays the
- * proposal, for the eye; the check still holds the app to its motion today.
+ * the app holds its end.
  */
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -22,25 +20,24 @@ import { storyApp } from '../storyApp';
 import { sceneFromFixture } from './mockScene';
 import { UiCheckFrame } from './UiCheckFrame';
 import { paneLocator, runMotionCheck, runStillCheck, type MotionCheck } from './motionCheck';
+import type { Locate } from './motionCompare';
 import {
   FLOAT_LEAVE,
   floatClose,
   floatOpen,
   PANE_ENTER,
+  PANE_LEAVE,
   PANE_SIZE,
   PANE_ZOOM,
 } from './motionReference';
 import {
   closeAfterSplit,
-  closeReference,
   reversed,
   settle,
   splitReference,
   zoomInReference,
   zoomOutReference,
 } from './paneReferences';
-import { closeProposed } from './proposalSteps';
-import { CLOSE_FOLD } from './motionSpecs';
 import { runInterruptCheck } from './interruptCheck';
 import { runDropCheck } from './dropCheck';
 import { LoopPlayer, livePlayers } from './motionLoop';
@@ -54,17 +51,24 @@ import { fontsOff, motionsOff, stepsOff } from './catalogueCheck';
 /** The mock's loop, one per story page: the frame shows its controls, the check hands it a timeline. */
 const loop = new LoopPlayer();
 
-type Args = { fixture: Fixture; start: string; to: string; transitions: Transition[] };
+type Args = {
+  fixture: Fixture;
+  start: string;
+  to: string;
+  transitions: Transition[];
+  /** The state the mock measures its from-boxes on, where it is not the app's start. */
+  mockFrom?: string;
+};
 
 const meta: Meta<Args> = {
   title: 'UI checks/Motion',
-  render: ({ fixture, start, to, transitions }) => (
+  render: ({ fixture, start, to, transitions, mockFrom }) => (
     <UiCheckFrame
       fixture={fixture}
       start={start}
       transitions={transitions}
       scene={sceneFromFixture(fixture, to)}
-      before={sceneFromFixture(fixture, start)}
+      before={sceneFromFixture(fixture, mockFrom ?? start)}
       loop={loop}
     />
   ),
@@ -74,22 +78,13 @@ const meta: Meta<Args> = {
       story: { inline: false, iframeHeight: 800 },
       description: {
         component:
-          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own, as a cycle: one second on the start state, the motion, one second on its end, then the motion that brings it back (a split closes again, a zoom zooms back out, a float fades out), so each pass ends where the next begins, with the step in progress named beside it (Pause, and 0.25x, 0.5x or 1x, in Storybook’s toolbar). The close story’s mock draws only the pane left, so it plays its motion and holds. Where the mocks are ahead of the app, the loop plays the proposed motion (the `Every motion` page, Proposed pane motions), while the check holds the app to its motion today. The app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
+          'The mock on the left, the app on the right, at 80 columns by 24 rows and scaled to fit the canvas width, making the same move. The mock moves by an anime.js timeline (the reference: duration, easing, from, to); each frame the app paints is compared with the timeline seeked to that frame’s time. Once the check is over, the mock replays the motion in a loop on a timeline of its own, as a cycle: one second on the start state, the motion, one second on its end, then the motion that brings it back (a split closes again, a close splits again, a zoom zooms back out, a float fades out), so each pass ends where the next begins, with the step in progress named beside it (Pause, and 0.25x, 0.5x or 1x, in Storybook’s toolbar). The app on the right made its move once and shows the end state. Under reduced motion the mock shows the end state too, and does not loop.',
       },
     },
   },
 };
 export default meta;
 type Story = StoryObj<Args>;
-
-/** A story's description: the mock on the left plays the proposal, ahead of the app. */
-const ahead = (motion: string) => ({
-  docs: {
-    description: {
-      story: `The mock on the left loops the proposed ${motion}, ahead of the app; the check holds the app to its ${motion} today (\`motionReference.ts\`).`,
-    },
-  },
-});
 
 /** The mock shows where the motion lands, with no loop: a check of its own judges the app. */
 const endOnly = ({ fixture, start, to, transitions }: Args) => (
@@ -119,7 +114,28 @@ const SPLIT: MotionCheck = {
   locate: paneLocator(['%0']),
   act: run('split-window -h'),
   reference: splitReference,
-  back: { label: 'close', timing: PANE_ENTER, reference: closeAfterSplit },
+  back: { label: 'close', timing: PANE_LEAVE, reference: closeAfterSplit },
+};
+
+/**
+ * The closed pane, as the mock and the app draw it: a pane until it is
+ * closed, then, in the app, its still copy (`.pane-leaving`).
+ */
+const closingLocator: Locate = (root, id) =>
+  paneLocator(['%0'])(root, id) ??
+  (id === 'new' ? root.querySelector<HTMLElement>('.pane-leaving') : null);
+
+/**
+ * The split's mock run back: the closed pane folds to its outer edge and
+ * fades while the one left takes its room, then the mock splits again.
+ */
+const CLOSE: MotionCheck = {
+  label: 'close',
+  ids: ['%0', 'new'],
+  locate: closingLocator,
+  act: run('kill-pane -t %1'),
+  reference: closeAfterSplit,
+  back: { label: 'split', timing: PANE_ENTER, reference: splitReference },
 };
 
 const RESIZE_ARGS: Args = {
@@ -173,31 +189,17 @@ const ZOOM_ARGS: Args = {
   transitions: [{ match: /^resize-pane -t %1 -Z$/, from: 'two', to: 'zoomed' }],
 };
 
+/** The mock draws the split's two panes and runs the split back; the app starts on them too. */
 export const ClosePane: Story = {
   tags: ['nightly'],
-  parameters: ahead('close'),
   args: {
     fixture: asFixture(panes),
     start: 'side-by-side',
-    to: 'one',
+    to: 'side-by-side',
+    mockFrom: 'one',
     transitions: [{ match: /^kill-pane\b/, to: 'one' }],
   },
-  play: ({ canvasElement }) =>
-    runMotionCheck(
-      canvasElement,
-      {
-        // The closed pane is gone at once; the one left takes its room. The
-        // mock draws only the pane left, so it has no pane to split back
-        // out: this loop alone plays its motion and holds.
-        label: 'close',
-        ids: ['%0'],
-        locate: paneLocator([]),
-        act: run('kill-pane -t %1'),
-        reference: closeReference,
-        eye: [{ label: 'close', timing: CLOSE_FOLD, reference: closeProposed }],
-      },
-      loop,
-    ),
+  play: ({ canvasElement }) => runMotionCheck(canvasElement, CLOSE, loop),
 };
 
 export const StackOpensARow: Story = {

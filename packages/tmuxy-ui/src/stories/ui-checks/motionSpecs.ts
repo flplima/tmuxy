@@ -15,15 +15,6 @@ import type { Timing } from './motionReference';
 /** The app's pane curve, kept: quick off the mark, a long soft landing. */
 const PANE = { easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', ease: cubicBezier(0.2, 0.8, 0.2, 1) };
 
-/** A fade that starts at once and settles. */
-const OUT = { easing: 'ease-out', ease: cubicBezier(0, 0, 0.58, 1) };
-
-/** A close: the pane folds to its outer edge while the one left grows; shorter than the split. */
-export const CLOSE_FOLD: Timing = { duration: 150, ...PANE };
-
-/** The closed pane's fade out, done before it is a sliver. */
-export const CLOSE_FADE_OUT: Timing = { duration: 100, ...OUT };
-
 /*
  * Pane stacks. A new row comes by a key and its stack folds on the pane
  * clock; a resting drag swaps two rows, gliding; no drop leaves a stack or

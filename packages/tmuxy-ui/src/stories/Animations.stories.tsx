@@ -248,7 +248,7 @@ export const ClosePane: Story = {
       story: { inline: false, iframeHeight: 600 },
       description: {
         story:
-          'Closing a pane is instant: the node is gone on the commit that dropped it, with nothing left fading or shrinking where it was. What animates is the space it left — the survivor grows into it on the enter/shift clock, sampled per paint so the growth is measured as drawn rather than as declared.',
+          'Closing a pane unmounts it on the commit that dropped it; what is drawn in its place is `.pane-leaving`, a still copy of its last frame (no terminal, no pane id) that folds to its outer edge and fades out, and is gone once its clock ends. The survivor grows into the room on the same clock, sampled per paint so the growth is measured as drawn rather than as declared.',
       },
     },
   },
@@ -270,6 +270,15 @@ export const ClosePane: Story = {
 
     const widths: number[] = [];
     let sawKilledNode = false;
+    // The copy is caught as it lands: a per-frame sampler can miss a 150ms fold.
+    const copyWidths: number[] = [];
+    const copyOf = () =>
+      layout.querySelector<HTMLElement>(`.pane-leaving[data-leaving-pane="${activeId}"]`);
+    const copyObserver = new MutationObserver(() => {
+      const copy = copyOf();
+      if (copy && copyWidths.length === 0) copyWidths.push(copy.getBoundingClientRect().width);
+    });
+    copyObserver.observe(layout, { childList: true });
     let sampling = true;
     const sampleFrame = () => {
       const nodes = paneNodes(canvasElement);
@@ -306,14 +315,19 @@ export const ClosePane: Story = {
         },
         { timeout: 2000 },
       );
-      await wait(500);
+      // Done when the copy is gone and the survivor has landed, whatever the
+      // machine's pace: the copy can go while the survivor is still growing.
+      await waitFor(
+        () => {
+          expect(canvasElement.querySelector('.pane-leaving, .pane-shifting')).toBeNull();
+          expect(widths[widths.length - 1]).toBeGreaterThan(survivorBefore.width + 10);
+        },
+        { timeout: 8000 },
+      );
       sampling = false;
 
       expect(sawKilledNode).toBe(false);
-      expect(canvasElement.querySelector('.pane-leaving')).toBeNull();
-
-      const grown = widths[widths.length - 1];
-      expect(grown).toBeGreaterThan(survivorBefore.width + 10);
+      expect(copyWidths[0], 'no copy of the closed pane was drawn').toBeGreaterThan(10);
       expect(
         [...grewOnAClock].some((property) => ['width', 'height', 'left', 'top'].includes(property)),
         `the survivor's geometry never started a transition (saw ${[...grewOnAClock]})`,
@@ -321,6 +335,7 @@ export const ClosePane: Story = {
     } finally {
       sampling = false;
       recorder.disconnect();
+      copyObserver.disconnect();
       layout.removeEventListener('transitionstart', onTransitionStart);
     }
   },

@@ -1,8 +1,6 @@
 /**
  * The pane motions in the motion list (`motionList.tsx`), each demo a cycle
- * over the mock of recorded states: the motion, then the way back. A close
- * plays its proposal (`proposalSteps.ts`): the
- * mock is ahead of the app there, and each entry says what the app does today.
+ * over the mock of recorded states: the motion, then the way back.
  */
 
 import { asFixture } from '../fixtures/FixtureAdapter';
@@ -10,10 +8,21 @@ import panes from '../fixtures/gen/ui-check-panes.json';
 import moves from '../fixtures/gen/ui-check-moves.json';
 import stack from '../fixtures/gen/ui-check-stack.json';
 import zoom from '../fixtures/gen/ui-check-zoom.json';
-import { PANE_ENTER, PANE_SIZE, PANE_ZOOM } from './motionReference';
-import { CLOSE_FOLD } from './motionSpecs';
-import { settle, zoomInReference, zoomOutReference } from './paneReferences';
-import { SPLIT_PROPOSED } from './proposalSteps';
+import {
+  PANE_ENTER,
+  PANE_FADE_IN,
+  PANE_LEAVE,
+  PANE_LEAVE_FADE,
+  PANE_SIZE,
+  PANE_ZOOM,
+} from './motionReference';
+import {
+  closeAfterSplit,
+  settle,
+  splitReference,
+  zoomInReference,
+  zoomOutReference,
+} from './paneReferences';
 import { sceneDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
 import type { SceneStates } from './MotionDemo';
 import { glide, press, putPointer, REACH_MS, spot, type Pt } from './pointer';
@@ -24,6 +33,26 @@ const LAYOUT = 'styles/pane-layout.css';
 /** A proposal's steps, each named after the motion of the list it plays, where it plays one. */
 const playing = <S,>(steps: Step<S>[], motions: (string | undefined)[]): Step<S>[] =>
   steps.map((step, i) => (motions[i] ? { ...step, motion: motions[i] } : step));
+
+const splitSides = (s: SceneStates) => s.sides('one', 'side-by-side');
+
+/** A split, then the close that runs it back: each opens or folds at the split side's edge. */
+const SPLIT_THEN_CLOSE: Step<SceneStates>[] = [
+  {
+    label: 'split',
+    motion: 'split',
+    timing: PANE_ENTER,
+    note: `the new pane opens out of the split side's edge and fades in over ${PANE_FADE_IN.duration}ms`,
+    play: (s, tl, at) => splitReference(splitSides(s), tl, at),
+  },
+  {
+    label: 'close',
+    motion: 'close',
+    timing: PANE_LEAVE,
+    note: `the closed pane folds to its outer edge and fades out over ${PANE_LEAVE_FADE.duration}ms`,
+    play: (s, tl, at) => closeAfterSplit(splitSides(s), tl, at),
+  },
+];
 
 const SPLIT: MotionEntry = {
   id: 'split',
@@ -40,14 +69,9 @@ const CLOSE: MotionEntry = {
   name: 'Close',
   area: 'Panes',
   when: 'A pane is closed: it folds to its outer edge and fades out, while the panes left take its room.',
-  source: `--transition-pane-enter (styles.css); .pane-shifting (${LAYOUT}); components/PaneLayoutMorph.ts`,
-  timing: CLOSE_FOLD,
+  source: `--transition-pane-leave, --transition-pane-leave-fade (styles.css); .pane-leaving, .pane-shifting (${LAYOUT}); components/paneLeave.ts, components/PaneLayoutMorph.ts`,
+  timing: PANE_LEAVE,
   checked: 'app',
-  ahead: {
-    proposal: 'proposal-split',
-    today: 'gone at once; the panes left grow',
-    app: PANE_ENTER,
-  },
 };
 
 const RESIZE: MotionEntry = {
@@ -164,7 +188,7 @@ export const PANE_DEMOS: DemoEntry[] = [
     fixture: asFixture(panes),
     show: 'side-by-side',
     states: ['one', 'side-by-side'],
-    steps: playing(SPLIT_PROPOSED, ['split', 'close']),
+    steps: SPLIT_THEN_CLOSE,
   }),
   sceneDemo({
     id: 'resize',
