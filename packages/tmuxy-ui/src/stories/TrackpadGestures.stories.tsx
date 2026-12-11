@@ -15,6 +15,7 @@ import tabsRecording from './fixtures/gen/tabs.json';
 import pinchZoomLeft from './fixtures/gen/pinch-zoom-left.json';
 import tabsSecondSplit from './fixtures/gen/tabs-second-split.json';
 import { SWIPE_COMMIT_SHARE, SWIPE_EDGE_LIMIT_SHARE } from '../machines/gestures/gestures';
+import { PINCH_IDLE_MS } from '../machines/gestures/gestureActor';
 import {
   activePaneEl,
   actor,
@@ -208,10 +209,13 @@ export const PinchZoomsThePaneUnderTheFingers: Story = {
     const pane = paneEl(target);
     const before = pane.getBoundingClientRect();
 
-    await pinchSteps(pane, repeat(-8, 5));
+    const lastStep = await pinchSteps(pane, repeat(-8, 5));
+    const stillDown = performance.now() - lastStep < PINCH_IDLE_MS;
     const lifted = pane.getBoundingClientRect();
     expect(lifted.width).toBeGreaterThan(before.width * 1.3);
-    expect(zoomed()).toBe(false);
+    // Not zoomed while the fingers still count as down; a slow machine may
+    // already have read them as lifted, and the zoom is then rightly on.
+    if (stillDown) expect(zoomed()).toBe(false);
 
     // Done when the zoom's own morph is over, not when the width holds still
     // for a few frames (a transition can take a frame or two to start).
