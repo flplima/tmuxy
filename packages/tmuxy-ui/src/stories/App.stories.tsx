@@ -182,10 +182,17 @@ export const SplitOptimisticTimeline: Story = {
 
     const placeholderEl = added.placeholder;
     expect(placeholderEl).not.toBeNull();
-    expect(placeholderEl!.isConnected).toBe(true);
-    const rect = placeholderEl!.getBoundingClientRect();
-    expect(rect.width).toBeGreaterThan(50);
-    expect(rect.height).toBeGreaterThan(20);
+    // It opens out of the split side's edge with no height and grows to its
+    // slot, so its size is read once it has grown, on the node held above.
+    await waitFor(
+      () => {
+        expect(placeholderEl!.isConnected).toBe(true);
+        const rect = placeholderEl!.getBoundingClientRect();
+        expect(rect.width).toBeGreaterThan(50);
+        expect(rect.height).toBeGreaterThan(20);
+      },
+      { timeout: 30000, interval: 50 },
+    );
 
     await waitFor(
       () => {
