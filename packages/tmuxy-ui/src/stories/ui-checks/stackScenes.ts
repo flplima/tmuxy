@@ -1,15 +1,18 @@
 /**
- * Stacks for the mocks, built from their rows: what tmux gives a stack today
- * (each folded row two lines, a header and a blank row, so the open row loses
- * two lines for every row folded) and the proposed fold area
- * (`stackFold.ts`: every folded row inside the same two rows, the open row
- * always the tab's rows minus two). A row is one pane, or two side by side.
+ * Stacks for the mocks, built from their rows: the lines tmux gives a stack
+ * (each folded row two lines, a header and a blank row, in a window made
+ * taller by what the folded rows take past two rows) drawn as the app draws
+ * them, by the app's own mapping (`foldStack`, domain/stackFold.ts): every
+ * folded row inside the same two rows, the open row always the tab's rows
+ * minus two. A row is one pane, or two side by side.
  */
 
 import { asFixture } from '../fixtures/FixtureAdapter';
 import stack from '../fixtures/gen/ui-check-stack.json';
 import { sceneFromFixture } from './mockScene';
-import { FOLD_ROWS, foldRows, foldStep } from './stackFold';
+import { foldStack } from '../../domain/stackFold';
+import { PaneId } from '../../domain/ids';
+import type { PaneTree } from '../../domain/wire';
 import type { MockPaneSpec, MockScene } from './UiMock';
 
 export const STACK_COLS = 80;
@@ -22,8 +25,6 @@ export interface Member {
 
 /** One row of a stack: a pane, or two panes side by side. */
 export type Row = Member[];
-
-export type StackLayout = 'today' | 'fold';
 
 /** What each pane shows when it is open. */
 const TEXT: Record<string, string[]> = {
@@ -56,13 +57,18 @@ function member(m: Member, i: number, row: Row, active: string): MockPaneSpec {
     active: on,
     rows: text.map((t) => [{ text: t }]),
     cursor: on ? { x: 2, y: text.length - 1, char: ' ' } : null,
-    ...(row.length > 1 ? { half: i === 0 ? 'left' : 'right' } : {}),
   };
 }
 
-/** Today: tmux's lines, top to bottom; a folded row is one line under its header, the open row the rest. */
-function todayRows(rows: Row[], open: number) {
-  const openHeight = STACK_ROWS - 1 - 2 * (rows.length - 1);
+/**
+ * tmux's lines, top to bottom: a folded row is one line under its header,
+ * the open row the rest of a window two lines taller for every folded row
+ * past the first (`layout::fold_extra_rows`, tmuxy-core).
+ */
+function tmuxRows(rows: Row[], open: number) {
+  const folded = rows.length - 1;
+  const windowRows = STACK_ROWS + 2 * Math.max(0, folded - 1);
+  const openHeight = windowRows - 1 - 2 * folded;
   let y = 1;
   return rows.map((_, k) => {
     const place = { y, height: k === open ? openHeight : 1 };
@@ -71,21 +77,14 @@ function todayRows(rows: Row[], open: number) {
   });
 }
 
-/** Proposed: the folded rows in the two rows of the fold area, the open row the rest. */
-function foldedRows(rows: Row[], open: number) {
-  const shares = foldRows(open, rows.length - 1 - open);
-  const heights = [...shares.above, STACK_ROWS - FOLD_ROWS, ...shares.below];
-  let row = 0;
-  return rows.map((_, k) => {
-    const rowsDrawn = heights[k];
-    const at = row;
-    row += rowsDrawn;
-    if (k === open) return { y: at + 1, height: rowsDrawn - 1 };
-    const step = foldStep(Math.abs(k - open) - 1);
-    // tmux's own place does not matter here: one folded line, for the padding's share-out.
-    return { y: 1, height: 1, fold: { row: at, rows: rowsDrawn, step } };
-  });
-}
+const treeOf = (rows: Row[]): PaneTree => ({
+  vertical: true,
+  children: rows.map((row) =>
+    row.length === 1
+      ? PaneId.make(row[0].id)
+      : { vertical: false, children: row.map((m) => PaneId.make(m.id)) },
+  ),
+});
 
 /**
  * A tab of `rows`, top to bottom, `open` the row that is open and `active`
@@ -96,14 +95,13 @@ export function stackScene(
   rows: Row[],
   open: number,
   active: string,
-  layout: StackLayout,
   extra: MockPaneSpec[] = [],
 ): MockScene {
-  const places = layout === 'today' ? todayRows(rows, open) : foldedRows(rows, open);
+  const places = tmuxRows(rows, open);
   const panes = rows.flatMap((row, k) =>
-    row.map((m, i) => ({ ...member(m, i, row, active), ...places[k] })),
+    row.map((m, i) => ({ ...member(m, i, row, active), ...places[k], tmuxId: PaneId.make(m.id) })),
   );
-  return { ...base, tree: null, panes: [...panes, ...extra] };
+  return { ...base, tree: null, panes: [...foldStack(panes, treeOf(rows)), ...extra] };
 }
 
 /** One pane of a stack scene, by id: what a demo draws once more, hidden, to show it later. */

@@ -1,6 +1,6 @@
 /**
  * The `Proposed pane motions` section of the `Every motion` page: a summary
- * table, the proposed look, then each proposal (`motionsProposed.tsx`,
+ * table, the stack look, then each proposal (`motionsProposed.tsx`,
  * `motionsGroups.tsx`) with what is off today, what it would do, its timing,
  * and its two demos side by side, the app today on the left and the mock on
  * the right. Then the pane motions looked at and left alone. The mocks
@@ -105,19 +105,6 @@ function ProposalSection({ proposal: p }: { proposal: Proposal }) {
   );
 }
 
-/**
- * Where every mock looks unlike the app, on purpose: the proposed look
- * (`aheadLook.css`), a stack's folded rows. Each item: what the mock draws, then what the app draws
- * today.
- */
-const PROPOSED_LOOK: [string, string, string][] = [
-  [
-    'Pane stack',
-    'each row folded to its header is a card behind the open one: one step back it stands in 12px from each side and is drawn at 0.8; each step further, 12px more and 0.8 of the one in front, up to five steps (0.8, 0.64, 0.51, 0.41, 0.33). All the folded rows share a fixed area two rows tall, so the open row always keeps the tab’s rows minus two (below).',
-    'every folded row two rows of its own, as wide as the open one, at full strength.',
-  ],
-];
-
 /** Pane motions looked at, and why each is fine as it is. */
 const LEFT_ALONE: [string, string][] = [
   [
@@ -156,18 +143,7 @@ export function MotionProposals() {
       </p>
       <PlaybackStatus />
       <ProposalTable />
-      <h3 id="proposed-look">Proposed look</h3>
-      <p>
-        Every mock draws this look: on this page, both sides of a pair. No static UI check draws a
-        stack.
-      </p>
-      <ul data-proposed-look>
-        {PROPOSED_LOOK.map(([what, mock, app]) => (
-          <li key={what}>
-            <strong>{what}</strong>: {mock} The app today: {app}
-          </li>
-        ))}
-      </ul>
+      <h3 id="stack-look">Pane stack</h3>
       <StackLook />
       <p>
         <strong>Timing.</strong> The pane curve puts a third of the travel in the first frame and

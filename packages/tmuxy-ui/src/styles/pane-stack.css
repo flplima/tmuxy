@@ -1,0 +1,73 @@
+/* A stack (`@tmuxy-collapsible`): every row but the open one folded into the
+   two-row fold area (domain/stackFold.ts). A folded row is drawn as a card
+   stacked behind the open one, each step back standing in `--stack-in` from
+   each side and drawn at `--stack-fade` (PaneLayout sets both from the
+   step: 12px and 0.8 a step, up to five steps). The pane's box, which the
+   motion checks and the drag hit tests read, stays where the fold area puts
+   it; the card is drawn on `::before` inside it, and the pane clips 6px
+   outside its box, where the card's outline is. A folded row of two panes
+   side by side stands in on its outer sides only. */
+.pane-layout-item.pane-stack-card {
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  background: none;
+  box-shadow: none;
+  outline-color: transparent;
+  isolation: isolate;
+}
+
+/* The pane's own card, as `.pane-layout-item` draws it, on its border box. */
+.pane-layout-item.pane-stack-card::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--pane-inset)) var(--stack-in) 0;
+  z-index: -1;
+  box-sizing: border-box;
+  border: inherit;
+  border-radius: inherit;
+  background:
+    var(--pane-bg-image),
+    color-mix(
+      in srgb,
+      var(--term-background) calc(var(--inactive-pane-opacity) * 100%),
+      transparent
+    );
+  background-clip: padding-box;
+  box-shadow: var(--pane-shadow);
+  outline: var(--pane-outline-width) solid color-mix(in srgb, var(--border-medium) 35%, transparent);
+  opacity: var(--stack-fade);
+}
+
+.pane-layout-item.pane-stack-card > .pane-wrapper {
+  margin-inline: var(--stack-in);
+  opacity: var(--stack-fade);
+}
+
+.pane-layout-item.pane-stack-left::before {
+  inset-inline-end: calc(-1 * var(--pane-inset-x));
+}
+
+.pane-layout-item.pane-stack-right::before {
+  inset-inline-start: calc(-1 * var(--pane-inset-x));
+}
+
+.pane-layout-item.pane-stack-middle::before {
+  inset-inline: calc(-1 * var(--pane-inset-x));
+}
+
+.pane-layout-item.pane-stack-left > .pane-wrapper {
+  margin-inline-end: 0;
+}
+
+.pane-layout-item.pane-stack-right > .pane-wrapper {
+  margin-inline-start: 0;
+}
+
+.pane-layout-item.pane-stack-middle > .pane-wrapper {
+  margin-inline: 0;
+}
+
+/* A card thinner than its header shows only its edge. */
+.pane-layout-item.pane-stack-edge > .pane-wrapper {
+  visibility: hidden;
+}

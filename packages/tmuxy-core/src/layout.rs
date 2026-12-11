@@ -367,6 +367,53 @@ fn collapsed_height(index: usize, node: &Node) -> u32 {
 /// stack, the active pane is not in it, the rows already have these heights,
 /// or the window is too short to hold the collapsed rows.
 pub fn collapse_first_level(layout: &str, active_pane: u32) -> Option<String> {
+    collapse_first_level_at(layout, active_pane, None)
+}
+
+/// How many lines taller than the screen a stacked window is made, so the
+/// open row keeps the screen's rows minus two whatever is folded: the UI
+/// draws every folded row inside the same two rows (`domain/stackFold.ts`),
+/// while tmux gives each folded row its own lines, its minimum height and
+/// its header. Two lines for every folded row past the first; a folded row
+/// that is itself rows over rows adds its own minimum less one. Zero when
+/// the root is not a vertical stack or the active pane is not in it.
+pub fn fold_extra_rows(layout: &str, active_pane: u32) -> u32 {
+    let Some(Node::Split {
+        vertical: true,
+        children,
+        ..
+    }) = parse(layout)
+    else {
+        return 0;
+    };
+    let Some(active) = children.iter().position(|c| c.contains_pane(active_pane)) else {
+        return 0;
+    };
+    // Each folded row's lines on screen in tmux: its minimum, and its header
+    // (the separator above it, or the top row's own first line).
+    let folded: u32 = children
+        .iter()
+        .enumerate()
+        .filter(|(k, _)| *k != active)
+        .map(|(_, c)| c.min_height() + 1)
+        .sum();
+    folded.saturating_sub(FOLD_ROWS)
+}
+
+/// The rows on screen every folded row of a stack shares (`FOLD_ROWS` in
+/// `domain/stackFold.ts`).
+pub const FOLD_ROWS: u32 = 2;
+
+/// [`collapse_first_level`], for a window about to be resized to `size`
+/// (cols, rows): the rows are fitted to that box, so a `select-layout` right
+/// behind the `resizew` lands the collapsed shape at the new size. With a
+/// size given, the layout is always returned, even when its rows already
+/// have these heights at the old size.
+pub fn collapse_first_level_at(
+    layout: &str,
+    active_pane: u32,
+    size: Option<(u32, u32)>,
+) -> Option<String> {
     let mut root = parse(layout)?;
     let Node::Split {
         w,
@@ -379,6 +426,10 @@ pub fn collapse_first_level(layout: &str, active_pane: u32) -> Option<String> {
     else {
         return None;
     };
+    if let Some((cols, rows)) = size {
+        *w = cols;
+        *h = rows;
+    }
     let active = children.iter().position(|c| c.contains_pane(active_pane))?;
     let (w, h, x, y) = (*w, *h, *x, *y);
     let n = children.len() as u32;
@@ -403,7 +454,7 @@ pub fn collapse_first_level(layout: &str, active_pane: u32) -> Option<String> {
             }
         })
         .collect();
-    if collapsed_in_shape(children, &targets, active) {
+    if size.is_none() && collapsed_in_shape(children, &targets, active) {
         return None;
     }
     let mut cy = y;

@@ -70,34 +70,10 @@ impl<W> MonitorCore<W> {
     /// the float's box.
     pub(super) fn size_windows(&mut self) -> Option<Action<W>> {
         let (cols, rows) = self.client_size?;
-        let (viewport_windows, sidebar_windows, float_windows) =
-            self.aggregator.window_ids_by_sizing();
-        if viewport_windows.is_empty() && sidebar_windows.is_empty() && float_windows.is_empty() {
+        let desired = self.desired_sizes((cols, rows));
+        if desired.is_empty() {
             return None;
         }
-        // A sidebar runs the full height of the app body in its own column
-        // width. It keeps the viewport's rows unless the client set the rows
-        // its column holds (the dock's rows are shorter than the pane grid's
-        // — see `tmux_options::SIDEBAR_ROWS`).
-        let desired: Vec<(WindowId, (u32, u32))> = viewport_windows
-            .into_iter()
-            .map(|wid| (wid, (cols, rows)))
-            .chain(
-                sidebar_windows
-                    .into_iter()
-                    .map(|(wid, sidebar_cols, sidebar_rows)| {
-                        (wid, (sidebar_cols, sidebar_rows.unwrap_or(rows).max(1)))
-                    }),
-            )
-            .chain(
-                float_windows
-                    .into_iter()
-                    .map(|(wid, float_cols, float_rows)| {
-                        (wid, float_size((float_cols, float_rows), (cols, rows)))
-                    }),
-            )
-            .collect();
-
         let live: HashSet<&WindowId> = desired.iter().map(|(wid, _)| wid).collect();
         self.resize_attempts.retain(|wid, _| live.contains(wid));
         self.resize_given_up.retain(|wid| live.contains(wid));
@@ -144,6 +120,8 @@ impl<W> MonitorCore<W> {
         for (wid, size) in pending {
             self.resize_given_up.remove(wid);
             commands.push(resize_command(wid, *size));
+            // A stack's rows folded again at the new size, in the same batch.
+            commands.extend(self.aggregator.fold_layout_command(wid, *size));
             match self.resize_attempts.get_mut(wid) {
                 Some(entry) if entry.0 == *size => {
                     entry.1 = entry.1.saturating_add(1);
@@ -155,5 +133,40 @@ impl<W> MonitorCore<W> {
             }
         }
         Some(Action::Send(commands))
+    }
+
+    /// The size each sized window is asked for at the client's `(cols, rows)`.
+    fn desired_sizes(&self, (cols, rows): (u32, u32)) -> Vec<(WindowId, (u32, u32))> {
+        let (viewport_windows, sidebar_windows, float_windows) =
+            self.aggregator.window_ids_by_sizing();
+        // A sidebar runs the full height of the app body in its own column
+        // width. It keeps the viewport's rows unless the client set the rows
+        // its column holds (the dock's rows are shorter than the pane grid's
+        // — see `tmux_options::SIDEBAR_ROWS`).
+        // A stacked tab is taller than the viewport by the lines its folded
+        // rows take past the two rows the client draws them in
+        // (`layout::fold_extra_rows`), so its open row keeps the viewport's
+        // rows minus two. A float is sized from the viewport, never from it.
+        viewport_windows
+            .into_iter()
+            .map(|wid| {
+                let extra = self.aggregator.fold_extra_rows(&wid);
+                (wid, (cols, rows + extra))
+            })
+            .chain(
+                sidebar_windows
+                    .into_iter()
+                    .map(|(wid, sidebar_cols, sidebar_rows)| {
+                        (wid, (sidebar_cols, sidebar_rows.unwrap_or(rows).max(1)))
+                    }),
+            )
+            .chain(
+                float_windows
+                    .into_iter()
+                    .map(|(wid, float_cols, float_rows)| {
+                        (wid, float_size((float_cols, float_rows), (cols, rows)))
+                    }),
+            )
+            .collect()
     }
 }

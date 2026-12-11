@@ -19,8 +19,9 @@ import type { PaneTree } from '../../domain/wire';
 import { CloseGlyph, MenuGlyph, OverviewGlyph, SidebarGlyph, TERMINAL_GLYPH } from './mockGlyphs';
 import type { MockRun } from './mockCells';
 import { stackSteps } from './mockStack';
+import { stackFade, stackInset, type PaneFold } from '../../domain/stackFold';
 import './uiMock.css';
-import './aheadLook.css';
+import './mockStack.css';
 
 export interface MockPaneSpec {
   id: string;
@@ -42,12 +43,12 @@ export interface MockPaneSpec {
   /** Which member is shown, by its place in `members`. */
   shown?: number;
   /**
-   * A folded card in a stack's fixed fold area (`stackFold.ts`): the rows it
-   * is drawn on, in fractions of a row, in place of tmux's own, and its step back.
+   * A folded card in a stack's fixed fold area (domain/stackFold.ts, as the
+   * app maps it): the rows it is drawn on, in fractions of a row, in place of
+   * tmux's own, its step back, and which side of a folded row of panes side
+   * by side it is (its card stands in on its outer side only).
    */
-  fold?: { row: number; rows: number; step: number };
-  /** One half of a folded row of two panes side by side: its card stands in on its outer side only. */
-  half?: 'left' | 'right';
+  fold?: PaneFold;
 }
 
 export interface MockHint {
@@ -56,7 +57,8 @@ export interface MockHint {
 }
 
 export interface MockScene {
-  tabs: { name: string; active: boolean }[];
+  /** `stacked`: the tab's rows are a stack (`@tmuxy-collapsible`), which its badge shows. */
+  tabs: { name: string; active: boolean; stacked?: boolean }[];
   panes: MockPaneSpec[];
   /** tmux's split tree, which the padding is shared along. */
   tree: PaneTree | null;
@@ -105,6 +107,9 @@ export function useThemeCell(): ThemeCell {
 const NUMERALS = '➊➋➌➍➎➏➐➑➒';
 
 /** The tab list, then the new tab and Tab Overview buttons after it (the phone's strip too). */
+/** The Nerd Font stacked-panes glyph a stacked tab's badge shows (components/bars/TabArea.tsx). */
+const STACK_GLYPH = '\uf51e';
+
 export function MockTabStrip({ tabs }: { tabs: MockScene['tabs'] }) {
   return (
     <>
@@ -117,6 +122,11 @@ export function MockTabStrip({ tabs }: { tabs: MockScene['tabs'] }) {
           >
             <span className="uim-tab-n">{NUMERALS[i]}</span>
             <span className="uim-tab-name">{tab.name}</span>
+            {tab.stacked && (
+              <span className="uim-tab-flag" aria-label="Stacked Panes">
+                {STACK_GLYPH}
+              </span>
+            )}
             <span className="uim-tab-x">
               <span>
                 <CloseGlyph />
@@ -267,14 +277,20 @@ export function MockPane({
   stack?: number;
 }) {
   const { Tag, label } = mark(plain, 'section', `Mock pane ${pane.id}`);
+  const step = pane.fold?.step ?? stack;
+  // The step back's inset and strength, as the app draws them (PaneLayout).
+  const stepLook = step && {
+    '--uim-stack-in': `${stackInset(step)}px`,
+    '--uim-stack-fade': stackFade(step),
+  };
   return (
     <Tag
       className={pane.active ? 'uim-pane uim-pane-on' : 'uim-pane'}
       data-pane-id={pane.id}
-      data-stack-step={pane.fold?.step ?? stack}
-      data-stack-half={pane.half}
+      data-stack-step={step}
+      data-stack-half={pane.fold?.half}
       aria-label={label}
-      style={paneVars(pane, slack)}
+      style={{ ...paneVars(pane, slack), ...stepLook }}
     >
       {(pane.fold || stack) && <span className="uim-stack-card" aria-hidden="true" />}
       {pane.members ? (

@@ -107,3 +107,67 @@ fn refuses_a_window_too_short_for_its_rows() {
     assert_eq!(collapse_first_level(layout, 1), None);
     assert_eq!(even_first_level(layout), None);
 }
+
+/// `n` full-width rows of 1 line under the first's header, the last open: a
+/// stack as `collapse_first_level` leaves it in a window `rows` tall.
+fn stack_of(n: u32, rows: u32) -> String {
+    let mut cells = Vec::new();
+    let mut y = 0;
+    for k in 0..n {
+        let h = if k == n - 1 {
+            rows - y
+        } else if k == 0 {
+            2
+        } else {
+            1
+        };
+        cells.push(format!("80x{h},0,{y},{k}"));
+        y += h + 1;
+    }
+    format!("0000,80x{rows},0,0[{}]", cells.join(","))
+}
+
+#[test]
+fn a_stack_is_two_lines_taller_for_every_folded_row_past_the_first() {
+    // One folded row: its header and its line are the fold area itself.
+    assert_eq!(fold_extra_rows(&stack_of(2, 40), 1), 0);
+    assert_eq!(fold_extra_rows(&stack_of(4, 40), 3), 4);
+    // 40 rows on screen, 5 folded: a window of 48, the open row 37 lines.
+    assert_eq!(fold_extra_rows(&stack_of(6, 40), 5), 8);
+    // Which row is open does not matter, only how many are folded.
+    assert_eq!(fold_extra_rows(&stack_of(6, 40), 0), 8);
+    assert_eq!(fold_extra_rows(&stack_of(6, 40), 2), 8);
+}
+
+#[test]
+fn a_folded_row_of_rows_adds_its_own_minimum_less_one() {
+    // The top row is two panes stacked (a minimum of three lines), folded.
+    let layout = "0000,80x32,0,0[80x15,0,0[80x7,0,0,1,80x7,0,8,2],80x16,0,16,3]";
+    assert_eq!(fold_extra_rows(layout, 3), 2);
+    // A folded row of two panes side by side is one line, as a single pane.
+    let side = "0000,80x32,0,0[80x15,0,0{40x15,0,0,1,39x15,41,0,2},80x16,0,16,3]";
+    assert_eq!(fold_extra_rows(side, 3), 0);
+}
+
+#[test]
+fn no_extra_rows_outside_a_stack() {
+    assert_eq!(fold_extra_rows(MANUAL, 1), 0);
+    assert_eq!(fold_extra_rows("0000,80x32,0,0,1", 1), 0);
+    assert_eq!(fold_extra_rows(&stack_of(3, 40), 9), 0);
+}
+
+#[test]
+fn collapses_at_the_size_the_window_is_about_to_take() {
+    // Five rows folded over the open one in a 40-row window, resized to 48:
+    // the folded rows keep their lines and the open row takes the rest.
+    let out = collapse_first_level_at(&stack_of(6, 40), 5, Some((80, 48))).expect("relayout");
+    assert_eq!(first_level_heights(&out), Some(vec![2, 1, 1, 1, 1, 37]));
+    let Some(Node::Split { h, .. }) = parse(&out) else {
+        panic!()
+    };
+    assert_eq!(h, 48);
+    // Already in shape at the old size, it is still sent for the new one.
+    let tall = collapse_first_level(&stack_of(6, 48), 5);
+    assert_eq!(tall, None);
+    assert!(collapse_first_level_at(&stack_of(6, 48), 5, Some((80, 48))).is_some());
+}

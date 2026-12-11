@@ -112,14 +112,26 @@ function comparePane(id: string, roots: Roots, tolPx: number): Mismatch[] {
   const pair = (app: string, mock: string) => [find(appPane, app), find(mockPane, mock)] as const;
   const [appHead, mockHead] = pair('.pane-header', '.uim-head');
   const [appTitle, mockTitle] = pair('.pane-tab-title', '.uim-title');
+  // A stack's folded card draws its header alone: the app has no text there,
+  // and the mock hides its own.
+  const folded = appPane.classList.contains('pane-stack-card');
+  const text = folded
+    ? compareText(
+        `pane ${id} text`,
+        'hidden',
+        getComputedStyle(find(mockPane, '.uim-text-area')).visibility,
+      )
+    : compareBox(`pane ${id} text`, ...pair('[role=log]', '.uim-text'), roots, tolPx);
   const out: Mismatch[] = [
     ...compareBox(`pane ${id}`, appPane, mockPane, roots, tolPx),
     ...compareBox(`pane ${id} header`, appHead, mockHead, roots, tolPx),
     ...compareBox(`pane ${id} title`, appTitle, mockTitle, roots, tolPx),
     ...compareBox(`pane ${id} close`, ...pair('.pane-header-close', '.uim-close'), roots, tolPx),
-    ...compareBox(`pane ${id} text`, ...pair('[role=log]', '.uim-text'), roots, tolPx),
+    ...text,
   ];
-  const [ap, mp] = [getComputedStyle(appPane), getComputedStyle(mockPane)];
+  // In a stack the mock draws a pane's surface on a child it can stand in (mockStack.css).
+  const mockSurface = mockPane.querySelector(':scope > .uim-stack-card') ?? mockPane;
+  const [ap, mp] = [getComputedStyle(appPane), getComputedStyle(folded ? mockPane : mockSurface)];
   const [ah, mh] = [getComputedStyle(appHead), getComputedStyle(mockHead)];
   const [aLine, mLine] = [
     getComputedStyle(appHead, '::after'),
@@ -141,7 +153,7 @@ function comparePane(id: string, roots: Roots, tolPx: number): Mismatch[] {
       getComputedStyle(mockTitle),
       'color',
     ),
-    ...comparePaneTexts(id, appPane, mockPane, roots, tolPx),
+    ...comparePaneTexts(id, appPane, mockPane, roots, tolPx, folded),
   );
   return out;
 }

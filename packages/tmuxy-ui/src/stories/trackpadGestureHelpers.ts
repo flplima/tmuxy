@@ -66,8 +66,13 @@ export class Fingers {
 }
 export const repeat = (step: number, n: number) => Array.from({ length: n }, () => step);
 
-/** One pinch step per value over `el`, as ctrl+wheel (WebKitGTK's dialect). */
-export async function pinchSteps(el: Element, steps: number[]) {
+/**
+ * One pinch step per value over `el`, as ctrl+wheel (WebKitGTK's dialect).
+ * Resolves to when the last step went out: this dialect has no lift, the
+ * fingers read as lifted once no step comes for `PINCH_IDLE_MS`.
+ */
+export async function pinchSteps(el: Element, steps: number[]): Promise<number> {
+  let last = performance.now();
   for (const step of steps) {
     el.dispatchEvent(
       new WheelEvent('wheel', {
@@ -78,9 +83,11 @@ export async function pinchSteps(el: Element, steps: number[]) {
         deltaY: step,
       }),
     );
+    last = performance.now();
     await wait(0);
   }
   await nextFrame();
+  return last;
 }
 
 /** A WebKit gesture event (the macOS WKWebView) over `el`. */

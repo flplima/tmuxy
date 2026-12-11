@@ -2,7 +2,6 @@ import type { Scenario } from '../scenario';
 import { TmuxOp, toTmuxCommand } from '../../../domain/commands';
 import { SCRIPTS_DIR } from '../../../domain/tmuxyConstants.gen';
 import { PaneId } from '../../../domain/ids';
-import { script } from '../../../domain/commandHelpers';
 
 /**
  * A stack, as PANE mode's `s` makes one: `%0` turned into a stack with a new
@@ -29,8 +28,9 @@ const scenario: Scenario = {
     },
     {
       state: 'evened',
-      // The app's own toggle, as `prefix p S` and the tab menu send it.
-      run: [script('stack', 'toggle', '#{window_id}')],
+      // The toggle `prefix p S` runs (its essentials alias), which has the
+      // windows listed again behind it: tmux announces no option change.
+      run: ['tmuxy-stack-toggle'],
     },
   ],
 };
