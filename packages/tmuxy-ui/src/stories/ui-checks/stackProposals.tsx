@@ -8,12 +8,17 @@
 import { listed, type Step } from './motionEntry';
 import { PiecePair } from './ProposalPair';
 import type { Proposal } from './motionsProposed';
-import { AT_ONCE, PANE_ENTER, PANE_SIZE, POINTER_WAITS } from './motionReference';
+import {
+  AT_ONCE,
+  GROUP_CUE,
+  GROUP_GHOST_OPACITY,
+  PANE_ENTER,
+  PANE_SIZE,
+  POINTER_WAITS,
+} from './motionReference';
 import {
   CLOSE_FADE_OUT,
   CLOSE_FOLD,
-  GROUP_CUE,
-  GROUP_GHOST_OPACITY,
   REDUCED_FADE,
   SPLIT_FADE_IN,
   SPLIT_GROW,

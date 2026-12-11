@@ -15,6 +15,12 @@
  * a member moves along its group's order, an ungrouped pane joins the group
  * of the header it is dropped on, and a parked member dragged out by its tab
  * leaves the group. These also wait for the release.
+ *
+ * With Shift held a drag is about the group anywhere on a pane, never a swap:
+ * over another pane it joins that pane's group, and a parked member over a
+ * pane leaves beside it on the half under the pointer. Shift is read on every
+ * move and on the key itself, so pressing or letting it go mid-drag changes
+ * the drop where the pointer rests.
  */
 
 import { setup, assign, sendParent, enqueueActions, fromCallback, raise, cancel } from 'xstate';
@@ -34,6 +40,7 @@ import {
   headerBands,
   leaveOp,
   sameGroupDrop,
+  shiftJoinAt,
   sideOf,
 } from './groupDrop';
 import { centeringOffset, gridExtent, paneBox } from '../../domain/paneGeometry';
@@ -64,8 +71,19 @@ export const dragMachine = setup({
     pointerTracker: fromCallback(({ sendBack }) => {
       // Fire start haptic in event handler context (required for navigator.vibrate)
       haptics.trigger('medium');
-      const onMove = (e: MouseEvent) =>
-        sendBack({ type: 'DRAG_MOVE', clientX: e.clientX, clientY: e.clientY });
+      // The last place and Shift state, so the key alone can move the drop.
+      let last = { clientX: 0, clientY: 0, shift: false };
+      let moved = false;
+      const report = (clientX: number, clientY: number, shift: boolean) => {
+        last = { clientX, clientY, shift };
+        moved = true;
+        sendBack({ type: 'DRAG_MOVE', ...last });
+      };
+      const onMove = (e: MouseEvent) => report(e.clientX, e.clientY, e.shiftKey);
+      const onShift = (e: KeyboardEvent) => {
+        if (e.key !== 'Shift' || !moved || e.shiftKey === last.shift) return;
+        report(last.clientX, last.clientY, e.shiftKey);
+      };
       const onUp = () => {
         haptics.trigger('success');
         sendBack({ type: 'DRAG_END' });
@@ -73,7 +91,7 @@ export const dragMachine = setup({
       const onTouchMove = (e: TouchEvent) => {
         e.preventDefault();
         const t = e.touches[0];
-        sendBack({ type: 'DRAG_MOVE', clientX: t.clientX, clientY: t.clientY });
+        report(t.clientX, t.clientY, false);
       };
       const onTouchEnd = () => {
         haptics.trigger('success');
@@ -81,12 +99,16 @@ export const dragMachine = setup({
       };
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
+      window.addEventListener('keydown', onShift);
+      window.addEventListener('keyup', onShift);
       window.addEventListener('touchmove', onTouchMove, { passive: false });
       window.addEventListener('touchend', onTouchEnd);
       window.addEventListener('touchcancel', onTouchEnd);
       return () => {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('keydown', onShift);
+        window.removeEventListener('keyup', onShift);
         window.removeEventListener('touchmove', onTouchMove);
         window.removeEventListener('touchend', onTouchEnd);
         window.removeEventListener('touchcancel', onTouchEnd);
@@ -132,6 +154,7 @@ export const dragMachine = setup({
                   gridExtent(event.panes, null, { cols: 0, rows: 0 }).cols * event.charWidth +
                     event.slack.width,
                 ),
+                area: { left: event.containerLeft, top: event.containerTop },
                 originalX: pane?.x ?? 0,
                 originalY: pane?.y ?? 0,
                 originalWidth: pane?.width ?? 0,
@@ -144,6 +167,7 @@ export const dragMachine = setup({
                 groupDrop: null,
                 memberDrag: event.memberDrag,
                 leaveSide: null,
+                shift: false,
               };
               return {
                 drag,
@@ -193,6 +217,7 @@ export const dragMachine = setup({
             };
 
             const origin = context.drag.origin;
+            const shift = event.shift;
 
             // Use cursor position (container-relative) for hit-testing.
             // This correctly handles dragging large panes onto smaller targets,
@@ -213,6 +238,7 @@ export const dragMachine = setup({
                 tabDrop,
                 groupDrop: null,
                 leaveSide: null,
+                shift,
                 currentX: event.clientX,
                 currentY: event.clientY,
               });
@@ -222,8 +248,39 @@ export const dragMachine = setup({
             const cursorContainerX = event.clientX - context.containerLeft;
             const cursorContainerY = event.clientY - context.containerTop;
 
-            // Over a header the gesture is about the group, and nothing swaps.
             const draggedId = context.drag.draggedPaneId;
+            const paneUnder = () =>
+              findSwapTarget(
+                context.panes,
+                draggedId,
+                cursorContainerX,
+                cursorContainerY,
+                context.charWidth,
+                context.charHeight,
+                origin,
+                context.slack,
+              );
+
+            // Shift held, an on-screen pane joins the pane under the pointer,
+            // wherever on it; nothing swaps.
+            if (shift && !context.drag.memberDrag) {
+              const found = shiftJoinAt(context.groups, draggedId, paneUnder());
+              restOver({
+                ...context.drag,
+                targetPaneId: null,
+                tabDrop: null,
+                groupDrop: sameGroupDrop(found, context.drag.groupDrop)
+                  ? context.drag.groupDrop
+                  : found,
+                leaveSide: null,
+                shift,
+                currentX: event.clientX,
+                currentY: event.clientY,
+              });
+              return;
+            }
+
+            // Over a header the gesture is about the group, and nothing swaps.
             const foundGroupDrop = groupDropAt(
               headerBands(
                 context.panes,
@@ -238,7 +295,8 @@ export const dragMachine = setup({
               cursorContainerX,
               cursorContainerY,
             );
-            if (foundGroupDrop) {
+            // Shift held, a parked member's drop is the half of a pane, its header too.
+            if (foundGroupDrop && !(shift && context.drag.memberDrag)) {
               const groupDrop = sameGroupDrop(foundGroupDrop, context.drag.groupDrop)
                 ? context.drag.groupDrop
                 : foundGroupDrop;
@@ -248,6 +306,7 @@ export const dragMachine = setup({
                 tabDrop: null,
                 groupDrop,
                 leaveSide: null,
+                shift,
                 currentX: event.clientX,
                 currentY: event.clientY,
               });
@@ -257,16 +316,7 @@ export const dragMachine = setup({
             // A parked member is not on screen to swap: the pane under the
             // pointer is where it would leave its group to, beside it.
             if (context.drag.memberDrag) {
-              const target = findSwapTarget(
-                context.panes,
-                draggedId,
-                cursorContainerX,
-                cursorContainerY,
-                context.charWidth,
-                context.charHeight,
-                origin,
-                context.slack,
-              );
+              const target = paneUnder();
               const pane = context.panes.find((p) => p.tmuxId === target);
               const leaveSide = pane
                 ? sideOf(
@@ -288,6 +338,7 @@ export const dragMachine = setup({
                 tabDrop: null,
                 groupDrop: null,
                 leaveSide,
+                shift,
                 currentX: event.clientX,
                 currentY: event.clientY,
                 ghostX: pane?.x ?? context.drag.ghostX,
@@ -298,16 +349,7 @@ export const dragMachine = setup({
               return;
             }
 
-            const targetPaneId = findSwapTarget(
-              context.panes,
-              context.drag.draggedPaneId,
-              cursorContainerX,
-              cursorContainerY,
-              context.charWidth,
-              context.charHeight,
-              origin,
-              context.slack,
-            );
+            const targetPaneId = paneUnder();
 
             // A pane swaps once the pointer has rested on it for a moment: one
             // the pointer only crosses — on its way to a header above it, say
@@ -340,6 +382,7 @@ export const dragMachine = setup({
                   targetPaneId: targetPaneId === null ? null : context.drag.targetPaneId,
                   tabDrop: null,
                   groupDrop: null,
+                  shift,
                   currentX: event.clientX,
                   currentY: event.clientY,
                 },

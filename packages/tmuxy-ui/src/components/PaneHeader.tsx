@@ -1,8 +1,13 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
-import { selectDraggedPaneId, selectGroupDrop } from '../machines/selectors/layout';
+import {
+  selectDraggedPaneId,
+  selectGroupDrop,
+  selectShiftJoinTarget,
+  selectShiftLeave,
+} from '../machines/selectors/layout';
 import { useAppSelector, useAppSend, usePane, usePaneGroup } from '../machines/appHooks';
 import { PaneContextMenu } from './PaneContextMenu';
-import { PaneTab } from './PaneTab';
+import { PaneTab, PaneTabGhost } from './PaneTab';
 import { Tooltip } from './Tooltip';
 import { selectKeyBindings } from '../machines/selectors/ui';
 import { PaneHeaderItems, type PaneHeaderScope } from './bars/PaneHeaderArea';
@@ -29,6 +34,21 @@ interface ContextMenuState {
   targetPaneId: PaneId | null;
 }
 
+/**
+ * What a Shift drag shows in this pane's header: the pane dragged onto it, as
+ * the tab it would become, and a parked member dragged out, whose tab stays
+ * as an empty place while the ghost of its pane carries its face.
+ */
+function useShiftDragTabs(paneId: PaneId) {
+  const joining = useAppSelector((c) =>
+    selectShiftJoinTarget(c) === paneId
+      ? (c.panes.find((p) => p.tmuxId === c.drag?.draggedPaneId) ?? null)
+      : null,
+  );
+  const leavingId = useAppSelector(selectShiftLeave)?.paneId ?? null;
+  return { joining, leavingId };
+}
+
 export function PaneHeader({
   paneId,
   titleOverride,
@@ -41,6 +61,7 @@ export function PaneHeader({
   const { groupPanes, activePaneId } = usePaneGroup(paneId);
   const groupDrop = useAppSelector(selectGroupDrop);
   const draggedPaneId = useAppSelector(selectDraggedPaneId);
+  const { joining, leavingId } = useShiftDragTabs(paneId);
   const tabsRef = useRef<HTMLDivElement>(null);
   const pendingDragRef = useRef<{ x: number; y: number } | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -107,6 +128,8 @@ export function PaneHeader({
 
   const tabPanes = groupPanes && groupPanes.length > 0 ? groupPanes : [pane];
   const isGroup = tabPanes.length > 1;
+  // With a join's ghost the header is shared out as a group's, one tab more.
+  const tabbed = isGroup || joining !== null;
   const activeTabId = activePaneId ?? tmuxId;
   // A group shows one member at a time; "marked" belongs to that one.
   const shownPane = tabPanes.find((p) => p.tmuxId === activeTabId) ?? pane;
@@ -301,7 +324,7 @@ export function PaneHeader({
   const itemScope: PaneHeaderScope = {
     pane,
     shownPane,
-    grouped: isGroup,
+    grouped: tabbed,
     titleOverride,
     keybindings,
     onMenu: handleMenuClick,
@@ -327,7 +350,7 @@ export function PaneHeader({
       {/* The tab list is the strip of titles alone: the icon button and ✕ beside
           it are buttons, which a tablist may not hold. */}
       <div
-        className={`pane-tabs${isGroup ? ' pane-tabs-group' : ''}`}
+        className={`pane-tabs${tabbed ? ' pane-tabs-group' : ''}`}
         ref={tabsRef}
         role="tablist"
         aria-label="Pane tabs"
@@ -349,14 +372,16 @@ export function PaneHeader({
               }
               onClick={(e) => handleTabClick(e, tabPane.tmuxId)}
               onContextMenu={(e) => handleContextMenu(e, tabPane.tmuxId)}
-              controls={isGroup ? controlsFor(tabPane.tmuxId) : null}
+              controls={tabbed ? controlsFor(tabPane.tmuxId) : null}
               onFaceClick={(e) => handleMenuClick(e, tabPane.tmuxId)}
-              faceless={!isGroup}
-              dropMark={dropMarkFor(index)}
+              faceless={!tabbed}
+              dropMark={joining ? null : dropMarkFor(index)}
               dragging={isGroup && draggedPaneId === tabPane.tmuxId}
+              placeholder={leavingId === tabPane.tmuxId}
             />
           );
         })}
+        {joining && <PaneTabGhost pane={joining} />}
       </div>
       <PaneHeaderItems area="pane-header.right" scope={itemScope} />
       {menuPaneId && (

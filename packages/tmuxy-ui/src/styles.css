@@ -240,6 +240,15 @@
   --transition-pane-zoom-fade: 100ms ease-out;
   --zoom-collapse-scale: 0.96;
   --zoom-others-in-delay: 60ms;
+  /* Pane groups (components/paneGroupMotion.ts): a member a switch brings
+     into view fades in where it is; a Shift drag's cue and ghosts come in on
+     the cue's clock, drawn at the ghost's strength; a joined pane fades as it
+     folds into its tab, a member taken out fades in as it opens out of it. */
+  --transition-group-switch: 120ms ease-out;
+  --transition-group-cue: 100ms ease-out;
+  --transition-group-join-fade: 120ms ease-out;
+  --transition-group-leave-fade: 90ms ease-out;
+  --group-ghost-opacity: 0.5;
 
   /* A hard offset block, like a TUI window's drop shadow. Light faces use
      0.25 (themes/*.css). */
@@ -351,5 +360,10 @@
     --transition-pane-zoom-fade: 80ms ease-out;
     --zoom-collapse-scale: 1;
     --zoom-others-in-delay: 0ms;
+    /* A group's boxes land at once; what joins or leaves fades where it is,
+       and the ghosts come at once. A switch's fade moves nothing: kept. */
+    --transition-group-cue: 0ms linear;
+    --transition-group-join-fade: 100ms ease-out;
+    --transition-group-leave-fade: 100ms ease-out;
   }
 }

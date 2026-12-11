@@ -262,10 +262,15 @@ export function screenText(state) {
 /** A line that is the shell's prompt, the trailing space trimmed off or not. */
 const PROMPT = /^\$( |$)/;
 
-/** Every shell is at its prompt; a pane running a widget draws none. */
+/**
+ * Every shell is at its prompt; a pane running a widget draws none, and a
+ * group's parked member (in a group, outside the window on screen) has no
+ * screen the server reads.
+ */
 const everyPanePrompted = (state) =>
   state.panes
     .filter((pane) => !pane.pane_widget)
+    .filter((pane) => !(pane.group_id && pane.window_id !== state.active_window_id))
     .every((pane) =>
       (pane.content ?? []).some((line) => PROMPT.test(line.map((c) => c.c ?? '').join(''))),
     );

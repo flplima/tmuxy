@@ -6,7 +6,9 @@ import {
   groupDropOp,
   headerBands,
   leaveOp,
+  shiftJoinAt,
   sideOf,
+  splitHalf,
   type HeaderBand,
 } from '../groupDrop';
 import type { TmuxPane } from '../../../domain/client';
@@ -65,6 +67,33 @@ describe('a pane dragged over a header', () => {
     expect(b.top).toBeLessThan(5 * 20);
     expect(b.bottom).toBeLessThanOrEqual(5 * 20 + 1);
     expect(b.right - b.left).toBeGreaterThanOrEqual(20 * 10);
+  });
+});
+
+describe('a Shift drag', () => {
+  const groups = { [gid('g1')]: { id: gid('g1'), paneIds: [pid('%1'), pid('%2')] } };
+
+  it('joins anywhere on a pane at its end: a plain pane makes two, a group one more', () => {
+    expect(shiftJoinAt(groups, pid('%9'), pid('%4'))).toEqual({
+      kind: 'join',
+      anchorPaneId: pid('%4'),
+      index: 1,
+    });
+    expect(shiftJoinAt(groups, pid('%9'), pid('%1'))).toMatchObject({ index: 2 });
+  });
+
+  it('joins nothing off every pane, or while the dragged pane is still in a group', () => {
+    expect(shiftJoinAt(groups, pid('%9'), null)).toBeNull();
+    expect(shiftJoinAt(groups, pid('%2'), pid('%4'))).toBeNull();
+  });
+
+  it('puts a leaving member on the half tmux gives it, the larger half when it goes first', () => {
+    // 80 columns: 40, the divider, 39.
+    const pane = { x: 0, y: 1, width: 80, height: 22 };
+    expect(splitHalf(pane, 'right')).toEqual({ x: 41, y: 1, width: 39, height: 22 });
+    expect(splitHalf(pane, 'left')).toEqual({ x: 0, y: 1, width: 40, height: 22 });
+    expect(splitHalf(pane, 'down')).toEqual({ x: 0, y: 13, width: 80, height: 10 });
+    expect(splitHalf(pane, 'up')).toEqual({ x: 0, y: 1, width: 80, height: 11 });
   });
 });
 

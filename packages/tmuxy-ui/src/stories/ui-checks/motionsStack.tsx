@@ -12,15 +12,8 @@ import type { ReactNode } from 'react';
 import type { DeskStage } from './mockStages';
 import { TERMINAL_GLYPH } from './mockGlyphs';
 import { pieceDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
-import { AT_ONCE, PANE_ENTER, PANE_SIZE } from './motionReference';
-import {
-  CLOSE_FOLD,
-  GROUP_GHOST_OPACITY,
-  SPLIT_GROW,
-  STACK_JOIN,
-  STACK_LEAVE,
-  STACK_SLIDE,
-} from './motionSpecs';
+import { AT_ONCE, GROUP_GHOST_OPACITY, PANE_ENTER, PANE_SIZE } from './motionReference';
+import { CLOSE_FOLD, SPLIT_GROW, STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
 import { paneOf, stackScene, type Row, type StackLayout } from './stackScenes';
 import type { MockScene } from './UiMock';
 import {

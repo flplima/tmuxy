@@ -7,6 +7,8 @@ import type { TmuxPane } from '../../domain/client';
 import { createMemoizedSelector } from './memoize';
 import type { TabDrop } from '../drag/tabStripDrop';
 import type { GroupDrop } from '../drag/groupDrop';
+import type { PaneId } from '../../domain/ids';
+import type { Side } from '../../domain/commands';
 import { dragCells, resizedBand } from '../resize/limits';
 import { DEFAULT_CHAR_WIDTH } from '../constants';
 
@@ -114,6 +116,40 @@ export function selectTabDrop(context: AppMachineContext): TabDrop | null {
 export function selectGroupDrop(context: AppMachineContext): GroupDrop | null {
   return context.drag?.groupDrop ?? null;
 }
+
+/** Whether the drag in progress has Shift held: about pane groups, its pane kept in place. */
+export function selectShiftDrag(context: AppMachineContext): boolean {
+  return context.drag?.shift ?? false;
+}
+
+/** The pane a Shift drag would join, which draws a ghost of the new tab in its header. */
+export function selectShiftJoinTarget(context: AppMachineContext): PaneId | null {
+  const drag = context.drag;
+  if (!drag?.shift || drag.memberDrag || drag.groupDrop?.kind !== 'join') return null;
+  return drag.groupDrop.anchorPaneId;
+}
+
+/** A parked member's Shift drag over a pane: where it would leave to. */
+export interface ShiftLeave {
+  paneId: PaneId;
+  targetId: PaneId;
+  side: Side;
+}
+
+export const selectShiftLeave = createMemoizedSelector(
+  (context: AppMachineContext) => ({
+    shift: context.drag?.shift,
+    member: context.drag?.memberDrag,
+    paneId: context.drag?.draggedPaneId,
+    targetId: context.drag?.targetPaneId,
+    side: context.drag?.leaveSide,
+  }),
+  (context: AppMachineContext): ShiftLeave | null => {
+    const drag = context.drag;
+    if (!drag?.shift || !drag.memberDrag || !drag.targetPaneId || !drag.leaveSide) return null;
+    return { paneId: drag.draggedPaneId, targetId: drag.targetPaneId, side: drag.leaveSide };
+  },
+);
 
 export function selectDragOffsetX(context: AppMachineContext): number {
   if (!context.drag) return 0;

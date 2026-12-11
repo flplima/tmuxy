@@ -11,12 +11,18 @@
 import type { Timeline } from 'animejs';
 import { part } from './demoParts';
 import { move, type Step } from './motionEntry';
-import { AT_ONCE, PANE_ENTER, PANE_SIZE, POINTER_WAITS, type Timing } from './motionReference';
+import {
+  AT_ONCE,
+  GROUP_CUE,
+  GROUP_GHOST_OPACITY,
+  PANE_ENTER,
+  PANE_SIZE,
+  POINTER_WAITS,
+  type Timing,
+} from './motionReference';
 import {
   CLOSE_FADE_OUT,
   CLOSE_FOLD,
-  GROUP_CUE,
-  GROUP_GHOST_OPACITY,
   SPLIT_FADE_IN,
   SPLIT_GROW,
   STACK_JOIN,

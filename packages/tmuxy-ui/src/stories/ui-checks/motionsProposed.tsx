@@ -14,7 +14,6 @@ import { listed, type StepInfo } from './motionEntry';
 import { ScenePair } from './ProposalPair';
 import * as S from './proposalSteps';
 import { REDUCED_FADE } from './motionSpecs';
-import { GROUP_PROPOSALS } from './motionsGroups';
 import { STACK_PROPOSALS } from './stackProposals';
 
 type Cost = 'small' | 'medium' | 'large';
@@ -130,6 +129,5 @@ export const PROPOSALS: Proposal[] = [
       />
     ),
   },
-  ...GROUP_PROPOSALS,
   ...STACK_PROPOSALS,
 ];

@@ -81,6 +81,7 @@ Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a
 | G1 | Group a pane with another (members become header tabs) | drag a pane onto a header | `pane-add-to-group` | `prefix =` `pane =` | `tmuxy pane group` | — | — | `tests/2-layout-navigation-groups.test.js` |
 | G2 | Switch, reorder or take out a member | click or drag a header tab | — | — | `tmuxy pane group` | — | — | `tests/2-layout-navigation-group-drag.test.js` |
 | G3 | Group a whole tab, or ungroup it | — | — | — | `tmuxy pane group` | — | — | `tests/8-pane-group-tab.test.js` |
+| G4 | Join a pane to a group, or take a member out, with Shift held: a ghost of the new tab, or of the pane on its half, shows where it lands | Shift-drag a pane onto another, or a member's tab out onto a pane | — | — | — | no: a pointer gesture; an agent groups with `tmuxy pane group` | — | `tests/2-layout-navigation-group-shift-drag.test.js › Shift-drag a pane onto another: a ghost tab splits its header…` |
 
 ## Floats
 

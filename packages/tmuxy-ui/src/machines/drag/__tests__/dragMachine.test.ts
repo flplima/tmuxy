@@ -23,7 +23,7 @@ type ParentEvent =
   | { type: 'FORWARD'; inner: DragMachineEvent };
 
 /** A parent that forwards drag events to the machine and records what it reports back. */
-function startDrag(panes: TmuxPane[]) {
+function startDrag(panes: TmuxPane[], memberDrag = false) {
   const updates: (DragState | null)[] = [];
   const ops: TmuxOp[] = [];
   const parent = setup({
@@ -55,7 +55,7 @@ function startDrag(panes: TmuxPane[]) {
     panesInWindow: panes.length,
     groups: {},
     slack: NO_SLACK,
-    memberDrag: false,
+    memberDrag,
   });
   return { send, updates, ops, stop: () => actor.stop() };
 }
@@ -74,16 +74,81 @@ describe('a pane drag hit-tests the grid PaneLayout draws', () => {
     expect(last(updates)?.origin).toEqual(drawn);
 
     // Just left of the drawn box is the dragged pane's own: nothing to swap.
-    send({ type: 'DRAG_MOVE', clientX: target.left - 1, clientY: target.top + 30 });
+    send({ type: 'DRAG_MOVE', clientX: target.left - 1, clientY: target.top + 30, shift: false });
     vi.advanceTimersByTime(SWAP_DWELL_MS);
     expect(ops).toEqual([]);
 
     // Just inside the drawn box, below its header (a header is a group drop).
-    send({ type: 'DRAG_MOVE', clientX: target.left + 1, clientY: target.top + CH + 1 });
+    send({
+      type: 'DRAG_MOVE',
+      clientX: target.left + 1,
+      clientY: target.top + CH + 1,
+      shift: false,
+    });
     vi.advanceTimersByTime(SWAP_DWELL_MS);
     expect(ops.map(toTmuxCommand)).toEqual([expect.stringContaining('swap-pane')]);
     expect(last(updates)?.targetPaneId).toBe(pid('%2'));
     expect(last(updates)?.origin).toEqual(drawn);
+    stop();
+  });
+});
+
+describe('a Shift drag is about the group, never a swap', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const panes = [pane('%1', 0, 40), pane('%2', 41, 38)];
+  const grid = gridPixelSize(gridExtent(panes, null, { cols: 0, rows: 0 }).cols, 21, CW, CH);
+  const drawn = centeringOffset(CONTAINER_WIDTH, grid.width);
+  const target = paneBox(panes[1], CW, CH, drawn.x, drawn.y);
+  const middle = {
+    clientX: target.left + target.width / 2,
+    clientY: target.top + target.height / 2,
+  };
+
+  it('joins the pane under the pointer, anywhere on it, on release, and swaps nothing', () => {
+    const { send, updates, ops, stop } = startDrag(panes);
+    send({ type: 'DRAG_MOVE', ...middle, shift: true });
+    vi.advanceTimersByTime(SWAP_DWELL_MS * 2);
+    expect(ops).toEqual([]);
+    expect(last(updates)).toMatchObject({
+      shift: true,
+      groupDrop: { kind: 'join', anchorPaneId: pid('%2'), index: 1 },
+    });
+    send({ type: 'DRAG_END' });
+    expect(ops.map(toTmuxCommand)).toEqual([expect.stringContaining('pane-group join %1 %2 1')]);
+    stop();
+  });
+
+  it('letting Shift go over the pane is a plain drag again: the join goes, a swap waits', () => {
+    const { send, updates, ops, stop } = startDrag(panes);
+    send({ type: 'DRAG_MOVE', ...middle, shift: true });
+    send({ type: 'DRAG_MOVE', ...middle, shift: false });
+    expect(last(updates)).toMatchObject({ shift: false, groupDrop: null });
+    vi.advanceTimersByTime(SWAP_DWELL_MS);
+    expect(ops.map(toTmuxCommand)).toEqual([expect.stringContaining('swap-pane')]);
+    stop();
+  });
+
+  it('a parked member leaves beside the pane on the side under the pointer, even over its header', () => {
+    // The member is parked: only the pane it would leave beside is on screen.
+    const { send, updates, ops, stop } = startDrag([pane('%7', 0, 40), panes[1]], true);
+    send({
+      type: 'DRAG_MOVE',
+      clientX: target.left + target.width - 2,
+      clientY: target.top + CH / 2,
+      shift: true,
+    });
+    expect(last(updates)).toMatchObject({
+      shift: true,
+      groupDrop: null,
+      targetPaneId: pid('%2'),
+      leaveSide: 'right',
+    });
+    send({ type: 'DRAG_END' });
+    expect(ops.map(toTmuxCommand)).toEqual([
+      expect.stringContaining('pane-group leave %7 --beside %2 right'),
+    ]);
     stop();
   });
 });

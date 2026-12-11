@@ -96,18 +96,20 @@ export const layoutModelUpdateActions = {
     // tab's topmost pane sits at y=1 under the row its header is drawn in. A
     // pane already on screen that a layout reports at y=0 (before the option
     // has taken effect on its window) is drawn a row down and a row shorter,
-    // so it never slides up under its header for an update.
+    // so it never slides up under its header for an update. Only a listed
+    // tab has a header: a group's parked member sits in a window no update
+    // lists, and nudged it would read as a resize on every update.
     if (!context.resizeActive) {
-      const borderlessWindowIds = new Set(
+      const headedWindowIds = new Set(
         transformed.windows
           .filter(
-            (w) => isSidebarWindow(w) || w.windowType === 'float' || w.windowType === 'hidden',
+            (w) => !(isSidebarWindow(w) || w.windowType === 'float' || w.windowType === 'hidden'),
           )
           .map((w) => w.id),
       );
       transformed.panes = transformed.panes.map((np) => {
         if (np.y !== 0) return np;
-        if (borderlessWindowIds.has(np.windowId)) return np;
+        if (!headedWindowIds.has(np.windowId)) return np;
         const prev = context.panes.find((o) => o.tmuxId === np.tmuxId);
         if (!prev) return np;
         return { ...np, y: 1, height: Math.max(1, np.height - 1) };

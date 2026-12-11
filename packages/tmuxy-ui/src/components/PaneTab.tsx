@@ -33,6 +33,8 @@ interface PaneTabInteraction {
   /** Where a pane being dragged over this header would land, against this tab. */
   dropMark: 'onto' | 'before' | 'after' | null;
   dragging: boolean;
+  /** A parked member dragged out with Shift: an empty place while its ghost carries its face. */
+  placeholder: boolean;
 }
 
 type PaneTabProps = {
@@ -63,6 +65,19 @@ export function PaneFace({ pane, titleOverride }: { pane: TmuxPane; titleOverrid
   );
 }
 
+/**
+ * The ghost of the tab a pane dragged onto this header with Shift would
+ * become: its face and title, drawn faint, nothing to press.
+ */
+export function PaneTabGhost({ pane }: { pane: TmuxPane }) {
+  return (
+    <div className="pane-tab pane-tab-ghost" aria-hidden="true" data-ghost-tab={pane.tmuxId}>
+      <PaneFace pane={pane} />
+      <span className="pane-tab-title">{getTabLabel(pane)}</span>
+    </div>
+  );
+}
+
 export const PaneTab = memo(function PaneTab(props: PaneTabProps) {
   const { pane, isActivePane, titleOverride } = props;
   const text = getTabLabel(pane, titleOverride);
@@ -88,10 +103,11 @@ export const PaneTab = memo(function PaneTab(props: PaneTabProps) {
     faceless,
     dropMark,
     dragging,
+    placeholder,
   } = props;
   return (
     <div
-      className={`pane-tab ${isActivePane ? 'pane-tab-active' : ''} ${isSelectedTab ? 'pane-tab-selected' : ''} ${dropMark ? `pane-tab-drop-${dropMark}` : ''} ${dragging ? 'pane-tab-dragging' : ''}`}
+      className={`pane-tab ${isActivePane ? 'pane-tab-active' : ''} ${isSelectedTab ? 'pane-tab-selected' : ''} ${dropMark ? `pane-tab-drop-${dropMark}` : ''} ${dragging ? 'pane-tab-dragging' : ''} ${placeholder ? 'pane-tab-placeholder' : ''}`}
       onClick={onClick}
       onContextMenu={onContextMenu}
       role="tab"

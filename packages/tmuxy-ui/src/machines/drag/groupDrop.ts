@@ -14,6 +14,11 @@
  *   (`pane-group join`).
  * - A parked member dragged out of its header leaves the group: next to the
  *   pane it is dropped on, or as a tab of its own (`pane-group leave`).
+ *
+ * With Shift held the target is the whole pane, not its header row: a pane
+ * dragged anywhere onto another joins that pane's group at its end
+ * (`shiftJoinAt`), and a parked member's ghost takes the half of the pane it
+ * would leave to (`splitHalf`).
  */
 
 import type { TmuxPane, PaneGroup } from '../../domain/client';
@@ -102,6 +107,49 @@ export function groupDropAt(
   if (draggedInGroup) return null;
   const index = Math.min(n, Math.max(0, Math.round(along)));
   return { kind: 'join', anchorPaneId: band.paneId, index };
+}
+
+/**
+ * A Shift drag's join: onto any part of another pane, the dragged pane joins
+ * that pane's group (or makes one with it) as its last member. Null off every
+ * pane, or while the dragged pane still belongs to a group (it has to leave
+ * first).
+ */
+export function shiftJoinAt(
+  groups: Record<GroupId, PaneGroup>,
+  draggedId: PaneId,
+  targetId: PaneId | null,
+): GroupDrop | null {
+  if (!targetId || groupOf(groups, draggedId)) return null;
+  const members = groupOf(groups, targetId) ?? [targetId];
+  return { kind: 'join', anchorPaneId: targetId, index: members.length };
+}
+
+/** A pane's place in cells. */
+export interface CellBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * The cells a pane joined beside `cells` on `side` takes, as tmux's
+ * `join-pane` without `-l` splits them: the target keeps the larger half
+ * when the new pane goes after it, the new pane takes it when it goes before
+ * (`-b`), and the divider takes one cell between them.
+ */
+export function splitHalf(cells: CellBox, side: Side): CellBox {
+  const across = side === 'left' || side === 'right';
+  const span = across ? cells.width : cells.height;
+  const after = Math.floor((span + 1) / 2) - 1;
+  const first = span - 1 - after;
+  const before = side === 'left' || side === 'up';
+  const size = before ? first : after;
+  const offset = before ? 0 : first + 1;
+  return across
+    ? { ...cells, x: cells.x + offset, width: size }
+    : { ...cells, y: cells.y + offset, height: size };
 }
 
 /** Whether two drops name the same place. */
