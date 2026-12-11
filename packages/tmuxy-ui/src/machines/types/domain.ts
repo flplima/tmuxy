@@ -3,6 +3,7 @@ import type { GroupId, PaneId, WindowId } from '../../domain/ids';
 import type { Side, TmuxOp } from '../../domain/commands';
 import type { TabDrop, TabStripGeometry } from '../drag/tabStripDrop';
 import type { GroupDrop } from '../drag/groupDrop';
+import type { StackDrag, StackSlot } from '../drag/stackDrop';
 import type { GridOffset } from '../../domain/paneGeometry';
 import type { GridSlack } from '../../domain/paneSlack';
 
@@ -158,6 +159,12 @@ export interface DragState {
    * member over a pane leaves beside it, its ghost on the half it would take.
    */
   shift: boolean;
+  /**
+   * A folded card of a stack (machines/drag/stackDrop): its rows and which
+   * it is. Over the fold area it moves, never swaps; `stackSlot` is where.
+   */
+  stack: StackDrag | null;
+  stackSlot: StackSlot | null;
 }
 
 /** A pane's box in cells, as the resize snapshot and the limits see it. */
@@ -348,6 +355,8 @@ export type DragMachineEvent =
       groups: Record<GroupId, PaneGroup>;
       memberDrag: boolean;
       slack: GridSlack;
+      /** The dragged pane's stack row, when it is a folded card. */
+      stack?: StackDrag | null;
     }
   | { type: 'DRAG_MOVE'; clientX: number; clientY: number; shift: boolean }
   | { type: 'SWAP_DWELL'; paneId: PaneId }

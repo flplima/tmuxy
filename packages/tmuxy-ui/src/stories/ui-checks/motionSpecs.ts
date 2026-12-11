@@ -17,12 +17,9 @@ const PANE = { easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', ease: cubicBezier(0.2, 
 
 /*
  * Pane stacks. A new row comes by a key and its stack folds on the pane
- * clock; a resting drag swaps two rows, gliding; no drop leaves a stack or
- * moves a row in it. The drags below are new.
+ * clock; a resting drag over the open row swaps the two, gliding; no drop
+ * leaves a stack or joins one. The drags below are new.
  */
-
-/** A folded card sliding to its new place in the fold area while the others make room (today: a swap, gliding). */
-export const STACK_SLIDE: Timing = { duration: 150, ...PANE };
 
 /** A row leaving its stack for a split: it opens out of its card into the half it was dropped on. */
 export const STACK_LEAVE: Timing = { duration: 180, ...PANE };

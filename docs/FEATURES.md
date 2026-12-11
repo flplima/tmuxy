@@ -73,6 +73,7 @@ Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a
 | P25 | A script or an agent asks the person a question over a pane, answered on any client, and gets the answer | the question's buttons, its text field, dismiss | — | `app Enter` `app Escape` | `tmuxy pane ask` | no: MCP clients ask in their own UI | — | `tests/13-pane-ask.test.js` |
 | P26 | Close a pane, or a tab's only pane, with Ctrl+C at an empty shell prompt | — | — | `app C-c` | — | no: keyboard and pointer gesture | — | `tests/1-input-interaction-ctrl-c.test.js` |
 | P27 | Jump between the shell's prompts, and copy the newest command's output (OSC 133) | — | `pane-prompt-previous` `pane-prompt-next` `pane-copy-last-output` | — | — | no: a menu on screen | — | `tests/1-input-interaction-prompts.test.js › the menu goes to the previous prompt and back…`, `› in copy mode [ and ] move the cursor from prompt to prompt` |
+| P28 | Move a stack's folded row among its cards, a row of two side by side as one card | drag a folded card in the fold area: a line shows where it goes, the cards slide | — | — | — | no: a pointer gesture | — | `tests/2-layout-navigation-stack.test.js › four rows stacked → the nearest card dragged up between the first two…` |
 
 ## Groups
 

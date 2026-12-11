@@ -71,3 +71,43 @@
 .pane-layout-item.pane-stack-edge > .pane-wrapper {
   visibility: hidden;
 }
+
+/* A row moved among the cards (machines/drag/stackDrop.ts) takes its new
+   step back on the pane clock, with its box. */
+.pane-layout-item.pane-stack-card::before {
+  transition:
+    inset var(--transition-pane-size),
+    opacity var(--transition-pane-size);
+}
+
+.pane-layout-item.pane-stack-card > .pane-wrapper {
+  transition:
+    margin var(--transition-pane-size),
+    opacity var(--transition-pane-size);
+}
+
+/* A card being dragged among the cards: its row stays where it is, faint
+   (both halves of a row side by side), on the cue's clock; a chip by the
+   pointer carries it. The pane's own box keeps its opacity. */
+.pane-layout-item.pane-stack-lifted::before,
+.pane-layout-item.pane-stack-lifted > .pane-wrapper {
+  opacity: calc(var(--stack-fade) * var(--group-ghost-opacity));
+  transition:
+    inset var(--transition-pane-size),
+    margin var(--transition-pane-size),
+    opacity var(--transition-group-cue);
+}
+
+/* A card making room for a moved row hides its title until it lands. */
+.pane-layout-item.pane-stack-sliding .pane-header {
+  visibility: hidden;
+}
+
+/* Where the dragged row would go: a 3px accent line between two cards. */
+.pane-stack-slot {
+  z-index: var(--z-pane-chrome);
+  border-radius: 2px;
+  background: var(--theme-accent);
+  pointer-events: none;
+  animation: group-cue-in var(--transition-group-cue);
+}

@@ -163,6 +163,12 @@ fn typescript() -> String {
     );
     let _ = writeln!(
         out,
+        "\n/** What a client sends to move a stack's row; the monitor rewrites it (`layout::STACK_MOVE_VERB`). */\n\
+         export const STACK_MOVE_VERB = {};",
+        quoted(tmuxy_core::layout::STACK_MOVE_VERB)
+    );
+    let _ = writeln!(
+        out,
         "\n/** What marks a key binding as a plugin key's (`plugins::keys::MARKER`). */\n\
          export const PLUGIN_KEY_MARKER = {};",
         quoted(tmuxy_core::plugins::keys::MARKER)

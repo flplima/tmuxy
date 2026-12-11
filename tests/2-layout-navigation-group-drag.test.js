@@ -19,6 +19,7 @@ const {
   waitForGroupTabs,
   assertLayoutInvariants,
   waitForCondition,
+  waitForLayoutSettled,
   pasteText,
 } = require('./helpers/layout-helpers');
 const { tmuxPanes } = require('./helpers/tmux-read');
@@ -150,6 +151,9 @@ describeE2E('Scenario 5b: Pane group order and membership by drag', {}, (ctx) =>
     // 2. The pane below, dropped on the left edge of the group's header, joins
     //    the group first in line — its path up crosses the group's own pane,
     //    which must not swap with it on the way.
+    // The reordered member's pane glides back from where the drag drew it:
+    // the header is measured once it has landed, or the aim is off by the rest.
+    await waitForLayoutSettled(page);
     const otherHeader = await centre(`.pane-layout-item[data-pane-id="${other}"] .pane-header`);
     const firstShare = await centre(`.pane-tab[data-pane-tab="${reordered[0]}"]`);
     await dragThrough(otherHeader, [

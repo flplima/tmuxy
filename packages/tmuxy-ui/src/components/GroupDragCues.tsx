@@ -45,9 +45,6 @@ export function GroupDragCues({ panes, charWidth, charHeight, origin, slack }: G
   const dragged = useAppSelector((c) =>
     c.drag ? (c.panes.find((p) => p.tmuxId === c.drag?.draggedPaneId) ?? null) : null,
   );
-  // The pointer in the pane area's coordinates.
-  const pointerX = useAppSelector((c) => (c.drag ? c.drag.currentX - c.drag.area.left : 0));
-  const pointerY = useAppSelector((c) => (c.drag ? c.drag.currentY - c.drag.area.top : 0));
   if (!shift || !dragged) return null;
 
   const boxOf = (pane: TmuxPane, withSlack = true) =>
@@ -83,16 +80,23 @@ export function GroupDragCues({ panes, charWidth, charHeight, origin, slack }: G
           </div>
         </div>
       )}
-      <div
-        className="pane-drag-chip"
-        aria-hidden="true"
-        style={{
-          left: pointerX + CHIP_OFFSET.x,
-          top: pointerY + CHIP_OFFSET.y,
-        }}
-      >
-        {getTabLabel(dragged)}
-      </div>
+      <DragChip label={getTabLabel(dragged)} />
     </>
+  );
+}
+
+/** The chip by the pointer that carries a dragged pane's title (a row's titles, for a stack's card). */
+export function DragChip({ label }: { label: string }) {
+  // The pointer in the pane area's coordinates.
+  const pointerX = useAppSelector((c) => (c.drag ? c.drag.currentX - c.drag.area.left : 0));
+  const pointerY = useAppSelector((c) => (c.drag ? c.drag.currentY - c.drag.area.top : 0));
+  return (
+    <div
+      className="pane-drag-chip"
+      aria-hidden="true"
+      style={{ left: pointerX + CHIP_OFFSET.x, top: pointerY + CHIP_OFFSET.y }}
+    >
+      {label}
+    </div>
   );
 }

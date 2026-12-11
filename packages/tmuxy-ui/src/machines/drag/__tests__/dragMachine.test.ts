@@ -7,6 +7,8 @@ import { centeringOffset, gridExtent, gridPixelSize, paneBox } from '../../../do
 import { NO_SLACK } from '../../../domain/paneSlack';
 import { toTmuxCommand, type TmuxOp } from '../../../domain/commands';
 import { pid, wid } from '../../../test/wire';
+import { STACK_PANES, STACK_TREE } from '../../../test/stackPanes';
+import { stackDragOf, type StackDrag } from '../stackDrop';
 
 const CW = 10;
 const CH = 20;
@@ -23,7 +25,7 @@ type ParentEvent =
   | { type: 'FORWARD'; inner: DragMachineEvent };
 
 /** A parent that forwards drag events to the machine and records what it reports back. */
-function startDrag(panes: TmuxPane[], memberDrag = false) {
+function startDrag(panes: TmuxPane[], memberDrag = false, stack: StackDrag | null = null) {
   const updates: (DragState | null)[] = [];
   const ops: TmuxOp[] = [];
   const parent = setup({
@@ -56,6 +58,7 @@ function startDrag(panes: TmuxPane[], memberDrag = false) {
     groups: {},
     slack: NO_SLACK,
     memberDrag,
+    stack,
   });
   return { send, updates, ops, stop: () => actor.stop() };
 }
@@ -149,6 +152,48 @@ describe('a Shift drag is about the group, never a swap', () => {
     expect(ops.map(toTmuxCommand)).toEqual([
       expect.stringContaining('pane-group leave %7 --beside %2 right'),
     ]);
+    stop();
+  });
+});
+
+describe('a folded card dragged in its fold area moves, never swaps', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  // The tests' stack, the card of lint | test dragged by its right half.
+  const byRight = (p: TmuxPane) => (p.tmuxId === pid('%5') ? 0 : 1);
+  const panes = [...STACK_PANES].sort((a, b) => byRight(a) - byRight(b));
+  const stack = stackDragOf(STACK_TREE, STACK_PANES, pid('%5'))!;
+  const grid = gridPixelSize(gridExtent(panes, null, { cols: 0, rows: 0 }).cols, 1, CW, CH);
+  const drawn = centeringOffset(CONTAINER_WIDTH, grid.width);
+  const box = (id: string) =>
+    paneBox(panes.find((p) => p.tmuxId === pid(id))!, CW, CH, drawn.x, drawn.y);
+  const at = (id: string, dy: number) => ({
+    clientX: box(id).left + 40,
+    clientY: box(id).top + dy,
+    shift: false,
+  });
+
+  it('shows the slot it would take while it rests anywhere, and moves the row there on release', () => {
+    const { send, updates, ops, stop } = startDrag(panes, false, stack);
+    // Over the edge of the card above logs, resting longer than a swap would wait.
+    send({ type: 'DRAG_MOVE', ...at('%1', 1) });
+    vi.advanceTimersByTime(SWAP_DWELL_MS * 2);
+    expect(ops).toEqual([]);
+    expect(last(updates)?.stackSlot?.slot).toBe(1);
+    send({ type: 'DRAG_END' });
+    expect(ops.map(toTmuxCommand)).toEqual(['tmuxy-stack-move %5 1']);
+    stop();
+  });
+
+  it('leaves the fold area to today’s drag: resting on the open row swaps', () => {
+    const { send, updates, ops, stop } = startDrag(panes, false, stack);
+    send({ type: 'DRAG_MOVE', ...at('%1', 1) });
+    send({ type: 'DRAG_MOVE', ...at('%3', 5 * CH) });
+    expect(last(updates)?.stackSlot).toBeNull();
+    vi.advanceTimersByTime(SWAP_DWELL_MS);
+    send({ type: 'DRAG_END' });
+    expect(ops.map(toTmuxCommand)).toEqual(['swap-pane -d -s %5 -t %3']);
     stop();
   });
 });

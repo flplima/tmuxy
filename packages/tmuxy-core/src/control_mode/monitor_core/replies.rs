@@ -46,6 +46,8 @@ impl<W> MonitorCore<W> {
     /// member. The session is the one tmux last said this client is on, by
     /// id — the name a host attached with goes stale on a rename.
     pub fn command(&mut self, command: &str, waiter: Option<W>, now: Instant) -> Outgoing {
+        let moved = self.stack_move(command);
+        let command = moved.as_deref().unwrap_or(command);
         let pinned = self
             .aggregator
             .session_target()
@@ -92,6 +94,40 @@ impl<W> MonitorCore<W> {
             reply_id: Some(id),
             settles,
         }
+    }
+
+    /// A stack's row moved (`tmuxy-stack-move <pane> <slot>`, a verb tmux
+    /// does not have) as the commands that move it, worked out from the
+    /// window's layout (`StateAggregator::stack_move_commands`): one line,
+    /// so tmux reports no layout until the row has landed whole. None for
+    /// any other command, and for a move this state cannot make, which tmux
+    /// then refuses as an unknown command.
+    fn stack_move(&self, command: &str) -> Option<String> {
+        let list = tmux_command::parse(command);
+        let mut moved = false;
+        let parts: Vec<String> = list
+            .top_level()
+            .map(|c| match self.stack_move_of(c) {
+                Some(commands) => {
+                    moved = true;
+                    commands.join(" ; ")
+                }
+                None => c.text.trim().to_string(),
+            })
+            .collect();
+        moved.then(|| parts.join(" ; "))
+    }
+
+    fn stack_move_of(&self, command: &tmux_command::Command) -> Option<Vec<String>> {
+        let [pane, slot] = command.args() else {
+            return None;
+        };
+        if command.verb() != crate::layout::STACK_MOVE_VERB {
+            return None;
+        }
+        let pane = crate::PaneId::parse(pane).ok()?;
+        self.aggregator
+            .stack_move_commands(&pane, slot.parse().ok()?)
     }
 
     /// `outgoing` could not be written: its caller is told now rather than

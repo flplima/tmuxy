@@ -8,7 +8,6 @@ import { listed, type Step } from './motionEntry';
 import { PiecePair } from './ProposalPair';
 import type { Proposal } from './motionsProposed';
 import {
-  AT_ONCE,
   GROUP_CUE,
   GROUP_GHOST_OPACITY,
   PANE_FADE_IN,
@@ -19,7 +18,7 @@ import {
   PANE_SIZE,
   POINTER_WAITS,
 } from './motionReference';
-import { STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
+import { STACK_JOIN, STACK_LEAVE } from './motionSpecs';
 import { PLACES, STAGES } from './motionsStack';
 import * as S from './stackDemoSteps';
 
@@ -29,7 +28,7 @@ const LAYOUT = 'components/PaneLayout.tsx, components/PaneLayoutMorph.ts, styles
 const DRAGS = 'machines/drag/dragMachine.ts, machines/drag/groupDrop.ts';
 const CORE = 'tmuxy-core layout.rs';
 
-type Key = keyof typeof STAGES;
+type Key = 'add' | 'remove';
 
 /** The pair of demos for `key`: today's stage and steps beside the mock's. */
 const pair =
@@ -45,8 +44,6 @@ const pair =
       proposed={proposed}
     />
   );
-
-const REORDER_REDUCED = `The cards land at once; the moved card fades in at its new place over ${ms(REDUCED_FADE)}.`;
 
 export const STACK_PROPOSALS: Proposal[] = [
   {
@@ -105,55 +102,5 @@ export const STACK_PROPOSALS: Proposal[] = [
     now: listed(S.REMOVE_NOW),
     proposed: listed(S.REMOVE_PROPOSED),
     Demo: pair('remove', 'proposal-stack-leave', 'Stack leave', S.REMOVE_NOW, S.REMOVE_PROPOSED),
-  },
-  {
-    id: 'proposal-stack-reorder',
-    name: 'Move a card in a stack',
-    rows: [
-      {
-        motion: 'Card moves in a stack',
-        now: `resting ${DWELL} on another row swaps the two, gliding, ${ms(PANE_SIZE)}`,
-        proposed: `a line shows where it goes; it slides there and the cards between make room, ${ms(STACK_SLIDE)}`,
-        why: 'it goes where you drop it, and you see the others move',
-      },
-    ],
-    cost: 'medium',
-    files: `${DRAGS}, ${LAYOUT}; ${CORE}`,
-    today: `A folded row dragged over another swaps with it once the pointer rests for ${DWELL}, in one frame; the app’s ghost marks where the dragged row now sits. It is a swap, not a move: to bring the top row down three places takes three swaps. In the two-row fold area most cards are thin edges, small targets for a rest.`,
-    change: `A folded card dragged among the cards shows a 3px accent line between the two cards it would go between, in ${ms(GROUP_CUE)}; the card is faint while it is carried. On release it slides there and the cards between slide one place over, in ${ms(STACK_SLIDE)}, each taking its new step back. The drop takes the slot nearest the pointer, so a thin edge needs no aim.`,
-    reduced: REORDER_REDUCED,
-    build:
-      'tmux has no command to move a row among the rows of a layout. The drop runs `join-pane -b -v -f` before the target row, which moves the pane, and then the stack’s own relayout. The slide is the layout’s box transition, which is there already; the line is a drag ghost of its own.',
-    now: listed(S.REORDER_NOW),
-    proposed: listed(S.REORDER_PROPOSED),
-    Demo: pair(
-      'reorder',
-      'proposal-stack-reorder',
-      'Stack reorder',
-      S.REORDER_NOW,
-      S.REORDER_PROPOSED,
-    ),
-  },
-  {
-    id: 'proposal-stack-row',
-    name: 'Move a split row in a stack',
-    rows: [
-      {
-        motion: 'Split row moves in a stack',
-        now: `only the dragged pane swaps, ${AT_ONCE.easing}; the row splits up`,
-        proposed: `the row moves as one card, both panes, ${ms(STACK_SLIDE)}`,
-        why: 'a split row stays whole',
-      },
-    ],
-    cost: 'large',
-    files: `${DRAGS}, ${LAYOUT}; ${CORE}`,
-    today: `A row of two panes side by side folds to one line with both headers. Dragging one of them swaps only that pane with the row it rests on, after ${DWELL}, in one frame: the other pane stays, and the row now holds a pane from somewhere else.`,
-    change: `The row is one card: its two halves stand in on their outer sides only, with the divider and both titles. Dragged by either half, it lifts as a whole, a line shows where it goes, and on release both halves slide there together in ${ms(STACK_SLIDE)}, landing in the same frame.`,
-    reduced: REORDER_REDUCED,
-    build:
-      'tmux moves a pane, not a split. The row moves by rewriting the window’s layout: the panes are swapped into their new order (`swap-pane`, the row’s two together), then `select-layout` takes the layout string with the first-level rows reordered (layout.rs already parses and writes it). Both must reach tmux before the next layout is drawn, or the row shows split for a frame.',
-    now: listed(S.ROW_NOW),
-    proposed: listed(S.ROW_PROPOSED),
-    Demo: pair('row', 'proposal-stack-row', 'Stack row', S.ROW_NOW, S.ROW_PROPOSED),
   },
 ];

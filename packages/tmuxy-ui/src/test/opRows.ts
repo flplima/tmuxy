@@ -186,6 +186,7 @@ export const ROWS = {
   GroupSwitch: { op: TmuxOp.GroupSwitch({ clickedPaneId: pid('%1'), visiblePaneId: pid('%2') }) },
   GroupStep: { op: TmuxOp.GroupStep({ direction: 'next', paneId: pid('%1') }) },
   GroupMove: { op: TmuxOp.GroupMove({ paneId: pid('%1'), index: 2 }) },
+  StackMove: { op: TmuxOp.StackMove({ paneId: pid('%1'), slot: 0 }) },
   GroupJoin: { op: TmuxOp.GroupJoin({ paneId: pid('%1'), anchorPaneId: pid('%2'), index: 0 }) },
   GroupLeave: { op: TmuxOp.GroupLeave({ paneId: pid('%1'), to: { kind: 'tab' } }) },
   OpenCustomize: { op: TmuxOp.OpenCustomize({ splitFrom: pid('%1') }) },

@@ -14,6 +14,7 @@ import {
 } from '../../selectors/panesAndSidebars';
 import { PANES_OWN_KEYBOARD, selectFocusedFloat } from '../../selectors/keyboard';
 import { selectPanePadding } from '../../selectors/layout';
+import { stackDragOf } from '../../drag/stackDrop';
 
 // A finished resize keeps its preview until a model update shows tmux's sizes
 // settled on it (layout/modelUpdate.ts); this clears it if that never comes.
@@ -100,12 +101,17 @@ export const layoutActions = {
     if (event.type !== 'DRAG_START') return;
     const pane = context.panes.find((p) => p.tmuxId === event.paneId);
     const memberDrag = isParkedMember(context, event.paneId);
+    const panes = context.activeWindowId
+      ? context.panes.filter((p) => p.windowId === context.activeWindowId)
+      : context.panes;
+    // A folded card of a stack: dragged among the cards, it moves.
+    const window = context.windows.find((w) => w.id === pane?.windowId);
+    const stacked = window?.collapsible && !window.zoomed;
     enqueue(
       sendTo('dragLogic', {
         ...event,
-        panes: context.activeWindowId
-          ? context.panes.filter((p) => p.windowId === context.activeWindowId)
-          : context.panes,
+        panes,
+        stack: stacked ? stackDragOf(window.paneTree, panes, event.paneId) : null,
         charWidth: context.charWidth,
         charHeight: context.charHeight,
         containerWidth: context.containerWidth,

@@ -15,6 +15,11 @@
 
 use crate::ids::PaneId;
 
+mod row_move;
+pub use row_move::{
+    move_first_level_row, row_move_commands, slot_target, RowMove, STACK_MOVE_VERB,
+};
+
 /// A layout's shape without its sizes: which panes share which split. The
 /// client reads it to know what a divider drag moves — tmux resizes along
 /// the tree, so in an even 2×2 grid the panes a drag moves depend on whether

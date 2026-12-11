@@ -24,6 +24,7 @@ import {
   pluginAction,
   script,
   scriptWith,
+  stackMove,
   target,
   inputTarget,
   sessionTarget,
@@ -158,8 +159,7 @@ export type TmuxOp = Data.TaggedEnum<{
   /**
    * Answer a send waiting on a pane: withdraw the question, then record the
    * answer pinned to its token, so an answer to a question the asker already
-   * withdrew is not read as one to whatever replaced it. The clear goes first so
-   * the overlay comes down the instant the user chooses.
+   * withdrew is not read as one to whatever replaced it; the overlay goes at once.
    */
   AnswerAsk: { readonly paneId: PaneId; readonly token: string; readonly answer: string };
   /**
@@ -184,6 +184,8 @@ export type TmuxOp = Data.TaggedEnum<{
     readonly anchorId: WindowId;
     readonly placement: 'before' | 'after';
   };
+  /** Move the stack row holding `paneId` before the row at `slot`. */
+  StackMove: { readonly paneId: PaneId; readonly slot: number };
   /** A preset layout, or `next` / `previous` to cycle them. */
   SelectLayout: { readonly layout: string };
   /** Write (or, with `null`, unset) a tmuxy window option. */
@@ -367,6 +369,8 @@ function spell(op: TmuxOp): string {
         : `rename-window ${operand(formatLiteral(op.name))}`;
     case 'MoveWindow':
       return `move-window -${op.placement === 'before' ? 'b' : 'a'} -s ${op.windowId} -t ${op.anchorId}`;
+    case 'StackMove':
+      return stackMove(op.paneId, op.slot);
     case 'SelectLayout':
       if (op.layout === 'next') return 'next-layout';
       if (op.layout === 'previous') return 'previous-layout';

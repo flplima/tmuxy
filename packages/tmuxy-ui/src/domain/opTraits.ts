@@ -80,6 +80,7 @@ export const OP_TRAITS = {
   GroupSwitch: { predicts: 'layout', multiStep: false, focus: 'pane' },
   GroupStep: { predicts: null, multiStep: true, focus: 'pane' },
   GroupMove: { predicts: 'layout', multiStep: false, focus: null },
+  StackMove: NONE,
   GroupJoin: NONE,
   GroupLeave: NONE,
   OpenCustomize: NONE,

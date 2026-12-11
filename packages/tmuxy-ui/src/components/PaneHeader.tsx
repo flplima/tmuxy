@@ -180,7 +180,11 @@ export function PaneHeader({
 
     // Pressing a pane's title bar takes the pane, as pressing its body does, so
     // moving or renaming it needs no click inside. A group's tabs keep their own handler.
-    if (!target.closest('.pane-tab')) {
+    // A stack's folded card is taken on the click alone: opened on the press,
+    // it would be the open row, not a card, by the time it is dragged.
+    const takes = !target.closest('.pane-tab');
+    const folded = !!target.closest('.pane-stack-card');
+    if (takes && !folded) {
       send({ type: 'SELECT_PANE', paneId: tmuxId });
     }
 
@@ -216,6 +220,7 @@ export function PaneHeader({
     };
 
     const handleMouseUp = () => {
+      if (takes && folded && pendingDragRef.current) send({ type: 'SELECT_PANE', paneId: tmuxId });
       pendingDragRef.current = null;
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);

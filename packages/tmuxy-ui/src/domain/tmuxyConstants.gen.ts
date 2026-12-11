@@ -96,6 +96,9 @@ export const CUSTOMIZE_WIDGET = '$TMUXY_DATA_DIR/bin/tmuxy/tmuxy-widget-customiz
 /** The name prefix a sidebar window is recognised by (`constants::SIDEBAR_WINDOW_PREFIX`). */
 export const SIDEBAR_WINDOW_PREFIX = '__sidebar-';
 
+/** What a client sends to move a stack's row; the monitor rewrites it (`layout::STACK_MOVE_VERB`). */
+export const STACK_MOVE_VERB = 'tmuxy-stack-move';
+
 /** What marks a key binding as a plugin key's (`plugins::keys::MARKER`). */
 export const PLUGIN_KEY_MARKER = '--trigger key';
 

@@ -52,6 +52,8 @@ import { PaneLayoutItem } from './AnimatedPaneWrapper';
 import { usePaneZoomObserver } from './paneWrapperHooks';
 import { useMorphContentAnchor } from './paneContentAnchor';
 import { GroupDragCues } from './GroupDragCues';
+import { StackDragCues } from './StackDragCues';
+import { stackMotionClasses, useStackSlide } from './stackSlide';
 import { stackFade, stackInset, type PaneFold } from '../domain/stackFold';
 import { detectGroupMotions, useGroupMotionCommit, usePaneGroupMotion } from './paneGroupMotion';
 import { useDropGlide } from './paneDropGlide';
@@ -162,6 +164,10 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   );
 
   const [, bumpAnimTick] = useReducer((x: number) => x + 1, 0);
+  // A folded card dragged among the cards: its row stays, faint, and the
+  // cards making room for it once moved hide their title until they land.
+  const stackMotion = useStackSlide(containerRef, visiblePanes, enableAnimations, bumpAnimTick);
+  const keptInPlace = shiftDrag || stackMotion.lifted !== null;
   const enterAnimsRef = useRef(new Map<string, EnterAnim>());
   const shiftAnimsRef = useRef(new Map<string, ShiftAnim>());
   // For the zoom-out siblings coming back; the zooming pane's own grow/shrink is
@@ -227,18 +233,27 @@ export function PaneLayout({ children }: PaneLayoutProps) {
         if (zoomExpand.reversing.has(key)) classes.push('pane-zoom-reversing');
       }
       if (pane.tmuxId === draggedPaneId) {
-        // Under Shift it stays as it is, where it is: the chip carries it.
-        if (!shiftDrag) classes.push('pane-dragging');
+        // Under Shift, or a folded card, it stays where it is: the chip carries it.
+        if (!keptInPlace) classes.push('pane-dragging');
       } else if (enterAnimsRef.current.has(key)) {
         classes.push(...enteringClasses(enterAnimsRef.current.get(key)!));
       } else if (shiftAnimsRef.current.has(key)) {
         classes.push('pane-shifting');
       }
+      classes.push(...stackMotionClasses(pane.tmuxId, stackMotion));
       if (groupMotion.switchIns.current.has(key)) classes.push('pane-group-switch-in');
       if (swipeStill) classes.push('pane-swipe-still');
       return classes.join(' ');
     },
-    [draggedPaneId, shiftDrag, keyboardElsewhere, zoomedPaneId, swipeStill, groupMotion.switchIns],
+    [
+      draggedPaneId,
+      keptInPlace,
+      stackMotion,
+      keyboardElsewhere,
+      zoomedPaneId,
+      swipeStill,
+      groupMotion.switchIns,
+    ],
   );
 
   // Detection in the render phase only adds, keyed, so StrictMode's double
@@ -334,7 +349,14 @@ export function PaneLayout({ children }: PaneLayoutProps) {
 
   useMorphContentAnchor(containerRef, currView);
 
-  useDropGlide({ containerRef, draggedPaneId, dragOffset, currView, paneKeyOverrides });
+  useDropGlide({
+    containerRef,
+    draggedPaneId,
+    keptInPlace,
+    dragOffset,
+    currView,
+    paneKeyOverrides,
+  });
   // A close alone: the panes left grow on the leave's clock, the copy's.
 
   usePaneZoomObserver({
@@ -359,7 +381,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
           totalWidth={totalWidth}
           charWidth={charWidth}
           draggedPaneId={draggedPaneId}
-          followsPointer={isDragging && !shiftDrag}
+          followsPointer={isDragging && !keptInPlace}
           dragOffset={dragOffset}
           groupSwitchPanes={groupSwitchPanes}
           gesturePaneId={gesturePaneId}
@@ -371,7 +393,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
 
       {dropTarget &&
         isDragging &&
-        !shiftDrag &&
+        !keptInPlace &&
         (() => {
           const box = paneBox(
             dropTarget,
@@ -392,6 +414,8 @@ export function PaneLayout({ children }: PaneLayoutProps) {
           );
           return <div className="pane-drag-ghost" style={{ position: 'absolute', ...box }} />;
         })()}
+
+      <StackDragCues />
 
       {isDragging && (
         <GroupDragCues
