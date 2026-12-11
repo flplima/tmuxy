@@ -26,7 +26,7 @@ import {
   type Timing,
 } from './motionReference';
 import { runStepCheck, runStepChecks, type StepPick } from './stepCheck';
-import { getPaneLayout, waitForAnimationsEnabled } from '../animationStoryHelpers';
+import { waitForAnimationsEnabled, waitForPaneLayout } from '../animationStoryHelpers';
 
 const meta: Meta<typeof FixtureApp> = {
   title: 'UI checks/Group motion',
@@ -127,7 +127,7 @@ const fadeOn = (selector: string, from: number, to: number, timing: Timing): Ste
 });
 
 const ready = async (canvasElement: HTMLElement) =>
-  waitForAnimationsEnabled(await waitFor(() => getPaneLayout(canvasElement)));
+  waitForAnimationsEnabled(await waitForPaneLayout(canvasElement));
 
 export const GroupSwitchFades: Story = {
   args: {

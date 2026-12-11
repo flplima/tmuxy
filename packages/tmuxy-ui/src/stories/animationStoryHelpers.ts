@@ -13,6 +13,14 @@ export function getPaneLayout(canvasElement: HTMLElement): HTMLElement {
   return el;
 }
 
+/** The layout once the app has drawn it: a loaded runner mounts the app after waitFor's default second. */
+export function waitForPaneLayout(
+  canvasElement: HTMLElement,
+  timeout = 8000,
+): Promise<HTMLElement> {
+  return waitFor(() => getPaneLayout(canvasElement), { timeout });
+}
+
 export async function waitForPaneCount(
   canvas: Canvas,
   count: number,
