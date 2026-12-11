@@ -19,7 +19,7 @@ Both probes expect a running Storybook (`npm run storybook -w tmuxy-ui`). CI run
 
 ### When the probe goes red
 
-The probe used to report `playFunctionThrewException` and nothing else, which is why it became the single biggest source of red `main`. It now writes a screenshot, a DOM dump and the real error with its stack to `packages/tmuxy-ui/probe-artifacts/` (gitignored, uploaded by CI on failure), and prints page and console errors.
+The probe used to report `playFunctionThrewException` and nothing else, which is why it became the single biggest source of red `main`. It now writes a screenshot, a DOM dump and the real error with its stack to `packages/tmuxy-ui/probe-artifacts/` (gitignored, uploaded by CI on failure, and left out of Storybook's file watcher: a DOM dump is an `.html` file, and Vite reloads every open story when one it watches changes, so one failure used to fail the stories running beside it), and prints page and console errors.
 
 To reproduce a CI failure locally, the knobs are `PROBE_REPEAT`, `PROBE_CONCURRENCY`, `PROBE_CPU_THROTTLE` (renderer throttling — a loaded runner is usually what a "flaky" story is actually reacting to) and `PROBE_A11Y=0`.
 

@@ -27,6 +27,9 @@ const themesDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 
 // Storybook's own.
 const proxyBase = process.env.STORYBOOK_BASE;
 
+// Where scripts/lib/probe-common.mjs writes a failing story's artifacts.
+const probeArtifacts = join(dirname(fileURLToPath(import.meta.url)), '..', 'probe-artifacts', '**');
+
 // Host names the proxy is reached by, comma separated, for when it is not
 // localhost or an IP address.
 const proxyHosts = process.env.STORYBOOK_ALLOWED_HOSTS?.split(',').filter(Boolean);
@@ -48,13 +51,21 @@ const config: StorybookConfig = {
     reactDocgen: false,
   },
   ...(proxyHosts && { core: { allowedHosts: proxyHosts } }),
-  ...(proxyBase && {
-    viteFinal: (viteConfig) => {
-      const { port: _builderPort, ...hmr } =
-        typeof viteConfig.server?.hmr === 'object' ? viteConfig.server.hmr : {};
-      return { ...viteConfig, base: proxyBase, server: { ...viteConfig.server, hmr } };
-    },
-  }),
+  viteFinal: (viteConfig) => {
+    // The probe writes a failing story's DOM dump as .html into
+    // probe-artifacts/, and Vite reloads every open page when an .html file it
+    // watches changes: one failure would reload, and fail, every story running
+    // beside it.
+    const ignored = viteConfig.server?.watch?.ignored;
+    const watch = {
+      ...viteConfig.server?.watch,
+      ignored: [...(Array.isArray(ignored) ? ignored : ignored ? [ignored] : []), probeArtifacts],
+    };
+    if (!proxyBase) return { ...viteConfig, server: { ...viteConfig.server, watch } };
+    const { port: _builderPort, ...hmr } =
+      typeof viteConfig.server?.hmr === 'object' ? viteConfig.server.hmr : {};
+    return { ...viteConfig, base: proxyBase, server: { ...viteConfig.server, watch, hmr } };
+  },
 };
 
 export default config;
