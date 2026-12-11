@@ -1,11 +1,10 @@
 /**
  * Pane stacks in the motion list (`motionList.tsx`): a row added and closed,
  * a row dragged out beside the open one and back, a card moved among the
- * cards, and a row of two panes moved as one. Each demo has two stages: the
- * stack as tmux sizes it today (every folded row two rows of its own) for
- * the `App today` side, and the proposed fixed fold area for the mock
- * (`stackScenes.ts`); the steps are `stackDemoSteps.ts`, the proposals
- * `stackProposals.tsx`.
+ * cards, and a row of two panes moved as one. Each demo has two stages, on
+ * the fixed fold area the app draws (`stackScenes.ts`): where the app ends
+ * today for the `App today` side, and the proposed end for the mock; the
+ * steps are `stackDemoSteps.ts`, the proposals `stackProposals.tsx`.
  */
 
 import type { ReactNode } from 'react';
@@ -14,7 +13,7 @@ import { TERMINAL_GLYPH } from './mockGlyphs';
 import { pieceDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
 import { AT_ONCE, GROUP_GHOST_OPACITY, PANE_ENTER, PANE_SIZE } from './motionReference';
 import { CLOSE_FOLD, SPLIT_GROW, STACK_JOIN, STACK_LEAVE, STACK_SLIDE } from './motionSpecs';
-import { paneOf, stackScene, type Row, type StackLayout } from './stackScenes';
+import { paneOf, stackScene, type Row } from './stackScenes';
 import type { MockScene } from './UiMock';
 import {
   ADD_PROPOSED,
@@ -39,8 +38,7 @@ const LINT_TEST: Row = [
 ];
 
 /** A stack with its last row open, the keyboard on `active`. */
-const open = (rows: Row[], layout: StackLayout, active = '%3') =>
-  stackScene(rows, rows.length - 1, active, layout);
+const open = (rows: Row[], active = '%3') => stackScene(rows, rows.length - 1, active);
 
 /** A piece over the pane area, hidden until a step shows it. */
 const piece = (name: string, inner: ReactNode, className = '') => (
@@ -90,14 +88,9 @@ const chip = (title: string) => (
 );
 
 /** A drag stage: the stack as it starts, its later state as a layer, the pieces and the pointer. */
-const dragStage = (
-  start: Row[],
-  end: MockScene,
-  layout: StackLayout,
-  title: string,
-): DeskStage => ({
+const dragStage = (start: Row[], end: MockScene, title: string): DeskStage => ({
   kind: 'desk',
-  scene: open(start, layout),
+  scene: open(start),
   layers: [end],
   body: DRAG_PIECES,
   over: chip(title),
@@ -113,12 +106,12 @@ const keyCaps = (name: string, keys: string[]) =>
   );
 
 /** The add stage: the stack, the new row drawn hidden, and the stack once it is added. */
-function addStage(layout: StackLayout): DeskStage {
-  const end = open([BUILD, LOGS, SHELL, ZSH], layout, '%9');
+function addStage(): DeskStage {
+  const end = open([BUILD, LOGS, SHELL, ZSH], '%9');
   const zsh = { ...paneOf(end, '%9'), active: false, cursor: null };
   return {
     kind: 'desk',
-    scene: stackScene([BUILD, LOGS, SHELL], 2, '%3', layout, [zsh]),
+    scene: stackScene([BUILD, LOGS, SHELL], 2, '%3', [zsh]),
     layers: [end],
     over: (
       <>
@@ -133,35 +126,24 @@ const FOUR = [BUILD, LOGS, TESTS, SHELL];
 const WITH_ROW = [BUILD, LOGS, LINT_TEST, SHELL];
 
 export const STAGES = {
-  add: { now: addStage('today'), proposed: addStage('fold') },
+  add: { now: addStage(), proposed: addStage() },
   remove: {
     // Today tests swaps with shell, which keeps the keyboard and so opens again, a row higher.
-    now: dragStage(
-      FOUR,
-      stackScene([BUILD, LOGS, SHELL, TESTS], 2, '%3', 'today'),
-      'today',
-      'tests',
-    ),
-    proposed: dragStage(FOUR, open([BUILD, LOGS, [...SHELL, ...TESTS]], 'fold'), 'fold', 'tests'),
+    now: dragStage(FOUR, stackScene([BUILD, LOGS, SHELL, TESTS], 2, '%3'), 'tests'),
+    proposed: dragStage(FOUR, open([BUILD, LOGS, [...SHELL, ...TESTS]]), 'tests'),
   },
   reorder: {
-    now: dragStage(FOUR, open([BUILD, TESTS, LOGS, SHELL], 'today'), 'today', 'tests'),
-    proposed: dragStage(FOUR, open([BUILD, TESTS, LOGS, SHELL], 'fold'), 'fold', 'tests'),
+    now: dragStage(FOUR, open([BUILD, TESTS, LOGS, SHELL]), 'tests'),
+    proposed: dragStage(FOUR, open([BUILD, TESTS, LOGS, SHELL]), 'tests'),
   },
   row: {
     // Today only lint swaps with logs: logs goes into the row, lint folds alone.
     now: dragStage(
       WITH_ROW,
-      open([BUILD, row('%4', 'lint'), [LOGS[0], LINT_TEST[1]], SHELL], 'today'),
-      'today',
+      open([BUILD, row('%4', 'lint'), [LOGS[0], LINT_TEST[1]], SHELL]),
       'lint',
     ),
-    proposed: dragStage(
-      WITH_ROW,
-      open([BUILD, LINT_TEST, LOGS, SHELL], 'fold'),
-      'fold',
-      'lint | test',
-    ),
+    proposed: dragStage(WITH_ROW, open([BUILD, LINT_TEST, LOGS, SHELL]), 'lint | test'),
   },
 };
 

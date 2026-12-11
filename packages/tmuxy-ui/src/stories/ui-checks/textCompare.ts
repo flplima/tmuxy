@@ -99,18 +99,19 @@ export function compareTabTexts(roots: Roots, tolPx: number): Mismatch[] {
   });
 }
 
-/** A pane's header text, its terminal runs row by row, and its cursor. */
+/** A pane's header text, its terminal runs row by row (none on a stack's folded card), and its cursor. */
 export function comparePaneTexts(
   id: string,
   appPane: Element,
   mockPane: Element,
   roots: Roots,
   tolPx: number,
+  folded = false,
 ): Mismatch[] {
   const name = `pane ${id}`;
   const pair = (a: string, m: string) => [find(appPane, a), find(mockPane, m)] as const;
   const appRows = all(appPane, '.terminal-line');
-  const mockRows = all(mockPane, '.uim-row');
+  const mockRows = folded ? [] : all(mockPane, '.uim-row');
   const rows =
     appRows.length === mockRows.length
       ? appRows.flatMap((row, y) =>

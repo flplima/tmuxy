@@ -239,16 +239,7 @@ impl StateAggregator {
             if only_window.is_some_and(|o| o != wid) {
                 continue;
             }
-            if !w.collapsible || w.zoomed || w.window_type.is_some_and(|t| t != WindowType::Tab) {
-                continue;
-            }
-            let active = self
-                .panes
-                .values()
-                .find(|p| p.in_window(wid) && p.active)
-                .map(|p| &p.id)
-                .or(w.active_pane_id.as_ref());
-            let Some(active) = active.map(PaneId::number) else {
+            let Some(active) = self.stack_active_pane(wid) else {
                 continue;
             };
             if let Some(layout) = crate::layout::collapse_first_level(&w.layout, active) {
@@ -256,5 +247,41 @@ impl StateAggregator {
             }
         }
         cmds
+    }
+
+    /// The pane number whose row a stacked tab keeps open: the window is
+    /// collapsible, a tab, and not zoomed (a zoomed window is left alone
+    /// until it unzooms). None for every other window.
+    fn stack_active_pane(&self, wid: &WindowId) -> Option<u32> {
+        let w = self.windows.get(wid)?;
+        if !w.collapsible || w.zoomed || w.window_type.is_some_and(|t| t != WindowType::Tab) {
+            return None;
+        }
+        self.panes
+            .values()
+            .find(|p| p.in_window(wid) && p.active)
+            .map(|p| &p.id)
+            .or(w.active_pane_id.as_ref())
+            .map(PaneId::number)
+    }
+
+    /// How many lines taller than the client a stacked tab's window is made
+    /// (`layout::fold_extra_rows`); zero for every other window, a zoomed
+    /// stack included, so zooming gives the window the client's size back.
+    pub fn fold_extra_rows(&self, wid: &WindowId) -> u32 {
+        match (self.stack_active_pane(wid), self.windows.get(wid)) {
+            (Some(active), Some(w)) => crate::layout::fold_extra_rows(&w.layout, active),
+            _ => 0,
+        }
+    }
+
+    /// The `select-layout` that folds a stacked tab at `size`, the one a
+    /// `resizew` is about to give it: sent right behind the resize, in the
+    /// same batch, so tmux never shows the new size with the old rows.
+    pub fn fold_layout_command(&self, wid: &WindowId, size: (u32, u32)) -> Option<String> {
+        let active = self.stack_active_pane(wid)?;
+        let w = self.windows.get(wid)?;
+        let layout = crate::layout::collapse_first_level_at(&w.layout, active, Some(size))?;
+        Some(format!("select-layout -t {wid} '{layout}'"))
     }
 }

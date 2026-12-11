@@ -16,6 +16,7 @@ import { relativeBox } from './drawnCompare';
 import { move } from './motionEntry';
 import type { Frame } from './motionCompare';
 import type { Timing } from './motionReference';
+import { stackFade, stackInset } from '../../domain/stackFold';
 
 const BOX = ['left', 'top', 'width', 'height'] as const;
 type Box = (typeof BOX)[number];
@@ -39,7 +40,7 @@ export interface StateBox extends Frame {
 const VARS = ['--rows', '--text-rows', '--sy', '--sh', '--uim-stack-in', '--uim-stack-fade'];
 const IN_PX = new Set(['--sy', '--sh', '--uim-stack-in']);
 
-/** A pane's look variables as `paneVars` wrote them, and its step back as the proposed look draws it. */
+/** A pane's look variables as `paneVars` wrote them, and its step back as the stack look draws it. */
 function varsOf(el: HTMLElement): Record<string, number> {
   const step = Number(el.dataset.stackStep ?? 1);
   const own = (k: string) => parseFloat(el.style.getPropertyValue(k)) || 0;
@@ -48,8 +49,8 @@ function varsOf(el: HTMLElement): Record<string, number> {
     '--text-rows': own('--text-rows'),
     '--sy': own('--sy'),
     '--sh': own('--sh'),
-    '--uim-stack-in': 12 * step,
-    '--uim-stack-fade': 0.8 ** step,
+    '--uim-stack-in': stackInset(step),
+    '--uim-stack-fade': stackFade(step),
   };
 }
 

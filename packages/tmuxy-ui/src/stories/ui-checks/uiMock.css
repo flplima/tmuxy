@@ -111,6 +111,24 @@
   white-space: nowrap;
 }
 
+/* A stacked tab's badge, as `.tab-flag` (WindowTabs.css) draws it. */
+.uim-tab-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.25em;
+  height: 1.25em;
+  overflow: visible;
+  opacity: 0.55;
+  font-size: var(--font-size-lg);
+  line-height: 1;
+}
+
+.uim-tab-on .uim-tab-flag {
+  opacity: 0.85;
+}
+
 .uim-tab-on {
   background-color: var(--tab-bg-active);
   color: var(--tab-text-active);

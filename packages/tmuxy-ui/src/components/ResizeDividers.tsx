@@ -46,7 +46,11 @@ export function ResizeDividers({
   );
   const scope = (paneId: PaneId, handle: 's' | 'e') =>
     bandScope(geometry, paneTree, paneId, handle);
-  const dividers = layoutDividers(panes, scope);
+  // A stack's folded rows share the fold area: no divider runs inside it or along it.
+  const dividers = layoutDividers(
+    panes.filter((p) => !p.fold),
+    scope,
+  );
 
   return (
     <>

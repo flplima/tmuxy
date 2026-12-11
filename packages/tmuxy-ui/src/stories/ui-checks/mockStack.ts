@@ -1,16 +1,13 @@
 /**
  * A stack in the mock: a tab's rows stacked (`@tmuxy-collapsible`), every row
- * but the active one folded to its header (`isCollapsedPane`). The proposed
- * look (`aheadLook.css`) draws each folded row a little narrower and fainter
+ * but the active one folded to its header (`isCollapsedPane`). The stack
+ * look (`mockStack.css`) draws each folded row a little narrower and fainter
  * the further it is from the open one, as cards stacked behind it; this
  * works out how far back each one is.
  */
 
 import { isCollapsedPane } from '../../domain/paneGeometry';
-import { MAX_EDGES } from './stackFold';
-
-/** How many steps back a folded row can be drawn (the fold area's nearest card and its edges); one further back looks the same. */
-const STACK_STEPS = MAX_EDGES + 1;
+import { STACK_STEPS } from '../../domain/stackFold';
 
 interface Cells {
   id: string;

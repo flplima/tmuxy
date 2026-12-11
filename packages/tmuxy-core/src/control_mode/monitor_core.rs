@@ -344,4 +344,6 @@ mod tests_reads;
 #[cfg(test)]
 mod tests_rounds;
 #[cfg(test)]
+mod tests_stack;
+#[cfg(test)]
 mod tests_timeouts;

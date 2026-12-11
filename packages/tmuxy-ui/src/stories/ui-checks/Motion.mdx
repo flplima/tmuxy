@@ -51,10 +51,9 @@ Moves the keyboard or a command makes (a split, a zoom, the divider moved by a c
 pointer. Delays the app waits through before a pointer's move takes effect (a tooltip after 400ms,
 a tab preview after 500ms, a peek after 150ms, a swap after 250ms over a pane) are in the travel.
 
-**The proposed look.** Every mock draws a stack's folded rows as cards behind the open one, each a
-step further back a little narrower and fainter, all of them in a fold area two rows tall however
-many there are: a look the app does not have yet, listed under the proposals. No static check
-draws a stack. The rest of the look every mock draws is the app's: the pane header on a darker
+**The look.** Every mock draws the app's look: a stack's folded rows as cards behind the open
+one, each a step further back a little narrower and fainter, all of them in a fold area two rows
+tall however many there are (shown beside the stack proposals); the pane header on a darker
 ground, its title, icon and close in the theme's muted gray and only the active one (a float's
 too, and in a group only the member shown) in the accent on the accent made very dark, every
 header line as wide as the pane's outline, a pane group's header with no line over it and its
@@ -76,16 +75,15 @@ on a header still joins, and a drag over a pane still swaps.
 
 **Pane stacks.** Four demos and four proposals show a stack: a tab whose rows are folded to
 cards behind the open one. The folded rows share a fixed area two rows tall, so the open row keeps
-the tab's rows minus two however many are folded; the look above shows one, three and five, and
-says how tmux would size the window for it. A row is added with `prefix p s` and closed with
-`prefix x`: today the new row grows from the bottom edge and every folded row takes two rows of
-its own; proposed, it opens out of the bottom edge and the row that was open folds into the
-nearest card. Today a drag that rests on another row swaps the two, at once. The proposals move
+the tab's rows minus two however many are folded; the look beside the proposals shows one, three
+and five, and says how tmux sizes the window for it. A row is added with `prefix p s` and closed
+with `prefix x`: today the new row grows from the bottom edge; proposed, it opens out of the bottom
+edge and the row that was open folds into the nearest card. Today a drag that rests on another row swaps the two, at once. The proposals move
 instead: Shift and drag a card onto the open row and a ghost pane shows the half it takes beside
 it; Shift and drag it back into the fold area and a ghost card shows where it lands while the cards
 make room. A card dragged among the cards shows a line where it goes, and the cards slide. A row
 of two panes side by side moves as one card, both panes together; today only the dragged pane
-swaps, and the row splits up. Each pair draws today's side on a stack as tmux sizes it now.
+swaps, and the row splits up. Each pair draws today's side where the app ends today.
 
 **Minimize a float.** One demo shows a float sent to the queue at its tab's bottom edge and
 brought back. The pointer presses the minimize button in the float's header, and later the pill

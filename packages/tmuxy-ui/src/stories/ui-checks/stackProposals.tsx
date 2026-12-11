@@ -1,8 +1,7 @@
 /**
  * The pane stack proposals (`MotionProposals.tsx`): what each stack change
- * does in the app today, what the mock does, and the pair of demos, today's
- * on a stack as tmux sizes it now and the mock's on the fixed fold area
- * (`motionsStack.tsx`).
+ * does in the app today, what the mock does, and the pair of demos, both on
+ * the fixed fold area the app draws (`motionsStack.tsx`).
  */
 
 import { listed, type Step } from './motionEntry';
@@ -73,13 +72,13 @@ export const STACK_PROPOSALS: Proposal[] = [
       },
     ],
     cost: 'large',
-    files: `${LAYOUT}; the fold area: ${CORE} and the client's size`,
+    files: LAYOUT,
     today:
-      'The key runs `stack new`: tmux splits a full-width row off the bottom (`split-window -v -f`) and gives it the keyboard, and tmuxy-core folds every other row to its header. The new row grows from its edge on the pane clock and the row that was open folds on the resize clock. Each folded row takes two rows of its own, so the open row is two rows shorter for every row added. `prefix x` closes the new row: it is gone in one frame and the row above grows.',
-    change: `The open row keeps its rows: the folded rows share the fixed fold area, two rows tall. The new row opens out of the bottom edge in ${ms(SPLIT_GROW)}, fading in over ${ms(SPLIT_FADE_IN)}, while the row that was open folds into the nearest card and the cards behind it step back, narrower and fainter. A close runs it back in ${ms(CLOSE_FOLD)}, faster than it came: the row folds to the bottom edge, fading out over ${ms(CLOSE_FADE_OUT)}, and the nearest card opens.`,
+      'The key runs `stack new`: tmux splits a full-width row off the bottom (`split-window -v -f`) and gives it the keyboard, and tmuxy-core folds every other row to its header. The new row grows from its edge on the pane clock and the row that was open folds into the fold area on the resize clock; the open row keeps the tab’s rows minus two. `prefix x` closes the new row: it is gone in one frame and the row above grows.',
+    change: `The new row opens out of the bottom edge in ${ms(SPLIT_GROW)}, fading in over ${ms(SPLIT_FADE_IN)}, while the row that was open folds into the nearest card and the cards behind it step back, narrower and fainter. A close runs it back in ${ms(CLOSE_FOLD)}, faster than it came: the row folds to the bottom edge, fading out over ${ms(CLOSE_FADE_OUT)}, and the nearest card opens.`,
     reduced: `The boxes land at once; the new row fades in, and a closed one fades out, over ${ms(REDUCED_FADE)}, in place.`,
     build:
-      'The fold area needs a tmux window taller than the screen (see the stack look above). With it, the layout draws the folded rows from the fold area’s shares instead of tmux’s lines, and the split’s FLIP takes its from-box from the bottom edge. A card’s step back (how far it stands in, how faint it is) becomes a CSS variable on the pane, so it moves with the box.',
+      'The split’s FLIP takes its from-box from the bottom edge. A card’s step back (how far it stands in, how faint it is) is already a CSS variable on the pane; transitioned, it moves with the box.',
     now: listed(S.ADD_NOW),
     proposed: listed(S.ADD_PROPOSED),
     Demo: pair('add', 'proposal-stack-add', 'Stack add', S.ADD_NOW, S.ADD_PROPOSED),

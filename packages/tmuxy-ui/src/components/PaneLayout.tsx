@@ -52,6 +52,7 @@ import { PaneLayoutItem } from './AnimatedPaneWrapper';
 import { usePaneZoomObserver } from './paneWrapperHooks';
 import { useMorphContentAnchor } from './paneContentAnchor';
 import { GroupDragCues } from './GroupDragCues';
+import { stackFade, stackInset, type PaneFold } from '../domain/stackFold';
 import { detectGroupMotions, useGroupMotionCommit, usePaneGroupMotion } from './paneGroupMotion';
 
 interface PaneLayoutProps {
@@ -61,6 +62,15 @@ interface PaneLayoutProps {
 /** An entering pane's classes: a member a Shift drag took out of its group also fades in on its own clock. */
 const enteringClasses = (anim: EnterAnim): string[] =>
   anim.groupLeave ? ['pane-entering', 'pane-group-leaving'] : ['pane-entering'];
+/** A folded row of a stack, drawn as a card (styles/pane-stack.css). */
+function stackCardClasses(fold: PaneFold): string[] {
+  const classes = ['pane-stack-card'];
+  // Thinner than its header: only the card's edge shows.
+  if (fold.rows < 1) classes.push('pane-stack-edge');
+  if (fold.half) classes.push(`pane-stack-${fold.half}`);
+  return classes;
+}
+
 export function PaneLayout({ children }: PaneLayoutProps) {
   const send = useAppSend();
 
@@ -190,6 +200,11 @@ export function PaneLayout({ children }: PaneLayoutProps) {
         // Half the card's slack each side: the text centred in it.
         '--pane-slack-x': `${(paneSlack?.extraX ?? 0) / 2}px`,
         '--pane-slack-y': `${(paneSlack?.extraY ?? 0) / 2}px`,
+        // A folded row of a stack: its card a step back, narrower and fainter.
+        ...(pane.fold && {
+          '--stack-in': `${stackInset(pane.fold.step)}px`,
+          '--stack-fade': stackFade(pane.fold.step),
+        }),
       } as React.CSSProperties;
     },
     [charWidth, charHeight, centeringOffset, hPadding, slack],
@@ -201,6 +216,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
       const isActive = pane.active && !keyboardElsewhere;
       classes.push(isActive ? 'pane-active' : 'pane-inactive');
       if (pane.marked) classes.push('pane-marked');
+      if (pane.fold) classes.push(...stackCardClasses(pane.fold));
       if (pane.tmuxId === zoomedPaneId) {
         classes.push('pane-zoomed');
       }

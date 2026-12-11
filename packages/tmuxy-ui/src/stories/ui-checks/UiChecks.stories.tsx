@@ -15,6 +15,7 @@ import { asFixture, type Fixture } from '../fixtures/FixtureAdapter';
 import split from '../fixtures/gen/ui-check-split.json';
 import threeOverOne from '../fixtures/gen/ui-check-three-over-one.json';
 import threeTabs from '../fixtures/gen/ui-check-three-tabs.json';
+import stack from '../fixtures/gen/ui-check-stack.json';
 import { sceneFromFixture } from './mockScene';
 import { compareDrawn, describeMismatches, type Mismatch } from './drawnCompare';
 import { CHANNEL_TOLERANCE, differingShare } from './pixelCompare';
@@ -45,6 +46,9 @@ type Story = StoryObj<Args>;
 const SPLIT = { fixture: asFixture(split), start: 'split' };
 const THREE_OVER_ONE = { fixture: asFixture(threeOverOne), start: 'three-over-one' };
 const THREE_TABS = { fixture: asFixture(threeTabs), start: 'charlie-active' };
+// A stack whose tmux window is taller than the screen, its folded rows drawn in the two-row fold area.
+const STACK_THREE = { fixture: asFixture(stack), start: 'three-folded' };
+const STACK_FIVE = { fixture: asFixture(stack), start: 'five-folded' };
 
 /**
  * The share of the frames' pixels each story's mock and app may differ by
@@ -61,6 +65,8 @@ const PIXEL_BUDGET = {
   CharmmyLightThreeOverOne: 0.0003,
   LisaLightThreeOverOne: 0.0002,
   DefaultDarkThreeTabs: 0.0001,
+  DefaultDarkStackThree: 0.0001,
+  DefaultDarkStackFive: 0.0001,
 } as const;
 
 /** Where a screenshot is lent (the story probe), the pixels too. */
@@ -121,4 +127,16 @@ export const DefaultDarkThreeTabs = check(
   'dark',
   THREE_TABS,
   PIXEL_BUDGET.DefaultDarkThreeTabs,
+);
+export const DefaultDarkStackThree = check(
+  'default',
+  'dark',
+  STACK_THREE,
+  PIXEL_BUDGET.DefaultDarkStackThree,
+);
+export const DefaultDarkStackFive = check(
+  'default',
+  'dark',
+  STACK_FIVE,
+  PIXEL_BUDGET.DefaultDarkStackFive,
 );

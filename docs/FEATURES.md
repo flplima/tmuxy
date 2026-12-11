@@ -59,7 +59,7 @@ Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a
 | P11 | Close | the header's ✕ | `pane-close` | `pane x` | `tmuxy pane kill` | `pane_kill` | `@tmuxy-confirm-close` | `tests/2-layout-navigation.test.js` |
 | P12 | Rename | rename in the header | `pane-rename` | `pane ,` | — | — | — | `packages/tmuxy-ui/src/stories/InlineRename.stories.tsx` |
 | P13 | Clear the screen | — | `pane-clear` | — | — | — | — | — |
-| P14 | Stack a tab's panes, collapsed to headers | click a collapsed row | `tab-stack-toggle` | `pane s` `pane S` | — | — | — | `tests/2-layout-navigation-panes.test.js` |
+| P14 | Stack a tab's panes: the other rows fold to cards in a band two rows tall, the open row keeps the rest | click a collapsed row | `tab-stack-toggle` | `pane s` `pane S` | — | — | — | `tests/2-layout-navigation-panes.test.js` `tests/2-layout-navigation-stack.test.js` |
 | P15 | Run a command in a new pane, and wait for it | — | — | — | `tmuxy pane run` `tmuxy pane wait` | `pane_wait_for` | `@tmuxy-label` | `tests/cli/cli-pane.test.js` |
 | P16 | List panes | the sidebar tree | — | — | `tmuxy pane list` | `pane_list` | — | `tests/cli/cli-pane.test.js` |
 | P17 | Read a pane's screen | — | — | — | `tmuxy pane capture` | `pane_capture` | — | `tests/cli/cli-pane.test.js` |

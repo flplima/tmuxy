@@ -1,5 +1,6 @@
 import type { TmuxPane } from './client';
 import type { WindowId } from './ids';
+import type { PaneFold } from './stackFold';
 
 /**
  * The pane grid in pixels: where a pane, a divider and the grid itself sit,
@@ -27,6 +28,8 @@ export interface PaneBoxInput {
   y: number;
   width: number;
   height: number;
+  /** A folded row of a stack: drawn on its card's rows of the fold area (domain/stackFold.ts). */
+  fold?: PaneFold;
 }
 
 export interface PaneBox {
@@ -67,6 +70,9 @@ export const PANE_OUTLINE_PX = 1;
  * The topmost pane can report y=0 (no separator row above it — some tiled
  * layouts do this). Such a pane has no header row to hoist, so the vertical
  * shift is clamped to 0; otherwise it would render a full cell above the grid.
+ *
+ * A folded row of a stack is drawn on its card's rows of the fold area
+ * instead of tmux's lines, and takes no share of the padding's height.
  */
 export function paneBox(
   pane: PaneBoxInput,
@@ -77,13 +83,22 @@ export function paneBox(
   slack?: PaneSlack,
 ): PaneBox {
   const headerRows = pane.y > 0 ? 1 : 0;
+  const { fold } = pane;
   return {
     left: offsetX + (pane.x - 0.5) * charWidth + (slack?.beforeX ?? 0),
-    top: offsetY + (pane.y - headerRows) * charHeight + (slack?.beforeY ?? 0),
+    top: fold
+      ? offsetY + fold.row * charHeight
+      : offsetY + (pane.y - headerRows) * charHeight + (slack?.beforeY ?? 0),
     width: (pane.width + 1) * charWidth + (slack?.extraX ?? 0),
-    height: (pane.height + headerRows) * charHeight + (slack?.extraY ?? 0),
+    height: fold
+      ? fold.rows * charHeight
+      : (pane.height + headerRows) * charHeight + (slack?.extraY ?? 0),
   };
 }
+
+/** The row under a pane's last, on screen: a folded row's card ends where its rows of the fold area do. */
+export const paneBottom = (pane: PaneBoxInput): number =>
+  pane.fold ? pane.fold.row + pane.fold.rows : pane.y + pane.height;
 
 /**
  * A pane's content padding on each side: the half cell each pane reaches into
@@ -108,7 +123,7 @@ export function isCollapsedPane(pane: { height: number }): boolean {
  * window has none, and to the server's own numbers when there are no panes.
  */
 export function gridExtent(
-  panes: ReadonlyArray<Pick<TmuxPane, 'windowId' | 'x' | 'y' | 'width' | 'height'>>,
+  panes: ReadonlyArray<Pick<TmuxPane, 'windowId' | 'x' | 'y' | 'width' | 'height' | 'fold'>>,
   activeWindowId: WindowId | null,
   fallback: { cols: number; rows: number },
 ): { cols: number; rows: number } {
@@ -117,7 +132,7 @@ export function gridExtent(
   if (extent.length === 0) return fallback;
   return {
     cols: Math.max(...extent.map((p) => p.x + p.width)),
-    rows: Math.max(...extent.map((p) => p.y + p.height)),
+    rows: Math.max(...extent.map(paneBottom)),
   };
 }
 

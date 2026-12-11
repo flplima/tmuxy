@@ -1,17 +1,10 @@
-/*
- * Where every mock draws ahead of the app, on purpose: the look proposed for
- * it. No static check draws a stack, so nothing here changes what they
- * compare.
- *
- * - A stack's folded rows as cards behind the open one, each a step further
- *   back a little narrower and fainter.
- */
-
-/* A stack: every row but the open one folded to its header. A folded row is
-   drawn as a card stacked behind the open one, each step back standing in
-   12px more from each side and drawn at 0.8 of the step before, up to five
-   steps (0.8, 0.64, 0.51, 0.41, 0.33); the open row is whole. In the fixed
-   fold area (`stackFold.ts`) a card thinner than its header shows only its
+/* A stack, as the app draws it (styles/pane-stack.css): every row but the
+   open one folded to its header. A folded row is drawn as a card stacked
+   behind the open one, each step back standing in 12px more from each side
+   and drawn at 0.8 of the step before, up to five steps (0.8, 0.64, 0.51,
+   0.41, 0.33; `--uim-stack-in` and `--uim-stack-fade`, which UiMock sets
+   from domain/stackFold.ts); the open row is whole. In the fixed fold area
+   a card thinner than its header shows only its
    edge, and a folded row of two panes side by side stands in on its outer
    sides only. A stack's pane draws its
    card on a child (`.uim-stack-card`), so the card can stand in while the
@@ -32,31 +25,6 @@
 /* Its text clipped to the box, not to the 6px margin the card's outline needs. */
 .uim .uim-pane[data-stack-step] > .uim-text-area {
   overflow: clip;
-}
-
-.uim .uim-pane[data-stack-step='1'] {
-  --uim-stack-in: 12px;
-  --uim-stack-fade: 0.8;
-}
-
-.uim .uim-pane[data-stack-step='2'] {
-  --uim-stack-in: 24px;
-  --uim-stack-fade: 0.64;
-}
-
-.uim .uim-pane[data-stack-step='3'] {
-  --uim-stack-in: 36px;
-  --uim-stack-fade: 0.51;
-}
-
-.uim .uim-pane[data-stack-step='4'] {
-  --uim-stack-in: 48px;
-  --uim-stack-fade: 0.41;
-}
-
-.uim .uim-pane[data-stack-step='5'] {
-  --uim-stack-in: 60px;
-  --uim-stack-fade: 0.33;
 }
 
 /* The pane's own card, as `.uim-pane` draws it, on its border box. */

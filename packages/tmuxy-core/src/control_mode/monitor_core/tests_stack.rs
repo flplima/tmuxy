@@ -1,0 +1,169 @@
+//! A stacked tab's window is taller than the client by the lines its folded
+//! rows take past the two rows the UI draws them in, so the open row keeps
+//! the client's rows minus two (`layout::fold_extra_rows`); zoomed or
+//! unstacked, it is the client's size again.
+
+use super::tests::{core, marked, response, sent, Core};
+use super::*;
+use crate::constants::tmux_formats::{PaneColumn, RowBuilder, TmuxList, WindowColumn};
+use crate::control_mode::state::{LIST_BEGIN_MARKER, LIST_END_MARKER};
+
+const ROWS: u32 = 6;
+
+/// Six full-width rows in a window `rows` tall, the last open, as tmux
+/// reports them under `pane-border-status top`: the top row's first line is
+/// its header, each other row's header is the line above it.
+fn rows_at(rows: u32) -> Vec<(u32, u32, u32)> {
+    let mut out = Vec::new();
+    let mut y = 0;
+    for k in 0..ROWS {
+        let h = match k {
+            0 => 2,
+            k if k == ROWS - 1 => rows - y,
+            _ => 1,
+        };
+        out.push((k, y, h));
+        y += h + 1;
+    }
+    out
+}
+
+fn layout_at(rows: u32) -> ControlModeEvent {
+    let cells: Vec<String> = rows_at(rows)
+        .into_iter()
+        .map(|(k, y, h)| format!("80x{h},0,{y},{k}"))
+        .collect();
+    let body = format!("80x{rows},0,0[{}]", cells.join(","));
+    let layout = format!("{:04x},{body}", crate::layout::checksum(&body));
+    ControlModeEvent::LayoutChange {
+        window_id: WindowId::from_number(0),
+        layout: layout.clone(),
+        visible_layout: layout,
+        flags: "*".to_string(),
+    }
+}
+
+fn list(core: &Core, list: TmuxList, rows: String) -> [ControlModeEvent; 3] {
+    [
+        marked(core, LIST_BEGIN_MARKER, list.name()),
+        response(&rows),
+        marked(core, LIST_END_MARKER, ""),
+    ]
+}
+
+/// tmux's answer to `list-panes` for the window `rows` tall.
+fn panes_at(core: &Core, rows: u32) -> [ControlModeEvent; 3] {
+    let lines = rows_at(rows)
+        .into_iter()
+        .map(|(k, y, h)| {
+            let (y, h) = if y == 0 { (1, h - 1) } else { (y, h) };
+            RowBuilder::<PaneColumn>::new()
+                .set(PaneColumn::PaneId, format!("%{k}"))
+                .set(PaneColumn::PaneIndex, k)
+                .set(PaneColumn::Left, 0)
+                .set(PaneColumn::Top, y)
+                .set(PaneColumn::Width, 80)
+                .set(PaneColumn::Height, h)
+                .set(PaneColumn::Active, u8::from(k == ROWS - 1))
+                .set(PaneColumn::Command, "bash")
+                .set(PaneColumn::Mode, 0)
+                .set(PaneColumn::WindowId, "@0")
+                .build()
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    list(core, TmuxList::Panes, lines)
+}
+
+fn windows(core: &Core, collapsible: bool, zoomed: bool) -> [ControlModeEvent; 3] {
+    let row = RowBuilder::<WindowColumn>::new()
+        .set(WindowColumn::WindowId, "@0")
+        .set(WindowColumn::Index, 0)
+        .set(WindowColumn::Active, 1)
+        .set(WindowColumn::WindowType, "tab")
+        .set(WindowColumn::Zoomed, u8::from(zoomed))
+        .set(
+            WindowColumn::Collapsible,
+            if collapsible { "1" } else { "" },
+        )
+        .set(WindowColumn::Name, "stack")
+        .build();
+    list(core, TmuxList::Windows, row)
+}
+
+fn steps(
+    core: &mut Core,
+    events: impl IntoIterator<Item = ControlModeEvent>,
+    now: Instant,
+) -> Vec<String> {
+    let mut lines = Vec::new();
+    for event in events {
+        lines.extend(sent(&core.step(event, now)).into_iter().map(String::from));
+    }
+    lines
+}
+
+/// What the core sends for the events `make` builds from what it knows now.
+fn feed(
+    core: &mut Core,
+    make: impl FnOnce(&Core) -> Vec<ControlModeEvent>,
+    now: Instant,
+) -> Vec<String> {
+    let events = make(core);
+    steps(core, events, now)
+}
+
+/// The heights of the first-level rows a `select-layout` line asks for.
+fn heights(line: &str) -> Option<Vec<u32>> {
+    let layout = line.split('\'').nth(1)?;
+    crate::layout::first_level_heights(layout)
+}
+
+#[test]
+fn a_stacked_tab_is_made_taller_and_given_back_its_size_when_zoomed_or_unstacked() {
+    let (mut core, now) = core("app");
+    let events = [panes_at(&core, 40), windows(&core, true, false)].concat();
+    steps(&mut core, events, now);
+    steps(&mut core, [layout_at(40)], now);
+
+    // Five rows folded in a 40-row client: the window is 48, and the rows
+    // are folded again at that size in the same batch, right behind it.
+    let lines: Vec<String> = sent(&core.set_client_size(80, 40))
+        .into_iter()
+        .map(String::from)
+        .collect();
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert_eq!(lines[0], "resizew -t @0 -x 80 -y 48");
+    assert!(lines[1].starts_with("select-layout -t @0 '"), "{lines:?}");
+    assert_eq!(heights(&lines[1]), Some(vec![2, 1, 1, 1, 1, 37]));
+
+    // tmux takes it: the open row has 37 lines, and nothing more is asked.
+    let events = [vec![layout_at(48)], panes_at(&core, 48).to_vec()].concat();
+    steps(&mut core, events, now);
+    assert!(sent(&core.set_client_size(80, 40)).is_empty());
+
+    // Zoomed, the window is the client's size: the zoomed pane fills the screen.
+    let lines = feed(&mut core, |c| windows(c, true, true).to_vec(), now);
+    assert_eq!(lines, ["resizew -t @0 -x 80 -y 40"]);
+    feed(&mut core, |c| panes_at(c, 40).to_vec(), now);
+
+    // Unzoomed, taller again, folded at the new size in the same batch.
+    let lines = feed(&mut core, |c| windows(c, true, false).to_vec(), now);
+    let resize = lines.iter().position(|l| l == "resizew -t @0 -x 80 -y 48");
+    let resize = resize.unwrap_or_else(|| panic!("no resize to 48 in {lines:?}"));
+    assert_eq!(heights(&lines[resize + 1]), Some(vec![2, 1, 1, 1, 1, 37]));
+    feed(&mut core, |c| panes_at(c, 48).to_vec(), now);
+
+    // Unstacked: the client's 40 rows again, and no fold layout with it.
+    let lines = feed(&mut core, |c| windows(c, false, false).to_vec(), now);
+    assert!(
+        lines.iter().any(|l| l == "resizew -t @0 -x 80 -y 40"),
+        "{lines:?}"
+    );
+    assert!(
+        lines
+            .iter()
+            .all(|l| heights(l) != Some(vec![2, 1, 1, 1, 1, 37])),
+        "{lines:?}"
+    );
+}

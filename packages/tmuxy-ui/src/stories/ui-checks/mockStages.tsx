@@ -252,23 +252,26 @@ const WHOLE = {
 /**
  * Each demo figure on the page that does not draw the whole mock: every part
  * of it (its top bar, a pane, its status line, or the phone's) must be in
- * the demo's stage with a box that is not empty.
+ * the demo's stage, one of each with a box that is not empty.
  */
 export function wholeMockOff(root: HTMLElement): string[] {
   return [...root.querySelectorAll<HTMLElement>('[data-motion-demo]')].flatMap((figure) => {
     const stage = figure.querySelector('[role=img]')!.getBoundingClientRect();
     const mock = figure.querySelector<HTMLElement>('[data-ui-mock]');
     const parts = WHOLE[mock?.classList.contains('uim-phone') ? 'phone' : 'desk'];
+    // Any one of them: a stack's card tucked behind another has no height.
     return Object.entries(parts).flatMap(([name, selector]) => {
-      const r = mock?.querySelector(selector)?.getBoundingClientRect();
-      const inside =
-        r &&
-        r.width > 0 &&
-        r.height > 0 &&
-        r.left >= stage.left - 1 &&
-        r.right <= stage.right + 1 &&
-        r.top < stage.bottom &&
-        r.bottom > stage.top;
+      const inside = [...(mock?.querySelectorAll(selector) ?? [])].some((el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          r.width > 0 &&
+          r.height > 0 &&
+          r.left >= stage.left - 1 &&
+          r.right <= stage.right + 1 &&
+          r.top < stage.bottom &&
+          r.bottom > stage.top
+        );
+      });
       return inside ? [] : [`${figure.dataset.motionDemo}: no ${name} in the demo`];
     });
   });
