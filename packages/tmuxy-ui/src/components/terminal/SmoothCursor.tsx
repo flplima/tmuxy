@@ -232,6 +232,14 @@ export function SmoothCursor() {
     const next = parseScene(scene);
     if (isSceneChange(m.scene, next)) m.snapUntil = performance.now() + SCENE_SNAP_MS;
     m.scene = next;
+    // The keyboard moved into a pane still entering: hidden from this commit
+    // on, not from the next frame, which a commit made in the middle of a
+    // frame's callbacks does not reach before that frame paints.
+    if (getCursorAnchor()?.closest('.pane-entering') && rootRef.current) {
+      if (m.target) m.lostAt = performance.now();
+      m.target = null;
+      rootRef.current.style.opacity = '0';
+    }
     wake.current = () => {
       if (m.raf || typeof requestAnimationFrame !== 'function') return;
       m.lastFrame = performance.now();
