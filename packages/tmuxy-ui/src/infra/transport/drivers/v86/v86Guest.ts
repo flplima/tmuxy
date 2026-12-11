@@ -44,8 +44,9 @@ export interface V86Emulator {
     get_text_screen(): string[];
     update_cursor(row: number, col: number): void;
   };
-  /** The emulator's internals: `restoreSnapshot` sets the guest's TSC through
-   *  them, and `waitWhileHalted` changes how the machine yields. */
+  /** The emulator's internals: `restoreSnapshot` sets the guest's TSC and
+   *  empties the UART through them, and `waitWhileHalted` changes how the
+   *  machine yields. */
   v86: { cpu: V86Cpu } & Partial<YieldingMachine>;
 }
 
@@ -54,6 +55,8 @@ interface V86Cpu {
   current_tsc: Uint32Array;
   store_current_tsc(): void;
   set_tsc(low: number, high: number): void;
+  /** The serial port, with the bytes sent to it that the guest has not read. */
+  devices: { uart0: { input: number[] } };
 }
 
 /**
@@ -65,6 +68,14 @@ interface V86Cpu {
  * it caught up (a `sleep 1` slept for a minute and a half). Setting the TSC
  * to its own current value first brings the offset back to zero. Still the
  * case in v86 0.5.476, whose `set_tsc` computes `read_tsc() - new_value`.
+ *
+ * Its UART too: a state holds the port's registers but not the bytes sent to
+ * it that the guest has not read yet, so `restore_state` leaves them queued,
+ * and the restored shell read them as typed. A guest slower than the paced
+ * writes was rewound with part of the last story's commands unread, cut
+ * mid-quote: the shell waited for the quote to close, and took every attach
+ * line typed after it as more of the string. The queue is emptied with the
+ * rewind.
  */
 export async function restoreSnapshot(emu: V86Emulator, snapshot: ArrayBuffer): Promise<void> {
   const { cpu } = emu.v86;
@@ -72,6 +83,7 @@ export async function restoreSnapshot(emu: V86Emulator, snapshot: ArrayBuffer): 
   cpu.set_tsc(cpu.current_tsc[0], cpu.current_tsc[1]);
   // restore_state consumes the buffer; hand it a copy.
   await emu.restore_state(snapshot.slice(0));
+  cpu.devices.uart0.input.length = 0;
 }
 
 /**

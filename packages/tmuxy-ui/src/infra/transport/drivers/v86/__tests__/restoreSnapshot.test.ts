@@ -18,6 +18,7 @@ function fakeEmulator() {
     offset = (readTsc() - value) & U64;
   };
   const current = new Uint32Array(2);
+  const uart0 = { input: [] as number[] };
   const emu = {
     v86: {
       cpu: {
@@ -28,11 +29,12 @@ function fakeEmulator() {
           current[1] = Number(tsc >> 32n);
         },
         set_tsc: (low: number, high: number) => setTsc(BigInt(low) | (BigInt(high) << 32n)),
+        devices: { uart0 },
       },
     },
     restore_state: async () => setTsc(SAVED_TSC),
   } as unknown as V86Emulator;
-  return { emu, readTsc, elapse: (ns: bigint) => (host += ns) };
+  return { emu, uart0, readTsc, elapse: (ns: bigint) => (host += ns) };
 }
 
 describe('restoreSnapshot', () => {
@@ -43,5 +45,13 @@ describe('restoreSnapshot', () => {
       expect(readTsc()).toBe(SAVED_TSC);
       elapse(13_000_000_000n);
     }
+  });
+
+  it('drops what was sent to the UART that the old guest had not read', async () => {
+    const { emu, uart0 } = fakeEmulator();
+    const unread = "display-message -p -t %2 'TMUXY_CAP_BEGIN 0e1d";
+    for (const ch of unread) uart0.input.push(ch.charCodeAt(0));
+    await restoreSnapshot(emu, new ArrayBuffer(0));
+    expect(uart0.input).toEqual([]);
   });
 });
