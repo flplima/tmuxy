@@ -94,8 +94,10 @@ export interface FloatPaneState {
    * The tab the float belongs to (`@tmuxy-float-parent`), or null when its
    * window carries no parent. A float is only shown while that tab is the
    * active one: it was opened over a tab, so it is that tab's overlay and must
-   * not reappear over the next one. A float whose parent window is gone is
-   * orphaned and shown anywhere, so closing a tab can never hide it for good.
+   * not reappear over the next one. Closing a tab closes its floats (the
+   * server kills them on the tab's `%window-close`); a float whose parent is
+   * gone some other way (a restore, a race) is orphaned and shown anywhere,
+   * so it can never be hidden for good.
    */
   parentWindowId: WindowId | null;
   /** Size in pixels */

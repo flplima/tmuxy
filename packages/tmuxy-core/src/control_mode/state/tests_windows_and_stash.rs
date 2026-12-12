@@ -469,3 +469,55 @@ fn an_active_pane_that_is_gone_rides_the_delta_as_null() {
         other => panic!("expected Delta, got {other:?}"),
     }
 }
+
+#[test]
+fn closing_a_tab_kills_the_floats_opened_over_it() {
+    let float = |id: &str, index: u32, parent: &str| {
+        window_row(id, index, false, "float")
+            .set(WindowColumn::WindowType, "float")
+            .set(WindowColumn::FloatParent, parent)
+            .build()
+    };
+    let kills = |result: StepResult| -> Vec<String> {
+        result
+            .effects
+            .into_iter()
+            .filter_map(|effect| match effect {
+                SideEffect::Send {
+                    batch: Batch::Own,
+                    commands,
+                } => Some(commands),
+                _ => None,
+            })
+            .flatten()
+            .filter(|c| c.starts_with("kill-window"))
+            .collect()
+    };
+    for unlinked in [false, true] {
+        let mut agg = StateAggregator::new();
+        agg.parse_list_windows_line(&window_row("@0", 0, true, "one").build());
+        agg.parse_list_windows_line(&window_row("@1", 1, false, "two").build());
+        agg.parse_list_windows_line(&float("@12", 2, "@1"));
+        agg.parse_list_windows_line(&float("@3", 3, "@1"));
+        agg.parse_list_windows_line(&float("@4", 4, "@0"));
+        let close = |window_id| {
+            if unlinked {
+                ControlModeEvent::UnlinkedWindowClose { window_id }
+            } else {
+                ControlModeEvent::WindowClose { window_id }
+            }
+        };
+
+        // Both of @1's floats, and not the one over @0.
+        assert_eq!(
+            kills(agg.step(close(wid("@1")))),
+            ["kill-window -t @3", "kill-window -t @12"],
+            "unlinked: {unlinked}"
+        );
+        // A float closing takes nothing with it.
+        assert!(kills(agg.step(close(wid("@3")))).is_empty());
+        // Nor does a tab no float names.
+        agg.parse_list_windows_line(&window_row("@5", 5, false, "three").build());
+        assert!(kills(agg.step(close(wid("@5")))).is_empty());
+    }
+}

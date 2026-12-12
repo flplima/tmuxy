@@ -6,6 +6,34 @@ fn is_paste_staging_buffer(name: &str) -> bool {
 }
 
 impl StateAggregator {
+    /// A window closed: it and its panes leave the state, and the floats
+    /// opened over it are killed. A float is its tab's overlay, so it goes
+    /// with the tab like the tab's own panes, however the tab closed (its ✕,
+    /// `tmuxy tab kill`, its last pane exiting): every one of those reaches
+    /// tmuxy as this notification and nothing else.
+    fn window_closed(&mut self, window_id: &WindowId) -> ProcessEventResult {
+        self.windows.remove(window_id);
+        self.window_setup.remove(window_id);
+        self.panes.retain(|_, p| !p.in_window(window_id));
+        self.prune_capture_bookkeeping();
+        let mut floats: Vec<&WindowId> = self
+            .windows
+            .iter()
+            .filter(|(_, w)| w.float_parent.as_ref() == Some(window_id))
+            .map(|(id, _)| id)
+            .collect();
+        floats.sort_by_key(|id| id.number());
+        ProcessEventResult {
+            state_changed: !self.suppress_window_emissions,
+            change_type: ChangeType::Window,
+            commands: floats
+                .into_iter()
+                .map(|id| format!("kill-window -t {id}"))
+                .collect(),
+            ..Default::default()
+        }
+    }
+
     /// Whether a session event is about the session this aggregator follows:
     /// by the id `%session-changed` gave it once it has one (tmux tells every
     /// control client of every session's rename), by the name it was made for
@@ -57,15 +85,7 @@ impl StateAggregator {
             // session: one we know is ours.
             ControlModeEvent::UnlinkedWindowClose { window_id } => {
                 if self.windows.contains_key(&window_id) {
-                    self.windows.remove(&window_id);
-                    self.window_setup.remove(&window_id);
-                    self.panes.retain(|_, p| !p.in_window(&window_id));
-                    self.prune_capture_bookkeeping();
-                    ProcessEventResult {
-                        state_changed: !self.suppress_window_emissions,
-                        change_type: ChangeType::Window,
-                        ..Default::default()
-                    }
+                    self.window_closed(&window_id)
                 } else {
                     ProcessEventResult::default()
                 }
@@ -83,17 +103,7 @@ impl StateAggregator {
                 ProcessEventResult::default()
             }
 
-            ControlModeEvent::WindowClose { window_id } => {
-                self.windows.remove(&window_id);
-                self.window_setup.remove(&window_id);
-                self.panes.retain(|_, p| !p.in_window(&window_id));
-                self.prune_capture_bookkeeping();
-                ProcessEventResult {
-                    state_changed: !self.suppress_window_emissions,
-                    change_type: ChangeType::Window,
-                    ..Default::default()
-                }
-            }
+            ControlModeEvent::WindowClose { window_id } => self.window_closed(&window_id),
 
             ControlModeEvent::WindowRenamed { window_id, name } => {
                 // A rename can arrive before the add.
