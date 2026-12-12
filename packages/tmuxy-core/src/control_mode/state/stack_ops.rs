@@ -6,7 +6,7 @@
 //! it in one control-mode line (`MonitorCore::command`).
 
 use super::*;
-use crate::layout::{PaneTree, Side, StackShift};
+use crate::layout::{PaneTree, RowMove, Side, StackShift};
 use crate::{PaneId, WindowId};
 
 impl StateAggregator {
@@ -47,7 +47,7 @@ impl StateAggregator {
         let (listed, keyboard) = self.listed_and_keyboard(&wid);
         let commands =
             crate::layout::row_move_commands(wid.as_str(), &row_move, &listed, keyboard)?;
-        self.listed_as(&row_move.order);
+        self.landed(&wid, &row_move);
         Some(commands)
     }
 
@@ -67,7 +67,7 @@ impl StateAggregator {
         let shift =
             crate::layout::leave_stack(layout, pane.number(), target.number(), side, active, rows)?;
         let commands = self.shift_commands(&wid, &shift)?;
-        self.listed_as(&shift.row_move.order);
+        self.landed(&wid, &shift.row_move);
         Some(commands)
     }
 
@@ -84,19 +84,23 @@ impl StateAggregator {
         let layout = &self.windows.get(&wid)?.layout;
         let shift = crate::layout::join_stack(layout, pane.number(), slot, active, rows)?;
         let commands = self.shift_commands(&wid, &shift)?;
-        self.listed_as(&shift.row_move.order);
+        self.landed(&wid, &shift.row_move);
         Some(commands)
     }
 
-    /// The window's panes listed in `order`, as the swaps just worked out
-    /// put them: no notification says so (a `%layout-change` names cells,
-    /// not list places), and the next verb swaps from it.
-    fn listed_as(&mut self, order: &[u32]) {
-        for (index, pane) in (0u32..).zip(order) {
+    /// The window as a verb's commands leave it, which no notification says
+    /// in time: its panes listed in the order the swaps put them (a
+    /// `%layout-change` names cells, not list places), which the next verb
+    /// swaps from; and its layout, which the list read behind the swaps
+    /// would otherwise meet at the old one, a stack folded back into its old
+    /// rows to fit panes already in their new ones.
+    fn landed(&mut self, wid: &WindowId, row_move: &RowMove) {
+        for (index, pane) in (0u32..).zip(&row_move.order) {
             if let Some(p) = self.panes.get_mut(&PaneId::from_number(*pane)) {
                 p.index = index;
             }
         }
+        self.layout_set(wid, &row_move.layout);
     }
 
     /// A shift's commands: the panes swapped into its order, the keyboard

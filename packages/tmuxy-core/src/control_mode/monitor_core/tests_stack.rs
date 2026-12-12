@@ -179,7 +179,7 @@ fn a_stack_move_is_one_line_of_swaps_and_the_reordered_layout() {
     steps(&mut core, [layout_at(48)], now);
 
     // `%2` (the third row) put before the first.
-    let out = core.command("tmuxy-stack-move %2 3", None, now);
+    let out = core.command("tmuxy-stack-move %2 0", None, now);
     let line = out
         .lines
         .iter()
@@ -216,7 +216,7 @@ fn a_stack_move_is_one_line_of_swaps_and_the_reordered_layout() {
     assert_eq!(first, vec![2, 0, 1, 3, 4, 5]);
 
     // Put back where it is: tmux is asked nothing but the verb, which it refuses.
-    let out = core.command("tmuxy-stack-move %2 3", None, now);
+    let out = core.command("tmuxy-stack-move %2 0", None, now);
     assert!(out.lines.iter().all(|l| !l.contains("select-layout")));
 }
 
@@ -255,8 +255,24 @@ fn a_stack_leave_is_one_line_that_resizes_then_sets_the_layout() {
         Some(vec![2, 1, 1, 1, 37])
     );
 
-    // The open row's only pane has nowhere to fold from: tmux gets the verb.
-    let out = core.command("tmuxy-stack-join %5 0", None, now);
+    // The list read behind the swaps answers before tmux reports the new
+    // layout, with the window already its new height: any fold sent then is
+    // of the rows the leave made, not the ones it took apart.
+    let again = feed(&mut core, |core| panes_at(core, 46).to_vec(), now);
+    let refolds: Vec<&str> = again
+        .iter()
+        .flat_map(|l| l.split(" ; "))
+        .filter(|c| c.starts_with("select-layout"))
+        .collect();
+    assert!(
+        refolds
+            .iter()
+            .all(|c| heights(c) == Some(vec![2, 1, 1, 1, 37])),
+        "folded back into the old rows: {refolds:?}"
+    );
+
+    // A folded row is in the stack already: tmux gets the verb.
+    let out = core.command("tmuxy-stack-join %0 0", None, now);
     assert!(out.lines.iter().all(|l| !l.contains("select-layout")));
 }
 
