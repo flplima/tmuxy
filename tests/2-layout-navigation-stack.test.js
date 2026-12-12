@@ -147,9 +147,11 @@ describeE2E("Scenario 4i: A stack's rows moved by dragging their cards", {}, (ct
    * The card holding `id` pressed by its header and dragged onto the top
    * edge of the card holding `onto`, aimed again until the line shows the
    * slot before that card's row (the cards may still be sliding from the
-   * last change), then let go.
+   * last change), then let go. The header is pressed once the cards stop
+   * moving, as a stack folding again after a click still slides them.
    */
   const dragCard = async (page, id, onto) => {
+    await waitForLayoutSettled(page);
     const slot = String((await rows()).findIndex((row) => row.includes(onto)));
     const box = (sel) => page.locator(sel).boundingBox();
     const head = await box(`.pane-layout-item[data-pane-id="${id}"] .pane-header`);
@@ -300,8 +302,13 @@ describeE2E(
       const box = (sel) => page.locator(sel).boundingBox();
       const item = (id) => `.pane-layout-item[data-pane-id="${id}"]`;
 
-      /** `id` pressed by its header, Shift held, dragged to `to`, let go once `cue` shows. */
+      /**
+       * `id` pressed by its header, Shift held, dragged to `to`, let go once
+       * `cue` shows. Measured once the panes stop moving: a pane still sliding
+       * to its place has its header over a neighbour's.
+       */
       const shiftDrag = async (id, to, cue) => {
+        await waitForLayoutSettled(page);
         const head = await box(`${item(id)} .pane-header`);
         await page.mouse.move(head.x + head.width / 4, head.y + head.height / 2);
         await page.mouse.down();
