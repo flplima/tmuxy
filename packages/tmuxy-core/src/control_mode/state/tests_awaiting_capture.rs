@@ -130,7 +130,7 @@ fn a_member_swapped_back_in_shows_its_last_screen_before_its_capture() {
             .set(PaneColumn::GroupId, "g3")
             .build()
     };
-    // What the client is sent of %3.
+    // What the client is sent of %3, in view or parked.
     let shown = |agg: &mut StateAggregator| -> String {
         let pane = agg
             .to_tmux_state()
@@ -170,6 +170,12 @@ fn a_member_swapped_back_in_shows_its_last_screen_before_its_capture() {
             .build(),
     );
     assert!(!agg.panes.contains_key("%3"), "parked, out of the session");
+    // Its stub carries that screen: a tab click draws the member in the slot
+    // before tmux answers (the client's prediction).
+    assert!(
+        shown(&mut agg).contains("PARKED"),
+        "the parked member's stub carries the screen it left with"
+    );
 
     // Switched back in: its last screen at once, still captured.
     let back = listed(&mut agg, TmuxList::Panes, &member("%3"));

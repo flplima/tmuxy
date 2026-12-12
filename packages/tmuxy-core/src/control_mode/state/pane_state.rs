@@ -308,6 +308,12 @@ impl PaneState {
         )));
     }
 
+    /// The screen as it stands, and the cursor on it (column, row).
+    pub(super) fn screen_and_cursor(&mut self) -> (std::sync::Arc<PaneContent>, u32, u32) {
+        let (row, col) = self.terminal.screen().cursor_position();
+        (self.get_content(), u32::from(col), u32::from(row))
+    }
+
     /// `None` while the pane has no window yet: it is not part of any state.
     pub fn build_tmux_pane(&mut self) -> Option<TmuxPane> {
         let window_id = self.window_id.clone()?;

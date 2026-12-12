@@ -36,16 +36,32 @@ pub(super) struct StashMember {
     pub(super) title: String,
 }
 
-/// The frontend reads only a stub's id, group, command and title, to draw the
-/// member's tab; swapped into view, it shows the screen it left with
-/// (`parked_panes`) until its capture lands.
-fn stash_member_stub(pane_id: &PaneId, member: &StashMember) -> TmuxPane {
-    TmuxPane {
+/// A stub carries the member's id, group, command and title, for its tab,
+/// and the screen it left view with when this connection saw it go
+/// (`parked_panes`): a tab click draws the member in the slot before tmux
+/// answers (the client's prediction), and a stub with no screen drew it
+/// empty until the swap and the capture after it came back.
+fn stash_member_stub(
+    pane_id: &PaneId,
+    member: &StashMember,
+    parked: Option<&mut PaneState>,
+) -> TmuxPane {
+    let stub = TmuxPane {
         command: member.command.clone(),
         title: member.title.clone(),
         group_id: Some(member.group_id.clone()),
         group_pos: member.group_pos,
         ..TmuxPane::blank(pane_id.clone(), member.window_id.clone())
+    };
+    let Some(parked) = parked else {
+        return stub;
+    };
+    let (content, cursor_x, cursor_y) = parked.screen_and_cursor();
+    TmuxPane {
+        content,
+        cursor_x,
+        cursor_y,
+        ..stub
     }
 }
 
@@ -249,7 +265,8 @@ impl StateAggregator {
         self.stash_members
             .retain(|_, m| active_group_ids.contains(&m.group_id));
         for (pane_id, member) in &self.stash_members {
-            panes.push(stash_member_stub(pane_id, member));
+            let parked = self.parked_panes.get_mut(pane_id);
+            panes.push(stash_member_stub(pane_id, member, parked));
         }
 
         let windows: Vec<TmuxWindow> = self
