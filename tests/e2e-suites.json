@@ -17,7 +17,7 @@
     },
     {
       "name": "layout",
-      "path": "tests/2-layout-navigation(-(close|float|float-minimize|groups|overview|palette|panes|stack|tab-close|tab-name|zoom-drag))?\\.test\\.js"
+      "path": "tests/2-layout-navigation(-(close|float|float-minimize|float-tab-close|groups|overview|palette|panes|stack|tab-close|tab-name|zoom-drag))?\\.test\\.js"
     },
     {
       "name": "layout-tree",

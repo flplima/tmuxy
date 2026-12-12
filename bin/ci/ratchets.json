@@ -2,7 +2,7 @@
   "bareTimers": 15,
   "duplicatedLines": {
     "typescript": 154,
-    "rust": 88,
+    "rust": 72,
     "shell": 0
   },
   "complexity": {
@@ -81,7 +81,7 @@
   "enforcers": {
     "invariantsUncovered": 19,
     "featuresUncovered": 5,
-    "featuresFileOnly": 95
+    "featuresFileOnly": 94
   },
   "mcpUndecided": 41
 }
