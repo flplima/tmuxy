@@ -431,13 +431,11 @@ describeE2E('Scenario 5s: A member switched into view keeps its content', {}, (c
       await act();
       await waitForCondition(ctx.page, async () => (await shown()) === target, 10000, label);
       await waitForTerminalText(ctx.page, tokens[target], 10000, { notOnLineWith: 'echo' });
-      // Its text on screen, every frame a blank could be in is recorded.
-      const { frames, blank } = await stopMemberSampler(ctx.page);
-      const drawn = frames.filter((f) => f.panes.some((p) => p.id === target));
-      expect(drawn.length).toBeGreaterThan(0);
+      // Stopped only once a painted frame showed it with its text.
+      const { frames, blank } = await stopMemberSampler(ctx.page, target);
       if (blank.length > 0) {
         throw new Error(
-          `${label}: ${blank.length} of ${frames.length} frames drew a member without its text, ` +
+          `${label}: ${blank.length} of ${frames.length} samples drew a member without its text, ` +
             `from ${blank[0].t - frames[0].t}ms to ${blank[blank.length - 1].t - frames[0].t}ms ` +
             `after the switch: ${JSON.stringify(blank.slice(0, 3))}`,
         );

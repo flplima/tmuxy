@@ -195,9 +195,12 @@ async function getHeaderAccent(page) {
 }
 
 /**
- * Record, every animation frame, how each of `tokens`' panes is drawn: on
- * screen or not, its effective opacity (its own times its ancestors'), and
- * whether its terminal shows its token. What `stopMemberSampler` classifies.
+ * Record how each of `tokens`' panes is drawn, on every animation frame (what
+ * is painted) and on every DOM change (each commit, painted or not, so a
+ * state that lasts less than a frame on a loaded machine is still seen):
+ * every element carrying the pane's id and a terminal that is on screen, its
+ * effective opacity (its own times its ancestors'), and whether its terminal
+ * shows its token. What `stopMemberSampler` classifies.
  * @param {Record<string, string>} tokens pane id → text only that pane shows
  */
 async function startMemberSampler(page, tokens) {
@@ -210,44 +213,73 @@ async function startMemberSampler(page, tokens) {
       return o;
     };
     const frames = [];
-    const sample = () => {
+    const sample = (source) => {
       const panes = [];
       for (const [id, token] of Object.entries(tokens)) {
-        const el = document.querySelector(`.pane-layout-item[data-pane-id="${id}"]`);
-        if (!el) continue;
-        const box = el.getBoundingClientRect();
-        const drawn =
-          box.width > 0 && box.height > 0 && el.checkVisibility({ visibilityProperty: true });
-        if (!drawn) continue;
-        const rows = [...el.querySelectorAll('[role="log"] .terminal-line')];
-        panes.push({
-          id,
-          opacity: Math.round(opacity(el) * 100) / 100,
-          showsToken: rows.some((r) => (r.textContent || '').includes(token)),
-        });
+        for (const el of document.querySelectorAll(`[data-pane-id="${id}"]`)) {
+          if (!el.querySelector('[role="log"]')) continue;
+          const box = el.getBoundingClientRect();
+          const drawn =
+            box.width > 0 && box.height > 0 && el.checkVisibility({ visibilityProperty: true });
+          if (!drawn) continue;
+          const rows = [...el.querySelectorAll('[role="log"] .terminal-line')];
+          panes.push({
+            id,
+            opacity: Math.round(opacity(el) * 100) / 100,
+            showsToken: rows.some((r) => (r.textContent || '').includes(token)),
+          });
+        }
       }
-      frames.push({ t: Math.round(performance.now()), panes });
+      frames.push({ t: Math.round(performance.now()), source, panes });
     };
     const loop = () => {
-      sample();
+      sample('frame');
       window.__memberSampler.raf = requestAnimationFrame(loop);
     };
-    window.__memberSampler = { frames, raf: requestAnimationFrame(loop) };
+    const observer = new MutationObserver(() => sample('commit'));
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
+    window.__memberSampler = { frames, observer, raf: requestAnimationFrame(loop) };
   }, tokens);
 }
 
 /**
- * Stop the sampler: every frame, and the frames a member was drawn without
- * its content (`blank`: on screen, not transparent, its token missing).
+ * Stop the sampler once a painted frame has shown `target` with its text,
+ * fully faded in, so the recording always holds the switch from its first
+ * commit to its end, however late the frames come on a loaded machine.
+ * Returns every sample, and those that drew a member without its text
+ * (`blank`: on screen, its token missing, at any opacity: the fade makes
+ * it visible within a frame or two, so its grid has to be full from the
+ * first commit that puts it on screen).
  */
-async function stopMemberSampler(page) {
+async function stopMemberSampler(page, target) {
+  await waitForCondition(
+    page,
+    () =>
+      page.evaluate(
+        (id) =>
+          window.__memberSampler.frames.some(
+            (f) =>
+              f.source === 'frame' &&
+              f.panes.some((p) => p.id === id && p.showsToken && p.opacity > 0.95),
+          ),
+        target,
+      ),
+    10000,
+    `a painted frame showing ${target} with its text`,
+  );
   const frames = await page.evaluate(() => {
     const s = window.__memberSampler;
     cancelAnimationFrame(s.raf);
+    s.observer.disconnect();
     delete window.__memberSampler;
     return s.frames;
   });
-  const blank = frames.filter((f) => f.panes.some((p) => p.opacity > 0.05 && !p.showsToken));
+  const blank = frames.filter((f) => f.panes.some((p) => !p.showsToken));
   return { frames, blank };
 }
 
