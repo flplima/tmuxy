@@ -169,6 +169,18 @@ fn typescript() -> String {
     );
     let _ = writeln!(
         out,
+        "\n/** What a client sends to take a folded row out of a stack beside a pane (`layout::STACK_LEAVE_VERB`). */\n\
+         export const STACK_LEAVE_VERB = {};",
+        quoted(tmuxy_core::layout::STACK_LEAVE_VERB)
+    );
+    let _ = writeln!(
+        out,
+        "\n/** What a client sends to fold a pane of the open row into its stack (`layout::STACK_JOIN_VERB`). */\n\
+         export const STACK_JOIN_VERB = {};",
+        quoted(tmuxy_core::layout::STACK_JOIN_VERB)
+    );
+    let _ = writeln!(
+        out,
         "\n/** What marks a key binding as a plugin key's (`plugins::keys::MARKER`). */\n\
          export const PLUGIN_KEY_MARKER = {};",
         quoted(tmuxy_core::plugins::keys::MARKER)

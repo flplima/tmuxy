@@ -27,7 +27,7 @@ pub struct RowMove {
     pub order: Vec<u32>,
 }
 
-fn leaves(node: &Node, out: &mut Vec<u32>) {
+pub(super) fn leaves(node: &Node, out: &mut Vec<u32>) {
     match node {
         Node::Leaf { pane, .. } => out.push(*pane),
         Node::Split { children, .. } => children.iter().for_each(|c| leaves(c, out)),

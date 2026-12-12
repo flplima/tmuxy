@@ -7,8 +7,9 @@ import { centeringOffset, gridExtent, gridPixelSize, paneBox } from '../../../do
 import { NO_SLACK } from '../../../domain/paneSlack';
 import { toTmuxCommand, type TmuxOp } from '../../../domain/commands';
 import { pid, wid } from '../../../test/wire';
-import { STACK_PANES, STACK_TREE } from '../../../test/stackPanes';
+import { STACK_PANES, STACK_TREE, stackPanes, stackTree } from '../../../test/stackPanes';
 import { stackDragOf, type StackDrag } from '../stackDrop';
+import { stackJoinDragOf } from '../stackShift';
 
 const CW = 10;
 const CH = 20;
@@ -25,7 +26,12 @@ type ParentEvent =
   | { type: 'FORWARD'; inner: DragMachineEvent };
 
 /** A parent that forwards drag events to the machine and records what it reports back. */
-function startDrag(panes: TmuxPane[], memberDrag = false, stack: StackDrag | null = null) {
+function startDrag(
+  panes: TmuxPane[],
+  memberDrag = false,
+  stack: StackDrag | null = null,
+  stackJoin: StackDrag | null = null,
+) {
   const updates: (DragState | null)[] = [];
   const ops: TmuxOp[] = [];
   const parent = setup({
@@ -59,6 +65,7 @@ function startDrag(panes: TmuxPane[], memberDrag = false, stack: StackDrag | nul
     slack: NO_SLACK,
     memberDrag,
     stack,
+    stackJoin,
   });
   return { send, updates, ops, stop: () => actor.stop() };
 }
@@ -194,6 +201,53 @@ describe('a folded card dragged in its fold area moves, never swaps', () => {
     vi.advanceTimersByTime(SWAP_DWELL_MS);
     send({ type: 'DRAG_END' });
     expect(ops.map(toTmuxCommand)).toEqual(['swap-pane -d -s %5 -t %3']);
+    stop();
+  });
+});
+
+describe('a Shift drag in a stack leaves it or joins it, on release', () => {
+  /** The pointer on pane `id` of `panes`, at `fx`, `fy` of its drawn box. */
+  const pointer = (panes: TmuxPane[], id: string, fx: number, fy: number, shift = true) => {
+    const grid = gridPixelSize(gridExtent(panes, null, { cols: 0, rows: 0 }).cols, 1, CW, CH);
+    const drawn = centeringOffset(CONTAINER_WIDTH, grid.width);
+    const b = paneBox(panes.find((p) => p.tmuxId === pid(id))!, CW, CH, drawn.x, drawn.y);
+    return { clientX: b.left + b.width * fx, clientY: b.top + b.height * fy, shift };
+  };
+  /** `panes` with `id` first: the pane the drag starts on. */
+  const draggedFirst = (panes: TmuxPane[], id: string) => [
+    ...panes.filter((p) => p.tmuxId === pid(id)),
+    ...panes.filter((p) => p.tmuxId !== pid(id)),
+  ];
+
+  it('takes a card out beside the open pane, on the half under the pointer', () => {
+    const panes = draggedFirst(STACK_PANES, '%1');
+    const card = stackDragOf(STACK_TREE, STACK_PANES, pid('%1'));
+    const { send, updates, ops, stop } = startDrag(panes, false, card);
+    send({ type: 'DRAG_MOVE', ...pointer(panes, '%3', 0.8, 0.5) });
+    expect(last(updates)?.stackShift).toEqual({
+      kind: 'leave',
+      targetId: pid('%3'),
+      side: 'right',
+    });
+    // Shift let go: no leave, and no swap until the pointer rests.
+    send({ type: 'DRAG_MOVE', ...pointer(panes, '%3', 0.8, 0.5, false) });
+    expect(last(updates)?.stackShift).toBeNull();
+    send({ type: 'DRAG_MOVE', ...pointer(panes, '%3', 0.8, 0.5) });
+    send({ type: 'DRAG_END' });
+    expect(ops.map(toTmuxCommand)).toEqual(['tmuxy-stack-leave %1 %3 right']);
+    stop();
+  });
+
+  it('folds a pane of the open row into the fold area at the slot under the pointer', () => {
+    const rows = [['%0'], ['%1'], ['%3', '%2']];
+    const split = stackPanes(rows);
+    const panes = draggedFirst(split, '%2');
+    const open = stackJoinDragOf(stackTree(rows), split, pid('%2'));
+    const { send, updates, ops, stop } = startDrag(panes, false, null, open);
+    send({ type: 'DRAG_MOVE', ...pointer(panes, '%1', 0.5, 0) });
+    expect(last(updates)?.stackShift).toEqual({ kind: 'join', slot: 1 });
+    send({ type: 'DRAG_END' });
+    expect(ops.map(toTmuxCommand)).toEqual(['tmuxy-stack-join %2 1']);
     stop();
   });
 });

@@ -96,13 +96,15 @@ impl<W> MonitorCore<W> {
         }
     }
 
-    /// A stack's row moved (`tmuxy-stack-move <pane> <slot>`, a verb tmux
-    /// does not have) as the commands that move it, worked out from the
-    /// window's layout (`StateAggregator::stack_move_commands`): one line,
-    /// so tmux reports no layout until the row has landed whole. None for
+    /// A stack's rows rearranged by a verb tmux does not have (a row moved,
+    /// `tmuxy-stack-move <pane> <slot>`; a folded row out beside the open
+    /// pane, `tmuxy-stack-leave <pane> <target> <side>`; a pane folded in,
+    /// `tmuxy-stack-join <pane> <slot>`) as the commands that make it, worked
+    /// out from the window's layout (`state/stack_ops.rs`): one line, so tmux
+    /// reports no layout until the rows have landed whole. None for
     /// any other command, and for a move this state cannot make, which tmux
     /// then refuses as an unknown command.
-    fn stack_move(&self, command: &str) -> Option<String> {
+    fn stack_move(&mut self, command: &str) -> Option<String> {
         let list = tmux_command::parse(command);
         let mut moved = false;
         let parts: Vec<String> = list
@@ -118,16 +120,28 @@ impl<W> MonitorCore<W> {
         moved.then(|| parts.join(" ; "))
     }
 
-    fn stack_move_of(&self, command: &tmux_command::Command) -> Option<Vec<String>> {
-        let [pane, slot] = command.args() else {
-            return None;
-        };
-        if command.verb() != crate::layout::STACK_MOVE_VERB {
-            return None;
+    fn stack_move_of(&mut self, command: &tmux_command::Command) -> Option<Vec<String>> {
+        use crate::layout::{STACK_JOIN_VERB, STACK_LEAVE_VERB, STACK_MOVE_VERB};
+        let pane = |word: &str| crate::PaneId::parse(word).ok();
+        let rows = self.client_size.map(|(_, rows)| rows);
+        match (command.verb(), command.args()) {
+            (verb, [p, slot]) if verb == STACK_MOVE_VERB => self
+                .aggregator
+                .stack_move_commands(&pane(p)?, slot.parse().ok()?),
+            (verb, [p, target, side]) if verb == STACK_LEAVE_VERB => {
+                self.aggregator.stack_leave_commands(
+                    &pane(p)?,
+                    &pane(target)?,
+                    crate::layout::Side::parse(side)?,
+                    rows,
+                )
+            }
+            (verb, [p, slot]) if verb == STACK_JOIN_VERB => {
+                self.aggregator
+                    .stack_join_commands(&pane(p)?, slot.parse().ok()?, rows)
+            }
+            _ => None,
         }
-        let pane = crate::PaneId::parse(pane).ok()?;
-        self.aggregator
-            .stack_move_commands(&pane, slot.parse().ok()?)
     }
 
     /// `outgoing` could not be written: its caller is told now rather than

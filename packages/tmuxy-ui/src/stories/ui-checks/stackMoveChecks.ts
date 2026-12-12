@@ -16,11 +16,11 @@ import { reversed, settle } from './paneReferences';
 
 export const STACK_MOVES = asFixture(stackMoves);
 
-const item = (id: string) =>
+export const item = (id: string) =>
   document.querySelector<HTMLElement>(`.pane-layout .pane-layout-item[data-pane-id="${id}"]`);
 
-/** A mouse event where the app's drag reads it. */
-const mouse = (target: EventTarget, type: string, x: number, y: number) =>
+/** A mouse event where the app's drag reads it, Shift held or not. */
+const mouse = (target: EventTarget, type: string, x: number, y: number, shiftKey = false) =>
   target.dispatchEvent(
     new MouseEvent(type, {
       bubbles: true,
@@ -29,30 +29,55 @@ const mouse = (target: EventTarget, type: string, x: number, y: number) =>
       clientY: y,
       button: 0,
       buttons: type === 'mouseup' ? 0 : 1,
+      shiftKey,
     }),
   );
 
 /**
- * The card of `id` pressed by its header, dragged past the threshold and up
- * onto the top edge of the card of `above`, and let go once the line shows
- * there. The frame scales the app, while the drag measures the pointer in
- * the pane area's own pixels from its corner: so the pointer is aimed at the
- * card's layout box (its `top`), not at where the scale draws it.
+ * A point on the layout box of pane `id`, at `fx`, `fy` of it. The frame
+ * scales the app, while the drag measures the pointer in the pane area's
+ * own pixels from its corner: so the pointer is aimed at the layout box
+ * (its `left`, `top`), not at where the scale draws it.
  */
-const dragOnto = (id: string, above: string) => async () => {
-  const head = item(id)!.querySelector<HTMLElement>('.pane-header')!;
-  const r = head.getBoundingClientRect();
-  const from = { x: r.left + r.width / 4, y: r.top + r.height / 2 };
-  mouse(head, 'mousedown', from.x, from.y);
-  mouse(head, 'mousemove', from.x, from.y - 12);
-  await waitFor(() => expect(document.querySelector('.pane-layout-dragging')).toBeTruthy());
-  const area = item(above)!.closest('.pane-layout')!.getBoundingClientRect();
-  const box = item(above)!.style;
-  const at = { x: area.left + parseFloat(box.left) + 40, y: area.top + parseFloat(box.top) + 1 };
-  mouse(window, 'mousemove', at.x, at.y);
-  await waitFor(() => expect(document.querySelector('.pane-stack-slot')).toBeTruthy());
-  mouse(window, 'mouseup', at.x, at.y);
+export const onBox = (id: string, fx: number, fy: number, dy = 0) => {
+  const el = item(id)!;
+  const area = el.closest('.pane-layout')!.getBoundingClientRect();
+  const box = el.style;
+  return {
+    x: area.left + parseFloat(box.left) + parseFloat(box.width) * fx,
+    y: area.top + parseFloat(box.top) + parseFloat(box.height) * fy + dy,
+  };
 };
+
+/**
+ * The pane `id` pressed by its header, dragged past the threshold and to
+ * `to()`, Shift held when `shift` says, and let go once `cue` shows there.
+ */
+export const dragTo =
+  (id: string, to: () => { x: number; y: number }, cue: string, shift = false) =>
+  async () => {
+    const head = item(id)!.querySelector<HTMLElement>('.pane-header')!;
+    const r = head.getBoundingClientRect();
+    const from = { x: r.left + r.width / 4, y: r.top + r.height / 2 };
+    mouse(head, 'mousedown', from.x, from.y);
+    mouse(head, 'mousemove', from.x, from.y - 12, shift);
+    await waitFor(() => expect(document.querySelector('.pane-layout-dragging')).toBeTruthy());
+    const at = to();
+    mouse(window, 'mousemove', at.x, at.y, shift);
+    await waitFor(() => expect(document.querySelector(cue)).toBeTruthy());
+    mouse(window, 'mouseup', at.x, at.y, shift);
+  };
+
+/** The card of `id` dragged up onto the top edge of the card of `above`, let go on the line. */
+const dragOnto = (id: string, above: string) =>
+  dragTo(
+    id,
+    () => {
+      const edge = onBox(above, 0, 0, 1);
+      return { x: edge.x + 40, y: edge.y };
+    },
+    '.pane-stack-slot',
+  );
 
 /** The cards of `ids` slide from where they were to where the move puts them; the mock moves them back. */
 const slide = (label: string, ids: string[], act: () => Promise<void>): MotionCheck => ({

@@ -149,7 +149,7 @@ function layout(drawn: [string, PaneBox][]) {
       allPanes: [...curr.values()].map((v) => v.pane),
       draggedPaneId: null,
       groupSwitchPanes: null,
-      holdShifts: false,
+      holdShifts: [],
       ...refs,
     });
   return { ...refs, detect };
@@ -200,6 +200,30 @@ describe('the pane lifecycle, on a close', () => {
     l.detect(ONE, view([['%0', box(0, 0, 800, 300)]]));
     expect(leave.cancelled).toBe(true);
     expect(liveLeaves(l.leavingRef.current)).toBe(0);
+  });
+
+  it('turns a folding copy in a stack toward the room the same panes take when laid out again', () => {
+    const l = layout([
+      ['%0', LEFT],
+      ['%1', RIGHT],
+    ]);
+    // A stack's card, folded at the top, there before and after.
+    const card = (): [string, RenderedPaneView] => [
+      '%9',
+      {
+        pane: { ...pane('%9'), fold: { row: 0 } } as TmuxPane,
+        hidden: false,
+        box: box(0, 0, 800, 0),
+      },
+    ];
+    const kept = new Map([...view([['%0', LEFT]]), card()]);
+    l.detect(new Map([...TWO, card()]), kept);
+    const leave = l.leavingRef.current.get('%1')!;
+    expect(leave.to).toEqual(RIGHT);
+    leave.started = true;
+    l.detect(kept, new Map([...ONE, card()]));
+    expect(leave.cancelled).toBeUndefined();
+    expect(leave.to).toEqual(box(800, 0, 0, 600));
   });
 
   it('cancels every copy when the lifecycle stops (a drag, a tab switch, animations off)', () => {

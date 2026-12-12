@@ -24,10 +24,13 @@
  *
  * A stack's folded card stays where it is, faint, and over its fold area it
  * moves rather than swaps: the slot nearest the pointer, taken on release
- * (machines/drag/stackDrop).
+ * (machines/drag/stackDrop). With Shift held a drag in a stack is about the
+ * stack before the group: a card over the open row leaves the stack beside
+ * the pane under the pointer, and a pane of the open row over the fold area
+ * joins it (machines/drag/stackShift).
  */
 
-import { setup, assign, sendParent, enqueueActions, fromCallback, raise, cancel } from 'xstate';
+import { setup, assign, sendParent, enqueueActions, raise, cancel } from 'xstate';
 import type {
   DragMachineContext,
   DragMachineEvent,
@@ -48,14 +51,32 @@ import {
   sideOf,
 } from './groupDrop';
 import { sameSlot, stackMoveOp, stackSlotAt } from './stackDrop';
+import { sameStackShift, stackShiftAt, stackShiftOp } from './stackShift';
 import { centeringOffset, gridExtent, paneBox } from '../../domain/paneGeometry';
 import { NO_SLACK } from '../../domain/paneSlack';
 import { TmuxOp } from '../../domain/commands';
 import { haptics } from '../../infra/haptics';
+import { pointerTracker } from './pointerTracker';
 
 /** How long the pointer rests on a pane before the dragged pane swaps with it. */
 export const SWAP_DWELL_MS = 250;
 const SWAP_DWELL_ID = 'swap-dwell';
+
+/** What a release does: the drop the drag last rested on, if any. */
+function releaseOp(drag: DragState, context: DragMachineContext): TmuxOp | null {
+  const id = drag.draggedPaneId;
+  if (drag.stackShift) return stackShiftOp(drag.stackShift, id);
+  if (drag.stackSlot) return stackMoveOp(drag.stackSlot, id);
+  if (drag.groupDrop) return groupDropOp(drag.groupDrop, id);
+  if (drag.memberDrag && drag.tabDrop) return leaveOp(id, drag.tabDrop);
+  if (drag.memberDrag && drag.targetPaneId && drag.leaveSide) {
+    return leaveOp(id, { kind: 'beside', paneId: drag.targetPaneId, side: drag.leaveSide });
+  }
+  if (drag.tabDrop) {
+    return tabDropOp(drag.tabDrop, id, context.paneWindowId, context.panesInWindow);
+  }
+  return null;
+}
 
 export const dragMachine = setup({
   types: {
@@ -73,52 +94,7 @@ export const dragMachine = setup({
     hapticSwap: () => haptics.trigger('selection'),
   },
   actors: {
-    pointerTracker: fromCallback(({ sendBack }) => {
-      // Fire start haptic in event handler context (required for navigator.vibrate)
-      haptics.trigger('medium');
-      // The last place and Shift state, so the key alone can move the drop.
-      let last = { clientX: 0, clientY: 0, shift: false };
-      let moved = false;
-      const report = (clientX: number, clientY: number, shift: boolean) => {
-        last = { clientX, clientY, shift };
-        moved = true;
-        sendBack({ type: 'DRAG_MOVE', ...last });
-      };
-      const onMove = (e: MouseEvent) => report(e.clientX, e.clientY, e.shiftKey);
-      const onShift = (e: KeyboardEvent) => {
-        if (e.key !== 'Shift' || !moved || e.shiftKey === last.shift) return;
-        report(last.clientX, last.clientY, e.shiftKey);
-      };
-      const onUp = () => {
-        haptics.trigger('success');
-        sendBack({ type: 'DRAG_END' });
-      };
-      const onTouchMove = (e: TouchEvent) => {
-        e.preventDefault();
-        const t = e.touches[0];
-        report(t.clientX, t.clientY, false);
-      };
-      const onTouchEnd = () => {
-        haptics.trigger('success');
-        sendBack({ type: 'DRAG_END' });
-      };
-      window.addEventListener('mousemove', onMove);
-      window.addEventListener('mouseup', onUp);
-      window.addEventListener('keydown', onShift);
-      window.addEventListener('keyup', onShift);
-      window.addEventListener('touchmove', onTouchMove, { passive: false });
-      window.addEventListener('touchend', onTouchEnd);
-      window.addEventListener('touchcancel', onTouchEnd);
-      return () => {
-        window.removeEventListener('mousemove', onMove);
-        window.removeEventListener('mouseup', onUp);
-        window.removeEventListener('keydown', onShift);
-        window.removeEventListener('keyup', onShift);
-        window.removeEventListener('touchmove', onTouchMove);
-        window.removeEventListener('touchend', onTouchEnd);
-        window.removeEventListener('touchcancel', onTouchEnd);
-      };
-    }),
+    pointerTracker,
   },
 }).createMachine({
   id: 'drag',
@@ -175,6 +151,8 @@ export const dragMachine = setup({
                 shift: false,
                 stack: event.stack ?? null,
                 stackSlot: null,
+                stackJoin: event.stackJoin ?? null,
+                stackShift: null,
               };
               return {
                 drag,
@@ -224,6 +202,8 @@ export const dragMachine = setup({
             };
 
             const origin = context.drag.origin;
+            // Every answer but a Shift drag's in a stack clears that one.
+            const base: DragState = { ...context.drag, stackShift: null };
             const shift = event.shift;
 
             // Use cursor position (container-relative) for hit-testing.
@@ -240,7 +220,7 @@ export const dragMachine = setup({
                 ? context.drag.tabDrop
                 : found;
               restOver({
-                ...context.drag,
+                ...base,
                 targetPaneId: null,
                 tabDrop,
                 stackSlot: null,
@@ -269,12 +249,50 @@ export const dragMachine = setup({
                 context.slack,
               );
 
+            const grid = {
+              panes: context.panes,
+              charWidth: context.charWidth,
+              charHeight: context.charHeight,
+              origin,
+              slack: context.slack,
+            };
+
+            // Shift held in a stack: a card leaves beside a pane of the open
+            // row, a pane of the open row joins the fold area.
+            const stackShift = shift
+              ? stackShiftAt(
+                  context.drag.stack,
+                  context.drag.stackJoin,
+                  grid,
+                  paneUnder(),
+                  cursorContainerX,
+                  cursorContainerY,
+                )
+              : null;
+            if (stackShift) {
+              restOver({
+                ...base,
+                stackShift: sameStackShift(stackShift, context.drag.stackShift)
+                  ? context.drag.stackShift
+                  : stackShift,
+                stackSlot: null,
+                targetPaneId: null,
+                tabDrop: null,
+                groupDrop: null,
+                leaveSide: null,
+                shift,
+                currentX: event.clientX,
+                currentY: event.clientY,
+              });
+              return;
+            }
+
             // Shift held, an on-screen pane joins the pane under the pointer,
             // wherever on it; nothing swaps.
             if (shift && !context.drag.memberDrag) {
               const found = shiftJoinAt(context.groups, draggedId, paneUnder());
               restOver({
-                ...context.drag,
+                ...base,
                 stackSlot: null,
                 targetPaneId: null,
                 tabDrop: null,
@@ -291,23 +309,10 @@ export const dragMachine = setup({
 
             // A folded card over its fold area moves to the slot nearest the pointer.
             const stack = context.drag.stack;
-            const slot =
-              stack &&
-              stackSlotAt(
-                stack,
-                {
-                  panes: context.panes,
-                  charWidth: context.charWidth,
-                  charHeight: context.charHeight,
-                  origin,
-                  slack: context.slack,
-                },
-                cursorContainerX,
-                cursorContainerY,
-              );
+            const slot = stack && stackSlotAt(stack, grid, cursorContainerX, cursorContainerY);
             if (slot) {
               restOver({
-                ...context.drag,
+                ...base,
                 stackSlot: sameSlot(slot, context.drag.stackSlot) ? context.drag.stackSlot : slot,
                 targetPaneId: null,
                 tabDrop: null,
@@ -340,7 +345,7 @@ export const dragMachine = setup({
                 ? context.drag.groupDrop
                 : foundGroupDrop;
               restOver({
-                ...context.drag,
+                ...base,
                 targetPaneId: null,
                 tabDrop: null,
                 stackSlot: null,
@@ -373,7 +378,7 @@ export const dragMachine = setup({
                   )
                 : null;
               restOver({
-                ...context.drag,
+                ...base,
                 targetPaneId: pane ? pane.tmuxId : null,
                 tabDrop: null,
                 groupDrop: null,
@@ -416,7 +421,7 @@ export const dragMachine = setup({
               assign({
                 pendingSwap: targetPaneId !== context.drag.targetPaneId ? targetPaneId : null,
                 drag: {
-                  ...context.drag,
+                  ...base,
                   stackSlot: null,
                   // Off every pane, the pane it last swapped with may be
                   // swapped with again when the pointer comes back.
@@ -487,28 +492,7 @@ export const dragMachine = setup({
           actions: enqueueActions(({ context, enqueue }) => {
             // Swaps already happened on hover; a move to another tab or a
             // group change is what the release itself decides.
-            const drag = context.drag;
-            let op: TmuxOp | null = null;
-            if (drag?.stackSlot) {
-              op = stackMoveOp(drag.stackSlot, drag.draggedPaneId);
-            } else if (drag?.groupDrop) {
-              op = groupDropOp(drag.groupDrop, drag.draggedPaneId);
-            } else if (drag?.memberDrag && drag.tabDrop) {
-              op = leaveOp(drag.draggedPaneId, drag.tabDrop);
-            } else if (drag?.memberDrag && drag.targetPaneId && drag.leaveSide) {
-              op = leaveOp(drag.draggedPaneId, {
-                kind: 'beside',
-                paneId: drag.targetPaneId,
-                side: drag.leaveSide,
-              });
-            } else if (drag?.tabDrop) {
-              op = tabDropOp(
-                drag.tabDrop,
-                drag.draggedPaneId,
-                context.paneWindowId,
-                context.panesInWindow,
-              );
-            }
+            const op = context.drag && releaseOp(context.drag, context);
             if (op) enqueue(sendParent({ type: 'DISPATCH_OP' as const, op }));
             enqueue(cancel(SWAP_DWELL_ID));
             enqueue(assign({ drag: null }));

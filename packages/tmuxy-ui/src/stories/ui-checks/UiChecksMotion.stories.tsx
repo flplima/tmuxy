@@ -48,6 +48,7 @@ import { wholeMockOff } from './mockStages';
 import { pointersOff, widthsOff } from './pointerCheck';
 import { fontsOff, motionsOff, stepsOff } from './catalogueCheck';
 import { CARD_MOVE, moveTo, ROW_MOVE, STACK_MOVES } from './stackMoveChecks';
+import { ADD_ROW, CLOSE_ROW, JOIN_ROW, LEAVE_ROW, ROW_ARGS } from './stackRowChecks';
 
 /** The mock's loop, one per story page: the frame shows its controls, the check hands it a timeline. */
 const loop = new LoopPlayer();
@@ -252,6 +253,34 @@ export const StackRowMoves: Story = {
     transitions: moveTo('row-moved', '%4', 1),
   },
   play: ({ canvasElement }) => runMotionCheck(canvasElement, ROW_MOVE, loop),
+};
+
+/** A row added to a stack: it opens out of the bottom edge, the open row folds into the nearest card (`stackRowChecks.ts`). */
+export const AddStackRow: Story = {
+  tags: ['nightly'],
+  args: ROW_ARGS.add,
+  play: ({ canvasElement }) => runMotionCheck(canvasElement, ADD_ROW, loop),
+};
+
+/** The open row of a stack closed: it folds to the bottom edge and fades, the nearest card opens. */
+export const CloseStackRow: Story = {
+  tags: ['nightly'],
+  args: ROW_ARGS.close,
+  play: ({ canvasElement }) => runMotionCheck(canvasElement, CLOSE_ROW, loop),
+};
+
+/** A card Shift-dragged onto the open row's right half: it opens out of its card beside the open pane. */
+export const StackLeaveByShiftDrag: Story = {
+  tags: ['nightly'],
+  args: ROW_ARGS.leave,
+  play: ({ canvasElement }) => runMotionCheck(canvasElement, LEAVE_ROW, loop),
+};
+
+/** That pane Shift-dragged back into the fold area: the cards make room, and it folds into its card. */
+export const StackJoinByShiftDrag: Story = {
+  tags: ['nightly'],
+  args: ROW_ARGS.join,
+  play: ({ canvasElement }) => runMotionCheck(canvasElement, JOIN_ROW, loop),
 };
 
 export const ZoomPane: Story = {

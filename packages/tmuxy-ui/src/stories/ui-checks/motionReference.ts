@@ -44,12 +44,6 @@ const CSS_EASE_OUT = curve('ease-out', cubicBezier(0, 0, 0.58, 1));
 /** `--transition-pane-fade-in` (styles.css): a split's new pane fading in, over the first half of its growth. */
 export const PANE_FADE_IN: Timing = { duration: 90, ...CSS_EASE_OUT };
 
-/**
- * `--transition-pane-fade-in` under `prefers-reduced-motion`: no box moves,
- * and what appears fades in where it is.
- */
-export const REDUCED_FADE: Timing = { duration: 80, ...CSS_EASE_OUT };
-
 /** `--transition-pane-size`: a resize, a stack opening the row the focus moved to, two panes swapped, a dropped pane landing. */
 export const PANE_SIZE: Timing = { duration: 150, ...PANE_CURVE };
 
@@ -59,6 +53,21 @@ export const PANE_SIZE: Timing = { duration: 150, ...PANE_CURVE };
  * place to make room, each taking its new step back on the same clock.
  */
 export const STACK_SLIDE: Timing = { duration: 150, ...PANE_CURVE };
+
+/**
+ * `--transition-pane-enter` on a Shift drop in a stack
+ * (components/stackShiftMotion.ts): a folded row taken out opens out of its
+ * card into the half it was dropped on, the open pane giving it room and the
+ * cards left closing up, every one on this clock.
+ */
+export const STACK_LEAVE: Timing = { duration: 180, ...PANE_CURVE };
+
+/**
+ * `--transition-pane-enter` on a Shift drop in a stack: a pane of the open
+ * row folds into the card the cards made room for, and the pane it shared
+ * the row with takes the room back.
+ */
+export const STACK_JOIN: Timing = { duration: 180, ...PANE_CURVE };
 
 /** `--transition-pane-zoom`: a pane zooming to fill the grid, and back. */
 export const PANE_ZOOM: Timing = { duration: 160, ...PANE_CURVE };

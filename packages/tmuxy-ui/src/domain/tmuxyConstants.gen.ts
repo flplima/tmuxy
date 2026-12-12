@@ -99,6 +99,12 @@ export const SIDEBAR_WINDOW_PREFIX = '__sidebar-';
 /** What a client sends to move a stack's row; the monitor rewrites it (`layout::STACK_MOVE_VERB`). */
 export const STACK_MOVE_VERB = 'tmuxy-stack-move';
 
+/** What a client sends to take a folded row out of a stack beside a pane (`layout::STACK_LEAVE_VERB`). */
+export const STACK_LEAVE_VERB = 'tmuxy-stack-leave';
+
+/** What a client sends to fold a pane of the open row into its stack (`layout::STACK_JOIN_VERB`). */
+export const STACK_JOIN_VERB = 'tmuxy-stack-join';
+
 /** What marks a key binding as a plugin key's (`plugins::keys::MARKER`). */
 export const PLUGIN_KEY_MARKER = '--trigger key';
 

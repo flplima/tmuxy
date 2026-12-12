@@ -391,6 +391,7 @@ pub(crate) mod hidden_panes;
 mod markers;
 mod pane_state;
 mod parsing;
+mod stack_ops;
 mod stash_and_helpers;
 mod step_and_output;
 mod window_state;

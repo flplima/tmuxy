@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FOLD_ROWS,
+  foldRoom,
   foldRows,
   foldStack,
   foldStacks,
@@ -12,6 +13,8 @@ import {
 import { gridExtent, paneBox } from '../paneGeometry';
 import { PaneId, WindowId } from '../ids';
 import type { PaneTree } from '../wire';
+import { pid } from '../../test/wire';
+import { stackPanes, stackTree } from '../../test/stackPanes';
 
 const sum = (rows: number[]) => rows.reduce((a, b) => a + b, 0);
 
@@ -172,5 +175,23 @@ describe('stackInset and stackFade', () => {
     expect([1, 2, 3, 4, 5].map((s) => Number(stackFade(s).toFixed(2)))).toEqual([
       0.8, 0.64, 0.51, 0.41, 0.33,
     ]);
+  });
+});
+
+describe('foldRoom', () => {
+  it('draws the cards where a pane joining at a slot puts them, and the card it takes', () => {
+    const before = stackPanes([['%0'], ['%1'], ['%3', '%2']]);
+    const after = stackPanes([['%0'], ['%2'], ['%1'], ['%3']]);
+    const room = foldRoom(before, stackTree([['%0'], ['%1'], ['%3', '%2']]), 1)!;
+    const foldOf = (id: string) => after.find((p) => p.tmuxId === pid(id))!.fold;
+    expect(room.folds.get(pid('%0'))).toEqual(foldOf('%0'));
+    expect(room.folds.get(pid('%1'))).toEqual(foldOf('%1'));
+    expect(room.card).toEqual(foldOf('%2'));
+    // The open row is not a card.
+    expect(room.folds.has(pid('%3'))).toBe(false);
+  });
+
+  it('is nothing for a window that is not rows', () => {
+    expect(foldRoom(stackPanes([['%0'], ['%1']]), null, 0)).toBeNull();
   });
 });

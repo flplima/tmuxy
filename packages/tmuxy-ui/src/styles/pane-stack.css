@@ -86,12 +86,41 @@
     opacity var(--transition-pane-size);
 }
 
+/* Moved with the panes of a split, a close or a Shift drop in a stack
+   (components/stackShiftMotion.ts), a card takes its new step back on the
+   pane clock its box rides. */
+.pane-layout-item.pane-stack-card.pane-shifting::before {
+  transition:
+    inset var(--transition-pane-enter),
+    opacity var(--transition-pane-enter);
+}
+
+.pane-layout-item.pane-stack-card.pane-shifting > .pane-wrapper {
+  transition:
+    margin var(--transition-pane-enter),
+    opacity var(--transition-pane-enter);
+}
+
+/* A close's shifts ride the leave clock (styles/pane-layout.css). */
+.pane-layout-leaving .pane-layout-item.pane-stack-card.pane-shifting::before {
+  transition:
+    inset var(--transition-pane-leave),
+    opacity var(--transition-pane-leave);
+}
+
+.pane-layout-leaving .pane-layout-item.pane-stack-card.pane-shifting > .pane-wrapper {
+  transition:
+    margin var(--transition-pane-leave),
+    opacity var(--transition-pane-leave);
+}
+
 /* A card being dragged among the cards: its row stays where it is, faint
    (both halves of a row side by side), on the cue's clock; a chip by the
-   pointer carries it. The pane's own box keeps its opacity. */
+   pointer carries it. So does a pane of the open row Shift-dragged to join
+   the fold area. The pane's own box keeps its opacity. */
 .pane-layout-item.pane-stack-lifted::before,
 .pane-layout-item.pane-stack-lifted > .pane-wrapper {
-  opacity: calc(var(--stack-fade) * var(--group-ghost-opacity));
+  opacity: calc(var(--stack-fade, 1) * var(--group-ghost-opacity));
   transition:
     inset var(--transition-pane-size),
     margin var(--transition-pane-size),
@@ -110,4 +139,34 @@
   background: var(--theme-accent);
   pointer-events: none;
   animation: group-cue-in var(--transition-group-cue);
+}
+
+/* The cards making room for a pane Shift-dragged into the fold area
+   (components/stackShiftMotion.ts): each to where the join puts it, its
+   step back with it, on the cue's clock. */
+.pane-layout-dragging .pane-layout-item.pane-stack-card.pane-stack-room {
+  transition:
+    left var(--transition-group-cue),
+    top var(--transition-group-cue),
+    width var(--transition-group-cue),
+    height var(--transition-group-cue);
+}
+
+.pane-layout-item.pane-stack-card.pane-stack-room::before {
+  transition:
+    inset var(--transition-group-cue),
+    opacity var(--transition-group-cue);
+}
+
+.pane-layout-item.pane-stack-card.pane-stack-room > .pane-wrapper {
+  transition:
+    margin var(--transition-group-cue),
+    opacity var(--transition-group-cue);
+}
+
+/* The ghost of the card a pane would join as: the group ghost's look on
+   the card's rows, its header line only. */
+.pane-leave-ghost.pane-stack-ghost {
+  border-radius: calc(var(--pane-radius) + var(--pane-inset));
+  overflow: hidden;
 }

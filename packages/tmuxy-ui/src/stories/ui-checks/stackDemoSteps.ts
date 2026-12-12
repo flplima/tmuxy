@@ -2,10 +2,8 @@
  * The pane stack demos' steps (`motionsStack.tsx`), over stages that draw a
  * stack as it starts and each later state as a hidden layer
  * (`stackSettle.ts`). Each pass ends where it began: a row added is closed
- * again, a row dragged out is dragged back, a card moved is moved back.
- * Today's steps play what the app does (a new row on a key, a swap once the
- * pointer rests on a row, landing at once or on the pane clock); the
- * proposed ones play the drags and timings of `motionSpecs.ts`.
+ * again, a row dragged out is dragged back, a card moved is moved back, on
+ * the app's timings (`motionReference.ts`).
  */
 
 import type { Timeline } from 'animejs';
@@ -18,13 +16,12 @@ import {
   PANE_ENTER,
   PANE_LEAVE,
   PANE_LEAVE_FADE,
-  PANE_SIZE,
-  POINTER_WAITS,
+  STACK_JOIN,
+  STACK_LEAVE,
   STACK_SLIDE,
   type Timing,
 } from './motionReference';
-import { STACK_JOIN, STACK_LEAVE } from './motionSpecs';
-import { DRAG_MS, DRAGGED_OPACITY } from './groupSteps';
+import { DRAG_MS } from './groupSteps';
 import type { Frame } from './motionCompare';
 import { glide, handPace, holdShift, press, putPointer, REACH_MS, type Pt } from './pointer';
 import { boxesOf, cover, makeRoom, paneIn, pointOn, settle, type Settle } from './stackSettle';
@@ -63,23 +60,16 @@ interface Drag {
   to: At;
   /** The panes the drag lifts (a row of two lifts both). */
   lifted: string[];
-  /**
-   * Proposed: Shift held, the chip by the pointer, these pieces faded in on
-   * the way, and the cards that make room for a ghost card while it shows.
-   */
-  proposed?: {
-    shift: boolean;
-    cues: { piece: string; box: (s: HTMLElement) => Frame }[];
-    room?: { from: number; to: number; ids: string[] };
-  };
-  /** Today: the app's ghost over the lifted pane's place, and a rest before the swap. */
-  today?: { ghost: (s: HTMLElement) => Frame };
+  /** Whether Shift is held. */
+  shift: boolean;
+  /** The pieces faded in on the way. */
+  cues: { piece: string; box: (s: HTMLElement) => Frame }[];
+  /** The cards that make room for a ghost card while it shows. */
+  room?: { from: number; to: number; ids: string[] };
 }
 
-const DWELL = POINTER_WAITS.swapDwell;
-
-/** How long a drag's pointer moves before its motion: to the press, across, and its rest today. */
-const leadOf = (d: Drag) => (d.reach ? REACH_MS : 0) + DRAG_MS + (d.today ? DWELL : 0);
+/** How long a drag's pointer moves before its motion: to the press, and across. */
+const leadOf = (d: Drag) => (d.reach ? REACH_MS : 0) + DRAG_MS;
 
 /** Where a piece rests between its uses: nowhere, so each pass starts and ends with it there. */
 const REST = { left: '0px', top: '0px', width: '0px', height: '0px' };
@@ -127,36 +117,23 @@ const dragHand = (d: Drag) => (s: HTMLElement, tl: Timeline, t: number, at: numb
   glide(tl, s, from, to, DRAG_MS, start);
   const lifted = d.lifted.map((id) => paneIn(s, 0, id));
   const mid = start + DRAG_MS / 2;
-  if (d.proposed) {
-    holdShift(tl, s, d.proposed.shift, start);
-    carry(tl, s, from, to, start);
-    for (const el of lifted) {
-      move(tl, el, { opacity: { from: 1, to: GROUP_GHOST_OPACITY } }, GROUP_CUE, start);
-    }
-    for (const cue of d.proposed.cues) {
-      const piece = part(s, cue.piece);
-      coverFor(tl, s, piece, cue.box(s), [start, at + GROUP_CUE.duration]);
-      move(tl, piece, { opacity: { from: 0, to: 1 } }, GROUP_CUE, mid);
-      move(tl, piece, { opacity: { from: 1, to: 0 } }, GROUP_CUE, at);
-    }
-    const room = d.proposed.room;
-    if (room) makeRoom(s, tl, mid, { ...room, timing: GROUP_CUE });
-    holdShift(tl, s, false, at);
-    // Gone, and by the drop: after the last drag of a pass, where the pass starts it.
-    tl.set(part(s, 'chip'), { opacity: 0, ...chipAt(to) }, at);
-    for (const el of lifted) {
-      move(tl, el, { opacity: { from: GROUP_GHOST_OPACITY, to: 1 } }, GROUP_CUE, at);
-    }
+  holdShift(tl, s, d.shift, start);
+  carry(tl, s, from, to, start);
+  for (const el of lifted) {
+    move(tl, el, { opacity: { from: 1, to: GROUP_GHOST_OPACITY } }, GROUP_CUE, start);
   }
-  if (d.today) {
-    const ghost = part(s, 'ghost');
-    coverFor(tl, s, ghost, d.today.ghost(s), [start, at]);
-    tl.set(ghost, { opacity: 1 }, start);
-    tl.set(ghost, { opacity: 0 }, at);
-    for (const el of lifted) {
-      tl.set(el, { opacity: DRAGGED_OPACITY }, start);
-      tl.set(el, { opacity: 1 }, at);
-    }
+  for (const cue of d.cues) {
+    const piece = part(s, cue.piece);
+    coverFor(tl, s, piece, cue.box(s), [start, at + GROUP_CUE.duration]);
+    move(tl, piece, { opacity: { from: 0, to: 1 } }, GROUP_CUE, mid);
+    move(tl, piece, { opacity: { from: 1, to: 0 } }, GROUP_CUE, at);
+  }
+  if (d.room) makeRoom(s, tl, mid, { ...d.room, timing: GROUP_CUE });
+  holdShift(tl, s, false, at);
+  // Gone, and by the drop: after the last drag of a pass, where the pass starts it.
+  tl.set(part(s, 'chip'), { opacity: 0, ...chipAt(to) }, at);
+  for (const el of lifted) {
+    move(tl, el, { opacity: { from: GROUP_GHOST_OPACITY, to: 1 } }, GROUP_CUE, at);
   }
   press(tl, s, false, at);
 };
@@ -173,7 +150,7 @@ const dragStep = (
   lead: leadOf(d),
   ...(note ? { note } : {}),
   hand: dragHand(d),
-  play: (s, tl, at) => settle(s, tl, at, { ...how, ...(d.proposed ? { carried: d.lifted } : {}) }),
+  play: (s, tl, at) => settle(s, tl, at, { ...how, carried: d.lifted }),
 });
 
 /** A box of pane `id` in state `state`. */
@@ -187,29 +164,27 @@ function keys(tl: Timeline, s: HTMLElement, name: string, at: number, ms: number
   tl.set(part(s, name), { opacity: 0 }, at + Math.max(ms, 1));
 }
 
-const addSteps = (grow: Timing, fade: boolean): PieceStep[] => [
+export const ADD_STEPS: PieceStep[] = [
   {
     label: 'press prefix p s',
-    timing: grow,
-    note: fade
-      ? `the new row opens out of the bottom edge and fades in over ${PANE_FADE_IN.duration}ms; the open row folds into the nearest card, the others make room`
-      : 'the new row grows from the bottom edge; the open row folds to its header, and each folded row takes two rows of its own',
+    timing: PANE_ENTER,
+    note: `the new row opens out of the bottom edge and fades in over ${PANE_FADE_IN.duration}ms; the open row folds into the nearest card, the others make room`,
     play: (s, tl, at) => {
-      keys(tl, s, 'keys-add', at, grow.duration);
+      keys(tl, s, 'keys-add', at, PANE_ENTER.duration);
       settle(s, tl, at, {
         from: 0,
         to: 1,
-        timing: grow,
+        timing: PANE_ENTER,
         absent: ['%9'],
         land: true,
-        ...(fade ? { fadeIn: PANE_FADE_IN } : {}),
+        fadeIn: PANE_FADE_IN,
       });
     },
   },
   {
     label: 'press prefix x',
     timing: PANE_LEAVE,
-    note: `the new row folds to the bottom edge and fades out over ${PANE_LEAVE_FADE.duration}ms; ${fade ? 'the nearest card opens' : 'the row above grows'}`,
+    note: `the new row folds to the bottom edge and fades out over ${PANE_LEAVE_FADE.duration}ms; the nearest card opens`,
     play: (s, tl, at) => {
       keys(tl, s, 'keys-close', at, PANE_LEAVE.duration);
       settle(s, tl, at, {
@@ -223,9 +198,6 @@ const addSteps = (grow: Timing, fade: boolean): PieceStep[] => [
   },
 ];
 
-export const ADD_NOW = addSteps(PANE_ENTER, false);
-export const ADD_PROPOSED = addSteps(PANE_ENTER, true);
-
 /** Hides the pane a pass brings in: a pass starts without it. */
 export const placeAdd = (s: HTMLElement) => {
   paneIn(s, 0, '%9').style.opacity = '0';
@@ -237,14 +209,15 @@ const TESTS = '%2';
 const SHELL = '%3';
 const P0 = on(TESTS);
 
-export const REMOVE_PROPOSED: PieceStep[] = [
+export const REMOVE_STEPS: PieceStep[] = [
   dragStep(
     'Shift-drag tests onto the right half',
     {
       from: P0,
       to: on(SHELL, 0, 0.75, 0.55),
       lifted: [TESTS],
-      proposed: { shift: true, cues: [{ piece: 'leave-ghost', box: boxOf(TESTS, 1) }] },
+      shift: true,
+      cues: [{ piece: 'leave-ghost', box: boxOf(TESTS, 1) }],
     },
     { from: 0, to: 1, timing: STACK_LEAVE },
     `a ghost pane shows the half tests would take, over ${GROUP_CUE.duration}ms; released, it opens out of its card into it, and the cards left close up`,
@@ -256,35 +229,12 @@ export const REMOVE_PROPOSED: PieceStep[] = [
       from: (s) => pointOn(s, paneIn(s, 1, TESTS).querySelector('.uim-head')!),
       to: P0,
       lifted: [TESTS],
-      proposed: {
-        shift: true,
-        cues: [{ piece: 'card-ghost', box: boxOf(TESTS, 0) }],
-        room: { from: 1, to: 0, ids: ['%0', '%1'] },
-      },
+      shift: true,
+      cues: [{ piece: 'card-ghost', box: boxOf(TESTS, 0) }],
+      room: { from: 1, to: 0, ids: ['%0', '%1'] },
     },
     { from: 1, to: 0, timing: STACK_JOIN, moved: ['%0', '%1'] },
     `a ghost card shows where it lands in the fold area while the cards make room, over ${GROUP_CUE.duration}ms; released, it folds into it`,
-  ),
-];
-
-export const REMOVE_NOW: PieceStep[] = [
-  dragStep(
-    'drag tests onto shell, and rest',
-    { from: P0, to: on(SHELL, 0, 0.75, 0.55), lifted: [TESTS], today: { ghost: boxOf(TESTS, 0) } },
-    { from: 0, to: 1, timing: PANE_SIZE },
-    `after ${DWELL}ms the two glide to each other's place; the keyboard stays on shell, so the stack folds again around it`,
-  ),
-  dragStep(
-    'drag tests onto shell again, and rest',
-    {
-      reach: on(SHELL, 0, 0.75, 0.55),
-      from: on(TESTS, 1),
-      to: P0,
-      lifted: [TESTS],
-      today: { ghost: boxOf(TESTS, 1) },
-    },
-    { from: 1, to: 0, timing: PANE_SIZE },
-    'they glide back, and the stack folds as it was',
   ),
 ];
 
@@ -294,7 +244,7 @@ export const REMOVE_NOW: PieceStep[] = [
  * The card `ids` dragged from the nearest place up between the two cards
  * above it, and back down; `above` is the card the line shows over.
  */
-function reorderProposed(ids: string[], name: string, above: string, nearest: string) {
+function reorderSteps(ids: string[], name: string, above: string, nearest: string) {
   const [lead] = ids;
   return [
     dragStep(
@@ -303,7 +253,8 @@ function reorderProposed(ids: string[], name: string, above: string, nearest: st
         from: on(lead),
         to: slotPoint(0, above),
         lifted: ids,
-        proposed: { shift: false, cues: [{ piece: 'slot', box: (s) => slotAbove(s, 0, above) }] },
+        shift: false,
+        cues: [{ piece: 'slot', box: (s) => slotAbove(s, 0, above) }],
       },
       { from: 0, to: 1, timing: STACK_SLIDE },
       `a line shows where it goes, over ${GROUP_CUE.duration}ms; released, it slides there and the cards between slide down`,
@@ -315,10 +266,8 @@ function reorderProposed(ids: string[], name: string, above: string, nearest: st
         from: on(lead, 1, 0.5, 0.5),
         to: on(lead),
         lifted: ids,
-        proposed: {
-          shift: false,
-          cues: [{ piece: 'slot', box: (s) => slotAbove(s, 1, SHELL) }],
-        },
+        shift: false,
+        cues: [{ piece: 'slot', box: (s) => slotAbove(s, 1, SHELL) }],
       },
       { from: 1, to: 0, timing: STACK_SLIDE },
       `the line shows under ${nearest}; released, it slides back to the nearest place`,
@@ -326,11 +275,11 @@ function reorderProposed(ids: string[], name: string, above: string, nearest: st
   ];
 }
 
-export const REORDER_PROPOSED = reorderProposed([TESTS], 'tests', '%1', 'logs');
+export const REORDER_STEPS = reorderSteps([TESTS], 'tests', '%1', 'logs');
 
 const LINT = '%4';
 const TEST = '%5';
-export const ROW_PROPOSED = reorderProposed([LINT, TEST], 'the lint | test row', '%1', 'logs');
+export const ROW_STEPS = reorderSteps([LINT, TEST], 'the lint | test row', '%1', 'logs');
 
 /** The pointer where a drag pass starts, on the card it drags first, and the chip by it. */
 export const placeOn = (id: string) => (s: HTMLElement) => {

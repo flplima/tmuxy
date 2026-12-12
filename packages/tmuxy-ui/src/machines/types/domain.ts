@@ -1,9 +1,11 @@
 import type { PaneGroup, TmuxPane, TmuxWindow } from '../../domain/client';
 import type { GroupId, PaneId, WindowId } from '../../domain/ids';
-import type { Side, TmuxOp } from '../../domain/commands';
+import type { TmuxOp } from '../../domain/commands';
+import type { Side } from '../../domain/paneGeometry';
 import type { TabDrop, TabStripGeometry } from '../drag/tabStripDrop';
 import type { GroupDrop } from '../drag/groupDrop';
 import type { StackDrag, StackSlot } from '../drag/stackDrop';
+import type { StackShift } from '../drag/stackShift';
 import type { GridOffset } from '../../domain/paneGeometry';
 import type { GridSlack } from '../../domain/paneSlack';
 
@@ -165,6 +167,13 @@ export interface DragState {
    */
   stack: StackDrag | null;
   stackSlot: StackSlot | null;
+  /**
+   * A pane of a stack's open row that could join the fold area with Shift
+   * held (machines/drag/stackShift); `stackShift` is where a Shift drag in a
+   * stack would leave it or join it.
+   */
+  stackJoin: StackDrag | null;
+  stackShift: StackShift | null;
 }
 
 /** A pane's box in cells, as the resize snapshot and the limits see it. */
@@ -357,6 +366,8 @@ export type DragMachineEvent =
       slack: GridSlack;
       /** The dragged pane's stack row, when it is a folded card. */
       stack?: StackDrag | null;
+      /** The dragged pane's stack row, when it is one of several panes of the open row. */
+      stackJoin?: StackDrag | null;
     }
   | { type: 'DRAG_MOVE'; clientX: number; clientY: number; shift: boolean }
   | { type: 'SWAP_DWELL'; paneId: PaneId }

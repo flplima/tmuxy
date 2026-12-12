@@ -249,12 +249,16 @@ impl StateAggregator {
         layout: &str,
         visible: Option<&str>,
     ) -> Vec<PaneId> {
+        self.layout_set(window_id, layout);
+        self.parse_layout(window_id, layout, visible)
+    }
+
+    /// The window's layout, and the tree of its panes, as `layout` sets them.
+    pub(super) fn layout_set(&mut self, window_id: &WindowId, layout: &str) {
         if let Some(window) = self.windows.get_mut(window_id) {
             window.layout = layout.to_string();
             window.pane_tree = crate::layout::parse(layout).map(|root| root.pane_tree());
         }
-
-        self.parse_layout(window_id, layout, visible)
     }
 
     /// The authoritative pane geometry: a pane the layout names is created
@@ -298,9 +302,10 @@ impl StateAggregator {
             seen_panes.insert(lp.id.clone());
 
             if let Some(pane) = self.panes.get_mut(&lp.id) {
+                // Its index is where `list-panes` (or a stack verb's swaps,
+                // `stack_ops.rs`) put it: a layout names cells, not list places.
                 pane.x = lp.x;
                 pane.y = lp.y;
-                pane.index = lp.index;
                 let moved_window = !pane.in_window(window_id);
                 let was_resized = pane.resize(lp.width, lp.height);
                 if moved_window {

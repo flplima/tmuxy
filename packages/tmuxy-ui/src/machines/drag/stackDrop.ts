@@ -34,6 +34,14 @@ export const SLOT_LINE_PX = 3;
 const leaves = (tree: PaneTree): PaneId[] =>
   typeof tree === 'string' ? [tree] : tree.children.flatMap(leaves);
 
+/** `dragged`'s row among the first-level rows of a stack's `tree`; null when the window is not rows. */
+export function rowDragOf(tree: PaneTree | null | undefined, dragged: PaneId): StackDrag | null {
+  if (!tree || typeof tree === 'string' || !tree.vertical) return null;
+  const rows = tree.children.map(leaves);
+  const from = rows.findIndex((row) => row.includes(dragged));
+  return from < 0 ? null : { rows, from };
+}
+
 /**
  * The drag of a folded card: `dragged`'s row among the first-level rows of a
  * stack's `tree`. Null when the window is not rows, or the pane is not
@@ -44,11 +52,7 @@ export function stackDragOf(
   panes: readonly TmuxPane[],
   dragged: PaneId,
 ): StackDrag | null {
-  if (!tree || typeof tree === 'string' || !tree.vertical) return null;
-  if (!panes.find((p) => p.tmuxId === dragged)?.fold) return null;
-  const rows = tree.children.map(leaves);
-  const from = rows.findIndex((row) => row.includes(dragged));
-  return from < 0 ? null : { rows, from };
+  return panes.find((p) => p.tmuxId === dragged)?.fold ? rowDragOf(tree, dragged) : null;
 }
 
 /** Where the panes of the drag are drawn, as PaneLayout draws them. */
@@ -92,16 +96,15 @@ function rowBox(row: PaneId[], grid: DrawnGrid): (PaneBox & { folded: boolean })
  * The slot nearest the pointer (`x`, `y`, container px) while it is over a
  * run of folded rows (half a row's height of give above and below): one of
  * the places between, above or below that run's cards, the open row's edge
- * included. Null off the fold area, and on the two slots either side of the
- * dragged row itself, which would move nothing.
+ * included. Null off the fold area.
  */
-export function stackSlotAt(
-  drag: StackDrag,
+export function slotNear(
+  rowIds: PaneId[][],
   grid: DrawnGrid,
   x: number,
   y: number,
 ): StackSlot | null {
-  const boxes = drag.rows.map((row) => rowBox(row, grid));
+  const boxes = rowIds.map((row) => rowBox(row, grid));
   if (boxes.some((b) => b === null)) return null;
   const rows = boxes as NonNullable<(typeof boxes)[number]>[];
   const give = grid.charHeight / 2;
@@ -129,12 +132,26 @@ export function stackSlotAt(
   for (let s = first + 1; s <= end; s++) {
     if (Math.abs(edgeY(s) - y) < Math.abs(edgeY(slot) - y)) slot = s;
   }
-  if (slot === drag.from || slot === drag.from + 1) return null;
   const under = rows[Math.min(slot, rows.length - 1)];
   return {
     slot,
     line: { left: under.left, top: edgeY(slot) - SLOT_LINE_PX / 2, width: under.width },
   };
+}
+
+/**
+ * The slot a folded card's drag would move its row to (`slotNear`); null
+ * off the fold area, and on the two slots either side of the dragged row
+ * itself, which would move nothing.
+ */
+export function stackSlotAt(
+  drag: StackDrag,
+  grid: DrawnGrid,
+  x: number,
+  y: number,
+): StackSlot | null {
+  const slot = slotNear(drag.rows, grid, x, y);
+  return slot && slot.slot !== drag.from && slot.slot !== drag.from + 1 ? slot : null;
 }
 
 /** The panes the drag lifts: the dragged row's, both halves of a row side by side. */
