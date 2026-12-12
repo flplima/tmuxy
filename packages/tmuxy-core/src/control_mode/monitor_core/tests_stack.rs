@@ -321,4 +321,11 @@ fn a_join_after_a_leave_swaps_from_the_order_the_leave_made() {
 
     let out = core.command("tmuxy-stack-join %4 4", None, now);
     assert_eq!(swaps(&out), vec!["swap-pane -d -s %4 -t %5"]);
+    // The keyboard is put on the open pane even where it already is: the
+    // press that started the drag selected %4, and tmux may not have said so.
+    assert!(
+        out.lines.iter().any(|l| l.contains("select-pane -t %5")),
+        "{:?}",
+        out.lines
+    );
 }

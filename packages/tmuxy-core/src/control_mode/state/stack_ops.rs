@@ -104,9 +104,11 @@ impl StateAggregator {
     }
 
     /// A shift's commands: the panes swapped into its order, the keyboard
-    /// on its pane, the window resized to its height, then its layout.
+    /// on its pane, the window resized to its height, then its layout. The
+    /// keyboard is always sent: the press that started the drag selected the
+    /// dragged pane, and tmux may not have said so yet.
     fn shift_commands(&self, wid: &WindowId, shift: &StackShift) -> Option<Vec<String>> {
-        let (listed, keyboard) = self.listed_and_keyboard(wid);
+        let (listed, _) = self.listed_and_keyboard(wid);
         let mut commands = crate::layout::row_move_commands(
             wid.as_str(),
             &shift.row_move,
@@ -115,7 +117,7 @@ impl StateAggregator {
         )?;
         let layout = commands.pop()?;
         let select = format!("select-pane -t %{}", shift.active);
-        if keyboard != Some(shift.active) && !commands.contains(&select) {
+        if !commands.contains(&select) {
             commands.push(select);
         }
         if let Some((cols, rows)) = shift.size {
