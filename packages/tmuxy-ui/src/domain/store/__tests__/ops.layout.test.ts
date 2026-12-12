@@ -16,6 +16,20 @@ import type { PaneId, WindowId } from '../../ids';
 const pane = (tmuxId: PaneId, x: number, y: number, width: number, height: number) =>
   modelPane(tmuxId, wid('@0'), { x, y, width, height });
 
+const win = (id: WindowId, index: number, active: boolean) => ({
+  id,
+  index,
+  name: `w${index}`,
+  active,
+  windowType: 'tab' as const,
+  floatParent: null,
+  floatWidth: null,
+  floatHeight: null,
+  floatDrawer: null,
+  floatBg: null,
+  floatNoheader: false,
+});
+
 // Two side-by-side panes: %0 [0..39] and %1 [41..80].
 const SNAPSHOT: TmuxSnapshot = {
   ...EMPTY_SNAPSHOT,
@@ -29,6 +43,19 @@ const SNAPSHOT: TmuxSnapshot = {
 const CTX = { defaultShell: 'bash', paneActivationOrder: [] as PaneId[] };
 
 describe('KillPane predict/reconcile', () => {
+  it('predicts nothing in a stack, which tmuxy-core folds again after the close', () => {
+    const snap: TmuxSnapshot = {
+      ...EMPTY_SNAPSHOT,
+      panes: [pane(pid('%0'), 0, 0, 80, 1), pane(pid('%1'), 0, 2, 80, 18)],
+      windows: [{ ...win(wid('@0'), 0, true), collapsible: true }],
+      activePaneId: pid('%1'),
+      activeWindowId: wid('@0'),
+      totalWidth: 80,
+      totalHeight: 20,
+    };
+    expect(predict(parseCommandToOp('kill-pane -t %1'), snap, CTX, 'k0' as OpId)).toBeNull();
+  });
+
   it('removes the pane, expands the aligned neighbor, refocuses MRU', () => {
     // %0 on top of %1 (same x/width, vertically adjacent).
     const snap: TmuxSnapshot = {
@@ -133,20 +160,6 @@ describe('ZoomToggle predict/reconcile', () => {
 });
 
 describe('KillWindow / RenameWindow predict', () => {
-  const win = (id: WindowId, index: number, active: boolean) => ({
-    id,
-    index,
-    name: `w${index}`,
-    active,
-    windowType: 'tab' as const,
-    floatParent: null,
-    floatWidth: null,
-    floatHeight: null,
-    floatDrawer: null,
-    floatBg: null,
-    floatNoheader: false,
-  });
-
   it('KillWindow drops the window + panes and activates the previous tab', () => {
     const snap: TmuxSnapshot = {
       ...EMPTY_SNAPSHOT,

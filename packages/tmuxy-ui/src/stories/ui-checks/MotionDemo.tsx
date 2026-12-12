@@ -24,7 +24,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { LoopPlayer, cycleTimeline, type CycleStep, type PassSync } from './motionLoop';
+import { LoopPlayer, cycleTimeline, type CycleStep } from './motionLoop';
 import { StepLabel } from './PlaybackStatus';
 import { UiMock } from './UiMock';
 import { handOf, type PointerShape } from './pointer';
@@ -87,7 +87,6 @@ export function MotionDemo({
   ready = true,
   size,
   aspect,
-  together,
   pointer,
   children,
 }: {
@@ -96,8 +95,6 @@ export function MotionDemo({
   cycle: Cycle;
   /** The pointer it draws, when a mouse or a finger drives its motion. */
   pointer?: PointerShape;
-  /** Demos this one starts its passes with, side by side. */
-  together?: PassSync;
   /** False while the stage is still measuring what the motion needs. */
   ready?: boolean;
   /** The stage's own size, in px, before it is zoomed to the figure's width. */
@@ -132,7 +129,6 @@ export function MotionDemo({
     if (!drawn || !el) return;
     const loop = cycleTimeline(cycle(el));
     player.attach(loop, el, name);
-    const leave = together?.join(player);
     setSteps(
       loop.segments
         .filter((s) => !s.hold)
@@ -140,10 +136,9 @@ export function MotionDemo({
         .join('|'),
     );
     return () => {
-      leave?.();
       player.detach();
     };
-  }, [drawn, cycle, player, name, together]);
+  }, [drawn, cycle, player, name]);
   return (
     // `sb-unstyled`: Storybook's docs typography (its sans font on every div
     // and span of a docs page) leaves the demo alone, so the mock draws in its own fonts.
@@ -241,7 +236,6 @@ export function SceneDemo({
   show,
   states,
   cycle,
-  together,
   pointer,
 }: {
   id: string;
@@ -250,7 +244,6 @@ export function SceneDemo({
   show: string;
   states: string[];
   cycle: (s: SceneStates) => CycleStep[];
-  together?: PassSync;
   pointer?: PointerShape;
 }) {
   const frame = useGridBox(fixture.cols, fixture.rows);
@@ -267,7 +260,6 @@ export function SceneDemo({
       cycle={run}
       ready={!!frame}
       size={frame ?? STAGE}
-      together={together}
       pointer={pointer}
     >
       {frame && (

@@ -8,8 +8,9 @@ import { createMemoizedSelector } from './memoize';
 import type { TabDrop } from '../drag/tabStripDrop';
 import type { GroupDrop } from '../drag/groupDrop';
 import { liftedPanes, type StackSlot } from '../drag/stackDrop';
+import type { StackShift } from '../drag/stackShift';
 import type { PaneId } from '../../domain/ids';
-import type { Side } from '../../domain/commands';
+import type { Side } from '../../domain/paneGeometry';
 import { dragCells, resizedBand } from '../resize/limits';
 import { DEFAULT_CHAR_WIDTH } from '../constants';
 
@@ -123,10 +124,26 @@ export function selectShiftDrag(context: AppMachineContext): boolean {
   return context.drag?.shift ?? false;
 }
 
-/** The panes a folded card's drag lifts (both halves of a row side by side), kept where they are. */
-export function selectStackLifted(context: AppMachineContext): readonly PaneId[] | null {
-  const drag = context.drag;
-  return drag?.stack && !drag.shift ? liftedPanes(drag.stack) : null;
+/**
+ * The panes a drag in a stack lifts, kept where they are and faint: a
+ * folded card's row (both halves of a row side by side), and a pane of the
+ * open row Shift-dragged to join the fold area.
+ */
+export const selectStackLifted = createMemoizedSelector(
+  (context: AppMachineContext) => ({
+    stack: context.drag?.stack,
+    join: context.drag?.stackShift?.kind === 'join' ? context.drag.draggedPaneId : null,
+  }),
+  (context: AppMachineContext): readonly PaneId[] | null => {
+    const drag = context.drag;
+    if (drag?.stack) return liftedPanes(drag.stack);
+    return drag?.stackShift?.kind === 'join' ? [drag.draggedPaneId] : null;
+  },
+);
+
+/** Where a Shift drag in a stack would leave it or join it. */
+export function selectStackShift(context: AppMachineContext): StackShift | null {
+  return context.drag?.stackShift ?? null;
 }
 
 /** Where a folded card's drag would move its row, and the line that shows it. */

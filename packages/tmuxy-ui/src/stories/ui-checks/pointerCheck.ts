@@ -2,9 +2,8 @@
  * What the `Every motion` page must hold to besides its timings: every demo
  * a mouse or a finger drives draws a pointer (`pointer.tsx`) that moves
  * during its pass and ends where it began, and no other demo draws one; and
- * the page's layout: each mock narrower than half the page's content, and a
- * proposal's two demos side by side, in step. Read by seeking each demo's
- * loop, never by waiting.
+ * the page's layout: each mock narrower than half the page's content. Read
+ * by seeking each demo's loop, never by waiting.
  */
 
 import type { LoopPlayer } from './motionLoop';
@@ -66,18 +65,5 @@ export function widthsOff(root: HTMLElement): string[] {
       : [
           `${figure.dataset.motionDemo}: its mock is ${Math.round(mock)}px of a ${Math.round(page)}px page`,
         ];
-  });
-}
-
-/** Each proposal's two demos side by side: one row, App today on the left. */
-export function pairsSideBySide(root: HTMLElement): string[] {
-  return [...root.querySelectorAll<HTMLElement>('[data-proposal-pair]')].flatMap((pair) => {
-    const [now, proposed] = ['now', 'proposed'].map((side) =>
-      pair.querySelector(`[data-proposal-side="${side}"] [role=img]`)!.getBoundingClientRect(),
-    );
-    const name = pair.closest('[data-proposal]')?.getAttribute('data-proposal');
-    return Math.abs(now.top - proposed.top) <= 1 && now.right <= proposed.left
-      ? []
-      : [`${name}: its two demos are not side by side`];
   });
 }

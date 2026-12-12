@@ -1,10 +1,9 @@
 /**
  * Pane stacks in the motion list (`motionList.tsx`): a row added and closed,
  * a row dragged out beside the open one and back, a card moved among the
- * cards, and a row of two panes moved as one. Each demo has two stages, on
- * the fixed fold area the app draws (`stackScenes.ts`): where the app ends
- * today for the `App today` side, and the proposed end for the mock; the
- * steps are `stackDemoSteps.ts`, the proposals `stackProposals.tsx`.
+ * cards, and a row of two panes moved as one. Each demo's stage is on the
+ * fixed fold area the app draws (`stackScenes.ts`); the steps are
+ * `stackDemoSteps.ts`.
  */
 
 import type { ReactNode } from 'react';
@@ -15,19 +14,19 @@ import {
   GROUP_GHOST_OPACITY,
   PANE_ENTER,
   PANE_LEAVE,
-  PANE_SIZE,
+  STACK_JOIN,
+  STACK_LEAVE,
   STACK_SLIDE,
 } from './motionReference';
-import { STACK_JOIN, STACK_LEAVE } from './motionSpecs';
 import { paneOf, stackScene, type Row } from './stackScenes';
 import type { MockScene } from './UiMock';
 import {
-  ADD_PROPOSED,
+  ADD_STEPS,
   placeAdd,
   placeOn,
-  REMOVE_PROPOSED,
-  REORDER_PROPOSED,
-  ROW_PROPOSED,
+  REMOVE_STEPS,
+  REORDER_STEPS,
+  ROW_STEPS,
 } from './stackDemoSteps';
 import './groupGhost.css';
 import './stackDemo.css';
@@ -67,10 +66,9 @@ const face = (title: string) => (
 
 const ghostLook = { opacity: GROUP_GHOST_OPACITY };
 
-/** The ghosts and cues every drag stage draws: today's ghost, the proposed ghost pane, ghost card and line. */
+/** The ghosts and cues every drag stage draws: the ghost pane, the ghost card and the line. */
 const DRAG_PIECES = (
   <>
-    {piece('ghost', <div className="uim-ghost uim-fill" />)}
     {piece(
       'leave-ghost',
       <div className="uim-ghost-cue uim-fill" style={ghostLook}>
@@ -132,14 +130,10 @@ const FOUR = [BUILD, LOGS, TESTS, SHELL];
 const WITH_ROW = [BUILD, LOGS, LINT_TEST, SHELL];
 
 export const STAGES = {
-  add: { now: addStage(), proposed: addStage() },
-  remove: {
-    // Today tests swaps with shell, which keeps the keyboard and so opens again, a row higher.
-    now: dragStage(FOUR, stackScene([BUILD, LOGS, SHELL, TESTS], 2, '%3'), 'tests'),
-    proposed: dragStage(FOUR, open([BUILD, LOGS, [...SHELL, ...TESTS]]), 'tests'),
-  },
-  reorder: { proposed: dragStage(FOUR, open([BUILD, TESTS, LOGS, SHELL]), 'tests') },
-  row: { proposed: dragStage(WITH_ROW, open([BUILD, LINT_TEST, LOGS, SHELL]), 'lint | test') },
+  add: addStage(),
+  remove: dragStage(FOUR, open([BUILD, LOGS, [...SHELL, ...TESTS]]), 'tests'),
+  reorder: dragStage(FOUR, open([BUILD, TESTS, LOGS, SHELL]), 'tests'),
+  row: dragStage(WITH_ROW, open([BUILD, LINT_TEST, LOGS, SHELL]), 'lint | test'),
 };
 
 export const PLACES = {
@@ -152,7 +146,8 @@ export const PLACES = {
 const AREA = 'Pane stacks';
 const STACK_SOURCE =
   'bin/tmuxy/stack (tmuxy-cli); collapsible_layout_commands (tmuxy-core layout.rs); .pane-layout-item (styles/pane-layout.css)';
-const DRAG_SOURCE = 'machines/drag/dragMachine.ts (SWAP_DWELL_MS, swap-pane -d)';
+const SHIFT_SOURCE =
+  'machines/drag/stackShift.ts (the half, the slot, tmuxy-stack-leave, tmuxy-stack-join); layout::stack_shift (tmuxy-core); components/stackShiftMotion.ts';
 const MOVE_SOURCE =
   'machines/drag/stackDrop.ts (the slot, tmuxy-stack-move); layout::row_move (tmuxy-core); .pane-stack-card (styles/pane-stack.css)';
 
@@ -160,16 +155,10 @@ const ADD: MotionEntry = {
   id: 'stack-add',
   name: 'Row added to a stack',
   area: AREA,
-  when: 'A row is added to a stacked tab (`prefix p s`, or `tmuxy pane stack new`): a new full-width row opens at the bottom with the keyboard, and the row that was open folds into the nearest card. The cards make room in the two rows of the fold area.',
+  when: 'A row is added to a stacked tab (`prefix p s`): a new full-width row opens at the bottom with the keyboard, and the row that was open folds into the nearest card. The cards make room in the two rows of the fold area.',
   source: STACK_SOURCE,
   timing: PANE_ENTER,
-  checked: 'documented',
-  ahead: {
-    proposal: 'proposal-stack-add',
-    today:
-      'the new row grows from the bottom edge; each folded row takes two rows, so the open row shrinks',
-    app: PANE_ENTER,
-  },
+  checked: 'app',
 };
 
 const CLOSE: MotionEntry = {
@@ -179,12 +168,7 @@ const CLOSE: MotionEntry = {
   when: 'The open row of a stack is closed (`prefix x`): it folds to the bottom edge and fades, and the nearest card opens.',
   source: STACK_SOURCE,
   timing: PANE_LEAVE,
-  checked: 'documented',
-  ahead: {
-    proposal: 'proposal-stack-add',
-    today: 'the closed row folds and fades; the row above grows',
-    app: PANE_LEAVE,
-  },
+  checked: 'app',
 };
 
 const LEAVE: MotionEntry = {
@@ -192,29 +176,19 @@ const LEAVE: MotionEntry = {
   name: 'Row leaves a stack by a Shift drag',
   area: AREA,
   when: 'Shift held, a folded card is dragged onto the open row: a ghost pane shows the half it would take. On release it opens out of its card into that half, beside the open pane, and the cards left close up.',
-  source: DRAG_SOURCE,
+  source: SHIFT_SOURCE,
   timing: STACK_LEAVE,
-  checked: 'documented',
-  ahead: {
-    proposal: 'proposal-stack-leave',
-    today: 'no drop makes a split; resting on the open row swaps the two',
-    app: PANE_SIZE,
-  },
+  checked: 'app',
 };
 
 const JOIN: MotionEntry = {
   id: 'stack-join',
   name: 'Pane joins a stack by a Shift drag',
   area: AREA,
-  when: 'Shift held, a pane is dragged into the fold area: a ghost card shows where it lands. On release it folds into that card and the other cards make room.',
-  source: DRAG_SOURCE,
+  when: 'Shift held, a pane of the open row (one of two or more) is dragged into the fold area: a ghost card shows where it lands while the other cards make room. On release it folds into that card, and the pane it shared the row with takes the room back.',
+  source: SHIFT_SOURCE,
   timing: STACK_JOIN,
-  checked: 'documented',
-  ahead: {
-    proposal: 'proposal-stack-leave',
-    today: 'no drop joins a stack; resting on a row swaps the two',
-    app: PANE_SIZE,
-  },
+  checked: 'app',
 };
 
 const REORDER: MotionEntry = {
@@ -246,32 +220,32 @@ export const STACK_DEMOS: DemoEntry[] = [
     id: 'stack-add',
     name: 'Add a row to a stack, and close it',
     motions: [ADD, CLOSE],
-    steps: playing(ADD_PROPOSED, ['stack-add', 'stack-close']),
-    stage: STAGES.add.proposed,
+    steps: playing(ADD_STEPS, ['stack-add', 'stack-close']),
+    stage: STAGES.add,
     place: PLACES.add,
   }),
   pieceDemo({
     id: 'stack-leave',
     name: 'Drag a row out of a stack, and back',
     motions: [LEAVE, JOIN],
-    steps: playing(REMOVE_PROPOSED, ['stack-leave', 'stack-join']),
-    stage: STAGES.remove.proposed,
+    steps: playing(REMOVE_STEPS, ['stack-leave', 'stack-join']),
+    stage: STAGES.remove,
     place: PLACES.remove,
   }),
   pieceDemo({
     id: 'stack-reorder',
     name: 'Move a card in a stack, and back',
     motions: [REORDER],
-    steps: playing(REORDER_PROPOSED, ['stack-reorder', 'stack-reorder']),
-    stage: STAGES.reorder.proposed,
+    steps: playing(REORDER_STEPS, ['stack-reorder', 'stack-reorder']),
+    stage: STAGES.reorder,
     place: PLACES.reorder,
   }),
   pieceDemo({
     id: 'stack-row',
     name: 'Move a split row in a stack, and back',
     motions: [ROW_MOVE],
-    steps: playing(ROW_PROPOSED, ['stack-row', 'stack-row']),
-    stage: STAGES.row.proposed,
+    steps: playing(ROW_STEPS, ['stack-row', 'stack-row']),
+    stage: STAGES.row,
     place: PLACES.row,
   }),
 ];

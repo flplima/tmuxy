@@ -19,13 +19,11 @@ export const HOLD_MS = 1000;
 
 /**
  * One step of a cycle: a motion, `ms` long, written into the cycle's timeline
- * `at` ms in. A `slot` longer than `ms` is filled with a hold after it, so two
- * demos played side by side keep their steps in step.
+ * `at` ms in.
  */
 export interface CycleStep {
   label: string;
   ms: number;
-  slot?: number;
   play: (tl: Timeline, at: number) => void;
 }
 
@@ -54,7 +52,7 @@ export const HOLD = 'hold';
  * between. A cycle of one step (a spinner, a blink, a flash that
  * ends where it began) holds its end too, as it always has.
  */
-function segmentsOf(steps: { label: string; ms: number; slot?: number }[]): Segment[] {
+function segmentsOf(steps: { label: string; ms: number }[]): Segment[] {
   const out: Segment[] = [];
   let t = 0;
   const push = (label: string, ms: number, hold: boolean) => {
@@ -65,7 +63,6 @@ function segmentsOf(steps: { label: string; ms: number; slot?: number }[]): Segm
   steps.forEach((step, i) => {
     if (i > 0) push(HOLD, HOLD_MS, true);
     push(step.label, step.ms, false);
-    if (step.slot && step.slot > step.ms) push(HOLD, step.slot - step.ms, true);
   });
   if (steps.length === 1) push(HOLD, HOLD_MS, true);
   return out;
@@ -146,39 +143,6 @@ export function playEveryLoop(on: boolean): void {
   livePlayers.forEach((p) => p.resume());
 }
 
-/**
- * Demos that start their passes together (a motion as the app makes it, and
- * as a proposal would): once every one of them has its loop, each starts its
- * pass again from the beginning, on the same frame.
- */
-export class PassSync {
-  private readonly joined = new Set<LoopPlayer>();
-  constructor(private readonly size: number) {}
-
-  /** Counts `player` in; returns what takes it out again. */
-  join(player: LoopPlayer): () => void {
-    this.joined.add(player);
-    player.sync = this;
-    if (this.joined.size === this.size) this.joined.forEach((p) => p.restart());
-    this.follow();
-    return () => {
-      this.joined.delete(player);
-      player.sync = null;
-      this.follow();
-    };
-  }
-
-  /** Whether any of the demos is near the viewport: then they all play, and stay in step. */
-  get near(): boolean {
-    return [...this.joined].some((p) => p.isNear);
-  }
-
-  /** Puts the page's playback on every demo again, after one came near or went away. */
-  follow(): void {
-    this.joined.forEach((p) => p.resume());
-  }
-}
-
 export class LoopPlayer {
   private loop: Loop | null = null;
   private stopFollowing: (() => void) | null = null;
@@ -191,8 +155,6 @@ export class LoopPlayer {
   private readonly stepListeners = new Set<() => void>();
   /** Whether the demo is near the viewport: a loop far from it holds still and costs nothing. */
   private near = true;
-  /** The demos this one starts its passes with: it plays while any of them is near. */
-  sync: PassSync | null = null;
   /** What the loop moves: the element a check reads it by. */
   owner: HTMLElement | null = null;
   /** What the loop is called, for a check's message. */
@@ -295,16 +257,10 @@ export class LoopPlayer {
     this.follow();
   }
 
-  /** Starts the pass again from its beginning (where its first motion ends, under reduced motion). */
-  restart(): void {
-    this.loop?.tl.seek(reducedMotion() ? this.loop.stillMs : 0);
-  }
-
   /** Plays the loop while its demo is near the viewport (`near`), and holds it while it is not. */
   setNear(near: boolean): void {
     this.near = near;
-    if (this.sync) this.sync.follow();
-    else this.follow();
+    this.follow();
   }
 
   get isNear(): boolean {
@@ -329,7 +285,7 @@ export class LoopPlayer {
     const { paused, speed } = getPlayback();
     tl.speed = speed;
     if (reducedMotion()) return;
-    if (paused || !(everyLoopNear || (this.sync?.near ?? this.near))) tl.pause();
+    if (paused || !(everyLoopNear || this.near)) tl.pause();
     else tl.play();
   };
 }

@@ -252,7 +252,7 @@ impl StateAggregator {
     /// The pane number whose row a stacked tab keeps open: the window is
     /// collapsible, a tab, and not zoomed (a zoomed window is left alone
     /// until it unzooms). None for every other window.
-    fn stack_active_pane(&self, wid: &WindowId) -> Option<u32> {
+    pub(super) fn stack_active_pane(&self, wid: &WindowId) -> Option<u32> {
         let w = self.windows.get(wid)?;
         if !w.collapsible || w.zoomed || w.window_type.is_some_and(|t| t != WindowType::Tab) {
             return None;
@@ -283,45 +283,5 @@ impl StateAggregator {
         let w = self.windows.get(wid)?;
         let layout = crate::layout::collapse_first_level_at(&w.layout, active, Some(size))?;
         Some(format!("select-layout -t {wid} '{layout}'"))
-    }
-
-    /// The commands that move the row holding `pane` before the row now at
-    /// `slot` among its window's first-level rows
-    /// (`layout::move_first_level_row`): the panes swapped into the new
-    /// order, the layout set, the keyboard back where it was. None when the
-    /// pane, its window or the move is unknown, or it moves nothing.
-    pub fn stack_move_commands(&self, pane: &PaneId, slot: usize) -> Option<Vec<String>> {
-        let wid = self.panes.get(pane)?.window_id.clone()?;
-        let w = self.windows.get(&wid)?;
-        let Some(crate::layout::PaneTree::Split {
-            vertical: true,
-            children,
-        }) = crate::layout::parse(&w.layout).map(|n| n.pane_tree())
-        else {
-            return None;
-        };
-        let from = children.iter().position(|row| tree_holds(row, pane))?;
-        let to = crate::layout::slot_target(from, slot.min(children.len()))?;
-        let active = self.stack_active_pane(&wid);
-        let row_move = crate::layout::move_first_level_row(&w.layout, from, to, active)?;
-        let mut listed: Vec<&PaneState> =
-            self.panes.values().filter(|p| p.in_window(&wid)).collect();
-        listed.sort_by_key(|p| p.index);
-        let keyboard = w
-            .active_pane_id
-            .as_ref()
-            .or(listed.iter().find(|p| p.active).map(|p| &p.id));
-        let active = keyboard.map(PaneId::number);
-        let listed: Vec<u32> = listed.iter().map(|p| p.id.number()).collect();
-        crate::layout::row_move_commands(wid.as_str(), &row_move, &listed, active)
-    }
-}
-
-fn tree_holds(tree: &crate::layout::PaneTree, pane: &PaneId) -> bool {
-    match tree {
-        crate::layout::PaneTree::Pane(id) => id == pane,
-        crate::layout::PaneTree::Split { children, .. } => {
-            children.iter().any(|c| tree_holds(c, pane))
-        }
     }
 }

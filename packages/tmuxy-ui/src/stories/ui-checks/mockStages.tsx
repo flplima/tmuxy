@@ -16,7 +16,6 @@ import threeTabs from '../fixtures/gen/ui-check-three-tabs.json';
 import floatFixture from '../fixtures/gen/ui-check-float.json';
 import { useGridBox } from '../gridBox';
 import { MotionDemo, STAGE, type Cycle } from './MotionDemo';
-import type { PassSync } from './motionLoop';
 import { relativeBox } from './drawnCompare';
 import { part } from './demoParts';
 import { sceneFromFixture } from './mockScene';
@@ -137,7 +136,6 @@ interface DemoProps {
   id: string;
   name: string;
   cycle: Cycle;
-  together?: PassSync;
 }
 
 /** A demo over the whole mock, desktop or phone, with its pieces. */

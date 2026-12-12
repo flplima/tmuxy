@@ -11,7 +11,10 @@ import {
   dropLeave,
   foldedBox,
   liveLeaves,
+  refoldLeave,
   sameLayout,
+  samePanes,
+  swept,
   type LeaveAnim,
 } from './paneLeave';
 import { parseSwipeNeighbor } from '../machines/gestures/gestures';
@@ -250,8 +253,8 @@ interface DetectPaneLifecycleArgs {
   leavingRef: React.MutableRefObject<Map<string, LeaveAnim>>;
   draggedPaneId: string | null;
   groupSwitchPanes: ReadonlySet<string> | null;
-  /** Another motion (a group join's fold) holds the shifts open, as an enter or a leave does. */
-  holdShifts: boolean;
+  /** Other motions (a group join's fold, a stack's Shift drop landing) that hold the shifts open, as an enter or a leave does. */
+  holdShifts: readonly boolean[];
 }
 
 export function detectPaneLifecycle({
@@ -285,8 +288,13 @@ export function detectPaneLifecycle({
     for (const [key, v] of currView) if (!v.hidden && v.box) currBoxes.set(key, v.box);
 
     // A new layout while a copy is folding: it goes at once, as the panes
-    // left move on to the new layout from where they are drawn.
-    if (!sameLayout(prevBoxes, currBoxes)) {
+    // left move on to the new layout from where they are drawn. A stack's
+    // same panes laid out again (folded again at its new height after the
+    // close) keep the close and its clock.
+    const stacked = [...currView.values()].some((v) => v.pane.fold);
+    if (stacked && samePanes(prevBoxes, currBoxes)) {
+      for (const l of leavingRef.current.values()) refoldLeave(l, prevBoxes, currBoxes);
+    } else if (!sameLayout(prevBoxes, currBoxes)) {
       for (const l of leavingRef.current.values()) if (l.started) l.cancelled = true;
     }
 
@@ -359,14 +367,20 @@ export function detectPaneLifecycle({
       const node = container?.querySelector<HTMLElement>(`[data-pane-key="${key}"]`);
       leavingRef.current.set(key, {
         pane: v.pane,
-        ...(node ? { copy: copyPane(node, key), to: foldedBox(v.box, currBoxes.values()) } : {}),
+        ...(node
+          ? { copy: copyPane(node, key), to: foldedBox(v.box, swept(prevBoxes, currBoxes)) }
+          : {}),
       });
     }
 
     // Shifts: while any enter/leave is in flight, pre-existing panes whose
     // box changed must animate on the lifecycle's clock (not the generic
     // 100ms layout transition) so the converging edges track.
-    if (enterAnimsRef.current.size > 0 || liveLeaves(leavingRef.current) > 0 || holdShifts) {
+    if (
+      enterAnimsRef.current.size > 0 ||
+      liveLeaves(leavingRef.current) > 0 ||
+      holdShifts.some(Boolean)
+    ) {
       for (const [key, v] of currView) {
         if (v.hidden || !v.box) continue;
         if (enterAnimsRef.current.has(key) || shiftAnimsRef.current.has(key)) continue;

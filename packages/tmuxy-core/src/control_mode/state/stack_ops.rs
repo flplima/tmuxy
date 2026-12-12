@@ -1,0 +1,116 @@
+//! A stack's rows rearranged by a client's drag: a row moved among the
+//! cards (`tmuxy-stack-move`), a folded row taken out beside the open pane
+//! (`tmuxy-stack-leave`) and a pane of the open row folded in
+//! (`tmuxy-stack-join`). Each is worked out from the window's layout here
+//! (`layout::row_move`, `layout::stack_shift`) into the commands that make
+//! it in one control-mode line (`MonitorCore::command`).
+
+use super::*;
+use crate::layout::{PaneTree, Side, StackShift};
+use crate::{PaneId, WindowId};
+
+impl StateAggregator {
+    /// The window's panes in the order tmux lists them, and the pane the
+    /// keyboard is on.
+    fn listed_and_keyboard(&self, wid: &WindowId) -> (Vec<u32>, Option<u32>) {
+        let mut listed: Vec<&PaneState> =
+            self.panes.values().filter(|p| p.in_window(wid)).collect();
+        listed.sort_by_key(|p| p.index);
+        let keyboard = self
+            .windows
+            .get(wid)
+            .and_then(|w| w.active_pane_id.as_ref())
+            .or(listed.iter().find(|p| p.active).map(|p| &p.id))
+            .map(PaneId::number);
+        (listed.iter().map(|p| p.id.number()).collect(), keyboard)
+    }
+
+    /// The commands that move the row holding `pane` before the row now at
+    /// `slot` among its window's first-level rows
+    /// (`layout::move_first_level_row`): the panes swapped into the new
+    /// order, the layout set, the keyboard back where it was. None when the
+    /// pane, its window or the move is unknown, or it moves nothing.
+    pub fn stack_move_commands(&mut self, pane: &PaneId, slot: usize) -> Option<Vec<String>> {
+        let wid = self.panes.get(pane)?.window_id.clone()?;
+        let w = self.windows.get(&wid)?;
+        let Some(PaneTree::Split {
+            vertical: true,
+            children,
+        }) = crate::layout::parse(&w.layout).map(|n| n.pane_tree())
+        else {
+            return None;
+        };
+        let from = children.iter().position(|row| tree_holds(row, pane))?;
+        let to = crate::layout::slot_target(from, slot.min(children.len()))?;
+        let active = self.stack_active_pane(&wid);
+        let row_move = crate::layout::move_first_level_row(&w.layout, from, to, active)?;
+        let (listed, keyboard) = self.listed_and_keyboard(&wid);
+        let commands =
+            crate::layout::row_move_commands(wid.as_str(), &row_move, &listed, keyboard)?;
+        Some(commands)
+    }
+
+    /// The commands that take the folded row of `pane` out of its stack
+    /// beside `target` on `side` (`layout::leave_stack`), for a client
+    /// `rows` tall when it is known.
+    pub fn stack_leave_commands(
+        &mut self,
+        pane: &PaneId,
+        target: &PaneId,
+        side: Side,
+        rows: Option<u32>,
+    ) -> Option<Vec<String>> {
+        let wid = self.panes.get(pane)?.window_id.clone()?;
+        let active = self.stack_active_pane(&wid)?;
+        let layout = &self.windows.get(&wid)?.layout;
+        let shift =
+            crate::layout::leave_stack(layout, pane.number(), target.number(), side, active, rows)?;
+        let commands = self.shift_commands(&wid, &shift)?;
+        Some(commands)
+    }
+
+    /// The commands that fold `pane` of the open row into its stack before
+    /// the row now at `slot` (`layout::join_stack`).
+    pub fn stack_join_commands(
+        &mut self,
+        pane: &PaneId,
+        slot: usize,
+        rows: Option<u32>,
+    ) -> Option<Vec<String>> {
+        let wid = self.panes.get(pane)?.window_id.clone()?;
+        let active = self.stack_active_pane(&wid)?;
+        let layout = &self.windows.get(&wid)?.layout;
+        let shift = crate::layout::join_stack(layout, pane.number(), slot, active, rows)?;
+        let commands = self.shift_commands(&wid, &shift)?;
+        Some(commands)
+    }
+
+    /// A shift's commands: the panes swapped into its order, the keyboard
+    /// on its pane, the window resized to its height, then its layout.
+    fn shift_commands(&self, wid: &WindowId, shift: &StackShift) -> Option<Vec<String>> {
+        let (listed, keyboard) = self.listed_and_keyboard(wid);
+        let mut commands = crate::layout::row_move_commands(
+            wid.as_str(),
+            &shift.row_move,
+            &listed,
+            Some(shift.active),
+        )?;
+        let layout = commands.pop()?;
+        let select = format!("select-pane -t %{}", shift.active);
+        if keyboard != Some(shift.active) && !commands.contains(&select) {
+            commands.push(select);
+        }
+        if let Some((cols, rows)) = shift.size {
+            commands.push(format!("resizew -t {wid} -x {cols} -y {rows}"));
+        }
+        commands.push(layout);
+        Some(commands)
+    }
+}
+
+fn tree_holds(tree: &PaneTree, pane: &PaneId) -> bool {
+    match tree {
+        PaneTree::Pane(id) => id == pane,
+        PaneTree::Split { children, .. } => children.iter().any(|c| tree_holds(c, pane)),
+    }
+}

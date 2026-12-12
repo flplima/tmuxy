@@ -6,7 +6,7 @@
  * target's header's own (PaneTab's `PaneTabGhost`).
  */
 
-import { paneBox, type GridOffset, type PaneBox } from '../domain/paneGeometry';
+import type { GridOffset, PaneBox } from '../domain/paneGeometry';
 import type { GridSlack } from '../domain/paneSlack';
 import type { TmuxPane } from '../domain/client';
 import { useAppSelector } from '../machines/appHooks';
@@ -16,6 +16,7 @@ import {
   selectShiftLeave,
 } from '../machines/selectors/layout';
 import { splitHalf } from '../machines/drag/groupDrop';
+import { cueBoxer } from './dragCueBox';
 import { PaneFace } from './PaneTab';
 import { getTabLabel } from './paneTabDisplay';
 
@@ -47,15 +48,7 @@ export function GroupDragCues({ panes, charWidth, charHeight, origin, slack }: G
   );
   if (!shift || !dragged) return null;
 
-  const boxOf = (pane: TmuxPane, withSlack = true) =>
-    paneBox(
-      pane,
-      charWidth,
-      charHeight,
-      origin.x,
-      origin.y,
-      withSlack ? slack.panes.get(pane.tmuxId) : undefined,
-    );
+  const boxOf = cueBoxer(charWidth, charHeight, origin, slack);
   const joinTarget = joinId ? panes.find((p) => p.tmuxId === joinId) : undefined;
   const leaveTarget = leave ? panes.find((p) => p.tmuxId === leave.targetId) : undefined;
 
@@ -69,19 +62,41 @@ export function GroupDragCues({ panes, charWidth, charHeight, origin, slack }: G
         />
       )}
       {leave && leaveTarget && (
-        <div
-          className="pane-leave-ghost"
-          data-leave-ghost={leave.paneId}
-          style={boxStyle(boxOf({ ...leaveTarget, ...splitHalf(leaveTarget, leave.side) }, false))}
-        >
-          <div className="pane-leave-ghost-header">
-            <PaneFace pane={dragged} />
-            <span className="pane-tab-title">{getTabLabel(dragged)}</span>
-          </div>
-        </div>
+        <LeaveGhost
+          pane={dragged}
+          box={boxOf({ ...leaveTarget, ...splitHalf(leaveTarget, leave.side) }, false)}
+        />
       )}
       <DragChip label={getTabLabel(dragged)} />
     </>
+  );
+}
+
+/**
+ * A ghost of the pane `pane` would become on `box`, its header too: a
+ * parked member leaving its group, a card leaving its stack
+ * (`StackDragCues`), or, as `className` says, a card joining one.
+ */
+export function LeaveGhost({
+  pane,
+  box,
+  className = '',
+}: {
+  pane: TmuxPane;
+  box: PaneBox;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`pane-leave-ghost ${className}`}
+      data-leave-ghost={pane.tmuxId}
+      style={boxStyle(box)}
+    >
+      <div className="pane-leave-ghost-header">
+        <PaneFace pane={pane} />
+        <span className="pane-tab-title">{getTabLabel(pane)}</span>
+      </div>
+    </div>
   );
 }
 

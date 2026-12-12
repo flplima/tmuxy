@@ -19,6 +19,10 @@ mod row_move;
 pub use row_move::{
     move_first_level_row, row_move_commands, slot_target, RowMove, STACK_MOVE_VERB,
 };
+mod stack_shift;
+pub use stack_shift::{
+    join_stack, leave_stack, Side, StackShift, STACK_JOIN_VERB, STACK_LEAVE_VERB,
+};
 
 /// A layout's shape without its sizes: which panes share which split. The
 /// client reads it to know what a divider drag moves — tmux resizes along

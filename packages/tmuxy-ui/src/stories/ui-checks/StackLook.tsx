@@ -1,5 +1,5 @@
 /**
- * The look of a stack, beside the stack proposals: still mocks of a tab with
+ * The look of a stack, in the notes on pane motion: still mocks of a tab with
  * one, three and five rows folded behind the open one, all of them in the
  * same fixed fold area two rows tall (domain/stackFold.ts, `stackScenes.ts`,
  * `mockStack.css`), and how tmux sizes the window for it. The static check

@@ -12,18 +12,22 @@ import { pid, wid } from './wire';
 
 export const STACK_ROWS = [['%0'], ['%1'], ['%4', '%5'], ['%3']];
 
-export const STACK_TREE: PaneTree = {
+/** The tree of a stack's `rows`, top to bottom, a row of several side by side. */
+export const stackTree = (rows: string[][]): PaneTree => ({
   vertical: true,
-  children: STACK_ROWS.map((row) =>
+  children: rows.map((row) =>
     row.length === 1 ? pid(row[0]) : { vertical: false, children: row.map(pid) },
   ),
-};
+});
 
-function tmuxPanes(): TmuxPane[] {
-  const openHeight = 24 + 2 * 2 - 1 - 2 * 3;
+export const STACK_TREE: PaneTree = stackTree(STACK_ROWS);
+
+/** The panes of a stack's `rows`, the last open, as tmux has them: its open row 24 - 3 lines. */
+function tmuxPanes(rows: string[][]): TmuxPane[] {
+  const openHeight = 24 - 3;
   let y = 1;
-  return STACK_ROWS.flatMap((row, k) => {
-    const height = k === STACK_ROWS.length - 1 ? openHeight : 1;
+  return rows.flatMap((row, k) => {
+    const height = k === rows.length - 1 ? openHeight : 1;
     const panes = row.map(
       (id, i) =>
         ({
@@ -40,4 +44,8 @@ function tmuxPanes(): TmuxPane[] {
   });
 }
 
-export const STACK_PANES: TmuxPane[] = foldStack(tmuxPanes(), STACK_TREE);
+/** A stack's `rows`, the last open, as the screen draws them (`foldStack`). */
+export const stackPanes = (rows: string[][]): TmuxPane[] =>
+  foldStack(tmuxPanes(rows), stackTree(rows));
+
+export const STACK_PANES: TmuxPane[] = stackPanes(STACK_ROWS);

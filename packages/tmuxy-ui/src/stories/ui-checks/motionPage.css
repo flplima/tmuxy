@@ -1,9 +1,8 @@
 /*
- * The `Every motion` page's layout (`MotionCatalogue.tsx`,
- * `MotionProposals.tsx`): a demo sits at the left, under half the page's
- * width, and what it shows (when, timing, steps) beside it at the right; a
- * proposal's two demos, App today and Mock (proposed), side by side. On a
- * page narrower than 900px they stack.
+ * The `Every motion` page's layout (`MotionCatalogue.tsx`, `MotionNotes.tsx`):
+ * a demo sits at the left, under half the page's width, and what it shows
+ * (when, timing, steps) beside it at the right; the stack look's mocks side by
+ * side. On a page narrower than 900px they stack.
  */
 
 .mp-page {

@@ -107,9 +107,9 @@ export function leaveMs(el: Element): number {
 
 /**
  * Draws the copy in `container` where the pane was, then lets its
- * transitions fold it to `to` and fade it. `done` runs once, when every
- * transition it started has ended (or was cancelled), or after `fallbackMs`
- * if none ever starts.
+ * transitions fold it to `to` and fade it. `done` runs once, when the copy
+ * runs no transition any more (one turned mid-fold, `refoldLeave`, is waited
+ * for too), or after `fallbackMs` if none ever starts.
  */
 export function startLeave(
   container: HTMLElement,
@@ -138,8 +138,14 @@ export function startLeave(
     done();
   };
   const timer = window.setTimeout(finish, fallbackMs);
+  const settle = (running: Animation[]) =>
+    void Promise.allSettled(running.map((a) => a.finished)).then(() => {
+      const still = node.getAnimations();
+      if (still.length > 0) settle(still);
+      else finish();
+    });
   const running = node.getAnimations?.() ?? [];
-  if (running.length > 0) void Promise.allSettled(running.map((a) => a.finished)).then(finish);
+  if (running.length > 0) settle(running);
   return () => {
     over = true;
     clearTimeout(timer);
@@ -177,6 +183,47 @@ export const leavingClass = (
   enters: ReadonlyMap<string, unknown>,
 ) => (liveLeaves(leaves) > 0 && enters.size === 0 ? ' pane-layout-leaving' : '');
 
+/**
+ * A copy still folding when the same panes are laid out again, as a stack is
+ * after a close: it turns to fold away from where the panes taking its room
+ * now come from, each counted from its box before to its box now.
+ */
+export function refoldLeave(
+  leave: LeaveAnim,
+  before: Map<string, PaneBox>,
+  now: Map<string, PaneBox>,
+) {
+  const { copy } = leave;
+  if (leave.cancelled || !copy) return;
+  const to = foldedBox(copy.from, swept(before, now));
+  // A fold ends at no width or no height: with nothing taking its room now,
+  // it keeps the fold it has.
+  if (to.width > 0 && to.height > 0) return;
+  leave.to = to;
+  if (leave.started && cssDurationMs(copy.node, '--transition-pane-leave') > 0) {
+    place(copy.node, leave.to);
+  }
+}
+
+/**
+ * Each pane's box now, stretched back over its box before: a card that
+ * opens over a closed row reads as coming from where it was folded.
+ */
+export const swept = (before: Map<string, PaneBox>, now: Map<string, PaneBox>): PaneBox[] =>
+  [...now].map(([key, b]) => hull(b, before.get(key) ?? b));
+
+/** The smallest box holding both. */
+function hull(a: PaneBox, b: PaneBox): PaneBox {
+  const left = Math.min(a.left, b.left);
+  const top = Math.min(a.top, b.top);
+  return {
+    left,
+    top,
+    width: Math.max(a.left + a.width, b.left + b.width) - left,
+    height: Math.max(a.top + a.height, b.top + b.height) - top,
+  };
+}
+
 /** Every box the same, and the same panes drawn. */
 export function sameLayout(a: Map<string, PaneBox>, b: Map<string, PaneBox>): boolean {
   if (a.size !== b.size) return false;
@@ -186,6 +233,11 @@ export function sameLayout(a: Map<string, PaneBox>, b: Map<string, PaneBox>): bo
       return false;
   }
   return true;
+}
+
+/** The same panes drawn, wherever their boxes are. */
+export function samePanes(a: Map<string, PaneBox>, b: Map<string, PaneBox>): boolean {
+  return a.size === b.size && [...a.keys()].every((key) => b.has(key));
 }
 
 /** Takes the copy off the page and lets its clock go. */

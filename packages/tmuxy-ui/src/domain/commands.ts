@@ -11,6 +11,8 @@
 
 import { Data } from 'effect';
 import { placeholderIdsIn, type PaneId, type WindowId } from './ids';
+import type { Side } from './paneGeometry';
+import { spellStack, type StackOps } from './stackCommands';
 import {
   openFloat,
   sidebarWindowCommand,
@@ -24,7 +26,6 @@ import {
   pluginAction,
   script,
   scriptWith,
-  stackMove,
   target,
   inputTarget,
   sessionTarget,
@@ -64,8 +65,6 @@ export type PaneDirection = 'L' | 'R' | 'U' | 'D';
 /** Which way a pane splits: `vertical` puts the new pane beside, `horizontal` below. */
 export type SplitDirection = 'horizontal' | 'vertical';
 
-export type Side = 'left' | 'right' | 'up' | 'down';
-
 /** A tmuxy window option (`@tmuxy-<tag>`) the client writes. */
 export type WindowTag =
   | 'collapsible'
@@ -101,7 +100,7 @@ type NoFields = Record<never, never>;
  * "tmux's current one" — the store and machine resolve it where the client's
  * own idea of "current" is the better one (see `routeOp`).
  */
-export type TmuxOp = Data.TaggedEnum<{
+type TmuxOpFields = StackOps & {
   Split: { readonly direction: SplitDirection };
   /** Focus the neighbour in `direction`: `select-pane`, or the tmuxy `nav` script. */
   Navigate: { readonly direction: PaneDirection; readonly script: boolean };
@@ -184,8 +183,6 @@ export type TmuxOp = Data.TaggedEnum<{
     readonly anchorId: WindowId;
     readonly placement: 'before' | 'after';
   };
-  /** Move the stack row holding `paneId` before the row at `slot`. */
-  StackMove: { readonly paneId: PaneId; readonly slot: number };
   /** A preset layout, or `next` / `previous` to cycle them. */
   SelectLayout: { readonly layout: string };
   /** Write (or, with `null`, unset) a tmuxy window option. */
@@ -259,7 +256,9 @@ export type TmuxOp = Data.TaggedEnum<{
 
   /** A string the client did not originate and cannot name; sent verbatim. */
   RawCommand: { readonly command: string };
-}>;
+};
+
+export type TmuxOp = Data.TaggedEnum<TmuxOpFields>;
 
 export const TmuxOp = Data.taggedEnum<TmuxOp>();
 
@@ -370,7 +369,9 @@ function spell(op: TmuxOp): string {
     case 'MoveWindow':
       return `move-window -${op.placement === 'before' ? 'b' : 'a'} -s ${op.windowId} -t ${op.anchorId}`;
     case 'StackMove':
-      return stackMove(op.paneId, op.slot);
+    case 'StackLeave':
+    case 'StackJoin':
+      return spellStack(op);
     case 'SelectLayout':
       if (op.layout === 'next') return 'next-layout';
       if (op.layout === 'previous') return 'previous-layout';

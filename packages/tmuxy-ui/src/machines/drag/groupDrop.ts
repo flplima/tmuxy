@@ -22,11 +22,11 @@
  */
 
 import type { TmuxPane, PaneGroup } from '../../domain/client';
-import { paneBox, type GridOffset } from '../../domain/paneGeometry';
+import { paneBox, type GridOffset, type Side } from '../../domain/paneGeometry';
 import { NO_SLACK, type GridSlack } from '../../domain/paneSlack';
 import type { TabDrop } from './tabStripDrop';
 import type { GroupId, PaneId } from '../../domain/ids';
-import { TmuxOp, type Side } from '../../domain/commands';
+import { TmuxOp } from '../../domain/commands';
 
 /** A pane header's box, container-relative, with the members sharing it. */
 export interface HeaderBand {

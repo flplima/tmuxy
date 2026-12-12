@@ -2,6 +2,9 @@ import type { TmuxPane } from './client';
 import type { WindowId } from './ids';
 import type { PaneFold } from './stackFold';
 
+/** A side of a pane: where a pane goes beside another. */
+export type Side = 'left' | 'right' | 'up' | 'down';
+
 /**
  * The pane grid in pixels: where a pane, a divider and the grid itself sit,
  * from tmux's cell geometry. Every surface that draws or hit-tests the grid

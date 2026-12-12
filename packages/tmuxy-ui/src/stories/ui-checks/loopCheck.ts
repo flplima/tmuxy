@@ -204,8 +204,7 @@ async function farLoopsHold(players: LoopPlayer[]): Promise<void> {
   const margin = 400;
   const far = players.filter((p) => {
     const r = p.owner!.getBoundingClientRect();
-    // A demo plays with its partner (`PassSync`) while that one is near.
-    return (r.top > innerHeight + margin || r.bottom < -margin) && !p.sync?.near;
+    return r.top > innerHeight + margin || r.bottom < -margin;
   });
   await waitFor(async () => {
     const before = far.map((p) => p.clock);

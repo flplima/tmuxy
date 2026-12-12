@@ -99,7 +99,7 @@ function firstLevelRows(tree: PaneTree | null): PaneId[][] | null {
   return tree.children.map(leaves);
 }
 
-const sameFold = (a?: PaneFold, b?: PaneFold) =>
+export const sameFold = (a?: PaneFold, b?: PaneFold) =>
   a === b ||
   (a !== undefined &&
     b !== undefined &&
@@ -135,39 +135,95 @@ const halfOf = (i: number, n: number): PaneFold['half'] =>
  * bottom; its box is `fold`'s (`paneBox`).
  */
 export function foldStack<P extends Cells>(panes: P[], tree: PaneTree | null): Folded<P>[] {
-  const rows = firstLevelRows(tree);
-  if (!rows || rows.length < 2) return panes;
-  const byId = new Map(panes.map((p) => [p.tmuxId, p]));
-  const rowPanes = rows.map((ids) => ids.flatMap((id) => byId.get(id) ?? []));
-  if (rowPanes.some((r) => r.length === 0)) return panes;
-  const openRows = rowPanes.flatMap((r, k) => (r.some((p) => p.height > 1) ? [k] : []));
-  if (openRows.length !== 1) return panes;
-  const open = openRows[0];
-  const shares = foldRows(open, rows.length - 1 - open);
+  const stack = stackOf(panes, tree);
+  if (!stack) return panes;
+  const { rowPanes, open } = stack;
+  const shares = foldRows(open, rowPanes.length - 1 - open);
   const aboveRows = shares.above.reduce((a, b) => a + b, 0);
   // The open row's header line, then its lines, moved to just under the band's upper side.
   const openTop = Math.min(...rowPanes[open].map((p) => p.y));
   const shift = openTop - 1 - aboveRows;
   const openBottom = Math.max(...rowPanes[open].map((p) => p.y + p.height)) - shift;
+  const cards = cardsOf(rowPanes.length, open, openBottom);
   const mapped = new Map<PaneId, Folded<P>>();
-  let at = 0;
   rowPanes.forEach((row, k) => {
     if (k === open) {
       for (const p of row) mapped.set(p.tmuxId, shift === 0 ? p : place(p, p.y - shift));
-      at = openBottom;
       return;
     }
-    const rowsDrawn = k < open ? shares.above[k] : shares.below[k - open - 1];
-    const step = foldStep(Math.abs(k - open) - 1);
-    const byX = [...row].sort((a, b) => a.x - b.x);
-    byX.forEach((p, i) => {
-      const half = halfOf(i, byX.length);
-      const fold: PaneFold = { row: at, rows: rowsDrawn, step, ...(half && { half }) };
-      mapped.set(p.tmuxId, place(p, at + 1, fold));
-    });
-    at += rowsDrawn;
+    for (const [p, fold] of rowFolds(row, cards[k]!))
+      mapped.set(p.tmuxId, place(p, fold.row + 1, fold));
   });
   return panes.map((p) => mapped.get(p.tmuxId) ?? p);
+}
+
+/** A stack's rows of panes and which is open; null when it is not one in shape. */
+function stackOf<P extends Cells>(panes: P[], tree: PaneTree | null) {
+  const rows = firstLevelRows(tree);
+  if (!rows || rows.length < 2) return null;
+  const byId = new Map(panes.map((p) => [p.tmuxId, p]));
+  const rowPanes = rows.map((ids) => ids.flatMap((id) => byId.get(id) ?? []));
+  if (rowPanes.some((r) => r.length === 0)) return null;
+  const openRows = rowPanes.flatMap((r, k) => (r.some((p) => p.height > 1) ? [k] : []));
+  return openRows.length === 1 ? { rowPanes, open: openRows[0] } : null;
+}
+
+type Card = Omit<PaneFold, 'half'>;
+
+/**
+ * Each of `count` rows' card, `open` the open row's index (no card), the
+ * cards under it starting on `openBottom`, the row under its last.
+ */
+function cardsOf(count: number, open: number, openBottom: number): (Card | null)[] {
+  const shares = foldRows(open, count - 1 - open);
+  let at = 0;
+  return Array.from({ length: count }, (_, k) => {
+    if (k === open) {
+      at = openBottom;
+      return null;
+    }
+    const rows = k < open ? shares.above[k] : shares.below[k - open - 1];
+    const card = { row: at, rows, step: foldStep(Math.abs(k - open) - 1) };
+    at += rows;
+    return card;
+  });
+}
+
+/** The panes of a folded row on its card, left to right, each with its side of it. */
+const rowFolds = <P extends Cells>(row: P[], card: Card): [P, PaneFold][] =>
+  [...row]
+    .sort((a, b) => a.x - b.x)
+    .map((p, i, byX) => {
+      const half = halfOf(i, byX.length);
+      return [p, { ...card, ...(half && { half }) }];
+    });
+
+/**
+ * Where a stack's cards go while a pane is dragged in at `slot` (before the
+ * row now there), over panes as `foldStack` drew them: each folded pane's
+ * card with one more among them, and the card the new one would take. Null
+ * when the window is not a stack in shape.
+ */
+export function foldRoom<P extends Cells & { fold?: PaneFold }>(
+  panes: readonly P[],
+  tree: PaneTree | null,
+  slot: number,
+): { folds: Map<PaneId, PaneFold>; card: Card } | null {
+  const rows = firstLevelRows(tree);
+  if (!rows) return null;
+  const byId = new Map(panes.map((p) => [p.tmuxId, p]));
+  const rowPanes = rows.map((ids) => ids.flatMap((id) => byId.get(id) ?? []));
+  const open = rowPanes.findIndex((r) => r.length > 0 && r.every((p) => !p.fold));
+  if (open < 0 || slot > rows.length || rowPanes.some((r) => r.length === 0)) return null;
+  const openBottom = Math.max(...rowPanes[open].map((p) => p.y + p.height));
+  const at = (k: number) => (k >= slot ? k + 1 : k);
+  const cards = cardsOf(rows.length + 1, at(open), openBottom);
+  const folds = new Map<PaneId, PaneFold>();
+  rowPanes.forEach((row, k) => {
+    if (k === open) return;
+    for (const [p, fold] of rowFolds(row, cards[at(k)]!)) folds.set(p.tmuxId, fold);
+  });
+  return { folds, card: cards[slot]! };
 }
 
 interface StackWindow {
