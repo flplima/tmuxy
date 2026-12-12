@@ -291,6 +291,13 @@ pub struct StateAggregator {
     /// and emitted as `TmuxPane` stubs; the frontend tells a stub from the
     /// visible member by its window id (a stash window is never the active one).
     stash_members: HashMap<PaneId, StashMember>,
+    /// The state of each group member as it was when it left view for the
+    /// stash, kept while it is parked. Swapped back in, the member starts
+    /// from its last screen, not a blank grid, and shows that until its
+    /// capture lands; a blank one drew the group's pane empty for that
+    /// round trip. Every pane that leaves the session lands here, and each
+    /// stash reply (which follows every list-panes) keeps only its members.
+    parked_panes: HashMap<PaneId, PaneState>,
     /// Whether each window has `pane-border-status top`, as the last
     /// `list-panes` showed it (`border_row`): what a layout cell's pane is.
     border_top: HashMap<WindowId, bool>,
@@ -354,6 +361,7 @@ impl StateAggregator {
             suppress_window_emissions: false,
             panes_awaiting_capture: std::collections::HashSet::new(),
             stash_members: HashMap::new(),
+            parked_panes: HashMap::new(),
             border_top: HashMap::new(),
             window_setup: HashMap::new(),
             settling_until: None,

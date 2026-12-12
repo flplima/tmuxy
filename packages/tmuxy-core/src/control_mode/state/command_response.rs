@@ -282,13 +282,16 @@ impl StateAggregator {
         }
         self.panes_synced = true;
 
-        self.panes.retain(|pane_id, _| {
-            let listed = seen_panes.contains(pane_id);
-            if !listed {
-                debug!(pane = %pane_id, "pane gone");
-            }
-            listed
-        });
+        let gone: Vec<PaneId> = self
+            .panes
+            .keys()
+            .filter(|id| !seen_panes.contains(*id))
+            .cloned()
+            .collect();
+        for pane_id in &gone {
+            debug!(pane = %pane_id, "pane gone");
+            self.drop_pane(pane_id);
+        }
         self.prune_capture_bookkeeping();
         self.learn_border_rows();
         resized_panes

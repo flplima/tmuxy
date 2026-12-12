@@ -37,7 +37,8 @@ pub(super) struct StashMember {
 }
 
 /// The frontend reads only a stub's id, group, command and title, to draw the
-/// member's tab; its content streams once it is swapped into view.
+/// member's tab; swapped into view, it shows the screen it left with
+/// (`parked_panes`) until its capture lands.
 fn stash_member_stub(pane_id: &PaneId, member: &StashMember) -> TmuxPane {
     TmuxPane {
         command: member.command.clone(),
@@ -164,7 +165,33 @@ impl StateAggregator {
                 },
             );
         }
+        self.parked_panes.retain(|id, _| members.contains_key(id));
         self.stash_members = members;
+    }
+
+    /// A pane gone from the attached session is kept until the next stash
+    /// reply says whether it was parked (`parked_panes`). Whatever its group
+    /// tag says: a pane joining a group is tagged and parked by the same
+    /// command list, before any list-panes reads the tag.
+    pub(super) fn drop_pane(&mut self, pane_id: &PaneId) {
+        if let Some(pane) = self.panes.remove(pane_id) {
+            self.parked_panes.insert(pane_id.clone(), pane);
+        }
+    }
+
+    /// A pane come into the attached session: a parked member with the
+    /// screen it left with, any other pane blank. Either way its screen is
+    /// unknown until its capture lands (`panes_awaiting_capture`).
+    pub(super) fn arriving_pane(&mut self, pane_id: &PaneId, width: u32, height: u32) -> PaneState {
+        self.panes_awaiting_capture.insert(pane_id.clone());
+        match self.parked_panes.remove(pane_id) {
+            Some(mut pane) => {
+                pane.window_id = None;
+                pane.resize(width, height);
+                pane
+            }
+            None => PaneState::new(pane_id.clone(), width, height),
+        }
     }
 
     /// Whether `to_tmux_state` would describe the session in full: the

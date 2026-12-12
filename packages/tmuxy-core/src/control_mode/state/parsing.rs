@@ -34,14 +34,9 @@ impl StateAggregator {
         let restore = row.text(PaneColumn::Restore).trim().to_string();
 
         let is_new_pane = !self.panes.contains_key(&pane_id);
-        let pane = self
-            .panes
-            .entry(pane_id.clone())
-            .or_insert_with(|| PaneState::new(pane_id.clone(), width, height));
-
         if is_new_pane {
-            // Blank until its capture lands (`panes_awaiting_capture`).
-            self.panes_awaiting_capture.insert(pane_id.clone());
+            let arrived = self.arriving_pane(&pane_id, width, height);
+            self.panes.insert(pane_id.clone(), arrived);
             debug!(
                 pane = %pane_id,
                 window = ?window_id,
@@ -51,6 +46,7 @@ impl StateAggregator {
                 "pane appeared"
             );
         }
+        let pane = self.panes.get_mut(&pane_id)?;
 
         pane.index = number(PaneColumn::PaneIndex);
         pane.x = number(PaneColumn::Left);
