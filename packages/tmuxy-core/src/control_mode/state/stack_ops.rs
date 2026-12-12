@@ -47,6 +47,7 @@ impl StateAggregator {
         let (listed, keyboard) = self.listed_and_keyboard(&wid);
         let commands =
             crate::layout::row_move_commands(wid.as_str(), &row_move, &listed, keyboard)?;
+        self.listed_as(&row_move.order);
         Some(commands)
     }
 
@@ -66,6 +67,7 @@ impl StateAggregator {
         let shift =
             crate::layout::leave_stack(layout, pane.number(), target.number(), side, active, rows)?;
         let commands = self.shift_commands(&wid, &shift)?;
+        self.listed_as(&shift.row_move.order);
         Some(commands)
     }
 
@@ -82,7 +84,19 @@ impl StateAggregator {
         let layout = &self.windows.get(&wid)?.layout;
         let shift = crate::layout::join_stack(layout, pane.number(), slot, active, rows)?;
         let commands = self.shift_commands(&wid, &shift)?;
+        self.listed_as(&shift.row_move.order);
         Some(commands)
+    }
+
+    /// The window's panes listed in `order`, as the swaps just worked out
+    /// put them: no notification says so (a `%layout-change` names cells,
+    /// not list places), and the next verb swaps from it.
+    fn listed_as(&mut self, order: &[u32]) {
+        for (index, pane) in (0u32..).zip(order) {
+            if let Some(p) = self.panes.get_mut(&PaneId::from_number(*pane)) {
+                p.index = index;
+            }
+        }
     }
 
     /// A shift's commands: the panes swapped into its order, the keyboard

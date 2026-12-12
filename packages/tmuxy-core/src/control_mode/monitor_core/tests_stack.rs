@@ -259,3 +259,50 @@ fn a_stack_leave_is_one_line_that_resizes_then_sets_the_layout() {
     let out = core.command("tmuxy-stack-join %5 0", None, now);
     assert!(out.lines.iter().all(|l| !l.contains("select-layout")));
 }
+
+/// A row taken out beside the open pane and folded back in: the leave's
+/// swaps put tmux's list in a new order, which no notification reports (a
+/// `%layout-change` names cells, not list places), so the join swaps from
+/// the order the leave made, and the panes land in their own cells.
+#[test]
+fn a_join_after_a_leave_swaps_from_the_order_the_leave_made() {
+    let (mut core, now) = core("app");
+    let events = [panes_at(&core, 48), windows(&core, true, false)].concat();
+    steps(&mut core, events, now);
+    steps(&mut core, [layout_at(48)], now);
+
+    let set_layout = |out: &Outgoing| -> String {
+        out.lines
+            .iter()
+            .flat_map(|l| l.split(" ; "))
+            .find_map(|c| c.strip_prefix("select-layout -t @0 '"))
+            .and_then(|l| l.split('\'').next())
+            .map(str::to_string)
+            .unwrap_or_else(|| panic!("no layout in {:?}", out.lines))
+    };
+    let swaps = |out: &Outgoing| -> Vec<String> {
+        out.lines
+            .iter()
+            .flat_map(|l| l.split(" ; "))
+            .filter(|c| c.starts_with("swap-pane"))
+            .map(str::to_string)
+            .collect()
+    };
+
+    let out = core.command("tmuxy-stack-leave %4 %5 right", None, now);
+    assert_eq!(swaps(&out), vec!["swap-pane -d -s %5 -t %4"]);
+    let layout = set_layout(&out);
+    steps(
+        &mut core,
+        [ControlModeEvent::LayoutChange {
+            window_id: WindowId::from_number(0),
+            layout: layout.clone(),
+            visible_layout: layout,
+            flags: "*".to_string(),
+        }],
+        now,
+    );
+
+    let out = core.command("tmuxy-stack-join %4 4", None, now);
+    assert_eq!(swaps(&out), vec!["swap-pane -d -s %4 -t %5"]);
+}
