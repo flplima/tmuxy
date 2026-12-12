@@ -18,8 +18,12 @@ import { useAppSelector } from '../machines/appHooks';
 import { selectDraggedPaneId, selectStackShift } from '../machines/selectors/layout';
 import type { StackShift } from '../machines/drag/stackShift';
 
-/** How long after the release the layout it asked for is waited for. */
-const LANDING_MS = 1000;
+/**
+ * How long after the release the cards stay where the join puts them, while
+ * the layout it asked for has not come. Only the room is held on this clock:
+ * the landing waits for the layout itself, however long a busy machine takes.
+ */
+const ROOM_HOLD_MS = 1000;
 
 interface Held {
   shift: StackShift;
@@ -50,9 +54,12 @@ export function useStackShiftMotion(panes: TmuxPane[], tree: PaneTree | null): S
   if (dragging) held.current = shift ? { shift, tree: key, released: null } : null;
   else if (held.current?.released === null) held.current.released = performance.now();
   const h = held.current;
-  const fresh = h !== null && (h.released === null || performance.now() - h.released < LANDING_MS);
+  const fresh =
+    h !== null && (h.released === null || performance.now() - h.released < ROOM_HOLD_MS);
   const pending = fresh && h.tree === key;
-  const landing = fresh && !dragging && h.tree !== key;
+  // The first layout after the release is the drop's: tmux runs the command
+  // the release sent before any later one, so no clock decides it.
+  const landing = h !== null && h.released !== null && !dragging && h.tree !== key;
   const slot = pending && h.shift.kind === 'join' ? h.shift.slot : null;
 
   const room = useMemo(
@@ -72,7 +79,7 @@ export function useStackShiftMotion(panes: TmuxPane[], tree: PaneTree | null): S
   }, [panes, room]);
 
   useLayoutEffect(() => {
-    if (!dragging && h && (landing || !fresh)) held.current = null;
+    if (!dragging && h && landing) held.current = null;
   });
 
   return useMemo(
