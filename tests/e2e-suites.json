@@ -21,7 +21,7 @@
     },
     {
       "name": "layout-tree",
-      "path": "tests/2-layout-navigation-(dock|float-scope|group-drag|group-shift-drag|mirror|peek|tree|tree-drag|tree-rows)\\.test\\.js"
+      "path": "tests/2-layout-navigation-(dock|float-scope|group-drag|group-shift-drag|group-zoom|mirror|peek|tree|tree-drag|tree-rows)\\.test\\.js"
     },
     {
       "name": "rendering-text",

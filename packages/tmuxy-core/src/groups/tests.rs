@@ -22,6 +22,7 @@ pub(super) fn row(
         pos,
         width: 80,
         height: 24,
+        zoomed: false,
         session: session.to_string(),
     }
 }
@@ -46,13 +47,15 @@ pub(super) fn grouped() -> Panes {
 
 #[test]
 fn a_read_parses_into_rows() {
-    let panes = Panes::parse("%1 @1 g1 2 80 24 work\n%2 @1   40 12 my session\nnot a row\n");
+    let panes = Panes::parse("%1 @1 g1 2 80 24 1 work\n%2 @1   40 12 0 my session\nnot a row\n");
     assert_eq!(panes.rows.len(), 2);
     assert_eq!(panes.rows[0].group, Some(gid("g1")));
     assert_eq!(panes.rows[0].pos, Some(2));
     assert_eq!(panes.rows[1].group, None);
     assert_eq!(panes.rows[1].session, "my session");
     assert_eq!((panes.rows[1].width, panes.rows[1].height), (40, 12));
+    assert!(panes.rows[0].zoomed);
+    assert!(!panes.rows[1].zoomed);
 }
 
 #[test]
@@ -189,8 +192,8 @@ fn add_to_an_ungrouped_pane_opens_a_group_named_after_it() {
     );
     assert_eq!(
         lines(&add_finish(
+            &plan,
             &pid("%1"),
-            &plan.group,
             &pid("%9"),
             (100, 30),
             &ctx()
@@ -201,9 +204,57 @@ fn add_to_an_ungrouped_pane_opens_a_group_named_after_it() {
             "set-option -p -t %9 remain-on-exit on",
             "set-hook -p -t %9 pane-died run-shell \"bash /s/pane-group close %9\"",
             "resize-window -t %9 -x 100 -y 30",
-            "swap-pane -s %9 -t %1",
+            "swap-pane -Z -s %9 -t %1",
         ]
     );
+}
+
+#[test]
+fn add_in_a_zoomed_window_keeps_it_zoomed_on_the_new_member() {
+    let mut anchor = row("%1", "@1", "g1", None, "work");
+    anchor.zoomed = true;
+    let panes = Panes::new(vec![anchor, row("%0", "@0", "", None, STASH_SESSION)]);
+    let plan = add(&panes, &pid("%1"), &ctx()).unwrap();
+    assert!(plan.zoomed);
+    assert_eq!(
+        plan.split,
+        cmd(&[
+            "split-window",
+            "-Z",
+            "-d",
+            "-P",
+            "-F",
+            "#{pane_id}",
+            "-t",
+            "%1"
+        ])
+    );
+    let finish = lines(&add_finish(
+        &plan,
+        &pid("%1"),
+        &pid("%9"),
+        (132, 24),
+        &ctx(),
+    ));
+    assert_eq!(
+        finish[finish.len() - 2..],
+        [
+            "swap-pane -Z -s %9 -t %1".to_string(),
+            "if-shell -F -t %9 #{?window_zoomed_flag,0,1} resize-pane -Z -t %9".to_string(),
+        ]
+    );
+}
+
+#[test]
+fn add_in_a_window_that_is_not_zoomed_does_not_zoom_it() {
+    let panes = Panes::new(vec![
+        row("%1", "@1", "g1", None, "work"),
+        row("%0", "@0", "", None, STASH_SESSION),
+    ]);
+    let plan = add(&panes, &pid("%1"), &ctx()).unwrap();
+    assert!(!plan.zoomed);
+    let finish = lines(&add_finish(&plan, &pid("%1"), &pid("%9"), (80, 24), &ctx()));
+    assert!(!finish.iter().any(|l| l.contains("resize-pane")));
 }
 
 #[test]
@@ -267,7 +318,10 @@ fn park_arms_the_anchor_splits_in_its_directory_and_keeps_the_place() {
 #[test]
 fn closing_the_visible_member_promotes_the_next_in_order() {
     let plan = close(&grouped(), &pid("%1")).unwrap();
-    assert_eq!(lines(&plan), ["swap-pane -s %1 -t %4", "kill-window -t @4"]);
+    assert_eq!(
+        lines(&plan),
+        ["swap-pane -Z -s %1 -t %4", "kill-window -t @4"]
+    );
     assert_eq!(plan[0].commands.len(), 2);
 }
 

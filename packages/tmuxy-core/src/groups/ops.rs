@@ -3,7 +3,8 @@ use crate::{GroupId, PaneId};
 
 use super::{
     arm, bump_rev, cmd, dissolve_if_alone, ensure_stash, gc, ids, insert_at, park, set_order,
-    split, swap_into_view, ungroup, Context, GroupError, Invocation, Panes,
+    split, swap_into_view, swap_keeping_zoom, ungroup, zoom_unless_zoomed, Context, GroupError,
+    Invocation, Panes,
 };
 
 /// The first half of a two-step operation: what runs before the split, the
@@ -14,6 +15,8 @@ pub struct SplitPlan {
     pub before: Vec<Invocation>,
     pub split: Vec<String>,
     pub group: GroupId,
+    /// The anchor's window was zoomed: the new member is shown zoomed too.
+    pub zoomed: bool,
 }
 
 /// `add`: a new pane in `anchor`'s group, shown in its place. An ungrouped
@@ -21,9 +24,10 @@ pub struct SplitPlan {
 /// Orphans an earlier wholesale tab-kill left in the stash are swept first,
 /// which bounds the stash without a separate trigger.
 pub fn add(panes: &Panes, anchor: &PaneId, ctx: &Context) -> Result<SplitPlan, GroupError> {
-    panes
+    let zoomed = panes
         .row(anchor)
-        .ok_or_else(|| GroupError::NoSuchPane(anchor.clone()))?;
+        .ok_or_else(|| GroupError::NoSuchPane(anchor.clone()))?
+        .zoomed;
     let mut before: Vec<Invocation> = ensure_stash(panes).into_iter().collect();
     before.extend(gc(panes));
     let group = match panes.group_of(anchor) {
@@ -42,30 +46,36 @@ pub fn add(panes: &Panes, anchor: &PaneId, ctx: &Context) -> Result<SplitPlan, G
             group
         }
     };
+    let mut split = split(anchor, None);
+    if zoomed {
+        // `-Z` keeps the window zoomed on the anchor while the new pane is
+        // made beside it, before it is parked.
+        split.insert(1, "-Z".to_string());
+    }
     Ok(SplitPlan {
         before,
-        split: split(anchor, None),
+        split,
         group,
+        zoomed,
     })
 }
 
 /// `add`, once the split has printed `new`: park it in the group at the
-/// slot's size, then swap it into view.
+/// slot's size, then swap it into view, zoomed when the anchor was (parking
+/// it is a `break-pane`, which unzooms the window).
 pub fn add_finish(
+    plan: &SplitPlan,
     anchor: &PaneId,
-    group: &GroupId,
     new: &PaneId,
     size: (u32, u32),
     ctx: &Context,
 ) -> Vec<Invocation> {
-    let mut out = park(new, group, size, ctx);
-    out.push(Invocation::strict(vec![cmd(&[
-        "swap-pane",
-        "-s",
-        new.as_str(),
-        "-t",
-        anchor.as_str(),
-    ])]));
+    let mut out = park(new, &plan.group, size, ctx);
+    let mut show = vec![swap_keeping_zoom(new, anchor)];
+    if plan.zoomed {
+        show.push(zoom_unless_zoomed(new));
+    }
+    out.push(Invocation::strict(show));
     out
 }
 
@@ -88,6 +98,7 @@ pub fn park_split(
         before,
         split: split(anchor, Some(cwd)),
         group: group.clone(),
+        zoomed: false,
     })
 }
 
@@ -140,7 +151,7 @@ pub fn close(panes: &Panes, pane: &PaneId) -> Result<Vec<Invocation>, GroupError
             // The sibling comes into view, and the window it leaves behind —
             // which now holds the closing pane — goes.
             out.push(Invocation::strict(vec![
-                cmd(&["swap-pane", "-s", pane.as_str(), "-t", next.pane.as_str()]),
+                swap_keeping_zoom(pane, &next.pane),
                 cmd(&["kill-window", "-t", next.window.as_str()]),
             ]));
         }

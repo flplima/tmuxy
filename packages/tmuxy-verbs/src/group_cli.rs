@@ -181,7 +181,7 @@ fn execute(verb: GroupVerb) -> Result<Option<String>, Outcome> {
             };
             let plan = groups::add(&read()?, &anchor, &ctx)?;
             let new = split(&plan)?;
-            run_all(&groups::add_finish(&anchor, &plan.group, &new, size, &ctx))?;
+            run_all(&groups::add_finish(&plan, &anchor, &new, size, &ctx))?;
             Ok(None)
         }
         GroupVerb::Park {

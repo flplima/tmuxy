@@ -10,7 +10,10 @@ fn switch_resizes_the_target_window_then_swaps_it_into_view() {
     let plan = switch(&Panes::new(rows), &pid("%7"));
     assert_eq!(
         lines(&plan),
-        ["resize-window -t @7 -x 120 -y 40", "swap-pane -s %7 -t %1"]
+        [
+            "resize-window -t @7 -x 120 -y 40",
+            "swap-pane -Z -s %7 -t %1"
+        ]
     );
     assert_eq!(plan.len(), 1, "resize and swap are one list");
 }
@@ -27,16 +30,16 @@ fn next_and_prev_wrap_around_the_order() {
     let panes = grouped();
     assert_eq!(
         lines(&step(&panes, &pid("%1"), Direction::Next))[1],
-        "swap-pane -s %4 -t %1"
+        "swap-pane -Z -s %4 -t %1"
     );
     assert_eq!(
         lines(&step(&panes, &pid("%1"), Direction::Prev))[1],
-        "swap-pane -s %7 -t %1"
+        "swap-pane -Z -s %7 -t %1"
     );
     // The group is named by any member; the step is from the visible one.
     assert_eq!(
         lines(&step(&panes, &pid("%7"), Direction::Next))[1],
-        "swap-pane -s %4 -t %1"
+        "swap-pane -Z -s %4 -t %1"
     );
 }
 
@@ -49,7 +52,7 @@ fn next_follows_a_rearranged_order() {
     ]);
     assert_eq!(
         lines(&step(&panes, &pid("%1"), Direction::Next))[1],
-        "swap-pane -s %7 -t %1"
+        "swap-pane -Z -s %7 -t %1"
     );
 }
 
@@ -58,7 +61,7 @@ fn stepping_within_stops_at_either_end() {
     let panes = grouped();
     assert_eq!(
         lines(&step_within(&panes, &pid("%1"), Direction::Next))[1],
-        "swap-pane -s %4 -t %1"
+        "swap-pane -Z -s %4 -t %1"
     );
     assert!(step_within(&panes, &pid("%1"), Direction::Prev).is_empty());
     // Order %4, %7, %1: the one on screen is last.
@@ -70,7 +73,7 @@ fn stepping_within_stops_at_either_end() {
     assert!(step_within(&last, &pid("%1"), Direction::Next).is_empty());
     assert_eq!(
         lines(&step_within(&last, &pid("%1"), Direction::Prev))[1],
-        "swap-pane -s %7 -t %1"
+        "swap-pane -Z -s %7 -t %1"
     );
     assert!(step_within(&panes, &pid("%2"), Direction::Next).is_empty());
 }
@@ -189,7 +192,7 @@ fn leaving_from_the_slot_hands_it_to_the_next_member_then_becomes_a_tab() {
         plan,
         [
             "resize-window -t @4 -x 80 -y 24",
-            "swap-pane -s %4 -t %1",
+            "swap-pane -Z -s %4 -t %1",
             "set-option -pu -t %1 @tmuxy-group-id",
             "set-option -pu -t %1 remain-on-exit",
             "set-hook -pu -t %1 pane-died",
@@ -214,7 +217,7 @@ fn the_last_member_in_order_hands_the_slot_to_the_one_before() {
         row("%9", "@9", "g1", Some(1), STASH_SESSION),
     ]);
     let plan = lines(&leave(&panes, &pid("%1"), &Leave::Tab, &ctx()).unwrap());
-    assert_eq!(plan[1], "swap-pane -s %7 -t %1");
+    assert_eq!(plan[1], "swap-pane -Z -s %7 -t %1");
 }
 
 #[test]
