@@ -317,26 +317,26 @@ impl StateAggregator {
                     resized_panes.push(lp.id.clone());
                 }
             } else {
-                let mut pane = PaneState::new(lp.id.clone(), lp.width, lp.height);
+                let mut pane = self.arriving_pane(&lp.id, lp.width, lp.height);
                 pane.window_id = Some(window_id.clone());
                 pane.index = lp.index;
                 pane.x = lp.x;
                 pane.y = lp.y;
                 pane.active = active_pane_id.as_ref() == Some(&lp.id);
                 self.panes.insert(lp.id.clone(), pane);
-                // Blank until its capture lands (`panes_awaiting_capture`).
-                self.panes_awaiting_capture.insert(lp.id.clone());
                 resized_panes.push(lp.id.clone());
             }
         }
 
-        self.panes.retain(|pane_id, pane| {
-            if pane.in_window(window_id) {
-                seen_panes.contains(pane_id)
-            } else {
-                true
-            }
-        });
+        let gone: Vec<PaneId> = self
+            .panes
+            .iter()
+            .filter(|(id, pane)| pane.in_window(window_id) && !seen_panes.contains(*id))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for pane_id in &gone {
+            self.drop_pane(pane_id);
+        }
 
         // A dead pane's entry would hold `initial_state_ready` back forever.
         self.prune_capture_bookkeeping();

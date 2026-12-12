@@ -24,8 +24,12 @@ const {
   assertLayoutInvariants,
   waitForCondition,
   waitForSettled,
+  waitForLayoutSettled,
+  sendPrefixCommand,
+  startMemberSampler,
+  stopMemberSampler,
 } = require('./helpers/layout-helpers');
-const { tmuxPane } = require('./helpers/tmux-read');
+const { tmuxPane, tmuxWindow } = require('./helpers/tmux-read');
 
 // ==================== Scenario 5: Pane Groups ====================
 
@@ -379,3 +383,81 @@ describeE2E(
     }, 180000);
   },
 );
+
+// ==================== Scenario 5s: A switched-in member is never drawn empty ====================
+
+describeE2E('Scenario 5s: A member switched into view keeps its content', {}, (ctx) => {
+  /** The member the group's header shows as selected. */
+  const shown = () =>
+    ctx.page.evaluate(
+      () =>
+        document.querySelector('.pane-tabs .pane-tab-selected[data-pane-tab]')?.dataset.paneTab ??
+        null,
+    );
+
+  test('a tab click and ctrl+l draw the member switched in with its text from its first frame, zoomed or not', async () => {
+    await ctx.setupPage();
+
+    // Two panes side by side; the left one becomes a group of two, each
+    // member printing a line only it shows.
+    await splitPaneKeyboard(ctx.page, 'vertical');
+    await waitForPaneCount(ctx.page, 2);
+    await navigatePaneKeyboard(ctx.page, 'left');
+    const tokens = {};
+    const stamp = async (name) => {
+      const id = await ctx.page.evaluate(() => window.app.view().activePaneId);
+      tokens[id] = `${name}_${Date.now()}`;
+      await focusPage(ctx.page);
+      await typeInTerminal(ctx.page, `echo ${tokens[id]}`);
+      await pressEnter(ctx.page);
+      await waitForTerminalText(ctx.page, tokens[id], 15000, { notOnLineWith: 'echo' });
+      return id;
+    };
+    const first = await stamp('FIRST_MEMBER');
+    await clickPaneGroupAdd(ctx.page);
+    await waitForGroupTabs(ctx.page, 2);
+    const second = await stamp('SECOND_MEMBER');
+
+    /** Switch with `act` to `target` while sampling every frame: none draws a member empty. */
+    const switchTo = async (label, target, act) => {
+      await waitForSettled(ctx.page);
+      await waitForCondition(
+        ctx.page,
+        () => ctx.page.evaluate(() => !document.querySelector('.pane-group-switch-in')),
+        5000,
+        "the last switch's fade to end",
+      );
+      await startMemberSampler(ctx.page, tokens);
+      await act();
+      await waitForCondition(ctx.page, async () => (await shown()) === target, 10000, label);
+      await waitForTerminalText(ctx.page, tokens[target], 10000, { notOnLineWith: 'echo' });
+      // Stopped only once a painted frame showed it with its text.
+      const { frames, blank } = await stopMemberSampler(ctx.page, target);
+      if (blank.length > 0) {
+        throw new Error(
+          `${label}: ${blank.length} of ${frames.length} samples drew a member without its text, ` +
+            `from ${blank[0].t - frames[0].t}ms to ${blank[blank.length - 1].t - frames[0].t}ms ` +
+            `after the switch: ${JSON.stringify(blank.slice(0, 3))}`,
+        );
+      }
+    };
+
+    await switchTo('a tab click to show the first member', first, () => clickGroupTab(ctx.page, 0));
+    await switchTo('ctrl+l to show the second member', second, () =>
+      navigatePaneKeyboard(ctx.page, 'right'),
+    );
+
+    // Zoomed (#593 keeps the window zoomed through a switch), the same.
+    const windowId = tmuxPane(second).windowId;
+    await sendPrefixCommand(ctx.page, 'z');
+    await waitForCondition(ctx.page, async () => tmuxWindow(windowId).zoomed, 8000, 'the zoom');
+    await waitForLayoutSettled(ctx.page);
+    await switchTo('a tab click to show the first member, zoomed', first, () =>
+      clickGroupTab(ctx.page, 0),
+    );
+    await switchTo('ctrl+l to show the second member, zoomed', second, () =>
+      navigatePaneKeyboard(ctx.page, 'right'),
+    );
+    expect(tmuxWindow(windowId).zoomed).toBe(true);
+  }, 180000);
+});
