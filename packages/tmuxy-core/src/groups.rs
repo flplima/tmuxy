@@ -30,6 +30,7 @@ pub fn list_panes_format() -> String {
         tmux_options::GROUP_POS,
         "pane_width",
         "pane_height",
+        "window_zoomed_flag",
         "session_name",
     ]
     .map(|column| format!("#{{{column}}}"))
@@ -53,6 +54,9 @@ pub struct PaneRow {
     pub pos: Option<u32>,
     pub width: u32,
     pub height: u32,
+    /// Its window is zoomed: a member switched into view, or added in its
+    /// place, keeps that zoom.
+    pub zoomed: bool,
     pub session: String,
 }
 
@@ -83,7 +87,7 @@ impl Panes {
         let rows = output
             .lines()
             .filter_map(|line| {
-                let mut f = line.splitn(7, FIELD_SEPARATOR);
+                let mut f = line.splitn(8, FIELD_SEPARATOR);
                 Some(PaneRow {
                     pane: PaneId::parse(f.next()?).ok()?,
                     window: WindowId::parse(f.next()?).ok()?,
@@ -91,6 +95,7 @@ impl Panes {
                     pos: f.next()?.parse().ok(),
                     width: f.next()?.parse().ok()?,
                     height: f.next()?.parse().ok()?,
+                    zoomed: f.next()? == "1",
                     session: f.next()?.to_string(),
                 })
             })
@@ -413,13 +418,35 @@ fn resize_window(target: &str, (width, height): (u32, u32)) -> Vec<String> {
 fn swap_into_view(target: &PaneRow, visible: &PaneRow) -> Invocation {
     Invocation::strict(vec![
         resize_window(target.window.as_str(), (visible.width, visible.height)),
-        cmd(&[
-            "swap-pane",
-            "-s",
-            target.pane.as_str(),
-            "-t",
-            visible.pane.as_str(),
-        ]),
+        swap_keeping_zoom(&target.pane, &visible.pane),
+    ])
+}
+
+/// `swap-pane` bringing `incoming` into `outgoing`'s slot. `-Z` keeps the
+/// window zoomed when it was: without it tmux unzooms on every swap, and a
+/// zoomed group would fall out of zoom whenever its member changes.
+fn swap_keeping_zoom(incoming: &PaneId, outgoing: &PaneId) -> Vec<String> {
+    cmd(&[
+        "swap-pane",
+        "-Z",
+        "-s",
+        incoming.as_str(),
+        "-t",
+        outgoing.as_str(),
+    ])
+}
+
+/// Zoom `pane` when its window is not zoomed: `resize-pane -Z` toggles, so
+/// tmux's own flag guards it, read when the command runs.
+fn zoom_unless_zoomed(pane: &PaneId) -> Vec<String> {
+    let zoom = format!("resize-pane -Z -t {}", pane.as_str());
+    cmd(&[
+        "if-shell",
+        "-F",
+        "-t",
+        pane.as_str(),
+        "#{?window_zoomed_flag,0,1}",
+        &zoom,
     ])
 }
 
