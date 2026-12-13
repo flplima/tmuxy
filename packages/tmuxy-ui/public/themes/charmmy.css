@@ -17,7 +17,10 @@
   --charmmy-edge: #e6c6f2;
   --charmmy-glow: rgba(255, 95, 168, 0.18);
   --charmmy-on-accent: #ffffff;
-  --charmmy-tab: #fde6f2;
+  /* The accent a step deeper: text on the pastel headers, the tab's lip. */
+  --charmmy-deep: #9c1a57;
+  /* The tabs and the + as white stickers on the striped window. */
+  --charmmy-tab: #ffffff;
 
   --term-black: #4a3358;
   --term-red: #c8336b;
@@ -105,6 +108,15 @@
   --pane-shadow: inset 0 0 0 2px var(--charmmy-edge);
   --pane-shadow-active: inset 0 0 0 2px var(--theme-accent), inset 0 0 0 6px var(--charmmy-glow);
   --pane-inactive-filter: saturate(0.75);
+  /* The headers from the palette, not the base's mixes toward black: a
+     pastel ground under plum text, and the active one the accent, like the
+     current tab, with its text and marks in the colour that reads on it. */
+  --pane-header-bg: #f3cde6;
+  --pane-header-bg-active: var(--theme-accent);
+  --pane-header-text-inactive: var(--text-secondary);
+  --pane-header-text-shown: var(--charmmy-deep);
+  --pane-header-text-active: var(--charmmy-on-accent);
+  --pane-header-accent: var(--charmmy-on-accent);
   --pane-header-pattern: repeating-linear-gradient(
     45deg,
     rgba(255, 255, 255, 0.35) 0 4px,
@@ -125,7 +137,7 @@
   --tab-bg-active-hover: var(--theme-accent);
   --tab-text-active: var(--charmmy-on-accent);
   --tab-outline-active: 2px dashed rgba(255, 255, 255, 0.85);
-  --tab-shadow-active: 0 3px 0 #9c1a57;
+  --tab-shadow-active: 0 3px 0 var(--charmmy-deep);
   --tab-add-bg: var(--charmmy-tab);
   --tab-add-border: 2px dashed var(--charmmy-pink);
   --tab-add-radius: 999px;
@@ -229,6 +241,12 @@
   --pane-shadow: inset 0 0 0 2px var(--charmmy-edge);
   --pane-shadow-active: inset 0 0 0 2px var(--theme-accent), inset 0 0 0 6px var(--charmmy-glow);
   --pane-inactive-filter: saturate(0.75);
+  --pane-header-bg: var(--charmmy-tab);
+  --pane-header-bg-active: var(--theme-accent);
+  --pane-header-text-inactive: var(--text-muted);
+  --pane-header-text-shown: var(--theme-accent);
+  --pane-header-text-active: var(--charmmy-on-accent);
+  --pane-header-accent: var(--charmmy-on-accent);
   --pane-header-pattern: repeating-linear-gradient(
     45deg,
     rgba(255, 255, 255, 0.06) 0 4px,
