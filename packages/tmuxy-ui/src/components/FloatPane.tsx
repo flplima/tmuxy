@@ -215,6 +215,7 @@ function FloatPaneInner({ floatState, stack, motion, pillBoxes, onLeft }: FloatP
           <PaneHeader
             paneId={floatState.paneId}
             isFloat
+            floatFocused={isFocused}
             onFloatClose={handleClose}
             onFloatMinimize={handleMinimize}
           />

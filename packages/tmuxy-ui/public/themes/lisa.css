@@ -92,6 +92,9 @@
     4px;
   --topbar-bg:
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat, var(--lisa-bg);
+  /* The checker is only the desk: a docked sidebar is paper, as the tab
+     strip is, or its rows would sit on the dots. */
+  --sidebar-bg: var(--lisa-bg);
 
   --pane-inset: 2px;
   /* A margin of paper inside each window, around the text. */
@@ -109,19 +112,36 @@
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) right / 2px 100% no-repeat,
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat;
   --pane-header-pattern: var(--lisa-header-edge);
+  /* The pinstripes, clear of the icon at the left and of the buttons at the
+     right: a float's header has two, its minimize and its ✕. */
+  --lisa-pinstripes: repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px);
   --pane-header-pattern-active:
-    var(--lisa-header-edge),
-    repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
-      calc(100% - 3.5em) 11px no-repeat;
+    var(--lisa-header-edge), var(--lisa-pinstripes) center 5px / calc(100% - 10em) 11px no-repeat;
+  /* In a group's header only the member shown is striped, clear of its own
+     icon and ✕: the parked ones are plain paper, as an inactive header is. */
+  --pane-group-pattern-active: var(--lisa-header-edge);
+  --pane-group-shown-pattern-active: var(--lisa-pinstripes) center 5px / calc(100% - 5em) 11px
+    no-repeat;
+  /* Every title bar is paper, as the window is: the active one says so with
+     its pinstripes, its title in ink; the others' titles are the grey. */
+  --pane-header-bg: var(--lisa-bg);
+  --pane-header-bg-active: var(--lisa-bg);
+  --pane-header-text-inactive: var(--lisa-dim);
+  --pane-header-text-shown: var(--lisa-fg);
+  --pane-header-text-active: var(--lisa-fg);
+  --pane-header-accent: var(--lisa-fg);
   /* The line under a header is ink, as every edge is. */
   --pane-header-border: var(--lisa-fg);
   --pane-header-border-active: var(--lisa-fg);
   --pane-title-bg: var(--lisa-bg);
   --pane-title-align: center;
 
-  --tab-bg-active: var(--lisa-fg);
-  --tab-bg-active-hover: var(--lisa-fg);
-  --tab-text-active: var(--lisa-bg);
+  /* The active tab is a window's edge on paper, not inverted: a state mark
+     is ink, and on an ink tab it would not show. */
+  --tab-bg-active: var(--lisa-bg);
+  --tab-bg-active-hover: var(--lisa-bg);
+  --tab-text-active: var(--lisa-fg);
+  --tab-outline-active: 2px solid var(--lisa-fg);
 }
 
 :root.theme-dark {
@@ -207,6 +227,9 @@
     4px;
   --topbar-bg:
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat, var(--lisa-bg);
+  /* The checker is only the desk: a docked sidebar is paper, as the tab
+     strip is, or its rows would sit on the dots. */
+  --sidebar-bg: var(--lisa-bg);
 
   --pane-inset: 2px;
   /* A margin of paper inside each window, around the text. */
@@ -223,17 +246,34 @@
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) right / 2px 100% no-repeat,
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat;
   --pane-header-pattern: var(--lisa-header-edge);
+  /* The pinstripes, clear of the icon at the left and of the buttons at the
+     right: a float's header has two, its minimize and its ✕. */
+  --lisa-pinstripes: repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px);
   --pane-header-pattern-active:
-    var(--lisa-header-edge),
-    repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
-      calc(100% - 3.5em) 11px no-repeat;
+    var(--lisa-header-edge), var(--lisa-pinstripes) center 5px / calc(100% - 10em) 11px no-repeat;
+  /* In a group's header only the member shown is striped, clear of its own
+     icon and ✕: the parked ones are plain paper, as an inactive header is. */
+  --pane-group-pattern-active: var(--lisa-header-edge);
+  --pane-group-shown-pattern-active: var(--lisa-pinstripes) center 5px / calc(100% - 5em) 11px
+    no-repeat;
+  /* Every title bar is paper, as the window is: the active one says so with
+     its pinstripes, its title in ink; the others' titles are the grey. */
+  --pane-header-bg: var(--lisa-bg);
+  --pane-header-bg-active: var(--lisa-bg);
+  --pane-header-text-inactive: var(--lisa-dim);
+  --pane-header-text-shown: var(--lisa-fg);
+  --pane-header-text-active: var(--lisa-fg);
+  --pane-header-accent: var(--lisa-fg);
   /* The line under a header is ink, as every edge is. */
   --pane-header-border: var(--lisa-fg);
   --pane-header-border-active: var(--lisa-fg);
   --pane-title-bg: var(--lisa-bg);
   --pane-title-align: center;
 
-  --tab-bg-active: var(--lisa-fg);
-  --tab-bg-active-hover: var(--lisa-fg);
-  --tab-text-active: var(--lisa-bg);
+  /* The active tab is a window's edge on paper, not inverted: a state mark
+     is ink, and on an ink tab it would not show. */
+  --tab-bg-active: var(--lisa-bg);
+  --tab-bg-active-hover: var(--lisa-bg);
+  --tab-text-active: var(--lisa-fg);
+  --tab-outline-active: 2px solid var(--lisa-fg);
 }

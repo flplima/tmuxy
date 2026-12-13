@@ -114,6 +114,17 @@ function contrast(a: [number, number, number], b: [number, number, number]): num
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/**
+ * The opaque colours a list of background layers paints with (a hex, or an
+ * rgb() without alpha); translucent ones and `transparent` are left out.
+ */
+function opaqueInks(face: Face, token: string): Rgb[] {
+  const value = resolve(face.vars, `var(${token})`);
+  return [...value.matchAll(/#[0-9a-f]{6}\b|rgb\(\s*\d+[,\s]+\d+[,\s]+\d+\s*\)/gi)].map((m) =>
+    rgbOf(m[0]),
+  );
+}
+
 const BLACK: Rgb = [0, 0, 0];
 const WHITE: Rgb = [255, 255, 255];
 
@@ -127,6 +138,21 @@ const WHITE: Rgb = [255, 255, 255];
  * colours draws instead: the text taken toward white (black) by a share.
  */
 function headerOf(face: Face, fallback = false) {
+  const derived = deriveHeader(face, fallback);
+  // A face that sets a header colour of its own (lisa) draws that one, in a
+  // webview without relative colours too: its block outranks the fallback's.
+  const own = (token: string, value: Rgb) =>
+    token in face.own && face.own[token] !== ROOT[token] ? colorOf(face, token) : value;
+  return {
+    inactiveGround: own('--pane-header-bg', derived.inactiveGround),
+    activeGround: own('--pane-header-bg-active', derived.activeGround),
+    inactiveText: own('--pane-header-text-inactive', derived.inactiveText),
+    shownText: own('--pane-header-text-shown', derived.shownText),
+    activeText: own('--pane-header-accent', own('--pane-header-text-active', derived.activeText)),
+  };
+}
+
+function deriveHeader(face: Face, fallback: boolean) {
   const light = face.mode === 'light';
   const muted = colorOf(face, '--text-muted');
   const accent = colorOf(face, '--theme-accent');
@@ -307,6 +333,59 @@ describe('theme faces', () => {
       }
     },
   );
+
+  // A pattern laid over a pane header in a colour of its own (lisa's edges
+  // and pinstripes) is drawn on the header's ground, never in it: in ink on
+  // an ink ground the active header was a black bar, its pinstripes gone.
+  it.each(FACES.map((f) => [f.name, f] as const))(
+    '%s: an opaque pattern on a pane header stands off its ground',
+    (_, face) => {
+      const h = headerOf(face);
+      const grounds: Array<[string, string, Rgb]> = [
+        ['inactive', '--pane-header-pattern', h.inactiveGround],
+        ['active', '--pane-header-pattern-active', h.activeGround],
+        ['group member shown', '--pane-group-shown-pattern-active', h.activeGround],
+      ];
+      for (const [what, token, ground] of grounds) {
+        for (const ink of opaqueInks(face, token)) {
+          expect({ what, ok: contrast(ink, ground) >= 3 }).toEqual({ what, ok: true });
+        }
+      }
+    },
+  );
+
+  // A window drawn as a hard pattern (lisa's checker, its ink on its paper)
+  // would sit under a docked sidebar's rows: the column takes a ground of its
+  // own. A soft one (charmmy's dots, a step off the window) may show through.
+  it.each(FACES.map((f) => [f.name, f] as const))(
+    '%s: a docked sidebar reads over the window behind it',
+    (_, face) => {
+      const window = colorOf(face, '--window-bg-rgb');
+      const hard = opaqueInks(face, '--window-bg-image').some((ink) => contrast(ink, window) >= 3);
+      if (!hard) return;
+      const ground = resolve(face.vars, 'var(--sidebar-bg)');
+      expect({ opaque: /^(#[0-9a-f]{6}|rgb\()/i.test(ground) }).toEqual({ opaque: true });
+      expect(contrast(colorOf(face, '--text-primary'), rgbOf(ground))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  // The marks a tab shows for a pane that needs input or has failed keep
+  // their own colours (--accent-orange, --error-color): on an active tab with
+  // a ground of its own they read at 3:1, as a graphic must. Lisa's active
+  // tab was ink, its marks ink too, and they vanished. Charmmy is left out
+  // for now: its marks on its pink tab are the same defect, for its own fix.
+  const ownTabGround = (f: Face) => resolve(f.vars, 'var(--tab-bg-active)') !== 'transparent';
+  it.each(
+    FACES.filter((f) => ownTabGround(f) && f.theme !== 'charmmy').map((f) => [f.name, f] as const),
+  )('%s: a state mark reads on the active tab', (_, face) => {
+    const ground = colorOf(face, '--tab-bg-active');
+    for (const mark of ['--accent-orange', '--error-color']) {
+      expect({ mark, ok: contrast(colorOf(face, mark), ground) >= 3 }).toEqual({
+        mark,
+        ok: true,
+      });
+    }
+  });
 
   it.each(FACES.filter((f) => f.mode === 'dark').map((f) => [f.name, f] as const))(
     '%s: the chrome is a step lighter than the panes',

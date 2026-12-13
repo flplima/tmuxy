@@ -155,6 +155,8 @@
   --window-bg-image: none;
   /* The tab strip. */
   --topbar-bg: transparent;
+  /* A docked sidebar's column: the window shows through it by default. */
+  --sidebar-bg: transparent;
   /* A tiled pane as a card: stood in from its cell box at the sides and the
      top (the sides no further than its half of the separator column, so the
      text never moves), its corners, its layers, and its edge as box-shadows
@@ -191,6 +193,10 @@
   --pane-header-accent: var(--pane-header-text-active);
   --pane-header-pattern: none;
   --pane-header-pattern-active: none;
+  /* A group's header in the active pane: the pattern over the strip (the
+     active header's), and over the member shown (none). */
+  --pane-group-pattern-active: var(--pane-header-pattern-active);
+  --pane-group-shown-pattern-active: none;
   /* The line along a header's bottom edge, inside its row, and the active
      header's: the quiet text 40% over the ground, and the active outline's.
      Every line in a header is as wide as the pane's outline, 1px at least. */

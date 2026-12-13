@@ -23,6 +23,8 @@ interface PaneHeaderProps {
   titleOverride?: string;
   /** In a float, ✕ calls onFloatClose, and a minimize button calls onFloatMinimize. */
   isFloat?: boolean;
+  /** In a float, whether it has the keyboard: its header is then the active one. */
+  floatFocused?: boolean;
   onFloatClose?: () => void;
   onFloatMinimize?: () => void;
 }
@@ -49,10 +51,20 @@ function useShiftDragTabs(paneId: PaneId) {
   return { joining, leavingId };
 }
 
+/**
+ * Whether a header, or a member's tab in it, is the active one. A float is
+ * never tmux's active pane (it lives in a window of its own): its header is
+ * the active one while it has the keyboard.
+ */
+function headerActive(paneActive: boolean, isFloat?: boolean, floatFocused?: boolean): boolean {
+  return isFloat ? Boolean(floatFocused) : paneActive;
+}
+
 export function PaneHeader({
   paneId,
   titleOverride,
   isFloat,
+  floatFocused,
   onFloatClose,
   onFloatMinimize,
 }: PaneHeaderProps) {
@@ -124,7 +136,8 @@ export function PaneHeader({
 
   if (!pane) return null;
 
-  const { tmuxId, active: isActive, inMode } = pane;
+  const { tmuxId, inMode } = pane;
+  const isActive = headerActive(pane.active, isFloat, floatFocused);
 
   const tabPanes = groupPanes && groupPanes.length > 0 ? groupPanes : [pane];
   const isGroup = tabPanes.length > 1;
@@ -362,7 +375,7 @@ export function PaneHeader({
       >
         {tabPanes.map((tabPane, index) => {
           const isSelectedTab = tabPane.tmuxId === activeTabId;
-          const isActivePane = tabPane.active && isSelectedTab;
+          const isActivePane = headerActive(tabPane.active, isFloat, floatFocused) && isSelectedTab;
 
           return (
             <PaneTab

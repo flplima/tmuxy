@@ -11,6 +11,7 @@ import { expect, waitFor } from 'storybook/test';
 import { FixtureApp } from './FixtureHarness';
 import { asFixture } from './fixtures/FixtureAdapter';
 import themeFaceSplit from './fixtures/gen/theme-face-split.json';
+import uiCheckGroup from './fixtures/gen/ui-check-group.json';
 import { channels } from './colorChannels';
 import { storyApp } from './storyApp';
 
@@ -192,3 +193,62 @@ export const SolarizedDark = face('solarized', 'dark');
 export const SolarizedLight = face('solarized', 'light');
 export const TokyonightDark = face('tokyonight', 'dark');
 export const TokyonightLight = face('tokyonight', 'light');
+
+/**
+ * Lisa's pinstripes in a group's header, in the pane with the keyboard: only
+ * the member shown is striped, the parked one is plain paper, as an inactive
+ * header is. The active header's pattern used to cover the whole strip, the
+ * parked members too, while the member shown sat on plain paper over it.
+ */
+function lisaGroupStripes(mode: Mode): Story {
+  return {
+    args: { fixture: asFixture(uiCheckGroup), start: 'grouped' },
+    parameters: { docs: { story: { inline: false, iframeHeight: 600 } } },
+    play: async ({ canvasElement }) => {
+      await waitFor(
+        () => expect(canvasElement.querySelector('.pane-tabs-group > .pane-tab')).not.toBeNull(),
+        { timeout: 8000 },
+      );
+      storyApp().send({ type: 'SET_THEME', name: 'lisa' });
+      storyApp().send({ type: 'SET_THEME_MODE', mode });
+      await waitFor(
+        () =>
+          expect(document.getElementById('tmuxy-theme')?.getAttribute('href')).toBe(
+            '/themes/lisa.css',
+          ),
+        { timeout: 8000 },
+      );
+      const striped = (el: Element) =>
+        getComputedStyle(el).backgroundImage.includes('repeating-linear-gradient');
+      await waitFor(
+        () => {
+          const header = canvasElement.querySelector(
+            '.pane-header-active:has(> .pane-tabs-group)',
+          ) as HTMLElement;
+          expect(header).not.toBeNull();
+          const shown = header.querySelector('.pane-tabs-group > .pane-tab-selected')!;
+          const parked = header.querySelector(
+            '.pane-tabs-group > .pane-tab:not(.pane-tab-selected)',
+          )!;
+          expect(parked.getBoundingClientRect().width).toBeGreaterThan(0);
+          expect({
+            strip: striped(header),
+            shown: striped(shown),
+            parked: striped(parked),
+          }).toEqual({ strip: false, shown: true, parked: false });
+          // Paper under both, the title in ink on the shown member.
+          const paper = token('--term-background');
+          expect(paint(header, 'backgroundColor')).toEqual(paper);
+          expect(paint(shown, 'backgroundColor')).toEqual(paper);
+          expect(paint(shown.querySelector('.pane-tab-title')!, 'color')).toEqual(
+            token('--term-foreground'),
+          );
+        },
+        { timeout: 5000, interval: 100 },
+      );
+    },
+  };
+}
+
+export const LisaGroupStripesLight = lisaGroupStripes('light');
+export const LisaGroupStripesDark = lisaGroupStripes('dark');
