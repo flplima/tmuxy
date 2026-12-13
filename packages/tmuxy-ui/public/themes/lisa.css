@@ -112,10 +112,14 @@
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) right / 2px 100% no-repeat,
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat;
   --pane-header-pattern: var(--lisa-header-edge);
-  --pane-header-pattern-active:
-    var(--lisa-header-edge),
-    repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
-      calc(100% - 3.5em) 11px no-repeat;
+  /* The pinstripes, clear of the icon at the left and the ✕ at the right. */
+  --lisa-stripes: repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
+    calc(100% - 5em) 11px no-repeat;
+  --pane-header-pattern-active: var(--lisa-header-edge), var(--lisa-stripes);
+  /* In a group's header only the member shown is striped: the parked ones
+     are plain paper, as an inactive header is. */
+  --pane-group-pattern-active: var(--lisa-header-edge);
+  --pane-group-shown-pattern-active: var(--lisa-stripes);
   /* Every title bar is paper, as the window is: the active one says so with
      its pinstripes, its title in ink; the others' titles are the grey. */
   --pane-header-bg: var(--lisa-bg);
@@ -240,10 +244,14 @@
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) right / 2px 100% no-repeat,
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat;
   --pane-header-pattern: var(--lisa-header-edge);
-  --pane-header-pattern-active:
-    var(--lisa-header-edge),
-    repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
-      calc(100% - 3.5em) 11px no-repeat;
+  /* The pinstripes, clear of the icon at the left and the ✕ at the right. */
+  --lisa-stripes: repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
+    calc(100% - 5em) 11px no-repeat;
+  --pane-header-pattern-active: var(--lisa-header-edge), var(--lisa-stripes);
+  /* In a group's header only the member shown is striped: the parked ones
+     are plain paper, as an inactive header is. */
+  --pane-group-pattern-active: var(--lisa-header-edge);
+  --pane-group-shown-pattern-active: var(--lisa-stripes);
   /* Every title bar is paper, as the window is: the active one says so with
      its pinstripes, its title in ink; the others' titles are the grey. */
   --pane-header-bg: var(--lisa-bg);

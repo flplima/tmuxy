@@ -344,6 +344,7 @@ describe('theme faces', () => {
       const grounds: Array<[string, string, Rgb]> = [
         ['inactive', '--pane-header-pattern', h.inactiveGround],
         ['active', '--pane-header-pattern-active', h.activeGround],
+        ['group member shown', '--pane-group-shown-pattern-active', h.activeGround],
       ];
       for (const [what, token, ground] of grounds) {
         for (const ink of opaqueInks(face, token)) {

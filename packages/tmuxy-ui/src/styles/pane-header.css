@@ -103,13 +103,14 @@
 }
 
 /* In the active pane's group only the member shown takes the active ground;
-   the rest of the strip keeps the inactive one. */
+   the rest of the strip keeps the inactive one. Each takes a pattern of its
+   own (--pane-group-pattern-active, --pane-group-shown-pattern-active). */
 .pane-header-active:has(> .pane-tabs-group) {
-  background: var(--pane-header-pattern-active), var(--pane-header-bg);
+  background: var(--pane-group-pattern-active), var(--pane-header-bg);
 }
 
 .pane-header-active .pane-tabs-group > .pane-tab-selected {
-  background-color: var(--pane-header-bg-active);
+  background: var(--pane-group-shown-pattern-active), var(--pane-header-bg-active);
 }
 
 /* A group's header has no top edge: the pane's edge drops its top
