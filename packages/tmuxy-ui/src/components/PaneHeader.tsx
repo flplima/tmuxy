@@ -10,6 +10,7 @@ import { PaneContextMenu } from './PaneContextMenu';
 import { PaneTab, PaneTabGhost } from './PaneTab';
 import { Tooltip } from './Tooltip';
 import { selectKeyBindings } from '../machines/selectors/ui';
+import { selectKeyboardElsewhere } from '../machines/selectors/keyboard';
 import { PaneHeaderItems, type PaneHeaderScope } from './bars/PaneHeaderArea';
 import { measureTabStrip } from '../machines/drag/tabStripDrop';
 import { DRAG_THRESHOLD_PX, LONG_PRESS_MS } from '../domain/tabOverview';
@@ -54,10 +55,18 @@ function useShiftDragTabs(paneId: PaneId) {
 /**
  * Whether a header, or a member's tab in it, is the active one. A float is
  * never tmux's active pane (it lives in a window of its own): its header is
- * the active one while it has the keyboard.
+ * the active one while it has the keyboard. A tiled pane's is the active one
+ * while it is tmux's active pane and the panes hold the keyboard, as its
+ * outline is (`PaneLayout`): with a float, the dock or the tree holding it,
+ * no tiled header looks active, so only one header on screen ever does.
  */
-function headerActive(paneActive: boolean, isFloat?: boolean, floatFocused?: boolean): boolean {
-  return isFloat ? Boolean(floatFocused) : paneActive;
+function headerActive(
+  paneActive: boolean,
+  keyboardElsewhere: boolean,
+  isFloat?: boolean,
+  floatFocused?: boolean,
+): boolean {
+  return isFloat ? Boolean(floatFocused) : paneActive && !keyboardElsewhere;
 }
 
 export function PaneHeader({
@@ -82,6 +91,7 @@ export function PaneHeader({
   // draws that pane shows the field.
   const renamingPaneId = useAppSelector((c) => c.renamingPaneId);
   const keybindings = useAppSelector(selectKeyBindings);
+  const keyboardElsewhere = useAppSelector(selectKeyboardElsewhere);
   const [contextMenu, setContextMenu] = useState<ContextMenuState>({
     visible: false,
     x: 0,
@@ -137,7 +147,7 @@ export function PaneHeader({
   if (!pane) return null;
 
   const { tmuxId, inMode } = pane;
-  const isActive = headerActive(pane.active, isFloat, floatFocused);
+  const isActive = headerActive(pane.active, keyboardElsewhere, isFloat, floatFocused);
 
   const tabPanes = groupPanes && groupPanes.length > 0 ? groupPanes : [pane];
   const isGroup = tabPanes.length > 1;
@@ -375,7 +385,8 @@ export function PaneHeader({
       >
         {tabPanes.map((tabPane, index) => {
           const isSelectedTab = tabPane.tmuxId === activeTabId;
-          const isActivePane = headerActive(tabPane.active, isFloat, floatFocused) && isSelectedTab;
+          const isActivePane =
+            headerActive(tabPane.active, keyboardElsewhere, isFloat, floatFocused) && isSelectedTab;
 
           return (
             <PaneTab

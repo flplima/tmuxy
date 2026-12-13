@@ -97,6 +97,12 @@ export const MultipleFloats: Story = {
       () => {
         expect(overlay('%7')!.querySelector('.pane-header')).toHaveClass('pane-header-active');
         expect(header).not.toHaveClass('pane-header-active');
+        // The tiled pane under the floats is tmux's active pane, but the
+        // keyboard is in a float: its header is not the active one either,
+        // so one header on screen looks active, not two.
+        const tiled = [...document.querySelectorAll('.pane-layout-item .pane-header')];
+        expect(tiled.length).toBeGreaterThan(0);
+        for (const h of tiled) expect(h).not.toHaveClass('pane-header-active');
       },
       { timeout: 5000 },
     );
