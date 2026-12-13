@@ -113,6 +113,14 @@
     var(--lisa-header-edge),
     repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
       calc(100% - 3.5em) 11px no-repeat;
+  /* Every title bar is paper, as the window is: the active one says so with
+     its pinstripes, its title in ink; the others' titles are the grey. */
+  --pane-header-bg: var(--lisa-bg);
+  --pane-header-bg-active: var(--lisa-bg);
+  --pane-header-text-inactive: var(--lisa-dim);
+  --pane-header-text-shown: var(--lisa-fg);
+  --pane-header-text-active: var(--lisa-fg);
+  --pane-header-accent: var(--lisa-fg);
   /* The line under a header is ink, as every edge is. */
   --pane-header-border: var(--lisa-fg);
   --pane-header-border-active: var(--lisa-fg);
@@ -227,6 +235,14 @@
     var(--lisa-header-edge),
     repeating-linear-gradient(var(--lisa-fg) 0 1px, transparent 1px 3px) center 5px /
       calc(100% - 3.5em) 11px no-repeat;
+  /* Every title bar is paper, as the window is: the active one says so with
+     its pinstripes, its title in ink; the others' titles are the grey. */
+  --pane-header-bg: var(--lisa-bg);
+  --pane-header-bg-active: var(--lisa-bg);
+  --pane-header-text-inactive: var(--lisa-dim);
+  --pane-header-text-shown: var(--lisa-fg);
+  --pane-header-text-active: var(--lisa-fg);
+  --pane-header-accent: var(--lisa-fg);
   /* The line under a header is ink, as every edge is. */
   --pane-header-border: var(--lisa-fg);
   --pane-header-border-active: var(--lisa-fg);

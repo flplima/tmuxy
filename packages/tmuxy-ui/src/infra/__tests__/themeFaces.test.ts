@@ -114,6 +114,17 @@ function contrast(a: [number, number, number], b: [number, number, number]): num
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/**
+ * The opaque colours a list of background layers paints with (a hex, or an
+ * rgb() without alpha); translucent ones and `transparent` are left out.
+ */
+function opaqueInks(face: Face, token: string): Rgb[] {
+  const value = resolve(face.vars, `var(${token})`);
+  return [...value.matchAll(/#[0-9a-f]{6}\b|rgb\(\s*\d+[,\s]+\d+[,\s]+\d+\s*\)/gi)].map((m) =>
+    rgbOf(m[0]),
+  );
+}
+
 const BLACK: Rgb = [0, 0, 0];
 const WHITE: Rgb = [255, 255, 255];
 
@@ -127,6 +138,21 @@ const WHITE: Rgb = [255, 255, 255];
  * colours draws instead: the text taken toward white (black) by a share.
  */
 function headerOf(face: Face, fallback = false) {
+  const derived = deriveHeader(face, fallback);
+  // A face that sets a header colour of its own (lisa) draws that one, in a
+  // webview without relative colours too: its block outranks the fallback's.
+  const own = (token: string, value: Rgb) =>
+    token in face.own && face.own[token] !== ROOT[token] ? colorOf(face, token) : value;
+  return {
+    inactiveGround: own('--pane-header-bg', derived.inactiveGround),
+    activeGround: own('--pane-header-bg-active', derived.activeGround),
+    inactiveText: own('--pane-header-text-inactive', derived.inactiveText),
+    shownText: own('--pane-header-text-shown', derived.shownText),
+    activeText: own('--pane-header-accent', own('--pane-header-text-active', derived.activeText)),
+  };
+}
+
+function deriveHeader(face: Face, fallback: boolean) {
   const light = face.mode === 'light';
   const muted = colorOf(face, '--text-muted');
   const accent = colorOf(face, '--theme-accent');
@@ -304,6 +330,25 @@ describe('theme faces', () => {
       // relative colours and in a webview without them (the fallback).
       for (const [what, ratio] of Object.entries(headerContrasts(face))) {
         expect({ what, ok: ratio >= 4.5 }).toEqual({ what, ok: true });
+      }
+    },
+  );
+
+  // A pattern laid over a pane header in a colour of its own (lisa's edges
+  // and pinstripes) is drawn on the header's ground, never in it: in ink on
+  // an ink ground the active header was a black bar, its pinstripes gone.
+  it.each(FACES.map((f) => [f.name, f] as const))(
+    '%s: an opaque pattern on a pane header stands off its ground',
+    (_, face) => {
+      const h = headerOf(face);
+      const grounds: Array<[string, string, Rgb]> = [
+        ['inactive', '--pane-header-pattern', h.inactiveGround],
+        ['active', '--pane-header-pattern-active', h.activeGround],
+      ];
+      for (const [what, token, ground] of grounds) {
+        for (const ink of opaqueInks(face, token)) {
+          expect({ what, ok: contrast(ink, ground) >= 3 }).toEqual({ what, ok: true });
+        }
       }
     },
   );
