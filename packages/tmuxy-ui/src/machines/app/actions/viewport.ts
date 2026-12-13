@@ -10,6 +10,35 @@ import { cellSizeClaim, formatCellPx } from '../../../domain/cellSize';
 import { TmuxOp } from '../../../domain/commands';
 
 /**
+ * The cells the theme's inner pane padding takes off the size asked for: the
+ * room the window's panes need for it (domain/paneSlack.ts). A phone keeps
+ * its 80 × 24 and gives up none: its cell is cut from what the room leaves,
+ * so the room goes to the size actor instead.
+ */
+function paddingReserve(
+  context: Pick<
+    Ctx,
+    | 'panes'
+    | 'windows'
+    | 'activeWindowId'
+    | 'charWidth'
+    | 'charHeight'
+    | 'panePadding'
+    | 'phoneLayout'
+    | 'sizePolicy'
+  >,
+  enqueue: EnqueueAction,
+): { cols: number; rows: number } {
+  const windowPanes = context.panes.filter((p) => p.windowId === context.activeWindowId);
+  const tree = context.windows.find((w) => w.id === context.activeWindowId)?.paneTree ?? null;
+  const room = paddingRoom(windowPanes, tree, selectPanePadding(context));
+  if (context.phoneLayout) enqueue(sendTo('size', { type: 'SET_GRID_ROOM' as const, ...room }));
+  return selectPaddingTakesCells(context)
+    ? slackCells(room, context.charWidth, context.charHeight)
+    : { cols: 0, rows: 0 };
+}
+
+/**
  * Bring tmux's window to `target`, the size this client asks for: report it
  * when the grid it draws differs, and otherwise, once the layout is
  * `settled`, open the animation gate (an idle session may send no further
@@ -52,14 +81,7 @@ export function syncClientSize(
     rows: context.totalHeight,
   });
   if (grid.cols <= 0) return;
-  const windowPanes = context.panes.filter((p) => p.windowId === context.activeWindowId);
-  const tree = context.windows.find((w) => w.id === context.activeWindowId)?.paneTree ?? null;
-  const room = paddingRoom(windowPanes, tree, selectPanePadding(context));
-  // A phone keeps its 80 × 24: its cell is cut from what the room leaves.
-  if (context.phoneLayout) enqueue(sendTo('size', { type: 'SET_GRID_ROOM' as const, ...room }));
-  const reserve = selectPaddingTakesCells(context)
-    ? slackCells(room, context.charWidth, context.charHeight)
-    : { cols: 0, rows: 0 };
+  const reserve = paddingReserve(context, enqueue);
   const target = {
     cols: Math.max(1, asked.cols - reserve.cols),
     rows: Math.max(1, asked.rows - reserve.rows),
