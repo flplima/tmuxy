@@ -41,7 +41,7 @@
   margin: 6px;
   padding: 6px 8px;
   border: 1px solid var(--border-medium);
-  border-radius: 0;
+  border-radius: var(--radius-sm);
   background-color: var(--bg-black);
   color: var(--text-primary);
   font: inherit;

@@ -30,13 +30,15 @@
   margin-top: 8vh;
   background-color: var(--bg-dark);
   border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .activity-inbox-filter {
   margin: 6px;
   padding: 4px 8px;
   border: 1px solid var(--border-medium);
-  border-radius: 0;
+  border-radius: var(--radius-sm);
   background-color: var(--bg-black);
   color: var(--text-primary);
   font: inherit;
