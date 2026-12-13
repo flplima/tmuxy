@@ -90,7 +90,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: transparent;
+  /* A theme whose window is a pattern (--window-bg-image) can give the
+     column a ground of its own, so its rows read. */
+  background: var(--sidebar-bg);
   user-select: none;
   -webkit-user-select: none;
 }

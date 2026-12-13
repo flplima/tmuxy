@@ -155,6 +155,8 @@
   --window-bg-image: none;
   /* The tab strip. */
   --topbar-bg: transparent;
+  /* A docked sidebar's column: the window shows through it by default. */
+  --sidebar-bg: transparent;
   /* A tiled pane as a card: stood in from its cell box at the sides and the
      top (the sides no further than its half of the separator column, so the
      text never moves), its corners, its layers, and its edge as box-shadows

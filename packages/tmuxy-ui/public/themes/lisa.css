@@ -92,6 +92,9 @@
     4px;
   --topbar-bg:
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat, var(--lisa-bg);
+  /* The checker is only the desk: a docked sidebar is paper, as the tab
+     strip is, or its rows would sit on the dots. */
+  --sidebar-bg: var(--lisa-bg);
 
   --pane-inset: 2px;
   /* A margin of paper inside each window, around the text. */
@@ -218,6 +221,9 @@
     4px;
   --topbar-bg:
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat, var(--lisa-bg);
+  /* The checker is only the desk: a docked sidebar is paper, as the tab
+     strip is, or its rows would sit on the dots. */
+  --sidebar-bg: var(--lisa-bg);
 
   --pane-inset: 2px;
   /* A margin of paper inside each window, around the text. */

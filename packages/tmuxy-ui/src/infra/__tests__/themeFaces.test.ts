@@ -353,6 +353,21 @@ describe('theme faces', () => {
     },
   );
 
+  // A window drawn as a hard pattern (lisa's checker, its ink on its paper)
+  // would sit under a docked sidebar's rows: the column takes a ground of its
+  // own. A soft one (charmmy's dots, a step off the window) may show through.
+  it.each(FACES.map((f) => [f.name, f] as const))(
+    '%s: a docked sidebar reads over the window behind it',
+    (_, face) => {
+      const window = colorOf(face, '--window-bg-rgb');
+      const hard = opaqueInks(face, '--window-bg-image').some((ink) => contrast(ink, window) >= 3);
+      if (!hard) return;
+      const ground = resolve(face.vars, 'var(--sidebar-bg)');
+      expect({ opaque: /^(#[0-9a-f]{6}|rgb\()/i.test(ground) }).toEqual({ opaque: true });
+      expect(contrast(colorOf(face, '--text-primary'), rgbOf(ground))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
   // The marks a tab shows for a pane that needs input or has failed keep
   // their own colours (--accent-orange, --error-color): on an active tab with
   // a ground of its own they read at 3:1, as a graphic must. Lisa's active

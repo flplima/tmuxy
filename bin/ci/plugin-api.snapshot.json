@@ -113,6 +113,7 @@
     "doc Themes: --shadow-lg",
     "doc Themes: --shadow-md",
     "doc Themes: --shadow-sm",
+    "doc Themes: --sidebar-bg",
     "doc Themes: --status-bg-image",
     "doc Themes: --status-inset",
     "doc Themes: --status-radius",
