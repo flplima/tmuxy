@@ -99,4 +99,26 @@ describe('selectSidebarLayout', () => {
     );
     expect(reset.leftWidth).toBe(30 * CHAR);
   });
+
+  // The dock's terminal had its text against the column's edge while a tiled
+  // pane had the theme's room round it: the column grows by the padding on
+  // each side, and the pane keeps its cells. The tree draws its own rows.
+  it("widens a column showing a terminal by the theme's padding, and not the tree", () => {
+    const layout = selectSidebarLayout(
+      ctx({
+        sidebars: sidebarsOpen({ left: true, right: true }),
+        windows: [sidebarWindow('left'), sidebarWindow('right')],
+        panePadding: 8,
+      }),
+    );
+    const plain = selectSidebarLayout(
+      ctx({
+        sidebars: sidebarsOpen({ left: true, right: true }),
+        windows: [sidebarWindow('left'), sidebarWindow('right')],
+      }),
+    );
+    expect(layout).toMatchObject({ leftPadding: 0, rightPadding: 8 });
+    expect(layout.leftWidth).toBe(plain.leftWidth);
+    expect(layout.rightWidth).toBe(plain.rightWidth + 16);
+  });
 });

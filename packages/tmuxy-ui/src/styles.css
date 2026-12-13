@@ -165,7 +165,8 @@
   --pane-inset: 0px;
   /* Room between a tiled pane's card and its text, on every side. The window
      gives it up in whole cells (domain/paneSlack.ts), so a pane with fewer
-     splits beside it gets more, and its text sits centred in the card. */
+     splits beside it gets more, and its text sits centred in the card. A
+     float and a column's terminal grow their frame by it instead. */
   --pane-padding: 0px;
   --pane-radius: 0px;
   --pane-outline-width: 1px;

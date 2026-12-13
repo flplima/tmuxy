@@ -18,6 +18,7 @@ import { useAppSend, useAppSelector } from '../machines/appHooks';
 import {
   selectCharSize,
   selectContainerSize,
+  selectPanePadding,
   selectPhoneLayout,
 } from '../machines/selectors/layout';
 import { selectMinimizedFloats, selectVisibleFloats } from '../machines/selectors/panesAndSidebars';
@@ -95,6 +96,9 @@ function FloatPaneInner({ floatState, stack, motion, pillBoxes, onLeft }: FloatP
   const { charHeight } = useAppSelector(selectCharSize);
   const { width: containerWidth, height: containerHeight } = useAppSelector(selectContainerSize);
   const paddingX = containerPaddingX(useAppSelector(selectPhoneLayout));
+  // A theme's inner pane padding, round the float's text as round a tiled
+  // pane's: the box grows by it, the cells stay the ones tmux sized.
+  const pad = useAppSelector(selectPanePadding);
 
   const handleClose = useCallback(() => {
     send({ type: 'CLOSE_FLOAT', paneId: floatState.paneId });
@@ -132,10 +136,10 @@ function FloatPaneInner({ floatState, stack, motion, pillBoxes, onLeft }: FloatP
     const spanWidth = containerWidth + paddingX * 2;
     const spanHeight = containerHeight + CONTAINER_PADDING_BOTTOM;
 
-    const floatWidth = isHorizontal ? floatState.width : spanWidth;
-    const floatHeight = isHorizontal ? spanHeight : floatState.height + headerHeight;
+    const floatWidth = isHorizontal ? floatState.width + 2 * pad : spanWidth;
+    const floatHeight = isHorizontal ? spanHeight : floatState.height + 2 * pad + headerHeight;
     const terminalHeight = floatHeight - headerHeight;
-    const terminalRows = wholeCells(terminalHeight, charHeight);
+    const terminalRows = wholeCells(terminalHeight - 2 * pad, charHeight);
 
     const containerStyle: React.CSSProperties = {};
     if (drawer === 'left') {
@@ -168,7 +172,7 @@ function FloatPaneInner({ floatState, stack, motion, pillBoxes, onLeft }: FloatP
         <div
           ref={contentRef}
           className="float-content"
-          style={{ width: floatWidth, height: terminalHeight }}
+          style={{ width: floatWidth, height: terminalHeight, padding: pad }}
           onClick={handleClick}
         >
           <FloatBody
@@ -184,8 +188,9 @@ function FloatPaneInner({ floatState, stack, motion, pillBoxes, onLeft }: FloatP
 
   // Centred on the content box the grid fills; the overlay spans the padding box.
   const terminalRows = wholeCells(floatState.height, charHeight);
-  const floatWidth = floatState.width;
-  const floatHeight = floatState.height + headerHeight;
+  const floatWidth = floatState.width + 2 * pad;
+  const contentHeight = floatState.height + 2 * pad;
+  const floatHeight = contentHeight + headerHeight;
   const left = paddingX + Math.max(0, (containerWidth - floatWidth) / 2);
   const top = Math.max(0, (containerHeight - floatHeight) / 2);
 
@@ -220,7 +225,11 @@ function FloatPaneInner({ floatState, stack, motion, pillBoxes, onLeft }: FloatP
             onFloatMinimize={handleMinimize}
           />
         )}
-        <div ref={contentRef} className="float-content" style={{ height: floatState.height }}>
+        <div
+          ref={contentRef}
+          className="float-content"
+          style={{ height: contentHeight, padding: pad }}
+        >
           <FloatBody
             pane={pane}
             isFocused={isFocused}

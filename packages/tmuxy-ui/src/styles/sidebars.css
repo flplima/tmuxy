@@ -178,6 +178,10 @@
    the dock's rows. */
 .sidebar-terminal {
   height: 100%;
+  box-sizing: border-box;
+  /* The theme's inner pane padding round the text (--pane-padding), which
+     the column grows by (selectSidebarLayout). */
+  padding: var(--sidebar-padding);
   overflow: hidden;
   background: transparent;
   font-family: var(--font-mono);

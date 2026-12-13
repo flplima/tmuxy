@@ -61,8 +61,20 @@ export function selectSettledPaneWidth(context: AppMachineContext): number | nul
 }
 
 /**
- * The two columns: which are open, and how wide. A column is always docked
- * beside the grid, whatever the window's size, and opens and shuts at once.
+ * The room a column leaves round a terminal it shows: the theme's inner pane
+ * padding (`--pane-padding`), as a tiled pane has. The column grows by it; the
+ * pane keeps the cells the backend sized it to. The tree and a list draw their
+ * own rows.
+ */
+function dockPadding(context: AppMachineContext, side: SidebarSide): number {
+  const { view } = selectShownPanel(context, side);
+  return view === 'pane' || view === 'page' ? context.panePadding : 0;
+}
+
+/**
+ * The two columns: which are open, and how wide (their cells and the padding
+ * round them). A column is always docked beside the grid, whatever the
+ * window's size, and opens and shuts at once.
  */
 export const selectSidebarLayout = createMemoizedSelector(
   (ctx: AppMachineContext) =>
@@ -72,10 +84,19 @@ export const selectSidebarLayout = createMemoizedSelector(
       ctx.baseFontSize,
       ctx.windows,
       ctx.sidebarColsPreview,
+      ctx.uiLayout,
+      ctx.panePadding,
     ] as const,
   (
     context: AppMachineContext,
-  ): { leftOpen: boolean; rightOpen: boolean; leftWidth: number; rightWidth: number } => {
+  ): {
+    leftOpen: boolean;
+    rightOpen: boolean;
+    leftWidth: number;
+    rightWidth: number;
+    leftPadding: number;
+    rightPadding: number;
+  } => {
     // The columns are chrome: measured cells, whatever the grid is fitted to.
     const charWidth = context.measuredCell.charWidth || DEFAULT_CHAR_WIDTH;
     const draggedCols = (side: 'left' | 'right') => {
@@ -83,12 +104,17 @@ export const selectSidebarLayout = createMemoizedSelector(
       if (preview && preview.side === side) return preview.cols;
       return sidebarWindow(context.windows, side)?.sidebarCols ?? null;
     };
+    const leftPadding = dockPadding(context, 'left');
+    const rightPadding = dockPadding(context, 'right');
     return {
       leftOpen: context.sidebars.left.open,
       rightOpen: context.sidebars.right.open,
-      leftWidth: (draggedCols('left') ?? LEFT_SIDEBAR_COLS) * charWidth,
+      leftWidth: (draggedCols('left') ?? LEFT_SIDEBAR_COLS) * charWidth + 2 * leftPadding,
       rightWidth:
-        (draggedCols('right') ?? RIGHT_SIDEBAR_COLS) * selectSidebarCellMetrics(context).cellWidth,
+        (draggedCols('right') ?? RIGHT_SIDEBAR_COLS) * selectSidebarCellMetrics(context).cellWidth +
+        2 * rightPadding,
+      leftPadding,
+      rightPadding,
     };
   },
 );
