@@ -67,6 +67,7 @@ import {
 import { PHONE_CONTAINER_PADDING } from './constants/layout';
 import { PhoneBottomView } from './components/phone/PhoneBottomView';
 import { PhoneDivider } from './components/phone/PhoneDivider';
+import { selectGridSlack } from './machines/selectors/panesAndSidebars';
 import { PhoneDock } from './components/phone/PhoneDock';
 import { PhoneLeftSide } from './components/phone/PhoneLeftSide';
 import { PhoneTabStrip } from './components/phone/PhoneTabStrip';
@@ -108,6 +109,9 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
   const landscape = useAppSelector(selectPhoneLandscape);
   const gridType = useAppSelector(selectGridType);
   const charWidth = useAppSelector((ctx) => ctx.charWidth);
+  // A theme's inner pane padding on a phone: the grid is that much past its
+  // cells (the cell is cut narrower for it, sizeActor).
+  const gridRoom = useAppSelector(selectGridSlack);
   const cursorKey = useAppSelector((ctx) => {
     const pane = ctx.panes.find((p) => p.tmuxId === ctx.activePaneId);
     return pane ? `${pane.tmuxId} ${pane.y} ${pane.cursorY} ${pane.inMode}` : '';
@@ -223,7 +227,10 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
         {
           ...gridTypeStyle(gridType),
           '--phone-zoom': phoneZoom,
-          ...(landscape ? { width: PHONE_COLS * charWidth + 2 * PHONE_CONTAINER_PADDING } : {}),
+          '--phone-grid-room-y': `${gridRoom.height}px`,
+          ...(landscape
+            ? { width: PHONE_COLS * charWidth + 2 * PHONE_CONTAINER_PADDING + gridRoom.width }
+            : {}),
         } as CSSProperties
       }
     >

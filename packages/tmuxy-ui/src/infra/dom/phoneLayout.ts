@@ -9,7 +9,8 @@
  *
  * The pty is never sized to the phone. The client asks for the classic 80 × 24
  * window and shrinks the cell until 80 columns span the screen, a few pixels
- * of padding each side, keeping the terminal's row ratio so a pinch zoom
+ * of padding each side and the room a theme's inner pane padding takes
+ * (sizeActor's `SET_GRID_ROOM`), keeping the terminal's row ratio so a pinch zoom
  * reads true. The status line under it and the rest of the chrome keep their
  * own size.
  *
@@ -81,7 +82,8 @@ export function phoneCell(containerWidth: number, advancePerPx: number): PhoneCe
 
 /**
  * The cell for a phone held sideways: 24 rows of grid, the status line, the
- * container's padding and the keys' row (when there is one) fill `height`, and the 80 columns
+ * container's padding, the room a theme's inner pane padding takes (`room`)
+ * and the keys' row (when there is one) fill `height`, and the 80 columns
  * that gives are as wide as they come — unless that would leave either column
  * beside them narrower than [`PHONE_SIDE_MIN`], when the cell is the one that
  * fits the width left.
@@ -95,16 +97,17 @@ export function phoneLandscapeCell(
   height: number,
   advancePerPx: number,
   keyRow = true,
+  room: { width: number; height: number } = { width: 0, height: 0 },
 ): PhoneCell {
   const rows = PHONE_ROWS;
   const keys = keyRow ? PHONE_LANDSCAPE_KEYS : 0;
-  const chrome = PHONE_CONTAINER_PADDING + PHONE_STATUS_HEIGHT + keys;
+  const chrome = PHONE_CONTAINER_PADDING + PHONE_STATUS_HEIGHT + keys + room.height;
   let fontSize = Math.floor(((height - chrome) / rows / ROW_RATIO) * 10) / 10;
   while (fontSize > 1 && Math.round(fontSize * ROW_RATIO) * rows + chrome > height) {
     fontSize = Math.round((fontSize - 0.1) * 10) / 10;
   }
   const byHeight = fontSize * advancePerPx;
-  const gridWidth = width - 2 * PHONE_SIDE_MIN - 2 * PHONE_CONTAINER_PADDING;
+  const gridWidth = width - 2 * PHONE_SIDE_MIN - 2 * PHONE_CONTAINER_PADDING - room.width;
   const byWidth = Math.max(0, gridWidth) / PHONE_COLS;
   if (byWidth < byHeight) return phoneCell(gridWidth, advancePerPx);
   return {

@@ -13,6 +13,7 @@ const {
   swipeSideways,
   boxOf,
   waitForPhoneGrid,
+  tapText,
 } = require('./helpers/phone');
 const { describeE2E, waitForCondition } = require('./helpers');
 
@@ -36,21 +37,6 @@ const bottomState = (page) =>
       tabs: document.querySelectorAll('.phone-tree .sidebar-tree-tab').length,
     };
   });
-
-/** Tap the centre of the first visible element matching `selector` whose text is `text`. */
-async function tapText(page, selector, text) {
-  const point = await page.evaluate(
-    ({ s, t }) => {
-      const el = [...document.querySelectorAll(s)].find((e) => e.textContent.trim() === t);
-      if (!el) return null;
-      const r = el.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    },
-    { s: selector, t: text },
-  );
-  if (!point) throw new Error(`nothing to tap: ${selector} "${text}"`);
-  await page.touchscreen.tap(point.x, point.y);
-}
 
 describeE2E(
   'Phone width (390px) with a touchscreen: the menu',

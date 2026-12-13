@@ -4,7 +4,7 @@ import { PHONE_COLS, PHONE_ROWS } from '../../../infra/dom/phoneLayout';
 import { fittedGridCell } from '../helpers';
 import { gridExtent } from '../../../domain/paneGeometry';
 import { paddingRoom, slackCells } from '../../../domain/paneSlack';
-import { selectPanePadding } from '../../selectors/layout';
+import { selectPanePadding, selectPaddingTakesCells } from '../../selectors/layout';
 import { fixedGridSize } from '../../../domain/gridFit';
 import { cellSizeClaim, formatCellPx } from '../../../domain/cellSize';
 import { TmuxOp } from '../../../domain/commands';
@@ -54,11 +54,12 @@ export function syncClientSize(
   if (grid.cols <= 0) return;
   const windowPanes = context.panes.filter((p) => p.windowId === context.activeWindowId);
   const tree = context.windows.find((w) => w.id === context.activeWindowId)?.paneTree ?? null;
-  const reserve = slackCells(
-    paddingRoom(windowPanes, tree, selectPanePadding(context)),
-    context.charWidth,
-    context.charHeight,
-  );
+  const room = paddingRoom(windowPanes, tree, selectPanePadding(context));
+  // A phone keeps its 80 × 24: its cell is cut from what the room leaves.
+  if (context.phoneLayout) enqueue(sendTo('size', { type: 'SET_GRID_ROOM' as const, ...room }));
+  const reserve = selectPaddingTakesCells(context)
+    ? slackCells(room, context.charWidth, context.charHeight)
+    : { cols: 0, rows: 0 };
   const target = {
     cols: Math.max(1, asked.cols - reserve.cols),
     rows: Math.max(1, asked.rows - reserve.rows),
@@ -89,7 +90,7 @@ export function fetchState(
   enqueue: EnqueueAction,
   asked: { cols: number; rows: number },
 ): boolean {
-  const sizeOwed = selectPanePadding(context) > 0;
+  const sizeOwed = selectPaddingTakesCells(context);
   const size = sizeOwed ? { cols: 0, rows: 0 } : asked;
   enqueue(assign({ sizeOwed }));
   enqueue(sendTo('tmux', { type: 'FETCH_INITIAL_STATE' as const, ...size }));
