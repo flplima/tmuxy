@@ -336,6 +336,26 @@
   color: var(--error-color);
 }
 
+/* On the active ground: the current tab, and the active pane's header (in a
+   group, only the member shown takes that ground). */
+:is(
+    .tab-name-active,
+    .pane-header-active:not(:has(> .pane-tabs-group)),
+    .pane-header-active .pane-tab-selected
+  )
+  .pane-state-mark.is-needs-input {
+  color: var(--mark-input-active);
+}
+
+:is(
+    .tab-name-active,
+    .pane-header-active:not(:has(> .pane-tabs-group)),
+    .pane-header-active .pane-tab-selected
+  )
+  .pane-state-mark.is-error {
+  color: var(--mark-error-active);
+}
+
 /* The keyboard cursor, drawn only while the column has focus. */
 .sidebar-column.is-focused .sidebar-tree-tab.is-selected,
 .sidebar-column.is-focused .sidebar-tree-pane.is-selected {

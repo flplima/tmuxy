@@ -125,6 +125,11 @@ function opaqueInks(face: Face, token: string): Rgb[] {
   );
 }
 
+/** Whether the face's own block sets `token` (the default dark face is the base's :root). */
+function declares(face: Face, token: string): boolean {
+  return token in face.own && face.own[token] !== ROOT[token];
+}
+
 const BLACK: Rgb = [0, 0, 0];
 const WHITE: Rgb = [255, 255, 255];
 
@@ -141,8 +146,7 @@ function headerOf(face: Face, fallback = false) {
   const derived = deriveHeader(face, fallback);
   // A face that sets a header colour of its own (lisa) draws that one, in a
   // webview without relative colours too: its block outranks the fallback's.
-  const own = (token: string, value: Rgb) =>
-    token in face.own && face.own[token] !== ROOT[token] ? colorOf(face, token) : value;
+  const own = (token: string, value: Rgb) => (declares(face, token) ? colorOf(face, token) : value);
   return {
     inactiveGround: own('--pane-header-bg', derived.inactiveGround),
     activeGround: own('--pane-header-bg-active', derived.activeGround),
@@ -369,23 +373,34 @@ describe('theme faces', () => {
     },
   );
 
-  // The marks a tab shows for a pane that needs input or has failed keep
-  // their own colours (--accent-orange, --error-color): on an active tab with
-  // a ground of its own they read at 3:1, as a graphic must. Lisa's active
-  // tab was ink, its marks ink too, and they vanished. Charmmy is left out
-  // for now: its marks on its pink tab are the same defect, for its own fix.
-  const ownTabGround = (f: Face) => resolve(f.vars, 'var(--tab-bg-active)') !== 'transparent';
-  it.each(
-    FACES.filter((f) => ownTabGround(f) && f.theme !== 'charmmy').map((f) => [f.name, f] as const),
-  )('%s: a state mark reads on the active tab', (_, face) => {
-    const ground = colorOf(face, '--tab-bg-active');
-    for (const mark of ['--accent-orange', '--error-color']) {
-      expect({ mark, ok: contrast(colorOf(face, mark), ground) >= 3 }).toEqual({
-        mark,
-        ok: true,
-      });
-    }
-  });
+  // A needs-input or error mark on the active ground is a graphic, held to
+  // 3:1 there: on the current tab when it has a ground of its own, and on the
+  // active pane header when the face sets that ground. The marks are
+  // --mark-input-active and --mark-error-active (the base's orange and red):
+  // lisa's ink tab hid them in ink, charmmy's accent tab and header hid its
+  // pink and orange ones until it drew them white.
+  const markGrounds = (f: Face): Array<[string, Rgb]> => [
+    ...(resolve(f.vars, 'var(--tab-bg-active)') !== 'transparent'
+      ? [['active tab', colorOf(f, '--tab-bg-active')] as [string, Rgb]]
+      : []),
+    ...(declares(f, '--pane-header-bg-active')
+      ? [['active header', headerOf(f).activeGround] as [string, Rgb]]
+      : []),
+  ];
+  it.each(FACES.filter((f) => markGrounds(f).length > 0).map((f) => [f.name, f] as const))(
+    '%s: a state mark reads on the active tab and the active header',
+    (_, face) => {
+      for (const mark of ['--mark-input-active', '--mark-error-active']) {
+        for (const [where, ground] of markGrounds(face)) {
+          const what = `${mark} on the ${where}`;
+          expect({ what, ok: contrast(colorOf(face, mark), ground) >= 3 }).toEqual({
+            what,
+            ok: true,
+          });
+        }
+      }
+    },
+  );
 
   it.each(FACES.filter((f) => f.mode === 'dark').map((f) => [f.name, f] as const))(
     '%s: the chrome is a step lighter than the panes',

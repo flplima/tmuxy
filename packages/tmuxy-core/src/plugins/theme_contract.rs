@@ -114,6 +114,12 @@ pub const TOKENS: &[&str] = &[
     "--status-bg-image",
     "--status-radius",
     "--status-inset",
+    "--radius-sm",
+    "--radius-md",
+    "--radius-lg",
+    "--mark-input-active",
+    "--mark-error-active",
+    "--backdrop-bg",
 ];
 
 /// The attributes tmuxy sets on every item it draws in a bar.
@@ -277,8 +283,9 @@ mod tests {
     use super::*;
 
     /// The tokens of [`TOKENS`] that `styles.css` itself declares, with the
-    /// default look: the fonts, then the chrome's shapes and the pane headers.
-    const STYLESHEET_TOKENS: usize = 44;
+    /// default look: the fonts, then the chrome's shapes and the pane headers,
+    /// then its corners, the marks on the active ground and the backdrop.
+    const STYLESHEET_TOKENS: usize = 50;
 
     #[test]
     fn the_tokens_are_every_property_the_default_theme_sets() {

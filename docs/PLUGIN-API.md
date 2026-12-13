@@ -206,6 +206,9 @@ A value's `percentage` is the custom property `--item-percentage` (`0%` to
 | `--pane-header-border`, `--pane-header-border-active` | The line along the bottom of a pane header (`--pane-line` wide), inside its row, and the active header's: the quiet header text 40% over the header and the active outline's unless a theme sets them |
 | `--tab-radius`, `--tab-bg`, `--tab-bg-hover`, `--tab-bg-active`, `--tab-bg-active-hover`, `--tab-text-active`, `--tab-outline-active`, `--tab-shadow-active`, `--tab-add-bg`, `--tab-add-border`, `--tab-add-radius` | The window tabs and the + beside them |
 | `--status-bg-image`, `--status-radius`, `--status-inset` | The status line as a band: layers over `--tmux-status-bg`, its corners, how far it stands in from the sides and the bottom |
+| `--radius-sm`, `--radius-md`, `--radius-lg` | The chrome's corners by size, square (`0`) by default: small controls, then menus, dialogs, the command palette, toasts, a float and its pill, then the largest surfaces |
+| `--mark-input-active`, `--mark-error-active` | The needs-input and error marks on the active ground (the current tab, the active pane header): the marks' own colours unless a theme that fills that ground sets them |
+| `--backdrop-bg` | The veil behind a float or a dialog (black at 60% by default) |
 
 The shape tokens are declared by the app's own stylesheet with the plain
 look, so a theme sets only the ones it changes. A pane's inset at the sides

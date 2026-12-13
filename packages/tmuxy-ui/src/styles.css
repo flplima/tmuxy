@@ -142,7 +142,7 @@
   --pane-header-height: var(--line-height-terminal);
 
   /* Every corner is square, as in a terminal; the names say which size each
-     surface would take. */
+     surface would take. A theme may round them (docs/PLUGIN-API.md). */
   --radius-sm: 0;
   --radius-md: 0;
   --radius-lg: 0;
@@ -229,6 +229,13 @@
   --status-bg-image: none;
   --status-radius: 0px;
   --status-inset: 0px;
+  /* The needs-input and error marks where they sit on the active ground (the
+     current tab, the active pane header): their own colours, which a theme
+     that fills that ground with its accent sets to read on it. */
+  --mark-input-active: var(--accent-orange);
+  --mark-error-active: var(--error-color);
+  /* The veil behind a float or a dialog. */
+  --backdrop-bg: rgba(0, 0, 0, 0.6);
 
   --transition-fast: 0.1s ease;
   --transition-normal: 0.15s ease;
