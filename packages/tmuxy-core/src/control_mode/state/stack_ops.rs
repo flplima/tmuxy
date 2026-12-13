@@ -94,6 +94,13 @@ impl StateAggregator {
     /// swaps from; and its layout, which the list read behind the swaps
     /// would otherwise meet at the old one, a stack folded back into its old
     /// rows to fit panes already in their new ones.
+    ///
+    /// The window is held as shifting until the verb's reply is in
+    /// ([`Self::release_shifts`]): tmux 3.8 reports the layout after each
+    /// command of the line, so the panes swapped in the old rows, then the
+    /// old rows at the new height, come in before the verb's own layout. A
+    /// fold or a resize worked out from either would land after the verb's
+    /// layout and put the old rows back.
     fn landed(&mut self, wid: &WindowId, row_move: &RowMove) {
         for (index, pane) in (0u32..).zip(&row_move.order) {
             if let Some(p) = self.panes.get_mut(&PaneId::from_number(*pane)) {
@@ -101,6 +108,38 @@ impl StateAggregator {
             }
         }
         self.layout_set(wid, &row_move.layout);
+        self.shifting.insert(wid.clone(), None);
+    }
+
+    /// The windows a verb just reshaped, tagged with the reply id its line
+    /// went out under.
+    pub fn tag_shifts(&mut self, reply: u64) {
+        for tag in self.shifting.values_mut().filter(|tag| tag.is_none()) {
+            *tag = Some(reply);
+        }
+    }
+
+    /// The windows `reply`'s line reshaped, no longer held, and the
+    /// `select-layout`s that fold any of them tmux left out of shape.
+    pub fn release_shifts(&mut self, reply: u64) -> Vec<String> {
+        let released: Vec<WindowId> = self
+            .shifting
+            .iter()
+            .filter(|(_, tag)| **tag == Some(reply))
+            .map(|(wid, _)| wid.clone())
+            .collect();
+        released
+            .iter()
+            .flat_map(|wid| {
+                self.shifting.remove(wid);
+                self.collapsible_layout_commands(Some(wid))
+            })
+            .collect()
+    }
+
+    /// Whether a stack verb's line is still reshaping `wid`.
+    pub fn is_shifting(&self, wid: &WindowId) -> bool {
+        self.shifting.contains_key(wid)
     }
 
     /// A shift's commands: the panes swapped into its order, the keyboard

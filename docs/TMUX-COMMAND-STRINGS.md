@@ -35,3 +35,34 @@ Some commands run their own argument through format expansion before using it: t
 ## Bash Variable Conflicts
 
 `GROUPS` is a bash built-in variable (array of user group IDs). Never use it as a custom variable name in shell scripts executed via `run-shell` — it silently contains the wrong value. Use `GRP_JSON` or similar instead.
+
+## tmux 3.7a Format Expansion (Critical)
+
+tmux 3.7a expands format strings (`#{...}`) in **more** places than earlier versions. The rules below hold on every supported version.
+
+### `run-shell` expands its command string
+
+`run-shell "..."` format-expands the whole string before handing it to the shell, against the **currently active pane** — so a nested `-F '#{pane_id}'` names that pane, not the one the inner command creates. Rule: inside any `run-shell` string, write `##{...}`, which the expansion halves to `#{...}` for the inner command; `shquote` in `packages/tmuxy-cli/bin/tmuxy/_lib` doubles every `#` it interpolates for this reason.
+
+### `run-shell` hands its command no pane, and an outside client has none
+
+The `tmux` a run-shell'd command runs is a client of its own, and run-shell does not set `TMUX_PANE` for it. A target-less `send-keys` or `break-pane` in there resolves as for any unattached client with no pane: to the session with the latest activity — which, once `pane group add` has parked a member in the hidden `__tmuxy_stash` session, is the stash. (Nothing bumps a session's activity back short of a client's key press; `select-window`, `set-option` and the rest leave it alone.)
+
+Rule: `packages/tmuxy-cli/bin/tmuxy-cli` resolves the pane it acts on once per invocation when the caller has no `$TMUX_PANE` (a read-only `list-panes -a -f …`, preferring an attached real session, never the stash), exports it, and `run_safe` passes it to the inner client as `TMUX_PANE=%N tmux …` — tmux reads an unattached client's `TMUX_PANE` the way it reads a pane's own. Every `breakp` the CLI issues also names its destination session, `-t '#{session_id}:'`, expanded by run-shell for that pane.
+
+### `send-keys` expands its arguments in the v86 guest — and `##` does NOT protect valid variables
+
+Through the v86 guest's console (tmux 3.7a on a serial line), `send-keys -l 'text'` format-expands the literal:
+
+| Payload sent | Pane receives |
+| --- | --- |
+| `#{pane_id}` | `%0` (expanded) |
+| `##{pane_id}` | `#%0` (still expanded!) |
+| `#{not_a_var}` | `#{not_a_var}` (unknown names pass through) |
+| `#(date)` | `#(date)` (command formats not run) |
+
+Rule: split the literal into separate `send-keys -l` chunks at every `#`/`{` boundary, so the two characters never share a format context. The router does this for every transport (`split_format_literals` in `packages/tmuxy-core/src/tmux_compat.rs`, applied by `command_router::route_command`); the in-browser guests route through the same function, compiled to wasm. The native control-mode path has not been seen to expand typed text — `tests/1-input-interaction-keys.test.js` ("typed text reaches the shell verbatim") checks it on every tmux the suites run — and one rule for every transport means a tmux that starts expanding is covered already.
+
+### Mouse-tracking panes eat pasted SGR sequences — inject with `send-keys -H`
+
+On 3.7a, an SGR mouse sequence (`ESC [< b;x;y M`) delivered by `paste-buffer` to a pane whose application has enabled mouse reporting (`mouse_any_flag`) is consumed by tmux and never reaches the application, with no error. Rule: a synthetic mouse event goes as `send-keys -t <pane> -H <hex bytes>` — raw hex key bytes bypass both the paste path and 3.7a's `send-keys -l` expansion. The frontend builds these in `tmuxy-ui/src/domain/commandHelpers.ts` (`mouseReports`, for the `SendMouse` op). The keystroke batcher (`tmuxy-ui/src/infra/transport/keyBatching.ts`) keeps mouse reports in a batch of their own, joined only with other mouse reports, so a report is never merged into another send-keys: a `-H` token mid-keys is a key tmux does not know, and the whole command would fail. [MOUSE.md](MOUSE.md) has what the reports carry.

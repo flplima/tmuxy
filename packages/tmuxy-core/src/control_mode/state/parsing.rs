@@ -218,7 +218,9 @@ impl StateAggregator {
     /// and every collapsible tab keeps only the active pane's first-level row
     /// expanded (`layout::collapse_first_level`). Idempotent — a window already
     /// in shape yields nothing, so the %layout-change our own command causes
-    /// does not echo another. Zoomed windows are left alone until they unzoom.
+    /// does not echo another. Zoomed windows are left alone until they unzoom,
+    /// and a window a stack verb is reshaping until its reply is in
+    /// (`state/stack_ops.rs`).
     pub(super) fn collapsible_layout_commands(
         &mut self,
         only_window: Option<&WindowId>,
@@ -232,7 +234,7 @@ impl StateAggregator {
             }
         }
         for (wid, w) in &self.windows {
-            if only_window.is_some_and(|o| o != wid) {
+            if only_window.is_some_and(|o| o != wid) || self.shifting.contains_key(wid) {
                 continue;
             }
             let Some(active) = self.stack_active_pane(wid) else {

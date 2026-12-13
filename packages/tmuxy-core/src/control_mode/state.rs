@@ -310,6 +310,10 @@ pub struct StateAggregator {
     settling_until: Option<Instant>,
     settling_started: Option<Instant>,
     settling_awaiting_first_event: bool,
+    /// Windows a stack verb's line is reshaping (`state/stack_ops.rs`), by
+    /// the reply id the monitor sent it under (None until it is tagged):
+    /// neither folded again nor resized until that reply is in.
+    shifting: HashMap<WindowId, Option<u64>>,
 }
 
 impl StateAggregator {
@@ -367,6 +371,7 @@ impl StateAggregator {
             settling_until: None,
             settling_started: None,
             settling_awaiting_first_event: false,
+            shifting: HashMap::new(),
         }
     }
 }
