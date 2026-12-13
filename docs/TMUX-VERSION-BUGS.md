@@ -25,6 +25,7 @@ What differs between the supported versions, and how tmuxy copes (the commands t
 | 3.8 | `#{window_layout}` is JSON (`{"V":2,"L":{…}}`) rather than `csum,WxH,X,Y[…]`, and no earlier tmux's `select-layout` takes it back; `%layout-change` still carries the classic string | Session snapshots store the classic string: `tmuxy-core/src/layout.rs` (`parse_json`) reads the JSON into the same tree the classic parser builds, and serialises it with tmux's checksum. A snapshot saved on 3.8 restores on any supported version |
 | 3.8 | `prefix g` is bound by default, to `switch-client -T move` (move a floating pane). The client answers `prefix g` (Go to, the palette on places) only while the prefix table has nothing on it, so the binding took the key and the palette never opened | `tmuxy.defaults.conf` unbinds `g`, as it does `s`, `S` and `T`; a `g` the user binds in a later file of the chain still wins. Held by `tests/conf_templates.rs` (`the_client_keys_that_yield_are_unbound_after_the_defaults`, every client key that yields, on every tmux the nightly matrix runs) and the nightly's E2E run of `tests/2-layout-navigation-palette.test.js` on 3.8 |
 | 3.7 and earlier | A notification raised while a command runs can arrive inside that command's `%begin`/`%end` block. 3.8 queues it until the block has closed (tmux issue 5458) | Inside a block every line is the reply's body, since a capture's own text can read `%output …` or `%end …` too: such a notification is part of the reply, and the pane's next output or capture brings it up to date. Pinned by `control_mode/parser/tests.rs` (`a_notification_queued_before_or_after_a_reply_is_read_as_one`, `before_tmux_3_8_a_notification_inside_a_reply_is_its_body`) |
+| 3.8 | A command line's `%layout-change`s come one per command, each with the layout as that command left it; 3.7 and earlier send them once the line is done, all with the final layout. A stack verb (`tmuxy-stack-leave`, `-join`, `-move`) is one line of swaps, a `resizew` and a `select-layout`, so 3.8 first reports the panes swapped in the old rows, then the old rows at the new height. Folding or sizing either sent a `select-layout` of the old rows that landed after the verb's own, and a card dragged beside the open pane came back as a row of its own | The aggregator holds a window a verb reshapes (`tmuxy-core/src/control_mode/state/stack_ops.rs`, `landed`) until the verb's reply marker: no fold (`collapsible_layout_commands`) and no `resizew` (`tmuxy-core/src/control_mode/monitor_core/sizing.rs`) for it until then, then a fold if tmux left it out of shape. Pinned by `tmuxy-core/src/control_mode/monitor_core/tests_stack.rs` (`a_leave_reported_command_by_command_is_not_folded_back_into_its_old_rows`) and the nightly's run of `tests/2-layout-navigation-stack.test.js` on 3.8 |
 | 3.7 and earlier | A command template puts `%%` in unescaped, so `'%%'` in a `choose-window` or `command-prompt` template ends its quote at a `'` in a session name, and the rest runs as tmux commands, `run-shell` included: a crafted session name runs a shell command when one of its windows is picked. 3.8 escapes `%%` for single quotes | Every shipped template takes its input as `"%%%"`, which tmux escapes on every supported version (`tmuxy.defaults.conf`). `tests/conf_templates.rs` checks no shipped config quotes `%%` in single quotes, and drives `choose-window` on a real tmux in a session named `it's` and in one crafted to run `run-shell` (it does with `'%%'` before 3.8, never with `"%%%"`) |
 | 3.8 and earlier | A server whose own working directory has become unreadable, such as the FUSE mount of an AppImage that has since exited, skips the change of directory for every new pane: `getcwd` fails, so tmux never calls `chdir`. Each new shell starts in the dead directory, whatever `-c` or the session's start directory say, and bash prints `getcwd: cannot access parent directories`. tmux's master branch falls back to `/` | No command reaches a running server's own directory, so tmuxy never starts one there: `spawn_tmux` (`tmuxy-core/src/control_mode/connection/spawn.rs`) starts tmux outside the AppImage's mount (`appimage_env::working_dir_outside_appdir`). A server an older build started inside the mount has to be restarted |
 
@@ -109,33 +110,6 @@ tmux refuses a client that has `TMUX` set and whose tty is one a pane records, d
 
 tmux 3.2+ supports `pause-after` flow control. The monitor configures `pause-after=5` (pause if a client falls 5 seconds behind). When a pane is paused, the monitor responds with `refresh-client -A '%pane:continue'` to resume. This prevents unbounded memory growth during heavy output.
 
-## tmux 3.7a Format Expansion (Critical)
+## tmux 3.7a Format Expansion
 
-tmux 3.7a expands format strings (`#{...}`) in **more** places than earlier versions. The rules below hold on every supported version.
-
-### `run-shell` expands its command string
-
-`run-shell "..."` format-expands the whole string before handing it to the shell, against the **currently active pane** — so a nested `-F '#{pane_id}'` names that pane, not the one the inner command creates. Rule: inside any `run-shell` string, write `##{...}`, which the expansion halves to `#{...}` for the inner command; `shquote` in `packages/tmuxy-cli/bin/tmuxy/_lib` doubles every `#` it interpolates for this reason.
-
-### `run-shell` hands its command no pane, and an outside client has none
-
-The `tmux` a run-shell'd command runs is a client of its own, and run-shell does not set `TMUX_PANE` for it. A target-less `send-keys` or `break-pane` in there resolves as for any unattached client with no pane: to the session with the latest activity — which, once `pane group add` has parked a member in the hidden `__tmuxy_stash` session, is the stash. (Nothing bumps a session's activity back short of a client's key press; `select-window`, `set-option` and the rest leave it alone.)
-
-Rule: `packages/tmuxy-cli/bin/tmuxy-cli` resolves the pane it acts on once per invocation when the caller has no `$TMUX_PANE` (a read-only `list-panes -a -f …`, preferring an attached real session, never the stash), exports it, and `run_safe` passes it to the inner client as `TMUX_PANE=%N tmux …` — tmux reads an unattached client's `TMUX_PANE` the way it reads a pane's own. Every `breakp` the CLI issues also names its destination session, `-t '#{session_id}:'`, expanded by run-shell for that pane.
-
-### `send-keys` expands its arguments in the v86 guest — and `##` does NOT protect valid variables
-
-Through the v86 guest's console (tmux 3.7a on a serial line), `send-keys -l 'text'` format-expands the literal:
-
-| Payload sent | Pane receives |
-| --- | --- |
-| `#{pane_id}` | `%0` (expanded) |
-| `##{pane_id}` | `#%0` (still expanded!) |
-| `#{not_a_var}` | `#{not_a_var}` (unknown names pass through) |
-| `#(date)` | `#(date)` (command formats not run) |
-
-Rule: split the literal into separate `send-keys -l` chunks at every `#`/`{` boundary, so the two characters never share a format context. The router does this for every transport (`split_format_literals` in `packages/tmuxy-core/src/tmux_compat.rs`, applied by `command_router::route_command`); the in-browser guests route through the same function, compiled to wasm. The native control-mode path has not been seen to expand typed text — `tests/1-input-interaction-keys.test.js` ("typed text reaches the shell verbatim") checks it on every tmux the suites run — and one rule for every transport means a tmux that starts expanding is covered already.
-
-### Mouse-tracking panes eat pasted SGR sequences — inject with `send-keys -H`
-
-On 3.7a, an SGR mouse sequence (`ESC [< b;x;y M`) delivered by `paste-buffer` to a pane whose application has enabled mouse reporting (`mouse_any_flag`) is consumed by tmux and never reaches the application, with no error. Rule: a synthetic mouse event goes as `send-keys -t <pane> -H <hex bytes>` — raw hex key bytes bypass both the paste path and 3.7a's `send-keys -l` expansion. The frontend builds these in `tmuxy-ui/src/domain/commandHelpers.ts` (`mouseReports`, for the `SendMouse` op). The keystroke batcher (`tmuxy-ui/src/infra/transport/keyBatching.ts`) keeps mouse reports in a batch of their own, joined only with other mouse reports, so a report is never merged into another send-keys: a `-H` token mid-keys is a key tmux does not know, and the whole command would fail. [MOUSE.md](MOUSE.md) has what the reports carry.
+Where tmux expands `#{...}` in a command string, and the rules that hold on every supported version: [TMUX-COMMAND-STRINGS.md](TMUX-COMMAND-STRINGS.md#tmux-37a-format-expansion-critical).

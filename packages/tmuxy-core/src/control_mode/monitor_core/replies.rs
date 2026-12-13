@@ -64,6 +64,9 @@ impl<W> MonitorCore<W> {
         let relists = self.reads_out(relists, now);
 
         let id = self.fresh_reply_id();
+        if moved.is_some() {
+            self.aggregator.tag_shifts(id);
+        }
         let key = run_shell::relay_key(id);
         let relayed = run_shell::relay_run_shell(command, &key, &self.shell_line);
         let (outgoing, waiter) = match (waiter, relayed) {
@@ -76,6 +79,8 @@ impl<W> MonitorCore<W> {
             (None, None) => (command.to_string(), None),
         };
         let Some(waiter) = waiter else {
+            // No reply comes back to release a window a verb reshaped.
+            self.aggregator.release_shifts(id);
             // Typed text is one `send-keys` per line (a blank one would
             // detach this client), and the connection writes a line each.
             return Outgoing {
@@ -150,7 +155,10 @@ impl<W> MonitorCore<W> {
         if outgoing.settles {
             self.aggregator.clear_settling();
         }
-        let waiter = outgoing.reply_id.and_then(|id| self.replies.remove(&id));
+        let waiter = outgoing.reply_id.and_then(|id| {
+            self.aggregator.release_shifts(id);
+            self.replies.remove(&id)
+        });
         let mut actions = Vec::new();
         if let Some((Waiter::Caller(w) | Waiter::CallerRunShell(w, _), _, _)) = waiter {
             actions.push(Action::Answer(w, CommandReply::failed(error)));
@@ -161,6 +169,16 @@ impl<W> MonitorCore<W> {
         actions
     }
 
+    /// The windows a stack verb sent under `id` reshaped, released now its
+    /// reply is in (or will never be), with a fold for any tmux left out of
+    /// shape.
+    fn release_shifts(&mut self, id: u64, actions: &mut Vec<Action<W>>) {
+        let fold = self.aggregator.release_shifts(id);
+        if !fold.is_empty() {
+            actions.push(Action::Send(fold));
+        }
+    }
+
     pub(super) fn on_reply(
         &mut self,
         id: u64,
@@ -168,6 +186,7 @@ impl<W> MonitorCore<W> {
         error: Option<String>,
     ) -> Vec<Action<W>> {
         let mut actions = Vec::new();
+        self.release_shifts(id, &mut actions);
         match self.replies.remove(&id) {
             // A caller that stopped waiting is the host's to ignore.
             Some((Waiter::Caller(w), _, _)) => {
@@ -233,6 +252,7 @@ impl<W> MonitorCore<W> {
             .collect();
         let mut actions = Vec::new();
         for id in expired {
+            self.release_shifts(id, &mut actions);
             let Some((waiter, _, lines_at)) = self.replies.remove(&id) else {
                 continue;
             };

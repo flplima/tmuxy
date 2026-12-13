@@ -81,13 +81,16 @@ impl<W> MonitorCore<W> {
         let sent = self.pane_lists_sent;
         let pending: Vec<&(WindowId, (u32, u32))> = desired
             .iter()
+            // A window a stack verb is reshaping is sized by its own
+            // `resizew`; tmux's report of a step before it is no measure.
             .filter(|(wid, size)| {
-                needs_resize(
-                    self.aggregator.window_extent(wid),
-                    *size,
-                    self.resize_attempts.get(wid).copied(),
-                    reports,
-                )
+                !self.aggregator.is_shifting(wid)
+                    && needs_resize(
+                        self.aggregator.window_extent(wid),
+                        *size,
+                        self.resize_attempts.get(wid).copied(),
+                        reports,
+                    )
             })
             .collect();
         if pending.is_empty() {
@@ -96,7 +99,7 @@ impl<W> MonitorCore<W> {
             // draws a grid tmux never agreed to.
             for (wid, size) in &desired {
                 let actual = self.aggregator.window_extent(wid);
-                if actual == Some(*size) {
+                if actual == Some(*size) || self.aggregator.is_shifting(wid) {
                     continue;
                 }
                 let tries = self.resize_attempts.get(wid).map_or(0, |a| a.1);
