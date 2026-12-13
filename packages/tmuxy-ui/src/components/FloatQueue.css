@@ -15,6 +15,14 @@
   pointer-events: none;
 }
 
+/* In the status line's slot (TmuxStatusBar): one more item of the line, at
+   its right end, in its band rather than over the panes. */
+.float-queue.is-in-status {
+  position: static;
+  max-width: none;
+  margin: 0 var(--spacing-md) 0 var(--spacing-xl);
+}
+
 .float-queue-pill {
   display: inline-flex;
   align-items: center;

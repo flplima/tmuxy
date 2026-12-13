@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useRef } from 'react';
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import './styles.css';
 // The widgets panes can draw, registered once (components/widgets/builtins.ts).
 import './components/widgets/builtins';
@@ -170,6 +170,9 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
   // Stays mounted through the empty-pane frames of a window create/switch/kill,
   // where activeWindowId changes before the new panes arrive.
   const hasBeenReadyRef = useRef(false);
+  // The status line's slot for the minimized floats' pills (TmuxStatusBar):
+  // there they cover no pane's edge or text.
+  const [floatQueueSlot, setFloatQueueSlot] = useState<HTMLDivElement | null>(null);
   if (isReady) hasBeenReadyRef.current = true;
   const showLayout = isReady || hasBeenReadyRef.current;
 
@@ -193,7 +196,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
         <>
           <PaneLayout>{(pane) => <Pane paneId={pane.tmuxId} />}</PaneLayout>
           <GestureStage />
-          <FloatContainer />
+          <FloatContainer queueSlot={floatQueueSlot} />
           <TabOverview />
         </>
       )}
@@ -227,7 +230,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
       <div ref={zoomRef} className="phone-zoom-viewport" data-testid="phone-zoom-viewport">
         <div className="phone-picture">
           {paneContainer}
-          {showLayout && <TmuxStatusBar />}
+          {showLayout && <TmuxStatusBar floatQueueRef={setFloatQueueSlot} />}
         </div>
       </div>
     </div>
@@ -272,7 +275,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
         {phone ? phoneBody : paneContainer}
         {showLayout && !phone && <Sidebar side="right" />}
       </div>
-      {!phone && <TmuxStatusBar />}
+      {!phone && <TmuxStatusBar floatQueueRef={setFloatQueueSlot} />}
       {/* Installed on a phone: the solid bands over the status bar and the
           home indicator (standalone.css says why). */}
       {phone && <div className="edge-band edge-band-top" aria-hidden="true" />}

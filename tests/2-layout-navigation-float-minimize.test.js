@@ -145,20 +145,40 @@ describeE2E('Scenario 6f: Minimized floats', {}, (ctx) => {
     );
   }, 90000);
 
-  /** Every pill's box, by pane id, with the box of the tab area the queue sits in. */
+  /**
+   * Every pill's box, by pane id, with the box of the status line the queue
+   * sits in, and the pills that overlap a pane's card.
+   */
   const pillBoxes = (page) =>
     page.evaluate(() => {
-      const queue = document.querySelector('.float-queue');
-      const area = queue.offsetParent.getBoundingClientRect();
+      const area = document
+        .querySelector('[data-testid="tmux-status-bar"]')
+        .getBoundingClientRect();
+      const cards = [...document.querySelectorAll('.pane-layout-item')].map((el) =>
+        el.getBoundingClientRect(),
+      );
       const boxes = {};
+      const overPanes = [];
       for (const el of document.querySelectorAll('[data-float-pill]')) {
         const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
         boxes[el.dataset.floatPill] = { left, right, top, bottom, width, height };
+        const over = cards.some(
+          (c) => left < c.right && right > c.left && top < c.bottom && bottom > c.top,
+        );
+        if (over) overPanes.push(el.dataset.floatPill);
       }
-      return { areaRight: area.right, boxes };
+      return {
+        areaRight: area.right,
+        areaTop: area.top,
+        areaBottom: area.bottom,
+        boxes,
+        overPanes,
+      };
     });
 
-  test('three minimized floats → side by side on one row at the right end, the first against the edge → restoring one leaves the others where they were', async () => {
+  // The pills sat over the panes' bottom edge, on the active card's border
+  // and its last row: they live in the status line's band now.
+  test("three minimized floats → side by side on one row at the status line's right end, over no pane, the first against the edge → restoring one leaves the others where they were", async () => {
     await ctx.setupPage();
     const ids = [];
     for (let i = 0; i < 3; i++) {
@@ -174,7 +194,7 @@ describeE2E('Scenario 6f: Minimized floats', {}, (ctx) => {
     }
     expect(new Set(ids).size).toBe(3);
 
-    const { areaRight, boxes } = await pillBoxes(ctx.page);
+    const { areaRight, areaTop, areaBottom, boxes, overPanes } = await pillBoxes(ctx.page);
     const [first, second, third] = ids.map((id) => boxes[id]);
     // One row: the same top, none over another.
     expect(second.top).toBeCloseTo(first.top, 0);
@@ -185,6 +205,10 @@ describeE2E('Scenario 6f: Minimized floats', {}, (ctx) => {
     // The first sits at the tab area's right end.
     expect(areaRight - first.right).toBeGreaterThanOrEqual(0);
     expect(areaRight - first.right).toBeLessThan(40);
+    // In the status line's band, over no pane's card.
+    expect(overPanes).toEqual([]);
+    expect(first.top).toBeGreaterThanOrEqual(areaTop);
+    expect(first.bottom).toBeLessThanOrEqual(areaBottom);
 
     await ctx.page.click(`[data-float-pill="${ids[1]}"] .float-queue-restore`);
     await waitForFloatModal(ctx.page);

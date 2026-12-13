@@ -130,6 +130,18 @@
   display: none;
 }
 
+/* The minimized floats' pills (FloatQueue), at the line's right end. */
+.tmux-statusline-floats {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.tmux-statusline-floats:empty {
+  display: none;
+}
+
 /* Every hint line is written to fit 80 columns with 1ch either side
    (components/statusLineHints.ts). */
 .statusline-hints {

@@ -299,7 +299,7 @@ function FloatBody({
  * The floats of the tab the user is on: a float belongs to the tab it was
  * opened over, so switching tabs takes it off screen.
  */
-export function FloatContainer() {
+export function FloatContainer({ queueSlot }: { queueSlot: HTMLElement | null }) {
   const visible = useAppSelector(selectVisibleFloats);
   const minimized = useAppSelector(selectMinimizedFloats);
   const windowId = useAppSelector((ctx) => ctx.activeWindowId);
@@ -318,7 +318,7 @@ export function FloatContainer() {
           onLeft={settle}
         />
       ))}
-      <FloatQueue arriving={arrivingPills(presence)} pillBoxes={pillBoxes} />
+      <FloatQueue arriving={arrivingPills(presence)} pillBoxes={pillBoxes} slot={queueSlot} />
     </>
   );
 }
