@@ -410,6 +410,19 @@ describe('theme faces', () => {
     },
   );
 
+  // Lisa's sheet: hard corners, 2px edges, flat paper. The shared tree rows
+  // were rounded and the minimized pill a grey chip on a soft shadow; its
+  // shapes square the one and draw the other as paper with an ink edge.
+  it.each(FACES.filter((f) => f.theme === 'lisa').map((f) => [f.name, f] as const))(
+    '%s: its sidebar rows and its float pill keep hard corners and flat paper',
+    (_, face) => {
+      expect(parseFloat(resolve(face.vars, 'var(--tree-row-radius)'))).toBe(0);
+      expect(resolve(face.vars, 'var(--float-pill-shadow)')).toBe('none');
+      expect(colorOf(face, '--float-pill-bg')).toEqual(colorOf(face, '--term-background'));
+      expect(colorOf(face, '--border-light')).toEqual(colorOf(face, '--term-foreground'));
+    },
+  );
+
   it.each(FACES.filter((f) => f.mode === 'dark').map((f) => [f.name, f] as const))(
     '%s: the chrome is a step lighter than the panes',
     (_, face) => {

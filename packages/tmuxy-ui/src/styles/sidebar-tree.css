@@ -3,10 +3,10 @@
   --tree-sub-line: calc(var(--line-height-terminal) * 0.7);
   --tree-gap: 3px;
   /* A row's band — the current tab, the keyboard cursor, the hover — is a
-     rounded box held a little in from the column's edges, with a little room
-     above and below a tab's name inside it. */
+     box held a little in from the column's edges, its corners the theme's
+     (--tree-row-radius), with a little room above and below a tab's name
+     inside it. */
   --tree-row-inset: var(--spacing-md);
-  --tree-row-radius: 6px;
   --tree-tab-pad-y: 3px;
   height: 100%;
   overflow-y: auto;

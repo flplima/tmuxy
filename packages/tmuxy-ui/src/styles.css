@@ -237,6 +237,11 @@
   --mark-error-active: var(--error-color);
   /* The veil behind a float or a dialog. */
   --backdrop-bg: rgba(0, 0, 0, 0.6);
+  /* A sidebar row's band (the tree's, a list's): its corners. */
+  --tree-row-radius: 6px;
+  /* A minimized float's pill (FloatQueue): its ground and its shadow. */
+  --float-pill-bg: var(--bg-medium);
+  --float-pill-shadow: 0 2px 8px rgb(0 0 0 / 30%);
 
   --transition-fast: 0.1s ease;
   --transition-normal: 0.15s ease;
