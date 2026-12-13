@@ -89,6 +89,18 @@ export const MultipleFloats: Story = {
     expect(header!.getBoundingClientRect().height).toBeGreaterThan(0);
     expect(overlay('%6')!.querySelector('.pane-header, .modal-header')).toBeNull();
 
+    // The float with the keyboard, the one opened last, draws the active
+    // header, as the pane with the keyboard does; the floats under it do not.
+    // A float is never tmux's active pane, and its header used to stay the
+    // inactive one even while it was being typed into.
+    await waitFor(
+      () => {
+        expect(overlay('%7')!.querySelector('.pane-header')).toHaveClass('pane-header-active');
+        expect(header).not.toHaveClass('pane-header-active');
+      },
+      { timeout: 5000 },
+    );
+
     // `--width 40` is forty of the terminal's columns.
     expect(Math.abs(box('%7').width - 40 * charWidthPx())).toBeLessThanOrEqual(2);
   },
