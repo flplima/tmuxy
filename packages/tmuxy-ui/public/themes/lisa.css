@@ -127,9 +127,12 @@
   --pane-title-bg: var(--lisa-bg);
   --pane-title-align: center;
 
-  --tab-bg-active: var(--lisa-fg);
-  --tab-bg-active-hover: var(--lisa-fg);
-  --tab-text-active: var(--lisa-bg);
+  /* The active tab is a window's edge on paper, not inverted: a state mark
+     is ink, and on an ink tab it would not show. */
+  --tab-bg-active: var(--lisa-bg);
+  --tab-bg-active-hover: var(--lisa-bg);
+  --tab-text-active: var(--lisa-fg);
+  --tab-outline-active: 2px solid var(--lisa-fg);
 }
 
 :root.theme-dark {
@@ -249,7 +252,10 @@
   --pane-title-bg: var(--lisa-bg);
   --pane-title-align: center;
 
-  --tab-bg-active: var(--lisa-fg);
-  --tab-bg-active-hover: var(--lisa-fg);
-  --tab-text-active: var(--lisa-bg);
+  /* The active tab is a window's edge on paper, not inverted: a state mark
+     is ink, and on an ink tab it would not show. */
+  --tab-bg-active: var(--lisa-bg);
+  --tab-bg-active-hover: var(--lisa-bg);
+  --tab-text-active: var(--lisa-fg);
+  --tab-outline-active: 2px solid var(--lisa-fg);
 }

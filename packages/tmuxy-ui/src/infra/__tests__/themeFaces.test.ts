@@ -353,6 +353,24 @@ describe('theme faces', () => {
     },
   );
 
+  // The marks a tab shows for a pane that needs input or has failed keep
+  // their own colours (--accent-orange, --error-color): on an active tab with
+  // a ground of its own they read at 3:1, as a graphic must. Lisa's active
+  // tab was ink, its marks ink too, and they vanished. Charmmy is left out
+  // for now: its marks on its pink tab are the same defect, for its own fix.
+  const ownTabGround = (f: Face) => resolve(f.vars, 'var(--tab-bg-active)') !== 'transparent';
+  it.each(
+    FACES.filter((f) => ownTabGround(f) && f.theme !== 'charmmy').map((f) => [f.name, f] as const),
+  )('%s: a state mark reads on the active tab', (_, face) => {
+    const ground = colorOf(face, '--tab-bg-active');
+    for (const mark of ['--accent-orange', '--error-color']) {
+      expect({ mark, ok: contrast(colorOf(face, mark), ground) >= 3 }).toEqual({
+        mark,
+        ok: true,
+      });
+    }
+  });
+
   it.each(FACES.filter((f) => f.mode === 'dark').map((f) => [f.name, f] as const))(
     '%s: the chrome is a step lighter than the panes',
     (_, face) => {
