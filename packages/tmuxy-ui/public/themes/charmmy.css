@@ -145,6 +145,10 @@
   --status-bg-image: linear-gradient(90deg, #ffb3d6, #e6b3f5, #bcc6ff);
   --status-radius: 999px;
   --status-inset: 4px;
+
+  /* A state mark on the accent-filled current tab and active header. */
+  --mark-input-active: var(--charmmy-on-accent);
+  --mark-error-active: var(--charmmy-on-accent);
 }
 
 :root.theme-dark {
@@ -275,4 +279,7 @@
   --status-bg-image: linear-gradient(90deg, #ff7ab8, #c58cf0, #7f93ff);
   --status-radius: 999px;
   --status-inset: 4px;
+
+  --mark-input-active: var(--charmmy-on-accent);
+  --mark-error-active: var(--charmmy-on-accent);
 }
