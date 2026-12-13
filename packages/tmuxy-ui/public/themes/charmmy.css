@@ -146,9 +146,18 @@
   --status-radius: 999px;
   --status-inset: 4px;
 
+  /* The rest of the chrome as soft as the cards: menus, dialogs, the
+     palette, toasts, a float and its pill. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   /* A state mark on the accent-filled current tab and active header. */
   --mark-input-active: var(--charmmy-on-accent);
   --mark-error-active: var(--charmmy-on-accent);
+  /* A plum veil behind a float, not the base's grey. */
+  --backdrop-bg: rgba(90, 61, 107, 0.35);
+  /* The sidebars on a calm ground, so their text is not drawn over dots. */
+  --sidebar-bg: rgba(255, 250, 253, 0.85);
 }
 
 :root.theme-dark {
@@ -280,6 +289,11 @@
   --status-radius: 999px;
   --status-inset: 4px;
 
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --mark-input-active: var(--charmmy-on-accent);
   --mark-error-active: var(--charmmy-on-accent);
+  --backdrop-bg: rgba(18, 6, 22, 0.6);
+  --sidebar-bg: rgba(31, 16, 35, 0.85);
 }
