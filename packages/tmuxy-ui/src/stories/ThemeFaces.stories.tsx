@@ -12,6 +12,7 @@ import { FixtureApp } from './FixtureHarness';
 import { asFixture } from './fixtures/FixtureAdapter';
 import themeFaceSplit from './fixtures/gen/theme-face-split.json';
 import uiCheckGroup from './fixtures/gen/ui-check-group.json';
+import uiCheckGroupThree from './fixtures/gen/ui-check-group-three.json';
 import { channels } from './colorChannels';
 import { storyApp } from './storyApp';
 
@@ -252,3 +253,157 @@ function lisaGroupStripes(mode: Mode): Story {
 
 export const LisaGroupStripesLight = lisaGroupStripes('light');
 export const LisaGroupStripesDark = lisaGroupStripes('dark');
+
+/** A PNG of a region of the page, read back as pixels: the story probe lends the shot. */
+async function shot(rect: { x: number; y: number; width: number; height: number }) {
+  const shoot = window.__probeScreenshot;
+  if (!shoot) return null;
+  await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+  const png = Uint8Array.from(atob(await shoot(rect)), (c) => c.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([png], { type: 'image/png' }));
+  const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+  ctx.drawImage(bitmap, 0, 0);
+  return ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+}
+
+/**
+ * The pixels within `depth` of a box's edges (top, left, bottom, right) that
+ * are the colour given, give or take what the eye cannot tell apart.
+ */
+async function edgePixelsOf(el: Element, colour: number[], depth = 3) {
+  const r = el.getBoundingClientRect();
+  const box = {
+    x: Math.round(r.left),
+    y: Math.round(r.top),
+    width: Math.round(r.right) - Math.round(r.left),
+    height: Math.round(r.bottom) - Math.round(r.top),
+  };
+  const image = await shot(box);
+  if (!image) return null;
+  const found = { top: 0, left: 0, bottom: 0, right: 0 };
+  for (let y = 0; y < image.height; y++) {
+    for (let x = 0; x < image.width; x++) {
+      const i = (y * image.width + x) * 4;
+      const near = [0, 1, 2].every((c) => Math.abs(image.data[i + c] - colour[c]) <= 24);
+      if (!near) continue;
+      if (y < depth) found.top++;
+      if (x < depth) found.left++;
+      if (y >= image.height - depth) found.bottom++;
+      if (x >= image.width - depth) found.right++;
+    }
+  }
+  return found;
+}
+
+/**
+ * A group of three in the pane with the keyboard, beside a plain pane: the
+ * member shown is boxed in the pane's edge (the focus colour) and the pane
+ * keeps its outline, but no part of that edge lies on a parked member's tab,
+ * on its top, sides or bottom. The line under the header used to be drawn in
+ * the focus colour under every member, and the pane's outline ran up the side
+ * of a parked member at the end of the strip.
+ */
+function groupParkedEdge(theme: Theme, mode: Mode): Story {
+  return {
+    args: { fixture: asFixture(uiCheckGroupThree), start: 'grouped' },
+    parameters: { docs: { story: { inline: false, iframeHeight: 600 } } },
+    play: async ({ canvasElement }) => {
+      await waitFor(
+        () =>
+          expect(
+            canvasElement.querySelectorAll('.pane-header-active .pane-tabs-group > .pane-tab'),
+          ).toHaveLength(3),
+        { timeout: 8000 },
+      );
+      storyApp().send({ type: 'SET_THEME', name: theme });
+      storyApp().send({ type: 'SET_THEME_MODE', mode });
+      await waitFor(
+        () =>
+          expect(document.getElementById('tmuxy-theme')?.getAttribute('href')).toBe(
+            `/themes/${theme}.css`,
+          ),
+        { timeout: 8000 },
+      );
+      const probe = document.createElement('span');
+      probe.hidden = true;
+      probe.style.color = 'var(--pane-focus-border)';
+      canvasElement.appendChild(probe);
+      const header = canvasElement.querySelector(
+        '.pane-header-active:has(> .pane-tabs-group)',
+      ) as HTMLElement;
+      const card = header.closest('.pane-layout-item') as HTMLElement;
+      const shown = header.querySelector('.pane-tabs-group > .pane-tab-selected')!;
+      const parked = [...header.querySelectorAll('.pane-tabs-group > .pane-tab')].filter(
+        (tab) => tab !== shown,
+      );
+      // The member shown first, so a parked member ends the strip, against
+      // the pane's own edge.
+      expect(header.querySelector('.pane-tabs-group > .pane-tab:first-child')).toBe(shown);
+      expect(parked).toHaveLength(2);
+      // The theme in, and nothing still fading toward it.
+      await waitFor(
+        () => {
+          expect(channels(getComputedStyle(header).backgroundColor)).not.toEqual([]);
+          expect(
+            document
+              .getAnimations()
+              .filter((a) => a instanceof CSSTransition && a.playState === 'running'),
+          ).toEqual([]);
+        },
+        { timeout: 5000, interval: 100 },
+      );
+      const focus = paint(probe, 'color');
+      probe.remove();
+      const isFocus = (colour: string) => {
+        const c = channels(colour);
+        return c.length === 3 && c.every((v, i) => Math.abs(v - focus[i]) <= 1);
+      };
+
+      // The pane keeps its edge, and the member shown is boxed in it.
+      if (getComputedStyle(card).outlineStyle !== 'none') {
+        expect(isFocus(getComputedStyle(card).outlineColor)).toBe(true);
+      }
+      expect(isFocus(getComputedStyle(shown, '::before').borderTopColor)).toBe(true);
+      // The line under the header, which runs under the parked members, is
+      // not the pane's focus colour.
+      expect(isFocus(getComputedStyle(header, '::after').backgroundColor)).toBe(false);
+      // Nothing a parked tab draws of its own is in the focus colour.
+      for (const tab of parked) {
+        const style = getComputedStyle(tab);
+        for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+          if (parseFloat(style[`border${side}Width`]) > 0) {
+            expect(isFocus(style[`border${side}Color`])).toBe(false);
+          }
+        }
+        expect(style.boxShadow).toBe('none');
+        expect(style.outlineStyle).toBe('none');
+        for (const pseudo of ['::before', '::after']) {
+          expect(getComputedStyle(tab, pseudo).content).toBe('none');
+        }
+      }
+
+      // What is drawn there, where the story probe lends a screenshot: the
+      // focus colour on the edges of the member shown, on none of a parked
+      // member's.
+      const shownEdges = await edgePixelsOf(shown, focus);
+      if (!shownEdges) return;
+      expect(shownEdges.top).toBeGreaterThan(0);
+      expect(shownEdges.bottom).toBeGreaterThan(0);
+      for (const tab of parked) {
+        expect({
+          tab: tab.getAttribute('data-pane-tab'),
+          ...(await edgePixelsOf(tab, focus)),
+        }).toEqual({
+          tab: tab.getAttribute('data-pane-tab'),
+          top: 0,
+          left: 0,
+          bottom: 0,
+          right: 0,
+        });
+      }
+    },
+  };
+}
+
+export const GroupParkedEdgeDefaultDark = groupParkedEdge('default', 'dark');
+export const GroupParkedEdgeCharmmyLight = groupParkedEdge('charmmy', 'light');

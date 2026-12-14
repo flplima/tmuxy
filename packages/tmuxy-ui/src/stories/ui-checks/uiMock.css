@@ -538,13 +538,41 @@
   background-color: var(--pane-header-bg-active);
 }
 
-/* No line over a group's header: the pane's edge drops its top
-   (pane-layout.css), the line under the header is that edge, and the member
-   shown is boxed in it on its top and sides, inside the header, covering the
-   lines beside it; a side on the pane's own edge is left to that edge. */
+/* No line over a group's header: the pane's edge drops its top, and its
+   side beside the header stays only by the member shown (pane-group-edge.css,
+   with its half-pixel slack); the line under the header is the quiet edge;
+   the member shown is boxed in the pane's edge all round, inside its own
+   share, over that line. Nothing of the edge lies on a parked member. */
 .uim .uim-pane:has(> .uim-group-head) {
-  --pane-edge: color-mix(in srgb, var(--border-medium) 35%, transparent);
-  clip-path: inset(calc(var(--pane-inset) + var(--pane-head-cut)) -100vmax -100vmax);
+  --pane-edge-quiet: color-mix(in srgb, var(--border-medium) 35%, transparent);
+  --pane-edge: var(--pane-edge-quiet);
+  --group-cut-top: calc(var(--pane-inset) + var(--pane-head-cut));
+  --group-cut-bottom: calc(var(--pane-header-height) - var(--pane-edge-width));
+  --group-side-left: -0.5px;
+  --group-side-right: -0.5px;
+  --group-strip: calc(var(--pane-outline-width) + 0.5px);
+  clip-path: polygon(
+    calc(-1 * var(--group-side-left)) var(--group-cut-top),
+    calc(100% + var(--group-side-right)) var(--group-cut-top),
+    calc(100% + var(--group-side-right)) var(--group-cut-bottom),
+    calc(100% + var(--group-strip)) var(--group-cut-bottom),
+    calc(100% + var(--group-strip)) var(--group-cut-top),
+    calc(100% + 100vmax) var(--group-cut-top),
+    calc(100% + 100vmax) calc(100% + 100vmax),
+    -100vmax calc(100% + 100vmax),
+    -100vmax var(--group-cut-top),
+    calc(-1 * var(--group-strip)) var(--group-cut-top),
+    calc(-1 * var(--group-strip)) var(--group-cut-bottom),
+    calc(-1 * var(--group-side-left)) var(--group-cut-bottom)
+  );
+}
+
+.uim .uim-pane:has(> .uim-group-head > .uim-share-on:first-child) {
+  --group-side-left: var(--group-strip);
+}
+
+.uim .uim-pane:has(> .uim-group-head > .uim-share-on:last-child) {
+  --group-side-right: var(--group-strip);
 }
 
 .uim .uim-pane-on:has(> .uim-group-head) {
@@ -553,7 +581,7 @@
 
 .uim .uim-pane .uim-group-head::after {
   height: var(--pane-edge-width);
-  background: var(--pane-edge);
+  background: var(--pane-edge-quiet);
 }
 
 .uim .uim-share-on,
@@ -564,9 +592,9 @@
 .uim .uim-share-on::before {
   content: '';
   position: absolute;
-  inset: var(--pane-head-cut) calc(-1 * var(--pane-line)) var(--pane-edge-width);
+  z-index: 1;
+  inset: var(--pane-head-cut) 0 0;
   border: var(--pane-edge-width) solid var(--pane-edge);
-  border-bottom: none;
   pointer-events: none;
 }
 

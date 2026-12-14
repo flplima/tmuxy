@@ -1,0 +1,108 @@
+/* A pane group's edge: the box around the member shown, the line under its
+   header, and the cut in the pane's own outline beside it, which together
+   keep the pane's edge (the focus colour in the active pane) off every
+   parked member. A float holding a group cuts its frame the same way
+   (components/FloatPane.css). */
+
+/* A group's header has no top edge: the pane's edge drops its top, and the
+   member shown is boxed instead, all round, in the pane's edge colour and
+   width. The line under the header is the quiet edge's, the pane's side
+   beside a parked member at either end is cut (below), and the box, drawn
+   over that line, carries the pane's edge under the member shown alone. The
+   box is drawn inside the member's own share, so nothing moves and no
+   neighbour takes a pixel of it: its right side lies on the member's own
+   divider, and the divider before it is cleared. A side on the pane's own
+   edge is drawn over that edge. A theme that draws its card's edge with a
+   shadow (an outline of 0) draws it 2px wide under the header, and may draw
+   it again in the header (lisa): the header's top 2px are cut, and the box
+   starts below them. */
+.pane-header:has(> .pane-tabs-group) {
+  --pane-edge-quiet: color-mix(in srgb, var(--border-medium) 35%, transparent);
+  --pane-edge: var(--pane-edge-quiet);
+}
+
+.pane-header-active:has(> .pane-tabs-group) {
+  --pane-edge: var(--pane-focus-border);
+}
+
+.pane-header:has(> .pane-tabs-group)::after {
+  height: var(--pane-edge-width);
+  background: var(--pane-edge-quiet);
+}
+
+.pane-tabs-group > .pane-tab-selected,
+.pane-tabs-group > .pane-tab:has(+ .pane-tab-selected) {
+  border-right-color: transparent;
+}
+
+/* Over the line under the header (a later sibling's pseudo-element), under
+   the header's buttons. */
+.pane-tabs-group > .pane-tab-selected::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: var(--pane-head-cut) 0 0;
+  border: var(--pane-edge-width) solid var(--pane-edge);
+  pointer-events: none;
+}
+
+/* The focus cue in a group's header: the member shown takes or leaves the
+   active ground and the focus colour on the clock the pane's outline and
+   text fade on. */
+.pane-tabs-group > .pane-tab-selected {
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-active);
+}
+
+.pane-tabs-group > .pane-tab-selected::before {
+  transition: border-color var(--transition-active);
+}
+
+.pane-tabs-group > .pane-tab-selected:first-child::before {
+  left: calc(-1 * var(--pane-outline-width));
+}
+
+.pane-tabs-group > .pane-tab-selected:last-child::before {
+  right: calc(-1 * var(--pane-outline-width));
+}
+
+/* A pane group's card has no top edge: its outline is cut above the header
+   (and, on a theme whose edge is an inset shadow, the 2px it draws there),
+   staying on the bottom, and on the sides below the header's top line. Beside
+   the header a side stays only by the member shown, whose box takes it over:
+   by a parked member at either end it is cut, so no part of the pane's edge
+   lies on a parked member's tab. The header's line and the box around the
+   member shown take the top's place (above). Whatever the card draws outside
+   its outline (a shadow) is kept. The outline is painted on whole device
+   pixels and the clip is not, so the cut strip reaches half a pixel past it
+   each way, or a hairline of it stays on a fractional edge. */
+.pane-layout-item:has(.pane-tabs-group) {
+  --group-cut-top: calc(var(--pane-inset) + var(--pane-head-cut));
+  --group-cut-bottom: calc(var(--pane-header-height) - var(--pane-edge-width));
+  --group-side-left: -0.5px;
+  --group-side-right: -0.5px;
+  --group-strip: calc(var(--pane-outline-width) + 0.5px);
+  clip-path: polygon(
+    calc(-1 * var(--group-side-left)) var(--group-cut-top),
+    calc(100% + var(--group-side-right)) var(--group-cut-top),
+    calc(100% + var(--group-side-right)) var(--group-cut-bottom),
+    calc(100% + var(--group-strip)) var(--group-cut-bottom),
+    calc(100% + var(--group-strip)) var(--group-cut-top),
+    calc(100% + 100vmax) var(--group-cut-top),
+    calc(100% + 100vmax) calc(100% + 100vmax),
+    -100vmax calc(100% + 100vmax),
+    -100vmax var(--group-cut-top),
+    calc(-1 * var(--group-strip)) var(--group-cut-top),
+    calc(-1 * var(--group-strip)) var(--group-cut-bottom),
+    calc(-1 * var(--group-side-left)) var(--group-cut-bottom)
+  );
+}
+
+.pane-layout-item:has(.pane-tabs-group > .pane-tab-selected:first-child) {
+  --group-side-left: var(--group-strip);
+}
+
+.pane-layout-item:has(.pane-tabs-group > .pane-tab-selected:last-child) {
+  --group-side-right: var(--group-strip);
+}

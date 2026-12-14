@@ -113,64 +113,6 @@
   background: var(--pane-group-shown-pattern-active), var(--pane-header-bg-active);
 }
 
-/* A group's header has no top edge: the pane's edge drops its top
-   (pane-layout.css), and the member shown is boxed instead, on its top and
-   sides, in the pane's edge colour (the focus colour in the active pane) and
-   width. The line under the header is the pane's top edge, in that colour
-   and width too. The box is drawn inside the header, so nothing moves; it
-   covers the lines between members beside it, and a side on the pane's own
-   edge is left to that edge. A theme that draws its card's edge with a
-   shadow (an outline of 0) draws it 2px wide under the header, and may draw
-   it again in the header (lisa): the header's top 2px are cut, and the box
-   starts below them. */
-.pane-header:has(> .pane-tabs-group) {
-  --pane-edge: color-mix(in srgb, var(--border-medium) 35%, transparent);
-}
-
-.pane-header-active:has(> .pane-tabs-group) {
-  --pane-edge: var(--pane-focus-border);
-}
-
-.pane-header:has(> .pane-tabs-group)::after {
-  height: var(--pane-edge-width);
-  background: var(--pane-edge);
-}
-
-.pane-tabs-group > .pane-tab-selected,
-.pane-tabs-group > .pane-tab:has(+ .pane-tab-selected) {
-  border-right-color: transparent;
-}
-
-.pane-tabs-group > .pane-tab-selected::before {
-  content: '';
-  position: absolute;
-  inset: var(--pane-head-cut) calc(-1 * var(--pane-line)) var(--pane-edge-width);
-  border: var(--pane-edge-width) solid var(--pane-edge);
-  border-bottom: none;
-  pointer-events: none;
-}
-
-/* The focus cue in a group's header: the member shown takes or leaves the
-   active ground and the focus colour on the clock the pane's outline and
-   text fade on. */
-.pane-tabs-group > .pane-tab-selected {
-  transition:
-    color var(--transition-fast),
-    background-color var(--transition-active);
-}
-
-.pane-tabs-group > .pane-tab-selected::before {
-  transition: border-color var(--transition-active);
-}
-
-.pane-tabs-group > .pane-tab-selected:first-child::before {
-  left: calc(-1 * var(--pane-outline-width));
-}
-
-.pane-tabs-group > .pane-tab-selected:last-child::before {
-  right: calc(-1 * var(--pane-outline-width));
-}
-
 /* A pane dragged over a header: the share it would take, or the gap it would
    join the group at. The member being dragged is faded in its own header. */
 .pane-tab.pane-tab-drop-onto {
