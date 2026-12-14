@@ -135,7 +135,7 @@ const WHITE: Rgb = [255, 255, 255];
 
 /**
  * A pane header's colours on a face, as styles.css derives them: the ground
- * the pane's colour toward black (45%, 12% on a light face), the active one
+ * the pane's colour toward black (25%, 12% on a light face), the active one
  * the accent 75% of the way to black; the quiet text `--text-muted` at an
  * oklch lightness of at least 0.62 (at most 0.33 on a light face), a group's
  * member shown a step (0.12) stronger, and the active text the accent at a
@@ -168,7 +168,7 @@ function deriveHeader(face: Face, fallback: boolean) {
     ? mixOklab(muted, light ? 0.35 : 0.5, toward)
     : withLightness(inactiveText, (l) => l + (light ? -0.12 : 0.12));
   return {
-    inactiveGround: mixOklab(colorOf(face, '--term-background'), light ? 0.88 : 0.55, BLACK),
+    inactiveGround: mixOklab(colorOf(face, '--term-background'), light ? 0.88 : 0.75, BLACK),
     activeGround: mixOklab(accent, 0.25, BLACK),
     inactiveText,
     shownText,
