@@ -27,6 +27,12 @@ export type SizeActorEvent =
   | { type: 'RESEND_SIZE' }
   /** Whether the layout draws a key row: a phone held sideways leaves room for it. */
   | { type: 'SET_KEY_ROW'; shown: boolean }
+  /**
+   * The pixels a phone's grid takes past its cells for the theme's inner pane
+   * padding (domain/paneSlack.ts `paddingRoom`): its 80 columns and 24 rows
+   * are cut from what is left.
+   */
+  | { type: 'SET_GRID_ROOM'; width: number; height: number }
   | { type: 'REMEASURE' };
 
 export interface SizeActorInput {
@@ -122,15 +128,16 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     // shrunken one), read as an advance per pixel of font size.
     const measure = () => measureFn(phone ? undefined : measureHost);
     let metrics = measureFn();
+    let room = { width: 0, height: 0 };
     let sentCell = '';
     const sendCharSize = () => {
       const advance = metrics.advance / rootFontPx();
       const cell = !phone
         ? null
         : landscape
-          ? phoneLandscapeCell(screenWidth, screenHeight, advance, keyRow)
+          ? phoneLandscapeCell(screenWidth, screenHeight, advance, keyRow, room)
           : containerWidth
-            ? phoneCell(containerWidth, advance)
+            ? phoneCell(containerWidth - room.width, advance)
             : null;
       const event = cell
         ? {
@@ -266,6 +273,12 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     query?.addEventListener('change', handlePhoneChange);
 
     receive((event) => {
+      if (event.type === 'SET_GRID_ROOM') {
+        if (event.width === room.width && event.height === room.height) return;
+        room = { width: event.width, height: event.height };
+        if (phone) sendCharSize();
+        return;
+      }
       if (event.type === 'OBSERVE_CONTAINER') {
         // Measured beside the container, not in it: the container carries
         // the grid's own font when it is fitted to the window (App.tsx), and

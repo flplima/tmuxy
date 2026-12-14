@@ -142,6 +142,13 @@
   --tab-bg-active-hover: var(--lisa-bg);
   --tab-text-active: var(--lisa-fg);
   --tab-outline-active: 2px solid var(--lisa-fg);
+
+  /* Hard corners and flat paper, as every window is: a sidebar row's band is
+     square, and a minimized float's pill is paper with an ink edge, on no
+     soft shadow. */
+  --tree-row-radius: 0px;
+  --float-pill-bg: var(--lisa-bg);
+  --float-pill-shadow: none;
 }
 
 :root.theme-dark {
@@ -276,4 +283,11 @@
   --tab-bg-active-hover: var(--lisa-bg);
   --tab-text-active: var(--lisa-fg);
   --tab-outline-active: 2px solid var(--lisa-fg);
+
+  /* Hard corners and flat paper, as every window is: a sidebar row's band is
+     square, and a minimized float's pill is paper with an ink edge, on no
+     soft shadow. */
+  --tree-row-radius: 0px;
+  --float-pill-bg: var(--lisa-bg);
+  --float-pill-shadow: none;
 }

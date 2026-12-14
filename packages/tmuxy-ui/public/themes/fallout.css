@@ -184,4 +184,8 @@
 
   /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #687350; /* 60% fg */
+  /* A state mark sits on the paper of the current tab and on the dark
+     active header: the dim ink reads at 3:1 on both. */
+  --mark-input-active: var(--fallout-light-fg-dim);
+  --mark-error-active: var(--fallout-light-fg-dim);
 }

@@ -15,6 +15,14 @@
   pointer-events: none;
 }
 
+/* In the status line's slot (TmuxStatusBar): one more item of the line, at
+   its right end, in its band rather than over the panes. */
+.float-queue.is-in-status {
+  position: static;
+  max-width: none;
+  margin: 0 var(--spacing-md) 0 var(--spacing-xl);
+}
+
 .float-queue-pill {
   display: inline-flex;
   align-items: center;
@@ -22,11 +30,11 @@
   max-width: 32ch;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  background: var(--bg-medium);
+  background: var(--float-pill-bg);
   color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: var(--tmuxy-small-font-size);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+  box-shadow: var(--float-pill-shadow);
   pointer-events: auto;
   /* The anchor for its ring. */
   position: relative;

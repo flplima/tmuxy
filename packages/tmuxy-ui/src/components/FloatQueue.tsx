@@ -1,7 +1,9 @@
 /**
- * The tab's minimized floats, as pills at the right end of its bottom edge,
- * the first minimized against the edge and the rest growing leftwards
- * (`@tmuxy-float-minimized`). Their panes keep running: a dev server or a
+ * The tab's minimized floats, as pills at the right end of the status line
+ * (`slot`), where they cover no pane's edge or text, the first minimized
+ * against the end and the rest growing leftwards (`@tmuxy-float-minimized`).
+ * While the line is not drawn they sit at the right end of the panes' bottom
+ * edge instead. Their panes keep running: a dev server or a
  * log tail stays one click away without covering the panes. A pill leads
  * with the pane's face, as its header does: the state while the pane has one
  * (working, waiting, failed, new output), else its program's icon. A click
@@ -11,6 +13,7 @@
  */
 
 import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAppSend, useAppSelector, usePane } from '../machines/appHooks';
 import { selectMinimizedFloats } from '../machines/selectors/panesAndSidebars';
 import { getTabText } from './paneTabDisplay';
@@ -77,14 +80,21 @@ function FloatPill({ paneId, arriving, pillBoxes }: PillProps) {
 export function FloatQueue({
   arriving,
   pillBoxes,
+  slot,
 }: {
   arriving: ReadonlySet<PaneId>;
   pillBoxes: PillBoxes;
+  /** The status line's slot, or null while the line is not drawn. */
+  slot: HTMLElement | null;
 }) {
   const minimized = useAppSelector(selectMinimizedFloats);
   if (minimized.length === 0) return null;
-  return (
-    <div className="float-queue" role="toolbar" aria-label="Minimized floats">
+  const queue = (
+    <div
+      className={`float-queue${slot ? ' is-in-status' : ''}`}
+      role="toolbar"
+      aria-label="Minimized floats"
+    >
       {/* Newest first, so the DOM reads left to right as the pills sit. */}
       {[...minimized].reverse().map((float) => (
         <FloatPill
@@ -96,4 +106,5 @@ export function FloatQueue({
       ))}
     </div>
   );
+  return slot ? createPortal(queue, slot) : queue;
 }

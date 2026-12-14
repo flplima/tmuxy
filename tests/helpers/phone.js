@@ -205,6 +205,21 @@ async function waitForPhoneGrid(page) {
   );
 }
 
+/** Tap the centre of the first visible element matching `selector` whose text is `text`. */
+async function tapText(page, selector, text) {
+  const point = await page.evaluate(
+    ({ s, t }) => {
+      const el = [...document.querySelectorAll(s)].find((e) => e.textContent.trim() === t);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    },
+    { s: selector, t: text },
+  );
+  if (!point) throw new Error(`nothing to tap: ${selector} "${text}"`);
+  await page.touchscreen.tap(point.x, point.y);
+}
+
 module.exports = {
   PHONE,
   phoneContext,
@@ -220,4 +235,5 @@ module.exports = {
   doubleTapTerminal,
   boxOf,
   waitForPhoneGrid,
+  tapText,
 };

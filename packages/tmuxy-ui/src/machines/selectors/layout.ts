@@ -203,14 +203,27 @@ export const selectContainerSize = createMemoizedSelector(
 );
 
 /**
- * The theme's inner pane padding as drawn: only where this client sizes the
- * window to its own container (the `smallest` policy, off the phone). A grid
+ * The theme's inner pane padding as drawn: where this client sizes the window
+ * to its own container (the `smallest` policy), and on a phone, whose 80
+ * columns are cut narrower for it instead (`selectPaddingTakesCells`). A grid
  * sized for another client or fixed by `@tmuxy-size` has no room to give.
  */
 export function selectPanePadding(
   context: Pick<AppMachineContext, 'panePadding' | 'phoneLayout' | 'sizePolicy'>,
 ): number {
-  return context.phoneLayout || context.sizePolicy.mode !== 'smallest' ? 0 : context.panePadding;
+  if (context.phoneLayout) return context.panePadding;
+  return context.sizePolicy.mode !== 'smallest' ? 0 : context.panePadding;
+}
+
+/**
+ * Whether the padding is paid in cells the window gives up. Not on a phone:
+ * its window is always 80 × 24, and its cell is cut from the width less the
+ * room (sizeActor's `SET_GRID_ROOM`).
+ */
+export function selectPaddingTakesCells(
+  context: Pick<AppMachineContext, 'panePadding' | 'phoneLayout' | 'sizePolicy'>,
+): boolean {
+  return !context.phoneLayout && selectPanePadding(context) > 0;
 }
 
 export const selectGridDimensions = createMemoizedSelector(

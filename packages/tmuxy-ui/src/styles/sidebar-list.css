@@ -19,7 +19,7 @@
   height: calc(var(--line-height-terminal) * 0.85);
   margin-inline: var(--spacing-md);
   padding-inline-end: var(--spacing-lg);
-  border-radius: 6px;
+  border-radius: var(--tree-row-radius);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;

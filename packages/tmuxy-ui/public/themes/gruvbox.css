@@ -152,4 +152,6 @@
 
   /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #b89759;
+  /* The error mark on the dark active header: the red a step lighter. */
+  --mark-error-active: #cc241d;
 }

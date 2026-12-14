@@ -50,6 +50,7 @@ function SidebarInner({ side }: { side: 'left' | 'right' }) {
   const layout = useAppSelector(selectSidebarLayout);
   const open = side === 'left' ? layout.leftOpen : layout.rightOpen;
   const width = side === 'left' ? layout.leftWidth : layout.rightWidth;
+  const padding = side === 'left' ? layout.leftPadding : layout.rightPadding;
   const focused = useAppSelector((ctx) => selectSidebarHoldsKeyboard(ctx, side));
   const startFailed = useAppSelector((ctx) => ctx.sidebars[side].startFailed);
   const pane = useAppSelector(selectPane);
@@ -65,6 +66,7 @@ function SidebarInner({ side }: { side: 'left' | 'right' }) {
     <SidebarColumn
       side={side}
       width={width}
+      padding={padding}
       focused={focused}
       pane={pane}
       startFailed={startFailed}

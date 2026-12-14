@@ -165,7 +165,8 @@
   --pane-inset: 0px;
   /* Room between a tiled pane's card and its text, on every side. The window
      gives it up in whole cells (domain/paneSlack.ts), so a pane with fewer
-     splits beside it gets more, and its text sits centred in the card. */
+     splits beside it gets more, and its text sits centred in the card. A
+     float and a column's terminal grow their frame by it instead. */
   --pane-padding: 0px;
   --pane-radius: 0px;
   --pane-outline-width: 1px;
@@ -236,6 +237,11 @@
   --mark-error-active: var(--error-color);
   /* The veil behind a float or a dialog. */
   --backdrop-bg: rgba(0, 0, 0, 0.6);
+  /* A sidebar row's band (the tree's, a list's): its corners. */
+  --tree-row-radius: 6px;
+  /* A minimized float's pill (FloatQueue): its ground and its shadow. */
+  --float-pill-bg: var(--bg-medium);
+  --float-pill-shadow: 0 2px 8px rgb(0 0 0 / 30%);
 
   --transition-fast: 0.1s ease;
   --transition-normal: 0.15s ease;

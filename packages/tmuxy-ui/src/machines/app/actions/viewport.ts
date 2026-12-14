@@ -4,10 +4,39 @@ import { PHONE_COLS, PHONE_ROWS } from '../../../infra/dom/phoneLayout';
 import { fittedGridCell } from '../helpers';
 import { gridExtent } from '../../../domain/paneGeometry';
 import { paddingRoom, slackCells } from '../../../domain/paneSlack';
-import { selectPanePadding } from '../../selectors/layout';
+import { selectPanePadding, selectPaddingTakesCells } from '../../selectors/layout';
 import { fixedGridSize } from '../../../domain/gridFit';
 import { cellSizeClaim, formatCellPx } from '../../../domain/cellSize';
 import { TmuxOp } from '../../../domain/commands';
+
+/**
+ * The cells the theme's inner pane padding takes off the size asked for: the
+ * room the window's panes need for it (domain/paneSlack.ts). A phone keeps
+ * its 80 × 24 and gives up none: its cell is cut from what the room leaves,
+ * so the room goes to the size actor instead.
+ */
+function paddingReserve(
+  context: Pick<
+    Ctx,
+    | 'panes'
+    | 'windows'
+    | 'activeWindowId'
+    | 'charWidth'
+    | 'charHeight'
+    | 'panePadding'
+    | 'phoneLayout'
+    | 'sizePolicy'
+  >,
+  enqueue: EnqueueAction,
+): { cols: number; rows: number } {
+  const windowPanes = context.panes.filter((p) => p.windowId === context.activeWindowId);
+  const tree = context.windows.find((w) => w.id === context.activeWindowId)?.paneTree ?? null;
+  const room = paddingRoom(windowPanes, tree, selectPanePadding(context));
+  if (context.phoneLayout) enqueue(sendTo('size', { type: 'SET_GRID_ROOM' as const, ...room }));
+  return selectPaddingTakesCells(context)
+    ? slackCells(room, context.charWidth, context.charHeight)
+    : { cols: 0, rows: 0 };
+}
 
 /**
  * Bring tmux's window to `target`, the size this client asks for: report it
@@ -52,13 +81,7 @@ export function syncClientSize(
     rows: context.totalHeight,
   });
   if (grid.cols <= 0) return;
-  const windowPanes = context.panes.filter((p) => p.windowId === context.activeWindowId);
-  const tree = context.windows.find((w) => w.id === context.activeWindowId)?.paneTree ?? null;
-  const reserve = slackCells(
-    paddingRoom(windowPanes, tree, selectPanePadding(context)),
-    context.charWidth,
-    context.charHeight,
-  );
+  const reserve = paddingReserve(context, enqueue);
   const target = {
     cols: Math.max(1, asked.cols - reserve.cols),
     rows: Math.max(1, asked.rows - reserve.rows),
@@ -89,7 +112,7 @@ export function fetchState(
   enqueue: EnqueueAction,
   asked: { cols: number; rows: number },
 ): boolean {
-  const sizeOwed = selectPanePadding(context) > 0;
+  const sizeOwed = selectPaddingTakesCells(context);
   const size = sizeOwed ? { cols: 0, rows: 0 } : asked;
   enqueue(assign({ sizeOwed }));
   enqueue(sendTo('tmux', { type: 'FETCH_INITIAL_STATE' as const, ...size }));

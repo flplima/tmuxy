@@ -373,32 +373,53 @@ describe('theme faces', () => {
     },
   );
 
-  // A needs-input or error mark on the active ground is a graphic, held to
-  // 3:1 there: on the current tab when it has a ground of its own, and on the
-  // active pane header when the face sets that ground. The marks are
-  // --mark-input-active and --mark-error-active (the base's orange and red):
-  // lisa's ink tab hid them in ink, charmmy's accent tab and header hid its
-  // pink and orange ones until it drew them white.
-  const markGrounds = (f: Face): Array<[string, Rgb]> => [
-    ...(resolve(f.vars, 'var(--tab-bg-active)') !== 'transparent'
-      ? [['active tab', colorOf(f, '--tab-bg-active')] as [string, Rgb]]
-      : []),
-    ...(declares(f, '--pane-header-bg-active')
-      ? [['active header', headerOf(f).activeGround] as [string, Rgb]]
-      : []),
-  ];
-  it.each(FACES.filter((f) => markGrounds(f).length > 0).map((f) => [f.name, f] as const))(
-    '%s: a state mark reads on the active tab and the active header',
+  // A needs-input or error mark is a graphic, held to 3:1 on every ground it
+  // sits on: the plain marks (--accent-orange, --error-color) on the tab strip
+  // and an inactive pane header, and the marks on the active ground
+  // (--mark-input-active, --mark-error-active, the base's orange and red) on
+  // the current tab and the active pane header. lisa's ink tab hid them in
+  // ink, charmmy's accent tab and header hid its pink and orange ones until it
+  // drew them white, and nord's dark red sank into its chrome.
+  const markGrounds = (f: Face): Array<[string, string, Rgb]> => {
+    const window = colorOf(f, '--window-bg-rgb');
+    const tab = resolve(f.vars, 'var(--tab-bg-active)');
+    const h = headerOf(f);
+    return [
+      ['--accent-orange', 'tab strip', window],
+      ['--error-color', 'tab strip', window],
+      ['--accent-orange', 'inactive header', h.inactiveGround],
+      ['--error-color', 'inactive header', h.inactiveGround],
+      ...(['--mark-input-active', '--mark-error-active'] as const).flatMap(
+        (mark): Array<[string, string, Rgb]> => [
+          [mark, 'active tab', tab === 'transparent' ? window : rgbOf(tab)],
+          [mark, 'active header', h.activeGround],
+        ],
+      ),
+    ];
+  };
+  it.each(FACES.map((f) => [f.name, f] as const))(
+    '%s: a state mark reads at 3:1 on the tabs and the pane headers',
     (_, face) => {
-      for (const mark of ['--mark-input-active', '--mark-error-active']) {
-        for (const [where, ground] of markGrounds(face)) {
-          const what = `${mark} on the ${where}`;
-          expect({ what, ok: contrast(colorOf(face, mark), ground) >= 3 }).toEqual({
-            what,
-            ok: true,
-          });
-        }
+      for (const [mark, where, ground] of markGrounds(face)) {
+        const what = `${mark} on the ${where}`;
+        expect({ what, ok: contrast(colorOf(face, mark), ground) >= 3 }).toEqual({
+          what,
+          ok: true,
+        });
       }
+    },
+  );
+
+  // Lisa's sheet: hard corners, 2px edges, flat paper. The shared tree rows
+  // were rounded and the minimized pill a grey chip on a soft shadow; its
+  // shapes square the one and draw the other as paper with an ink edge.
+  it.each(FACES.filter((f) => f.theme === 'lisa').map((f) => [f.name, f] as const))(
+    '%s: its sidebar rows and its float pill keep hard corners and flat paper',
+    (_, face) => {
+      expect(parseFloat(resolve(face.vars, 'var(--tree-row-radius)'))).toBe(0);
+      expect(resolve(face.vars, 'var(--float-pill-shadow)')).toBe('none');
+      expect(colorOf(face, '--float-pill-bg')).toEqual(colorOf(face, '--term-background'));
+      expect(colorOf(face, '--border-light')).toEqual(colorOf(face, '--term-foreground'));
     },
   );
 

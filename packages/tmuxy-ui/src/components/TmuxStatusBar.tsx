@@ -105,7 +105,12 @@ const AREA_CLASS: Readonly<Record<StatusArea, string>> = {
   'status.right': 'tmux-statusline-right',
 };
 
-export function TmuxStatusBar() {
+export function TmuxStatusBar({
+  floatQueueRef,
+}: {
+  /** The slot the minimized floats' pills are drawn in (FloatQueue), at the line's right end. */
+  floatQueueRef?: (el: HTMLDivElement | null) => void;
+} = {}) {
   const commandMode = useAppSelector(selectCommandMode);
   const statusMessage = useAppSelector(selectStatusMessage);
   const { totalWidth, totalHeight, charWidth, charHeight } = useAppSelector(selectGridDimensions);
@@ -182,6 +187,7 @@ export function TmuxStatusBar() {
             ))}
           </div>
         ))}
+        <div className="tmux-statusline-floats" ref={floatQueueRef} />
       </div>
       {menuOpen && <SessionMenu anchorRef={switcherRef} onClose={() => setMenuOpen(false)} />}
     </div>

@@ -5,7 +5,8 @@
  * each pane's text sits centred in its card. A click must still reach tmux at
  * the cell under the pointer, in a pane whose text is moved in from its edges;
  * a divider dragged must stay under the pointer, though a column there is not
- * a cell wide; and a page load tells tmux its size once, padding included.
+ * a cell wide; a page load tells tmux its size once, padding included; and a
+ * float and the docked terminal keep the same room round their text.
  */
 
 const {
@@ -24,9 +25,47 @@ const {
   splitPaneKeyboard,
   navigatePaneKeyboard,
   waitForPaneCount,
+  typeInTerminal,
+  pressEnter,
+  TMUXY_CLI,
+  waitForFloatModal,
+  openSidebarKeyboard,
 } = require('./helpers/layout-helpers');
 const { openSession } = require('./helpers/e2e-context');
-const { tmuxWindow } = require('./helpers/tmux-read');
+const { tmuxPanes, tmuxWindow, tmuxWindows } = require('./helpers/tmux-read');
+
+/**
+ * The room between a frame's edges and the text grid drawn in it, in px, on
+ * each side (the top measured from `below`, a header, when there is one), and
+ * the grid's own size; null while either is not drawn.
+ */
+async function textInFrame(page, frameSel, gridSel, belowSel = null) {
+  return page.evaluate(
+    ([f, g, b]) => {
+      const frame = document.querySelector(f);
+      const grid = document.querySelector(g);
+      if (!frame || !grid) return null;
+      const box = frame.getBoundingClientRect();
+      const text = grid.getBoundingClientRect();
+      const top = (b && document.querySelector(b)?.getBoundingClientRect().bottom) ?? box.top;
+      return {
+        left: text.left - box.left,
+        right: box.right - text.right,
+        top: text.top - top,
+        bottom: box.bottom - text.bottom,
+        width: text.width,
+        height: text.height,
+      };
+    },
+    [frameSel, gridSel, belowSel],
+  );
+}
+
+const FLOAT_FRAME = '.float-modal .modal-container';
+const FLOAT_GRID = '.float-modal .float-content .terminal-container';
+const FLOAT_HEADER = '.float-modal .pane-header';
+const DOCK_FRAME = '[data-testid="right-sidebar-content"] .sidebar-body';
+const DOCK_GRID = '[data-testid="right-sidebar-content"] .sidebar-terminal .terminal-container';
 
 /** The active pane's text grid inside its card: the room on each side, in px. */
 async function textInCard(page) {
@@ -219,6 +258,83 @@ describeE2E('Scenario 7d: a theme that pads its panes', {}, (ctx) => {
       'row',
       [3 * charHeight, -4 * charHeight + 2],
       charHeight,
+    );
+  }, 180000);
+
+  // A float's text sat flush against its frame, and the dock's against the
+  // column's edge, while a tiled pane had the theme's room round it. Both
+  // keep the cells tmux sized them to: the frame grows by the padding.
+  test('a float and the docked terminal keep the theme padding round their text, at the cells tmux has', async () => {
+    await ctx.setupPage();
+    await waitForShellPrompt(ctx.page);
+    const COLS = 40;
+    const ROWS = 8;
+    await typeInTerminal(ctx.page, `${TMUXY_CLI} pane float --width ${COLS} --height ${ROWS}`);
+    await pressEnter(ctx.page);
+    await waitForFloatModal(ctx.page, 20000);
+
+    // 1. Default: no padding, the grid against the frame's 1px line.
+    const flush = await waitForCondition(
+      ctx.page,
+      () => textInFrame(ctx.page, FLOAT_FRAME, FLOAT_GRID, FLOAT_HEADER),
+      10000,
+      'the float drawn',
+    );
+    expect(Math.round(flush.left)).toBe(1);
+    expect(Math.round(flush.right)).toBe(1);
+
+    // 2. Charmmy: 8px more on every side, the grid the same 40x8 cells, and
+    //    tmux's pane still 40 columns wide.
+    await pickTheme(ctx.page, 'Charmmy', 'charmmy');
+    const padded = await waitForCondition(
+      ctx.page,
+      async () => {
+        const now = await textInFrame(ctx.page, FLOAT_FRAME, FLOAT_GRID, FLOAT_HEADER);
+        const cell = await getCellSize(ctx.page);
+        return now &&
+          now.left >= 9 &&
+          Math.abs(now.left - now.right) <= 1 &&
+          Math.abs(now.top - now.bottom) <= 1 &&
+          Math.abs(now.width - COLS * cell.charWidth) <= 1
+          ? now
+          : null;
+      },
+      10000,
+      async () =>
+        `the float's text padded on every side: ${JSON.stringify(
+          await textInFrame(ctx.page, FLOAT_FRAME, FLOAT_GRID, FLOAT_HEADER),
+        )}`,
+    );
+    expect(padded.top).toBeGreaterThanOrEqual(8);
+    const floatPane = tmuxPanes(ctx.session.name, { session: true }).find((p) =>
+      tmuxWindows(ctx.session.name).some((w) => w.id === p.windowId && w.type === 'float'),
+    );
+    expect(floatPane?.width).toBe(COLS);
+    await ctx.page.keyboard.press('Escape');
+
+    // 3. The dock: its text 8px in from the column's edges, and its pane at
+    //    the column's 35 cells.
+    await openSidebarKeyboard(ctx.page, 'right');
+    const dock = await waitForCondition(
+      ctx.page,
+      async () => {
+        const now = await textInFrame(ctx.page, DOCK_FRAME, DOCK_GRID);
+        return now && now.left >= 8 && now.right >= 8 && now.top >= 8 ? now : null;
+      },
+      20000,
+      async () =>
+        `the dock's text padded: ${JSON.stringify(await textInFrame(ctx.page, DOCK_FRAME, DOCK_GRID))}`,
+    );
+    expect(Math.abs(dock.left - dock.right)).toBeLessThanOrEqual(1);
+    await waitForCondition(
+      ctx.page,
+      () => {
+        const win = tmuxWindows(ctx.session.name).find((w) => w.type === 'sidebar-right');
+        const pane = win && tmuxPanes(win.id).find((p) => p.windowId === win.id);
+        return pane?.width === 35;
+      },
+      10000,
+      "the dock's pane at its column's 35 cells",
     );
   }, 180000);
 

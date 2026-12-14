@@ -66,10 +66,13 @@ function setFly(el: HTMLElement, end: 'from' | 'to', fly: Fly) {
   el.style.setProperty(`--${end}-sy`, String(fly.sy));
 }
 
-/** The pill a float parks as, beside its overlay (FloatQueue renders both in one container). */
+/**
+ * The pill a float parks as: in the status line's slot, or beside its overlay
+ * while the line is not drawn (FloatQueue). Looked for in the float's app.
+ */
 export function pillOf(el: HTMLElement, paneId: string): HTMLElement | null {
-  const host = el.closest('.modal-overlay')?.parentElement;
-  return host?.querySelector<HTMLElement>(`[data-float-pill="${CSS.escape(paneId)}"]`) ?? null;
+  const app = el.closest('.app-container') ?? el.ownerDocument;
+  return app.querySelector<HTMLElement>(`[data-float-pill="${CSS.escape(paneId)}"]`);
 }
 
 export interface MotionStart {

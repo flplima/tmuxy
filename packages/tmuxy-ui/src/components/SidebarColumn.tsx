@@ -22,8 +22,10 @@ import type { TmuxPane } from '../domain/client';
 
 interface SidebarColumnProps {
   side: 'left' | 'right';
-  /** px */
+  /** px: its cells and the padding on each side. */
   width: number;
+  /** px: the theme's inner pane padding round a terminal it shows (selectSidebarLayout). */
+  padding: number;
   focused: boolean;
   /** The column's pane, or null while its window is still being broken out. */
   pane: TmuxPane | null;
@@ -40,6 +42,7 @@ interface SidebarColumnProps {
 export const SidebarColumn = memo(function SidebarColumn({
   side,
   width,
+  padding,
   focused,
   pane,
   startFailed,
@@ -75,7 +78,13 @@ export const SidebarColumn = memo(function SidebarColumn({
       // stylesheet can pin the column to it on all four axes: `flex: 0 0`
       // alone still lets a wide child stretch the column, silently desyncing
       // it from the cell count the backend sized the pane to.
-      style={{ '--sidebar-width': `${width}px`, ...cellVars } as CSSProperties}
+      style={
+        {
+          '--sidebar-width': `${width}px`,
+          '--sidebar-padding': `${padding}px`,
+          ...cellVars,
+        } as CSSProperties
+      }
       onClick={handleClick}
       data-testid={testId}
     >
@@ -83,12 +92,17 @@ export const SidebarColumn = memo(function SidebarColumn({
         <SidebarPane
           side={side}
           pane={pane}
+          padding={padding}
           focused={focused}
           startFailed={startFailed}
           onClose={onClose}
         />
       </div>
-      <SidebarResizeHandle side={side} windowId={pane?.windowId ?? null} width={width} />
+      <SidebarResizeHandle
+        side={side}
+        windowId={pane?.windowId ?? null}
+        width={width - 2 * padding}
+      />
     </aside>
   );
 });
@@ -126,12 +140,14 @@ function startCommand(panel: SidebarPanel): string {
 function SidebarPane({
   side,
   pane,
+  padding,
   focused,
   startFailed,
   onClose,
 }: {
   side: 'left' | 'right';
   pane: TmuxPane | null;
+  padding: number;
   focused: boolean;
   startFailed: boolean;
   onClose: () => void;
@@ -189,7 +205,7 @@ function SidebarPane({
     // Pinned to the row count the backend sized the pane to.
     <div
       className="sidebar-terminal"
-      style={right ? { height: pane.height * dock.lineHeight } : undefined}
+      style={right ? { height: pane.height * dock.lineHeight + 2 * padding } : undefined}
       data-pane-id={pane.tmuxId}
     >
       <TerminalPane
