@@ -22,6 +22,39 @@
   --to-sy: 1;
 }
 
+/* A float holding a pane group: as a group's card
+   (styles/pane-group-edge.css), no line over its header, and its side beside
+   the header stays only by the member shown, so no part of its frame lies on
+   a parked member's tab. What it draws outside its frame (its shadow) is
+   kept at the sides and below. */
+.float-modal .modal-container:has(.pane-tabs-group) {
+  --group-cut-bottom: calc(var(--pane-line) + var(--pane-header-height) - var(--pane-edge-width));
+  --group-side-left: var(--pane-line);
+  --group-side-right: var(--pane-line);
+  clip-path: polygon(
+    var(--group-side-left) var(--pane-line),
+    calc(100% - var(--group-side-right)) var(--pane-line),
+    calc(100% - var(--group-side-right)) var(--group-cut-bottom),
+    100% var(--group-cut-bottom),
+    100% -100vmax,
+    calc(100% + 100vmax) -100vmax,
+    calc(100% + 100vmax) calc(100% + 100vmax),
+    -100vmax calc(100% + 100vmax),
+    -100vmax -100vmax,
+    0 -100vmax,
+    0 var(--group-cut-bottom),
+    var(--group-side-left) var(--group-cut-bottom)
+  );
+}
+
+.float-modal .modal-container:has(.pane-tabs-group > .pane-tab-selected:first-child) {
+  --group-side-left: 0px;
+}
+
+.float-modal .modal-container:has(.pane-tabs-group > .pane-tab-selected:last-child) {
+  --group-side-right: 0px;
+}
+
 /* Closed: it fades back to the size it opened from, faster, speeding up. */
 .float-modal .modal-container[data-float-motion='leave'] {
   animation: float-leave 120ms cubic-bezier(0.4, 0, 1, 1) both;
