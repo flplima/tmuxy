@@ -102,6 +102,16 @@ notice (`control_mode/monitor_core/replies.rs`, the `ReportFailure` waiter), cli
 output, instead of dropping it. `prefix ?` is a client key and never reaches tmux; the
 help modal is native.
 
+## `confirm-before` Waits for a Key the Control Client Never Gets
+
+`confirm-before` without `-b` holds the command queue of the client that ran it until
+its y/n prompt is answered. Run on the control client, the prompt opens where no key
+reaches, so every later command of the app waits behind it and times out: tmux's own
+`prefix x` and `prefix &` froze the app. With `-b` nothing waits, but the prompt still
+cannot be answered. So the client never sends one: it asks in its own close question,
+or for any other command in its command prompt (`askBefore` in
+`tmuxy-ui/src/machines/app/dispatch.ts`, Q8 in INVARIANTS-CLIENT-MODEL.md).
+
 ## A Client With `$TMUX` Is "Nested" When Its Pty Reuses a Dead Pane's
 
 tmux refuses a client that has `TMUX` set and whose tty is one a pane records, dead panes included: a pane kept by `remain-on-exit` still records the pty it gave back, and the next pty opened gets that number. A tmuxy started from a pane (a supervisor restarted there) then could not attach at all. The control-mode client drops `TMUX` and `TMUX_PANE` (`control_mode/connection/spawn.rs`); `packages/tmuxy-core/tests/control_mode_nested.rs` holds it.

@@ -138,6 +138,7 @@ describe('stillPending', () => {
     guard: null,
     waitingOn: null,
     objections: [],
+    asked: false,
   };
 
   it('keeps the question while what it names is busy', () => {

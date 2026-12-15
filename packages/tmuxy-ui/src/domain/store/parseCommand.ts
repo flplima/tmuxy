@@ -134,22 +134,44 @@ export function tabPosition(command: string): number | null {
 const isCurrentPathFlag = (flag: Token, value: Token | undefined) =>
   flag.bare && flag.word === '-c' && value?.word === '#{pane_current_path}';
 
+/** A `confirm-before`: the prompt it would show and the command it asks about. */
+export interface ConfirmBefore {
+  readonly prompt: string | null;
+  /** Empty when nothing follows the flags. */
+  readonly command: string;
+}
+
+/**
+ * `confirm-before [-by] [-c key] [-p prompt] [-t client] command` (alias
+ * `confirm`) read into its prompt and the command it asks about; null for any
+ * other command. A one-word command comes unquoted, a longer one as written.
+ */
+export function confirmBefore(command: string): ConfirmBefore | null {
+  const trimmed = command.trim();
+  const words = tokens(trimmed);
+  if (!/^confirm(-before)?$/.test(words[0]?.word ?? '')) return null;
+  let prompt: string | null = null;
+  let i = 1;
+  while (i < words.length) {
+    const flag = words[i].word;
+    if (/^-[by]+$/.test(flag)) i++;
+    else if (/^-[pct]$/.test(flag) && i + 1 < words.length) {
+      if (flag === '-p') prompt = words[i + 1].word;
+      i += 2;
+    } else break;
+  }
+  const rest = words.slice(i);
+  if (rest.length === 0) return { prompt, command: '' };
+  return { prompt, command: rest.length === 1 ? rest[0].word : trimmed.slice(rest[0].start) };
+}
+
 /**
  * What a bound command does, for matching it to a menu item's: a split or a
  * new window that starts in the pane's directory is still that split or
  * window, and a kill that asks first (tmux's own `x`) is still that kill.
  */
 export function boundAction(command: string): string {
-  let action = command.trim();
-  const words = tokens(action);
-  if (words[0]?.word === 'confirm-before') {
-    let i = 1;
-    while (i < words.length && /^-[by]+$/.test(words[i].word)) i++;
-    while (i < words.length && /^-[pct]$/.test(words[i].word)) i += 2;
-    const rest = words.slice(i);
-    if (rest.length === 0) return '';
-    action = rest.length === 1 ? rest[0].word : action.slice(rest[0].start);
-  }
+  const action = confirmBefore(command)?.command ?? command.trim();
   const all = tokens(action);
   let out = '';
   let from = 0;

@@ -19,8 +19,20 @@ import { selectWindowTarget, stripTabs } from '../../domain/windows';
 import { isMultiStep } from '../../domain/opTraits';
 import { throughMirror } from '../../domain/paneMirror';
 import { realId, type PaneId, type WindowId } from '../../domain/ids';
-import { parseCommandToOp, tabPosition } from '../../domain/store/parseCommand';
-import { answerGuards, heldClose, type GuardModel } from '../../domain/closeGuard';
+import {
+  confirmBefore,
+  parseCommandToOp,
+  stripPin,
+  tabPosition,
+  type ConfirmBefore,
+} from '../../domain/store/parseCommand';
+import {
+  answerGuards,
+  askedClose,
+  heldClose,
+  type GuardModel,
+  type PendingClose,
+} from '../../domain/closeGuard';
 import { guardedCloses } from '../../domain/plugins';
 import { selectKeyFocusPane } from '../selectors/keyboard';
 import { getActivePaneInGroup } from '../selectors/panesAndSidebars';
@@ -163,17 +175,44 @@ function routeOp(
     !confirmed && context.confirmClose
       ? heldClose(op, wire, guardModel(wire, context), guardedCloses(context.plugins))
       : null;
-  if (held?.guard) {
-    const ticket = ++guardTickets;
-    enqueue.raise({ type: 'REQUEST_CLOSE_CONFIRM', pending: { ...held, waitingOn: ticket } });
-    enqueue(sendTo('tmux', { type: 'RUN_CLOSE_GUARDS' as const, ...held.guard, ticket }));
-    return;
-  }
-  if (held) {
+  if (held) holdClose(held, enqueue);
+  else routeFreeOp(op, wire, context, enqueue);
+}
+
+/** Show the question a close is held for, the guards asked first when some guard it. */
+function holdClose(held: PendingClose, enqueue: Enqueue) {
+  if (!held.guard) {
     enqueue.raise({ type: 'REQUEST_CLOSE_CONFIRM', pending: held });
     return;
   }
-  routeFreeOp(op, wire, context, enqueue);
+  const ticket = ++guardTickets;
+  enqueue.raise({ type: 'REQUEST_CLOSE_CONFIRM', pending: { ...held, waitingOn: ticket } });
+  enqueue(sendTo('tmux', { type: 'RUN_CLOSE_GUARDS' as const, ...held.guard, ticket }));
+}
+
+/**
+ * A `confirm-before` (tmux's own `prefix x` and `prefix &`) never goes to
+ * tmux: its prompt would open on the control client, which no key reaches,
+ * and tmux would hold every later command of the app behind it. The client
+ * asks instead: a close in its close question, whatever is busy; any other
+ * command in the command prompt, filled in, where Enter runs it and Escape
+ * drops it. The pin stays on the command it asks about.
+ */
+function askBefore(asked: ConfirmBefore, pin: string, context: Ctx, enqueue: Enqueue) {
+  if (!asked.command) return;
+  const wire = pin + asked.command;
+  const op = parseCommandToOp(wire);
+  const pending = askedClose(op, wire, guardModel(wire, context), guardedCloses(context.plugins));
+  if (pending) {
+    holdClose(pending, enqueue);
+    return;
+  }
+  enqueue.raise({
+    type: 'OPEN_COMMAND_PROMPT',
+    prompt: asked.prompt,
+    initial: asked.command,
+    template: null,
+  });
 }
 
 /** Route an op nothing holds back: to the client's own handling, or the store. */
@@ -332,6 +371,13 @@ export const dispatchActions = {
     const positioned = position !== null ? stripTabs(context.windows)[position - 1] : undefined;
     if (positioned) {
       routeOp(TmuxOp.SelectWindow({ target: positioned.id }), undefined, context, enqueue);
+      return;
+    }
+
+    const unpinned = stripPin(command);
+    const asked = confirmBefore(unpinned);
+    if (asked) {
+      askBefore(asked, command.slice(0, command.length - unpinned.length), context, enqueue);
       return;
     }
 
