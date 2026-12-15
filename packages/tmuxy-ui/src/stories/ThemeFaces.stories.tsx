@@ -268,7 +268,9 @@ async function shot(rect: { x: number; y: number; width: number; height: number 
 
 /**
  * The pixels within `depth` of a box's edges (top, left, bottom, right) that
- * are the colour given, give or take what the eye cannot tell apart.
+ * are the colour given, give or take what the eye cannot tell apart. A corner
+ * counts for the top or bottom alone, so a line along the bottom is not read
+ * as a side.
  */
 async function edgePixelsOf(el: Element, colour: number[], depth = 3) {
   const r = el.getBoundingClientRect();
@@ -287,8 +289,9 @@ async function edgePixelsOf(el: Element, colour: number[], depth = 3) {
       const near = [0, 1, 2].every((c) => Math.abs(image.data[i + c] - colour[c]) <= 24);
       if (!near) continue;
       if (y < depth) found.top++;
-      if (x < depth) found.left++;
       if (y >= image.height - depth) found.bottom++;
+      if (y < depth || y >= image.height - depth) continue;
+      if (x < depth) found.left++;
       if (x >= image.width - depth) found.right++;
     }
   }
@@ -297,11 +300,11 @@ async function edgePixelsOf(el: Element, colour: number[], depth = 3) {
 
 /**
  * A group of three in the pane with the keyboard, beside a plain pane: the
- * member shown is boxed in the pane's edge (the focus colour) and the pane
- * keeps its outline, but no part of that edge lies on a parked member's tab,
- * on its top, sides or bottom. The line under the header used to be drawn in
- * the focus colour under every member, and the pane's outline ran up the side
- * of a parked member at the end of the strip.
+ * member shown is boxed in the pane's edge (the focus colour), the pane keeps
+ * its outline, and the line under the header, between the tabs and the
+ * pane's text, is that edge under every member. No other part of it lies on
+ * a parked member's tab: not its top or sides. The pane's outline used to run
+ * up the side of a parked member at the end of the strip.
  */
 function groupParkedEdge(theme: Theme, mode: Mode): Story {
   return {
@@ -364,9 +367,9 @@ function groupParkedEdge(theme: Theme, mode: Mode): Story {
         expect(isFocus(getComputedStyle(card).outlineColor)).toBe(true);
       }
       expect(isFocus(getComputedStyle(shown, '::before').borderTopColor)).toBe(true);
-      // The line under the header, which runs under the parked members, is
-      // not the pane's focus colour.
-      expect(isFocus(getComputedStyle(header, '::after').backgroundColor)).toBe(false);
+      // The line under the header, which runs under the parked members too,
+      // is the pane's focus colour.
+      expect(isFocus(getComputedStyle(header, '::after').backgroundColor)).toBe(true);
       // Nothing a parked tab draws of its own is in the focus colour.
       for (const tab of parked) {
         const style = getComputedStyle(tab);
@@ -383,21 +386,19 @@ function groupParkedEdge(theme: Theme, mode: Mode): Story {
       }
 
       // What is drawn there, where the story probe lends a screenshot: the
-      // focus colour on the edges of the member shown, on none of a parked
-      // member's.
+      // focus colour on the edges of the member shown, and on a parked
+      // member's bottom (the line under the header) alone.
       const shownEdges = await edgePixelsOf(shown, focus);
       if (!shownEdges) return;
       expect(shownEdges.top).toBeGreaterThan(0);
       expect(shownEdges.bottom).toBeGreaterThan(0);
       for (const tab of parked) {
-        expect({
+        const { bottom, ...rest } = (await edgePixelsOf(tab, focus))!;
+        expect({ tab: tab.getAttribute('data-pane-tab'), bottom: bottom > 0, ...rest }).toEqual({
           tab: tab.getAttribute('data-pane-tab'),
-          ...(await edgePixelsOf(tab, focus)),
-        }).toEqual({
-          tab: tab.getAttribute('data-pane-tab'),
+          bottom: true,
           top: 0,
           left: 0,
-          bottom: 0,
           right: 0,
         });
       }
