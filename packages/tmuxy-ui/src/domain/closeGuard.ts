@@ -44,6 +44,8 @@ export interface PendingClose {
   readonly waitingOn: number | null;
   /** What the guards said against it. */
   readonly objections: readonly Objection[];
+  /** Asked for by the command itself (`confirm-before`): asked even when nothing objects. */
+  readonly asked: boolean;
 }
 
 /** What `run_close_guards` is asked: the close's event and its pane (`%N`) or tab (`@N`). */
@@ -91,7 +93,7 @@ const KILL =
  * window or the session; any other target (an index, a name) could be any
  * pane, so every pane counts. A respawn ends a program only with `-k`. Not
  * read: a verb shortened to a prefix (`kill-p`), and a kill wrapped in another
- * command (`if-shell`, `run-shell`, `confirm-before`).
+ * command (`if-shell`, `run-shell`); the dispatcher unwraps `confirm-before`.
  */
 function closedByCommand(command: string, model: GuardModel): Closed | null {
   const match = KILL.exec(command.trim());
@@ -233,12 +235,37 @@ export function heldClose(
   model: GuardModel,
   guarded: ReadonlySet<GuardEvent>,
 ): PendingClose | null {
+  const pending = askedClose(op, wire, model, guarded);
+  return pending && (pending.busy.length > 0 || pending.guard)
+    ? { ...pending, asked: false }
+    : null;
+}
+
+/**
+ * The question for a close the command asks about itself (`confirm-before
+ * kill-pane`, tmux's own `prefix x`): asked whatever is busy, the guards still
+ * called. Null when `op` closes nothing the client can read.
+ */
+export function askedClose(
+  op: TmuxOp,
+  wire: string | undefined,
+  model: GuardModel,
+  guarded: ReadonlySet<GuardEvent>,
+): PendingClose | null {
   const closed = closedPanes(op, model);
   if (!closed) return null;
   const busy = busyOf(closed.panes);
   const guard = closed.guard && guarded.has(closed.guard.event) ? closed.guard : null;
-  if (busy.length === 0 && !guard) return null;
-  return { op, wire, scope: closed.scope, busy, guard, waitingOn: null, objections: [] };
+  return {
+    op,
+    wire,
+    scope: closed.scope,
+    busy,
+    guard,
+    waitingOn: null,
+    objections: [],
+    asked: true,
+  };
 }
 
 /** What a guard call's answer makes of the close waiting on it. */
@@ -257,7 +284,7 @@ export function answerGuards(
 ): GuardsAnswer {
   if (!pending || pending.waitingOn !== ticket) return { kind: 'stale' };
   const answered = { ...pending, waitingOn: null, objections };
-  return objections.length === 0 && pending.busy.length === 0
+  return objections.length === 0 && pending.busy.length === 0 && !pending.asked
     ? { kind: 'close', pending: answered }
     : { kind: 'ask', pending: answered };
 }

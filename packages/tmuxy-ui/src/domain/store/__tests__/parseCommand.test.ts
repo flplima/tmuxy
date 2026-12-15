@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  confirmBefore,
   boundAction,
   commandListParts,
   commandWords,
@@ -76,6 +77,29 @@ describe('tabPosition', () => {
     expect(tabPosition(pinPrefix(wid('@1'), pid('%2')) + 'select-window -t 3')).toBe(3);
     expect(tabPosition('select-window -t @3')).toBeNull();
     expect(tabPosition('select-window -t 3 \\; kill-pane')).toBeNull();
+  });
+});
+
+describe('confirmBefore', () => {
+  it('reads the prompt and the command asked about, past every flag', () => {
+    expect(confirmBefore('confirm-before -p "kill-pane #P? (y/n)" kill-pane')).toEqual({
+      prompt: 'kill-pane #P? (y/n)',
+      command: 'kill-pane',
+    });
+    expect(confirmBefore('confirm -by -c Y -t /dev/pts/1 "kill-window -t @2"')).toEqual({
+      prompt: null,
+      command: 'kill-window -t @2',
+    });
+    expect(confirmBefore('confirm-before -p go? kill-pane -t %3')).toEqual({
+      prompt: 'go?',
+      command: 'kill-pane -t %3',
+    });
+    expect(confirmBefore('confirm-before -y')).toEqual({ prompt: null, command: '' });
+  });
+
+  it('is null for any other command', () => {
+    expect(confirmBefore('kill-pane')).toBeNull();
+    expect(confirmBefore('display-message "confirm-before"')).toBeNull();
   });
 });
 

@@ -295,3 +295,75 @@ describe('closing a pane a plugin guards', () => {
     });
   });
 });
+
+describe("a `confirm-before` (tmux's own prefix x) is asked in the app, never sent to tmux", () => {
+  // Its prompt would open on the control client, which no key reaches, and
+  // tmux would hold every later command of the app behind it.
+  const PIN = `select-window -t ${W1} \\; select-pane -t ${SHELL} \\; `;
+  const PREFIX_X = `${PIN}confirm-before -p "kill-pane #P? (y/n)" kill-pane`;
+
+  function bound(context: { confirmClose?: boolean; guards?: ReadonlyArray<'pane.close'> } = {}) {
+    const store = recorder();
+    const tmux = recorder();
+    const actor = startApp({
+      actors: { tmuxStoreActor: store.logic, tmuxActor: tmux.logic },
+      context: {
+        panes: [modelPane(AGENT, W1, { active: true }), modelPane(SHELL, W1)],
+        windows: [modelWindow(W1, 1, { active: true })],
+        activePaneId: AGENT,
+        activeWindowId: W1,
+        confirmClose: context.confirmClose ?? true,
+        plugins: context.guards
+          ? [{ name: 'git', actions: [], linkHosts: [], textLinks: false, guards: context.guards }]
+          : [],
+      },
+    });
+    const wires = () => store.received.filter((e) => e.op).map((e) => e.wire as string | undefined);
+    const toTmux = () => JSON.stringify([store.received, tmux.received]);
+    const pending = () => actor.getSnapshot().context.pendingClose;
+    return { actor, tmux, wires, toTmux, pending };
+  }
+
+  it('a close is asked about even when its pane is idle; Cancel keeps it, yes sends the pinned kill', () => {
+    for (const confirmClose of [true, false]) {
+      const { actor, wires, toTmux, pending } = bound({ confirmClose });
+      actor.send({ type: 'SEND_TMUX_COMMAND', command: PREFIX_X });
+      expect(pending()).toMatchObject({ scope: 'pane', busy: [], asked: true });
+      actor.send({ type: 'CANCEL_CLOSE' });
+      expect(wires()).toEqual([]);
+
+      actor.send({ type: 'SEND_TMUX_COMMAND', command: PREFIX_X });
+      actor.send({ type: 'CONFIRM_CLOSE' });
+      expect(pending()).toBeNull();
+      expect(wires()).toEqual([`${PIN}kill-pane`]);
+      expect(toTmux()).not.toContain('confirm-before');
+    }
+  });
+
+  it("a guard's silence does not close it: the question stays for the user", () => {
+    const { actor, tmux, wires, pending } = bound({ guards: ['pane.close'] });
+    actor.send({ type: 'SEND_TMUX_COMMAND', command: PREFIX_X });
+    const [call] = tmux.received.filter((e) => e.type === 'RUN_CLOSE_GUARDS');
+    expect(call).toMatchObject({ event: 'pane.close', target: SHELL });
+    actor.send({ type: 'CLOSE_GUARDS_ANSWERED', ticket: call.ticket, objections: [] } as never);
+    expect(pending()).toMatchObject({ waitingOn: null, asked: true });
+    expect(wires()).toEqual([]);
+    actor.send({ type: 'CONFIRM_CLOSE' });
+    expect(wires()).toEqual([`${PIN}kill-pane`]);
+  });
+
+  it('any other command opens the command prompt with it filled in, and sends nothing', () => {
+    const { actor, wires, toTmux } = bound();
+    actor.send({
+      type: 'SEND_TMUX_COMMAND',
+      command: `${PIN}confirm-before -y -p "go?" "display-message hi"`,
+    });
+    expect(actor.getSnapshot().context.commandMode).toMatchObject({
+      prompt: 'go?',
+      input: 'display-message hi',
+      template: null,
+    });
+    expect(wires()).toEqual([]);
+    expect(toTmux()).not.toContain('confirm-before');
+  });
+});
