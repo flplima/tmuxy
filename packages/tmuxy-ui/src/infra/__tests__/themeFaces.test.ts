@@ -13,7 +13,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { mixOklab, withLightness, type Rgb } from './helpers/oklab';
+import { contrast, luminance, mixOklab, withLightness, type Rgb } from './helpers/oklab';
 
 /** The tmuxy-ui package. Not `new URL(…, import.meta.url)`: Vite rewrites that into an asset import. */
 const UI_DIR = resolvePath(fileURLToPath(import.meta.url), '../../../..');
@@ -101,19 +101,6 @@ function colorOf(face: Face, token: string): [number, number, number] {
   return rgbOf(resolve(face.vars, `var(${token})`));
 }
 
-function luminance([r, g, b]: [number, number, number]): number {
-  const lin = (c: number) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-
-function contrast(a: [number, number, number], b: [number, number, number]): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
 /**
  * The opaque colours a list of background layers paints with (a hex, or an
  * rgb() without alpha); translucent ones and `transparent` are left out.
@@ -135,9 +122,10 @@ const WHITE: Rgb = [255, 255, 255];
 
 /**
  * A pane header's colours on a face, as styles.css derives them: the ground
- * the pane's colour toward black (25%, 12% on a light face), the active one
- * the accent 75% of the way to black; the quiet text `--text-muted` at an
- * oklch lightness of at least 0.62 (at most 0.33 on a light face), a group's
+ * the pane's colour a step lighter (0.07 in oklch lightness, to 0.26 at
+ * least; 12% toward black on a light face), the active one the accent 75% of
+ * the way to black; the quiet text `--text-muted` at an oklch lightness of at
+ * least 0.77 (at most 0.33 on a light face), a group's
  * member shown a step (0.12) stronger, and the active text the accent at a
  * lightness of at least 0.7. `fallback` is what a webview without relative
  * colours draws instead: the text taken toward white (black) by a share.
@@ -156,19 +144,25 @@ function headerOf(face: Face, fallback = false) {
   };
 }
 
+function headerGround(pane: Rgb, light: boolean, fallback: boolean): Rgb {
+  if (light) return mixOklab(pane, 0.88, BLACK);
+  if (fallback) return pane.map((c) => Math.round(c * 0.88 + 255 * 0.12)) as Rgb;
+  return withLightness(pane, (l) => Math.max(l + 0.07, 0.26));
+}
+
 function deriveHeader(face: Face, fallback: boolean) {
   const light = face.mode === 'light';
   const muted = colorOf(face, '--text-muted');
   const accent = colorOf(face, '--theme-accent');
   const toward = light ? BLACK : WHITE;
   const inactiveText = fallback
-    ? mixOklab(muted, light ? 0.55 : 0.75, toward)
-    : withLightness(muted, (l) => (light ? Math.min(l, 0.33) : Math.max(l, 0.62)));
+    ? mixOklab(muted, 0.55, toward)
+    : withLightness(muted, (l) => (light ? Math.min(l, 0.33) : Math.max(l, 0.77)));
   const shownText = fallback
-    ? mixOklab(muted, light ? 0.35 : 0.5, toward)
+    ? mixOklab(muted, light ? 0.35 : 0.3, toward)
     : withLightness(inactiveText, (l) => l + (light ? -0.12 : 0.12));
   return {
-    inactiveGround: mixOklab(colorOf(face, '--term-background'), light ? 0.88 : 0.75, BLACK),
+    inactiveGround: headerGround(colorOf(face, '--term-background'), light, fallback),
     activeGround: mixOklab(accent, 0.25, BLACK),
     inactiveText,
     shownText,
@@ -337,6 +331,23 @@ describe('theme faces', () => {
       }
     },
   );
+
+  // The header of a pane without the keyboard is a lighter band over its
+  // text on a dark face. That pane is the theme's colour at 70% over the
+  // chrome, so it is lighter itself than --term-background. lisa draws its
+  // header with edges and pinstripes on the pane's own ink instead.
+  it.each(
+    FACES.filter((f) => f.mode === 'dark' && f.theme !== 'lisa').map((f) => [f.name, f] as const),
+  )('%s: an inactive pane header is visibly lighter than its pane', (_, face) => {
+    const term = colorOf(face, '--term-background');
+    const chrome = colorOf(face, '--window-bg-rgb');
+    const drawn = term.map((c, i) => Math.round(c * 0.7 + chrome[i] * 0.3)) as Rgb;
+    for (const fallback of [false, true]) {
+      const ground = headerOf(face, fallback).inactiveGround;
+      expect(luminance(ground)).toBeGreaterThan(luminance(drawn));
+      expect({ visible: contrast(ground, drawn) >= 1.15 }).toEqual({ visible: true });
+    }
+  });
 
   // A pattern laid over a pane header in a colour of its own (lisa's edges
   // and pinstripes) is drawn on the header's ground, never in it: in ink on

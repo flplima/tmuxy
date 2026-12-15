@@ -179,19 +179,20 @@
   --pane-shadow-active: var(--pane-shadow);
   /* A filter on the text of a pane the keyboard is not in. */
   --pane-inactive-filter: none;
-  /* The pane header. Its ground is a step under the pane: the pane's colour
-     taken 25% toward black (12% on a light face, below), so the header reads
-     as part of its pane and the active one, darker and tinted with the
-     accent, stands apart from it. Without the keyboard its title, icon and
+  /* The pane header. On a dark face its ground is a step lighter than the
+     pane: the pane's colour lifted 0.07 in oklch lightness, to 0.26 at least,
+     so it shows over a black pane too (a light face takes it 12% toward
+     black, below). The active one, darker and tinted with the accent, stands
+     apart from it. Without the keyboard its title, icon and
      ✕ are the muted text, its lightness kept where it reads on that ground,
      never the accent; a group's member shown there, the same gray a step
      stronger. The active header (and a float's)
      is the accent taken 75% of the way to black on every face, its text the
      accent lifted to a lightness that reads there. A theme may set each, and
      lay a pattern over either ground (--pane-header-pattern*). */
-  --pane-header-bg: color-mix(in oklab, var(--term-background) 75%, black);
+  --pane-header-bg: oklch(from var(--term-background) max(l + 0.07, 0.26) c h);
   --pane-header-bg-active: color-mix(in oklab, var(--theme-accent) 25%, black);
-  --pane-header-text-inactive: oklch(from var(--text-muted) max(l, 0.62) c h);
+  --pane-header-text-inactive: oklch(from var(--text-muted) max(l, 0.77) c h);
   --pane-header-text-shown: oklch(from var(--pane-header-text-inactive) calc(l + 0.12) c h);
   --pane-header-text-active: oklch(from var(--theme-accent) max(l, 0.7) c h);
   --pane-header-accent: var(--pane-header-text-active);
@@ -367,11 +368,13 @@
 }
 
 /* A webview without relative colours (WebKitGTK before 2.46): the header's
-   text taken toward white (toward black on a light face) by a fixed share. */
+   ground and text taken toward white (toward black on a light face) by a
+   fixed share. */
 @supports not (color: oklch(from red l c h)) {
   :root {
-    --pane-header-text-inactive: color-mix(in oklab, var(--text-muted) 75%, white);
-    --pane-header-text-shown: color-mix(in oklab, var(--text-muted) 50%, white);
+    --pane-header-bg: color-mix(in srgb, var(--term-background) 88%, white);
+    --pane-header-text-inactive: color-mix(in oklab, var(--text-muted) 55%, white);
+    --pane-header-text-shown: color-mix(in oklab, var(--text-muted) 30%, white);
     --pane-header-text-active: color-mix(in oklab, var(--theme-accent) 40%, white);
   }
 
