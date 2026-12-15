@@ -295,10 +295,25 @@ function guardTargetLive(guard: GuardCall, panes: readonly GuardPane[]): boolean
 }
 
 /**
+ * Whether the pane or tab a `confirm-before` close names is still there: the
+ * op's own target, else the pane its binding was pinned to. A close that names
+ * neither acts on whatever has the keyboard, which is always there.
+ */
+function askedTargetLive(pending: PendingClose, panes: readonly GuardPane[]): boolean {
+  const { op, wire } = pending;
+  if (op._tag === 'KillWindow' && op.windowId) return panes.some((p) => p.windowId === op.windowId);
+  const named = op._tag === 'KillPane' || op._tag === 'GroupClose' ? op.paneId : null;
+  const paneId = named ?? (wire ? /(?:^|;\s*)select-pane -t (%\d+)/.exec(wire)?.[1] : undefined);
+  return !paneId || panes.some((p) => p.tmuxId === paneId);
+}
+
+/**
  * The question as the panes are now: null once it asks about nothing (no
  * pane it named is still busy, no guard call is out and none objected), or
  * once the pane or tab its guards were asked about is gone, so a stale one
- * is not left up and a late answer finds nothing to bring back.
+ * is not left up and a late answer finds nothing to bring back. A question
+ * the command asked for itself (`confirm-before`) stays until it is answered
+ * or what it would close is gone.
  */
 export function stillPending(
   pending: PendingClose | null,
@@ -306,11 +321,13 @@ export function stillPending(
 ): PendingClose | null {
   if (!pending) return null;
   if (pending.guard && !guardTargetLive(pending.guard, panes)) return null;
+  if (pending.asked && !askedTargetLive(pending, panes)) return null;
   const busy = pending.busy.filter((held) => {
     const pane = panes.find((p) => p.tmuxId === held.paneId);
     return pane !== undefined && paneStateFor(pane) in BUSY_PANE_STATE_PHRASE;
   });
-  if (busy.length === 0 && pending.waitingOn === null && pending.objections.length === 0) {
+  const answered = pending.waitingOn === null && pending.objections.length === 0;
+  if (busy.length === 0 && answered && !pending.asked) {
     return null;
   }
   return busy.length === pending.busy.length ? pending : { ...pending, busy };
