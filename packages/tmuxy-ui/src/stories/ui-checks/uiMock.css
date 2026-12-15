@@ -540,9 +540,9 @@
 
 /* No line over a group's header: the pane's edge drops its top, and its
    side beside the header stays only by the member shown (pane-group-edge.css,
-   with its half-pixel slack); the line under the header is the quiet edge;
-   the member shown is boxed in the pane's edge all round, inside its own
-   share, over that line. Nothing of the edge lies on a parked member. */
+   with its half-pixel slack); the line under the header is the pane's edge,
+   under every member; the member shown is boxed in the pane's edge all
+   round, inside its own share, over that line. */
 .uim .uim-pane:has(> .uim-group-head) {
   --pane-edge-quiet: color-mix(in srgb, var(--border-medium) 35%, transparent);
   --pane-edge: var(--pane-edge-quiet);
@@ -581,7 +581,7 @@
 
 .uim .uim-pane .uim-group-head::after {
   height: var(--pane-edge-width);
-  background: var(--pane-edge-quiet);
+  background: var(--pane-edge);
 }
 
 .uim .uim-share-on,

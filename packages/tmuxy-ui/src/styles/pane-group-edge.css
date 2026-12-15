@@ -1,14 +1,15 @@
 /* A pane group's edge: the box around the member shown, the line under its
-   header, and the cut in the pane's own outline beside it, which together
-   keep the pane's edge (the focus colour in the active pane) off every
-   parked member. A float holding a group cuts its frame the same way
+   header, and the cut in the pane's own outline beside it. The line under
+   the header is the pane's edge (the focus colour in the active pane), under
+   every member, so it parts the header from the pane's text; the pane's edge
+   touches no parked member's top or sides. A float holding a group cuts its frame the same way
    (components/FloatPane.css). */
 
 /* A group's header has no top edge: the pane's edge drops its top, and the
    member shown is boxed instead, all round, in the pane's edge colour and
-   width. The line under the header is the quiet edge's, the pane's side
-   beside a parked member at either end is cut (below), and the box, drawn
-   over that line, carries the pane's edge under the member shown alone. The
+   width. The line under the header is the pane's edge, under every member,
+   the pane's side beside a parked member at either end is cut (below), and
+   the box is drawn over that line. The
    box is drawn inside the member's own share, so nothing moves and no
    neighbour takes a pixel of it: its right side lies on the member's own
    divider, and the divider before it is cleared. A side on the pane's own
@@ -27,7 +28,8 @@
 
 .pane-header:has(> .pane-tabs-group)::after {
   height: var(--pane-edge-width);
-  background: var(--pane-edge-quiet);
+  background: var(--pane-edge);
+  transition: background-color var(--transition-active);
 }
 
 .pane-tabs-group > .pane-tab-selected,
