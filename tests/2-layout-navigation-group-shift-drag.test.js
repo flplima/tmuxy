@@ -13,12 +13,14 @@ const {
   describeE2E,
   waitForPaneCount,
   splitPaneKeyboard,
+  clickPaneGroupAdd,
   waitForGroupTabs,
   assertLayoutInvariants,
   waitForCondition,
 } = require('./helpers/layout-helpers');
 const { tmuxPanes } = require('./helpers/tmux-read');
 const { settled } = require('./helpers/wait');
+const { dragSelect, runCommand, selectedText, shownRunRect } = require('./helpers');
 
 describeE2E('Scenario 5c: Join and leave a pane group by a Shift drag', {}, (ctx) => {
   /** A visible element's box, or null when it is not drawn. */
@@ -187,4 +189,39 @@ describeE2E('Scenario 5c: Join and leave a pane group by a Shift drag', {}, (ctx
     expect(Object.fromEntries(off)).toEqual({});
     await assertLayoutInvariants(page);
   }, 180000);
+
+  test('a member Shift-dragged by its tab leaves the text selected in the pane it crosses as it was', async () => {
+    await ctx.setupPage();
+    const page = ctx.page;
+    await clickPaneGroupAdd(page);
+    await waitForGroupTabs(page, 2);
+    await runCommand(page, 'seq 1000 1020', '1020');
+    await dragSelect(page, await shownRunRect(page, '.pane-layout-item', '1004'));
+    await waitForCondition(
+      page,
+      async () => (await selectedText(page)) === '1004',
+      5000,
+      'the drag to select 1004',
+    );
+
+    const reading = { what: 'the selected text' };
+
+    // Shift is down before the press, which a browser reads as "select up to here".
+    const tab = await boxOf('.pane-tab:not(.pane-tab-selected)');
+    const body = await boxOf('.pane-layout-item .terminal-content');
+    await page.keyboard.down('Shift');
+    await page.mouse.move(tab.x, tab.y);
+    await page.mouse.down();
+    await afterFrames(page, 2);
+    expect(await settled(() => selectedText(page), reading)).toBe('1004');
+    // Along the header, where the pointer is outside the text, then over it.
+    await page.mouse.move(tab.x - 30, tab.y, { steps: 4 });
+    await waitForBox('.pane-drag-chip', 'the member to be dragged');
+    await afterFrames(page, 2);
+    expect(await settled(() => selectedText(page), reading)).toBe('1004');
+    await page.mouse.move(body.left + 60, body.top + 160, { steps: 6 });
+    await afterFrames(page, 2);
+    expect(await settled(() => selectedText(page), reading)).toBe('1004');
+    await release();
+  }, 120000);
 });

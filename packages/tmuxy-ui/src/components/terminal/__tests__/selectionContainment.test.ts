@@ -152,4 +152,19 @@ describe('installSelectionContainment', () => {
     input.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
     expect(document.documentElement.hasAttribute(SELECTING_ATTR)).toBe(false);
   });
+
+  it('leaves the selection alone for a Shift press on the chrome, which drags a pane', () => {
+    const [left] = twoPanes();
+    const header = document.createElement('div');
+    document.body.appendChild(header);
+    uninstall = installSelectionContainment();
+    document.getSelection()!.setBaseAndExtent(left.text, 5, left.text, 9);
+
+    const shifted = { bubbles: true, button: 0, shiftKey: true, clientX: 90, clientY: -5 };
+    header.dispatchEvent(new MouseEvent('pointerdown', shifted));
+    expect(document.documentElement.hasAttribute(SELECTING_ATTR)).toBe(false);
+    window.dispatchEvent(new MouseEvent('pointerup', shifted));
+
+    expect(document.getSelection()!.toString()).toBe('pane');
+  });
 });

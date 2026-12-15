@@ -124,10 +124,13 @@ export function installSelectionContainment(): () => void {
   const onDown = (e: PointerEvent) => {
     end();
     if (e.button !== 0 || e.pointerType === 'touch') return;
+    // A press on the chrome selects nothing, with Shift held too: there Shift
+    // is the drag's own (a pane's tab or header dragged to a group).
+    const pressed = gridOf(e.target as Node | null);
+    if (!pressed) return;
     // Shift+click extends the selection there already is, from its own grid.
     const anchored = e.shiftKey ? gridOf(document.getSelection()?.anchorNode ?? null) : null;
-    const grid = anchored ?? gridOf(e.target as Node | null);
-    if (!grid) return;
+    const grid = anchored ?? pressed;
     origin = grid;
     follow(e);
     grid.classList.add(SELECTION_ORIGIN);
