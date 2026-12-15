@@ -13,6 +13,8 @@ const {
   waitForCondition,
 } = require('./helpers/layout-helpers');
 const { sendPrefixCommand } = require('./helpers/keyboard');
+const { tmuxyCli } = require('./helpers/cli');
+const { settled } = require('./helpers/wait');
 
 /** The close dialog as drawn: its box and question, or null when it is not on screen. */
 function closeDialog(page) {
@@ -35,7 +37,7 @@ function waitForDialog(page, shown, what) {
 }
 
 describeE2E('Scenario 4i: prefix x asks in the app, not in tmux', {}, (ctx) => {
-  test('prefix x asks → Escape keeps the pane and the app still drives tmux → prefix x, Enter closes it', async () => {
+  test('prefix x asks, and still asks after an update from tmux → Escape keeps the pane and the app still drives tmux → prefix x, Enter closes it', async () => {
     await ctx.setupPage();
     const { page } = ctx;
     await splitPaneKeyboard(page, 'vertical');
@@ -48,6 +50,20 @@ describeE2E('Scenario 4i: prefix x asks in the app, not in tmux', {}, (ctx) => {
     const viewport = page.viewportSize();
     expect(dialog.top).toBeGreaterThanOrEqual(0);
     expect(dialog.bottom).toBeLessThanOrEqual(viewport.height);
+
+    // An update from tmux while it is asked (the tab renamed) leaves it up.
+    tmuxyCli(['tab', 'rename', 'asked']);
+    await waitForCondition(
+      page,
+      () => page.evaluate(() => document.querySelector('.tab-list')?.textContent.includes('asked')),
+      10000,
+      'the renamed tab',
+    );
+    const kept = await settled(async () => (await closeDialog(page)) !== null, {
+      what: 'the close question after the update',
+      stableFor: 1000,
+    });
+    expect(kept).toBe(true);
 
     await page.keyboard.press('Escape');
     await waitForDialog(page, false, 'the question to go after Escape');

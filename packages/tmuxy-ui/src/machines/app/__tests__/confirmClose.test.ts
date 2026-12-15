@@ -340,6 +340,19 @@ describe("a `confirm-before` (tmux's own prefix x) is asked in the app, never se
     }
   });
 
+  it('the question stays through updates from tmux, and goes when its pane does', () => {
+    const { actor, pending } = bound();
+    actor.send({ type: 'SEND_TMUX_COMMAND', command: PREFIX_X });
+    const windows = [modelWindow(W1, 1, { active: true })];
+    const focus = { paneId: AGENT, windowId: W1 };
+    actor.send(
+      modelUpdate([modelPane(AGENT, W1, { active: true }), modelPane(SHELL, W1)], windows, focus),
+    );
+    expect(pending()).toMatchObject({ scope: 'pane', asked: true });
+    actor.send(modelUpdate([modelPane(AGENT, W1, { active: true })], windows, focus));
+    expect(pending()).toBeNull();
+  });
+
   it("a guard's silence does not close it: the question stays for the user", () => {
     const { actor, tmux, wires, pending } = bound({ guards: ['pane.close'] });
     actor.send({ type: 'SEND_TMUX_COMMAND', command: PREFIX_X });
