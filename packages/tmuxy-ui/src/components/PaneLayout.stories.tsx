@@ -149,7 +149,7 @@ function tokenProbes(root: HTMLElement) {
 
 /**
  * A pane header's bar is solid, from the theme's tokens: an inactive one the
- * pane taken toward black, the active one the accent taken most of the way
+ * pane a step lighter, the active one the accent taken most of the way
  * to black. Along its bottom runs a 1px line inside the row: the quiet title
  * over the bar, and under the active one the outline's colour. The active
  * title is the accent, lifted to read; the inactive one the quiet gray.
@@ -185,8 +185,8 @@ export const PaneHeaderGrayAndGruvboxAccent: Story = {
     await waitFor(
       () => {
         const seen = expectBars();
-        // The default dark face: a black bar, the active one a deep green.
-        expect(seen.inactive!.rgb).toEqual([0, 0, 0]);
+        // The default dark face: a gray bar over a black pane, the active one a deep green.
+        expect(seen.inactive!.rgb).toEqual([36, 36, 36]);
         expect(seen.active!.rgb).toEqual([0, 25, 0]);
       },
       { timeout: 8000 },

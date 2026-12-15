@@ -52,3 +52,18 @@ export function withLightness(colour: Rgb, lightness: (l: number) => number): Rg
   const [L, A, B] = toOklab(colour);
   return fromOklab([lightness(L), A, B]);
 }
+
+/** WCAG relative luminance. */
+export function luminance([r, g, b]: Rgb): number {
+  const lin = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** WCAG contrast ratio, the order of the two free. */
+export function contrast(a: Rgb, b: Rgb): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
