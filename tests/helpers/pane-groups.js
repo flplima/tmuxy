@@ -149,8 +149,11 @@ async function isHeaderGrouped(page) {
  */
 async function getGroupTabInfo(page) {
   return await page.evaluate(() => {
-    const tabs = document.querySelectorAll('.pane-tabs .pane-tab');
-    return Array.from(tabs).map((tab, index) => ({
+    // The member a switch parked is drawn as an inert copy while the next one fades in.
+    const tabs = [...document.querySelectorAll('.pane-tabs .pane-tab')].filter(
+      (t) => !t.closest('[inert]'),
+    );
+    return tabs.map((tab, index) => ({
       index,
       title: tab.querySelector('.pane-tab-title')?.textContent?.trim() || '',
       active:
@@ -216,7 +219,9 @@ async function startMemberSampler(page, tokens) {
     const sample = (source) => {
       const panes = [];
       for (const [id, token] of Object.entries(tokens)) {
-        for (const el of document.querySelectorAll(`[data-pane-id="${id}"]`)) {
+        for (const el of document.querySelectorAll(
+          `[data-pane-id="${id}"], [data-leaving-pane="${id}"]`,
+        )) {
           if (!el.querySelector('[role="log"]')) continue;
           const box = el.getBoundingClientRect();
           const drawn =
@@ -251,12 +256,12 @@ async function startMemberSampler(page, tokens) {
  * Stop the sampler once a painted frame has shown `target` with its text,
  * fully faded in, so the recording always holds the switch from its first
  * commit to its end, however late the frames come on a loaded machine.
- * Returns every sample, and those that drew a member without its text
- * (`blank`: on screen, its token missing, at any opacity: the fade makes
- * it visible within a frame or two, so its grid has to be full from the
- * first commit that puts it on screen).
+ * Throws, naming the switch by `label`, when a sample drew a member without its
+ * text (at any opacity: the fade makes it visible within a frame or two, so
+ * its grid has to be full from the first commit that puts it on screen), or
+ * when a painted frame had no member covering the group's slot.
  */
-async function stopMemberSampler(page, target) {
+async function stopMemberSampler(page, target, label) {
   await waitForCondition(
     page,
     () =>
@@ -279,8 +284,20 @@ async function stopMemberSampler(page, target) {
     delete window.__memberSampler;
     return s.frames;
   });
+  const t0 = frames[0].t;
+  const fail = (what, bad) => {
+    const span = `${bad[0].t - t0}ms to ${bad[bad.length - 1].t - t0}ms after the switch`;
+    throw new Error(
+      `${label}: ${bad.length} of ${frames.length} samples ${what}, from ${span}: ` +
+        JSON.stringify(bad.slice(0, 3)),
+    );
+  };
   const blank = frames.filter((f) => f.panes.some((p) => !p.showsToken));
-  return { frames, blank };
+  if (blank.length > 0) fail('drew a member without its text', blank);
+  const bare = frames.filter(
+    (f) => f.source === 'frame' && 1 - f.panes.reduce((gap, p) => gap * (1 - p.opacity), 1) < 0.95,
+  );
+  if (bare.length > 0) fail("let the window show through the group's slot", bare);
 }
 
 module.exports = {

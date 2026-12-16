@@ -395,7 +395,7 @@ describeE2E('Scenario 5s: A member switched into view keeps its content', {}, (c
         null,
     );
 
-  test('a tab click and ctrl+l draw the member switched in with its text from its first frame, zoomed or not', async () => {
+  test('a tab click and ctrl+l draw the member switched in with its text from its first frame and the slot never bare, zoomed or not', async () => {
     await ctx.setupPage();
 
     // Two panes side by side; the left one becomes a group of two, each
@@ -432,14 +432,7 @@ describeE2E('Scenario 5s: A member switched into view keeps its content', {}, (c
       await waitForCondition(ctx.page, async () => (await shown()) === target, 10000, label);
       await waitForTerminalText(ctx.page, tokens[target], 10000, { notOnLineWith: 'echo' });
       // Stopped only once a painted frame showed it with its text.
-      const { frames, blank } = await stopMemberSampler(ctx.page, target);
-      if (blank.length > 0) {
-        throw new Error(
-          `${label}: ${blank.length} of ${frames.length} samples drew a member without its text, ` +
-            `from ${blank[0].t - frames[0].t}ms to ${blank[blank.length - 1].t - frames[0].t}ms ` +
-            `after the switch: ${JSON.stringify(blank.slice(0, 3))}`,
-        );
-      }
+      await stopMemberSampler(ctx.page, target, label);
     };
 
     await switchTo('a tab click to show the first member', first, () => clickGroupTab(ctx.page, 0));

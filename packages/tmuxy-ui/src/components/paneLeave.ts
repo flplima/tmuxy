@@ -28,6 +28,7 @@ const LIFECYCLE = [
   'pane-zoom-expanding',
   'pane-zoom-reversing',
   'pane-gesture-growing',
+  'pane-group-switch-in',
 ];
 
 /** Attributes that name a live pane, which the copy no longer is. */
@@ -40,14 +41,14 @@ const SCROLLER = '.pane-scroll-container';
  * cloned: what the pane hides (the live screen behind a scroll view) is left
  * out, and a scroll view's rows are already only those around its viewport.
  */
-export function copyPane(node: HTMLElement, key: string): LeavingCopy {
+export function copyPane(node: HTMLElement, key: string, className = 'pane-leaving'): LeavingCopy {
   const copy = node.cloneNode(true) as HTMLElement;
   for (const hidden of copy.querySelectorAll('[hidden]')) hidden.remove();
   for (const el of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) {
     for (const name of NAMES_A_PANE) el.removeAttribute(name);
   }
   copy.classList.remove(...LIFECYCLE);
-  copy.classList.add('pane-leaving');
+  copy.classList.add(className);
   copy.dataset.leavingPane = node.dataset.paneId ?? key;
   copy.setAttribute('aria-hidden', 'true');
   copy.inert = true;
@@ -105,6 +106,16 @@ export function leaveMs(el: Element): number {
   );
 }
 
+/** Puts the copy in `container` where the pane was, as it was scrolled, with no transition. */
+export function drawCopy(container: HTMLElement, { node, from, scrollTop }: LeavingCopy): void {
+  node.style.transition = 'none';
+  place(node, from);
+  node.style.opacity = '1';
+  container.appendChild(node);
+  const scroller = node.querySelector(SCROLLER);
+  if (scroller) scroller.scrollTop = scrollTop;
+}
+
 /**
  * Draws the copy in `container` where the pane was, then lets its
  * transitions fold it to `to` and fade it. `done` runs once, when the copy
@@ -119,12 +130,7 @@ export function startLeave(
   done: () => void,
 ): () => void {
   const { node } = copy;
-  node.style.transition = 'none';
-  place(node, copy.from);
-  node.style.opacity = '1';
-  container.appendChild(node);
-  const scroller = node.querySelector(SCROLLER);
-  if (scroller) scroller.scrollTop = copy.scrollTop;
+  drawCopy(container, copy);
   node.getBoundingClientRect();
   node.style.transition = '';
   // With no clock for the fold (reduced motion) the copy fades where it is.

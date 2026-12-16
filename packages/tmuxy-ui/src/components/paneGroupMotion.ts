@@ -1,6 +1,7 @@
 /**
  * The pane group motions (docs/STATE-MANAGEMENT-UPDATES.md "Pane enter/leave
- * animations"): a member coming into view by a switch fades in where it is;
+ * animations"): a member coming into view by a switch fades in where it is,
+ * over a still copy of the one it takes the place of, gone when the fade ends;
  * a pane joined by a Shift drag folds into its new tab in the group's header
  * while fading; a member taken out by a Shift drag opens out of its tab into
  * the half it was dropped on. The two drags are told apart from any other
@@ -14,6 +15,7 @@ import { selectShiftJoinTarget, selectShiftLeave } from '../machines/selectors/l
 import type { PaneBox } from '../domain/paneGeometry';
 import type { TmuxPane } from '../domain/client';
 import { cssDurationMs } from '../infra/dom/cssTiming';
+import { copyPane, drawCopy, type LeavingCopy } from './paneLeave';
 import {
   ANIM_TIMER_SLACK_MS,
   onMorphEnd,
@@ -44,17 +46,24 @@ export interface JoinFold {
   unlisten?: () => void;
 }
 
+/** A switched-in member's fade, and the still copy of the member it covers, under it till then. */
+export interface SwitchIn {
+  out: LeavingCopy | null;
+  /** Set once it runs: ends it, its copy off the page. */
+  stop?: () => void;
+}
+
 export interface GroupMotionRefs {
   intent: React.MutableRefObject<GroupIntent | null>;
   folds: React.MutableRefObject<Map<string, JoinFold>>;
-  switchIns: React.MutableRefObject<Map<string, number | undefined>>;
+  switchIns: React.MutableRefObject<Map<string, SwitchIn>>;
 }
 
 function useGroupMotionRefs(): GroupMotionRefs {
   return {
     intent: useRef<GroupIntent | null>(null),
     folds: useRef(new Map<string, JoinFold>()),
-    switchIns: useRef(new Map<string, number | undefined>()),
+    switchIns: useRef(new Map<string, SwitchIn>()),
   };
 }
 
@@ -103,18 +112,21 @@ function useGroupIntent(
 
 /**
  * The group motions' state for the pane area: their refs, kept up to date
- * with the Shift drag's intent, and the panes that are members of a group.
+ * with the Shift drag's intent, and the group of each pane that is in one.
  */
 export function usePaneGroupMotion(
   containerRef: React.RefObject<HTMLDivElement | null>,
   draggedPaneId: string | null,
   dragging: boolean,
-): { refs: GroupMotionRefs; groupedPaneIds: ReadonlySet<string> } {
+): { refs: GroupMotionRefs; groupOfPane: ReadonlyMap<string, string> } {
   const shiftJoinTarget = useAppSelector(selectShiftJoinTarget);
   const shiftLeaving = useAppSelector(selectShiftLeave)?.paneId ?? null;
   const paneGroups = useAppSelector((ctx) => ctx.paneGroups);
-  const groupedPaneIds = useMemo(
-    () => new Set(Object.values(paneGroups).flatMap((g) => g.paneIds)),
+  const groupOfPane = useMemo(
+    () =>
+      new Map(
+        Object.entries(paneGroups).flatMap(([id, g]) => g.paneIds.map((p) => [p, id] as const)),
+      ),
     [paneGroups],
   );
   const refs = useGroupMotionRefs();
@@ -125,7 +137,7 @@ export function usePaneGroupMotion(
     shiftLeaving,
     dragging,
   );
-  return { refs, groupedPaneIds };
+  return { refs, groupOfPane };
 }
 
 /** The released intent of `kind` for `paneId`, taken: it is used once. */
@@ -147,11 +159,12 @@ function takeIntent(
 
 interface DetectGroupMotionsArgs {
   refs: GroupMotionRefs;
+  container: HTMLElement | null;
   prevView: Map<string, RenderedPaneView>;
   currView: Map<string, RenderedPaneView>;
   prevAllPaneIds: Set<string>;
   allPanes: readonly TmuxPane[];
-  groupedPaneIds: ReadonlySet<string>;
+  groupOfPane: ReadonlyMap<string, string>;
   enterAnims: Map<string, EnterAnim>;
 }
 
@@ -179,10 +192,12 @@ export function detectGroupMotions({
 /** A pane come into view: a member out of a Shift drag opens from its tab, a switched-in one fades. */
 function detectAppearing({
   refs,
+  container,
   prevView,
   currView,
   prevAllPaneIds,
-  groupedPaneIds,
+  allPanes,
+  groupOfPane,
   enterAnims,
 }: DetectGroupMotionsArgs): void {
   for (const [key, v] of currView) {
@@ -199,9 +214,24 @@ function detectAppearing({
         startedAt: performance.now(),
         groupLeave: true,
       });
-    } else if (groupedPaneIds.has(v.pane.tmuxId) && !refs.switchIns.current.has(key)) {
-      refs.switchIns.current.set(key, undefined);
+      continue;
     }
+    const group = groupOfPane.get(v.pane.tmuxId);
+    if (group === undefined || refs.switchIns.current.has(key)) continue;
+    // The member of its group that goes out of view in this same update: still
+    // in the DOM, copied before React removes it.
+    const outKey = [...prevView].find(
+      ([k, p]) =>
+        p.box &&
+        !p.hidden &&
+        (currView.get(k)?.hidden ?? true) &&
+        groupOfPane.get(p.pane.tmuxId) === group &&
+        allPanes.some((a) => a.tmuxId === p.pane.tmuxId),
+    )?.[0];
+    const node = outKey && container?.querySelector<HTMLElement>(`[data-pane-key="${outKey}"]`);
+    refs.switchIns.current.set(key, {
+      out: node ? copyPane(node, outKey, 'pane-group-switch-out') : null,
+    });
   }
 }
 
@@ -265,27 +295,33 @@ export function useGroupMotionCommit(
       );
     }
 
-    for (const [key, timer] of refs.switchIns.current) {
-      if (timer !== undefined) continue;
+    for (const [key, switchIn] of refs.switchIns.current) {
       const node = nodeOf(key);
-      const finish = () => {
+      if (switchIn.stop) {
+        // Switched away again, or its tab left, before the fade was over.
+        if (!node?.classList.contains('pane-group-switch-in')) switchIn.stop();
+        continue;
+      }
+      if (container && switchIn.out) drawCopy(container, switchIn.out);
+      const stop = () => {
         node?.removeEventListener('animationend', onEnd);
-        const t = refs.switchIns.current.get(key);
-        if (t !== undefined) clearTimeout(t);
+        clearTimeout(timer);
+        switchIn.out?.node.remove();
         refs.switchIns.current.delete(key);
+      };
+      const finish = () => {
+        stop();
         bumpAnimTick();
       };
       const onEnd = (e: AnimationEvent) => {
         if (e.target === node && e.animationName === 'group-switch-in') finish();
       };
       node?.addEventListener('animationend', onEnd);
-      refs.switchIns.current.set(
-        key,
-        window.setTimeout(
-          finish,
-          cssDurationMs(root, '--transition-group-switch') * 4 + ANIM_TIMER_SLACK_MS,
-        ),
+      const timer = window.setTimeout(
+        finish,
+        cssDurationMs(root, '--transition-group-switch') * 4 + ANIM_TIMER_SLACK_MS,
       );
+      switchIn.stop = stop;
     }
   });
 
@@ -298,7 +334,7 @@ export function useGroupMotionCommit(
         if (fold.timer !== undefined) clearTimeout(fold.timer);
         fold.unlisten?.();
       }
-      for (const timer of switchIns.values()) if (timer !== undefined) clearTimeout(timer);
+      for (const switchIn of switchIns.values()) switchIn.stop?.();
     };
   }, [refs.folds, refs.switchIns]);
 }

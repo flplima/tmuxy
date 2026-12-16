@@ -161,7 +161,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   const centeringOffset = dragOrigin ?? liveCenteringOffset;
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const { refs: groupMotion, groupedPaneIds } = usePaneGroupMotion(
+  const { refs: groupMotion, groupOfPane } = usePaneGroupMotion(
     containerRef,
     draggedPaneId,
     isDragging,
@@ -290,7 +290,8 @@ export function PaneLayout({ children }: PaneLayoutProps) {
     currView,
     prevAllPaneIds: prevAllPaneIdsRef.current,
     allPanes,
-    groupedPaneIds,
+    groupOfPane,
+    container: containerRef.current,
     enterAnims: enterAnimsRef.current,
   });
 
