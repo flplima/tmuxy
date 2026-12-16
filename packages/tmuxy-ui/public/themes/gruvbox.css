@@ -80,10 +80,15 @@
   --pane-focus-border: #8d6921;
 
   /* The headers: an inactive one halfway between the pane and the step up the
-     other themes take, the active one a brown nearer the yellow of its title,
-     which reads on it at 5.8:1. */
+     other themes take, the active one solid yellow, its text and icons in
+     gruvbox's darkest, which read on it at 6.6:1. */
   --pane-header-bg: #252829;
-  --pane-header-bg-active: #38270a;
+  --pane-header-bg-active: #d79921;
+  --pane-header-text-active: #1d2021;
+  --mark-input-header: #1d2021;
+  --mark-error-header: #9d0006;
+  --pane-header-icon-opacity-active: 1;
+  --pane-header-close-opacity-active: 1;
 }
 
 :root.theme-light {
@@ -156,8 +161,12 @@
   --shadow-md: 6px 6px 0 0 rgba(0, 0, 0, 0.25);
   --shadow-lg: 8px 8px 0 0 rgba(0, 0, 0, 0.25);
 
-  /* The active outline: the accent stepped back to 60% toward the pane. */
-  --pane-focus-border: #b89759;
-  /* The error mark on the dark active header: the red a step lighter. */
-  --mark-error-active: #cc241d;
+  /* The active header: the dark face's yellow, its text in gruvbox's darkest.
+     The outline is the accent itself, so the line under the header shows. */
+  --pane-header-bg-active: #d79921;
+  --pane-header-text-active: #1d2021;
+  --mark-input-header: #1d2021;
+  --mark-error-header: #9d0006;
+  --pane-header-icon-opacity-active: 1;
+  --pane-header-close-opacity-active: 1;
 }

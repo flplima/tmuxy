@@ -60,7 +60,7 @@ export const ActivePaneOutlineDefaultAndGruvbox: Story = {
     });
 
     // Gruvbox: its yellow accent (#d79921) stepped back toward the pane,
-    // rather than a green — the active header's text is the accent itself.
+    // rather than a green.
     storyApp().send({ type: 'SET_THEME', name: 'gruvbox' });
     await waitFor(() => expect(activeOutline()).toBe('rgb(141, 105, 33)'), { timeout: 8000 });
 
@@ -153,7 +153,8 @@ function tokenProbes(root: HTMLElement) {
  * to black. Along its bottom runs a 1px line inside the row: the quiet title
  * over the bar, and under the active one the outline's colour. The active
  * title is the accent, lifted to read; the inactive one the quiet gray.
- * Gruvbox's yellow accent shows through in its dark face and its light one.
+ * Gruvbox fills the active bar with its yellow on both faces, the title in
+ * its darkest.
  */
 export const PaneHeaderGrayAndGruvboxAccent: Story = {
   tags: ['nightly'],
@@ -202,9 +203,8 @@ export const PaneHeaderGrayAndGruvboxAccent: Story = {
           );
           expect(document.documentElement.classList.contains(`theme-${mode}`)).toBe(true);
           const seen = expectBars();
-          // The yellow accent shows in the title: red above blue.
-          const [r, , b] = seen.title!.rgb;
-          expect(r).toBeGreaterThan(b + 60);
+          expect(seen.active!.rgb).toEqual([215, 153, 33]);
+          expect(seen.title!.rgb).toEqual([29, 32, 33]);
         },
         { timeout: 8000 },
       );

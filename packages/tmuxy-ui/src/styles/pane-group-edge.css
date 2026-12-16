@@ -41,7 +41,7 @@
   content: '';
   position: absolute;
   z-index: 1;
-  inset: var(--pane-head-cut) 0 0;
+  inset: var(--pane-head-cut) calc(-1 * var(--pane-line)) 0 0;
   border: var(--pane-edge-width) solid var(--pane-edge);
   pointer-events: none;
 }

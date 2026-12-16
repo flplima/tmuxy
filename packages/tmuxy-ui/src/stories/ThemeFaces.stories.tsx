@@ -392,6 +392,8 @@ function groupParkedEdge(theme: Theme, mode: Mode): Story {
       if (!shownEdges) return;
       expect(shownEdges.top).toBeGreaterThan(0);
       expect(shownEdges.bottom).toBeGreaterThan(0);
+      // The box ends where the member does: none of its ground shows past it.
+      expect((await edgePixelsOf(shown, focus, 1))!.right).toBeGreaterThan(0);
       for (const tab of parked) {
         const { bottom, ...rest } = (await edgePixelsOf(tab, focus))!;
         expect({ tab: tab.getAttribute('data-pane-tab'), bottom: bottom > 0, ...rest }).toEqual({
@@ -407,4 +409,5 @@ function groupParkedEdge(theme: Theme, mode: Mode): Story {
 }
 
 export const GroupParkedEdgeDefaultDark = groupParkedEdge('default', 'dark');
+export const GroupParkedEdgeGruvboxDark = groupParkedEdge('gruvbox', 'dark');
 export const GroupParkedEdgeCharmmyLight = groupParkedEdge('charmmy', 'light');

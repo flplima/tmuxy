@@ -280,6 +280,8 @@
 .uim :is(.uim-pane-on, .uim-float) .uim-head:not(.uim-group-head),
 .uim .uim-pane-on .uim-share-on {
   --pane-title-bg: var(--pane-header-bg-active);
+  --uim-icon-opacity: var(--pane-header-icon-opacity-active);
+  --uim-close-opacity: var(--pane-header-close-opacity-active);
 }
 
 .uim-pane-on .uim-head::after {
@@ -304,7 +306,7 @@
   width: calc(var(--pane-header-height) * 0.75);
   height: calc(var(--pane-header-height) * 0.75);
   font-size: calc(var(--pane-header-height) * 0.75);
-  opacity: 0.7;
+  opacity: var(--uim-icon-opacity, 0.7);
 }
 
 /* Lisa centres the title (--pane-title-align); the others start it after the
@@ -338,7 +340,7 @@
   font: -webkit-small-control;
   font-size: calc(var(--pane-header-height) * 0.6);
   line-height: 1;
-  opacity: 0.5;
+  opacity: var(--uim-close-opacity, 0.5);
 }
 
 /* The text keeps its cells (--pad-x, --pad-y). Dimmed in an inactive pane. */

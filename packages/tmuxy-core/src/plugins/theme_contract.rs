@@ -120,6 +120,10 @@ pub const TOKENS: &[&str] = &[
     "--radius-lg",
     "--mark-input-active",
     "--mark-error-active",
+    "--mark-input-header",
+    "--mark-error-header",
+    "--pane-header-icon-opacity-active",
+    "--pane-header-close-opacity-active",
     "--backdrop-bg",
 ];
 
@@ -285,8 +289,8 @@ mod tests {
 
     /// The tokens of [`TOKENS`] that `styles.css` itself declares, with the
     /// default look: the fonts, then the chrome's shapes and the pane headers,
-    /// then its corners, the marks on the active ground and the backdrop.
-    const STYLESHEET_TOKENS: usize = 51;
+    /// then its corners, the marks and icons on the active ground and the backdrop.
+    const STYLESHEET_TOKENS: usize = 55;
 
     #[test]
     fn the_tokens_are_every_property_the_default_theme_sets() {

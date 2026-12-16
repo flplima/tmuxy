@@ -339,23 +339,23 @@
   color: var(--error-color);
 }
 
-/* On the active ground: the current tab, and the active pane's header (in a
-   group, only the member shown takes that ground). */
-:is(
-    .tab-name-active,
-    .pane-header-active:not(:has(> .pane-tabs-group)),
-    .pane-header-active .pane-tab-selected
-  )
+/* On the active ground: the active pane's header (in a group, only the member
+   shown takes that ground), and the current tab. */
+:is(.pane-header-active:not(:has(> .pane-tabs-group)), .pane-header-active .pane-tab-selected)
   .pane-state-mark.is-needs-input {
+  color: var(--mark-input-header);
+}
+
+:is(.pane-header-active:not(:has(> .pane-tabs-group)), .pane-header-active .pane-tab-selected)
+  .pane-state-mark.is-error {
+  color: var(--mark-error-header);
+}
+
+.tab-name-active .pane-state-mark.is-needs-input {
   color: var(--mark-input-active);
 }
 
-:is(
-    .tab-name-active,
-    .pane-header-active:not(:has(> .pane-tabs-group)),
-    .pane-header-active .pane-tab-selected
-  )
-  .pane-state-mark.is-error {
+.tab-name-active .pane-state-mark.is-error {
   color: var(--mark-error-active);
 }
 
