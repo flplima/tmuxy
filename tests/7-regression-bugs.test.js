@@ -157,6 +157,8 @@ describeE2E(
               const r = it.getBoundingClientRect();
               out.push({
                 id: it.getAttribute('data-pane-id'),
+                // A still copy of the member switched away from, under the fade.
+                copyOf: it.getAttribute('data-leaving-pane'),
                 w: Math.round(r.width),
                 h: Math.round(r.height),
                 hasAlpha: txt.includes(alphaMark),
@@ -241,14 +243,12 @@ describeE2E(
       expect(samples.length).toBeGreaterThan(3);
       expect(mutations.length).toBeGreaterThan(0);
 
-      // Each captured frame must show AT MOST ONE pane in the visible window
+      // Each captured frame must show AT MOST ONE live pane in the visible window
       // that contains a marker. Multiple markers in the visible slot at once
       // indicates a render bug. Pre-fix, GAMMA's content could leak through
       // when its protection got stripped by the replaced override.
       const multiMarkerFrames = [...samples, ...mutations].filter((s) => {
-        const present = s.panes.filter(
-          (p) => (p.hasAlpha ? 1 : 0) + (p.hasBeta ? 1 : 0) + (p.hasGamma ? 1 : 0) > 0,
-        );
+        const present = s.panes.filter((p) => !p.copyOf && (p.hasAlpha || p.hasBeta || p.hasGamma));
         // count panes that have ANY marker — there should never be more than
         // one such pane visible at once, since only one pane occupies the
         // active window's group slot.
@@ -261,6 +261,14 @@ describeE2E(
         );
       }
       expect(multiMarkerFrames).toEqual([]);
+
+      // Under the fade lies a still copy of GAMMA, the member both clicks
+      // left, and nothing else: gone once the fade is over, never back.
+      const copies = samples.map((s) => s.panes.filter((p) => p.copyOf).map((p) => p.copyOf));
+      expect(copies.flat().filter((id) => id !== gammaId)).toEqual([]);
+      const gone = copies.findIndex((c, i) => i > 0 && c.length === 0 && copies[i - 1].length > 0);
+      if (gone >= 0) expect(copies.slice(gone).flat()).toEqual([]);
+      expect(copies.at(-1)).toEqual([]);
 
       // After the freeze settles, the visible pane MUST be the LAST clicked
       // tab (BETA, the second click in the rapid sequence).
