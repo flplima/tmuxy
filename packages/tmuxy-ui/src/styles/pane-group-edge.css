@@ -27,9 +27,7 @@
 }
 
 .pane-header:has(> .pane-tabs-group)::after {
-  height: var(--pane-edge-width);
-  background: var(--pane-edge);
-  transition: background-color var(--transition-active);
+  border-bottom: var(--pane-edge-width) solid var(--pane-edge);
 }
 
 .pane-tabs-group > .pane-tab-selected,

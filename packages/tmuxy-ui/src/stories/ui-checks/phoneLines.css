@@ -21,7 +21,7 @@
 /* The header's rule as a box of no height with a shadow the line's width,
    lifted to end at the header's foot: a box that thin snaps to two pixels. */
 .uim.uim-phone .uim-head::after {
-  height: 0;
+  border-bottom: none;
   box-shadow: 0 calc(-0.5 * var(--pane-line)) 0 calc(0.5 * var(--pane-line))
     var(--pane-header-border);
 }

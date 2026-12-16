@@ -158,6 +158,9 @@
   --topbar-bg: transparent;
   /* A docked sidebar's column: the window shows through it by default. */
   --sidebar-bg: transparent;
+  /* `none` on a theme whose font has no bold: the one a browser makes up
+     smears a pixel font's letters in the columns' small text. */
+  --sidebar-bold-synthesis: auto;
   /* A tiled pane as a card: stood in from its cell box at the sides and the
      top (the sides no further than its half of the separator column, so the
      text never moves), its corners, its layers, and its edge as box-shadows
