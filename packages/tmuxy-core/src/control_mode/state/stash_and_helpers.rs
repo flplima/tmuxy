@@ -256,7 +256,10 @@ impl StateAggregator {
         // whose group has no pane here any more (dissolved, or its tab
         // closed wholesale) is an orphan, not a tab. A stub's stash window
         // is never the active one, so `selectVisiblePanes` keeps it out of
-        // the layout.
+        // the layout. The list is as old as the last stash reply, so a member
+        // back in the session since is still on it: the pane itself goes out,
+        // not its stub too.
+        let here: HashSet<PaneId> = panes.iter().map(|p| p.tmux_id.clone()).collect();
         let active_group_ids: HashSet<&GroupId> = self
             .panes
             .values()
@@ -265,6 +268,9 @@ impl StateAggregator {
         self.stash_members
             .retain(|_, m| active_group_ids.contains(&m.group_id));
         for (pane_id, member) in &self.stash_members {
+            if here.contains(pane_id) {
+                continue;
+            }
             let parked = self.parked_panes.get_mut(pane_id);
             panes.push(stash_member_stub(pane_id, member, parked));
         }
