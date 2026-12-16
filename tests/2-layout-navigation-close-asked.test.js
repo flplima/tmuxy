@@ -52,7 +52,9 @@ describeE2E('Scenario 4i: prefix x asks in the app, not in tmux', {}, (ctx) => {
     expect(dialog.bottom).toBeLessThanOrEqual(viewport.height);
 
     // An update from tmux while it is asked (the tab renamed) leaves it up.
-    tmuxyCli(['tab', 'rename', 'asked']);
+    // Run as from the pane on screen: with no pane, tmux picks the session.
+    const shown = await page.evaluate(() => window.app.view().activePaneId);
+    tmuxyCli(['tab', 'rename', 'asked'], { TMUX_PANE: shown });
     await waitForCondition(
       page,
       () => page.evaluate(() => document.querySelector('.tab-list')?.textContent.includes('asked')),

@@ -195,14 +195,21 @@
 }
 
 /* Pane groups (components/paneGroupMotion.ts). A member a switch brings
-   into view fades in where it is: nothing moves, so reduced motion keeps it. */
+   into view fades in over a still copy of the one it takes the place
+   of, there till then: nothing moves, so reduced motion keeps it. */
 @keyframes group-switch-in {
   from {
     opacity: 0;
   }
 }
 
+.pane-layout-item.pane-group-switch-out {
+  z-index: 0;
+  pointer-events: none;
+}
+
 .pane-layout-item.pane-group-switch-in {
+  z-index: var(--z-base);
   animation: group-switch-in var(--transition-group-switch);
 }
 
