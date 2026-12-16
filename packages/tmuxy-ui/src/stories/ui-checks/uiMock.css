@@ -267,8 +267,7 @@
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: var(--pane-line);
-  background: var(--pane-header-border);
+  border-bottom: var(--pane-line) solid var(--pane-header-border);
 }
 
 /* The active header (and a float's): the accent's dark ground, its text the
@@ -284,7 +283,7 @@
 }
 
 .uim-pane-on .uim-head::after {
-  background: var(--pane-header-border-active);
+  border-color: var(--pane-header-border-active);
 }
 
 .uim-icon,
@@ -490,7 +489,7 @@
 }
 
 .uim-float .uim-head::after {
-  background: var(--pane-header-border-active);
+  border-color: var(--pane-header-border-active);
 }
 
 /* A pane group's header (`.pane-tabs-group`, pane-header.css): one equal
@@ -580,8 +579,7 @@
 }
 
 .uim .uim-pane .uim-group-head::after {
-  height: var(--pane-edge-width);
-  background: var(--pane-edge);
+  border-bottom: var(--pane-edge-width) solid var(--pane-edge);
 }
 
 .uim .uim-share-on,

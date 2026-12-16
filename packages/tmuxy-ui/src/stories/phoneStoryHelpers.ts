@@ -101,7 +101,7 @@ export function expectHairlines(root: Element): void {
     'key right': width('.key-row-key', 'border-right-width'),
     'sheet tab rule': width('.phone-tabs', 'border-bottom-width'),
     'pane outline': width('.pane-layout-item', 'outline-width'),
-    'header rule': width('.pane-header', 'height', '::after'),
+    'header rule': width('.pane-header', 'border-bottom-width', '::after'),
   };
   for (const [line, px] of Object.entries(lines)) {
     expect({ line, px: Math.round(px * 100) / 100 }).toEqual({

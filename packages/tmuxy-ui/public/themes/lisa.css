@@ -95,6 +95,7 @@
   /* The checker is only the desk: a docked sidebar is paper, as the tab
      strip is, or its rows would sit on the dots. */
   --sidebar-bg: var(--lisa-bg);
+  --sidebar-bold-synthesis: none;
 
   --pane-inset: 2px;
   /* A margin of paper inside each window, around the text. */
@@ -237,6 +238,7 @@
   /* The checker is only the desk: a docked sidebar is paper, as the tab
      strip is, or its rows would sit on the dots. */
   --sidebar-bg: var(--lisa-bg);
+  --sidebar-bold-synthesis: none;
 
   --pane-inset: 2px;
   /* A margin of paper inside each window, around the text. */

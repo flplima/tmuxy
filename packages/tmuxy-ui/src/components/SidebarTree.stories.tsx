@@ -102,6 +102,19 @@ export const TreeSitsOnTheChrome: Story = {
     expect(color(currentTab)).not.toBe(color(otherTab));
     expect(getComputedStyle(currentTab).backgroundColor).not.toBe(transparent);
     expect(getComputedStyle(otherTab).backgroundColor).toBe(transparent);
+
+    // A parked group member steps back in the current tab only: another tab's
+    // rows are at the quietest ink that reads, and dimmed again they did not.
+    const parkedOpacity = (selector: string) => {
+      const row = tree.querySelector(selector)!.cloneNode(true) as HTMLElement;
+      row.classList.add('is-parked');
+      tree.appendChild(row);
+      const { opacity } = getComputedStyle(row);
+      row.remove();
+      return opacity;
+    };
+    expect(parkedOpacity('.sidebar-tree-pane.in-current-tab')).toBe('0.7');
+    expect(parkedOpacity('.sidebar-tree-pane:not(.in-current-tab)')).toBe('1');
   },
 };
 

@@ -77,6 +77,7 @@ pub const TOKENS: &[&str] = &[
     "--window-bg-image",
     "--topbar-bg",
     "--sidebar-bg",
+    "--sidebar-bold-synthesis",
     "--pane-inset",
     "--pane-padding",
     "--pane-radius",
@@ -285,7 +286,7 @@ mod tests {
     /// The tokens of [`TOKENS`] that `styles.css` itself declares, with the
     /// default look: the fonts, then the chrome's shapes and the pane headers,
     /// then its corners, the marks on the active ground and the backdrop.
-    const STYLESHEET_TOKENS: usize = 50;
+    const STYLESHEET_TOKENS: usize = 51;
 
     #[test]
     fn the_tokens_are_every_property_the_default_theme_sets() {

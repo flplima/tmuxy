@@ -15,6 +15,7 @@
   box-sizing: border-box;
   font-family: var(--font-mono);
   font-size: var(--tmuxy-small-font-size);
+  font-synthesis-weight: var(--sidebar-bold-synthesis);
   color: var(--term-foreground);
   scrollbar-width: thin;
   scrollbar-color: var(--border-light) transparent;
@@ -90,7 +91,9 @@
   }
 }
 
-.sidebar-tree-pane.is-parked {
+/* A parked group member steps back in the current tab, whose ink has the room.
+   Another tab's panes are at the quietest ink that reads (4.5:1) already. */
+.sidebar-tree-pane.in-current-tab.is-parked {
   opacity: 0.7;
 }
 

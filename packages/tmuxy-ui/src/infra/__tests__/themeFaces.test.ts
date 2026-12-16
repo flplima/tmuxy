@@ -335,17 +335,19 @@ describe('theme faces', () => {
   // The header of a pane without the keyboard is a lighter band over its
   // text on a dark face. That pane is the theme's colour at 70% over the
   // chrome, so it is lighter itself than --term-background. lisa draws its
-  // header with edges and pinstripes on the pane's own ink instead.
+  // header with edges and pinstripes on the pane's own ink instead, and
+  // gruvbox takes half the others' step.
   it.each(
     FACES.filter((f) => f.mode === 'dark' && f.theme !== 'lisa').map((f) => [f.name, f] as const),
   )('%s: an inactive pane header is visibly lighter than its pane', (_, face) => {
     const term = colorOf(face, '--term-background');
     const chrome = colorOf(face, '--window-bg-rgb');
     const drawn = term.map((c, i) => Math.round(c * 0.7 + chrome[i] * 0.3)) as Rgb;
+    const step = face.theme === 'gruvbox' ? 1.06 : 1.12;
     for (const fallback of [false, true]) {
       const ground = headerOf(face, fallback).inactiveGround;
       expect(luminance(ground)).toBeGreaterThan(luminance(drawn));
-      expect({ visible: contrast(ground, drawn) >= 1.12 }).toEqual({ visible: true });
+      expect({ visible: contrast(ground, drawn) >= step }).toEqual({ visible: true });
     }
   });
 

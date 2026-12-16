@@ -369,7 +369,7 @@ function groupParkedEdge(theme: Theme, mode: Mode): Story {
       expect(isFocus(getComputedStyle(shown, '::before').borderTopColor)).toBe(true);
       // The line under the header, which runs under the parked members too,
       // is the pane's focus colour.
-      expect(isFocus(getComputedStyle(header, '::after').backgroundColor)).toBe(true);
+      expect(isFocus(getComputedStyle(header, '::after').borderBottomColor)).toBe(true);
       // Nothing a parked tab draws of its own is in the focus colour.
       for (const tab of parked) {
         const style = getComputedStyle(tab);

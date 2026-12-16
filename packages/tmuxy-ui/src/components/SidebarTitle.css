@@ -7,6 +7,7 @@
   flex: 1;
   min-width: 0;
   font-size: var(--tmuxy-small-font-size);
+  font-synthesis-weight: var(--sidebar-bold-synthesis);
   /* Quiet by colour, not opacity: --text-dimmed still reads at 4.5:1 on the chrome. */
   color: var(--text-dimmed);
   transition: color var(--transition-fast);

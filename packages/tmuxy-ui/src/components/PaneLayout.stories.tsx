@@ -102,8 +102,8 @@ const headers = () => {
     if (!el) return null;
     const after = getComputedStyle(el, '::after');
     return {
-      ...colorOf(after.backgroundColor),
-      height: after.height,
+      ...colorOf(after.borderBottomColor),
+      height: after.borderBottomWidth,
       bottom: after.bottom,
       rowHeight: el.getBoundingClientRect().height,
     };

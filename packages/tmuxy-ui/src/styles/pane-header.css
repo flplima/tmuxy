@@ -21,17 +21,19 @@
 }
 
 /* The line under the header (--pane-header-border): over its title and
-   buttons, inside its row, so the text below keeps its place. */
+   buttons, inside its row, so the text below keeps its place. A border, not a
+   filled strip: a browser rounds a border down to whole device pixels, as it
+   does the pane's outline, and a strip up or down, so on a screen scaled to
+   1.25 or 1.8 the strip was drawn twice as thick as the edge it joins. */
 .pane-header::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: var(--pane-line);
-  background: var(--pane-header-border);
+  border-bottom: var(--pane-line) solid var(--pane-header-border);
   pointer-events: none;
-  transition: background-color var(--transition-active);
+  transition: border-color var(--transition-active);
 }
 
 .pane-header-active {
@@ -47,7 +49,7 @@
 }
 
 .pane-header-active::after {
-  background: var(--pane-header-border-active);
+  border-color: var(--pane-header-border-active);
 }
 
 /* A tiled pane's card stands in at the top by --pane-inset (pane-layout.css):

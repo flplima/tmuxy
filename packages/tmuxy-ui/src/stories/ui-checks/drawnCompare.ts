@@ -73,7 +73,7 @@ export function compareBox(what: string, app: Element, mock: Element, roots: Roo
     : [];
 }
 
-type Paint = 'color' | 'backgroundColor' | 'outlineColor' | 'borderTopColor';
+type Paint = 'color' | 'backgroundColor' | 'outlineColor' | 'borderTopColor' | 'borderBottomColor';
 
 /** Channels within 1 of 255 and alpha within 0.01: a colour, whatever its notation. */
 export function sameColour(a: string, b: string): boolean {
@@ -145,8 +145,12 @@ function comparePane(id: string, roots: Roots, tolPx: number): Mismatch[] {
     ...compareText(`pane ${id} ring (box-shadow)`, ap.boxShadow, mp.boxShadow),
     ...compareColour(`pane ${id} header`, ah, mh, 'backgroundColor'),
     ...compareText(`pane ${id} header backgroundImage`, ah.backgroundImage, mh.backgroundImage),
-    ...compareColour(`pane ${id} header bottom line`, aLine, mLine, 'backgroundColor'),
-    ...compareText(`pane ${id} header bottom line height`, aLine.height, mLine.height),
+    ...compareColour(`pane ${id} header bottom line`, aLine, mLine, 'borderBottomColor'),
+    ...compareText(
+      `pane ${id} header bottom line width`,
+      aLine.borderBottomWidth,
+      mLine.borderBottomWidth,
+    ),
     ...compareColour(
       `pane ${id} title`,
       getComputedStyle(appTitle),

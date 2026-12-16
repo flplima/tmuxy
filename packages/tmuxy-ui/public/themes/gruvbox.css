@@ -78,6 +78,12 @@
 
   /* The active outline: the accent stepped back to 60% toward the pane. */
   --pane-focus-border: #8d6921;
+
+  /* The headers: an inactive one halfway between the pane and the step up the
+     other themes take, the active one a brown nearer the yellow of its title,
+     which reads on it at 5.8:1. */
+  --pane-header-bg: #252829;
+  --pane-header-bg-active: #38270a;
 }
 
 :root.theme-light {

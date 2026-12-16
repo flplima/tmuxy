@@ -18,13 +18,14 @@
 }
 
 /* A peeking column floats over the pane container, so the grid keeps its
-   size, and paints the chrome's ground over the panes under it. */
+   size, and paints the column's ground on the chrome's, over the panes under
+   it. */
 .sidebar-column.is-peek {
   position: absolute;
   top: 0;
   bottom: 0;
   z-index: var(--z-sidebar-peek);
-  background: rgb(var(--window-bg-rgb));
+  background: linear-gradient(var(--sidebar-bg), var(--sidebar-bg)), rgb(var(--window-bg-rgb));
   animation: sidebar-peek-slide-left 120ms ease-out;
 }
 
