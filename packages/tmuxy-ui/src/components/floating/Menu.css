@@ -32,6 +32,11 @@
   color: var(--text-primary);
 }
 
+/* The pointer is on its way to the open submenu: the entries it crosses stay unlit. */
+.floating-menu[data-aiming] .floating-menu-item:hover:not(:focus, .is-open) {
+  background-color: transparent;
+}
+
 .floating-menu-item.is-disabled {
   color: var(--text-muted);
   opacity: 0.5;

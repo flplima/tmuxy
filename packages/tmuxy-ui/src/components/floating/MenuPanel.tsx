@@ -22,7 +22,9 @@ import {
   MenuTreeContext,
   PanelContextValue,
   PanelContext,
+  submenuDomId,
 } from './menuContexts';
+import { useSubmenuAim } from './submenuAim';
 
 const OPEN = { open: true } as const;
 
@@ -200,7 +202,13 @@ function MenuSurface({
     () => ({ rootId, closeAll: () => closeAllRef.current() }),
     [rootId],
   );
-  const panelValue = useMemo<PanelContextValue>(() => ({ openId, setOpenId }), [openId]);
+  const aim = useSubmenuAim(surfaceRef, () =>
+    openId === null ? null : document.getElementById(submenuDomId(openId)),
+  );
+  const panelValue = useMemo<PanelContextValue>(
+    () => ({ openId, setOpenId, enter: aim.enter }),
+    [openId, aim],
+  );
 
   // Focus the first item on open (WAI-ARIA menu pattern), in the commit that
   // draws it: a passive effect runs a task later, and a key landing in between
@@ -238,6 +246,8 @@ function MenuSurface({
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const panel = surfaceRef.current;
     if (!panel) return;
+    // The keyboard has the menu now: an entry waiting for the pointer is dropped.
+    aim.cancel();
     const items = navigableItems(panel);
     const active = document.activeElement as HTMLElement | null;
     const index = active ? items.indexOf(active) : -1;
@@ -305,6 +315,8 @@ function MenuSurface({
           data-menu-root={rootId}
           data-testid={testId}
           onKeyDown={onKeyDown}
+          onPointerMove={aim.move}
+          onPointerLeave={aim.cancel}
         >
           {children}
         </div>

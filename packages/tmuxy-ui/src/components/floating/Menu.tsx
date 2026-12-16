@@ -10,7 +10,7 @@ import {
 } from 'react';
 import type { SurfaceAnchor, SurfacePlacement } from './useFloatingSurface';
 import { MenuPanel } from './MenuPanel';
-import { MenuTreeContext, PanelContext } from './menuContexts';
+import { MenuTreeContext, PanelContext, submenuDomId } from './menuContexts';
 import { MenuIcon } from '../menus/MenuIcons';
 import type { MenuIconName } from '../../domain/menus/icons';
 import './Menu.css';
@@ -102,8 +102,11 @@ export function MenuItem({
       }`}
       onClick={activate}
       onPointerEnter={(e) => {
-        panel?.setOpenId(null);
-        if (!disabled) e.currentTarget.focus({ preventScroll: true });
+        const item = e.currentTarget;
+        panel?.enter(e, () => {
+          panel.setOpenId(null);
+          if (!disabled) item.focus({ preventScroll: true });
+        });
       }}
       {...rest}
     >
@@ -159,7 +162,7 @@ export interface SubMenuProps {
 
 export function SubMenu({ label, children, disabled = false, onMenuChange }: SubMenuProps) {
   const reactId = useId();
-  const columnId = `floating-submenu-${reactId}`;
+  const columnId = submenuDomId(reactId);
   const tree = useContext(MenuTreeContext);
   const panel = useContext(PanelContext);
   const triggerRef = useRef<HTMLDivElement>(null);
@@ -193,9 +196,12 @@ export function SubMenu({ label, children, disabled = false, onMenuChange }: Sub
         // click lands, and a toggle would close it again.
         onClick={() => !disabled && panel?.setOpenId(reactId)}
         onPointerEnter={(e) => {
-          if (disabled) return;
-          e.currentTarget.focus({ preventScroll: true });
-          panel?.setOpenId(reactId);
+          const trigger = e.currentTarget;
+          panel?.enter(e, () => {
+            if (disabled) return;
+            trigger.focus({ preventScroll: true });
+            panel.setOpenId(reactId);
+          });
         }}
       >
         <span className="menu-item-lead" aria-hidden="true" />
