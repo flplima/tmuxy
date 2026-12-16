@@ -62,7 +62,7 @@ export const ActivePaneOutlineDefaultAndGruvbox: Story = {
     // Gruvbox: its yellow accent (#d79921) stepped back toward the pane,
     // rather than a green — the active header's text is the accent itself.
     storyApp().send({ type: 'SET_THEME', name: 'gruvbox' });
-    await waitFor(() => expect(activeOutline()).toBe('rgb(145, 108, 36)'), { timeout: 8000 });
+    await waitFor(() => expect(activeOutline()).toBe('rgb(141, 105, 33)'), { timeout: 8000 });
 
     // While the tree holds the keyboard (prefix s) no pane is green.
     const user = userEvent.setup({ delay: 5 });
@@ -79,7 +79,7 @@ export const ActivePaneOutlineDefaultAndGruvbox: Story = {
     );
     // `l` hands the keyboard back: the green returns.
     await user.keyboard('l');
-    await waitFor(() => expect(activeOutline()).toBe('rgb(145, 108, 36)'), { timeout: 8000 });
+    await waitFor(() => expect(activeOutline()).toBe('rgb(141, 105, 33)'), { timeout: 8000 });
   },
 };
 
@@ -186,7 +186,7 @@ export const PaneHeaderGrayAndGruvboxAccent: Story = {
       () => {
         const seen = expectBars();
         // The default dark face: a gray bar over a black pane, the active one a deep green.
-        expect(seen.inactive!.rgb).toEqual([36, 36, 36]);
+        expect(seen.inactive!.rgb).toEqual([29, 29, 29]);
         expect(seen.active!.rgb).toEqual([0, 25, 0]);
       },
       { timeout: 8000 },

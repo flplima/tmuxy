@@ -122,7 +122,7 @@ const WHITE: Rgb = [255, 255, 255];
 
 /**
  * A pane header's colours on a face, as styles.css derives them: the ground
- * the pane's colour a step lighter (0.07 in oklch lightness, to 0.26 at
+ * the pane's colour a step lighter (0.055 in oklch lightness, to 0.23 at
  * least; 12% toward black on a light face), the active one the accent 75% of
  * the way to black; the quiet text `--text-muted` at an oklch lightness of at
  * least 0.77 (at most 0.33 on a light face), a group's
@@ -146,8 +146,8 @@ function headerOf(face: Face, fallback = false) {
 
 function headerGround(pane: Rgb, light: boolean, fallback: boolean): Rgb {
   if (light) return mixOklab(pane, 0.88, BLACK);
-  if (fallback) return pane.map((c) => Math.round(c * 0.88 + 255 * 0.12)) as Rgb;
-  return withLightness(pane, (l) => Math.max(l + 0.07, 0.26));
+  if (fallback) return pane.map((c) => Math.round(c * 0.9 + 255 * 0.1)) as Rgb;
+  return withLightness(pane, (l) => Math.max(l + 0.055, 0.23));
 }
 
 function deriveHeader(face: Face, fallback: boolean) {
@@ -345,7 +345,7 @@ describe('theme faces', () => {
     for (const fallback of [false, true]) {
       const ground = headerOf(face, fallback).inactiveGround;
       expect(luminance(ground)).toBeGreaterThan(luminance(drawn));
-      expect({ visible: contrast(ground, drawn) >= 1.15 }).toEqual({ visible: true });
+      expect({ visible: contrast(ground, drawn) >= 1.12 }).toEqual({ visible: true });
     }
   });
 

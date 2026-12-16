@@ -180,7 +180,7 @@
   /* A filter on the text of a pane the keyboard is not in. */
   --pane-inactive-filter: none;
   /* The pane header. On a dark face its ground is a step lighter than the
-     pane: the pane's colour lifted 0.07 in oklch lightness, to 0.26 at least,
+     pane: the pane's colour lifted 0.055 in oklch lightness, to 0.23 at least,
      so it shows over a black pane too (a light face takes it 12% toward
      black, below). The active one, darker and tinted with the accent, stands
      apart from it. Without the keyboard its title, icon and
@@ -190,7 +190,7 @@
      is the accent taken 75% of the way to black on every face, its text the
      accent lifted to a lightness that reads there. A theme may set each, and
      lay a pattern over either ground (--pane-header-pattern*). */
-  --pane-header-bg: oklch(from var(--term-background) max(l + 0.07, 0.26) c h);
+  --pane-header-bg: oklch(from var(--term-background) max(l + 0.055, 0.23) c h);
   --pane-header-bg-active: color-mix(in oklab, var(--theme-accent) 25%, black);
   --pane-header-text-inactive: oklch(from var(--text-muted) max(l, 0.77) c h);
   --pane-header-text-shown: oklch(from var(--pane-header-text-inactive) calc(l + 0.12) c h);
@@ -372,7 +372,7 @@
    fixed share. */
 @supports not (color: oklch(from red l c h)) {
   :root {
-    --pane-header-bg: color-mix(in srgb, var(--term-background) 88%, white);
+    --pane-header-bg: color-mix(in srgb, var(--term-background) 90%, white);
     --pane-header-text-inactive: color-mix(in oklab, var(--text-muted) 55%, white);
     --pane-header-text-shown: color-mix(in oklab, var(--text-muted) 30%, white);
     --pane-header-text-active: color-mix(in oklab, var(--theme-accent) 40%, white);
