@@ -204,3 +204,35 @@ fn a_member_swapped_back_in_shows_its_last_screen_before_its_capture() {
         "nothing kept for a pane that is gone"
     );
 }
+
+/// The stash list is as old as its last reply. A member that left its group
+/// since has a pane of its own here and is still on that list: sent as both,
+/// the client drew the pane twice, one copy on top of the other.
+#[test]
+fn a_member_back_from_the_stash_is_in_the_state_once() {
+    let mut agg = StateAggregator::new();
+    let grouped = |pane: &str| {
+        pane_row_builder(pane, "@0")
+            .set(PaneColumn::GroupId, "g5")
+            .build()
+    };
+    let parked = RowBuilder::<StashColumn>::new()
+        .set(StashColumn::PaneId, "%2")
+        .set(StashColumn::WindowId, "@9")
+        .set(StashColumn::GroupId, "g5")
+        .build();
+    let windows_of = |agg: &mut StateAggregator, id: &str| -> Vec<String> {
+        let panes = agg.to_tmux_state().panes;
+        let of_pane = panes.iter().filter(|p| p.tmux_id == pid(id));
+        of_pane.map(|p| p.window_id.to_string()).collect()
+    };
+
+    agg.active_window_id = Some(wid("@0"));
+    listed(&mut agg, TmuxList::Panes, &grouped("%1"));
+    listed(&mut agg, TmuxList::Stash, &parked);
+    assert_eq!(windows_of(&mut agg, "%2"), ["@9"], "parked, it is a stub");
+
+    let both = format!("{}\n{}", grouped("%1"), pane_row("%2", "@0", false));
+    listed(&mut agg, TmuxList::Panes, &both);
+    assert_eq!(windows_of(&mut agg, "%2"), ["@0"], "back, it is itself");
+}
