@@ -70,6 +70,22 @@ describe('the copy of a closed pane', () => {
     expect(copy.querySelector('.pane-live-screen')).toBeNull();
     expect(copy.textContent).toBe('$ ls');
   });
+
+  it('keeps the chrome as drawn then, where the stylesheet alone would not (a hover, say)', () => {
+    const node = paneNode('%1', box(0, 0, 400, 600));
+    // `.pane-shifting` stands for the hover: the copy has neither.
+    const sheet = document.createElement('style');
+    sheet.textContent =
+      '.pane-wrapper { opacity: 0.7; } .pane-shifting .pane-wrapper { opacity: 1; }';
+    document.body.append(sheet, node);
+    const { node: copy } = copyPane(node, '%1');
+    document.body.append(copy);
+    const wrapper = copy.querySelector<HTMLElement>('.pane-wrapper')!;
+    expect(getComputedStyle(wrapper).opacity).toBe('1');
+    expect(wrapper.style.animation).toContain('none');
+    expect(copy.querySelector('pre')!.getAttribute('style')).toBeNull();
+    for (const el of [sheet, node, copy]) el.remove();
+  });
 });
 
 describe('a leave', () => {
