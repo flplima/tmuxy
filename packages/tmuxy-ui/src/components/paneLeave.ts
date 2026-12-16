@@ -35,6 +35,30 @@ const LIFECYCLE = [
 const NAMES_A_PANE = ['data-pane-id', 'data-pane-key', 'data-testid', 'id'];
 
 const SCROLLER = '.pane-scroll-container';
+const CURSOR = '.terminal-cursor';
+
+/** What a hover, a transition or a blink changes in how a pane is drawn. */
+const DRAWN = ['opacity', 'color', 'background-color', 'filter'];
+
+/**
+ * Holds the copy's chrome and cursor as `node` draws them now. A clone is
+ * under no pointer and starts its animations over, so left to the stylesheet
+ * it would lose the hover (a pane without the keyboard dims again, a hovered
+ * icon goes out) and show a cursor that had blinked off. The terminal's rows
+ * change with none of these, and are left alone. `copy` is fresh from
+ * `cloneNode`: the same elements in the same order.
+ */
+function holdDrawn(node: HTMLElement, copy: HTMLElement): void {
+  const copies = copy.querySelectorAll<HTMLElement>('*');
+  node.querySelectorAll<HTMLElement>('*').forEach((el, i) => {
+    if (el.closest(SCROLLER) && !el.matches(CURSOR)) return;
+    const drawn = getComputedStyle(el);
+    const { style } = copies[i];
+    for (const name of DRAWN) style.setProperty(name, drawn.getPropertyValue(name));
+    style.transition = 'none';
+    style.animation = 'none';
+  });
+}
 
 /**
  * A still copy of `node`, drawn where `node` is drawn now. Only what shows is
@@ -43,6 +67,7 @@ const SCROLLER = '.pane-scroll-container';
  */
 export function copyPane(node: HTMLElement, key: string, className = 'pane-leaving'): LeavingCopy {
   const copy = node.cloneNode(true) as HTMLElement;
+  holdDrawn(node, copy);
   for (const hidden of copy.querySelectorAll('[hidden]')) hidden.remove();
   for (const el of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) {
     for (const name of NAMES_A_PANE) el.removeAttribute(name);
