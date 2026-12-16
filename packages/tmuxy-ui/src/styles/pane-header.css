@@ -46,6 +46,8 @@
 .pane-header-active:not(:has(> .pane-tabs-group)),
 .pane-header-active .pane-tabs-group > .pane-tab-selected {
   --pane-title-bg: var(--pane-header-bg-active);
+  --header-icon-opacity: var(--pane-header-icon-opacity-active);
+  --header-close-opacity: var(--pane-header-close-opacity-active);
 }
 
 .pane-header-active::after {
@@ -211,7 +213,7 @@
   flex-shrink: 0;
   margin: 0;
   border-radius: 0;
-  opacity: 0.7;
+  opacity: var(--header-icon-opacity, 0.7);
   cursor: default;
 }
 
@@ -339,7 +341,7 @@
   color: inherit;
   font-size: calc(var(--pane-header-height) * 0.6);
   line-height: 1;
-  opacity: 0.5;
+  opacity: var(--header-close-opacity, 0.5);
   transition:
     color var(--transition-fast),
     opacity var(--transition-fast),

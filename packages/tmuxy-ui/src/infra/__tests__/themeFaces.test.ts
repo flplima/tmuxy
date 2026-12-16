@@ -390,7 +390,8 @@ describe('theme faces', () => {
   // sits on: the plain marks (--accent-orange, --error-color) on the tab strip
   // and an inactive pane header, and the marks on the active ground
   // (--mark-input-active, --mark-error-active, the base's orange and red) on
-  // the current tab and the active pane header. lisa's ink tab hid them in
+  // the current tab, and on the active pane header (--mark-*-header, the
+  // tab's unless a theme fills the header alone). lisa's ink tab hid them in
   // ink, charmmy's accent tab and header hid its pink and orange ones until it
   // drew them white, and nord's dark red sank into its chrome.
   const markGrounds = (f: Face): Array<[string, string, Rgb]> => {
@@ -402,12 +403,13 @@ describe('theme faces', () => {
       ['--error-color', 'tab strip', window],
       ['--accent-orange', 'inactive header', h.inactiveGround],
       ['--error-color', 'inactive header', h.inactiveGround],
-      ...(['--mark-input-active', '--mark-error-active'] as const).flatMap(
-        (mark): Array<[string, string, Rgb]> => [
-          [mark, 'active tab', tab === 'transparent' ? window : rgbOf(tab)],
-          [mark, 'active header', h.activeGround],
-        ],
-      ),
+      ...['--mark-input-active', '--mark-error-active'].map((mark): [string, string, Rgb] => [
+        mark,
+        'active tab',
+        tab === 'transparent' ? window : rgbOf(tab),
+      ]),
+      ['--mark-input-header', 'active header', h.activeGround],
+      ['--mark-error-header', 'active header', h.activeGround],
     ];
   };
   it.each(FACES.map((f) => [f.name, f] as const))(

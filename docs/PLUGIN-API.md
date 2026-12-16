@@ -210,6 +210,8 @@ A value's `percentage` is the custom property `--item-percentage` (`0%` to
 | `--radius-sm`, `--radius-md`, `--radius-lg` | The chrome's corners by size, square (`0`) by default: small controls, then menus, dialogs, the command palette, toasts, a float and its pill, then the largest surfaces |
 | `--tree-row-radius`, `--float-pill-bg`, `--float-pill-shadow` | A sidebar row's band (the tree's, a list's): its corners, `6px` by default; a minimized float's pill in the status line: its ground and its shadow |
 | `--mark-input-active`, `--mark-error-active` | The needs-input and error marks on the active ground (the current tab, the active pane header): the marks' own colours unless a theme that fills that ground sets them |
+| `--mark-input-header`, `--mark-error-header` | The same two on the active pane header alone: the pair above unless a theme fills the header and not the tab |
+| `--pane-header-icon-opacity-active`, `--pane-header-close-opacity-active` | How strong the active pane header's icon and ✕ are (0.7 and 0.5) |
 | `--backdrop-bg` | The veil behind a float or a dialog (black at 60% by default) |
 
 The shape tokens are declared by the app's own stylesheet with the plain
