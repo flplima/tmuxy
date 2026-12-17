@@ -372,6 +372,7 @@ export type AppMachineEvent =
   | { type: 'THEME_REV_CHANGED'; rev: string }
   | { type: 'SET_THEME_MODE'; mode: ThemeMode }
   | { type: 'TOGGLE_CURSOR_BLINK' }
+  | { type: 'TOGGLE_SMOOTH_CURSOR' }
   | { type: 'TOGGLE_SEND_ASK' }
   | { type: 'TOGGLE_TRANSPARENCY' }
   | {

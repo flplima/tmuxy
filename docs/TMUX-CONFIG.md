@@ -99,7 +99,7 @@ It also sets `BROWSER` to the `browser` script, so a pane's program opens a URL 
 
 ### Menu choices, and the options `tmuxy.conf` pins
 
-The menus change five options — `@tmuxy-theme`, `@tmuxy-theme-mode`, `@tmuxy-transparency`, `@tmuxy-cursor-blink`, `@tmuxy-send-ask` — and remember each choice in `tmuxy.state.json` in the state dir, which the monitor puts back after the chain on every connect, every reload and after a client's own `source-file` (a sourced defaults file would reset them).
+The menus change six options — `@tmuxy-theme`, `@tmuxy-theme-mode`, `@tmuxy-transparency`, `@tmuxy-cursor-blink`, `@tmuxy-smooth-cursor`, `@tmuxy-send-ask` — and remember each choice in `tmuxy.state.json` in the state dir, which the monitor puts back after the chain on every connect, every reload and after a client's own `source-file` (a sourced defaults file would reset them).
 
 Config beats menu state. An option the user's `tmuxy.conf` sets is **pinned**: the remembered choice is not put back over it, the menu cannot change it (the backend refuses a change made only of pinned options, and leaves a pinned one out of a mixed one), and the theme settings every client receives list it under `pinned`, so the menu greys it out and labels the item in effect "set in tmuxy.conf".
 

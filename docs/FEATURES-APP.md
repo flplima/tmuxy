@@ -67,6 +67,7 @@ On macOS, use the usual Cmd+V to paste images.
 | K3 | Custom CSS and CSS variables | — | — | — | — | no: the person's settings | `~/.config/tmuxy/custom.css` `@tmuxy-css-*` | `tests/16-personalization.test.js` |
 | K4 | Text size | ctrl+wheel | `menu-view` `view-font-bigger` `view-font-smaller` `view-font-reset` | `app Cmd+=` `app Cmd+-` `app Cmd+0` | — | no: the person's settings | — | `packages/tmuxy-ui/src/stories/ThemesAndMenus.stories.tsx` |
 | K5 | Blinking cursor | — | `view-cursor-blink` | — | — | no: the person's settings | `@tmuxy-cursor-blink` | `packages/tmuxy-ui/src/stories/CursorBlink.stories.tsx` |
+| K5b | Smooth cursor: the cursor glides to its next place, or is drawn there at once | — | `view-smooth-cursor` | — | — | no: the person's settings | `@tmuxy-smooth-cursor` | `packages/tmuxy-ui/src/stories/CursorGlide.stories.tsx › JumpsWhenTurnedOff` |
 | K6 | Animations | — | — | — | — | no: the person's settings | `@tmuxy-animations` | — |
 | K7 | Profiles: named sets of the menus' settings, one per session | — | `menu-profiles` `profile-use-*` `profile-*` | — | — | no: the person's settings | — | `tests/29-profiles.test.js` |
 | K8 | Where every key binding comes from | — | — | — | `tmuxy keymap` | no: the person's settings | — | `tests/cli/cli-keymap.test.js` |

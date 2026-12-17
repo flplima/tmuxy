@@ -103,6 +103,9 @@ pub enum ClientCommand {
     SetCursorBlink {
         enabled: bool,
     },
+    SetSmoothCursor {
+        enabled: bool,
+    },
     SetSendAsk {
         enabled: bool,
     },

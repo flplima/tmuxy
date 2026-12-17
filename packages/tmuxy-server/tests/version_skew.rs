@@ -127,6 +127,10 @@ fn shipped_payloads() -> Vec<(&'static str, serde_json::Value)> {
             json!({ "cmd": "set_cursor_blink", "args": { "enabled": true } }),
         ),
         (
+            "set_smooth_cursor",
+            json!({ "cmd": "set_smooth_cursor", "args": { "enabled": false } }),
+        ),
+        (
             "set_send_ask",
             json!({ "cmd": "set_send_ask", "args": { "enabled": true } }),
         ),

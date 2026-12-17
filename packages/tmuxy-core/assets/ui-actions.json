@@ -381,6 +381,12 @@
       "menu": "view-cursor-blink"
     },
     {
+      "id": "core.smooth-cursor.toggle",
+      "title": "Smooth Cursor",
+      "scope": "none",
+      "menu": "view-smooth-cursor"
+    },
+    {
       "id": "core.send-ask.toggle",
       "title": "Ask Before Sending Keys",
       "scope": "none",

@@ -133,6 +133,14 @@ export const uiPrefsActions = {
     enqueue(sendTo('tmux', invokeEvent({ cmd: 'set_cursor_blink', args: { enabled } })));
   }),
 
+  uiPrefs_toggleSmoothCursor: act(({ event, context, enqueue }) => {
+    if (event.type !== 'TOGGLE_SMOOTH_CURSOR') return;
+    if (context.pinnedOptions.includes(PINNABLE.smoothCursor)) return;
+    const enabled = !context.smoothCursor;
+    enqueue(assign({ smoothCursor: enabled }));
+    enqueue(sendTo('tmux', invokeEvent({ cmd: 'set_smooth_cursor', args: { enabled } })));
+  }),
+
   uiPrefs_toggleSendAsk: act(({ event, context, enqueue }) => {
     if (event.type !== 'TOGGLE_SEND_ASK') return;
     if (context.pinnedOptions.includes(PINNABLE.sendAsk)) return;

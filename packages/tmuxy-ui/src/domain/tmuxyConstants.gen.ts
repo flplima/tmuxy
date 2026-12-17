@@ -83,6 +83,7 @@ export const MANAGED_OPTIONS = {
   theme: '@tmuxy-theme',
   themeMode: '@tmuxy-theme-mode',
   cursorBlink: '@tmuxy-cursor-blink',
+  smoothCursor: '@tmuxy-smooth-cursor',
   sendAsk: '@tmuxy-send-ask',
   transparency: '@tmuxy-transparency',
 } as const;
@@ -192,6 +193,7 @@ export const DEFAULT_APPEARANCE = {
   opacity: 1,
   sendAsk: true,
   size: { mode: 'smallest' },
+  smoothCursor: true,
   tabOverviewCols: 3,
   transparency: true,
 } as const;

@@ -76,6 +76,7 @@
           "mode": "fixed",
           "rows": 40
         },
+        "smoothCursor": true,
         "tabOverviewCols": 3,
         "transparency": true
       },

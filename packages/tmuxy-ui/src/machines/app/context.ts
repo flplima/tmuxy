@@ -146,6 +146,7 @@ export const FIELD_OWNERS = {
   baseFontSize: 'uiPrefs',
   animationsAllowed: 'uiPrefs',
   cursorBlink: 'uiPrefs',
+  smoothCursor: 'uiPrefs',
   sendAsk: 'uiPrefs',
   confirmClose: 'uiPrefs',
   notifyAllowed: 'uiPrefs',

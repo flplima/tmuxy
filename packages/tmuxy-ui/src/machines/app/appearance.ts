@@ -13,6 +13,7 @@ export type AppearancePrefs = Pick<
   AppMachineContext,
   | 'animationsAllowed'
   | 'cursorBlink'
+  | 'smoothCursor'
   | 'sendAsk'
   | 'confirmClose'
   | 'notifyAllowed'
@@ -26,6 +27,7 @@ export function appearancePrefs(appearance: Appearance | undefined): AppearanceP
   return {
     animationsAllowed: appearance?.animations ?? D.animations,
     cursorBlink: appearance?.cursorBlink ?? D.cursorBlink,
+    smoothCursor: appearance?.smoothCursor ?? D.smoothCursor,
     sendAsk: appearance?.sendAsk ?? D.sendAsk,
     confirmClose: appearance?.confirmClose ?? D.confirmClose,
     notifyAllowed: appearance?.notify ?? D.notify,

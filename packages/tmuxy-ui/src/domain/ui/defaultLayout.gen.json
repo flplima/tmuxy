@@ -298,6 +298,7 @@
         "core.font.reset",
         "core.sep.view-5",
         "core.cursor-blink.toggle",
+        "core.smooth-cursor.toggle",
         "core.send-ask.toggle",
         "core.notify.toggle",
         "core.transparency.toggle",
@@ -638,6 +639,9 @@
       "kind": "action"
     },
     "core.session.rename": {
+      "kind": "action"
+    },
+    "core.smooth-cursor.toggle": {
       "kind": "action"
     },
     "core.status.clock": {

@@ -90,6 +90,7 @@ describe('actionContext', () => {
         plugins: [{ name: 'notes', actions: [], linkHosts: [], textLinks: false, guards: [] }],
         themeName: 'dracula',
         cursorBlink: false,
+        smoothCursor: true,
       },
       LINUX_DESKTOP,
       {},
@@ -101,6 +102,7 @@ describe('actionContext', () => {
       'plugin.notes': 'true',
       'option.theme': 'dracula',
       'option.cursor-blink': 'off',
+      'option.smooth-cursor': 'on',
       selection: 'true',
     });
     expect(keys['plugin.other']).toBeUndefined();

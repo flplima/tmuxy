@@ -39,7 +39,7 @@ machine (`--json` for a script).
 | `README.md` | data | tmuxy | no | no | This file. |
 | `tmuxy.entry.conf` | state | tmuxy | no | no | The chain tmux starts with, built from your files and this machine's choices. |
 | `tmuxy.adopted.conf` | state | tmuxy | no | no | The chain for your own tmux server when tmuxy attaches to it: only what tmuxy cannot work without. |
-| `tmuxy.state.json` | state | tmuxy | no | no | Choices made in the app's menus (theme, mode, cursor blink, `use-tmux-conf`), and the layout changes of `tmuxy ui hide/unhide/move`. |
+| `tmuxy.state.json` | state | tmuxy | no | no | Choices made in the app's menus (theme, mode, cursor blink and glide, `use-tmux-conf`), and the layout changes of `tmuxy ui hide/unhide/move`. |
 | `servers.json` | state | tmuxy | yes | no | The servers `tmuxy session connect` saved; ssh hosts as this machine reaches them. |
 | `trace.json` | state | tmuxy | yes | no | The Debug menu's trace switch. |
 | `trace.ndjson` | state | tmuxy | no | no | The action trace, written only while tracing is on (`tmuxy trace` reads it). |
@@ -109,14 +109,14 @@ take your prefix). Only a parse error stops a reload.
 
 ## Config beats menu state
 
-A menu choice (the Theme menu, Blinking Cursor, Ask Before Sending Keys,
-Enable Window Transparency) is remembered in `tmuxy.state.json` and put back
+A menu choice (the Theme menu, Blinking Cursor, Smooth Cursor, Ask Before
+Sending Keys, Enable Window Transparency) is remembered in `tmuxy.state.json` and put back
 after the chain on every start. An option your `tmuxy.conf` sets is **pinned**
 instead: the menu shows it as "set in tmuxy.conf" and cannot change it, and
 the remembered choice is not put back over it. That holds for
 `@tmuxy-theme`, `@tmuxy-theme-mode`, `@tmuxy-transparency`,
-`@tmuxy-cursor-blink` and `@tmuxy-send-ask`. To pin a theme on every machine
-that shares your dotfiles:
+`@tmuxy-cursor-blink`, `@tmuxy-smooth-cursor` and `@tmuxy-send-ask`. To pin a
+theme on every machine that shares your dotfiles:
 
     set -g @tmuxy-theme nord
 
@@ -191,6 +191,7 @@ save the file). Opacities are 0.0–1.0; switches take `on`/`off`.
 | `@tmuxy-transparency` | on | Off: opaque window, no blur (View ▸ Enable Window Transparency). |
 | `@tmuxy-animations` | on | Layout animations: pane morphs, swaps, resizes, float keyframes. |
 | `@tmuxy-cursor-blink` | on | Blinking cursor, unless an application asks for a steady one. |
+| `@tmuxy-smooth-cursor` | on | The cursor glides to its next place. Off, or with the animations off, it jumps there. |
 | `@tmuxy-send-ask` | on | `tmuxy pane send` into another pane asks there first. |
 | `@tmuxy-send-allow` | — | Callers (`claude,codex`) and panes (`%3,%5`) that never ask. |
 | `@tmuxy-send-allow-into` | — | Programs (`claude,agy`) whose panes a send into never asks for: an agent's prompt. |

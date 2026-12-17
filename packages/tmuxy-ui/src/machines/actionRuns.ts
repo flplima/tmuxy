@@ -129,6 +129,7 @@ const RUNS: Record<Exclude<CoreActionId, OpActionId>, RunBuilder> = {
   'core.font.smaller': send({ type: 'DECREASE_FONT_SIZE' }),
   'core.font.reset': send({ type: 'RESET_FONT_SIZE' }),
   'core.cursor-blink.toggle': send({ type: 'TOGGLE_CURSOR_BLINK' }),
+  'core.smooth-cursor.toggle': send({ type: 'TOGGLE_SMOOTH_CURSOR' }),
   'core.send-ask.toggle': send({ type: 'TOGGLE_SEND_ASK' }),
   'core.notify.toggle': send({ type: 'TOGGLE_PUSH' }),
   'core.transparency.toggle': send({ type: 'TOGGLE_TRANSPARENCY' }),

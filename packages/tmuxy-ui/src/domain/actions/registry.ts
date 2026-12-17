@@ -403,6 +403,11 @@ export const CORE_ACTIONS = {
     scope: 'none',
     menu: 'view-cursor-blink',
   },
+  'core.smooth-cursor.toggle': {
+    title: 'Smooth Cursor',
+    scope: 'none',
+    menu: 'view-smooth-cursor',
+  },
   'core.send-ask.toggle': {
     title: 'Ask Before Sending Keys',
     scope: 'none',
