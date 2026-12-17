@@ -10,8 +10,7 @@
 
 .uim.uim-phone .uim-pane {
   outline: none;
-  box-shadow: 0 0 0 min(var(--pane-outline-width), var(--pane-line))
-    color-mix(in srgb, var(--border-medium) 35%, transparent);
+  box-shadow: 0 0 0 min(var(--pane-outline-width), var(--pane-line)) var(--pane-header-border);
 }
 
 .uim.uim-phone .uim-pane-on {

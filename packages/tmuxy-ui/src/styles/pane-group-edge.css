@@ -18,7 +18,7 @@
    it again in the header (lisa): the header's top 2px are cut, and the box
    starts below them. */
 .pane-header:has(> .pane-tabs-group) {
-  --pane-edge-quiet: color-mix(in srgb, var(--border-medium) 35%, transparent);
+  --pane-edge-quiet: var(--pane-header-border);
   --pane-edge: var(--pane-edge-quiet);
 }
 

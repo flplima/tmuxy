@@ -178,7 +178,15 @@
      panes. */
   --pane-focus-border: var(--theme-accent);
   --pane-bg-image: none;
-  --pane-shadow: none;
+  --pane-shadow: 0 0 transparent;
+  /* An inactive pane's own ground, solid, along its inside edge: the pane is
+     see-through, and its neighbour's outline lies under that pixel. */
+  --pane-seam: inset 0 0 0 var(--pane-outline-width)
+    color-mix(
+      in srgb,
+      var(--term-background) calc(var(--inactive-pane-opacity) * 100%),
+      rgba(var(--window-bg-rgb), var(--app-opacity))
+    );
   --pane-shadow-active: var(--pane-shadow);
   /* A filter on the text of a pane the keyboard is not in. */
   --pane-inactive-filter: none;
@@ -205,12 +213,13 @@
      active header's), and over the member shown (none). */
   --pane-group-pattern-active: var(--pane-header-pattern-active);
   --pane-group-shown-pattern-active: none;
-  /* The line along a header's bottom edge, inside its row, and the active
-     header's: the quiet text 40% over the ground, and the active outline's.
+  /* A pane's edge without the keyboard: its outline and the line along its
+     header's bottom edge, inside its row, are one colour, the quiet text 30%
+     over the ground. The active header's line is the active outline's.
      Every line in a header is as wide as the pane's outline, 1px at least. */
   --pane-header-border: color-mix(
     in oklab,
-    var(--pane-header-text-inactive) 40%,
+    var(--pane-header-text-inactive) 30%,
     var(--pane-header-bg)
   );
   --pane-header-border-active: var(--pane-focus-border);

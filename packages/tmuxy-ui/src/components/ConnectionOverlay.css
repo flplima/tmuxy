@@ -20,7 +20,7 @@
   inset: 0 12px 4px;
   display: flex;
   flex-direction: column;
-  outline: 1px solid color-mix(in srgb, var(--border-medium) 35%, transparent);
+  outline: 1px solid var(--pane-header-border);
   background-color: var(--term-background);
 }
 

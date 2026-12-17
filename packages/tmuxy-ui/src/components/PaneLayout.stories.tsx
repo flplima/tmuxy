@@ -45,6 +45,17 @@ export const ActivePaneOutlineDefaultAndGruvbox: Story = {
     const inactivePane = () =>
       document.querySelector<HTMLElement>('.pane-layout-item.pane-inactive')!;
     expect(getComputedStyle(inactivePane()).outlineColor).not.toBe('rgb(0, 123, 0)');
+    // Without the keyboard, a pane's outline and the line under its header are
+    // one edge: the same solid colour, as wide.
+    await waitFor(() => {
+      const edge = getComputedStyle(inactivePane());
+      const line = getComputedStyle(inactivePane().querySelector('.pane-header')!, '::after');
+      expect(edge.outlineColor).not.toContain('/');
+      expect([edge.outlineColor, edge.outlineWidth]).toEqual([
+        line.borderBottomColor,
+        line.borderBottomWidth,
+      ]);
+    });
 
     // Looked up at click time: the theme change above re-renders the layout,
     // and a node captured before it can be a replaced element.

@@ -43,8 +43,8 @@
       transparent
     );
   background-clip: padding-box;
-  box-shadow: var(--pane-shadow);
-  outline: var(--pane-outline-width) solid color-mix(in srgb, var(--border-medium) 35%, transparent);
+  box-shadow: var(--pane-shadow), var(--pane-seam);
+  outline: var(--pane-outline-width) solid var(--pane-header-border);
 }
 
 .uim-pane-on > .uim-stack-card {
