@@ -1,5 +1,4 @@
 import {
-  CHAR_HEIGHT,
   STATUS_BAR_HEIGHT,
   TMUX_STATUS_BAR_HEIGHT,
   CONTAINER_PADDING_X,
@@ -15,6 +14,7 @@ import { wholeCells } from '../../domain/cellGeometry';
  */
 export function calculateTargetSize(
   charWidth: number,
+  charHeight: number,
   containerWidth?: number,
   containerHeight?: number,
 ): { cols: number; rows: number } {
@@ -26,7 +26,7 @@ export function calculateTargetSize(
       : window.innerHeight - STATUS_BAR_HEIGHT - TMUX_STATUS_BAR_HEIGHT - CONTAINER_PADDING_BOTTOM;
 
   const cols = wholeCells(availableWidth, charWidth);
-  const rows = wholeCells(availableHeight, CHAR_HEIGHT);
+  const rows = wholeCells(availableHeight, charHeight);
 
   return { cols: Math.max(10, cols), rows: Math.max(5, rows) };
 }

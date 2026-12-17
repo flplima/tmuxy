@@ -1,4 +1,9 @@
-import { DEFAULT_FONT_SIZE, smallFontSize, terminalFontSize } from '../../infra/fontSizeManager';
+import {
+  rowHeightAt,
+  smallFontSize,
+  terminalFontSize,
+  type GridType,
+} from '../../infra/fontSizeManager';
 import { sidebarCellMetrics } from '../../infra/dom/cellMetrics';
 import { CHAR_HEIGHT } from '../../constants/layout';
 import type { AppMachineContext } from '../types/context';
@@ -279,11 +284,7 @@ export const selectSidebarCellMetrics = createMemoizedSelector(
     const fontSize = smallFontSize(context.baseFontSize);
     const { cellWidth, cellGap } = cellAt(context, measuredFontPx(context), fontSize);
     // Rows scale with the font too; whole pixels keep the grid crisp.
-    const lineHeight = Math.max(
-      1,
-      Math.round((CHAR_HEIGHT * fontSize) / (context.baseFontSize || 1)),
-    );
-    return { fontSize, cellWidth, cellGap, lineHeight };
+    return { fontSize, cellWidth, cellGap, lineHeight: rowHeightAt(fontSize) };
   },
 );
 
@@ -306,15 +307,11 @@ export const selectPhoneDockCellMetrics = createMemoizedSelector(
       PHONE_DOCK_FONT_PX,
       typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
     );
-    const lineHeight = Math.max(
-      1,
-      Math.round((CHAR_HEIGHT * PHONE_DOCK_FONT_PX) / DEFAULT_FONT_SIZE),
-    );
     return {
       fontSize: PHONE_DOCK_FONT_PX,
       cellWidth: metrics.cellWidth,
       cellGap: metrics.cellGap,
-      lineHeight,
+      lineHeight: rowHeightAt(PHONE_DOCK_FONT_PX),
     };
   },
 );
@@ -386,17 +383,18 @@ export function selectPhoneLandscape(context: AppMachineContext): boolean {
 }
 
 /**
- * The pane grid's own type when it is not the chrome's: on a phone, the font
+ * The pane grid's own type when it is not the root's: on a phone, the font
  * size and row height that fit 80 columns across; under a `@tmuxy-size` other
- * than `smallest`, the ones that fit the window tmux was given. Null otherwise.
+ * than `smallest`, the ones that fit the window tmux was given; otherwise the
+ * row alone, when the terminal text's size gives one that is not the chrome's.
  */
 export const selectGridType = createMemoizedSelector(
   (context: AppMachineContext) => ({
     fontSize: context.gridFontSize,
     rowHeight: context.charHeight,
   }),
-  (context: AppMachineContext) =>
-    context.gridFontSize === null
+  (context: AppMachineContext): GridType | null =>
+    context.gridFontSize === null && context.charHeight === CHAR_HEIGHT
       ? null
       : { fontSize: context.gridFontSize, rowHeight: context.charHeight },
 );

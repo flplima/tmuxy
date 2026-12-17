@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createActor, type AnyActorRef } from 'xstate';
 import { createSizeActor } from '../sizeActor';
+import { applyFontSize } from '../../../infra/fontSizeManager';
 import { STYLESHEET_LOADED_EVENT, applyTheme } from '../../../infra/themeManager';
 import { PHONE_LANDSCAPE_KEYS, PHONE_STATUS_HEIGHT } from '../../../infra/dom/phoneLayout';
 
@@ -291,6 +292,34 @@ describe('sizeActor', () => {
     window.dispatchEvent(new Event(STYLESHEET_LOADED_EVENT));
     await Promise.resolve();
     expect(lastOf('SET_CHAR_SIZE')?.charWidth).toBe(8);
+  });
+
+  it('a smaller terminal text is a shorter row: more rows are asked for, even where the cell stays as wide', () => {
+    vi.stubGlobal('ResizeObserver', RecordingObserver);
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: new Promise(() => {}) },
+    });
+    const container = document.createElement('div');
+    document.createElement('div').appendChild(container);
+    const sent: Array<Record<string, unknown>> = [];
+    const parent = { send: (e: Record<string, unknown>) => sent.push(e) } as unknown as AnyActorRef;
+    const sizeActor = createSizeActor(() => ({ advance: 9, cellWidth: 9, cellGap: 0 }), {
+      phoneLayout: false,
+    });
+    const actor = createActor(sizeActor, { input: { parent } }).start();
+    actor.send({ type: 'OBSERVE_CONTAINER', element: container });
+    const [containerObserver] = RecordingObserver.live;
+    containerObserver.report(900, 480);
+    const lastOf = (type: string) => sent.filter((e) => e.type === type).pop();
+    expect(lastOf('SET_TARGET_SIZE')).toMatchObject({ cols: 100, rows: 20 });
+
+    applyFontSize(15, -3);
+    actor.send({ type: 'REMEASURE' });
+    expect(lastOf('SET_CHAR_SIZE')).toMatchObject({ charHeight: 19 });
+    expect(lastOf('SET_TARGET_SIZE')).toMatchObject({ cols: 100, rows: 25 });
+    actor.stop();
+    document.documentElement.removeAttribute('style');
   });
 
   // On a page load the theme's sheet is still on its way when the actor

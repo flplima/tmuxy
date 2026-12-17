@@ -9,7 +9,13 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppSelector, useAppSelectorShallow } from '../machines/appHooks';
-import { selectPanes, selectCharSize, selectContainerSize } from '../machines/selectors/layout';
+import { gridTypeStyle } from '../infra/fontSizeManager';
+import {
+  selectPanes,
+  selectCharSize,
+  selectContainerSize,
+  selectGridType,
+} from '../machines/selectors/layout';
 import { selectAnimationsAllowed } from '../machines/selectors/ui';
 import { slotBoxes } from '../domain/tabOverview';
 import { useTabStill } from './useTabStill';
@@ -46,6 +52,7 @@ export function TabPreview({
   const panes = useAppSelectorShallow(selectPanes);
   const animations = useAppSelector(selectAnimationsAllowed);
   const { charWidth, charHeight } = useAppSelector(selectCharSize);
+  const gridType = useAppSelector(selectGridType);
   const { width: containerWidth, height: containerHeight } = useAppSelector(selectContainerSize);
   const [frameSize, setFrameSize] = useState<{ width: number; height: number } | null>(null);
   const content = useMemo(() => (windowId ? { windowId, label } : null), [windowId, label]);
@@ -112,7 +119,7 @@ export function TabPreview({
         } as React.CSSProperties
       }
     >
-      <div className="tab-preview-frame" aria-hidden="true">
+      <div className="tab-preview-frame" aria-hidden="true" style={gridTypeStyle(gridType)}>
         <TabShot
           boxes={boxes}
           frameSize={frameSize}
