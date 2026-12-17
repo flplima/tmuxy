@@ -7,7 +7,8 @@
   margin: 0;
   background: var(--pane-header-pattern), var(--pane-header-bg);
   font-family: var(--font-mono);
-  font-size: calc(var(--tmuxy-font-size, 15px) * 0.75);
+  /* The chrome's size, in a row that may be cut for smaller terminal text. */
+  font-size: min(var(--tmuxy-font-size, 15px) * 0.75, var(--pane-header-height) * 0.75);
   /* The active header says so with colour, not weight. */
   font-weight: 400;
   color: var(--pane-header-text-inactive);
@@ -244,7 +245,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(var(--tmuxy-font-size, 15px) * 0.75);
+  font-size: min(var(--tmuxy-font-size, 15px) * 0.75, var(--pane-header-height) * 0.75);
   color: inherit;
   min-width: 0;
 }

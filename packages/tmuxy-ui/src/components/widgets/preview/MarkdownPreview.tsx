@@ -18,7 +18,7 @@
  */
 
 import { useEffect, useMemo, useRef } from 'react';
-import { CHAR_HEIGHT } from '../../../constants/layout';
+import { DEFAULT_FONT_SIZE, rowHeightAt, terminalFontPx } from '../../../infra/fontSizeManager';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { DiagramBlock } from './DiagramBlock';
@@ -395,8 +395,6 @@ function FrontMatter({ yaml }: { yaml: string }) {
   );
 }
 
-const LINE = CHAR_HEIGHT;
-
 /**
  * The pager keys, while the preview is the pane with the keyboard: what a
  * reader expects of `less`. Captured before the keyboard actor, which would
@@ -406,11 +404,12 @@ const LINE = CHAR_HEIGHT;
  */
 function nextPagerScrollTop(e: KeyboardEvent, el: HTMLDivElement): number | null {
   const page = el.clientHeight;
+  const line = rowHeightAt(terminalFontPx(el) || DEFAULT_FONT_SIZE);
   const step: Record<string, number> = {
-    j: LINE,
-    ArrowDown: LINE,
-    k: -LINE,
-    ArrowUp: -LINE,
+    j: line,
+    ArrowDown: line,
+    k: -line,
+    ArrowUp: -line,
     ' ': page,
     PageDown: page,
     b: -page,

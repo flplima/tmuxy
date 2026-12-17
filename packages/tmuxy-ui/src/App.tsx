@@ -49,7 +49,7 @@ import { useSelectionRows } from './components/terminal/useSelectionRows';
 import { useSelectionContainment } from './components/terminal/selectionContainment';
 import { latencyTracker } from './infra/latencyTracker';
 import { PerfHud } from './components/PerfHud';
-import { gridFontStyle } from './infra/fontSizeManager';
+import { gridTypeStyle } from './infra/fontSizeManager';
 import { SmoothCursor } from './components/terminal/SmoothCursor';
 import { Snackbar } from './components/Snackbar';
 import { CommandPalette } from './components/palette/CommandPalette';
@@ -80,16 +80,6 @@ const PHONE_GRID_STYLE = {
   '--phone-status-row': `${PHONE_STATUS_HEIGHT}px`,
   '--phone-landscape-keys': `${PHONE_LANDSCAPE_KEYS}px`,
 } as CSSProperties;
-
-/** The phone's terminal type, scoped to the terminal so the chrome keeps its own. */
-function gridTypeStyle(type: { fontSize: number; rowHeight: number } | null): CSSProperties {
-  if (!type) return {};
-  return {
-    ...gridFontStyle(type.fontSize),
-    '--line-height-terminal': `${type.rowHeight}px`,
-    '--pane-header-height': `${type.rowHeight}px`,
-  } as CSSProperties;
-}
 
 function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
   const panes = useAppSelector(selectPreviewPanes);
@@ -193,8 +183,8 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
     <div
       ref={containerRef}
       className={`pane-container${tabOverviewOpen ? ' tab-overview-open' : ''}`}
-      // A grid fitted to a window sized for someone else (`@tmuxy-size`)
-      // carries its own font.
+      // Rows that follow the terminal text's size, and the font of a grid
+      // fitted to a window sized for someone else (`@tmuxy-size`).
       style={{ position: 'relative', ...(phone ? {} : gridTypeStyle(gridType)) }}
     >
       {showLayout && (

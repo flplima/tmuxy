@@ -52,7 +52,8 @@ function retileFor(context: Ctx, enqueue: Enqueue, side: SidebarSide, willOpen: 
   if (context.containerHeight <= 0) return;
   const width = selectSettledPaneWidth(withOpen(context, side, willOpen));
   if (width === null) return;
-  const size = calculateTargetSize(context.measuredCell.charWidth, width, context.containerHeight);
+  const { charWidth, charHeight } = context.measuredCell;
+  const size = calculateTargetSize(charWidth, charHeight, width, context.containerHeight);
   enqueue.raise({ type: 'SET_TARGET_SIZE' as const, ...size });
 }
 

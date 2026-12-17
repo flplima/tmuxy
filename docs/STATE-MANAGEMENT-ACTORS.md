@@ -29,7 +29,7 @@ The context holds all frontend state. Key fields:
 - `targetCols`, `targetRows` — Browser viewport in character units
 - `containerWidth`, `containerHeight` — Browser container pixel dimensions
 - `themeName`, `themeMode`, `availableThemes` — Theme settings
-- `baseFontSize`, `terminalFontOffset` — the app's text size, and how far the panes' is from it, per browser (`infra/fontSizeManager.ts`)
+- `baseFontSize`, `terminalFontOffset` — the app's text size, and how far the panes' is from it, per browser; the row height follows it (`infra/fontSizeManager.ts`)
 - `enableAnimations` — CSS transitions toggle (disabled on load, enabled after state settles)
 - `animationsAllowed` — the config's `@tmuxy-animations` switch (`tmuxy.conf`, read with the appearance options); false strips the pane transitions and the float keyframes for the session, whatever `enableAnimations` settles to
 - The pictures a tab shows of itself — the Tab Overview's cards and the strip's hover preview — read the panes through `components/useTabStill.ts`, which re-samples once a second. Following the panes live churns a busy tab's thumbnail on every frame of output; freezing them when the picture opens lets it go stale while it is on screen. No machine field holds it: it is what the two components are looking at, not session state

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { applyFontSize, terminalFontPx } from '../fontSizeManager';
+import { applyFontSize, rowHeightAt, terminalFontPx } from '../fontSizeManager';
 import { loadFontSizePref, loadTerminalFontOffsetPref, saveFontSizePrefs } from '../prefs';
 
 const root = document.documentElement;
@@ -29,5 +29,9 @@ describe('the text sizes on the page', () => {
     expect([loadFontSizePref(), loadTerminalFontOffsetPref()]).toEqual([16, -4]);
     localStorage.setItem('tmuxy-terminal-font-offset', '400');
     expect(loadTerminalFontOffsetPref()).toBe(0);
+  });
+
+  it('a row grows and shrinks with its text, in whole pixels', () => {
+    expect([9, 12, 15, 21].map(rowHeightAt)).toEqual([14, 19, 24, 34]);
   });
 });

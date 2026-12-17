@@ -5,7 +5,6 @@
 
 import { fromCallback, type AnyActorRef } from 'xstate';
 import { calculateTargetSize } from '../../infra/dom/targetSize';
-import { CHAR_HEIGHT } from '../../constants/layout';
 import type { CellMetrics } from '../../infra/dom/cellMetrics';
 import {
   PHONE_COLS,
@@ -15,6 +14,7 @@ import {
   phoneMediaQuery,
   rootFontPx,
 } from '../../infra/dom/phoneLayout';
+import { rowHeightAt } from '../../infra/fontSizeManager';
 import { cancelScheduled, scheduleOnce } from '../../infra/generation';
 import { STYLESHEET_LOADED_EVENT, stylesheetsSettled } from '../../infra/themeManager';
 
@@ -128,6 +128,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     // shrunken one), read as an advance per pixel of font size.
     const measure = () => measureFn(phone ? undefined : measureHost);
     let metrics = measureFn();
+    let rowHeight = rowHeightAt(rootFontPx());
     let room = { width: 0, height: 0 };
     let sentCell = '';
     const sendCharSize = () => {
@@ -150,7 +151,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
         : {
             type: 'SET_CHAR_SIZE' as const,
             charWidth: metrics.cellWidth,
-            charHeight: CHAR_HEIGHT,
+            charHeight: rowHeight,
             cellGap: metrics.cellGap,
           };
       const key = JSON.stringify(event);
@@ -163,8 +164,11 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
 
     const remeasure = () => {
       const next = measure();
-      if (next.cellWidth === metrics.cellWidth && next.cellGap === metrics.cellGap) return;
+      const nextRow = rowHeightAt(rootFontPx());
+      const sameWidth = next.cellWidth === metrics.cellWidth && next.cellGap === metrics.cellGap;
+      if (sameWidth && nextRow === rowHeight) return;
       metrics = next;
+      rowHeight = nextRow;
       sendCharSize();
       lastCols = 0;
       lastRows = 0;
@@ -227,7 +231,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
       if (held) return;
       const { cols, rows } = phone
         ? { cols: PHONE_COLS, rows: PHONE_ROWS }
-        : calculateTargetSize(metrics.cellWidth, containerWidth, containerHeight);
+        : calculateTargetSize(metrics.cellWidth, rowHeight, containerWidth, containerHeight);
       if (resend || cols !== lastCols || rows !== lastRows) {
         lastCols = cols;
         lastRows = rows;
@@ -265,6 +269,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
       phone = e.matches;
       sendLayout();
       metrics = measure();
+      rowHeight = rowHeightAt(rootFontPx());
       sendCharSize();
       lastCols = 0;
       lastRows = 0;

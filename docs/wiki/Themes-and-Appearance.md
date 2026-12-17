@@ -121,9 +121,9 @@ Copy any built-in theme to see the whole list.
 | Bigger / smaller | `Ctrl` and `+` / `-`, or `Ctrl` and the wheel | `Cmd` and `+` / `-` |
 | Reset            | View ▸ Make Text Normal Size                  | `Cmd+0`             |
 
-The View menu has Make Text Bigger, Make Text Smaller and Make Text Normal Size.
+The View menu has Make Text Bigger, Make Text Smaller and Make Text Normal Size. The height of a line follows the text.
 
-**Make Terminal Text Bigger** and **Make Terminal Text Smaller**, in the same menu, change the text in the panes only. The tabs, pane headers, sidebars and status line keep their size, and a smaller text fits more columns. Make Text Bigger and Smaller then move both, and Make Text Normal Size puts both back. Each browser or app remembers its own sizes. _On main, not in a release yet._
+**Make Terminal Text Bigger** and **Make Terminal Text Smaller**, in the same menu, change the text in the panes only. The tabs, pane headers, sidebars and status line keep their size, and a smaller text fits more columns and lines. Make Text Bigger and Smaller then move both, and Make Text Normal Size puts both back. Each browser or app remembers its own sizes. _On main, not in a release yet._
 
 ## Cursor and animations
 

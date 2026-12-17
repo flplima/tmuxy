@@ -19,8 +19,8 @@
  * `phone` state slice (domain/phoneSplit.ts).
  */
 
-import { CHAR_HEIGHT, PHONE_CONTAINER_PADDING } from '../../constants/layout';
-import { DEFAULT_FONT_SIZE, terminalFontPx } from '../fontSizeManager';
+import { PHONE_CONTAINER_PADDING } from '../../constants/layout';
+import { DEFAULT_FONT_SIZE, ROW_RATIO, rowHeightAt, terminalFontPx } from '../fontSizeManager';
 
 export const PHONE_QUERY = '(pointer: coarse), (max-width: 600px)';
 
@@ -44,9 +44,6 @@ export const PHONE_STATUS_HEIGHT = 12;
 /** The window a phone asks for; tmux's status line is drawn as a 25th row. */
 export const PHONE_COLS = 80;
 export const PHONE_ROWS = 24;
-
-/** Row height over font size: 24px rows at the 15px terminal size. */
-const ROW_RATIO = CHAR_HEIGHT / DEFAULT_FONT_SIZE;
 
 export interface PhoneCell {
   /** Cell width in CSS px: the 80th part of the width, exactly. */
@@ -76,7 +73,7 @@ export function phoneCell(containerWidth: number, advancePerPx: number): PhoneCe
     cellWidth,
     cellGap: cellWidth - fontSize * advancePerPx,
     fontSize,
-    rowHeight: Math.round(fontSize * ROW_RATIO),
+    rowHeight: rowHeightAt(fontSize),
   };
 }
 
@@ -103,7 +100,7 @@ export function phoneLandscapeCell(
   const keys = keyRow ? PHONE_LANDSCAPE_KEYS : 0;
   const chrome = PHONE_CONTAINER_PADDING + PHONE_STATUS_HEIGHT + keys + room.height;
   let fontSize = Math.floor(((height - chrome) / rows / ROW_RATIO) * 10) / 10;
-  while (fontSize > 1 && Math.round(fontSize * ROW_RATIO) * rows + chrome > height) {
+  while (fontSize > 1 && rowHeightAt(fontSize) * rows + chrome > height) {
     fontSize = Math.round((fontSize - 0.1) * 10) / 10;
   }
   const byHeight = fontSize * advancePerPx;
@@ -114,7 +111,7 @@ export function phoneLandscapeCell(
     cellWidth: byHeight,
     cellGap: 0,
     fontSize,
-    rowHeight: Math.round(fontSize * ROW_RATIO),
+    rowHeight: rowHeightAt(fontSize),
   };
 }
 
