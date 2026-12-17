@@ -1,4 +1,4 @@
-import { DEFAULT_FONT_SIZE, smallFontSize } from '../../infra/fontSizeManager';
+import { DEFAULT_FONT_SIZE, smallFontSize, terminalFontSize } from '../../infra/fontSizeManager';
 import { sidebarCellMetrics } from '../../infra/dom/cellMetrics';
 import { CHAR_HEIGHT } from '../../constants/layout';
 import type { AppMachineContext } from '../types/context';
@@ -241,28 +241,49 @@ export const selectGridDimensions = createMemoizedSelector(
   }),
 );
 
+const cellInputs = (context: AppMachineContext) =>
+  [context.measuredCell, context.baseFontSize, context.terminalFontOffset] as const;
+
+/** The size the measured cell was measured at: the panes' text. */
+const measuredFontPx = (context: AppMachineContext) =>
+  terminalFontSize(context.baseFontSize, context.terminalFontOffset);
+
+/** The measured cell scaled to a font of `fontSize`, and its row. */
+function cellAt(context: AppMachineContext, measuredPx: number, fontSize: number) {
+  const { charWidth, cellGap } = context.measuredCell;
+  return sidebarCellMetrics(
+    { charWidth: charWidth || DEFAULT_CHAR_WIDTH, cellGap },
+    measuredPx,
+    fontSize,
+    typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+  );
+}
+
+/**
+ * The left column's cell: the chrome's font size, whatever the panes' text is
+ * drawn at and the grid is fitted to.
+ */
+export const selectColumnCell = createMemoizedSelector(cellInputs, (context: AppMachineContext) => {
+  const { cellWidth, cellGap } = cellAt(context, measuredFontPx(context), context.baseFontSize);
+  return { fontSize: context.baseFontSize, cellWidth, cellGap };
+});
+
 /**
  * The dock's cell grid and font: the sidebar font (`smallFontSize`) with the
  * cell width the pane grid's advance
  * scales to. The right column is drawn and its tmux pane sized in these cells.
  */
 export const selectSidebarCellMetrics = createMemoizedSelector(
-  (context: AppMachineContext) => [context.measuredCell, context.baseFontSize] as const,
+  cellInputs,
   (context: AppMachineContext) => {
     const fontSize = smallFontSize(context.baseFontSize);
-    const { charWidth, cellGap } = context.measuredCell;
-    const metrics = sidebarCellMetrics(
-      { charWidth: charWidth || DEFAULT_CHAR_WIDTH, cellGap },
-      context.baseFontSize,
-      fontSize,
-      typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
-    );
+    const { cellWidth, cellGap } = cellAt(context, measuredFontPx(context), fontSize);
     // Rows scale with the font too; whole pixels keep the grid crisp.
     const lineHeight = Math.max(
       1,
       Math.round((CHAR_HEIGHT * fontSize) / (context.baseFontSize || 1)),
     );
-    return { fontSize, cellWidth: metrics.cellWidth, cellGap: metrics.cellGap, lineHeight };
+    return { fontSize, cellWidth, cellGap, lineHeight };
   },
 );
 
@@ -343,14 +364,6 @@ export function selectDockSize(
   };
 }
 
-/**
- * The cell the font measures, before the grid is fitted to the window
- * (domain/gridFit.ts): what the sidebar columns are laid out in.
- */
-export function selectMeasuredCell(context: AppMachineContext) {
-  return context.measuredCell;
-}
-
 export const selectCharSize = createMemoizedSelector(
   (context: AppMachineContext) => ({
     charWidth: context.charWidth,
@@ -394,13 +407,13 @@ export const selectGridCellFont = createMemoizedSelector(
     context.charWidth,
     context.charHeight,
     context.cellGap,
-    context.gridFontSize ?? context.baseFontSize,
+    context.gridFontSize ?? measuredFontPx(context),
   ],
   (context: AppMachineContext) => ({
     charWidth: context.charWidth,
     charHeight: context.charHeight,
     cellGap: context.cellGap,
-    fontSize: context.gridFontSize ?? context.baseFontSize,
+    fontSize: context.gridFontSize ?? measuredFontPx(context),
   }),
 );
 

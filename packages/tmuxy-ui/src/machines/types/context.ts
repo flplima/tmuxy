@@ -361,6 +361,8 @@ export interface AppMachineContext {
   renamingPaneId: PaneId | null;
   /** Base font size for terminal text in pixels */
   baseFontSize: number;
+  /** How much bigger the panes' text is than the chrome's, in px (`terminalFontSize`). */
+  terminalFontOffset: number;
   /** Temporarily suppress layout transitions (e.g., command-based resize) */
   suppressLayoutTransition: boolean;
   /**

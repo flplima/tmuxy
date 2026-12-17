@@ -49,6 +49,7 @@ import { useSelectionRows } from './components/terminal/useSelectionRows';
 import { useSelectionContainment } from './components/terminal/selectionContainment';
 import { latencyTracker } from './infra/latencyTracker';
 import { PerfHud } from './components/PerfHud';
+import { gridFontStyle } from './infra/fontSizeManager';
 import { SmoothCursor } from './components/terminal/SmoothCursor';
 import { Snackbar } from './components/Snackbar';
 import { CommandPalette } from './components/palette/CommandPalette';
@@ -84,7 +85,7 @@ const PHONE_GRID_STYLE = {
 function gridTypeStyle(type: { fontSize: number; rowHeight: number } | null): CSSProperties {
   if (!type) return {};
   return {
-    '--tmuxy-font-size': `${type.fontSize}px`,
+    ...gridFontStyle(type.fontSize),
     '--line-height-terminal': `${type.rowHeight}px`,
     '--pane-header-height': `${type.rowHeight}px`,
   } as CSSProperties;

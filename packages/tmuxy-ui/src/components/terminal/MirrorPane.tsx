@@ -5,6 +5,7 @@ import { useAppSelector, usePane } from '../../machines/appHooks';
 import { selectGridCellFont } from '../../machines/selectors/layout';
 import { selectPaneHoldsKeyboard } from '../../machines/selectors/keyboard';
 import { mirrorCell, mirrorScale } from '../../domain/paneMirror';
+import { gridFontStyle } from '../../infra/fontSizeManager';
 import { cellMetricsStyle } from '../../infra/dom/cellMetrics';
 import type { PaneId } from '../../domain/ids';
 
@@ -43,7 +44,7 @@ export function MirrorPane({ paneId, sourceId }: MirrorPaneProps) {
   if (!standIn || !source) return null;
 
   const gridStyle = {
-    '--tmuxy-font-size': `${cell.fontSize}px`,
+    ...gridFontStyle(cell.fontSize),
     '--line-height-terminal': `${cell.lineHeight}px`,
     ...cellMetricsStyle(cell),
     width: drawn.cols * cell.cellWidth,

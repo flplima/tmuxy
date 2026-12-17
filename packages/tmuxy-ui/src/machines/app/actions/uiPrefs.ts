@@ -1,7 +1,7 @@
 import { appearancePrefs } from '../appearance';
 import { reconcilePanelsOnLayout } from './sidebarPanels';
 import { assign, sendTo } from 'xstate';
-import { act, assignCtx } from '../actionTypes';
+import { act, assignCtx, type Ctx, type EnqueueAction } from '../actionTypes';
 import { invokeEvent } from '../../actors/tmuxActor';
 import {
   applyTheme,
@@ -14,10 +14,11 @@ import {
   applyFontSize,
   increaseFontSize,
   decreaseFontSize,
+  terminalFontSize,
   DEFAULT_FONT_SIZE,
 } from '../../../infra/fontSizeManager';
 import { applyAppearance } from '../../../infra/appearanceManager';
-import { DEFAULT_THEME, saveFontSizePref, saveThemePref } from '../../../infra/prefs';
+import { DEFAULT_THEME, saveFontSizePrefs, saveThemePref } from '../../../infra/prefs';
 import { DEFAULT_SIZE_POLICY, sameSizePolicy } from '../../../domain/gridFit';
 import { PINNABLE } from '../../../domain/pins';
 import { phoneKeys } from '../../../domain/ui/phoneAreas';
@@ -28,6 +29,23 @@ import {
   readPushState,
   type PushState,
 } from '../../../infra/pushNotifications';
+
+function setFontSizes(enqueue: EnqueueAction, size: number, terminalOffset: number): void {
+  applyFontSize(size, terminalOffset);
+  saveFontSizePrefs(size, terminalOffset);
+  enqueue(assign({ baseFontSize: size, terminalFontOffset: terminalOffset }));
+  enqueue(sendTo('size', { type: 'REMEASURE' as const }));
+}
+
+/** From the size drawn, so a step at either end of the range is never lost in the offset. */
+function stepTerminalFontSize(
+  context: Pick<Ctx, 'baseFontSize' | 'terminalFontOffset'>,
+  enqueue: EnqueueAction,
+  step: (size: number) => number,
+): void {
+  const { baseFontSize: size, terminalFontOffset } = context;
+  setFontSizes(enqueue, size, step(terminalFontSize(size, terminalFontOffset)) - size);
+}
 
 export const uiPrefsActions = {
   uiPrefs_applyTheme: act(({ event, context, enqueue }) => {
@@ -264,26 +282,21 @@ export const uiPrefsActions = {
     enqueue(sendTo('tmux', { type: 'OPEN_TRACE_FILE' as const }));
   }),
 
-  uiPrefs_increaseFontSize: act(({ context, enqueue }) => {
-    const newSize = increaseFontSize(context.baseFontSize);
-    applyFontSize(newSize);
-    saveFontSizePref(newSize);
-    enqueue(assign({ baseFontSize: newSize }));
-    enqueue(sendTo('size', { type: 'REMEASURE' as const }));
-  }),
+  uiPrefs_increaseFontSize: act(({ context, enqueue }) =>
+    setFontSizes(enqueue, increaseFontSize(context.baseFontSize), context.terminalFontOffset),
+  ),
 
-  uiPrefs_decreaseFontSize: act(({ context, enqueue }) => {
-    const newSize = decreaseFontSize(context.baseFontSize);
-    applyFontSize(newSize);
-    saveFontSizePref(newSize);
-    enqueue(assign({ baseFontSize: newSize }));
-    enqueue(sendTo('size', { type: 'REMEASURE' as const }));
-  }),
+  uiPrefs_decreaseFontSize: act(({ context, enqueue }) =>
+    setFontSizes(enqueue, decreaseFontSize(context.baseFontSize), context.terminalFontOffset),
+  ),
 
-  uiPrefs_resetFontSize: act(({ enqueue }) => {
-    applyFontSize(DEFAULT_FONT_SIZE);
-    saveFontSizePref(DEFAULT_FONT_SIZE);
-    enqueue(assign({ baseFontSize: DEFAULT_FONT_SIZE }));
-    enqueue(sendTo('size', { type: 'REMEASURE' as const }));
-  }),
+  uiPrefs_resetFontSize: act(({ enqueue }) => setFontSizes(enqueue, DEFAULT_FONT_SIZE, 0)),
+
+  uiPrefs_increaseTerminalFontSize: act(({ context, enqueue }) =>
+    stepTerminalFontSize(context, enqueue, increaseFontSize),
+  ),
+
+  uiPrefs_decreaseTerminalFontSize: act(({ context, enqueue }) =>
+    stepTerminalFontSize(context, enqueue, decreaseFontSize),
+  ),
 };

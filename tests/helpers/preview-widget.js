@@ -58,12 +58,12 @@ async function openPreview(ctx, file) {
 
 /**
  * The terminal type of the pane holding `selector`: the size the pane's
- * terminal is drawn at (`--tmuxy-font-size`, which the phone fits to its
- * grid) in the app's mono family. Runs in the page.
+ * terminal is drawn at (the panes' own when the user set one, else the app's;
+ * the phone fits it to its grid) in the app's mono family. Runs in the page.
  */
 function paneType(selector) {
   const probe = document.createElement('span');
-  probe.style.fontSize = 'var(--tmuxy-font-size)';
+  probe.style.fontSize = 'var(--tmuxy-terminal-font-size, var(--tmuxy-font-size))';
   probe.style.fontFamily = 'var(--font-mono)';
   document.querySelector(selector).parentElement.append(probe);
   const style = getComputedStyle(probe);

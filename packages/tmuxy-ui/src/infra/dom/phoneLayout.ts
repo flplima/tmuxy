@@ -20,7 +20,7 @@
  */
 
 import { CHAR_HEIGHT, PHONE_CONTAINER_PADDING } from '../../constants/layout';
-import { DEFAULT_FONT_SIZE } from '../fontSizeManager';
+import { DEFAULT_FONT_SIZE, terminalFontPx } from '../fontSizeManager';
 
 export const PHONE_QUERY = '(pointer: coarse), (max-width: 600px)';
 
@@ -120,9 +120,7 @@ export function phoneLandscapeCell(
 
 /** The root's terminal font size in px: what a measurement on the body used. */
 export function rootFontPx(): number {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--tmuxy-font-size');
-  const px = parseFloat(raw);
-  return px > 0 ? px : DEFAULT_FONT_SIZE;
+  return terminalFontPx(document.documentElement) || DEFAULT_FONT_SIZE;
 }
 
 export function phoneMediaQuery(): MediaQueryList | null {

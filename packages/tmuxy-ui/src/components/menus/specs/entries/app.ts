@@ -123,6 +123,8 @@ const VIEW: Record<string, MenuEntry> = {
   'core.font.bigger': plain('core.font.bigger'),
   'core.font.smaller': plain('core.font.smaller'),
   'core.font.reset': plain('core.font.reset'),
+  'core.terminal-font.bigger': plain('core.terminal-font.bigger'),
+  'core.terminal-font.smaller': plain('core.terminal-font.smaller'),
   // One switch for the machine, remembered in tmuxy.state.json (not a
   // per-client preference like the theme) unless tmuxy.conf pins it.
   'core.cursor-blink.toggle': pinnable(

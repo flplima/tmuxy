@@ -398,6 +398,18 @@ export const CORE_ACTIONS = {
     scope: 'none',
     menu: 'view-font-reset',
   },
+  'core.terminal-font.bigger': {
+    title: 'Make Terminal Text Bigger',
+    icon: 'text-bigger',
+    scope: 'none',
+    menu: 'view-terminal-font-bigger',
+  },
+  'core.terminal-font.smaller': {
+    title: 'Make Terminal Text Smaller',
+    icon: 'text-smaller',
+    scope: 'none',
+    menu: 'view-terminal-font-smaller',
+  },
   'core.cursor-blink.toggle': {
     title: 'Blinking Cursor',
     scope: 'none',

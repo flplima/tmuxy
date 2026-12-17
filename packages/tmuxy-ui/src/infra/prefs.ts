@@ -1,6 +1,6 @@
 /**
  * What this client remembers between visits, in localStorage: the theme and
- * mode picked from the menu, the font size, the phone's split and what the
+ * mode picked from the menu, the text sizes, the phone's split and what the
  * command palette ran last — every key, its default, and the one guarded
  * read and write.
  */
@@ -9,12 +9,13 @@ import { parseThemeMode, type ThemeInfo, type ThemeMode } from '../domain/wireSe
 import type { BackendCall } from '../domain/backendCalls';
 import { BUNDLED_THEMES } from '../domain/tmuxyConstants.gen';
 import { parsePhoneSplit, type PhoneSplit } from '../domain/phoneSplit';
-import { DEFAULT_FONT_SIZE, isFontSize } from './fontSizeManager';
+import { DEFAULT_FONT_SIZE, isFontSize, isTerminalFontOffset } from './fontSizeManager';
 
 const KEYS = {
   themeName: 'tmuxy-theme-name',
   themeMode: 'tmuxy-theme-mode',
   fontSize: 'tmuxy-font-size',
+  terminalFontOffset: 'tmuxy-terminal-font-offset',
   phoneSplit: 'tmuxy-phone-split',
   paletteRecent: 'tmuxy-palette-recent',
 } as const;
@@ -108,8 +109,14 @@ export function loadFontSizePref(): number {
   return isFontSize(size) ? size : DEFAULT_FONT_SIZE;
 }
 
-export function saveFontSizePref(size: number): void {
+export function loadTerminalFontOffsetPref(): number {
+  const offset = parseInt(read(KEYS.terminalFontOffset) ?? '', 10);
+  return isTerminalFontOffset(offset) ? offset : 0;
+}
+
+export function saveFontSizePrefs(size: number, terminalOffset: number): void {
   write(KEYS.fontSize, String(size));
+  write(KEYS.terminalFontOffset, String(terminalOffset));
 }
 
 export function loadPhoneSplitPref(): PhoneSplit {

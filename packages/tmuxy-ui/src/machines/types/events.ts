@@ -358,6 +358,9 @@ export type AppMachineEvent =
   | { type: 'INCREASE_FONT_SIZE' }
   | { type: 'DECREASE_FONT_SIZE' }
   | { type: 'RESET_FONT_SIZE' }
+  /** The panes' text alone, the chrome keeping its size. */
+  | { type: 'INCREASE_TERMINAL_FONT_SIZE' }
+  | { type: 'DECREASE_TERMINAL_FONT_SIZE' }
   | {
       type: 'LOG_APPEND';
       kind: 'command' | 'output' | 'error' | 'info';

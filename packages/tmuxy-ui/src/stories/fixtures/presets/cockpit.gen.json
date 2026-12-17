@@ -297,6 +297,8 @@
         "core.font.bigger",
         "core.font.smaller",
         "core.font.reset",
+        "core.terminal-font.bigger",
+        "core.terminal-font.smaller",
         "core.sep.view-5",
         "core.cursor-blink.toggle",
         "core.smooth-cursor.toggle",
@@ -725,6 +727,14 @@
     "core.tab.zoom-badge": {
       "kind": "builtin",
       "title": "Pane Zoom"
+    },
+    "core.terminal-font.bigger": {
+      "kind": "action",
+      "when": "!phone"
+    },
+    "core.terminal-font.smaller": {
+      "kind": "action",
+      "when": "!phone"
     },
     "core.theme.list": {
       "kind": "builtin",

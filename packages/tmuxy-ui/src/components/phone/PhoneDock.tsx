@@ -19,6 +19,7 @@ import { selectPhoneDockCellMetrics } from '../../machines/selectors/layout';
 import { selectRightSidebarPane } from '../../machines/selectors/panesAndSidebars';
 import { selectSidebarHoldsKeyboard } from '../../machines/selectors/keyboard';
 import { SIDEBAR_MAX_COLS, SIDEBAR_MIN_COLS } from '../../machines/constants';
+import { gridFontStyle } from '../../infra/fontSizeManager';
 import { cellMetricsStyle } from '../../infra/dom/cellMetrics';
 import { wholeCells } from '../../domain/cellGeometry';
 
@@ -58,7 +59,7 @@ export function PhoneDock({ autoStart = false }: { autoStart?: boolean }) {
   }, [send, paneId, cell.cellWidth, cell.lineHeight]);
 
   const style = {
-    '--tmuxy-font-size': `${cell.fontSize}px`,
+    ...gridFontStyle(cell.fontSize),
     '--line-height-terminal': `${cell.lineHeight}px`,
     ...cellMetricsStyle(cell),
   } as CSSProperties;

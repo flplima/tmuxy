@@ -375,6 +375,18 @@
       "menu": "view-font-reset"
     },
     {
+      "id": "core.terminal-font.bigger",
+      "title": "Make Terminal Text Bigger",
+      "scope": "none",
+      "menu": "view-terminal-font-bigger"
+    },
+    {
+      "id": "core.terminal-font.smaller",
+      "title": "Make Terminal Text Smaller",
+      "scope": "none",
+      "menu": "view-terminal-font-smaller"
+    },
+    {
       "id": "core.cursor-blink.toggle",
       "title": "Blinking Cursor",
       "scope": "none",

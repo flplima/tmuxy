@@ -123,6 +123,8 @@ Copy any built-in theme to see the whole list.
 
 The View menu has Make Text Bigger, Make Text Smaller and Make Text Normal Size.
 
+**Make Terminal Text Bigger** and **Make Terminal Text Smaller**, in the same menu, change the text in the panes only. The tabs, pane headers, sidebars and status line keep their size, and a smaller text fits more columns. Make Text Bigger and Smaller then move both, and Make Text Normal Size puts both back. Each browser or app remembers its own sizes. _On main, not in a release yet._
+
 ## Cursor and animations
 
 ```bash

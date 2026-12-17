@@ -22,6 +22,8 @@ export const uiPrefsState = {
     INCREASE_FONT_SIZE: { actions: 'uiPrefs_increaseFontSize' },
     DECREASE_FONT_SIZE: { actions: 'uiPrefs_decreaseFontSize' },
     RESET_FONT_SIZE: { actions: 'uiPrefs_resetFontSize' },
+    INCREASE_TERMINAL_FONT_SIZE: { actions: 'uiPrefs_increaseTerminalFontSize' },
+    DECREASE_TERMINAL_FONT_SIZE: { actions: 'uiPrefs_decreaseTerminalFontSize' },
     FETCH_TRACE_SETTINGS: { actions: 'uiPrefs_fetchTraceSettings' },
     TRACE_SETTINGS_RECEIVED: { actions: 'uiPrefs_acceptTraceSettings' },
     SET_TRACE_ENABLED: { actions: 'uiPrefs_setTraceEnabled' },

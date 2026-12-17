@@ -6,7 +6,7 @@
   max-width: 100%;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: var(--tmuxy-font-size, 15px);
+  font-size: var(--tmuxy-terminal-font-size, var(--tmuxy-font-size, 15px));
 }
 
 .widget-message {

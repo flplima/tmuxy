@@ -12,11 +12,16 @@ import {
   type TmuxWindow,
 } from '../../domain/client';
 import { createMemoizedSelector, createMemoizedSelectorWithArg } from './memoize';
-import { DEFAULT_CHAR_WIDTH, LEFT_SIDEBAR_COLS, RIGHT_SIDEBAR_COLS } from '../constants';
+import { LEFT_SIDEBAR_COLS, RIGHT_SIDEBAR_COLS } from '../constants';
 import type { PaneId, WindowId } from '../../domain/ids';
 import type { PaneTree } from '../../domain/wire';
 import { sidebarWindow, stripTabs } from '../../domain/windows';
-import { previewInputs, selectPreviewPanes, selectSidebarCellMetrics } from './layout';
+import {
+  previewInputs,
+  selectColumnCell,
+  selectPreviewPanes,
+  selectSidebarCellMetrics,
+} from './layout';
 import { selectShownPanel } from './sidebarPanels';
 import { TREE_PANEL } from '../../domain/ui/panels';
 
@@ -82,6 +87,7 @@ export const selectSidebarLayout = createMemoizedSelector(
       ctx.sidebars,
       ctx.measuredCell,
       ctx.baseFontSize,
+      ctx.terminalFontOffset,
       ctx.windows,
       ctx.sidebarColsPreview,
       ctx.uiLayout,
@@ -97,8 +103,8 @@ export const selectSidebarLayout = createMemoizedSelector(
     leftPadding: number;
     rightPadding: number;
   } => {
-    // The columns are chrome: measured cells, whatever the grid is fitted to.
-    const charWidth = context.measuredCell.charWidth || DEFAULT_CHAR_WIDTH;
+    // The columns are chrome: their own cells, whatever the grid is drawn in.
+    const charWidth = selectColumnCell(context).cellWidth;
     const draggedCols = (side: 'left' | 'right') => {
       const preview = context.sidebarColsPreview;
       if (preview && preview.side === side) return preview.cols;

@@ -11,6 +11,7 @@ import type { Ctx, EnqueueAction } from './actionTypes';
 import { fitGridCell, fixedGridSize, type GridCell } from '../../domain/gridFit';
 import { gridExtent } from '../../domain/paneGeometry';
 import { wholeCells } from '../../domain/cellGeometry';
+import { terminalFontSize } from '../../infra/fontSizeManager';
 
 /**
  * Hand the keyboard to `owner`. Exactly one surface holds it, so taking it is
@@ -48,6 +49,7 @@ export function fittedGridCell(
     | 'containerWidth'
     | 'containerHeight'
     | 'baseFontSize'
+    | 'terminalFontOffset'
   >,
 ): GridCell {
   if (context.phoneLayout) return context.measuredCell;
@@ -62,7 +64,7 @@ export function fittedGridCell(
     policy: context.sizePolicy,
     grid,
     container: { width: context.containerWidth, height: context.containerHeight },
-    fontPx: context.baseFontSize,
+    fontPx: terminalFontSize(context.baseFontSize, context.terminalFontOffset),
   });
 }
 

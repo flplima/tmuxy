@@ -144,7 +144,7 @@ export const appMachine = setup({
   initial: 'connecting',
   // Made per actor: the prefs and the page's session are read when the app starts.
   context: () => createInitialContext(),
-  entry: [({ context }) => applyFontSize(context.baseFontSize)],
+  entry: [({ context }) => applyFontSize(context.baseFontSize, context.terminalFontOffset)],
   invoke: [
     {
       id: 'tmux',
