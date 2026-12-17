@@ -319,8 +319,9 @@ async function lineAbove(el: Element, colour: string) {
  * member shown is boxed in the pane's edge (the focus colour), the pane keeps
  * its outline, and the line under the header, between the tabs and the
  * pane's text, is that edge under every member. No other part of it lies on
- * a parked member's tab: not its top or sides. The pane's outline used to run
- * up the side of a parked member at the end of the strip.
+ * a parked member's tab: its top, and its side at the end of the strip, are
+ * the quiet edge, level with the plain pane's top. The pane's outline used to
+ * run up the side of a parked member at the end of the strip.
  */
 function groupParkedEdge(theme: Theme, mode: Mode): Story {
   return {
@@ -389,12 +390,16 @@ function groupParkedEdge(theme: Theme, mode: Mode): Story {
         ) as HTMLElement;
         const above = await lineAbove(plain, getComputedStyle(plain).outlineColor);
         expect(await lineAbove(shown, edge.outlineColor)).toBe(above);
+        // A parked member's top is the quiet edge, on the same row.
+        const quiet = getComputedStyle(plain).outlineColor;
+        for (const tab of parked) expect(await lineAbove(tab, quiet)).toBe(above);
       }
       expect(isFocus(getComputedStyle(shown, '::before').borderTopColor)).toBe(true);
       // The line under the header, which runs under the parked members too,
       // is the pane's focus colour.
       expect(isFocus(getComputedStyle(header, '::after').borderBottomColor)).toBe(true);
-      // Nothing a parked tab draws of its own is in the focus colour.
+      // Nothing a parked tab draws of its own is in the focus colour: its
+      // lines are the quiet edge.
       for (const tab of parked) {
         const style = getComputedStyle(tab);
         for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
@@ -404,9 +409,10 @@ function groupParkedEdge(theme: Theme, mode: Mode): Story {
         }
         expect(style.boxShadow).toBe('none');
         expect(style.outlineStyle).toBe('none');
-        for (const pseudo of ['::before', '::after']) {
-          expect(getComputedStyle(tab, pseudo).content).toBe('none');
-        }
+        const line = getComputedStyle(tab, '::before');
+        expect(line.borderTopStyle).toBe('solid');
+        expect(isFocus(line.borderTopColor)).toBe(false);
+        expect(getComputedStyle(tab, '::after').content).toBe('none');
       }
 
       // What is drawn there, where the story probe lends a screenshot: the
