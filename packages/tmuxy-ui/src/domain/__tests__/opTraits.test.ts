@@ -14,7 +14,11 @@ describe('op classification', () => {
     expect(isMultiStep(TmuxOp.Split({ direction: 'vertical' }))).toBe(false);
     const raw = (command: string) => isMultiStep(TmuxOp.RawCommand({ command }));
     // A raw command (a binding, an essentials alias expanded) by its marker.
-    expect(raw(`run-shell "TMUXY_EFFECT=settle bash ${S}/float-create > /dev/null"`)).toBe(true);
+    expect(
+      raw(
+        `run-shell "TMUXY_EFFECT=settle TMUX_PANE=#{pane_id} bash ${S}/float-create > /dev/null"`,
+      ),
+    ).toBe(true);
     expect(raw(`run-shell "TMUXY_EFFECT=settle ${S}/pane-group next %3"`)).toBe(true);
     expect(raw(`run-shell "TMUXY_EFFECT=relist-windows bash ${S}/stack new %3"`)).toBe(false);
     expect(raw(`run-shell "${S}/pane-group join %3 %1 0"`)).toBe(false);

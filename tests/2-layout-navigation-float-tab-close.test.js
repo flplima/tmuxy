@@ -1,7 +1,8 @@
 /**
  * A float is its tab's overlay: when the tab closes, by its ✕ or by
  * `tmuxy tab kill`, the floats opened over it close with it, and none is
- * left showing over the tab that remains.
+ * left showing over the tab that remains. And it opens over the tab it was
+ * asked for in, whichever session tmux touched last.
  */
 
 const {
@@ -15,7 +16,10 @@ const {
   waitForCondition,
   openFloatFromCli,
   waitForNoModal,
+  waitForFloatModal,
+  focusedFloatPaneId,
 } = require('./helpers/layout-helpers');
+const { sendPrefixCommand, openSidebarKeyboard } = require('./helpers/keyboard');
 const { tmuxWindow, tmuxWindows } = require('./helpers/tmux-read');
 
 // ====== Scenario 6k: a tab takes the floats opened over it when it closes ======
@@ -106,4 +110,51 @@ describeE2E('Scenario 6k: Closing a tab closes its floats', {}, (ctx) => {
     const TOKEN = 'LEFT_TAB_' + Date.now();
     await runCommand(ctx.page, `echo ${TOKEN}`, TOKEN);
   }, 120000);
+});
+
+// ====== Scenario 6n: the float and sidebar shortcuts stay in the session on screen ======
+
+describeE2E('Scenario 6n: A shortcut acts in its own session', {}, (ctx) => {
+  test('with a newer session on the server, prefix p f floats over this tab and nav left reaches this sidebar', async () => {
+    await ctx.setupPage();
+    const home = await ctx.page.evaluate(() => window.app?.view().activeTabId);
+    // tmux answers a command that names no target for the session touched
+    // last: a new one here, and for anybody who has grouped panes the hidden
+    // one that parks the members.
+    const newer = `newer_${Date.now()}`;
+    await runCommand(
+      ctx.page,
+      `${TMUXY_CLI} session new ${newer} && echo MADE_$((40+2))`,
+      'MADE_42',
+    );
+    try {
+      await sendPrefixCommand(ctx.page, 'p');
+      await ctx.page.keyboard.press('f');
+      await waitForFloatModal(ctx.page, 20000);
+      await waitForCondition(
+        ctx.page,
+        async () => (await focusedFloatPaneId(ctx.page)) !== null,
+        10000,
+        'the float to take the keyboard',
+      );
+      const float = tmuxWindow(await focusedFloatPaneId(ctx.page));
+      expect(float.parent).toBe(home);
+      expect(tmuxWindows(newer).map((w) => w.type)).not.toContain('float');
+      await ctx.page.click('.float-container .pane-header-close');
+      await waitForNoModal(ctx.page);
+
+      await openSidebarKeyboard(ctx.page, 'left');
+      await ctx.page.waitForSelector('.sidebar-column-left', { state: 'visible' });
+      await typeInTerminal(ctx.page, `${TMUXY_CLI} nav left`);
+      await pressEnter(ctx.page);
+      await waitForCondition(
+        ctx.page,
+        () => ctx.page.evaluate(() => window.app?.view().keyboardTarget.kind === 'left'),
+        15000,
+        'nav left to put the keyboard in the tree',
+      );
+    } finally {
+      ctx.session.runAsOperator(`kill-session -t ${newer}`);
+    }
+  }, 90000);
 });

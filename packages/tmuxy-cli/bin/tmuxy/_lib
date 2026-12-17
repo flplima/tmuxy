@@ -366,17 +366,20 @@ _sidebar_type() {
   fi
 }
 
+# The window of the sidebar on side $1, in the session pane $2 is in: a script
+# a key binding runs has no session of its own, and tmux would answer for
+# whichever was touched last.
 sidebar_window() {
   _sidebar_type "$1"
-  _tmux list-windows -F "#{window_id} #{$OPT_WINDOW_TYPE}" 2>/dev/null \
+  _tmux list-windows -t "$2" -F "#{window_id} #{$OPT_WINDOW_TYPE}" 2>/dev/null \
     | awk -v t="$SIDEBAR_TYPE" '$2 == t { print $1; exit }'
 }
 
 # A closed sidebar column keeps its window, hidden (`@tmuxy-sidebar-hidden`),
-# and is nowhere to move to.
+# and is nowhere to move to. Args: as sidebar_window's.
 shown_sidebar_window() {
   _sidebar_type "$1"
-  _tmux list-windows -F "#{window_id} #{$OPT_WINDOW_TYPE} #{?$OPT_SIDEBAR_HIDDEN,hidden,shown}" 2>/dev/null \
+  _tmux list-windows -t "$2" -F "#{window_id} #{$OPT_WINDOW_TYPE} #{?$OPT_SIDEBAR_HIDDEN,hidden,shown}" 2>/dev/null \
     | awk -v t="$SIDEBAR_TYPE" '$2 == t && $3 == "shown" { print $1; exit }'
 }
 
@@ -389,9 +392,9 @@ shown_sidebar_window() {
 # poll (it is read as a per-window column, but set at session scope so every row
 # carries it) and the client that acts on it unsets it. See
 # `tmux_options::FOCUS_REQUEST` in tmuxy-core.
-# Args: $1=left|right|panes
+# Args: $1=left|right|panes, $2=the pane asking, whose session it is for
 request_focus() {
-  _tmux set-option -t "$(_tmux display-message -p '#{session_id}')" \
+  _tmux set-option -t "$(_tmux display-message -p -t "$2" '#{session_id}')" \
     "$OPT_FOCUS_REQUEST" "$1" 2>/dev/null || true
   # tmux emits no control-mode notification for a user option, so left alone
   # the request would sit until the backend's next window event or idle
@@ -400,12 +403,12 @@ request_focus() {
   # and nothing else — chrome windows are not tabs, so no label changes and
   # automatic-rename was never on for them. The backend re-lists windows on
   # the event and the client sees the request within a round trip.
-  local side="$1" poke_win
+  local side="$1" pane="$2" poke_win
   [ "$side" = "panes" ] && side="left"
-  poke_win=$(sidebar_window "$side")
+  poke_win=$(sidebar_window "$side" "$pane")
   if [ -z "$poke_win" ]; then
     side=right
-    poke_win=$(sidebar_window right)
+    poke_win=$(sidebar_window right "$pane")
   fi
   if [ -n "$poke_win" ]; then
     _run_safe "rename-window -t $poke_win $SIDEBAR_WINDOW_PREFIX$side"
