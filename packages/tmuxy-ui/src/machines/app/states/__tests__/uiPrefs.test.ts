@@ -266,4 +266,24 @@ describe('uiPrefs state', () => {
     const ctx = sendAndGetContext(actor, { type: 'RESET_FONT_SIZE' });
     expect(ctx.baseFontSize).toBe(DEFAULT_FONT_SIZE);
   });
+
+  it('the terminal size steps from the one drawn, so no step is lost at the end of the range', () => {
+    const actor = mountState(uiPrefsState, uiPrefsActions, {
+      baseFontSize: 15,
+      terminalFontOffset: -5,
+    });
+    const step = (type: 'INCREASE_TERMINAL_FONT_SIZE' | 'DECREASE_TERMINAL_FONT_SIZE') =>
+      sendAndGetContext(actor, { type }).terminalFontOffset;
+    expect(step('DECREASE_TERMINAL_FONT_SIZE')).toBe(-6);
+    expect(step('DECREASE_TERMINAL_FONT_SIZE')).toBe(-6);
+    expect(step('INCREASE_TERMINAL_FONT_SIZE')).toBe(-5);
+    expect(sendAndGetContext(actor, { type: 'INCREASE_FONT_SIZE' })).toMatchObject({
+      baseFontSize: 16,
+      terminalFontOffset: -5,
+    });
+    expect(sendAndGetContext(actor, { type: 'RESET_FONT_SIZE' })).toMatchObject({
+      baseFontSize: 15,
+      terminalFontOffset: 0,
+    });
+  });
 });

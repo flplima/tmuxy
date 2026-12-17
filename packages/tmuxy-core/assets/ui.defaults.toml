@@ -234,6 +234,8 @@ items = [
   "core.font.bigger",
   "core.font.smaller",
   "core.font.reset",
+  "core.terminal-font.bigger",
+  "core.terminal-font.smaller",
   "core.sep.view-5",
   "core.cursor-blink.toggle",
   "core.smooth-cursor.toggle",
@@ -607,6 +609,15 @@ kind = "action"
 
 [items."core.font.reset"]
 kind = "action"
+
+# A phone cuts the terminal's text to fit 80 columns.
+[items."core.terminal-font.bigger"]
+kind = "action"
+when = "!phone"
+
+[items."core.terminal-font.smaller"]
+kind = "action"
+when = "!phone"
 
 [items."core.cursor-blink.toggle"]
 kind = "action"

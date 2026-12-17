@@ -101,7 +101,7 @@
      so they need the terminal font here for the `1ch` fallback (outside the
      app, where --cell-w is unset) to land on the rows' grid. */
   font-family: var(--font-mono);
-  font-size: var(--tmuxy-font-size, 15px);
+  font-size: var(--tmuxy-terminal-font-size, var(--tmuxy-font-size, 15px));
   /* .pane-layout-item supplies the background, so the alphas stack once. */
   background-color: transparent;
   user-select: none;
@@ -127,7 +127,7 @@
   margin: 0;
   padding: 0;
   font-family: var(--font-mono);
-  font-size: var(--tmuxy-font-size, 15px);
+  font-size: var(--tmuxy-terminal-font-size, var(--tmuxy-font-size, 15px));
   line-height: var(--line-height-terminal);
   color: var(--term-foreground);
   text-shadow: var(--terminal-text-glow);

@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { terminalFontPx } from '../../../infra/fontSizeManager';
 
 export interface PreviewTheme {
   mode: 'dark' | 'light';
@@ -22,7 +23,7 @@ export interface PreviewTheme {
   fontSize: string;
 }
 
-const TOKENS: Record<Exclude<keyof PreviewTheme, 'mode'>, string> = {
+const TOKENS: Record<Exclude<keyof PreviewTheme, 'mode' | 'fontSize'>, string> = {
   foreground: '--term-foreground',
   background: '--term-background',
   accent: '--theme-accent',
@@ -30,8 +31,13 @@ const TOKENS: Record<Exclude<keyof PreviewTheme, 'mode'>, string> = {
   surface: '--bg-medium',
   border: '--border-medium',
   fontMono: '--font-mono',
-  fontSize: '--tmuxy-font-size',
 };
+
+/** The terminal text's size where `el` is, as CSS; empty where none is set. */
+function fontSizeAt(el: Element): string {
+  const px = terminalFontPx(el);
+  return px > 0 ? `${px}px` : '';
+}
 
 let cached: { key: string; theme: PreviewTheme } | null = null;
 
@@ -42,10 +48,11 @@ function snapshot(): PreviewTheme {
     name,
     style.getPropertyValue(token).trim(),
   ]);
+  const fontSize = fontSizeAt(root);
   const mode = root.classList.contains('theme-light') ? 'light' : 'dark';
-  const key = `${mode}|${entries.map(([, v]) => v).join('|')}`;
+  const key = `${mode}|${fontSize}|${entries.map(([, v]) => v).join('|')}`;
   if (cached?.key !== key) {
-    cached = { key, theme: { mode, ...Object.fromEntries(entries) } as PreviewTheme };
+    cached = { key, theme: { mode, fontSize, ...Object.fromEntries(entries) } as PreviewTheme };
   }
   return cached.theme;
 }
@@ -78,8 +85,7 @@ export function usePaneTheme(theme: PreviewTheme, el: HTMLElement | null): Previ
   const [fontSize, setFontSize] = useState('');
   useEffect(() => {
     if (!el) return;
-    const read = () =>
-      setFontSize(getComputedStyle(el).getPropertyValue('--tmuxy-font-size').trim());
+    const read = () => setFontSize(fontSizeAt(el));
     read();
     const observer = new ResizeObserver(read);
     observer.observe(el);

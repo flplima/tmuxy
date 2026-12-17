@@ -15,7 +15,8 @@ import { paneWidgetOf } from './widgets/registry';
 import { useAppSelector } from '../machines/appHooks';
 import { selectShownPanel } from '../machines/selectors/sidebarPanels';
 import type { SidebarPanel } from '../domain/ui/panels';
-import { selectSidebarCellMetrics } from '../machines/selectors/layout';
+import { selectColumnCell, selectSidebarCellMetrics } from '../machines/selectors/layout';
+import { gridFontStyle } from '../infra/fontSizeManager';
 import { cellMetricsStyle } from '../infra/dom/cellMetrics';
 import { SidebarResizeHandle } from './SidebarResizeHandle';
 import type { TmuxPane } from '../domain/client';
@@ -60,14 +61,16 @@ export const SidebarColumn = memo(function SidebarColumn({
   );
 
   const dock = useAppSelector(selectSidebarCellMetrics);
-  const cellVars =
+  const tree = useAppSelector(selectColumnCell);
+  const cellVars = (
     side === 'right'
-      ? ({
-          '--tmuxy-font-size': `${dock.fontSize}px`,
+      ? {
+          ...gridFontStyle(dock.fontSize),
           '--line-height-terminal': `${dock.lineHeight}px`,
           ...cellMetricsStyle(dock),
-        } as CSSProperties)
-      : undefined;
+        }
+      : { ...gridFontStyle(tree.fontSize), ...cellMetricsStyle(tree) }
+  ) as CSSProperties;
 
   return (
     <aside

@@ -128,6 +128,8 @@ const RUNS: Record<Exclude<CoreActionId, OpActionId>, RunBuilder> = {
   'core.font.bigger': send({ type: 'INCREASE_FONT_SIZE' }),
   'core.font.smaller': send({ type: 'DECREASE_FONT_SIZE' }),
   'core.font.reset': send({ type: 'RESET_FONT_SIZE' }),
+  'core.terminal-font.bigger': send({ type: 'INCREASE_TERMINAL_FONT_SIZE' }),
+  'core.terminal-font.smaller': send({ type: 'DECREASE_TERMINAL_FONT_SIZE' }),
   'core.cursor-blink.toggle': send({ type: 'TOGGLE_CURSOR_BLINK' }),
   'core.smooth-cursor.toggle': send({ type: 'TOGGLE_SMOOTH_CURSOR' }),
   'core.send-ask.toggle': send({ type: 'TOGGLE_SEND_ASK' }),

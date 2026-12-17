@@ -268,7 +268,7 @@ export function ScrollbackTerminal({
         right: 0,
         height: totalLines * charHeight,
         fontFamily: 'var(--font-mono)',
-        fontSize: 'var(--tmuxy-font-size, 15px)',
+        fontSize: 'var(--tmuxy-terminal-font-size, var(--tmuxy-font-size, 15px))',
         overflow: 'hidden',
       }}
     >

@@ -34,7 +34,7 @@
   font-family: var(--font-mono);
   /* The pane's own type, so a document reads at the size its terminal does
      (the phone fits a smaller one to its grid). */
-  font-size: var(--tmuxy-font-size, 15px);
+  font-size: var(--tmuxy-terminal-font-size, var(--tmuxy-font-size, 15px));
   line-height: 1.6;
   overflow-wrap: break-word;
   -webkit-text-size-adjust: 100%;

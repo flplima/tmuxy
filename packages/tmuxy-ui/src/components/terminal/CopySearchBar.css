@@ -14,7 +14,7 @@
   overflow: hidden;
   white-space: pre;
   font-family: var(--font-mono);
-  font-size: var(--tmuxy-font-size, 15px);
+  font-size: var(--tmuxy-terminal-font-size, var(--tmuxy-font-size, 15px));
   color: var(--text-primary);
   background-color: var(--term-background);
   border-top: 1px solid var(--border-light);

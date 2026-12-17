@@ -2,7 +2,12 @@ import { PHONE_TREE_VIEW } from '../../domain/ui/phoneAreas';
 import { pushSupported } from '../../infra/pushNotifications';
 import type { AppMachineContext } from '../types/context';
 import { DEFAULT_COLS, DEFAULT_ROWS, DEFAULT_CHAR_WIDTH, DEFAULT_CHAR_HEIGHT } from '../constants';
-import { loadFontSizePref, loadPhoneSplitPref, loadThemePref } from '../../infra/prefs';
+import {
+  loadFontSizePref,
+  loadPhoneSplitPref,
+  loadTerminalFontOffsetPref,
+  loadThemePref,
+} from '../../infra/prefs';
 import { getSessionFromUrl } from '../../infra/transport/endpoint';
 import { DEFAULT_SIZE_POLICY } from '../../domain/gridFit';
 import { appearancePrefs } from './appearance';
@@ -144,6 +149,7 @@ export const FIELD_OWNERS = {
   profiles: 'uiPrefs',
   traceSettings: 'uiPrefs',
   baseFontSize: 'uiPrefs',
+  terminalFontOffset: 'uiPrefs',
   animationsAllowed: 'uiPrefs',
   cursorBlink: 'uiPrefs',
   smoothCursor: 'uiPrefs',
@@ -287,5 +293,6 @@ export function createInitialContext(): AppMachineContext {
     pendingGoTo: null,
     renamingPaneId: null,
     baseFontSize: loadFontSizePref(),
+    terminalFontOffset: loadTerminalFontOffsetPref(),
   };
 }
