@@ -539,7 +539,7 @@
   background-color: var(--pane-header-bg-active);
 }
 
-/* No line over a group's header: the pane's edge drops its top, and its
+/* No line over a group's header: the pane's edge (`::before`) drops its top, its
    side beside the header stays only by the member shown (pane-group-edge.css,
    with its half-pixel slack); the line under the header is the pane's edge,
    under every member; the member shown is boxed in the pane's edge all
@@ -552,6 +552,19 @@
   --group-side-left: -0.5px;
   --group-side-right: -0.5px;
   --group-strip: calc(var(--pane-outline-width) + 0.5px);
+  --group-box-top: calc(var(--pane-head-cut) - var(--pane-outline-width));
+  overflow: visible;
+  outline-style: none;
+  clip-path: inset(calc(var(--pane-inset) + var(--group-box-top)) -100vmax -100vmax);
+}
+
+.uim .uim-pane:has(> .uim-group-head)::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--pane-inset)) calc(-1 * var(--side)) 0;
+  border-radius: inherit;
+  outline: var(--pane-outline-width) solid;
+  outline-color: inherit;
   clip-path: polygon(
     calc(-1 * var(--group-side-left)) var(--group-cut-top),
     calc(100% + var(--group-side-right)) var(--group-cut-top),
@@ -593,7 +606,7 @@
   content: '';
   position: absolute;
   z-index: 1;
-  inset: var(--pane-head-cut) 0 0;
+  inset: var(--group-box-top) 0 0;
   border: var(--pane-edge-width) solid var(--pane-edge);
   pointer-events: none;
 }
