@@ -37,6 +37,9 @@ TAURI_DRIVER_VERSION=2.0.6
 # The last GPLv2 bash, which is why macOS stays on it. The checksum is of the
 # tarball ftp.gnu.org serves, its signature checked when it was written here.
 BASH32_VERSION=3.2.57
+# Any mirror will do, the checksum being the tarball's: one host being down
+# must not stop CI.
+BASH32_HOSTS=(https://ftp.gnu.org https://mirrors.kernel.org https://mirrors.ocf.berkeley.edu)
 BASH32_SHA256=3fa9daf85ebf35068f090ce51283ddeeb3c75eb5bc70b1a4a7cb05868bfe06a4
 
 # The CLI and the crate must agree EXACTLY on the bindgen schema, so the
@@ -126,13 +129,16 @@ build_tmux() {
 }
 
 build_bash32() {
-  local into="${1:?usage: bin/toolchain build-bash32 <dir>}" work cc
+  local into="${1:?usage: bin/toolchain build-bash32 <dir>}" work cc host
   # C older than today's compilers accept by default, in the tools the build
   # compiles for itself too.
   cc="${CC:-gcc} -std=gnu89 -fcommon"
   work="$(mktemp -d)"
-  curl -fsSL --retry 3 -o "$work/bash.tar.gz" \
-    "https://ftp.gnu.org/gnu/bash/bash-$BASH32_VERSION.tar.gz"
+  for host in "${BASH32_HOSTS[@]}"; do
+    curl -fsSL --connect-timeout 15 --max-time 120 -o "$work/bash.tar.gz" \
+      "$host/gnu/bash/bash-$BASH32_VERSION.tar.gz" && break
+    echo "bash $BASH32_VERSION: $host did not answer" >&2
+  done
   echo "$BASH32_SHA256  $work/bash.tar.gz" | sha256sum -c --quiet
   tar xzf "$work/bash.tar.gz" -C "$work"
   # Its makefile races under -j.
