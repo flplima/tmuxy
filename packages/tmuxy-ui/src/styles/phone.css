@@ -149,7 +149,8 @@
   touch-action: none;
 }
 
-.app-body-phone .pane-layout-item {
+.app-body-phone .pane-layout-item,
+.app-body-phone .pane-layout-item:has(.pane-tabs-group):not(.pane-marked)::before {
   outline-width: min(var(--pane-outline-width), var(--hair));
 }
 

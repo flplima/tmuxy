@@ -13,7 +13,8 @@
    box is drawn inside the member's own share, so nothing moves and no
    neighbour takes a pixel of it: its right side lies on the member's own
    divider, and the divider before it is cleared. A side on the pane's own
-   edge is drawn over that edge. A theme that draws its card's edge with a
+   edge is drawn over that edge, and in a tiled pane its top lies where the
+   pane's own would, in line with the panes beside it. A theme that draws its card's edge with a
    shadow (an outline of 0) draws it 2px wide under the header, and may draw
    it again in the header (lisa): the header's top 2px are cut, and the box
    starts below them. */
@@ -41,7 +42,7 @@
   content: '';
   position: absolute;
   z-index: 1;
-  inset: var(--pane-head-cut) calc(-1 * var(--pane-line)) 0 0;
+  inset: var(--group-box-top, var(--pane-head-cut)) calc(-1 * var(--pane-line)) 0 0;
   border: var(--pane-edge-width) solid var(--pane-edge);
   pointer-events: none;
 }
@@ -67,22 +68,58 @@
   right: calc(-1 * var(--pane-outline-width));
 }
 
-/* A pane group's card has no top edge: its outline is cut above the header
-   (and, on a theme whose edge is an inset shadow, the 2px it draws there),
-   staying on the bottom, and on the sides below the header's top line. Beside
-   the header a side stays only by the member shown, whose box takes it over:
-   by a parked member at either end it is cut, so no part of the pane's edge
-   lies on a parked member's tab. The header's line and the box around the
-   member shown take the top's place (above). Whatever the card draws outside
-   its outline (a shadow) is kept. The outline is painted on whole device
+/* A pane group's card has no top edge: its outline is drawn by `::before`, cut
+   above the header, staying on the bottom, and on the sides below the header's
+   top line. Beside the header a side stays only by the member shown, whose box
+   takes it over: by a parked member at either end it is cut, so no part of the
+   pane's edge lies on a parked member's tab. The header's line and the box
+   around the member shown take the top's place (above): the card lets that
+   box out over its top by the outline's width, and the wrapper clips the rest
+   of the content as the card would. The outline is painted on whole device
    pixels and the clip is not, so the cut strip reaches half a pixel past it
-   each way, or a hairline of it stays on a fractional edge. */
+   each way, or a hairline of it stays on a fractional edge. On a theme whose
+   edge is an inset shadow the card is cut under the 2px it draws at the top.
+   Whatever the card draws outside its outline (a shadow) is kept at the sides
+   and below. A marked pane's outline lies inside its box, and stays whole. */
 .pane-layout-item:has(.pane-tabs-group) {
+  --group-box-top: calc(var(--pane-head-cut) - var(--pane-outline-width));
   --group-cut-top: calc(var(--pane-inset) + var(--pane-head-cut));
   --group-cut-bottom: calc(var(--pane-header-height) - var(--pane-edge-width));
   --group-side-left: -0.5px;
   --group-side-right: -0.5px;
   --group-strip: calc(var(--pane-outline-width) + 0.5px);
+  overflow: visible;
+  clip-path: inset(calc(var(--pane-inset) + var(--group-box-top)) -100vmax -100vmax);
+}
+
+.pane-layout-item:has(.pane-tabs-group):not(.pane-marked) {
+  outline-style: none;
+}
+
+.pane-layout-item:has(.pane-tabs-group) > .pane-wrapper {
+  clip-path: inset(calc(-1 * var(--pane-outline-width)) round var(--pane-radius));
+}
+
+.pane-layout-item:has(.pane-tabs-group) .pane-tabs-group {
+  overflow: visible;
+}
+
+/* On the card's border box, in the colour the card's outline has. */
+.pane-layout-item:has(.pane-tabs-group):not(.pane-marked)::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--pane-inset)) calc(-1 * var(--pane-inset-x)) 0;
+  border-radius: inherit;
+  outline: var(--pane-outline-width) solid;
+  outline-color: inherit;
+  pointer-events: none;
+}
+
+.pane-layout-item.pane-copy-mode:has(.pane-tabs-group):not(.pane-marked)::before {
+  outline-width: 1px;
+}
+
+.pane-layout-item:has(.pane-tabs-group)::before {
   clip-path: polygon(
     calc(-1 * var(--group-side-left)) var(--group-cut-top),
     calc(100% + var(--group-side-right)) var(--group-cut-top),

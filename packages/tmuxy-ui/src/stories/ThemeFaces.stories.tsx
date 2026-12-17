@@ -299,6 +299,22 @@ async function edgePixelsOf(el: Element, colour: number[], depth = 3) {
 }
 
 /**
+ * How far over a pane's or a tab's top its top line is painted, in px, or
+ * null without the probe's shots. Read at the middle, clear of the corners.
+ */
+async function lineAbove(el: Element, colour: string) {
+  const r = el.getBoundingClientRect();
+  const box = { x: Math.round(r.left + r.width / 2), y: Math.round(r.top) - 3, width: 1 };
+  const image = await shot({ ...box, height: 8 });
+  if (!image) return null;
+  const want = channels(colour);
+  const row = Array.from({ length: image.height }, (_, y) => y).find((y) =>
+    want.every((v, c) => Math.abs(image.data[y * image.width * 4 + c] - v) <= 8),
+  );
+  return row === undefined ? 'no line' : 3 - row;
+}
+
+/**
  * A group of three in the pane with the keyboard, beside a plain pane: the
  * member shown is boxed in the pane's edge (the focus colour), the pane keeps
  * its outline, and the line under the header, between the tabs and the
@@ -363,8 +379,16 @@ function groupParkedEdge(theme: Theme, mode: Mode): Story {
       };
 
       // The pane keeps its edge, and the member shown is boxed in it.
-      if (getComputedStyle(card).outlineStyle !== 'none') {
-        expect(isFocus(getComputedStyle(card).outlineColor)).toBe(true);
+      const edge = getComputedStyle(card, '::before');
+      expect(edge.outlineStyle).toBe('solid');
+      if (parseFloat(edge.outlineWidth) > 0) {
+        expect(isFocus(edge.outlineColor)).toBe(true);
+        // Its top line is level with the plain pane's beside it.
+        const plain = canvasElement.querySelector(
+          '.pane-layout-item:not(:has(.pane-tabs-group))',
+        ) as HTMLElement;
+        const above = await lineAbove(plain, getComputedStyle(plain).outlineColor);
+        expect(await lineAbove(shown, edge.outlineColor)).toBe(above);
       }
       expect(isFocus(getComputedStyle(shown, '::before').borderTopColor)).toBe(true);
       // The line under the header, which runs under the parked members too,
