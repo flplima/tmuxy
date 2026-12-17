@@ -9,14 +9,9 @@ DIR="$1"
 PANE_ID="$2"
 
 nav_prev() {
-  local before after
-  before=$(_tmux display-message -p '#{pane_id}')
-  _tmux last-pane 2>/dev/null || true
-  after=$(_tmux display-message -p '#{pane_id}')
-  if [ "$before" != "$after" ]; then
-    return
-  fi
-  _tmux last-window 2>/dev/null || true
+  # tmux refuses `last-pane` in a tab that has no last pane: go to the last tab.
+  _tmux last-pane -t "$PANE_ID" 2>/dev/null \
+    || _tmux last-window -t "$PANE_ID" 2>/dev/null || true
 }
 
 nav_vertical() {
@@ -55,8 +50,8 @@ EOF
   # the dock's shell, `display-message` with no target names the tab's active
   # pane, and the branch below would never match.
   case "$current_type" in
-    "$WINDOW_TYPE_SIDEBAR_LEFT")  [ "$edge_dir" = "right" ] && request_focus panes; return ;;
-    "$WINDOW_TYPE_SIDEBAR_RIGHT") [ "$edge_dir" = "left" ]  && request_focus panes; return ;;
+    "$WINDOW_TYPE_SIDEBAR_LEFT")  [ "$edge_dir" = "right" ] && request_focus panes "$PANE_ID"; return ;;
+    "$WINDOW_TYPE_SIDEBAR_RIGHT") [ "$edge_dir" = "left" ]  && request_focus panes "$PANE_ID"; return ;;
   esac
 
   # A grouped pane steps to the neighbouring member first, without wrapping.
@@ -75,8 +70,8 @@ EOF
   # around a `select-pane -L/-R`: at the edge tmux WRAPS to the opposite side
   # rather than doing nothing.
   if [ "$at_edge" = "1" ]; then
-    if [ -n "$(shown_sidebar_window "$edge_dir")" ]; then
-      request_focus "$edge_dir"
+    if [ -n "$(shown_sidebar_window "$edge_dir" "$PANE_ID")" ]; then
+      request_focus "$edge_dir" "$PANE_ID"
     fi
     return
   fi

@@ -65,7 +65,9 @@ describe('runShellScript', () => {
       effect: null,
     });
     expect(
-      runShellScript(`run-shell "TMUXY_EFFECT=settle bash ${S}/float-create > /dev/null"`),
+      runShellScript(
+        `run-shell "TMUXY_EFFECT=settle TMUX_PANE=#{pane_id} bash ${S}/float-create > /dev/null"`,
+      ),
     ).toMatchObject({ name: 'float-create', effect: 'settle' });
     expect(runShellScript('split-window -h')).toBeNull();
   });
