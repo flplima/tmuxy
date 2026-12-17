@@ -32,11 +32,11 @@
   border-width: var(--pane-inset) var(--pane-inset-x) 0;
   border-radius: calc(var(--pane-radius) + var(--pane-inset))
     calc(var(--pane-radius) + var(--pane-inset)) var(--pane-radius) var(--pane-radius);
-  box-shadow: var(--pane-shadow);
+  box-shadow: var(--pane-shadow), var(--pane-seam);
   /* Each pane reaches half a cell into the tmux separator column
      (getPaneStyle), so adjacent outlines coincide at the shared edge and the
      grid reads as one frame. */
-  outline: var(--pane-outline-width) solid color-mix(in srgb, var(--border-medium) 35%, transparent);
+  outline: var(--pane-outline-width) solid var(--pane-header-border);
   /* Opacity, background-color, the outline's colour and a theme's edge
      shadow carry the active/inactive cue, on the one clock the header's
      ground fades on (pane-header.css): without them here every focus

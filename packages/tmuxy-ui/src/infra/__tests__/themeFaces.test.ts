@@ -248,7 +248,7 @@ describe('theme faces', () => {
     },
   );
 
-  // The line under a pane header: the quiet text 40% over the header, and
+  // The line under a pane header: the quiet text 30% over the header, and
   // the active outline's colour under the active one. A face that lays a
   // pattern of its own over its headers (charmmy, lisa) picks lines of its
   // own, which read against the header or, where the header is as dark as
@@ -261,7 +261,7 @@ describe('theme faces', () => {
       const own = (face.own['--pane-header-pattern'] ?? 'none') !== 'none';
       const line = own
         ? colorOf(face, '--pane-header-border')
-        : mixOklab(h.inactiveText, 0.4, h.inactiveGround);
+        : mixOklab(h.inactiveText, 0.3, h.inactiveGround);
       const activeLine = colorOf(face, '--pane-header-border-active');
       if (!own) expect(activeLine).toEqual(colorOf(face, '--pane-focus-border'));
       const reads = (c: Rgb, ground: Rgb) =>

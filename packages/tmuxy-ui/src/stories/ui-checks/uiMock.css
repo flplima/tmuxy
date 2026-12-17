@@ -231,8 +231,8 @@
     );
   /* After the shorthand, which resets it: the inset stays clear. */
   background-clip: padding-box;
-  box-shadow: var(--pane-shadow);
-  outline: var(--pane-outline-width) solid color-mix(in srgb, var(--border-medium) 35%, transparent);
+  box-shadow: var(--pane-shadow), var(--pane-seam);
+  outline: var(--pane-outline-width) solid var(--pane-header-border);
   /* Its own compositor layer, as the app's card is (it moves by transform):
      a layer is drawn at whole device pixels, which places its text a
      fraction of a pixel from where the page would. */
@@ -545,7 +545,7 @@
    under every member; the member shown is boxed in the pane's edge all
    round, inside its own share, over that line. */
 .uim .uim-pane:has(> .uim-group-head) {
-  --pane-edge-quiet: color-mix(in srgb, var(--border-medium) 35%, transparent);
+  --pane-edge-quiet: var(--pane-header-border);
   --pane-edge: var(--pane-edge-quiet);
   --group-cut-top: calc(var(--pane-inset) + var(--pane-head-cut));
   --group-cut-bottom: calc(var(--pane-header-height) - var(--pane-edge-width));
