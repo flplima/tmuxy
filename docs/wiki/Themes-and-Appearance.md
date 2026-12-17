@@ -123,16 +123,18 @@ Copy any built-in theme to see the whole list.
 
 The View menu has Make Text Bigger, Make Text Smaller and Make Text Normal Size.
 
-## Cursor blink and animations
+## Cursor and animations
 
 ```bash
 # Every cursor stays steady.
 set -g @tmuxy-cursor-blink off
-# No pane morphs, swaps, resizes or float animations.
+# The cursor jumps to its next place, with no glide.
+set -g @tmuxy-smooth-cursor off
+# No pane morphs, swaps, resizes or float animations, and no glide either.
 set -g @tmuxy-animations off
 ```
 
-View ▸ Blinking Cursor does the first from the menu, and the choice is remembered. A program that asks for a steady cursor still gets one while blinking is on.
+View ▸ Blinking Cursor and View ▸ Smooth Cursor do the first two from the menu, and the choice is remembered. Smooth Cursor is on main, not in a release yet. A program that asks for a steady cursor still gets one while blinking is on.
 
 ## Transparency, blur and dimming
 

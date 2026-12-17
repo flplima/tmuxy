@@ -42,7 +42,7 @@ const pinnable = (
   id: CoreActionId,
   label: string,
   option: string,
-  on: 'cursorBlink' | 'sendAsk' | 'transparency',
+  on: 'cursorBlink' | 'smoothCursor' | 'sendAsk' | 'transparency',
 ) =>
   withCtx((ctx) => {
     const pinned = ctx.pinnedOptions.includes(option);
@@ -130,6 +130,12 @@ const VIEW: Record<string, MenuEntry> = {
     'Blinking Cursor',
     PINNABLE.cursorBlink,
     'cursorBlink',
+  ),
+  'core.smooth-cursor.toggle': pinnable(
+    'core.smooth-cursor.toggle',
+    'Smooth Cursor',
+    PINNABLE.smoothCursor,
+    'smoothCursor',
   ),
   'core.send-ask.toggle': pinnable(
     'core.send-ask.toggle',

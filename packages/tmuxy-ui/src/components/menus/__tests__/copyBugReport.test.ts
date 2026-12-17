@@ -14,6 +14,7 @@ function busyContext(): AppMachineContext {
     themeName: 'nord',
     themeMode: 'dark',
     cursorBlink: true,
+    smoothCursor: true,
     sendAsk: false,
     transparency: true,
     traceSettings: {
@@ -40,7 +41,9 @@ describe('the bug report snippet', () => {
     expect(text).toContain('- tmux 3.5a');
     expect(text).toContain('- Linux');
     expect(text).toContain('- theme: nord (dark)');
-    expect(text).toContain('cursor blink on, ask before sending keys off, transparency on');
+    expect(text).toContain(
+      'cursor blink on, smooth cursor on, ask before sending keys off, transparency on',
+    );
     expect(text).toContain('- traces: on, shape');
     expect(text).toContain('- 2 tab(s), 2 pane(s)');
   });

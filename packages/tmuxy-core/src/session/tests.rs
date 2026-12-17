@@ -338,6 +338,7 @@ fn managed_state_commands_set_only_the_chosen_options() {
         theme: Some("tokyo night".into()),
         theme_mode: None,
         cursor_blink: Some(false),
+        smooth_cursor: Some(false),
         send_ask: Some(false),
         transparency: Some(false),
         use_tmux_conf: Some(true),
@@ -350,6 +351,7 @@ fn managed_state_commands_set_only_the_chosen_options() {
         vec![
             "set-option -g @tmuxy-theme 'tokyo night'".to_string(),
             "set-option -g @tmuxy-cursor-blink 'off'".to_string(),
+            "set-option -g @tmuxy-smooth-cursor 'off'".to_string(),
             "set-option -g @tmuxy-send-ask 'off'".to_string(),
             "set-option -g @tmuxy-transparency 'off'".to_string(),
         ]

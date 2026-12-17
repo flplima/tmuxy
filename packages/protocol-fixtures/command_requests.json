@@ -105,6 +105,12 @@
     "args": {
       "enabled": false
     },
+    "cmd": "set_smooth_cursor"
+  },
+  {
+    "args": {
+      "enabled": false
+    },
     "cmd": "set_send_ask"
   },
   {

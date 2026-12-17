@@ -53,6 +53,11 @@ export function selectCursorBlink(context: AppMachineContext): boolean {
   return context.cursorBlink;
 }
 
+/** Whether the cursor glides: `@tmuxy-smooth-cursor`, and no glide with the animations off. */
+export function selectCursorGlides(context: AppMachineContext): boolean {
+  return context.smoothCursor && context.animationsAllowed;
+}
+
 /** The config's `@tmuxy-tab-overview-cols`: cards per row in the "all tabs" view. */
 export function selectTabOverviewCols(context: AppMachineContext): number {
   return context.tabOverviewCols;

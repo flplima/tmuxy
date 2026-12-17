@@ -167,6 +167,9 @@ pub async fn handle(cmd: ClientCommand, ctx: &impl HostCtx) -> Result<Value, Com
         ClientCommand::SetCursorBlink { enabled } => {
             set_flag(runtime, ManagedOption::CursorBlink, enabled).await
         }
+        ClientCommand::SetSmoothCursor { enabled } => {
+            set_flag(runtime, ManagedOption::SmoothCursor, enabled).await
+        }
         ClientCommand::SetSendAsk { enabled } => {
             set_flag(runtime, ManagedOption::SendAsk, enabled).await
         }

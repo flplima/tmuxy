@@ -243,6 +243,9 @@ pub const ANIMATIONS: &str = "@tmuxy-animations";
 /// specific cursor (DECSCUSR) is still obeyed; this is what happens when
 /// it has not.
 pub const CURSOR_BLINK: &str = "@tmuxy-cursor-blink";
+/// `on`/`off`: whether the cursor glides to its next place. Off, or with
+/// `ANIMATIONS` off, it is drawn there at once.
+pub const SMOOTH_CURSOR: &str = "@tmuxy-smooth-cursor";
 /// `on`/`off`: whether `tmuxy pane send` into a pane the caller does
 /// not own asks the user there first (`crate::ask`).
 pub const SEND_ASK: &str = "@tmuxy-send-ask";

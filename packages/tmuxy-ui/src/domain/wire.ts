@@ -322,6 +322,8 @@ export const Appearance = Schema.Struct({
   animations: Schema.Boolean,
   /** Whether the cursor blinks (`@tmuxy-cursor-blink`), unless the app asks for a steady one. */
   cursorBlink: Schema.Boolean,
+  /** Whether the cursor glides (`@tmuxy-smooth-cursor`); absent from older servers. */
+  smoothCursor: Schema.optional(Schema.Boolean),
   /** Whether a send into another pane asks there first (`@tmuxy-send-ask`). */
   sendAsk: Schema.Boolean,
   /** Whether closing a busy pane or tab asks first (`@tmuxy-confirm-close`); absent from older servers. */

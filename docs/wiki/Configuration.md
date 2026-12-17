@@ -49,6 +49,7 @@ set -g @tmuxy-inactive-pane-opacity 0.6
 set -g @tmuxy-blur on
 set -g @tmuxy-animations off
 set -g @tmuxy-cursor-blink off
+set -g @tmuxy-smooth-cursor off
 ```
 
 ## The config commands
@@ -82,6 +83,7 @@ Set these in `tmuxy.conf` with `set -g`. Switches take `on` or `off`. Opacities 
 | `@tmuxy-transparency`           | `on`       | Off gives an opaque window and no blur                                                                      |
 | `@tmuxy-animations`             | `on`       | Pane morphs, swaps, resizes and float animations                                                            |
 | `@tmuxy-cursor-blink`           | `on`       | A blinking cursor. A program asking for a steady one still gets it                                          |
+| `@tmuxy-smooth-cursor`          | `on`       | The cursor glides to its next place. Off, it jumps there. _On main, not in a release yet._                  |
 | `@tmuxy-send-ask`               | `on`       | `tmuxy pane send` into another pane asks first                                                              |
 | `@tmuxy-send-allow`             | unset      | Callers (`claude,codex`) and panes (`%3,%5`) that never ask                                                 |
 | `@tmuxy-send-allow-into`        | unset      | Programs (`claude,agy`) whose panes a send never asks about                                                 |
@@ -100,7 +102,7 @@ Turning a gesture off hands it back to the browser or webview. The three gesture
 
 ## Menu choices and pinned options
 
-The menus change five options: `@tmuxy-theme`, `@tmuxy-theme-mode`, `@tmuxy-transparency`, `@tmuxy-cursor-blink` and `@tmuxy-send-ask`. tmuxy remembers each choice and puts it back on every start.
+The menus change six options: `@tmuxy-theme`, `@tmuxy-theme-mode`, `@tmuxy-transparency`, `@tmuxy-cursor-blink`, `@tmuxy-smooth-cursor` and `@tmuxy-send-ask`. tmuxy remembers each choice and puts it back on every start.
 
 An option your `tmuxy.conf` sets is **pinned**. The menu shows it greyed out and says "set in tmuxy.conf", and the remembered choice is not put back over it.
 
@@ -138,7 +140,7 @@ The essentials fix settings that tmuxy needs, such as `destroy-unattached off`, 
 
 ## Profiles
 
-A profile is a named set of look-and-feel settings: the theme, its mode, the blinking cursor and transparency. Each session can use one. _On main, not in a release yet._
+A profile is a named set of look-and-feel settings: the theme, its mode, the blinking and the smooth cursor, and transparency. Each session can use one. _On main, not in a release yet._
 
 View ▸ Profiles lists them, with the session's checked. Pick one and the session switches at once. Other sessions keep their settings.
 

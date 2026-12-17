@@ -41,6 +41,7 @@ type ContextSlice = Pick<
   | 'themeName'
   | 'themeMode'
   | 'cursorBlink'
+  | 'smoothCursor'
   | 'sendAsk'
   | 'transparency'
   | 'notifyAllowed'
@@ -53,6 +54,7 @@ function optionKeys(ctx: ContextSlice): Record<string, string> {
     [name(MANAGED_OPTIONS.theme)]: ctx.themeName,
     [name(MANAGED_OPTIONS.themeMode)]: ctx.themeMode,
     [name(MANAGED_OPTIONS.cursorBlink)]: onOff(ctx.cursorBlink),
+    [name(MANAGED_OPTIONS.smoothCursor)]: onOff(ctx.smoothCursor),
     [name(MANAGED_OPTIONS.sendAsk)]: onOff(ctx.sendAsk),
     [name(MANAGED_OPTIONS.transparency)]: onOff(ctx.transparency),
     'option.notify': onOff(ctx.notifyAllowed),

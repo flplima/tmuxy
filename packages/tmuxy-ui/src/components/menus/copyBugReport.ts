@@ -47,7 +47,7 @@ export function bugReportSnippet(ctx: AppMachineContext, facts: ReportFacts): st
     '### Settings',
     '',
     `- theme: ${themeName(ctx.themeName)} (${ctx.themeMode})`,
-    `- cursor blink ${onOff(ctx.cursorBlink)}, ask before sending keys ${onOff(ctx.sendAsk)}, transparency ${onOff(ctx.transparency)}`,
+    `- cursor blink ${onOff(ctx.cursorBlink)}, smooth cursor ${onOff(ctx.smoothCursor)}, ask before sending keys ${onOff(ctx.sendAsk)}, transparency ${onOff(ctx.transparency)}`,
     `- traces: ${trace ? (trace.enabled ? `on, ${trace.level}` : 'off') : 'not available'}`,
     `- ${tabs} tab(s), ${ctx.panes.length} pane(s)`,
     '',

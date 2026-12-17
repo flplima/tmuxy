@@ -4,6 +4,7 @@ import { alignImeInputWithCursor } from '../../infra/dom/mobileKeyboard';
 import { getCursorAnchor, getCursorAnchorVersion, subscribeCursorAnchor } from './cursorAnchor';
 import { isSceneChange, parseScene, sceneKey, type Scene } from './cursorScene';
 import { useAppSelector } from '../../machines/appHooks';
+import { selectCursorGlides } from '../../machines/selectors/ui';
 import { prefersReducedMotion } from '../../infra/dom/reducedMotion';
 
 /**
@@ -14,7 +15,8 @@ import { prefersReducedMotion } from '../../infra/dom/reducedMotion';
  *
  * Switching tabs or the shown member of a pane group does NOT glide: the whole
  * picture under the cursor is replaced, so a glide would show motion that did
- * not happen.
+ * not happen. Nor does any move with the glide off (`@tmuxy-smooth-cursor`, or
+ * `@tmuxy-animations`) or where the system asks for no motion.
  */
 
 const LEAD_TAU_MS = 11;
@@ -148,6 +150,8 @@ const sameBox = (a: Target, b: Target) =>
   a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
 
 interface Motion {
+  /** The config's say, read by a frame already asked for when it changes. */
+  glides: boolean;
   snapUntil: number;
   scene: Scene | null;
   corners: Pt[] | null;
@@ -160,6 +164,7 @@ interface Motion {
 }
 
 export function SmoothCursor() {
+  const glides = useAppSelector(selectCursorGlides);
   const version = useSyncExternalStore(
     subscribeCursorAnchor,
     getCursorAnchorVersion,
@@ -188,6 +193,7 @@ export function SmoothCursor() {
   const shapeRef = useRef<HTMLDivElement>(null);
   const charRef = useRef<HTMLSpanElement>(null);
   const motion = useRef<Motion>({
+    glides: true,
     snapUntil: 0,
     scene: null,
     corners: null,
@@ -226,6 +232,7 @@ export function SmoothCursor() {
 
   useLayoutEffect(() => {
     const m = motion.current;
+    m.glides = glides;
     m.followUntil = performance.now() + FOLLOW_MS;
     // The anchor of the new tab or member can attach a frame before or after
     // the state that names it, and its content can settle later still.
@@ -296,6 +303,7 @@ export function SmoothCursor() {
       const dest = cornersOf(target);
       const hidden = root.style.opacity !== '1';
       const snap =
+        !m.glides ||
         prefersReducedMotion() ||
         now < m.snapUntil ||
         (hidden && now - m.lostAt > FLY_FROM_MEMORY_MS);
@@ -333,7 +341,7 @@ export function SmoothCursor() {
 
       if (maxDist > 0 || now < m.followUntil) m.raf = requestAnimationFrame(frame);
     }
-  }, [version, layoutKey, scene]);
+  }, [version, layoutKey, scene, glides]);
 
   return (
     <div ref={rootRef} className="smooth-cursor" aria-hidden="true" data-testid="smooth-cursor">

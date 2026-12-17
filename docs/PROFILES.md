@@ -1,6 +1,6 @@
 # Profiles
 
-A profile is a named set of the menus' look-and-feel settings: the theme and its mode, the blinking cursor and transparency. Each tmux session can use one (`tmuxy-core/src/profiles.rs`).
+A profile is a named set of the menus' look-and-feel settings: the theme and its mode, the blinking and the smooth cursor, and transparency. Each tmux session can use one (`tmuxy-core/src/profiles.rs`).
 
 ## The Default Profile
 
@@ -13,7 +13,7 @@ Every session starts on the **Default Profile**, which is not a file and changes
 | A named profile | `profiles/<name>.json` in the config dir, holding only what it changes |
 | Which session uses which | `session_profiles` in `tmuxy.state.json`, with the menus' other choices, since tmux forgets a session's options when its server exits |
 
-A profile's name is up to 64 letters, digits, spaces, `-`, `_` or `.`, not starting with `.`, so it is safe as a file name. A profile holds those four keys (`theme`, `themeMode`, `cursorBlink`, `transparency`) and nothing else. A key that guards access, such as asking before keys are sent to a pane, is refused by name: a profile file is plain JSON any program of the user's can write, so it never loosens a security setting. Any other unknown key, a theme that is not a theme file's name, or a mode other than `dark`, `light` or `auto` is refused too, rather than half-read.
+A profile's name is up to 64 letters, digits, spaces, `-`, `_` or `.`, not starting with `.`, so it is safe as a file name. A profile holds those five keys (`theme`, `themeMode`, `cursorBlink`, `smoothCursor`, `transparency`) and nothing else. A key that guards access, such as asking before keys are sent to a pane, is refused by name: a profile file is plain JSON any program of the user's can write, so it never loosens a security setting. Any other unknown key, a theme that is not a theme file's name, or a mode other than `dark`, `light` or `auto` is refused too, rather than half-read.
 
 Sessions are matched by name: a renamed session loses its profile, and a new session given an old name gets it.
 
@@ -36,7 +36,7 @@ Rename and Delete are greyed out on the Default Profile. A name is checked in th
 
 ## Changes are saved to the profile
 
-In a session on a named profile, a change made from the menus (a theme, its mode, the blinking cursor, transparency) is saved into the profile's file and set on that session only, then painted at once (`into_profile` in `tmuxy-core/src/host/profiles.rs`). The global choices in `tmuxy.state.json`, and every other session, stay as they were. On the Default Profile a change is the global one it always was. Asking before a send is never saved into a profile: it stays global whichever profile the session uses. An option `tmuxy.conf` pins is refused as it is on the Default Profile, and a value no theme could have is never saved. Two tabs changing the same profile at once both keep their change. Another session on the same profile is painted with the change when it next attaches, not at once: only the session the change was made in is set live.
+In a session on a named profile, a change made from the menus (a theme, its mode, the blinking or the smooth cursor, transparency) is saved into the profile's file and set on that session only, then painted at once (`into_profile` in `tmuxy-core/src/host/profiles.rs`). The global choices in `tmuxy.state.json`, and every other session, stay as they were. On the Default Profile a change is the global one it always was. Asking before a send is never saved into a profile: it stays global whichever profile the session uses. An option `tmuxy.conf` pins is refused as it is on the Default Profile, and a value no theme could have is never saved. Two tabs changing the same profile at once both keep their change. Another session on the same profile is painted with the change when it next attaches, not at once: only the session the change was made in is set live.
 
 ## Tests
 

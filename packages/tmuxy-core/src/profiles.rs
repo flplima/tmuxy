@@ -1,6 +1,6 @@
 //! Terminal profiles: named sets of the menus' look-and-feel settings (theme
-//! and mode, cursor blink, transparency), one per tmux session if the user
-//! wants.
+//! and mode, cursor blink and glide, transparency), one per tmux session if
+//! the user wants.
 //!
 //! A profile holds appearance only, never a setting that guards access:
 //! asking before keys are sent to a pane, trusting a pane's claims, the
@@ -35,7 +35,13 @@ pub const DEFAULT_PROFILE: &str = "Default Profile";
 const MAX_NAME_CHARS: usize = 64;
 
 /// The keys a profile file may hold: [`Profile`]'s fields, nothing else.
-pub const FIELDS: [&str; 4] = ["theme", "themeMode", "cursorBlink", "transparency"];
+pub const FIELDS: [&str; 5] = [
+    "theme",
+    "themeMode",
+    "cursorBlink",
+    "smoothCursor",
+    "transparency",
+];
 
 /// Keys that name a setting guarding access, refused by name so the user
 /// learns why: a profile cannot loosen (or set) any of them.
@@ -49,11 +55,12 @@ pub const SECURITY_KEYS: [&str; 6] = [
 ];
 
 /// The options a profile sets on its session: what a switch unsets first.
-const SESSION_OPTIONS: [&str; 5] = [
+const SESSION_OPTIONS: [&str; 6] = [
     tmux_options::PROFILE,
     tmux_options::THEME,
     tmux_options::THEME_MODE,
     tmux_options::CURSOR_BLINK,
+    tmux_options::SMOOTH_CURSOR,
     tmux_options::TRANSPARENCY,
 ];
 
@@ -79,6 +86,8 @@ pub struct Profile {
     pub theme_mode: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cursor_blink: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub smooth_cursor: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transparency: Option<bool>,
 }
@@ -283,6 +292,10 @@ pub fn session_commands(
         (tmux_options::THEME, profile.theme.clone()),
         (tmux_options::THEME_MODE, profile.theme_mode.clone()),
         (tmux_options::CURSOR_BLINK, profile.cursor_blink.map(on_off)),
+        (
+            tmux_options::SMOOTH_CURSOR,
+            profile.smooth_cursor.map(on_off),
+        ),
         (tmux_options::TRANSPARENCY, profile.transparency.map(on_off)),
     ];
     let target = crate::tmux_quote(session);
@@ -308,6 +321,7 @@ pub fn set_field(profile: &mut Profile, option: &str, value: &str) -> bool {
         tmux_options::THEME => profile.theme = Some(value.to_string()),
         tmux_options::THEME_MODE => profile.theme_mode = Some(value.to_string()),
         tmux_options::CURSOR_BLINK => profile.cursor_blink = Some(on),
+        tmux_options::SMOOTH_CURSOR => profile.smooth_cursor = Some(on),
         tmux_options::TRANSPARENCY => profile.transparency = Some(on),
         _ => return false,
     }

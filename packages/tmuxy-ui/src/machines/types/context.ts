@@ -221,6 +221,8 @@ export interface AppMachineContext {
    * cursor through DECSCUSR.
    */
   cursorBlink: boolean;
+  /** The config's `@tmuxy-smooth-cursor` switch, flipped and kept like `cursorBlink`: whether the cursor glides. */
+  smoothCursor: boolean;
   /**
    * The config's `@tmuxy-send-ask` switch, flipped from the View menu and
    * written back to `tmuxy.state.json`: whether `tmuxy pane send` into a
@@ -246,8 +248,8 @@ export interface AppMachineContext {
   transparency: boolean;
   /**
    * The menu-managed options (`@tmuxy-theme`, `@tmuxy-theme-mode`,
-   * `@tmuxy-transparency`, `@tmuxy-cursor-blink`, `@tmuxy-send-ask`) the
-   * user's `tmuxy.conf` sets. Config beats menu state: the menus show each as
+   * `@tmuxy-transparency`, `@tmuxy-cursor-blink`, `@tmuxy-smooth-cursor`,
+   * `@tmuxy-send-ask`) the user's `tmuxy.conf` sets. Config beats menu state: the menus show each as
    * "set in tmuxy.conf" and leave it alone, and a pinned theme wins over the
    * one this client last picked.
    */

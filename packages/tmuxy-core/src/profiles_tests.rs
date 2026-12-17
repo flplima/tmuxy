@@ -171,6 +171,7 @@ fn a_profile_cannot_change_a_security_setting() {
         theme: Some("nord".into()),
         theme_mode: Some("dark".into()),
         cursor_blink: Some(true),
+        smooth_cursor: Some(true),
         transparency: Some(true),
     };
     let commands = session_commands("work", "All", &all, &[]);
@@ -202,7 +203,7 @@ fn a_theme_or_mode_no_theme_could_have_is_refused() {
 #[test]
 fn a_switch_clears_the_last_profile_first() {
     let commands = switch_commands("work", "Reading", &nord(), &[]);
-    let (clears, sets) = commands.split_at(5);
+    let (clears, sets) = commands.split_at(SESSION_OPTIONS.len());
     assert!(
         clears
             .iter()
@@ -310,6 +311,7 @@ fn a_menu_change_sets_the_profiles_field_and_never_send_ask() {
     assert!(set_field(&mut profile, tmux_options::THEME, "dracula"));
     assert!(set_field(&mut profile, tmux_options::THEME_MODE, "light"));
     assert!(set_field(&mut profile, tmux_options::CURSOR_BLINK, "off"));
+    assert!(set_field(&mut profile, tmux_options::SMOOTH_CURSOR, "off"));
     assert!(set_field(&mut profile, tmux_options::TRANSPARENCY, "on"));
     assert_eq!(
         profile,
@@ -317,6 +319,7 @@ fn a_menu_change_sets_the_profiles_field_and_never_send_ask() {
             theme: Some("dracula".into()),
             theme_mode: Some("light".into()),
             cursor_blink: Some(false),
+            smooth_cursor: Some(false),
             transparency: Some(true),
         }
     );

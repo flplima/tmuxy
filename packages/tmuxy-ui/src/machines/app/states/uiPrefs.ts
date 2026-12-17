@@ -7,6 +7,7 @@ export const uiPrefsState = {
     TOGGLE_PUSH: { actions: 'uiPrefs_togglePush' },
     PUSH_STATE: { actions: 'uiPrefs_pushState' },
     TOGGLE_CURSOR_BLINK: { actions: 'uiPrefs_toggleCursorBlink' },
+    TOGGLE_SMOOTH_CURSOR: { actions: 'uiPrefs_toggleSmoothCursor' },
     TOGGLE_SEND_ASK: { actions: 'uiPrefs_toggleSendAsk' },
     TOGGLE_TRANSPARENCY: { actions: 'uiPrefs_toggleTransparency' },
     THEMES_LIST_RECEIVED: { actions: 'uiPrefs_setAvailableThemes' },

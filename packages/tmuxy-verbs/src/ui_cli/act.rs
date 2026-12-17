@@ -11,7 +11,8 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 use tmuxy_core::constants::tmux_options::{
-    CURSOR_BLINK, FOCUS_REQUEST, NOTIFY, SEND_ASK, THEME, THEME_MODE, TRANSPARENCY, WINDOW_TYPE,
+    CURSOR_BLINK, FOCUS_REQUEST, NOTIFY, SEND_ASK, SMOOTH_CURSOR, THEME, THEME_MODE, TRANSPARENCY,
+    WINDOW_TYPE,
 };
 use tmuxy_core::paths::Layout;
 use tmuxy_core::plugins::registry::Registry;
@@ -74,6 +75,7 @@ const OPTIONS: &[&str] = &[
     THEME,
     THEME_MODE,
     CURSOR_BLINK,
+    SMOOTH_CURSOR,
     SEND_ASK,
     TRANSPARENCY,
     NOTIFY,
