@@ -47,10 +47,24 @@ export const DEFAULT_SHELL = 'bash';
 type Meta = Readonly<Record<string, unknown>>;
 type Claimed = { panes: ReadonlySet<PaneId>; windows: ReadonlySet<WindowId> };
 
+/** Where an op stands in the log. */
+interface Standing {
+  /** The server has taken its command. */
+  acked: boolean;
+  /** The snapshot as the ops ahead of it leave it: the state it was predicted over. */
+  before: TmuxSnapshot;
+}
+
 interface Predictor<O extends TmuxOp> {
   predict(op: O, snapshot: TmuxSnapshot, ctx: PredictContext, opId: string): PredictResult | null;
   /** Whether the server has caught up; `ageMs` is the op's age. */
-  reconcile(meta: Meta, committed: TmuxSnapshot, claimed: Claimed, ageMs: number): ReconcileVerdict;
+  reconcile(
+    meta: Meta,
+    committed: TmuxSnapshot,
+    claimed: Claimed,
+    ageMs: number,
+    standing: Standing,
+  ): ReconcileVerdict;
 }
 
 const reconcileFocusOf: Predictor<TmuxOp>['reconcile'] = (meta, s, _claimed, ageMs) =>
@@ -69,7 +83,11 @@ const PREDICTORS: { readonly [T in PredictedTag]: Predictor<TmuxOpOf<T>> } = {
   },
   Navigate: { predict: predictNavigate, reconcile: reconcileFocusOf },
   SelectPane: { predict: predictSelectPane, reconcile: reconcileFocusOf },
-  Swap: { predict: predictSwap, reconcile: (meta, s) => reconcileSwap(meta, s.panes) },
+  Swap: {
+    predict: predictSwap,
+    reconcile: (meta, s, _claimed, _ageMs, { acked, before }) =>
+      reconcileSwap(meta, s.panes, acked, before.panes),
+  },
   NewWindow: {
     predict: (_op, s, ctx, opId) => predictNewWindow(s, ctx, opId),
     reconcile: (meta, s, claimed) => reconcileNewWindow(meta, s.windows, s.panes, claimed.windows),
@@ -138,11 +156,16 @@ export function reconcile(
   /** Ids claimed by EARLIER ops of this pass, so two in-flight Splits never match one pane. */
   claimed: Claimed = { panes: new Set(), windows: new Set() },
   now: number = Date.now(),
+  /** `committed` as the ops ahead of this one leave it. */
+  before: TmuxSnapshot = committed,
 ): ReconcileVerdict {
   const predictor = predictorOf(pending.op);
   // No prediction, so there's nothing to wait for.
   if (!predictor) return { _tag: 'matched' };
-  return predictor.reconcile(pending.meta, committed, claimed, now - pending.createdAt);
+  return predictor.reconcile(pending.meta, committed, claimed, now - pending.createdAt, {
+    acked: pending.status === 'awaiting-confirm',
+    before,
+  });
 }
 
 /**

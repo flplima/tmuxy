@@ -329,9 +329,20 @@ export function predictSwap(op: TmuxOpOf<'Swap'>, snapshot: TmuxSnapshot): Predi
 
 const SWAP_POSITION_TOLERANCE = 1;
 
+/**
+ * Whether tmux has caught up with a swap: both panes on the traded boxes.
+ * `before` is the snapshot's panes as the ops ahead of this one leave them,
+ * the state the swap was predicted over. Once the server has taken the
+ * command (`acked`), a state with both panes off the boxes they had there
+ * is tmux answering with another layout (the swap unzoomed the tab, another
+ * client resized it), and its boxes are drawn in place of the trade. A state
+ * from before the swap has them where they were: the trade stays drawn.
+ */
 export function reconcileSwap(
   meta: Readonly<Record<string, unknown>>,
   panes: ReadonlyArray<TmuxPane>,
+  acked: boolean,
+  before: ReadonlyArray<TmuxPane>,
 ): ReconcileVerdict {
   const sourceId = meta.sourcePaneId as PaneId;
   const targetId = meta.targetPaneId as PaneId;
@@ -357,6 +368,14 @@ export function reconcileSwap(
   const sourceOk = positionClose(sourcePane, expectedSource);
   const targetOk = positionClose(targetPane, expectedTarget);
   if (sourceOk && targetOk) return { _tag: 'matched' };
+  // Each pane was predicted from the box the other is expected on.
+  const left = (id: PaneId, from: typeof expectedSource) => {
+    const pane = before.find((p) => p.tmuxId === id);
+    return pane !== undefined && !positionClose(pane, from);
+  };
+  if (acked && left(sourceId, expectedTarget) && left(targetId, expectedSource)) {
+    return { _tag: 'matched' };
+  }
   return { _tag: 'pending' };
 }
 
