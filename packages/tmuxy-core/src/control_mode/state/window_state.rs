@@ -192,21 +192,38 @@ impl StateAggregator {
     pub fn pane_refresh_commands(&mut self, pane_ids: &[PaneId]) -> Vec<String> {
         let queued = self.queue_captures(pane_ids);
         let mut commands = self.markers.pane_refresh_commands(&[]);
-        for pane_id in &queued {
-            let scrolled = self
-                .panes
-                .get(pane_id)
-                .filter(|p| p.in_mode && p.scroll_position > 0);
-            commands.push(match scrolled {
-                Some(p) => {
-                    let end = -i64::from(p.scroll_position);
-                    let start = end - i64::from(p.height) + 1;
-                    self.markers.capture_command_range(pane_id, start, end)
-                }
-                None => self.markers.capture_command(pane_id),
-            });
-        }
+        commands.extend(queued.iter().map(|pane_id| self.capture_of(pane_id)));
         commands
+    }
+
+    /// The capture of what `pane_id` shows: a pane in copy mode scrolled back
+    /// over the rows it shows.
+    fn capture_of(&self, pane_id: &PaneId) -> String {
+        let scrolled = self
+            .panes
+            .get(pane_id)
+            .filter(|p| p.in_mode && p.scroll_position > 0);
+        match scrolled {
+            Some(p) => {
+                let end = -i64::from(p.scroll_position);
+                let start = end - i64::from(p.height) + 1;
+                self.markers.capture_command_range(pane_id, start, end)
+            }
+            None => self.markers.capture_command(pane_id),
+        }
+    }
+
+    /// The line that resumes a pane tmux paused (`pause-after`) and reads it
+    /// again. tmux dropped what it held for this client while the pane was
+    /// paused, and the stream restarts from the pane's output at the resume;
+    /// one list, so tmux reads no output between the two. Always sent: a
+    /// capture already on its way ran before the resume.
+    pub(super) fn resume_command(&mut self, pane_id: &PaneId) -> String {
+        self.pending_captures.push_back(pane_id.clone());
+        format!(
+            "refresh-client -A '{pane_id}:continue' ; {}",
+            self.capture_of(pane_id)
+        )
     }
 
     /// The copy-mode poll: every pane in copy mode refreshed, so its cursor

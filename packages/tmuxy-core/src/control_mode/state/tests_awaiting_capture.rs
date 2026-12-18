@@ -236,3 +236,33 @@ fn a_member_back_from_the_stash_is_in_the_state_once() {
     listed(&mut agg, TmuxList::Panes, &both);
     assert_eq!(windows_of(&mut agg, "%2"), ["@0"], "back, it is itself");
 }
+
+/// tmux drops what a paused pane printed while this client was behind, and
+/// a resume restarts the stream from the pane's output at that moment: the
+/// resume reads the pane again in the same list, so tmux reads no output
+/// between the two. A capture already on its way ran before the resume and
+/// does not stand in for it.
+#[test]
+fn a_paused_pane_is_resumed_and_captured_in_one_list() {
+    let mut agg = StateAggregator::new();
+    seed_pane(&mut agg, "%0", "@0");
+    mark_initial_sync_done(&mut agg);
+    agg.queue_captures(&[pid("%0")]);
+
+    let paused = agg.step(ControlModeEvent::Pause { pane_id: pid("%0") });
+    let sent: Vec<(Batch, &String)> = paused
+        .effects
+        .iter()
+        .filter_map(|effect| match effect {
+            SideEffect::Send { batch, commands } => Some(commands.iter().map(|c| (*batch, c))),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    let [(Batch::Resume, line)] = sent.as_slice() else {
+        panic!("the pause is answered by one resume line: {sent:?}");
+    };
+    let (resume, capture) = line.split_once(" ; ").expect("a list");
+    assert_eq!(resume, "refresh-client -A '%0:continue'");
+    assert!(capture.contains("capture-pane -t %0 "), "{line}");
+}
