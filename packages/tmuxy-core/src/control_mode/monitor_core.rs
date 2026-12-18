@@ -54,6 +54,13 @@ pub const REPLY_TIMEOUT: Duration = Duration::from_secs(5);
 /// core's own, never tmux's, so a caller can tell tmux had not answered yet
 /// from tmux refusing (generated into `tmuxyConstants.gen.ts`).
 pub const REPLY_TIMED_OUT: &str = "tmux did not answer in time";
+/// How long tmux may send this client nothing at all, while a reply times
+/// out, before the link counts as dead (`MonitorCore::link_silent_for`).
+/// Past the idle heartbeat (`HEARTBEAT_INTERVAL`), whose re-list a working
+/// link answers, so a quiet session never reaches it; and far past any one
+/// command tmux takes to run (a capture of a long history takes seconds),
+/// during which it writes nothing either.
+pub const SILENT_LINK_LIMIT: Duration = Duration::from_secs(20);
 const FIRST_SYNC_DELAY: Duration = Duration::from_millis(1500);
 
 /// What the host's link has read from tmux: every line, an event or not,
@@ -131,6 +138,9 @@ pub struct MonitorCore<W> {
     /// many lines the link had read then (`LinkReads`).
     replies: HashMap<u64, (Waiter<W>, Instant, u64)>,
     link: Option<LinkReads>,
+    /// How long the link had been silent when a reply timed out past
+    /// `SILENT_LINK_LIMIT`: set once, the link is dead from then on.
+    silent_for: Option<Duration>,
     /// Monotonic for the life of the core, so a late block from an expired
     /// reply can never be matched to a newer one (M8).
     next_reply_id: u64,
@@ -168,6 +178,7 @@ impl<W> MonitorCore<W> {
             shell_line: shell_line.into(),
             replies: HashMap::new(),
             link: None,
+            silent_for: None,
             next_reply_id: 0,
             client_size: None,
             resize_attempts: HashMap::new(),
@@ -329,6 +340,16 @@ impl<W> MonitorCore<W> {
     /// What the host's link has read so far (`LinkReads`).
     pub fn link_read(&mut self, reads: LinkReads) {
         self.link = Some(reads);
+    }
+
+    /// How long tmux had sent nothing when a reply timed out past
+    /// [`SILENT_LINK_LIMIT`]. The link is then dead though it never closed
+    /// (a command holding the control client's queue, a reader that
+    /// stopped), and the host ends it as it would a lost one, so its
+    /// supervisor connects afresh. `None` while the link lives, and always on
+    /// a host that does not count its lines.
+    pub fn link_silent_for(&self) -> Option<Duration> {
+        self.silent_for
     }
 
     /// A reply registered now: who waits, and the link's lines at send.

@@ -111,6 +111,9 @@ reaches, so every later command of the app waits behind it and times out: tmux's
 cannot be answered. So the client never sends one: it asks in its own close question,
 or for any other command in its command prompt (`askBefore` in
 `tmuxy-ui/src/machines/app/dispatch.ts`, Q8 in INVARIANTS-CLIENT-MODEL.md).
+Anything else that holds that queue no longer freezes the app for good: a link
+that has sent nothing for 20 s when a reply times out is ended and a fresh client
+attached (X16 in INVARIANTS-CONNECTION.md, `tests/silent_link.rs` in tmuxy-core).
 
 ## A Client With `$TMUX` Is "Nested" When Its Pty Reuses a Dead Pane's
 

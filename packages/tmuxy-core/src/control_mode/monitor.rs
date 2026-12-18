@@ -239,4 +239,6 @@ impl<C: ControlLink> TmuxMonitor<C> {
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_silent;
+#[cfg(test)]
 mod tests_unit;
