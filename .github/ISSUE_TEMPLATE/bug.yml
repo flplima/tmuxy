@@ -87,6 +87,14 @@ body:
       placeholder: 'Firefox 140 on Android'
     validations:
       required: false
+  - type: input
+    id: keyboard
+    attributes:
+      label: Keyboard layout and input method
+      description: For a bug with a key or with typed text. The layout your system is set to, and the input method if you use one.
+      placeholder: 'French AZERTY on a Mac, Pinyin'
+    validations:
+      required: false
   - type: textarea
     id: trace
     attributes:
