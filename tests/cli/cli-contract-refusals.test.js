@@ -1,9 +1,14 @@
 /**
- * The CLI's contract (`tmuxy --help`, "Exit codes") where tmux itself says
- * no: a target tmux cannot find is exit 3, any other refusal exit 1, each
- * with tmux's own words, and under `--json` one failure object on stdout.
+ * The CLI's contract (`tmuxy --help`, "Exit codes") past what
+ * cli-contract.test.js holds. Where tmux itself says no: a target tmux
+ * cannot find is exit 3, any other refusal exit 1, each with tmux's own
+ * words, and under `--json` one failure object on stdout. Names read as
+ * written, and the status `pane wait` answers for every way a program ends.
  */
 
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { runCLI } = require('./helpers/run-cli');
 
 describe('a target tmux cannot find', () => {
@@ -81,5 +86,23 @@ describe('pane wait on a program a signal ended', () => {
       env: { MOCK_TMUX_PANE_DEAD: '1', MOCK_TMUX_PANE_DEAD_STATUS: '' },
     });
     expect(exitCode).toBe(1);
+  });
+});
+
+// A `pane run --keep-open` pane stays alive after its program, waiting for
+// Enter: its status is the one the run's wrapper wrote beside itself.
+describe('pane wait on a pane run --keep-open made', () => {
+  test('answers the program’s status while the pane waits for Enter', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-run.'));
+    try {
+      fs.writeFileSync(path.join(dir, 'status'), '7\n');
+      const { exitCode, stdout } = runCLI(['pane', 'wait', '%4', '--for', '2s', '--json'], {
+        env: { MOCK_TMUX_PANE_DEAD: '0', MOCK_TMUX_PANE_START_COMMAND: `'bash ${dir}/run.sh'` },
+      });
+      expect(exitCode).toBe(7);
+      expect(JSON.parse(stdout)).toEqual({ ok: false, paneId: '%4', status: 7 });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

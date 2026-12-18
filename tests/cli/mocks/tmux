@@ -69,6 +69,10 @@ display_answer() {
     *'#{pane_current_command}'*) echo "${MOCK_TMUX_PANE_COMMAND:-}" ;;
     # `pane wait` polls whether the program has exited, and how: its status,
     # or for a program a signal ended, no status and the signal's number.
+    # The pane's start command too, when asked (MOCK_TMUX_PANE_START_COMMAND).
+    *'#{pane_dead}'*'#{pane_dead_signal}'*'#{pane_start_command}'*)
+      printf '%s\t%s\t%s\t%s\n' "${MOCK_TMUX_PANE_DEAD:-0}" "${MOCK_TMUX_PANE_DEAD_STATUS-0}" "${MOCK_TMUX_PANE_DEAD_SIGNAL:-}" "${MOCK_TMUX_PANE_START_COMMAND:-}"
+      ;;
     *'#{pane_dead}'*'#{pane_dead_signal}'*)
       printf '%s\t%s\t%s\n' "${MOCK_TMUX_PANE_DEAD:-0}" "${MOCK_TMUX_PANE_DEAD_STATUS-0}" "${MOCK_TMUX_PANE_DEAD_SIGNAL:-}"
       ;;
