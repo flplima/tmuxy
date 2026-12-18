@@ -82,24 +82,29 @@ impl Panes {
     }
 
     /// Parse a `list-panes -a -F list_panes_format()` read. A row that does not
-    /// parse is left out.
+    /// parse is left out. tmux lists a pane once per session holding its
+    /// window, so in a session group (the desktop's second window) a pane on
+    /// screen comes twice: its first row is kept.
     pub fn parse(output: &str) -> Self {
-        let rows = output
-            .lines()
-            .filter_map(|line| {
-                let mut f = line.splitn(8, FIELD_SEPARATOR);
-                Some(PaneRow {
-                    pane: PaneId::parse(f.next()?).ok()?,
-                    window: WindowId::parse(f.next()?).ok()?,
-                    group: GroupId::parse(f.next()?).ok(),
-                    pos: f.next()?.parse().ok(),
-                    width: f.next()?.parse().ok()?,
-                    height: f.next()?.parse().ok()?,
-                    zoomed: f.next()? == "1",
-                    session: f.next()?.to_string(),
-                })
+        let mut rows: Vec<PaneRow> = Vec::new();
+        let parsed = output.lines().filter_map(|line| {
+            let mut f = line.splitn(8, FIELD_SEPARATOR);
+            Some(PaneRow {
+                pane: PaneId::parse(f.next()?).ok()?,
+                window: WindowId::parse(f.next()?).ok()?,
+                group: GroupId::parse(f.next()?).ok(),
+                pos: f.next()?.parse().ok(),
+                width: f.next()?.parse().ok()?,
+                height: f.next()?.parse().ok()?,
+                zoomed: f.next()? == "1",
+                session: f.next()?.to_string(),
             })
-            .collect();
+        });
+        for row in parsed {
+            if !rows.iter().any(|r| r.pane == row.pane) {
+                rows.push(row);
+            }
+        }
         Self { rows }
     }
 

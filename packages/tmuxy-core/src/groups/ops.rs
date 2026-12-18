@@ -397,7 +397,8 @@ pub fn leave(
         }
     }
 
-    out.extend(ungroup(pane));
+    // The move tmux may refuse goes first: a refused one leaves the pane a
+    // parked member of its group, never a pane with its tags gone.
     match to {
         Leave::Beside { target, side } => {
             let mut argv = cmd(&["join-pane"]);
@@ -413,6 +414,7 @@ pub fn leave(
             ]));
         }
     }
+    out.extend(ungroup(pane));
 
     let remaining: Vec<PaneId> = members
         .iter()
