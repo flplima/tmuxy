@@ -60,6 +60,8 @@ function runNode(run: CellRun): HTMLElement {
   if (className) node.className = className;
   Object.assign(node.style, style);
 
+  // A wide character's second column is a box with no text node.
+  if (run.text === '') return node;
   let glyph: Node = document.createTextNode(run.text);
   if (run.fit !== null) {
     const fit = document.createElement('span');

@@ -10,15 +10,16 @@ When the two drift, neither suite notices — the `history_size` field was on th
 wire and absent from the decoder for exactly that reason. These files are the
 shared artefact that makes the drift visible.
 
-| File                            | Shape                                                                                                          |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `get_initial_state.json`        | The 200 body of `POST /commands` for `get_initial_state` — the `{ result }` envelope around a full state       |
-| `event_state_update_full.json`  | The `state-update` event carrying a full snapshot                                                              |
-| `event_state_update_delta.json` | The `state-update` event carrying a delta, including pane/window removals and sparse content                   |
-| `events.json`                   | Every other event, one per `HostEvent` variant: `{ event, data }`, the SSE frame and the Tauri event's payload |
-| `command_requests.json`         | One request per client command, `{ cmd, args }` with every optional argument given, as both hosts receive it   |
-| `command_results.json`          | Every answer of every client command, by its wire name, as both hosts answer it                                |
-| `command_errors.json`           | The error bodies a client has to render: `{ error, kind }`, one of each kind                                   |
+| File                            | Shape                                                                                                                                                                                                             |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_initial_state.json`        | The 200 body of `POST /commands` for `get_initial_state` — the `{ result }` envelope around a full state                                                                                                          |
+| `event_state_update_full.json`  | The `state-update` event carrying a full snapshot                                                                                                                                                                 |
+| `event_state_update_delta.json` | The `state-update` event carrying a delta, including pane/window removals and sparse content                                                                                                                      |
+| `events.json`                   | Every other event, one per `HostEvent` variant: `{ event, data }`, the SSE frame and the Tauri event's payload                                                                                                    |
+| `command_requests.json`         | One request per client command, `{ cmd, args }` with every optional argument given, as both hosts receive it                                                                                                      |
+| `command_results.json`          | Every answer of every client command, by its wire name, as both hosts answer it                                                                                                                                   |
+| `command_errors.json`           | The error bodies a client has to render: `{ error, kind }`, one of each kind                                                                                                                                      |
+| `cell_rows.json`                | Rows of text whose cells are not one UTF-16 unit and one column each (CJK, emoji, a flag, combining marks), as the server sends them; read by the UI's copy, search and word tests through `src/test/cellRows.ts` |
 
 Each state and delta populates **every** field, so nothing is skipped by
 `skip_serializing_if` and hidden from the decoder.

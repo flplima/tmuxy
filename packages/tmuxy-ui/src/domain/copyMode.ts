@@ -116,15 +116,30 @@ export function toAbsoluteRow(state: CopyModeState, row: number, relative?: bool
 /**
  * A row's text cell by cell. A cell holds a whole grapheme (an emoji, a letter
  * with its combining marks), so an index here is a column; an offset into the
- * row joined as one string is not.
+ * row joined as one string is not. A wide character's second column is a cell
+ * of its own holding no text (`''`), so a join of these is the printed text.
  */
 export function rowCells(line: CellLine | undefined): string[] {
   return line ? line.map((c) => c.c) : [];
 }
 
 /** Whether a cell is part of a word: a letter or digit of any script, or `_`. */
-export function isWordCell(cell: string): boolean {
+function isWordCell(cell: string): boolean {
   return /[\p{L}\p{N}_]/u.test(cell);
+}
+
+/** For each column of a row, whether it is in a word; a wide character's second column is as its first. */
+export function wordColumns(line: CellLine | undefined): boolean[] {
+  const word: boolean[] = [];
+  rowCells(line).forEach((cell, i) =>
+    word.push(cell === '' && i > 0 ? word[i - 1] : isWordCell(cell)),
+  );
+  return word;
+}
+
+/** The column the character at `col` starts at: a wide character's second column gives its first. */
+export function charStart(line: CellLine | undefined, col: number): number {
+  return col > 0 && line?.[col]?.c === '' ? col - 1 : col;
 }
 
 /** How many columns a row's text covers, its trailing blanks left out. */

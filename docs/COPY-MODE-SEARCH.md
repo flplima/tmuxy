@@ -33,7 +33,7 @@ The scroll view has no search: there the first key closes the view and goes to t
 - A plain substring, per row. A match cannot span a soft-wrapped row boundary.
 - Smart case, as vim and tmux do it: case-insensitive unless the query has a capital letter.
 - It wraps at both ends of history. The match under the cursor counts last, once the search has gone all the way round.
-- A wide character's second cell holds no text, so it is counted inside the match it ends.
+- A wide character's second cell holds no text on the wire (`""`), so it is counted inside the match it ends and a query can run across it.
 
 ## The whole history
 

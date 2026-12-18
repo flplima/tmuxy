@@ -8,6 +8,7 @@ import {
 } from '../copyMode';
 import type { CellLine } from '../wireCells';
 import { cellLine } from '../../test/model';
+import { wireRow } from '../../test/cellRows';
 
 const WIDTH = 10;
 
@@ -132,6 +133,15 @@ describe('extractSelectedText over cells of more than one UTF-16 unit', () => {
 
   it('copies the columns selected on a plain ASCII row', () => {
     expect(extractSelectedText(selecting(cellLine('xyabc'), 2, 4))).toBe('abc');
+  });
+
+  it('copies wide characters as they were printed, with no space after each', () => {
+    // `日本語abc`: each character covers two columns, abc is at 6-8.
+    const line = (row: CellLine) =>
+      makeState({ 0: row }, { selectionMode: 'line', selectionAnchor: { row: 0, col: 0 } });
+    expect(extractSelectedText(line(wireRow('cjk')))).toBe('日本語abc');
+    expect(extractSelectedText(line(wireRow('emoji')))).toBe('\u2705 done');
+    expect(extractSelectedText(selecting(wireRow('cjk'), 2, 7))).toBe('本語ab');
   });
 
   it('a click past the text puts the cursor on the last character', () => {

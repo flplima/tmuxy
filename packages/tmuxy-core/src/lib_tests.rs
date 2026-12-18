@@ -243,11 +243,29 @@ mod vt100_capture_test {
         );
         assert_eq!(
             cells[1],
-            (" ".to_string(), Some(crate::CellColor::Indexed(237)))
+            (String::new(), Some(crate::CellColor::Indexed(237)))
         );
         assert_eq!(
             cells[2],
             ("X".to_string(), Some(crate::CellColor::Indexed(237)))
+        );
+    }
+
+    #[test]
+    fn a_wide_characters_continuation_is_an_empty_cell_and_a_typed_space_is_not() {
+        // The second column of 日 is a cell of its own, so the row keeps
+        // tmux's columns, and it holds no text, so a copy of the row is
+        // what was printed: `日本語abc`, not `日 本 語 abc`.
+        let chars = |text: &str| -> Vec<String> {
+            row_backgrounds(text).into_iter().map(|(c, _)| c).collect()
+        };
+        assert_eq!(
+            chars("日本語abc"),
+            ["日", "", "本", "", "語", "", "a", "b", "c"]
+        );
+        assert_eq!(
+            chars("\u{2705} done"),
+            ["\u{2705}", "", " ", "d", "o", "n", "e"]
         );
     }
 
@@ -258,7 +276,7 @@ mod vt100_capture_test {
         let cells = row_backgrounds("\x1b[48;5;237m\u{1F1FA}\u{1F1F8}X");
         assert_eq!(
             cells[1],
-            (" ".to_string(), Some(crate::CellColor::Indexed(237)))
+            (String::new(), Some(crate::CellColor::Indexed(237)))
         );
         assert_eq!(
             cells[2],

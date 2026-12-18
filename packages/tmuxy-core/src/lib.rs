@@ -240,7 +240,8 @@ pub type PaneContent = Vec<TerminalLine>;
 
 /// vt100 gives an unwritten cell, and the continuation half of a wide one, an
 /// empty string; a kitty image placeholder (U+10EEEE) is no text either. A
-/// space keeps the joined line on the column grid.
+/// space keeps the joined line on the column grid. The cells on the wire
+/// (`extract_cells_from_screen`) send a continuation as an empty string.
 pub fn screen_cell_char(screen: &vt100::Screen, row: u16, col: u16) -> String {
     let raw = screen
         .cell(row, col)
@@ -298,6 +299,13 @@ pub fn extract_cells_from_screen(screen: &vt100::Screen) -> PaneContent {
                     }
                 }
             };
+
+            // A wide character's second column goes as a cell with no text:
+            // it keeps the row on tmux's columns and paints its background,
+            // and a copy of the row skips it, where a space would be copied.
+            if cell.is_wide_continuation() && char_content == " " {
+                char_content.clear();
+            }
 
             let style = CellStyle {
                 url: screen.hyperlink(cell).map(str::to_string),

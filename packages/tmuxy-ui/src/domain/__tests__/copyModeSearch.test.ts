@@ -10,6 +10,7 @@ import {
 } from '../copyModeSearch';
 import type { CellLine } from '../wireCells';
 import { cellLine } from '../../test/model';
+import { wireRow } from '../../test/cellRows';
 
 function makeState(rows: string[], extra: Partial<CopyModeState> = {}): CopyModeState {
   const lines = new Map<number, CellLine>();
@@ -75,8 +76,9 @@ describe('findMatch', () => {
   });
 
   it('covers both cells of a wide character, and counts columns, not letters', () => {
-    const wide: CellLine = [{ c: 'a' }, { c: '世' }, { c: '' }, { c: '界' }, { c: '' }, { c: 'z' }];
-    const state = makeState([], { lines: new Map([[0, wide]]), totalLines: 1 });
+    // `a世界z` as the server sends it: each wide character, then its second column.
+    const state = makeState([], { lines: new Map([[0, wireRow('cjk_search')]]), totalLines: 1 });
+    expect(findMatch(state, down('世界'))).toEqual({ row: 0, col: 1, len: 4 });
     expect(findMatch(state, down('界z'))).toEqual({ row: 0, col: 3, len: 3 });
     expect(findMatch(state, down('世'))).toEqual({ row: 0, col: 1, len: 2 });
   });

@@ -1,4 +1,4 @@
-import { isWordCell, rowCells, textWidth, type CopyModeState } from './copyMode';
+import { charStart, textWidth, wordColumns, type CopyModeState } from './copyMode';
 import { jumpToPrompt } from './promptMarks';
 import type { CellLine } from './wireCells';
 
@@ -17,17 +17,17 @@ function findNextWord(
 ): { row: number; col: number } {
   let r = row;
   let c = col;
-  const text = rowCells(lines.get(r));
+  const word = wordColumns(lines.get(r));
 
-  while (c < text.length && isWordCell(text[c])) c++;
-  while (c < text.length && !isWordCell(text[c])) c++;
+  while (c < word.length && word[c]) c++;
+  while (c < word.length && !word[c]) c++;
 
-  if (c < text.length) return { row: r, col: c };
+  if (c < word.length) return { row: r, col: c };
 
   r++;
   while (r < totalLines) {
-    const nextText = rowCells(lines.get(r));
-    const firstWord = nextText.findIndex(isWordCell);
+    const nextWord = wordColumns(lines.get(r));
+    const firstWord = nextWord.findIndex(Boolean);
     if (firstWord >= 0) return { row: r, col: firstWord };
     r++;
   }
@@ -46,14 +46,14 @@ function findPrevWord(
   if (c < 0) {
     r--;
     if (r < 0) return { row: 0, col: 0 };
-    const text = rowCells(lines.get(r));
-    c = text.length - 1;
+    const word = wordColumns(lines.get(r));
+    c = word.length - 1;
   }
 
-  const text = rowCells(lines.get(r));
+  const word = wordColumns(lines.get(r));
 
-  while (c >= 0 && !isWordCell(text[c])) c--;
-  while (c > 0 && isWordCell(text[c - 1])) c--;
+  while (c >= 0 && !word[c]) c--;
+  while (c > 0 && word[c - 1]) c--;
 
   if (c >= 0) return { row: r, col: c };
 
@@ -68,21 +68,21 @@ function findWordEnd(
 ): { row: number; col: number } {
   let r = row;
   let c = col + 1;
-  const text = rowCells(lines.get(r));
+  const word = wordColumns(lines.get(r));
 
-  while (c < text.length && !isWordCell(text[c])) c++;
-  while (c < text.length - 1 && isWordCell(text[c + 1])) c++;
+  while (c < word.length && !word[c]) c++;
+  while (c < word.length - 1 && word[c + 1]) c++;
 
-  if (c < text.length) return { row: r, col: c };
+  if (c < word.length) return { row: r, col: charStart(lines.get(r), c) };
 
   r++;
   while (r < totalLines) {
-    const nextText = rowCells(lines.get(r));
-    const firstWord = nextText.findIndex(isWordCell);
+    const nextWord = wordColumns(lines.get(r));
+    const firstWord = nextWord.findIndex(Boolean);
     if (firstWord >= 0) {
       c = firstWord;
-      while (c < nextText.length - 1 && isWordCell(nextText[c + 1])) c++;
-      return { row: r, col: c };
+      while (c < nextWord.length - 1 && nextWord[c + 1]) c++;
+      return { row: r, col: charStart(lines.get(r), c) };
     }
     r++;
   }

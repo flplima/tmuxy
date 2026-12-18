@@ -4,6 +4,7 @@ import { handleCopyModeKey } from '../copyModeKeys';
 import { selectWordAt } from '../../machines/app/actions/copyMode/scrollback';
 import type { CellLine } from '../wireCells';
 import { cellLine } from '../../test/model';
+import { wireRow } from '../../test/cellRows';
 
 /** One cell per argument; a wide character's second column is a cell of one space. */
 const row = (...cells: string[]): CellLine => cells.map((c) => ({ c }));
@@ -145,5 +146,20 @@ describe('PageUp and PageDown page like Ctrl+b and Ctrl+f', () => {
   it('PageUp moves a page up and PageDown a page down', () => {
     expect(paged('PageUp', false, 301, 288)).toBe(287);
     expect(paged('PageDown', false, 100, 100)).toBe(114);
+  });
+});
+
+describe('a wide character is one letter of its word, both its columns', () => {
+  // `日本語abc` as the server sends it: 日 at 0-1, 本 at 2-3, 語 at 4-5, abc at 6-8.
+  const cjk = () => stateOf([wireRow('cjk'), 'next']);
+
+  it('a double click on a CJK word selects all of it', () => {
+    const word = selectWordAt(cjk(), 0, 2, false);
+    expect([word?.selectionAnchor?.col, word?.cursorCol]).toEqual([0, 8]);
+  });
+
+  it('e goes to the end of the word and w past it', () => {
+    expect(press('e', cjk())).toEqual([0, 8]);
+    expect(press('w', cjk())).toEqual([1, 0]);
   });
 });
