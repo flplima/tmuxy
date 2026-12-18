@@ -10,7 +10,8 @@
    black under it by `--phone-sheet-cover`. The rounding is the
    phone's alone: every other corner of the app is square. App.tsx sets the
    grid's geometry (`--phone-rows`, `--phone-container-padding`,
-   `--phone-status-row`, `--phone-landscape-keys`) on the app body. */
+   `--phone-landscape-keys`) on the app body, and the status line's row
+   (`--phone-status-row`, which follows the terminal's type) on the terminal. */
 .app-body-phone {
   --phone-card-radius: 16px;
   /* Every line on the phone is a hairline (--hair): the panes' outline and

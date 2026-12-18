@@ -64,6 +64,7 @@ import {
   PHONE_LANDSCAPE_KEYS,
   PHONE_ROWS,
   PHONE_STATUS_HEIGHT,
+  phoneStatusHeight,
 } from './infra/dom/phoneLayout';
 import { PHONE_CONTAINER_PADDING } from './constants/layout';
 import { PhoneBottomView } from './components/phone/PhoneBottomView';
@@ -77,7 +78,6 @@ import { PhoneTabStrip } from './components/phone/PhoneTabStrip';
 const PHONE_GRID_STYLE = {
   '--phone-rows': PHONE_ROWS,
   '--phone-container-padding': `${PHONE_CONTAINER_PADDING}px`,
-  '--phone-status-row': `${PHONE_STATUS_HEIGHT}px`,
   '--phone-landscape-keys': `${PHONE_LANDSCAPE_KEYS}px`,
 } as CSSProperties;
 
@@ -217,6 +217,8 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
       style={
         {
           ...gridTypeStyle(gridType),
+          // tmux's status line on the row its type is drawn on.
+          '--phone-status-row': `${gridType?.fontSize ? phoneStatusHeight(gridType.fontSize) : PHONE_STATUS_HEIGHT}px`,
           '--phone-zoom': phoneZoom,
           '--phone-grid-room-y': `${gridRoom.height}px`,
           ...(landscape

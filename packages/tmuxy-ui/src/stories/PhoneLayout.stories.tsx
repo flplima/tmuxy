@@ -14,11 +14,7 @@ import { FixtureApp, FixtureProvider } from './FixtureHarness';
 import { asFixture } from './fixtures/FixtureAdapter';
 import phoneTwoTabs from './fixtures/gen/phone-two-tabs.json';
 import { box, ctx, expectHairlines, tapAt } from './phoneStoryHelpers';
-import {
-  PHONE_LANDSCAPE_KEYS,
-  PHONE_SIDE_MIN,
-  PHONE_STATUS_HEIGHT,
-} from '../infra/dom/phoneLayout';
+import { PHONE_LANDSCAPE_KEYS, PHONE_SIDE_MIN } from '../infra/dom/phoneLayout';
 
 const meta: Meta<typeof FixtureApp> = {
   title: 'Mocked App/Phone Layout',
@@ -117,7 +113,6 @@ export const PhoneKeyboardDown: Story = {
         const line = box(canvasElement.querySelector('.phone-pty .tmux-status-bar'));
         expect(line.left).toBeCloseTo(screen.left, 1);
         expect(line.width).toBeCloseTo(screen.width, 1);
-        expect(line.height).toBe(PHONE_STATUS_HEIGHT);
       },
       { timeout: 8000 },
     );
@@ -163,7 +158,9 @@ export const PhoneKeyboardDown: Story = {
     expect(session.left).toBeGreaterThanOrEqual(host.right);
     expect(session.right).toBeLessThanOrEqual(screenBox.right + 0.5);
     expect(session.right).toBeGreaterThan(screenBox.right - 8);
-    expect(host.height).toBe(PHONE_STATUS_HEIGHT);
+    // The line's type fits its row, top and bottom.
+    expect(hints.top).toBeGreaterThanOrEqual(status.top - 0.5);
+    expect(hints.bottom).toBeLessThanOrEqual(status.bottom + 0.5);
     const smallType = (sel: string) =>
       parseFloat(getComputedStyle(canvasElement.querySelector(sel)!).fontSize);
     const termType = parseFloat(

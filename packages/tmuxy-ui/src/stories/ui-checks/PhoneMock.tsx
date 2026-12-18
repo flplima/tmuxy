@@ -8,12 +8,7 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react';
-import {
-  phoneCell,
-  PHONE_COLS,
-  PHONE_ROWS,
-  PHONE_STATUS_HEIGHT,
-} from '../../infra/dom/phoneLayout';
+import { phoneCell, PHONE_COLS, PHONE_ROWS, phoneStatusHeight } from '../../infra/dom/phoneLayout';
 import { PHONE_CONTAINER_PADDING } from '../../constants/layout';
 import { DEFAULT_FONT_SIZE } from '../../infra/fontSizeManager';
 import {
@@ -101,7 +96,7 @@ export function PhoneMock({
     '--cell-gap': `${cell.cellGap}px`,
     '--pane-header-height': `${cell.rowHeight}px`,
     '--phone-pad': `${PHONE_CONTAINER_PADDING}px`,
-    '--phone-status': `${PHONE_STATUS_HEIGHT}px`,
+    '--phone-status': `${phoneStatusHeight(cell.fontSize)}px`,
   } as CSSProperties;
   const grid = { width: PHONE_COLS * cell.cellWidth, height: PHONE_ROWS * cell.rowHeight };
   return (
