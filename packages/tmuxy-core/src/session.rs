@@ -508,6 +508,8 @@ mod tests_doctor;
 #[cfg(test)]
 mod tests_keymap;
 #[cfg(test)]
+mod tests_launcher;
+#[cfg(test)]
 mod tests_layout;
 #[cfg(test)]
 mod tests_own_socket;

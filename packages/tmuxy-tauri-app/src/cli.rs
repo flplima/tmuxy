@@ -64,6 +64,17 @@ pub fn run_cli(args: Vec<String>) {
         }
     };
 
+    if let Some(why) = tmuxy_core::session::invoked_exe().and_then(|exe| {
+        tmuxy_core::session::verb_loop(
+            std::env::var_os(tmuxy_core::session::SERVER_BIN_ENV).as_deref(),
+            std::env::var_os(tmuxy_core::session::SERVER_SUBCOMMAND_ENV).as_deref(),
+            &exe,
+        )
+    }) {
+        eprintln!("Error: {why}");
+        std::process::exit(1);
+    }
+
     if std::env::var_os(tmuxy_core::session::SERVER_BIN_ENV).is_none() {
         if let Some(exe) = tmuxy_core::session::invoked_exe() {
             std::env::set_var(tmuxy_core::session::SERVER_BIN_ENV, exe);
