@@ -133,18 +133,52 @@ const NET_REF = /^https?:\/\//i;
 /** CSS that would fetch something, or hide what it fetches behind an escape. */
 const FETCHING_CSS = /url\(\s*['"]?\s*(?!#)|src\(|@import|image(?:-set)?\(|\\/i;
 
+/** An unquoted `url(`, which a browser reads as one token up to its `)`. */
+const URL_TOKEN = /url\(\s*[^\s'"]/iy;
+
+/**
+ * Where the token that starts at `i` ends, read as a browser reads CSS, for a
+ * token a brace inside does not count in: a quoted string, or an unquoted
+ * `url(…)`, which runs to its `)`. -1 for a string a line break or the end
+ * cuts short, where a browser would read on differently. `i` itself
+ * otherwise.
+ */
+function tokenEnd(css: string, i: number): number {
+  const c = css[i];
+  if (c === '"' || c === "'") {
+    for (let j = i + 1; j < css.length; j++) {
+      if (css[j] === c) return j;
+      if (/[\n\r\f]/.test(css[j] ?? '')) return -1;
+    }
+    return -1;
+  }
+  URL_TOKEN.lastIndex = i;
+  if (URL_TOKEN.test(css) && !/[\w-]/.test(css[i - 1] ?? '')) {
+    const close = css.indexOf(')', i);
+    return close === -1 ? -1 : close;
+  }
+  return i;
+}
+
 /**
  * The rules of a mermaid `<style>` that apply inside the diagram `id` and
  * fetch nothing. At-rules (`@import`, `@font-face`, `@keyframes`) go, and so
- * does any rule with a selector that is not under `#id`.
+ * does any rule with a selector that is not under `#id`, or with a nesting
+ * `&`. A sheet with a comment or an escape is dropped whole, and the rules
+ * are split past strings and `url(…)` as a browser splits them, so a brace
+ * the browser does not see never ends a rule here.
  */
 function scopedCss(css: string, id: string): string {
+  if (css.includes('/*') || css.includes('\\')) return '';
   const prefix = `#${id}`;
   const kept: string[] = [];
   let depth = 0;
   let start = 0;
   for (let i = 0; i < css.length; i++) {
-    if (css[i] === '{') depth++;
+    const end = tokenEnd(css, i);
+    if (end === -1) return '';
+    if (end > i) i = end;
+    else if (css[i] === '{') depth++;
     else if (css[i] === '}' && --depth === 0) {
       const rule = css.slice(start, i + 1).trim();
       start = i + 1;
@@ -158,6 +192,7 @@ function scopedCss(css: string, id: string): string {
       // by more of a name, which would be another diagram (`#id` vs `#id0`).
       const scoped =
         !rule.startsWith('@') &&
+        !rule.includes('&') &&
         selectors.every(
           (s) => s.startsWith(prefix) && /^(?:$|[\s.:>~+[])/.test(s.slice(prefix.length)),
         );
