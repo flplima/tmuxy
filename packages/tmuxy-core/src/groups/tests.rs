@@ -188,7 +188,17 @@ fn add_to_an_ungrouped_pane_opens_a_group_named_after_it() {
     );
     assert_eq!(
         plan.split,
-        cmd(&["split-window", "-d", "-P", "-F", "#{pane_id}", "-t", "%1"])
+        cmd(&[
+            "split-window",
+            "-d",
+            "-P",
+            "-F",
+            "#{pane_id}",
+            "-t",
+            "%1",
+            "-c",
+            "#{pane_current_path}"
+        ])
     );
     assert_eq!(
         lines(&add_finish(
@@ -226,7 +236,9 @@ fn add_in_a_zoomed_window_keeps_it_zoomed_on_the_new_member() {
             "-F",
             "#{pane_id}",
             "-t",
-            "%1"
+            "%1",
+            "-c",
+            "#{pane_current_path}"
         ])
     );
     let finish = lines(&add_finish(

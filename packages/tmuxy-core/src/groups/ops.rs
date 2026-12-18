@@ -46,7 +46,9 @@ pub fn add(panes: &Panes, anchor: &PaneId, ctx: &Context) -> Result<SplitPlan, G
             group
         }
     };
-    let mut split = split(anchor, None);
+    // The new member starts where the anchor's shell is, as a split does:
+    // without `-c` tmux starts it where the helper running this happens to be.
+    let mut split = split(anchor, Some("#{pane_current_path}"));
     if zoomed {
         // `-Z` keeps the window zoomed on the anchor while the new pane is
         // made beside it, before it is parked.

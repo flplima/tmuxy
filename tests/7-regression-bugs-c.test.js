@@ -2,8 +2,12 @@
  * Regression Tests for Production Bugs (Part C)
  *
  * Unpinned commands landing in the visible tab, snackbar error reporting,
- * and tmux display-message notices.
+ * tmux display-message notices, and where a new group member starts.
  */
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 
 const {
   describeE2E,
@@ -15,7 +19,9 @@ const {
   waitForSettled,
   tmuxCommandKeyboard,
   waitForPrefixConsumed,
+  waitForTerminalText,
 } = require('./helpers');
+const { clickPaneGroupAdd, waitForGroupTabs } = require('./helpers/pane-groups');
 const { tmuxExec } = require('./helpers/tmux-socket');
 
 // ==================== Scenario: commands act on the tab the user sees ====================
@@ -243,5 +249,57 @@ describeE2E('Scenario: tmux display-message shows in the snackbar as a notice', 
       20000,
       'the shell’s notice to clear by itself',
     );
+  }, 90000);
+});
+
+// ==================== Scenario: a new group member starts where its pane is ====================
+
+/**
+ * The pane menu's "add to group" made the new member with no start
+ * directory, so tmux started it where the helper running the verb was (`/usr`
+ * on an installed build), not in the directory of the pane it was added to.
+ */
+describeE2E('Scenario: a new group member starts in its pane’s directory', {}, (ctx) => {
+  test('cd somewhere, add to the group from the pane menu, pwd in the new member', async () => {
+    await ctx.setupPage();
+    const page = ctx.page;
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-group-cwd-')));
+    try {
+      await typeInTerminal(page, `cd ${dir}`);
+      await pressEnter(page);
+      const anchor = await page.evaluate(() => window.app?.view().activePaneId);
+      await waitForCondition(
+        page,
+        () => tmuxExec(`display-message -p -t '${anchor}' '#{pane_current_path}'`).trim() === dir,
+        10000,
+        `the shell to be in ${dir}`,
+      );
+
+      await clickPaneGroupAdd(page);
+      await waitForGroupTabs(page, 2);
+      const member = await waitForCondition(
+        page,
+        async () => {
+          const id = await page.evaluate(() => window.app?.view().activePaneId);
+          return id && id !== anchor ? id : null;
+        },
+        10000,
+        'the new member to be shown',
+      );
+      const where = () =>
+        tmuxExec(`display-message -p -t '${member}' '#{pane_current_path}'`).trim();
+      await waitForCondition(
+        page,
+        () => where() === dir,
+        10000,
+        () => `${dir}, not ${where()}`,
+      );
+
+      await typeInTerminal(page, 'echo "at:$(pwd)"');
+      await pressEnter(page);
+      await waitForTerminalText(page, `at:${dir}`);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }, 90000);
 });
