@@ -26,6 +26,34 @@ describe('complexity', () => {
     expect(longRustFunctions(text, 10)).toEqual(['after:10']);
   });
 
+  it('reads a brace or a quote in a character literal as a character', () => {
+    const text = [
+      "fn literals<'a>(c: char, s: &'a str) -> bool {",
+      "    matches!(c, '{' | '}' | '\\'' | '\\\\') || s.as_bytes()[0] == b'{' || c == '\"'",
+      '}',
+      'fn after() {',
+      body(12),
+      '}',
+      'fn last() {',
+      body(2),
+      '}',
+    ].join('\n');
+    expect(longRustFunctions(text, 10)).toEqual(['after:4']);
+  });
+
+  it('reads a raw string from where it opens, a byte one too', () => {
+    const rest = ['fn after() {', body(12), '}', 'fn last() {', body(2), '}'];
+    const afterAComma = [
+      'fn quoted(value: &str) -> String {',
+      "    format!(\"'{}'\", value.replace('\\'', r\"'\\''\"))",
+      '}',
+      ...rest,
+    ].join('\n');
+    expect(longRustFunctions(afterAComma, 10)).toEqual(['after:4']);
+    const bytes = ["fn hashed() -> &'static [u8] {", '    br#"} " {"#', '}', ...rest].join('\n');
+    expect(longRustFunctions(bytes, 10)).toEqual(['after:4']);
+  });
+
   it('blanks strings and comments but keeps every line break', () => {
     const text = 'let a = "x\\"y"; // c\n/* d\ne */ let b = 1;';
     const blanked = blankStringsAndComments(text);
