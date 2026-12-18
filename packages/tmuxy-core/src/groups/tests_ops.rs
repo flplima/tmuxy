@@ -1,6 +1,6 @@
 use super::tests::{ctx, grouped, lines, row};
 use super::*;
-use crate::ids::test_ids::pid;
+use crate::ids::test_ids::{pid, wid};
 
 #[test]
 fn switch_resizes_the_target_window_then_swaps_it_into_view() {
@@ -193,13 +193,14 @@ fn leaving_from_the_slot_hands_it_to_the_next_member_then_becomes_a_tab() {
         [
             "resize-window -t @4 -x 80 -y 24",
             "swap-pane -Z -s %4 -t %1",
+            // %1 now sits in %4's old stash window.
+            "move-window -s @4 -t work:",
+            "select-window -t @4",
+            // Its tags go once the move tmux may refuse has run.
             "set-option -pu -t %1 @tmuxy-group-id",
             "set-option -pu -t %1 remain-on-exit",
             "set-hook -pu -t %1 pane-died",
             "set-option -pu -t %1 @tmuxy-group-pos",
-            // %1 now sits in %4's old stash window.
-            "move-window -s @4 -t work:",
-            "select-window -t @4",
             "set-option -p -t %4 @tmuxy-group-pos 0",
             "set-option -p -t %7 @tmuxy-group-pos 1",
             "set-option -g @tmuxy-group-rev T",
@@ -234,11 +235,11 @@ fn a_parked_member_leaves_beside_a_pane_and_a_pair_dissolves() {
     assert_eq!(
         lines(&leave(&panes, &pid("%4"), &to, &ctx()).unwrap()),
         [
+            "join-pane -v -b -s %4 -t %2",
             "set-option -pu -t %4 @tmuxy-group-id",
             "set-option -pu -t %4 remain-on-exit",
             "set-hook -pu -t %4 pane-died",
             "set-option -pu -t %4 @tmuxy-group-pos",
-            "join-pane -v -b -s %4 -t %2",
             "set-option -pu -t %1 @tmuxy-group-id",
             "set-option -pu -t %1 remain-on-exit",
             "set-hook -pu -t %1 pane-died",
@@ -272,4 +273,47 @@ fn leave_refuses_a_pane_outside_any_group() {
         leave(&grouped(), &pid("%2"), &Leave::Tab, &ctx()),
         Err(GroupError::NotInGroup(pid("%2")))
     );
+}
+
+/// `grouped()` as `list-panes -a` prints it with `work` open in a second
+/// desktop window: `work+2` is in a session group with `work`, so every pane
+/// on screen is listed once per session; parked members once.
+fn grouped_in_two_sessions() -> Panes {
+    Panes::parse(&format!(
+        "%0 @0   80 24 0 {STASH_SESSION}\n\
+         %4 @4 g1  80 24 0 {STASH_SESSION}\n\
+         %7 @7 g1  80 24 0 {STASH_SESSION}\n\
+         %1 @1 g1  80 24 0 work\n\
+         %2 @1   80 24 0 work\n\
+         %1 @1 g1  80 24 0 work+2\n\
+         %2 @1   80 24 0 work+2\n"
+    ))
+}
+
+#[test]
+fn a_pane_listed_once_per_session_is_one_row() {
+    let panes = grouped_in_two_sessions();
+    assert_eq!(panes.rows.len(), 5);
+    assert_eq!(panes.row(&pid("%1")).unwrap().session, "work");
+    assert_eq!(panes.in_window(&wid("@1")).count(), 2);
+}
+
+#[test]
+fn next_in_a_session_group_shows_the_next_member() {
+    let panes = grouped_in_two_sessions();
+    assert_eq!(
+        lines(&step(&panes, &pid("%1"), Direction::Next))[1],
+        "swap-pane -Z -s %4 -t %1"
+    );
+    assert_eq!(
+        lines(&step_within(&panes, &pid("%1"), Direction::Next))[1],
+        "swap-pane -Z -s %4 -t %1"
+    );
+}
+
+#[test]
+fn leaving_from_the_slot_in_a_session_group_hands_it_on_and_moves_the_stash_window() {
+    let plan = lines(&leave(&grouped_in_two_sessions(), &pid("%1"), &Leave::Tab, &ctx()).unwrap());
+    assert_eq!(plan[1], "swap-pane -Z -s %4 -t %1");
+    assert_eq!(plan[2], "move-window -s @4 -t work:");
 }
