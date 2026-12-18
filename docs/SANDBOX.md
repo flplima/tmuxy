@@ -57,9 +57,8 @@ start-up behave.
 | Environment | `TMUX`, `TMUX_PANE`, `TMUX_BIN` and `TMUXY_PASSWORD` are unset before any docker call | Nothing of the host's tmux reaches inside |
 | Labels | `dev.tmuxy.sandbox`, `dev.tmuxy.branch`, `dev.tmuxy.from` | `ls`, `collect` and the port lookup read these |
 
-`init.sh` ends by exec'ing Caddy, so the container's main process is never a
-shell: `bin/dev-server start` reaps shells parented to pid 1 that have no CPU
-time, and a waiting `init.sh` is exactly that. Caddy dials Vite by the name
+`init.sh` ends by exec'ing Caddy, so the container's main process is the
+proxy, never a waiting shell. Caddy dials Vite by the name
 `localhost`, since Node binds it to `::1` first.
 
 Inside there is a tmux server of its own (the default socket; the preview's

@@ -361,6 +361,9 @@ Reap shells left hanging in the kernel by a pane that died while its shell was
 still starting up. Each one holds a PTY slave open, and enough of them exhaust
 the machine's pseudoterminals so that no new pane can be created.
 
+Only a shell that a tmux server on this socket started, and that outlived that
+server under pid 1 without ever running, is reaped.
+
 Options:
   -n, --dry-run  List what would be reaped and exit
   -q, --quiet    Print nothing
