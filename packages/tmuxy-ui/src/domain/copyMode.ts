@@ -63,6 +63,8 @@ export interface CopyModeState {
    * tmux has answered; empty for a shell that marks none.
    */
   promptRows?: number[];
+  /** A first `g` was typed; a second one goes to the top (`gg`). */
+  pendingG?: boolean;
   /** The `/` `?` search: its prompt, last query, current match. */
   search?: CopySearch;
   /** Applied on the first chunk load; visible-relative row. */

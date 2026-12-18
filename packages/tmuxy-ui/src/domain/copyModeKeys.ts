@@ -90,9 +90,21 @@ function findWordEnd(
   return { row, col };
 }
 
-let lastKeyWasG = false;
-
+/** A first `g` waits in the copy-mode record for the second; any other key ends the wait. */
 export function handleCopyModeKey(
+  key: string,
+  ctrlKey: boolean,
+  shiftKey: boolean,
+  state: CopyModeState,
+): CopyModeKeyResult {
+  const result = resolveCopyModeKey(key, ctrlKey, shiftKey, state);
+  if (state.pendingG && result.state.pendingG === undefined) {
+    return { ...result, state: { ...result.state, pendingG: false } };
+  }
+  return result;
+}
+
+function resolveCopyModeKey(
   key: string,
   ctrlKey: boolean,
   shiftKey: boolean,
@@ -118,9 +130,6 @@ export function handleCopyModeKey(
   let newSelectionMode = selectionMode;
   let newSelectionAnchor = selectionAnchor;
   let action: CopyModeAction = null;
-
-  const wasG = lastKeyWasG;
-  lastKeyWasG = false;
 
   if (ctrlKey) {
     switch (effectiveKey) {
@@ -220,12 +229,11 @@ export function handleCopyModeKey(
         break;
 
       case 'g':
-        if (wasG) {
+        if (state.pendingG) {
           newRow = 0;
           newCol = 0;
         } else {
-          lastKeyWasG = true;
-          return { state: {}, action: null };
+          return { state: { pendingG: true }, action: null };
         }
         break;
       case 'G':
