@@ -10,7 +10,9 @@
 const path = require('path');
 const {
   describeE2E,
+  getTerminalText,
   pressEnter,
+  settled,
   typeInTerminal,
   waitForShellPrompt,
   waitForTerminalText,
@@ -30,10 +32,18 @@ const BYTES = {
       'Shift+Enter': 'ESC[13;2u',
       'Control+Enter': 'ESC[13;5u',
       'Control+i': 'ESC[105;5u',
+      'Control+Backspace': 'ESC[127;5u',
       Enter: 'CR',
       Tab: 'TAB',
     },
-    askedNothing: { 'Shift+Enter': 'CR', 'Control+Enter': 'CR', 'Control+i': 'TAB', Enter: 'CR' },
+    // Ctrl+Backspace has no byte here: the client sends Ctrl+H, as xterm does.
+    askedNothing: {
+      'Shift+Enter': 'CR',
+      'Control+Enter': 'CR',
+      'Control+i': 'TAB',
+      'Control+Backspace': '^H',
+      Enter: 'CR',
+    },
   },
   // Older tmux writes CSI u by itself and folds Ctrl+I into Tab even for a
   // program that asked. For one that did not, it cannot encode Shift+Enter, so
@@ -51,6 +61,7 @@ const BYTES = {
       'Shift+Enter': 'S-Enter',
       'Control+Enter': null,
       'Control+i': 'TAB',
+      'Control+Backspace': '^H',
       Enter: 'CR',
     },
   },
@@ -98,5 +109,18 @@ describeE2E('Extended keys', {}, (ctx) => {
   test('a program that asks for nothing gets what it always got', async () => {
     await ctx.setupPage();
     await pressAndRead(ctx, '', expected().askedNothing);
+  }, 90000);
+
+  test('Ctrl+Backspace at a shell prompt deletes a character and types no key name', async () => {
+    await ctx.setupPage();
+    await typeInTerminal(ctx.page, 'echo $((100-12');
+    await ctx.page.keyboard.press('Control+Backspace');
+    await typeInTerminal(ctx.page, '))');
+    await pressEnter(ctx.page);
+    // 100-1 once the 2 is gone; 100-12 would print 88.
+    await waitForTerminalText(ctx.page, '99');
+    await waitForShellPrompt(ctx.page);
+    const screen = await settled(() => getTerminalText(ctx.page), { what: 'the screen' });
+    expect(screen).not.toMatch(/BSpace|C-h|88/);
   }, 90000);
 });
