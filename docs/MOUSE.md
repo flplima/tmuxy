@@ -60,6 +60,11 @@ later too, so a program counts its own double and triple clicks. The app's
 word and line selection by double and triple click is only where no program
 tracks the mouse.
 
+**A release outside the pane.** A press the program got is always released
+for it, once, wherever the button is let go: on another pane, on the chrome
+or outside the window. The release goes at the cell of the pane nearest the
+pointer, and the button counts as down while the pointer is out of the pane.
+
 **The position.** In cells, the cell under the pointer. With SGR-Pixels, the
 pointer's offset in CSS pixels from the top-left corner of the pane's cell
 grid (the scroll container, inside the pane's padding), rounded down, plus 1,

@@ -5,6 +5,7 @@ import { focusKeyboardInput } from '../../infra/dom/mobileKeyboard';
 import {
   AUTO_SCROLL_INTERVAL_MS,
   AUTO_SCROLL_LINES,
+  clampToGrid,
   clientToCell,
   DRAG_THROTTLE_MS,
   getGridRect,
@@ -31,6 +32,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
     alternateOn,
     inMode,
     scrollbackMode,
+    paneWidth,
     contentRef,
     scrollRef,
     historySize,
@@ -43,6 +45,11 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
   const copyModeActive = scrollbackMode === 'copy';
 
   const mouseButtonRef = useRef<number | null>(null);
+  /** Read by a release outside the pane, which may come after the program stopped tracking. */
+  const mouseAnyRef = useRef(mouseAnyFlag);
+  useEffect(() => {
+    mouseAnyRef.current = mouseAnyFlag;
+  }, [mouseAnyFlag]);
 
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const lastCellRef = useRef<{ x: number; y: number } | null>(null);
@@ -58,7 +65,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
 
   const autoScrollTimerRef = useRef<number | null>(null);
   const autoScrollColRef = useRef(0);
-  const documentMouseUpRef = useRef<(() => void) | null>(null);
+  const documentMouseUpRef = useRef<((e: MouseEvent) => void) | null>(null);
   useEffect(() => {
     const autoScrollTimer = autoScrollTimerRef;
     const documentMouseUp = documentMouseUpRef;
@@ -82,6 +89,13 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
   if (!inMode && !copyModeActive && selectionStart) {
     setSelectionStart(null);
   }
+
+  const detachDocumentMouseUp = useCallback(() => {
+    if (documentMouseUpRef.current) {
+      document.removeEventListener('mouseup', documentMouseUpRef.current);
+      documentMouseUpRef.current = null;
+    }
+  }, []);
 
   const stopAutoScroll = useCallback(() => {
     if (autoScrollTimerRef.current !== null) {
@@ -123,11 +137,8 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
     lastCellRef.current = null;
     isDraggingForSelectionRef.current = false;
     mouseButtonRef.current = null;
-    if (documentMouseUpRef.current) {
-      document.removeEventListener('mouseup', documentMouseUpRef.current);
-      documentMouseUpRef.current = null;
-    }
-  }, [stopAutoScroll, copyModeActive, send, paneId]);
+    detachDocumentMouseUp();
+  }, [stopAutoScroll, copyModeActive, send, paneId, detachDocumentMouseUp]);
 
   const gridRect = useCallback(
     () => getGridRect(scrollRef.current, contentRef.current),
@@ -141,7 +152,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
   );
 
   const mouseAt = useCallback(
-    (e: React.MouseEvent): ReportPosition =>
+    (e: { clientX: number; clientY: number }): ReportPosition =>
       reportPosition(
         e,
         scrollRef.current,
@@ -187,6 +198,37 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
       });
     },
     [send, paneId],
+  );
+
+  /** The release of the button a tracking program got the press of, at the pane's nearest cell. */
+  const releaseTracked = useCallback(
+    (e: { clientX: number; clientY: number }) => {
+      const button = mouseButtonRef.current;
+      detachDocumentMouseUp();
+      if (button === null) return;
+      mouseButtonRef.current = null;
+      const cell = { width: charWidth, height: charHeight };
+      const inside = clampToGrid(
+        e,
+        scrollRef.current,
+        contentRef.current,
+        cell,
+        paneWidth,
+        options.paneHeight,
+      );
+      sendReport(button, mouseAt(inside), true);
+    },
+    [
+      detachDocumentMouseUp,
+      charWidth,
+      charHeight,
+      scrollRef,
+      contentRef,
+      paneWidth,
+      options.paneHeight,
+      sendReport,
+      mouseAt,
+    ],
   );
 
   /**
@@ -237,6 +279,15 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
       if (mouseAnyFlag) {
         mouseButtonRef.current = e.button;
         sendReport(e.button, mouseAt(e), false);
+        // The release is the program's wherever it happens: on another pane,
+        // the chrome or outside the window.
+        detachDocumentMouseUp();
+        const releaseOutside = (up: MouseEvent) => {
+          if (mouseAnyRef.current) releaseTracked(up);
+          else cleanupDrag();
+        };
+        documentMouseUpRef.current = releaseOutside;
+        document.addEventListener('mouseup', releaseOutside);
         return;
       }
 
@@ -255,9 +306,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
         isDraggingForSelectionRef.current = false;
 
         // A release outside the pane still ends the drag.
-        if (documentMouseUpRef.current) {
-          document.removeEventListener('mouseup', documentMouseUpRef.current);
-        }
+        detachDocumentMouseUp();
         documentMouseUpRef.current = cleanupDrag;
         document.addEventListener('mouseup', cleanupDrag);
       }
@@ -273,6 +322,8 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
       sendReport,
       cleanupDrag,
       selectLine,
+      detachDocumentMouseUp,
+      releaseTracked,
     ],
   );
 
@@ -281,8 +332,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
       if (mouseButtonRef.current === null) return;
 
       if (mouseAnyFlag) {
-        sendReport(mouseButtonRef.current, mouseAt(e), true);
-        mouseButtonRef.current = null;
+        releaseTracked(e);
         return;
       }
 
@@ -303,7 +353,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
 
       cleanupDrag();
     },
-    [send, paneId, mouseAnyFlag, copyModeActive, pixelToCell, mouseAt, sendReport, cleanupDrag],
+    [send, paneId, mouseAnyFlag, copyModeActive, pixelToCell, releaseTracked, cleanupDrag],
   );
 
   const handleMouseMove = useCallback(
@@ -404,6 +454,8 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
 
   const handleMouseLeave = useCallback(
     (e: React.MouseEvent) => {
+      // A tracking program's button stays down until its release.
+      if (mouseAnyFlag && mouseButtonRef.current !== null) return;
       if (!isDraggingForSelectionRef.current) {
         dragStartRef.current = null;
         lastCellRef.current = null;
@@ -422,7 +474,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
         }
       }
     },
-    [gridRect, charWidth, startAutoScroll],
+    [mouseAnyFlag, gridRect, charWidth, startAutoScroll],
   );
 
   // A trackpad's wheel deltas are sub-line pixels.

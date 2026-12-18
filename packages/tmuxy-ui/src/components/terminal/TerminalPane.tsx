@@ -122,6 +122,7 @@ export function TerminalPane({ paneId, chrome = 'header', isActive, cellSize }: 
     inMode: pane?.inMode ?? false,
     scrollbackMode: copyState?.mode ?? null,
     paneHeight,
+    paneWidth: pane?.width ?? 80,
     contentRef,
     scrollRef,
     historySize,
