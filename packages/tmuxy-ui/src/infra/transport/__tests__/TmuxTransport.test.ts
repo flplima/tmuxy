@@ -175,6 +175,59 @@ describe('TmuxTransport over a driver', () => {
     errors.mockRestore();
   });
 
+  it('keys the backend never got raise one notice an outage, and ask the stream to check its link', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let linkUp = false;
+    const reconnectNow = vi.fn();
+    const adapter = fakeTransport({
+      reconnectNow,
+      send: async () => {
+        if (!linkUp) throw new TypeError('Failed to fetch');
+        return null;
+      },
+    });
+    const notices: string[] = [];
+    await adapter.run(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const t = yield* TmuxTransport;
+          const events = yield* t.subscribe;
+          yield* Effect.forkScoped(
+            Stream.runForEach(events, (e) =>
+              Effect.sync(() => {
+                if (e._tag === 'Error') notices.push(e.message);
+              }),
+            ),
+          );
+          const type = (text: string) =>
+            Effect.gen(function* () {
+              yield* t.run(TmuxOp.SendText({ target: '%1', text }));
+              yield* Effect.promise(() => vi.waitFor(() => expect(t.pendingCommands()).toBe(0)));
+            });
+          const noticesAre = (n: number) =>
+            Effect.promise(() => vi.waitFor(() => expect(notices).toHaveLength(n)));
+
+          // Three keys into one outage: one notice.
+          for (const key of ['a', 'b', 'c']) yield* type(key);
+          yield* noticesAre(1);
+          expect(reconnectNow).toHaveBeenCalledTimes(1);
+
+          // A key that gets through ends the outage; the next one is noticed again.
+          linkUp = true;
+          yield* type('d');
+          linkUp = false;
+          yield* type('e');
+          yield* type('f');
+          yield* noticesAre(2);
+        }),
+      ),
+    );
+    expect(notices[0]).toMatch(/not sent/);
+    expect(notices).toHaveLength(2);
+    expect(reconnectNow).toHaveBeenCalledTimes(2);
+    errors.mockRestore();
+  });
+
   it("follows the host's trace switch from its greeting", async () => {
     const transport = fakeTransport({ shipTrace: () => {} });
     const enabled = vi.spyOn(tracer, 'setServerEnabled');
