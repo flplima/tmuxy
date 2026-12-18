@@ -38,6 +38,10 @@ A start directory (`-c` of `split-window`, `new-window` and `new-session`) is ex
 
 `GROUPS` is a bash built-in variable (array of user group IDs). Never use it as a custom variable name in shell scripts executed via `run-shell` — it silently contains the wrong value. Use `GRP_JSON` or similar instead.
 
+## A Client Outside a UTF-8 Locale Prints Tabs as `_`
+
+A tmux client whose locale is not UTF-8 (cron, a systemd unit, `docker exec`, `LC_ALL=C`) prints every tab of a `-F` answer as `_`, and every reader of a listing splits its fields on tabs: list JSON came out invalid with exit 0, and live panes read as gone. So every one-off client the CLI and the verbs start passes `-u`: `_tmux` in `packages/tmuxy-cli/bin/tmuxy/_lib` and `tmux_command` in `packages/tmuxy-core/src/session.rs`. The CLI suite's mock tmux does the same to a client without it (`tests/cli/mocks/tmux`).
+
 ## tmux 3.7a Format Expansion (Critical)
 
 tmux 3.7a expands format strings (`#{...}`) in **more** places than earlier versions. The rules below hold on every supported version.

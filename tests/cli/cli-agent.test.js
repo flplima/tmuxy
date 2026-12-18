@@ -26,7 +26,11 @@ async function callsAfterHook(logFile, count) {
     },
     { saw: () => `${lines.length}: ${lines.join('\n')}` },
   );
-  return lines.map((line) => JSON.parse(line).args);
+  // The socket pair leads every call; the `-u` after it is dropped, so a
+  // call's command is at index 2.
+  return lines
+    .map((line) => JSON.parse(line).args)
+    .map((args) => (args[2] === '-u' ? [...args.slice(0, 2), ...args.slice(3)] : args));
 }
 
 /**

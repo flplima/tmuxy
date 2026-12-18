@@ -121,13 +121,13 @@ tmux_word() {
   fi
 }
 
-# Wrap tmux to target the resolved socket. Using an explicit socket flag
-# bypasses the TMUX env var, which returns corrupted list-windows results
-# inside run-shell (tmux 3.5a bug).
+# tmux on the resolved socket: the flag bypasses TMUX, which corrupts
+# list-windows inside run-shell (tmux 3.5a). -u: under LC_ALL=C or cron,
+# tmux prints each tab of a -F answer as `_`.
 _tmux() {
   # No `command` before it: bash 3.2's exits under `set -e` on a failure the
   # caller catches with `||`.
-  "$TMUX_BIN" "$TMUX_SOCKET_FLAG" "$TMUX_SOCKET" "$@"
+  "$TMUX_BIN" "$TMUX_SOCKET_FLAG" "$TMUX_SOCKET" -u "$@"
 }
 
 # Run ONE shell command inside the tmux server through run-shell, and hand

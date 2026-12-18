@@ -11,7 +11,8 @@ const CLI_PATH = path.resolve(__dirname, '../../../packages/tmuxy-cli/bin/tmuxy-
  * use (`-L <name>`, or `-S <path>` when TMUX_SOCKET holds a path): the run's
  * own unless the test names another, and never the user's default tmux
  * server. Assert that invariant on every recorded call,
- * then strip the flag pair so tests assert on the actual subcommand argv.
+ * then strip the flag pair, and the `-u` after it (UTF-8 output whatever the
+ * locale), so tests assert on the actual subcommand argv.
  *
  * @param {Array<{args: string[]}>} tmuxCalls - Raw recorded calls
  * @param {Record<string, string>} [extraEnv] - Env the CLI ran with
@@ -28,7 +29,7 @@ function stripSocketArgs(tmuxCalls, extraEnv = {}) {
           `"${expectedFlag} ${socket}", got argv ${JSON.stringify(call.args)}`,
       );
     }
-    return { ...call, args: rest };
+    return { ...call, args: rest[0] === '-u' ? rest.slice(1) : rest };
   });
 }
 

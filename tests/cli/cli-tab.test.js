@@ -29,6 +29,16 @@ describe('CLI tab subcommands', () => {
       expect(parsed).toEqual(LIST_WINDOWS_JSON);
     });
 
+    test('--json is the same under a locale that is not UTF-8', () => {
+      // cron, a systemd unit, `docker exec`: a tmux client that is not UTF-8
+      // prints every tab of a -F answer as `_`, and tabs split the fields.
+      const { stdout, exitCode } = runCLI(['tab', 'list', '--json'], {
+        env: { MOCK_TMUX_LIST_WINDOWS: LIST_WINDOWS_OUTPUT, LC_ALL: 'C', LANG: 'C' },
+      });
+      expect(exitCode).toBe(0);
+      expect(JSON.parse(stdout)).toEqual(LIST_WINDOWS_JSON);
+    });
+
     test('--json excludes chrome windows (float/sidebar/hidden)', () => {
       const { stdout, exitCode } = runCLI(['tab', 'list', '--json'], {
         env: { MOCK_TMUX_LIST_WINDOWS: LIST_WINDOWS_WITH_HIDDEN_OUTPUT },
