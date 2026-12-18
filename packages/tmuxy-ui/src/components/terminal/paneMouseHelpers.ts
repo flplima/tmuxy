@@ -51,6 +51,8 @@ export interface UsePaneMouseOptions {
   /** null for the live screen. */
   scrollbackMode: ScrollbackMode | null;
   paneHeight: number;
+  /** In cells. */
+  paneWidth: number;
   contentRef: RefObject<HTMLDivElement | null>;
   scrollRef: RefObject<HTMLDivElement | null>;
   historySize: number;
@@ -88,6 +90,26 @@ function gridOffset(
   if (!rect) return null;
   const subLineOffset = scrollEl ? scrollEl.scrollTop % charHeight : 0;
   return { x: e.clientX - rect.left, y: e.clientY - rect.top + subLineOffset };
+}
+
+/**
+ * The point of a grid of `cols` by `rows` cells nearest the pointer: a
+ * release outside the pane is reported at its edge.
+ */
+export function clampToGrid(
+  e: { clientX: number; clientY: number },
+  scrollEl: HTMLDivElement | null,
+  contentEl: HTMLDivElement | null,
+  cell: { width: number; height: number },
+  cols: number,
+  rows: number,
+): { clientX: number; clientY: number } {
+  const rect = getGridRect(scrollEl, contentEl);
+  if (!rect) return e;
+  return {
+    clientX: Math.min(Math.max(e.clientX, rect.left), rect.left + cols * cell.width - 1),
+    clientY: Math.min(Math.max(e.clientY, rect.top), rect.top + rows * cell.height - 1),
+  };
 }
 
 // Y is not clamped: a row above or below the grid starts the drag's auto-scroll.

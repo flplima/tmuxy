@@ -79,6 +79,7 @@ function setup(flags: Flags) {
       inMode: false,
       scrollbackMode: null,
       paneHeight: 24,
+      paneWidth: 80,
       contentRef,
       scrollRef,
       historySize: 0,
@@ -133,6 +134,32 @@ describe('usePaneMouse reports', () => {
     const reports = reportsOf(events);
     expect(reports.filter((r) => r === '^[[<0;3;3M')).toHaveLength(5);
     expect(reports.filter((r) => r === '^[[<0;3;3m')).toHaveLength(5);
+  });
+
+  it('a press let go outside the pane is released once, at the nearest cell', () => {
+    // The grid is 80 by 24 cells, 640 by 432 px.
+    const cases: [string, number, number, string][] = [
+      ['left of the pane, coming back in', GRID.left - 30, GRID.top + 37, '^[[<0;5;3m'],
+      ['above, on the chrome', GRID.left + 33, GRID.top - 50, '^[[<0;5;1m'],
+      ['past the bottom right corner', GRID.left + 900, GRID.top + 900, '^[[<0;80;24m'],
+    ];
+    for (const [where, x, y, release] of cases) {
+      const { result, events, at } = setup({});
+      const h = result.current;
+      h.handleMouseDown(at(GRID.left + 17, GRID.top + 37));
+      h.handleMouseMove(at(GRID.left + 33, GRID.top + 37));
+      // The pointer crosses the pane's edge with the button still down.
+      h.handleMouseLeave(at(x, y));
+      if (where.endsWith('coming back in')) {
+        h.handleMouseUp(at(GRID.left + 33, GRID.top + 37));
+      }
+      // The release bubbles to the document either way.
+      document.dispatchEvent(new MouseEvent('mouseup', { clientX: x, clientY: y, button: 0 }));
+      expect(
+        reportsOf(events).filter((r) => r.endsWith('m')),
+        where,
+      ).toEqual([release]);
+    }
   });
 
   it('SGR-Pixels reports the CSS pixel from the grid corner, 1-based, for press, drag, release and wheel', () => {
