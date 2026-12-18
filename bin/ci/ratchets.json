@@ -8,7 +8,7 @@
   "complexity": {
     "typescriptBranchy": 56,
     "typescriptLong": 58,
-    "rustLong": 34
+    "rustLong": 33
   },
   "unsettledExpects": {
     "tests/1-input-interaction-clipboard.test.js": 17,

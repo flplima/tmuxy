@@ -46,6 +46,16 @@ pub fn names(out: &mut String) {
          export const UI_RUN_REQUEST_PREFIX = {};",
         super::quoted(tmuxy_core::ui_layout::RUN_REQUEST_PREFIX)
     );
+    let separators: Vec<String> = tmuxy_core::ui_layout::TEXT_SEPARATORS
+        .iter()
+        .map(|c| super::ts_char(*c))
+        .collect();
+    let _ = writeln!(
+        out,
+        "\n/** Between the `text` items of the one query that expands them, so no `text` holds one (`ui_layout::TEXT_SEPARATORS`). */\n\
+         export const UI_TEXT_SEPARATORS = [{}] as const;",
+        separators.join(", ")
+    );
 }
 
 fn layer(origin: tmuxy_core::ui_layout::Origin, text: &str) -> tmuxy_core::ui_layout::Layer {

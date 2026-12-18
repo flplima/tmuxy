@@ -46,6 +46,24 @@ describe('text items', () => {
     expect(values).toEqual({ 'user.cmd': 'vim', 'user.path': '/home/me x' });
   });
 
+  it('never sends a text that could run a command once tmux expands it', () => {
+    const refused = [
+      '#(date)',
+      '#␞(date)',
+      '#␟(date)',
+      '#␜(date)',
+      '#␝(date)',
+      '#{E:pane_title}',
+      '#{T:pane_current_path}',
+      '#{T;=10:pane_current_path}',
+    ];
+    const formats = textFormats([
+      ...refused.map((text, i) => entry(`user.bad${i}`, text)),
+      entry('user.ok', '#{?window_zoomed_flag,Z,} E: T:'),
+    ]);
+    expect(formats.map(([id]) => id)).toEqual(['user.ok']);
+  });
+
   it('expand a tab item for every tab and a pane item for every pane, in the same query', () => {
     const query = textItemsQuery(pid('%3'), {
       active: [],

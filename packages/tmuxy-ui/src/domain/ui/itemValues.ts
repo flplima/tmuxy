@@ -16,6 +16,7 @@
 import { Schema } from 'effect';
 import { expandFormat } from '../commandHelpers';
 import type { PaneId } from '../ids';
+import { UI_TEXT_SEPARATORS } from '../tmuxyConstants.gen';
 import { UiItemId, type UiAreaEntry } from './layout';
 
 /** One row of a `list` panel; mirrors `tmuxy_core::ui_layout::ListRow`. */
@@ -69,15 +70,31 @@ export function safePercentage(value: UiItemValue | undefined): number | undefin
   return typeof p === 'number' && p >= 0 && p <= 100 ? Math.round(p) : undefined;
 }
 
-/** Between two expanded formats in the one answer: a character a format rarely prints. */
-const SEP = '␞';
+/**
+ * Between two expanded formats in the one answer, between a tab's or pane's
+ * id and its values, between two of them, and between the scopes:
+ * characters a format rarely prints, which no `text` may hold.
+ */
+const [SEP, FIELD, RECORD, GROUP] = UI_TEXT_SEPARATORS;
 
 /** `#[fg=red]`-style runs: tmux's styling, which the line draws in its own style. */
 const STYLE_RUN = /#\[[^\]]*\]/g;
 
-/** A format that may run a command (`#()`) is never sent. */
+/** The `E:` and `T:` modifiers, which expand a value (a pane's title, its path) as a format again. */
+const REEXPANDS = /[{;][ET][:;]/;
+
+/**
+ * A format tmux could run a command expanding is never sent: `#()`, or
+ * `E:`/`T:` over a value a pane sets (as `tmuxy run` refuses them,
+ * `tmuxy_core::command_router::format_runs_a_command`), nor one holding a
+ * separator of the query.
+ */
 function isSafeFormat(format: string): boolean {
-  return !format.includes('#(');
+  return (
+    !format.includes('#(') &&
+    !REEXPANDS.test(format) &&
+    !UI_TEXT_SEPARATORS.some((sep) => format.includes(sep))
+  );
 }
 
 /** An item id and its format. */
@@ -111,12 +128,6 @@ export function textValueKey(id: string, scope?: string): string {
   return scope ? `${scope}/${id}` : id;
 }
 
-/** Between a tab's or pane's id and its values, between two of them, and between the scopes. */
-const FIELD = '␟';
-const RECORD = '␜';
-const GROUP = '␝';
-const SEPARATORS = [SEP, FIELD, RECORD, GROUP];
-
 /**
  * A format put inside a `#{W:...}` or `#{P:...}` loop: a comma or a closing
  * brace outside any `#{...}` of its own would end the loop's argument, so
@@ -149,19 +160,9 @@ function record(id: string, formats: readonly TextFormat[]): string {
 
 /** The one query that expands every format, each in its scope, from `paneId`'s session. */
 export function textItemsQuery(paneId: PaneId, formats: TextScopes<TextFormat>): string {
-  const clean = (list: readonly TextFormat[]) =>
-    list.map(
-      ([id, format]): TextFormat => [
-        id,
-        SEPARATORS.reduce((text, sep) => text.split(sep).join(''), format),
-      ],
-    );
-  const tab = clean(formats.tab);
-  const pane = clean(formats.pane);
+  const { active, tab, pane } = formats;
   const groups = [
-    clean(formats.active)
-      .map(([, format]) => format)
-      .join(SEP),
+    active.map(([, format]) => format).join(SEP),
     tab.length > 0 ? `#{W:${record('#{window_id}', tab)}}` : '',
     pane.length > 0 ? `#{W:#{P:${record('#{pane_id}', pane)}}}` : '',
   ];

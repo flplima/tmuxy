@@ -155,6 +155,11 @@ pub fn find_area(id: &str) -> Option<&'static Area> {
     AREAS.iter().find(|area| area.id == id)
 }
 
+/// What the client puts between the `text` items it has tmux expand in one
+/// query (between two formats, after an id, after a record, between the
+/// scopes), so no `text` may hold one.
+pub const TEXT_SEPARATORS: [char; 4] = ['\u{241E}', '\u{241F}', '\u{241C}', '\u{241D}'];
+
 /// The prefix of tmuxy's own items.
 pub const CORE_PREFIX: &str = "core.";
 /// The prefix of the items a user defines in `ui.toml`.
