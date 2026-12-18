@@ -1,8 +1,9 @@
 /**
  * Ctrl+C at an empty shell prompt ends the shell, and with it the pane, or
  * the tab when the pane was the tab's only one. Anywhere else it stays the
- * interrupt: a line with text is cleared, a running program is stopped, and
- * nothing closes (`domain/emptyPrompt.ts`, `TmuxOp.InterruptOrEof`).
+ * interrupt: a line with text is cleared, a running program is stopped (a
+ * shell script too, though tmux names it like a shell), and nothing closes
+ * (`domain/emptyPrompt.ts`, `TmuxOp.InterruptOrEof`).
  */
 
 const {
@@ -20,6 +21,7 @@ const {
   waitForShellPrompt,
   waitForTerminalText,
 } = require('./helpers');
+const { settled } = require('./helpers/wait');
 
 /** The tabs the strip draws. */
 function drawnTabs(page) {
@@ -114,6 +116,45 @@ describeE2E('Ctrl+C at an empty prompt', {}, (ctx) => {
       'the tab to close',
     );
     await waitForTerminalText(page, 'FIRST_PANE_42');
+  }, 180000);
+
+  test('a shell script in front is interrupted: its question is not answered, and a progress line does not hide it', async () => {
+    const { page } = ctx;
+    await markFirstPane(ctx);
+    await splitPaneKeyboard(page);
+    await becomeShell(ctx, 'bash --norc --noprofile', 'BASH_READY> ', 'BASH_READY>');
+    const scope = await activePaneScope(ctx);
+
+    // A script waiting at its own question. tmux names it `bash`, and its
+    // question ends where a prompt would: EOF there would answer it.
+    await typeInTerminal(
+      page,
+      `bash -c 'read -p "Delete it all? [Y/n] " a; echo "ANSWERED_$((6*7))[$a]"'`,
+    );
+    await pressEnter(page);
+    await waitForPrompt(page, scope, '[Y/n]');
+    await sendKeyCombo(page, 'Control', 'c');
+    await runCommand(page, 'echo ASKED_$((6*7))', 'ASKED_42', 20000, { scope });
+    const afterQuestion = await settled(() => getTerminalText(page, { scope }), {
+      what: 'the screen after the question',
+    });
+    expect(afterQuestion).not.toContain('ANSWERED_42');
+
+    // A script that redraws one line: every frame of it looks like a prompt
+    // nothing was typed at. It runs for minutes unless the interrupt arrives.
+    await typeInTerminal(
+      page,
+      `bash -c 'for i in $(seq 1 1200); do printf "\\rworking %04d " $i; sleep 0.25; done; echo FINISHED_$((6*7))'`,
+    );
+    await pressEnter(page);
+    await waitForTerminalText(page, 'working', 15000, { scope });
+    await sendKeyCombo(page, 'Control', 'c');
+    await runCommand(page, 'echo STOPPED_$((6*7))', 'STOPPED_42', 20000, { scope });
+    const afterProgress = await settled(() => getTerminalText(page, { scope }), {
+      what: 'the screen after the progress line',
+    });
+    expect(afterProgress).not.toContain('FINISHED_42');
+    expect(await settled(() => getUIPaneCount(page), { what: 'the pane count' })).toBe(2);
   }, 180000);
 
   test('zsh: closes the pane at an empty prompt', async () => {

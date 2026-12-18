@@ -33,9 +33,9 @@ pub const PANE_MODE_FLAG: &str =
 /// `1` while the program in front of a pane is a shell: tmux's
 /// `#{pane_current_command}`, which drops a login shell's leading `-`, is one
 /// of [`super::SHELLS`]. Built from the list, so the two cannot drift, of
-/// binary `||` and `==` only, which every tmux from 3.2 reads. The UI's
-/// Ctrl+C at an empty prompt sends EOF only while it holds
-/// (`SHELL_IN_FRONT` in `tmuxyConstants.gen.ts`).
+/// binary `||` and `==` only, which every tmux from 3.2 reads. The first
+/// half of what the UI's Ctrl+C at an empty prompt checks before it sends
+/// EOF ([`super::empty_prompt`]).
 pub fn shell_in_front() -> String {
     let is = |shell: &str| format!("#{{==:#{{pane_current_command}},{shell}}}");
     super::SHELLS

@@ -1,8 +1,9 @@
 /**
  * Whether a pane looks like it sits at an empty shell prompt, where Ctrl+C
- * closes it (`TmuxOp.InterruptOrEof`: tmux sends EOF only while a shell is in
- * front, and the shell exits on it only when its line is empty, so the shell
- * makes the final call).
+ * closes it (`TmuxOp.InterruptOrEof`: EOF goes out only once tmux finds the
+ * pane's own shell waiting at its line editor, and the shell exits on it
+ * only when its line is empty). A script's own question looks like a prompt
+ * here: telling the two apart is that check's work, not this file's.
  *
  * The client cannot read a shell's line, so it reads the screen. A pane's
  * prompt is marked (where the cursor is, and the text before it) as the

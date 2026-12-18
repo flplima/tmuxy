@@ -90,9 +90,15 @@ fn typescript() -> String {
     out.push_str("] as const;\n");
     let _ = writeln!(
         out,
-        "\n/** `1` while the program in front of a pane is one of them (`tmux_formats::shell_in_front`). */\n\
-         export const SHELL_IN_FRONT =\n  {};",
-        quoted(&tmuxy_core::constants::tmux_formats::shell_in_front())
+        "\n/** `1` while the shell a pane was started as is in front of it (`empty_prompt::own_shell_in_front`). */\n\
+         export const OWN_SHELL_IN_FRONT =\n  {};",
+        quoted(&tmuxy_core::constants::empty_prompt::own_shell_in_front())
+    );
+    let _ = writeln!(
+        out,
+        "\n/** The `sh` test that holds while a pane's shell waits at its line editor (`empty_prompt::SHELL_HOLDS_TERMINAL`). */\n\
+         export const SHELL_HOLDS_TERMINAL =\n  {};",
+        quoted(tmuxy_core::constants::empty_prompt::SHELL_HOLDS_TERMINAL)
     );
     let _ = writeln!(
         out,

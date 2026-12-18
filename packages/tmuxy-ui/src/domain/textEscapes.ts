@@ -1,4 +1,4 @@
-/** Text made safe to hand on: controls taken out, or JSON put in printable ASCII. */
+/** Text made safe to hand on: controls taken out, JSON put in printable ASCII, or a tmux string quoted. */
 
 const PASTE_CONTROLS = new Set(['\t', '\n', '\r']);
 
@@ -38,4 +38,28 @@ export function asciiJson(json: string): string {
     /[^\x20-\x7e]/g,
     (ch) => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'),
   );
+}
+
+const PLAIN_IN_DOUBLE_QUOTES = /^[A-Za-z0-9 !%&'()*+,\-./:<=>?@[\]^_`|]$/;
+
+const utf8 = new TextEncoder();
+
+/**
+ * `text` as a double-quoted tmux string, every character outside a plain set
+ * an octal byte escape (`\012` for a newline). The escapes cover what tmux's parser would otherwise read as syntax — the
+ * quote, `\`, `$` and `~` (expanded inside double quotes), `;`, the `#{`
+ * of a format — and, above all, the newline: control mode reads one command
+ * per line, so a raw one would end the command there. Non-ASCII goes as its
+ * UTF-8 bytes, which tmux reassembles.
+ */
+export function tmuxDoubleQuoted(text: string): string {
+  let out = '';
+  for (const ch of text) {
+    if (PLAIN_IN_DOUBLE_QUOTES.test(ch)) {
+      out += ch;
+      continue;
+    }
+    for (const byte of utf8.encode(ch)) out += '\\' + byte.toString(8).padStart(3, '0');
+  }
+  return `"${out}"`;
 }
