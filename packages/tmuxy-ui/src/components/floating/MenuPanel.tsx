@@ -25,6 +25,7 @@ import {
   submenuDomId,
 } from './menuContexts';
 import { useSubmenuAim } from './submenuAim';
+import { returnKeyboardToPane } from '../../infra/dom/mobileKeyboard';
 
 const OPEN = { open: true } as const;
 
@@ -216,6 +217,9 @@ function MenuSurface({
   useLayoutEffect(() => {
     if (surfaceRef.current) focusFirst(surfaceRef.current);
   }, [surfaceRef]);
+
+  // Closed, the whole menu gives the keyboard back to the pane.
+  useEffect(() => (parent ? undefined : returnKeyboardToPane), [parent]);
 
   // The entries can change under an open menu (a layout push: a ui.toml save,
   // a plugin install). When the focused one is taken away the browser drops

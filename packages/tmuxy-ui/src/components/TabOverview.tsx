@@ -9,6 +9,7 @@ import { TabOverviewSlots } from './TabOverviewSlot';
 import { useTabStill } from './useTabStill';
 import { useReorderDrag } from './useReorderDrag';
 import { nudgeCursorAnchor } from './terminal/cursorAnchor';
+import { returnKeyboardToPane } from '../infra/dom/mobileKeyboard';
 import type { WindowId } from '../domain/ids';
 
 export const TabOverview = memo(function TabOverview() {
@@ -50,6 +51,9 @@ function TabOverviewInner() {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  // Closed, the overview gives the keyboard back to the pane, wherever its
+  // toggle left the focus.
+  useEffect(() => returnKeyboardToPane, []);
   // The grid wraps, so a drop reads the nearest row first.
   const reorder = useReorderDrag({
     containerRef: gridRef,

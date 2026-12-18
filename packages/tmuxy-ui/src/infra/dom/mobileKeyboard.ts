@@ -224,6 +224,26 @@ export function focusKeyboardInput(paneId: PaneId): void {
   focusInput(paneId);
 }
 
+let keyboardReturn: (() => void) | null = null;
+
+/** How the keyboard actor hands the keyboard back to its pane, for `returnKeyboardToPane`. */
+export function setKeyboardReturn(give: () => void): () => void {
+  keyboardReturn = give;
+  return () => {
+    if (keyboardReturn === give) keyboardReturn = null;
+  };
+}
+
+/**
+ * An overlay that held the focus has closed (the command palette, a menu, the
+ * tab overview): the keyboard goes back to the pane it is for, unless the
+ * focus has gone on to a field, so text that arrives as input events (an IME
+ * commit, dictation, the emoji picker) reaches the pane.
+ */
+export function returnKeyboardToPane(): void {
+  keyboardReturn?.();
+}
+
 /**
  * Note whether the hidden input has the focus now; the returned function puts
  * it back if it has lost it since. WebKit moves the focus on a touch whatever

@@ -146,4 +146,45 @@ describeE2E('Terminal composition', {}, (ctx) => {
       await cdp.detach();
     }
   });
+
+  // Keys reach the pane through the window's keydown wherever the focus is;
+  // text that arrives as input events (an IME commit, dictation, the emoji
+  // picker) reaches it only through the focused hidden input.
+  test('text sent as input events reaches the pane after the palette, the app menu or the tab overview closes', async () => {
+    await ctx.setupPage();
+    const { page } = ctx;
+    await focusTerminal(page);
+    const overlays = [
+      {
+        name: 'palette',
+        open: () => page.keyboard.press('Control+Shift+K'),
+        shown: '.command-palette-input',
+      },
+      {
+        name: 'menu',
+        open: () => page.click('.app-menu-button'),
+        shown: '[role="menu"][aria-label="Application"]',
+      },
+      {
+        name: 'overview',
+        open: () => page.click('[data-testid="tab-overview-toggle"]'),
+        shown: '[data-testid="tab-overview"]',
+      },
+    ];
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      for (const overlay of overlays) {
+        await overlay.open();
+        await page.locator(overlay.shown).waitFor({ state: 'visible' });
+        await page.keyboard.press('Escape');
+        await page.locator(overlay.shown).waitFor({ state: 'detached' });
+        const token = `after_${overlay.name}_${Date.now()}`;
+        await cdp.send('Input.insertText', { text: `echo ${token}` });
+        await pressEnter(page);
+        await waitForTerminalText(page, token);
+      }
+    } finally {
+      await cdp.detach();
+    }
+  });
 });
