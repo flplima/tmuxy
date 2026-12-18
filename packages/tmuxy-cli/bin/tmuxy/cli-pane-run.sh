@@ -158,6 +158,30 @@ cmd_pane_run() {
   done
 }
 
+# The status a `pane run` wrapper wrote, from the pane's start command
+# (`bash <dir>/run.sh`, quoted as tmux shows a word with a space); nothing
+# until it has written one, and for any other pane.
+_run_status() {
+  local start="$1" dir status=""
+  case "$start" in
+    \'*\' | \"*\") start="${start:1:${#start}-2}" ;;
+  esac
+  case "$start" in
+    "bash "*/run.sh) dir="${start#bash }" ;;
+    *) return 0 ;;
+  esac
+  dir="${dir%/run.sh}"
+  case "${dir##*/}" in
+    tmuxy-run.*) ;;
+    *) return 0 ;;
+  esac
+  [ ! -f "$dir/status" ] || status="$(cat "$dir/status" 2>/dev/null || true)"
+  case "$status" in
+    '' | *[!0-9]*) ;;
+    *) printf '%s' "$status" ;;
+  esac
+}
+
 cmd_pane_wait() {
   local target="" for=""
   while [ $# -gt 0 ]; do
@@ -192,14 +216,19 @@ EOF
   # Kept open once the program exits, or its status would die with it.
   _run_safe "set-option -p -t $(shquote "$pane_id") remain-on-exit on"
 
-  local line dead status signal
+  local line dead status signal run_status
   while :; do
-    line=$(_pane_read "$pane_id" $'#{pane_dead}\t#{pane_dead_status}\t#{pane_dead_signal}' 2>/dev/null) \
+    line=$(_pane_read "$pane_id" $'#{pane_dead}\t#{pane_dead_status}\t#{pane_dead_signal}\t#{pane_start_command}' 2>/dev/null) \
       || _fail "$EXIT_FAILED" "$pane_id went away"
     dead="${line%%$'\t'*}"
     line="${line#*$'\t'}"
     status="${line%%$'\t'*}"
-    signal="${line#*$'\t'}"
+    line="${line#*$'\t'}"
+    signal="${line%%$'\t'*}"
+    # A `pane run --keep-open` pane outlives its program, waiting for Enter:
+    # the status is the one its wrapper wrote beside itself.
+    run_status="$(_run_status "${line#*$'\t'}")"
+    [ -z "$run_status" ] || _wait_done "$pane_id" "$run_status"
     if [ "$dead" = 1 ]; then
       # tmux has no status for a program a signal ended, only the signal:
       # 128 plus its number, as a shell reports it. Neither is a failure.
