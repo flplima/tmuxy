@@ -8,6 +8,7 @@
 const { PHONE, phoneContext, waitForPhoneGrid } = require('./helpers/phone');
 const { describeE2E, waitForCondition, tmuxyCli } = require('./helpers');
 const { tmuxPanes } = require('./helpers/tmux-read');
+const { settled } = require('./helpers/wait');
 
 /** The centre of the first element matching `selector`, or null when none is on screen. */
 const centreOf = (page, selector) =>
@@ -18,6 +19,21 @@ const centreOf = (page, selector) =>
     if (r.width === 0 || r.height === 0) return null;
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }, selector);
+
+/** `selector`'s centre once it holds still: a header can still be moving
+ *  after the group changes, and a tap measured mid-move lands beside it. */
+const restingCentreOf = (page, selector) =>
+  settled(() => centreOf(page, selector), { what: `${selector} at rest` });
+
+/** The element drawn at a point: what a tap there reaches. */
+const hitAt = (page, { x, y }) =>
+  page.evaluate(
+    ([px, py]) => {
+      const el = document.elementFromPoint(px, py);
+      return el ? [el.tagName.toLowerCase(), ...el.classList].join('.') : 'nothing';
+    },
+    [x, y],
+  );
 
 describeE2E(
   'Phone width (390px) with a touchscreen: the pane header',
@@ -48,8 +64,9 @@ describeE2E(
       const windowId = tmuxPanes(added, { session: true }).find((p) => p.id === added).windowId;
 
       // 2. A tap on the first member's tab shows it.
-      const tab = await centreOf(page, `[data-pane-tab="${first}"] .pane-tab-title`);
+      const tab = await restingCentreOf(page, `[data-pane-tab="${first}"] .pane-tab-title`);
       expect(tab).not.toBeNull();
+      const tabHit = await hitAt(page, tab);
       await page.touchscreen.tap(tab.x, tab.y);
       let now = null;
       await waitForCondition(
@@ -58,12 +75,13 @@ describeE2E(
           (now = await shown()) === first &&
           tmuxPanes(windowId).some((p) => p.id === first && p.active),
         10000,
-        () => `the tapped member shown (shown: ${now})`,
+        () => `the tapped member shown (shown: ${now}; the tap reached ${tabHit})`,
       );
 
       // 3. A tap on the other member's ✕ closes it.
-      const close = await centreOf(page, `[data-pane-tab="${added}"] .pane-header-close`);
+      const close = await restingCentreOf(page, `[data-pane-tab="${added}"] .pane-header-close`);
       expect(close).not.toBeNull();
+      const closeHit = await hitAt(page, close);
       await page.touchscreen.tap(close.x, close.y);
       await waitForCondition(
         page,
@@ -71,7 +89,7 @@ describeE2E(
           !tmuxPanes(first, { session: true }).some((p) => p.id === added) &&
           (await shown()) === first,
         10000,
-        () => `${added} closed by its ✕, ${first} still shown`,
+        () => `${added} closed by its ✕, ${first} still shown (the tap reached ${closeHit})`,
       );
     });
   },
