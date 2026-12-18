@@ -1,5 +1,10 @@
+use super::sixel_plan::sixel_plan;
 use super::*;
 use base64::Engine;
+
+/// The most a Sixel payload's canvas may copy growing, when it cannot be
+/// sized up front (`SixelPlan::size_at`).
+pub(super) const MAX_SIXEL_GROWTH_BYTES: usize = 4 * MAX_DECODED_IMAGE_BYTES;
 
 /// What opens tmux's DCS passthrough wrapper.
 const PASSTHROUGH: &[u8] = b"\x1bPtmux;";
@@ -113,15 +118,32 @@ impl ImageParser {
 
         // The decoder allocates the whole canvas, sized by what the payload
         // declares or draws; a 30-byte raster attribute can ask for gigabytes.
-        let (max_width, max_height) = sixel_extent(sixel_payload);
+        let plan = sixel_plan(sixel_payload);
+        let (max_width, max_height) = plan.extent();
         if max_width.saturating_mul(max_height).saturating_mul(4) > MAX_DECODED_IMAGE_BYTES {
             return Some((consumed, None));
         }
 
+        // Without raster attributes icy_sixel grows its canvas a column or
+        // a band at a time, copying it whole each time. Put before the first
+        // growth, they size it once, when that leaves the picture as it was;
+        // otherwise a payload whose growing would copy too much is not drawn.
+        let sized = match plan.size_at {
+            Some(at) => [
+                &sixel_payload[..at],
+                format!("\"1;1;{max_width};{max_height}").as_bytes(),
+                &sixel_payload[at..],
+            ]
+            .concat(),
+            None if plan.growth_bytes > MAX_SIXEL_GROWTH_BYTES => return Some((consumed, None)),
+            None => sixel_payload.to_vec(),
+        };
+        let sixel_payload = &sized[..];
+
         // icy_sixel's full-DCS decoder expects the whole envelope, ESC P to
         // ESC \.
-        let full = &data[..consumed];
-        let img = match icy_sixel::SixelImage::decode(full) {
+        let full = [&data[..q_pos + 3], sixel_payload, &data[end..consumed]].concat();
+        let img = match icy_sixel::SixelImage::decode(&full) {
             Ok(img) => img,
             Err(_) => {
                 // Fall back to payload-only decode in case the wrapper rejects
@@ -406,67 +428,6 @@ pub(super) fn undouble_escapes(body: &[u8]) -> Option<(Vec<u8>, usize)> {
         }
     }
     None
-}
-
-/// The largest canvas a Sixel payload can make the decoder allocate, in
-/// pixels: the raster attributes' `Ph;Pv`, or the furthest column a sixel
-/// (with its `!n` repeat) reaches and six rows per band, whichever is larger.
-///
-/// A repeat is held the way icy_sixel holds it: `!n` sets it, and the next
-/// sixel byte spends it, however many other bytes come between.
-pub(super) fn sixel_extent(payload: &[u8]) -> (usize, usize) {
-    let mut width = 0usize;
-    let mut bands = 1usize;
-    let mut declared_height = 0usize;
-    let mut x = 0usize;
-    let mut repeat = 1usize;
-    let mut i = 0;
-    let number = |i: &mut usize| {
-        let mut n = 0usize;
-        while let Some(d) = payload.get(*i).filter(|b| b.is_ascii_digit()) {
-            n = n.saturating_mul(10).saturating_add(usize::from(d - b'0'));
-            *i += 1;
-        }
-        n
-    };
-    while i < payload.len() {
-        match payload[i] {
-            b'"' => {
-                i += 1;
-                let mut params = [0usize; 4];
-                for (k, slot) in params.iter_mut().enumerate() {
-                    *slot = number(&mut i);
-                    if k < 3 && payload.get(i) == Some(&b';') {
-                        i += 1;
-                    } else {
-                        break;
-                    }
-                }
-                width = width.max(params[2]);
-                declared_height = declared_height.max(params[3]);
-            }
-            b'!' => {
-                i += 1;
-                repeat = number(&mut i).max(1);
-            }
-            b'$' => {
-                x = 0;
-                i += 1;
-            }
-            b'-' => {
-                x = 0;
-                bands = bands.saturating_add(1);
-                i += 1;
-            }
-            0x3F..=0x7E => {
-                x = x.saturating_add(std::mem::replace(&mut repeat, 1));
-                width = width.max(x);
-                i += 1;
-            }
-            _ => i += 1,
-        }
-    }
-    (width, bands.saturating_mul(6).max(declared_height))
 }
 
 /// Decode standard base64 (and url-safe), padded or not, tolerating embedded

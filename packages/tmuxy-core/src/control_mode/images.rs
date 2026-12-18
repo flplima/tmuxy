@@ -21,6 +21,7 @@ mod escape_string;
 mod kitty;
 mod kitty_placeholders;
 mod sixel_and_iterm;
+mod sixel_plan;
 mod stream;
 
 use escape_string::{ends_pending_escape, find_osc_end, string_end, Ends};

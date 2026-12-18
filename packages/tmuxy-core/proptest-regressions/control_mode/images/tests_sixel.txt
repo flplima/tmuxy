@@ -5,3 +5,5 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 68c68aa3101c8502cc8b79521b30ccbd4152fa5d140eb50ae90af58a3297f25a # shrinks to tokens = [[33, 50], [36], [63]]
+cc ff22b7042d9af48f4da656f3f3b1f48a5b9f12fc4976a8076094b91c84a6b9d6 # shrinks to tokens = []
+cc 3f4b1430851f0c0511a8ff2e06693a4b09dab5dc50bb4b77d4942ec4e4eff96e # shrinks to p1 = 0, p2 = 0, tokens = [[35, 48, 59, 50, 59, 49, 48, 59, 50, 48, 59, 51, 48], [63]]

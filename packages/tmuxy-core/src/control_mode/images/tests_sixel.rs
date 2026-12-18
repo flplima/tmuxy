@@ -140,9 +140,12 @@ fn a_sixel_drawing_a_canvas_past_the_cap_is_dropped() {
 
 #[test]
 fn a_sixel_extent_counts_repeats_bands_and_the_raster() {
-    assert_eq!(sixel_and_iterm::sixel_extent(b"#0;2;100;0;0#0~~"), (2, 6));
-    assert_eq!(sixel_and_iterm::sixel_extent(b"!10~$~~-~"), (10, 12));
-    assert_eq!(sixel_and_iterm::sixel_extent(b"\"1;1;640;480~"), (640, 480));
+    assert_eq!(sixel_plan::sixel_plan(b"#0;2;100;0;0#0~~").extent(), (2, 6));
+    assert_eq!(sixel_plan::sixel_plan(b"!10~$~~-~").extent(), (10, 12));
+    assert_eq!(
+        sixel_plan::sixel_plan(b"\"1;1;640;480~").extent(),
+        (640, 480)
+    );
 }
 
 /// icy_sixel keeps a `!n` repeat until the next sixel byte uses it, across
@@ -160,15 +163,15 @@ fn a_sixel_extent_charges_a_repeat_to_the_next_sixel_whatever_comes_between() {
         b"!1000$~",
         b"!1000%&~",
     ] {
-        let (width, _) = sixel_and_iterm::sixel_extent(payload);
+        let (width, _) = sixel_plan::sixel_plan(payload).extent();
         assert_eq!(width, 1000, "{:?}", String::from_utf8_lossy(payload));
     }
     // The repeat is spent by the sixel it applies to, and a later `!`
     // replaces an unspent one.
-    assert_eq!(sixel_and_iterm::sixel_extent(b"!10 ~~"), (11, 6));
-    assert_eq!(sixel_and_iterm::sixel_extent(b"!10 !20 ~"), (20, 6));
+    assert_eq!(sixel_plan::sixel_plan(b"!10 ~~").extent(), (11, 6));
+    assert_eq!(sixel_plan::sixel_plan(b"!10 !20 ~").extent(), (20, 6));
     // Carried over a band break, it widens the band it lands in.
-    assert_eq!(sixel_and_iterm::sixel_extent(b"~-!300 ~"), (300, 12));
+    assert_eq!(sixel_plan::sixel_plan(b"~-!300 ~").extent(), (300, 12));
 }
 
 /// A 200-byte escape whose repeats sit one space from their sixels: icy_sixel
@@ -260,7 +263,7 @@ proptest! {
         tokens in prop::collection::vec(sixel_token(), 0..40),
     ) {
         let payload = tokens.concat();
-        let (width, height) = sixel_and_iterm::sixel_extent(&payload);
+        let (width, height) = sixel_plan::sixel_plan(&payload).extent();
         let settings = icy_sixel::decoder::DcsSettings::new(None, None, None);
         if let Ok(img) = icy_sixel::SixelImage::decode_from_dcs(&payload, settings) {
             prop_assert!(
@@ -274,4 +277,135 @@ proptest! {
             );
         }
     }
+}
+
+/// The picture icy_sixel makes of `input` as it is, without the raster
+/// attributes the parser puts first: its PNG, the same way the parser
+/// encodes it, or `None` when it decodes nothing.
+fn picture_as_sent(input: &[u8]) -> Option<Vec<u8>> {
+    let q = input.iter().position(|&b| b == b'q')?;
+    let payload = &input[q + 1..input.len() - 2];
+    let settings = icy_sixel::decoder::DcsSettings::new(None, None, None);
+    let img = icy_sixel::SixelImage::decode(input)
+        .or_else(|_| icy_sixel::SixelImage::decode_from_dcs(payload, settings))
+        .ok()?;
+    rgba_to_png(&img.pixels, 32, img.width as u32, img.height as u32)
+}
+
+/// The picture the parser should make of `input`, whose Sixel payload is
+/// `payload`: the one icy_sixel makes of it as sent, unless its canvas can
+/// be sized up front only by changing it and growing it would copy too much.
+fn picture_expected(input: &[u8], payload: &[u8]) -> Option<Vec<u8>> {
+    let plan = sixel_plan::sixel_plan(payload);
+    let dropped =
+        plan.size_at.is_none() && plan.growth_bytes > sixel_and_iterm::MAX_SIXEL_GROWTH_BYTES;
+    (!dropped).then(|| picture_as_sent(input)).flatten()
+}
+
+/// The picture the parser makes of `input`.
+fn picture_parsed(input: &[u8]) -> Option<Vec<u8>> {
+    let mut result = ImageParser::new().process(input);
+    result.new_images.pop().map(|(_, image)| image.data)
+}
+
+/// A Sixel escape with introducer parameters `p1;p2` (P2 = 1 asks for a
+/// transparent background) around `payload`.
+fn escape(p1: u8, p2: u8, payload: &[u8]) -> Vec<u8> {
+    [format!("\x1bP{p1};{p2};0q").as_bytes(), payload, b"\x1b\\"].concat()
+}
+
+proptest! {
+    /// Sizing the canvas up front changes no picture: the same width,
+    /// height and pixels, alpha included, as icy_sixel draws from the
+    /// payload alone.
+    #[test]
+    fn sizing_the_canvas_first_changes_no_picture(
+        p1 in 0u8..10,
+        p2 in 0u8..3,
+        tokens in prop::collection::vec(sixel_token(), 0..40),
+    ) {
+        let payload: Vec<u8> = tokens
+            .into_iter()
+            .filter(|t| t[0] != b'"')
+            .collect::<Vec<_>>()
+            .concat();
+        let input = escape(p1, p2, &payload);
+        prop_assert_eq!(
+            picture_parsed(&input),
+            picture_expected(&input, &payload),
+            "{:?}",
+            String::from_utf8_lossy(&input)
+        );
+    }
+
+    /// Nor does it change what a payload's own raster attributes declare:
+    /// its aspect ratio, or a size smaller or larger than it draws.
+    #[test]
+    fn sizing_the_canvas_first_keeps_the_payloads_raster_attributes(
+        p2 in 0u8..3,
+        raster in (0usize..4, 0usize..4, 0usize..300, 0usize..300),
+        tokens in prop::collection::vec(sixel_token(), 0..40),
+    ) {
+        let (pan, pad, ph, pv) = raster;
+        let mut payload = format!("\"{pan};{pad};{ph};{pv}").into_bytes();
+        payload.extend(tokens.concat());
+        let input = escape(0, p2, &payload);
+        prop_assert_eq!(
+            picture_parsed(&input),
+            picture_expected(&input, &payload),
+            "{:?}",
+            String::from_utf8_lossy(&input)
+        );
+    }
+}
+
+/// A payload that sets its background colour again between growths cannot
+/// have its canvas sized up front without changing the picture: when growing
+/// it would copy more than the cap, it is not drawn, and that is found fast.
+#[test]
+fn a_sixel_that_recolours_its_background_while_it_grows_is_bounded() {
+    let wide = [
+        b"\x1bPq".as_slice(),
+        &b"~#0;2;100;0;0".repeat(20_000),
+        b"\x1b\\",
+    ]
+    .concat();
+    let started = std::time::Instant::now();
+    assert_eq!(picture_parsed(&wide), None);
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    let small = [
+        b"\x1bPq".as_slice(),
+        &b"~#0;2;100;0;0".repeat(20),
+        b"\x1b\\",
+    ]
+    .concat();
+    assert!(picture_parsed(&small).is_some());
+    assert_eq!(picture_parsed(&small), picture_as_sent(&small));
+}
+
+/// A Sixel line with no raster attributes is drawn on a canvas sized once,
+/// so twice the width takes about twice the time, not four times. The
+/// fastest of five runs at each width, compared as a ratio.
+#[test]
+fn a_wide_sixel_line_decodes_in_time_linear_in_its_width() {
+    let decode = |width: usize| {
+        let mut input = b"\x1bPq#0;2;100;0;0#0".to_vec();
+        input.extend(std::iter::repeat_n(b'~', width));
+        input.extend_from_slice(b"\x1b\\");
+        (0..5)
+            .map(|_| {
+                let started = std::time::Instant::now();
+                let result = ImageParser::new().process(&input);
+                assert_eq!(result.new_images.len(), 1);
+                started.elapsed()
+            })
+            .min()
+            .unwrap()
+    };
+    let narrow = decode(20_000);
+    let wide = decode(40_000);
+    assert!(
+        wide < narrow * 3,
+        "20000 wide: {narrow:?}, 40000 wide: {wide:?}"
+    );
 }
