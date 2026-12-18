@@ -12,7 +12,7 @@
 //! - `resize-window` is refused: sizing goes through `set_client_size`, which
 //!   reconciles every client's viewport; a raw resize from one client would
 //!   override the others (and a stale connection's).
-//! - `new-window` is rewritten to `splitw ; breakp`, keeping any pin around
+//! - `new-window` is rewritten to `splitw -f ; breakp`, keeping any pin around
 //!   it (and in place, inside a block): `new-window` crashes tmux 3.5a with a
 //!   control-mode client attached. The rewrite names no session (X14): the
 //!   monitor's client's own, as tmux knows it now, survives a rename and a
@@ -276,7 +276,7 @@ mod tests {
                 None
             ),
             Route::ControlMode(
-                "splitw -c '#{pane_current_path}' -- 'htop -d 2' ; breakp -d -n 'build'"
+                "splitw -f -c '#{pane_current_path}' -- 'htop -d 2' ; breakp -d -n 'build'"
                     .to_string()
             )
         );
@@ -295,7 +295,7 @@ mod tests {
                 panic!("{cmd:?} routes");
             };
             assert!(routed.starts_with("display-message -p x"), "{routed:?}");
-            assert!(routed.contains("splitw ; breakp"), "{routed:?}");
+            assert!(routed.contains("splitw -f ; breakp"), "{routed:?}");
             assert!(
                 !routed.contains("new-w") && !routed.contains("neww"),
                 "{routed:?}"
@@ -310,7 +310,9 @@ mod tests {
     fn brace_blocks_are_routed_whole() {
         assert_eq!(
             route_command("select-pane -t %5 \\; if-shell -F 1 { new-window }", None),
-            Route::ControlMode("select-pane -t %5 ; if-shell -F 1 { splitw ; breakp }".to_string())
+            Route::ControlMode(
+                "select-pane -t %5 ; if-shell -F 1 { splitw -f ; breakp }".to_string()
+            )
         );
         let binding = "select-window -t @1 \\; select-pane -t %1 \\; if-shell -F -t = \
                        \"#{||:#{mouse_any_flag},#{pane_in_mode}}\" { select-pane -t = ; send-keys -M } \

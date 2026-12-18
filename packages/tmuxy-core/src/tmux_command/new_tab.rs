@@ -3,7 +3,8 @@
 use super::{unquote, Command};
 use crate::tmux_quote;
 
-/// A new tab: a split broken out into a window of its own. `new-window`
+/// A new tab: a split of the whole window broken out into a window of its
+/// own. `new-window`
 /// crashes tmux 3.5a with a control-mode client attached, so every new tab —
 /// the router's `new-window` rewrite, `tmuxy tab create`, the MCP's
 /// `tab_create` — is this command list.
@@ -44,7 +45,9 @@ impl NewTab<'_> {
     fn commands(&self) -> Vec<Vec<Word>> {
         let own = |w: &str| Word::Own(w.to_string());
         let value = |w: &str| Word::Value(w.to_string());
-        let mut split = vec![own("splitw")];
+        // `-f`: a split of the whole window, which the pane that happens to
+        // be current, however small, does not have to make room for.
+        let mut split = vec![own("splitw"), own("-f")];
         if let Some(from) = self.from {
             split.extend([own("-t"), value(from)]);
         }

@@ -4,6 +4,7 @@
 //! session menu). The router's `new-window` rewrite named the session the
 //! host attached with: after the rename `splitw -t 'ren'` failed with "can't
 //! find pane", after the switch the tab opened in the session left behind.
+//! And from a pane too small to split: tmux said "no space for new pane".
 //! Its own binary, since the socket is process-wide.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -73,5 +74,19 @@ async fn a_new_tab_opens_in_the_clients_session_after_a_rename_and_a_switch() {
     })
     .await;
     assert_eq!(tabs("other"), 2, "the session left behind got no tab");
+
+    // Whatever the size of the pane that is current: a split of a 2-row pane
+    // is "no space for new pane", and made no tab.
+    tmuxy_core::host::run_with_output(&monitor.tx, "splitw -v -l 2", None)
+        .await
+        .expect("a 2-row pane");
+    let rows = server.tmux(&["display-message", "-p", "-t", "=away:", "#{pane_height}"]);
+    assert!(rows.parse::<u32>().unwrap() < 3, "{rows} rows");
+    new_tab().await.expect("a new tab from a 2-row pane");
+    common::wait_until("a third tab in away", Duration::from_secs(10), || {
+        let done = tabs("away") == 3;
+        async move { done }
+    })
+    .await;
     assert!(monitor.errors().is_empty(), "{:?}", monitor.errors());
 }
