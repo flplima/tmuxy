@@ -387,17 +387,18 @@ export function createKeyboardActor(
         return;
       }
 
-      if (
-        !replayed &&
-        event.ctrlKey &&
-        !event.altKey &&
-        !event.metaKey &&
-        /^[0-9]$/.test(event.key)
-      ) {
-        if (event.key === '0') {
+      // ctrl+1…9: the Nth tab of the strip, ctrl+0 the overview. The digit
+      // row is read off the key, as the pane jump's is (AZERTY types `&` on
+      // the 1 without Shift); a digit typed there with Shift, or on the
+      // numpad, as typed.
+      const placedDigit =
+        jumpHintMode(event) === 'tabs' ? /^Digit([0-9])$/.exec(event.code)?.[1] : undefined;
+      const tabDigit = placedDigit ?? (/^[0-9]$/.test(event.key) ? event.key : undefined);
+      if (!replayed && event.ctrlKey && !event.altKey && !event.metaKey && tabDigit) {
+        if (tabDigit === '0') {
           runClientKey('core.overview.toggle');
         } else {
-          input.parent.send({ type: 'SELECT_TAB_BY_POSITION', position: Number(event.key) });
+          input.parent.send({ type: 'SELECT_TAB_BY_POSITION', position: Number(tabDigit) });
         }
         notifyKeyPress(event);
         return;
