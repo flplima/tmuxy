@@ -211,6 +211,13 @@ fn an_ssh_tail_is_split_into_arguments_and_a_blank_one_means_local() {
     assert_eq!(ssh_argv(None), None);
 }
 
+/// A one-off client is UTF-8 whatever the caller's locale: one that is not
+/// prints each tab of a `-F` answer as `_`, and the readers split on tabs.
+#[test]
+fn a_one_off_tmux_client_is_utf8_whatever_the_locale() {
+    assert!(tmux_command().get_args().any(|arg| arg == "-u"));
+}
+
 #[test]
 fn session_names_are_held_to_the_alphabet() {
     for ok in ["tmuxy", "tmuxy_test_1727", "a-b", "me@host", "c++", "x"] {

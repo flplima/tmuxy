@@ -198,7 +198,10 @@ pub fn tmux_argv(pty: bool) -> Vec<String> {
 pub fn tmux_command() -> Command {
     let argv = tmux_argv(false);
     let mut cmd = crate::process::command(&argv[0]);
-    cmd.args(&argv[1..]);
+    // `-u`: a client whose locale is not UTF-8 (cron, a systemd unit,
+    // `LC_ALL=C`) prints each tab of a `-F` answer as `_`, and the readers
+    // split their answers on tabs.
+    cmd.args(&argv[1..]).arg("-u");
     cmd
 }
 

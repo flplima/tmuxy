@@ -2,6 +2,31 @@
 # Mock tmux binary for CLI tests
 # Logs every invocation and returns canned responses
 
+# A client that is not UTF-8 prints every tab of its answer as `_`, as tmux
+# does: one with no `-u` among its flags, in a locale (LC_ALL, else LC_CTYPE,
+# else LANG) that does not name UTF-8.
+if [ -z "${MOCK_TMUX_SANITIZING:-}" ]; then
+  _utf8=false
+  _i=1
+  while [ "$_i" -le $# ]; do
+    case "${!_i}" in
+      -u) _utf8=true ;;
+      -L | -S | -f) _i=$((_i + 1)) ;;
+      -*) ;;
+      *) break ;;
+    esac
+    _i=$((_i + 1))
+  done
+  _locale="${LC_ALL:-${LC_CTYPE:-${LANG:-}}}"
+  case "$(printf '%s' "$_locale" | tr '[:lower:]' '[:upper:]')" in
+    *UTF-8* | *UTF8*) _utf8=true ;;
+  esac
+  if [ "$_utf8" = false ]; then
+    MOCK_TMUX_SANITIZING=1 "$0" "$@" | tr '\t' '_'
+    exit "${PIPESTATUS[0]}"
+  fi
+fi
+
 if [ -n "$MOCK_TMUX_LOG" ]; then
   args_json="["
   first=true
@@ -21,13 +46,14 @@ fi
 
 exit_code="${MOCK_TMUX_EXIT_CODE:-0}"
 
-# Skip the socket flag pair (-L <name> / -S <path>) for response dispatch.
+# Skip the socket flag pair (-L <name> / -S <path>), and -u, for response dispatch.
 # The raw argv INCLUDING the socket flag was already logged above — the
 # run-cli helper asserts its presence — but canned responses key off the
 # actual subcommand.
 if [ "${1:-}" = "-L" ] || [ "${1:-}" = "-S" ]; then
   shift 2
 fi
+[ "${1:-}" = "-u" ] && shift
 
 # No server on the socket: what tmux says, on every command, when nothing
 # listens there. The CLI turns it into exit 4.
