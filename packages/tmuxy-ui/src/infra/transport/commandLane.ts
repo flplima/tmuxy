@@ -43,16 +43,29 @@ export interface CommandLane {
 /**
  * The lane over `send`. With `ordered` (the driver keeps its sends in call
  * order itself, `TransportDriver.ordersSends`) each goes at once; otherwise
- * each waits for the one before it to be answered.
+ * each waits for the one before it to be answered. `keysLost` hears the
+ * first batch of keystrokes the backend never took, once until a send
+ * gets through again: nothing awaits a keystroke, so the user would
+ * otherwise never learn their typing was gone.
  */
-export function commandLane(send: SendCall, ordered = false): CommandLane {
+export function commandLane(
+  send: SendCall,
+  ordered = false,
+  keysLost: () => void = () => {},
+): CommandLane {
   let tail: Promise<unknown> = Promise.resolve();
   let inFlight = 0;
+  let losingKeys = false;
 
   const queue = (call: BackendCall, actionId?: string): Promise<unknown> => {
     inFlight++;
     const sent = ordered ? send(call, actionId, true) : tail.then(() => send(call, actionId));
-    const done = sent.finally(() => inFlight--);
+    const done = sent
+      .then((answer) => {
+        losingKeys = false;
+        return answer;
+      })
+      .finally(() => inFlight--);
     // The next send waits for this one to settle, never for it to succeed.
     tail = done.catch(() => undefined);
     return done;
@@ -71,6 +84,9 @@ export function commandLane(send: SendCall, ordered = false): CommandLane {
       tracer.event({ layer: 'adapter', name: 'fail', kind: 'keys' });
       // The keys themselves stay out of the log: they can be a password.
       console.error('[transport] keystrokes lost:', cause);
+      if (losingKeys) return;
+      losingKeys = true;
+      keysLost();
     });
   });
 

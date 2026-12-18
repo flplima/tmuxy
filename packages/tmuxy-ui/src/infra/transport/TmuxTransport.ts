@@ -36,7 +36,7 @@ import { tracer } from '../tracer';
 import { isUnsupported, type TransportDriver } from './driver';
 import { type AdapterError, TransportError, classifyAdapterError } from './AdapterError';
 import { commandLane } from './commandLane';
-import type { DriverEvent, TransportEvent } from './events';
+import { TransportEvent, type DriverEvent } from './events';
 import type { StreamPosition } from './stateSequencer';
 import { decodeServerStateOrThrow, decodeWire } from './wireDecode';
 
@@ -113,6 +113,24 @@ export class TmuxTransport extends Context.Tag('tmuxy/TmuxTransport')<
   TmuxTransportService
 >() {}
 
+/** The notice for keys the backend never took. */
+const KEYS_NOT_SENT = 'Keys not sent: the server could not be reached. Type them again.';
+
+/**
+ * What happens to keys the backend never took: the notice, and a reconnect.
+ * They are not sent again: typing that lands late, into whatever prompt is
+ * up by then, can do more harm than typing that never lands.
+ */
+function keysLost(
+  driver: Pick<TransportDriver<DriverEvent>, 'reconnectNow'>,
+  pubsub: PubSub.PubSub<TransportEvent>,
+): () => void {
+  return () => {
+    pubsub.unsafeOffer(TransportEvent.Error({ message: KEYS_NOT_SENT }));
+    driver.reconnectNow();
+  };
+}
+
 export const openEventPubSub = Effect.acquireRelease(
   PubSub.unbounded<TransportEvent>(),
   PubSub.shutdown,
@@ -179,7 +197,7 @@ export function serviceOver(
   const adoptState = options.adoptState ?? decodeServerStateOrThrow;
   const send = (call: BackendCall, actionId?: string, ordered?: boolean) =>
     driver.send(call, actionId, ordered);
-  const lane = commandLane(send, driver.ordersSends);
+  const lane = commandLane(send, driver.ordersSends, keysLost(driver, pubsub));
   let viewport: Viewport | null = null;
   let connected = false;
 
