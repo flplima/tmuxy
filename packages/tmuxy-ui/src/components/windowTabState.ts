@@ -59,7 +59,9 @@ export function useShowActiveTab(
   }, [showActiveTab, visibleWindowsLength]);
 
   // The pager buttons appear because the strip overflows and take their width
-  // out of it, pushing a tab at the edge back off; so re-aim on every resize.
+  // out of it, pushing a tab at the edge back off; so re-aim on every resize,
+  // the current tab's own too: a rename that widens it pushes its end and its
+  // ✕ past the strip.
   const showActiveTabRef = useRef(showActiveTab);
   showActiveTabRef.current = showActiveTab;
   useLayoutEffect(() => {
@@ -67,8 +69,12 @@ export function useShowActiveTab(
     if (!list) return;
     const observer = new ResizeObserver(() => showActiveTabRef.current());
     observer.observe(list);
+    const tab = activeWindowId
+      ? list.querySelector(`.tab-name[data-window-id="${activeWindowId}"]`)
+      : null;
+    if (tab) observer.observe(tab);
     return () => observer.disconnect();
-  }, [listRef]);
+  }, [listRef, activeWindowId]);
 }
 
 /** How long after a switch the strip keeps re-aiming at the current tab. */
