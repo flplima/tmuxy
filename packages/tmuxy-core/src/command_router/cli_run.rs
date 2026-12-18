@@ -113,6 +113,11 @@ pub fn route_cli_run(words: &[String]) -> CliRun {
             "'{verb}' is not a command `tmuxy run` passes on (`tmuxy run --help` lists them); keys go through `tmuxy pane send`"
         ));
     }
+    if matches!(verb, "capture-pane" | "capturep") && writes_a_buffer(&words[1..]) {
+        return refused(
+            "capture-pane -b writes a paste buffer, where a staged paste waits for its yes; capture with -p",
+        );
+    }
     if NEW_WINDOW.named_by(verb) {
         // A tab takes a name and runs a shell: anything else `new-window`
         // takes — a directory, a window index, a command — would be dropped
@@ -136,6 +141,34 @@ pub fn route_cli_run(words: &[String]) -> CliRun {
         return CliRun::NewTab { name };
     }
     CliRun::Run
+}
+
+/// Whether `capture-pane`'s flags hold `-b`, alone or in a cluster: tmux
+/// reads them up to the first word that is no flag, and its `-E`, `-S` and
+/// `-t` take the rest of their word, or else the next one, as their value.
+fn writes_a_buffer(args: &[String]) -> bool {
+    let mut args = args.iter();
+    while let Some(word) = args.next() {
+        let Some(flags) = word
+            .strip_prefix('-')
+            .filter(|f| !f.is_empty() && *f != "-")
+        else {
+            return false;
+        };
+        for (at, flag) in flags.char_indices() {
+            match flag {
+                'b' => return true,
+                'E' | 'S' | 't' => {
+                    if at + 1 == flags.len() {
+                        args.next();
+                    }
+                    break;
+                }
+                _ => {}
+            }
+        }
+    }
+    false
 }
 
 fn refused(why: &str) -> CliRun {
@@ -204,6 +237,30 @@ mod tests {
                 matches!(route_cli_run(&words(line)), CliRun::Refused(why) if why.starts_with("refused: ")),
                 "{line:?}"
             );
+        }
+    }
+
+    /// A paste `tmuxy pane paste` staged waits in a named buffer for
+    /// the user's yes: `capture-pane -b` would let a caller replace it.
+    #[test]
+    fn tmuxy_run_refuses_a_capture_into_a_paste_buffer() {
+        for line in [
+            &["capture-pane", "-b", "staged", "-t", "%3"][..],
+            &["capturep", "-bstaged"],
+            &["capture-pane", "-pJ", "-eb", "staged"],
+            &["capture-pane", "-S", "-10", "-b", "staged"],
+        ] {
+            assert!(
+                matches!(route_cli_run(&words(line)), CliRun::Refused(why) if why.contains("buffer")),
+                "{line:?}"
+            );
+        }
+        for line in [
+            &["capture-pane", "-p", "-t", "b"][..],
+            &["capture-pane", "-pt", "b"],
+            &["capture-pane", "-p", "-S", "-b"],
+        ] {
+            assert_eq!(route_cli_run(&words(line)), CliRun::Run, "{line:?}");
         }
     }
 
