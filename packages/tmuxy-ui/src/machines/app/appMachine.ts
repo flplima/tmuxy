@@ -248,7 +248,13 @@ export const appMachine = setup({
           ],
         },
         TMUX_ERROR: {
-          actions: raise(({ event }) => ({ type: 'NOTIFY' as const, text: event.error })),
+          actions: [
+            raise(({ event }) => ({ type: 'NOTIFY' as const, text: event.error })),
+            sendTo('tmuxStore', ({ event }) => ({
+              type: 'TMUX_REFUSED' as const,
+              notice: event.error,
+            })),
+          ],
         },
       },
     },

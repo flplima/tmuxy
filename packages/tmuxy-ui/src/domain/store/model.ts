@@ -153,6 +153,34 @@ export function rollbackOp(
   return { model: next, entry: { opId, op: op.op, reason } };
 }
 
+/** What tmux says when it refuses a split, and so a new tab (`splitw ; breakp`). */
+const SPLIT_REFUSAL = 'no space for new pane';
+
+/**
+ * tmux's refusal of a command reaches the client as a notice, after the op
+ * itself resolved: it names no command. A split refusal rolls back every
+ * split and new tab already sent, whose placeholders tmux will never fill;
+ * one not yet sent stays, as does everything on any other notice.
+ */
+export function rollbackRefusedCreations(
+  model: TmuxClientModel,
+  notice: string,
+): { model: TmuxClientModel; rolledBack: RollbackEntry[] } {
+  if (!notice.includes(SPLIT_REFUSAL)) return { model, rolledBack: [] };
+  const refused = model.ops.filter(
+    (o) => (o.op._tag === 'Split' || o.op._tag === 'NewWindow') && o.status !== 'pending',
+  );
+  if (refused.length === 0) return { model, rolledBack: [] };
+  const next = recomputeDerived({
+    ...model,
+    ops: model.ops.filter((o) => !refused.includes(o)),
+  });
+  return {
+    model: next,
+    rolledBack: refused.map((o) => ({ opId: o.id, op: o.op, reason: notice })),
+  };
+}
+
 export function makePendingOp(args: {
   id: OpId;
   op: TmuxOp;
