@@ -427,6 +427,15 @@
       "allow": ["packages/tmuxy-core/src/safe_git.rs"]
     },
     {
+      "id": "a safe_git command run outside safe_git::run",
+      "why": "only run holds the deadline, the output cap and the version gate; a git run another way can park a thread for good",
+      "home": "packages/tmuxy-core/src/safe_git.rs (run)",
+      "regex": "(?<!\\brun\\(\\s*(?:crate::|tmuxy_core::)?)\\bsafe_git::command\\(",
+      "scope": ["packages/"],
+      "ext": [".rs"],
+      "allow": []
+    },
+    {
       "id": "git run by a CLI script",
       "why": "a script's git runs a user's repository with whatever that repository configures",
       "home": "a tmuxy-verbs verb, which runs git through tmuxy_core::safe_git",
