@@ -154,7 +154,10 @@ impl From<tmuxy_core::TmuxError> for Outcome {
 
 impl From<groups::GroupError> for Outcome {
     fn from(e: groups::GroupError) -> Self {
-        Self::Fail(e.to_string())
+        match e {
+            groups::GroupError::NoSuchPane(pane) => gone(pane.as_str()),
+            e => Self::Fail(e.to_string()),
+        }
     }
 }
 
@@ -206,7 +209,8 @@ fn execute(verb: GroupVerb) -> Result<Option<String>, Outcome> {
             Ok(Some(new.to_string()))
         }
         GroupVerb::Close { pane } => {
-            run_all(&groups::close(&read()?, &pane_or_caller(pane)?)?)?;
+            let pane = pane_or_caller(pane)?;
+            run_all(&groups::close(&read_with(&[&pane])?, &pane)?)?;
             Ok(None)
         }
         GroupVerb::Gc => {
@@ -214,7 +218,8 @@ fn execute(verb: GroupVerb) -> Result<Option<String>, Outcome> {
             Ok(None)
         }
         GroupVerb::Switch { pane } => {
-            run_all(&groups::switch(&read()?, &PaneId::parse(&pane)?))?;
+            let pane = PaneId::parse(&pane)?;
+            run_all(&groups::switch(&read_with(&[&pane])?, &pane))?;
             Ok(None)
         }
         GroupVerb::Next { pane, no_wrap } => step(pane, Direction::Next, no_wrap),
@@ -222,7 +227,7 @@ fn execute(verb: GroupVerb) -> Result<Option<String>, Outcome> {
         GroupVerb::Move { pane, index } => {
             let pane = PaneId::parse(&pane)?;
             let index = signed(&index)?;
-            run_all(&groups::move_to(&read()?, &pane, index, &ctx)?)?;
+            run_all(&groups::move_to(&read_with(&[&pane])?, &pane, index, &ctx)?)?;
             Ok(None)
         }
         GroupVerb::Join {
@@ -236,18 +241,24 @@ fn execute(verb: GroupVerb) -> Result<Option<String>, Outcome> {
                 None | Some("") => None,
                 Some(index) => Some(signed(index)?),
             };
-            run_all(&groups::join(&read()?, &pane, &anchor, index, &ctx)?)?;
+            run_all(&groups::join(
+                &read_with(&[&pane, &anchor])?,
+                &pane,
+                &anchor,
+                index,
+                &ctx,
+            )?)?;
             Ok(None)
         }
         GroupVerb::Leave { pane, beside, .. } => {
             let pane = pane_or_caller(pane)?;
             let to = leave_target(beside.as_deref())?;
-            run_all(&groups::leave(&read()?, &pane, &to, &ctx)?)?;
+            run_all(&groups::leave(&read_with(&[&pane])?, &pane, &to, &ctx)?)?;
             Ok(None)
         }
         GroupVerb::All { pane } => {
             let anchor = pane_or_caller(pane)?;
-            let panes = read()?;
+            let panes = read_with(&[&anchor])?;
             let Some(window) = panes.row(&anchor).map(|r| r.window.clone()) else {
                 return Ok(None);
             };
@@ -264,7 +275,7 @@ fn execute(verb: GroupVerb) -> Result<Option<String>, Outcome> {
         }
         GroupVerb::Ungroup { pane } => {
             let anchor = pane_or_caller(pane)?;
-            let panes = read()?;
+            let panes = read_with(&[&anchor])?;
             let Some(group) = panes.group_of(&anchor).cloned() else {
                 return Ok(None);
             };
@@ -306,7 +317,7 @@ fn step(
     no_wrap: bool,
 ) -> Result<Option<String>, Outcome> {
     let pane = pane_or_caller(pane)?;
-    let panes = read()?;
+    let panes = read_with(&[&pane])?;
     let plan = if no_wrap {
         groups::step_within(&panes, &pane, direction)
     } else {
@@ -396,6 +407,21 @@ fn read() -> Result<Panes, Outcome> {
     Ok(Panes::parse(&output))
 }
 
+/// The panes, once every pane of `named` is among them: a verb on a pane
+/// that is not there is exit 3, never a quiet "ok".
+fn read_with(named: &[&PaneId]) -> Result<Panes, Outcome> {
+    let panes = read()?;
+    listed(&panes, named)?;
+    Ok(panes)
+}
+
+fn listed(panes: &Panes, named: &[&PaneId]) -> Result<(), Outcome> {
+    match named.iter().find(|pane| panes.row(pane).is_none()) {
+        Some(pane) => Err(gone(pane.as_str())),
+        None => Ok(()),
+    }
+}
+
 /// The pane `target` names; the current one for `""`.
 fn resolve_pane(target: &str) -> Result<PaneId, Outcome> {
     let mut argv = vec!["display-message".to_string(), "-p".to_string()];
@@ -460,6 +486,20 @@ mod tests {
         assert!(matches!(
             leave_target(Some(&to(&[""]))),
             Err(Outcome::Fail(m)) if m.starts_with("not a pane id")
+        ));
+    }
+
+    #[test]
+    fn a_pane_that_is_not_listed_is_gone() {
+        let panes = Panes::parse("");
+        let pane = PaneId::parse("%999").unwrap();
+        assert!(matches!(
+            listed(&panes, &[&pane]),
+            Err(Outcome::Gone(p)) if p == "%999"
+        ));
+        assert!(matches!(
+            Outcome::from(groups::GroupError::NoSuchPane(pane)),
+            Outcome::Gone(p) if p == "%999"
         ));
     }
 

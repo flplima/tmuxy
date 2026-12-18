@@ -100,7 +100,7 @@ cmd_tab() {
       # The killed tab's parked group members are left in the stash, so the
       # sweep goes in the same command list: a `tab kill` of the caller's own
       # tab ends this shell with it, and a second command would never run.
-      _run_safe "killw$TAB_T \\; run-shell $(shquote "bash $SCRIPTS_DIR/pane-group gc")"
+      _mutate "killw$TAB_T \\; run-shell $(shquote "bash $SCRIPTS_DIR/pane-group gc")"
       _done "tabId=$(json_string "$TAB_ID")"
       ;;
 
@@ -110,7 +110,7 @@ cmd_tab() {
         "") _die_usage "tab index, @id or name required" ;;
       esac
       _tab_t "$1"
-      _run_safe "select-window$TAB_T"
+      _mutate "select-window$TAB_T"
       _done "tabId=$(json_string "$TAB_ID")"
       ;;
 
@@ -119,9 +119,9 @@ cmd_tab() {
         --help|-h) echo "Usage: tmuxy tab $sub"; return ;;
       esac
       if [ "$sub" = next ]; then
-        _run_safe "next-window$CALLER_T"
+        _mutate "next-window$CALLER_T"
       else
-        _run_safe "previous-window$CALLER_T"
+        _mutate "previous-window$CALLER_T"
       fi
       _done
       ;;
@@ -132,7 +132,7 @@ cmd_tab() {
         --) shift ;;
       esac
       [ -n "${1:-}" ] || _die_usage "name required"
-      _run_safe "rename-window$CALLER_T $(operand "$1")"
+      _mutate "rename-window$CALLER_T $(operand "$1")"
       _done "name=$(json_string "$1")"
       ;;
 
@@ -142,9 +142,9 @@ cmd_tab() {
       esac
       local layout="${1:-next}"
       case "$layout" in
-        next) _run_safe "next-layout$CALLER_T" ;;
+        next) _mutate "next-layout$CALLER_T" ;;
         even-horizontal|even-vertical|main-horizontal|main-vertical|tiled|even-h|even-v|main-h|main-v)
-          _run_safe "select-layout$CALLER_T $(operand "$layout")" ;;
+          _mutate "select-layout$CALLER_T $(operand "$layout")" ;;
         *) _die_usage "invalid layout '$layout'. Use next, even-h, even-v, main-h, main-v or tiled" ;;
       esac
       _done "layout=$(json_string "$layout")"
