@@ -118,14 +118,23 @@ cmd_pane_run() {
     echo 'exit "$status"'
   } > "$dir/run.sh"
 
-  local flags="$split$focus"
+  # The label goes in the split's own command list: a fast command's pane
+  # can be gone before a second command could name it. `splitw` without
+  # `-d` makes the new pane current for the commands after it, so with a
+  # label `selectp -l` gives the focus back in place of `-d`.
+  local flags="$split" after=""
+  if [ -n "$label" ]; then
+    after=" \\; set-option -p $OPT_PANE_LABEL $(shquote "$label")"
+    [ -z "$focus" ] || after="$after \\; selectp -l"
+  else
+    flags="$flags$focus"
+  fi
   [ -z "$ratio" ] || flags="$flags -l $ratio%"
   [ -z "$cwd" ] || flags="$flags -c $(shquote "$cwd")"
   local out pane_id
-  out=$(_run_safe "splitw$CALLER_T $flags -P -F '##{pane_id}' $(shquote "bash $dir/run.sh")")
+  out=$(_run_safe "splitw$CALLER_T $flags -P -F '##{pane_id}' $(shquote "bash $dir/run.sh")$after")
   pane_id=$(echo "$out" | grep -o '%[0-9]*' | tail -1 || true)
   [ -n "$pane_id" ] || _fail "$EXIT_FAILED" "tmux created no pane"
-  [ -z "$label" ] || _run_safe "set-option -p -t $pane_id $OPT_PANE_LABEL $(shquote "$label")"
 
   if ! $wait; then
     if [ "$JSON_OUT" = true ]; then
