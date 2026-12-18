@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { pid } from '../../../../test/wire';
 import { TmuxOp } from '../../../../domain/commands';
 import { parseRunRequest, runRequestEvents, takeRunRequest } from '../runRequest';
+import { actionRun } from '../../../actionRuns';
+import { actionDef, CORE_ACTIONS, type CoreActionId } from '../../../../domain/actions/registry';
 
 /** What `tmuxy ui run` sets the focus request to (`ui_layout::run_request`). */
 function request(body: object): string {
@@ -41,5 +43,44 @@ describe('a run request from `tmuxy ui run`', () => {
     expect(takeRunRequest(value)).toEqual([]);
     expect(parseRunRequest('run:not-json')).toBeNull();
     expect(parseRunRequest('left')).toBeNull();
+  });
+
+  it('refuses an action that sends into a pane or changes the send question, and says so', () => {
+    for (const action of [
+      'core.send-ask.toggle',
+      'core.pane.paste',
+      'core.pane.clear',
+      'core.preview.close',
+    ]) {
+      const parsed = parseRunRequest(request({ action, paneId: '%3' }));
+      expect(parsed && runRequestEvents(parsed)).toEqual([
+        { type: 'NOTIFY', text: expect.stringContaining(action), kind: 'error' },
+      ]);
+    }
+  });
+
+  it('marks every action whose run types, pastes or sends keys into a pane', () => {
+    const intoPane = new Set([
+      'SendKeys',
+      'SendText',
+      'PasteText',
+      'PasteBuffer',
+      'ClearPane',
+      'InterruptOrEof',
+      'SendPreviewLine',
+      'SendMouse',
+      'AnswerAsk',
+      'AnswerOffer',
+    ]);
+    for (const id of Object.keys(CORE_ACTIONS) as CoreActionId[]) {
+      const run = actionRun(id, { paneId: pid('%3') });
+      const op =
+        run.kind === 'op'
+          ? run.op
+          : run.kind === 'event' && run.event.type === 'DISPATCH_OP'
+            ? run.event.op
+            : null;
+      if (op && intoPane.has(op._tag)) expect([id, actionDef(id).input]).toEqual([id, true]);
+    }
   });
 });

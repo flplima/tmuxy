@@ -95,6 +95,12 @@ export interface ActionDef {
   readonly chord?: string;
   /** It ends something that does not come back, and asks nothing first. */
   readonly destructive?: boolean;
+  /**
+   * It types, pastes or sends keys into a pane, or changes whether the user
+   * is asked before a send: only the user's own click or key runs it, never a
+   * run request (`tmuxy ui run`).
+   */
+  readonly input?: boolean;
 }
 
 export const argString = (args: ActionArgs, name: string): string => String(args[name] ?? '');
@@ -154,8 +160,14 @@ export const CORE_ACTIONS = {
   'core.pane.copy-mode': paneOp('Copy Mode', COPY_MODE_ICON, 'pane-copy-mode', () =>
     TmuxOp.EnterCopyMode({ paneId: null }),
   ),
-  'core.pane.paste': paneOp('Paste', 'paste', 'pane-paste', () => TmuxOp.PasteBuffer()),
-  'core.pane.clear': paneOp('Clear Screen', 'clear', 'pane-clear', () => TmuxOp.ClearPane()),
+  'core.pane.paste': {
+    ...paneOp('Paste', 'paste', 'pane-paste', () => TmuxOp.PasteBuffer()),
+    input: true,
+  },
+  'core.pane.clear': {
+    ...paneOp('Clear Screen', 'clear', 'pane-clear', () => TmuxOp.ClearPane()),
+    input: true,
+  },
   'core.pane.zoom': paneOp('Zoom Pane', 'zoom', 'view-zoom', () =>
     TmuxOp.ZoomToggle({ paneId: null }),
   ),
@@ -197,6 +209,7 @@ export const CORE_ACTIONS = {
     scope: 'pane',
     menu: 'widget:preview-close',
     chord: 'ctrl+c',
+    input: true,
   },
 
   // Tab
@@ -424,6 +437,7 @@ export const CORE_ACTIONS = {
     title: 'Ask Before Sending Keys',
     scope: 'none',
     menu: 'view-send-ask',
+    input: true,
   },
   'core.notify.toggle': {
     title: 'Notify When a Pane Needs You',
