@@ -15,7 +15,7 @@ const {
   waitForPaneCount,
   waitForCondition,
 } = require('./helpers');
-const { tmuxyCli, tmuxyCliAsync, TMUXY_CLI } = require('./helpers/cli');
+const { declarePaneState, tmuxyCli, tmuxyCliAsync, TMUXY_CLI } = require('./helpers/cli');
 
 /**
  * `tmuxy agent spawn` puts an agent in the caller's own tab with its task.
@@ -195,7 +195,7 @@ describeE2E('Scenario: an orchestrator spawns an agent into its own tab', {}, (c
       expect(typeof read.at).toBe('number');
 
       // `agent wait --json` hands the report over with the state.
-      tmuxyCli(['pane', 'state', 'idle', child]);
+      declarePaneState(child, 'idle');
       const waited = JSON.parse(
         tmuxyCli(['agent', 'wait', 'reporter', '--now', '--json', '--for', '10s']),
       );

@@ -158,8 +158,25 @@ function agentHookEvent(agent, event, payload, pane) {
   });
 }
 
+/**
+ * A pane's state as its agent's hook declares it: `agent-hook` writes
+ * `@tmuxy-pane-state` straight to tmux. `tmuxy pane state` sets only the
+ * pane it runs in, and the suite runs in none.
+ *
+ * @param {string} paneId - The pane, by id
+ * @param {string} state - A pane state word, or `clear` to unset it
+ */
+function declarePaneState(paneId, state) {
+  tmuxRunAsOperator(
+    state === 'clear'
+      ? `set-option -p -u -t ${paneId} @tmuxy-pane-state`
+      : `set-option -p -t ${paneId} @tmuxy-pane-state ${state}`,
+  );
+}
+
 module.exports = {
   agentHookEvent,
+  declarePaneState,
   tmuxRun,
   tmuxRunAsOperator,
   tmuxyCli,

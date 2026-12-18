@@ -81,11 +81,11 @@ cmd_pane() {
 
     state)
       # Declare what this pane is doing, for the sidebar tree to draw. Any
-      # process can call it — an agent's hooks, a shell's precmd/preexec, a
-      # build script on failure. The words are core's `PaneStateName`, read
-      # exactly as written by the UI, the push notification and the screen
-      # corrector alike, so a near-miss is refused here instead of reading as
-      # `idle` everywhere.
+      # process in the pane can call it — an agent's hooks, a shell's
+      # precmd/preexec, a build script on failure. The words are core's
+      # `PaneStateName`, read exactly as written by the UI, the push
+      # notification and the screen corrector alike, so a near-miss is
+      # refused here instead of reading as `idle` everywhere.
       if [ "${1:-}" = explain ]; then
         shift
         # Where the state came from: Rust reads the pane and the rules.
@@ -106,6 +106,9 @@ cmd_pane() {
           --help|-h)
             echo "Usage: tmuxy pane state <$PANE_STATE_WORDS|clear> [target]"
             echo "       tmuxy pane state explain [target] [--json]"
+            echo
+            echo "Sets the state of the pane it runs in; a target naming any other pane"
+            echo "is refused. explain reads any pane."
             return
             ;;
           *) if [ -z "$value" ]; then value="$arg"; else target="$arg"; fi ;;
@@ -117,14 +120,17 @@ cmd_pane() {
         [ "$value" != "$word" ] || known=true
       done
       $known || _die_usage "unknown pane state '$value' (one of: ${PANE_STATE_WORDS//|/, }, clear)"
-      # `set-option -p` with no target resolves against tmux's idea of the
-      # current pane, which under run-shell is the ACTIVE one, not the caller.
+      # Only the caller's own pane: a send into a pane is refused while it
+      # says it needs the user, so lowering another pane's needs-input would
+      # open its prompt to keys.
+      local own
+      own="$(verified_own_pane "${TMUXY_CALLER_PANE:-}")"
+      [ -n "$own" ] || _fail "$EXIT_FAILED" "run this inside the pane whose state it is"
       if [ -n "$target" ]; then
         target="$(_resolve_target "$target")" || exit $?
-      else
-        target="${TMUX_PANE:-}"
+        [ "$target" = "$own" ] || _fail "$EXIT_FAILED" "a pane's state is its own to set (you are in $own)"
       fi
-      [ -n "$target" ] || _die_usage "no pane to target (pass a target or run inside a pane)"
+      target="$own"
       if [ "$value" = clear ]; then
         _mutate "set-option -p -u -t $(shquote "$target") $OPT_PANE_STATE"
       else

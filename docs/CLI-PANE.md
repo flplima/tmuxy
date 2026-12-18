@@ -267,6 +267,9 @@ first; --retract takes one back before any of it is sent.
 ```text
 Usage: tmuxy pane state <needs-input|error|unread|working|idle|clear> [target]
        tmuxy pane state explain [target] [--json]
+
+Sets the state of the pane it runs in; a target naming any other pane
+is refused. explain reads any pane.
 ```
 
 ### `tmuxy pane restore-cmd`

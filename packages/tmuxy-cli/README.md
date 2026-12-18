@@ -61,7 +61,8 @@ server <verb>`); the script resolves its target and caller and forwards.
   [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md)).
 - **`tmuxy pane state <word>` takes only the words core knows** (the
   `PaneStateName` list generated into `_options`, plus `clear`); any other
-  word is a usage error, exit 2, and nothing is written.
+  word is a usage error, exit 2, and nothing is written. It sets only the
+  caller's own pane (`verified_own_pane`), as `report` and `restore-cmd` do.
 - **`tmuxy run` allows tmux's reads** — `show-environment` and
   `show-prompt-history` like `list-panes` or `show-options` — and the
   arranging commands (`ARRANGE_VERBS`), and refuses the rest

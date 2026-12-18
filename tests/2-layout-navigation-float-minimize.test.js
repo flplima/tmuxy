@@ -13,8 +13,8 @@ const {
   waitForNoModal,
   focusedFloatPaneId,
   openFloatFromCli,
-  tmuxyCli,
 } = require('./helpers/layout-helpers');
+const { declarePaneState } = require('./helpers/cli');
 
 // ==================== Scenario 6f: Minimized floats ====================
 
@@ -130,10 +130,10 @@ describeE2E('Scenario 6f: Minimized floats', {}, (ctx) => {
 
     await faceBecomes('icon');
     for (const state of ['working', 'needs-input', 'error']) {
-      tmuxyCli(['pane', 'state', state, floatId]);
+      declarePaneState(floatId, state);
       await faceBecomes(state);
     }
-    tmuxyCli(['pane', 'state', 'clear', floatId]);
+    declarePaneState(floatId, 'clear');
     await faceBecomes('icon');
 
     await ctx.page.click(`[data-float-pill="${floatId}"] .float-queue-close`);
