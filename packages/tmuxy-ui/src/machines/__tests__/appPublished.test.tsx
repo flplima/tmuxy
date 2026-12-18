@@ -21,6 +21,8 @@ afterEach(() => {
 });
 
 describe('the app published for tests', () => {
+  // The whole app renders: about 5 s alone, twice that beside other test
+  // files, past vitest's 5 s default.
   it('already holds a key typed the moment it appears', async () => {
     let heldWhenPublished: number | null = null;
     let published: unknown;
@@ -48,5 +50,5 @@ describe('the app published for tests', () => {
 
     expect(published).toBeDefined();
     expect(heldWhenPublished).toBe(1);
-  });
+  }, 30_000);
 });
