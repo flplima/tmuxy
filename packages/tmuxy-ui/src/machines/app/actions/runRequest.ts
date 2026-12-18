@@ -9,7 +9,7 @@
 import { Schema } from 'effect';
 import type { AppMachineEvent } from '../../types/events';
 import { PaneId } from '../../../domain/ids';
-import { isCoreActionId, type ActionArgs } from '../../../domain/actions/registry';
+import { actionDef, isCoreActionId, type ActionArgs } from '../../../domain/actions/registry';
 import { UI_RUN_REQUEST_PREFIX } from '../../../domain/tmuxyConstants.gen';
 import { actionRun } from '../../actionRuns';
 
@@ -45,7 +45,9 @@ export function parseRunRequest(value: string): RunRequest | null {
  * The events that run `request`, as its menu entry would: an op on the pane
  * it names (picked first, as a context menu does), an app event, or a plugin
  * action. An action only a menu surface can run (a dialog, a field, a native
- * call) is said, not run.
+ * call) is said, not run, and so is one that sends into a pane or changes
+ * the send question (`input` in the registry): a program in a pane may
+ * arrange and show things, never type where the user did not.
  */
 export function runRequestEvents(request: {
   action: string;
@@ -64,6 +66,9 @@ export function runRequestEvents(request: {
         paneId,
       },
     ];
+  }
+  if (actionDef(action).input) {
+    return [{ type: 'NOTIFY', text: `${action} runs from the app only`, kind: 'error' }];
   }
   const run = actionRun(action, { paneId }, args);
   switch (run.kind) {
