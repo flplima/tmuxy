@@ -54,6 +54,8 @@ import { SmoothCursor } from './components/terminal/SmoothCursor';
 import { Snackbar } from './components/Snackbar';
 import { CommandPalette } from './components/palette/CommandPalette';
 import { KeyRow } from './components/phone/KeyRow';
+import { PhoneCompose } from './components/phone/PhoneCompose';
+import { useComposeHold } from './components/phone/useComposeHold';
 import {
   useCursorInView,
   usePhoneZoomScroll,
@@ -206,7 +208,9 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
   // is the terminal and the keys, and the bottom view a sheet under them
   // whose handle zooms the terminal or raises the sheet over the page
   // (PhoneDivider).
-  const phoneKeys = showLayout && <KeyRow />;
+  // Held here: turning the phone remounts the key row, and the sheet stays open.
+  const compose = useComposeHold();
+  const phoneKeys = showLayout && <KeyRow compose={compose} />;
   // The grid and tmux's status line are one picture: zoomed (`phoneZoom`
   // past 1) it is scaled in the browser inside a viewport that scrolls
   // sideways, and the terminal box scrolls up and down when it does not fit.
@@ -280,6 +284,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
           home indicator (standalone.css says why). */}
       {phone && <div className="edge-band edge-band-top" aria-hidden="true" />}
       {phone && <div className="edge-band edge-band-bottom" aria-hidden="true" />}
+      {phone && showLayout && <PhoneCompose compose={compose} />}
       {showLayout && <CommandPalette />}
       {overlayMode && (
         <ConnectionOverlay

@@ -163,5 +163,50 @@ describeE2E(
       await tapBox(await boxOf('.compose-sheet-close'));
       await closed('× to close the sheet again');
     }, 120000);
+
+    // Turning the phone moves the key row to the bottom of a flat layout. The
+    // sheet is not the row's: it stays open, the same text box keeps the
+    // focus (so the phone keyboard stays up) and the text written so far.
+    test('turning the phone sideways with the sheet open keeps it open, focused and written in', async () => {
+      await ctx.setupPage();
+      await waitForPhoneGrid(ctx.page);
+      const page = ctx.page;
+      const sheetOpen = () =>
+        page.evaluate(() => document.querySelector('.compose-sheet-input') !== null);
+      await hold(page, await keyRowCentre(page, '⌨'), sheetOpen, 'a hold on ⌨ to open the sheet');
+      await waitForCondition(
+        page,
+        () =>
+          page.evaluate(() => document.activeElement?.classList.contains('compose-sheet-input')),
+        5000,
+        'the sheet’s text box to take the focus',
+      );
+      const draft = `turned ${Date.now()}`;
+      await typeOnVirtualKeyboard(page, draft);
+      await page.evaluate(() => {
+        document.querySelector('.compose-sheet-input').dataset.before = 'turn';
+      });
+
+      await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+      let seen = null;
+      await waitForCondition(
+        page,
+        async () => {
+          seen = await page.evaluate(() => {
+            const input = document.querySelector('.compose-sheet-input');
+            return {
+              sideways: document.querySelector('.app-body.is-landscape') !== null,
+              same: input?.dataset.before === 'turn',
+              focused: document.activeElement === input,
+              value: input?.value ?? null,
+            };
+          });
+          return seen.sideways && seen.same && seen.focused && seen.value === draft;
+        },
+        10000,
+        () => `the sheet open across the turn (last: ${JSON.stringify(seen)})`,
+      );
+      await page.setViewportSize(PHONE);
+    }, 60000);
   },
 );

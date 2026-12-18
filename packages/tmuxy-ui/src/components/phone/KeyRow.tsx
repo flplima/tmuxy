@@ -15,7 +15,7 @@
  * pane as the phone keyboard would (`infra/dictation`); it is lit while it
  * listens, and a second tap stops it.
  *
- * Held, ⌨ opens the compose sheet instead (ComposeSheet.tsx, useComposeHold.ts):
+ * Held, ⌨ opens the compose sheet instead (PhoneCompose.tsx, useComposeHold.ts):
  * the whole screen to write in with the phone keyboard's autocorrect and
  * suggestions, pasted into the active pane at once.
  *
@@ -44,15 +44,12 @@ import {
   tapModifier,
 } from '../../infra/dom/keyLatch';
 import { createKeyRepeat } from './keyRepeat';
-import { ComposeSheet } from './ComposeSheet';
-import { useComposeHold } from './useComposeHold';
+import type { ComposeHold } from './useComposeHold';
 import { holdMobileKeyboard, toggleMobileKeyboard, typeText } from '../../infra/dom/mobileKeyboard';
 import { createDictation } from '../../infra/dictation';
 import { useAppSelector, useAppSend } from '../../machines/appHooks';
 import { selectKeyBindings, selectPrefixActive } from '../../machines/selectors/ui';
-import { selectPaneById } from '../../machines/selectors/panesAndSidebars';
 import { runRequestEvents } from '../../machines/app/actions/runRequest';
-import { TmuxOp } from '../../domain/commands';
 import { phoneKeys } from '../../domain/ui/phoneAreas';
 import { MenuIcon } from '../menus/MenuIcons';
 import { rowKeyName, rowKeys, type RowKey } from './rowKeys';
@@ -88,7 +85,8 @@ function arrowAt(x: number, y: number): string | null {
   return el?.getAttribute('data-arrow') ?? null;
 }
 
-export const KeyRow = memo(function KeyRow() {
+/** `compose` is the App's: the sheet outlives the row, which turning the phone remounts. */
+export const KeyRow = memo(function KeyRow({ compose }: { compose: ComposeHold }) {
   const rowRef = useRef<HTMLDivElement>(null);
   // A touch presses on pointerup; the click it may still raise is that press's.
   const touched = useRef(false);
@@ -112,15 +110,6 @@ export const KeyRow = memo(function KeyRow() {
   const repeat = useMemo(() => createKeyRepeat(pressKey), []);
   const layout = useAppSelector((ctx) => ctx.uiLayout);
   const keys = useMemo(() => rowKeys(phoneKeys(layout)), [layout]);
-  const activePane = useAppSelector((ctx) =>
-    activePaneId ? selectPaneById(ctx, activePaneId) : undefined,
-  );
-
-  const compose = useComposeHold();
-  const sendComposed = (text: string) => {
-    if (!activePaneId) return;
-    send({ type: 'DISPATCH_OP', op: TmuxOp.PasteText({ target: activePaneId, text }) });
-  };
 
   const press = (k: RowKey) => {
     const p = k.press;
@@ -202,18 +191,6 @@ export const KeyRow = memo(function KeyRow() {
       aria-label="Keys"
       style={{ '--key-row-count': keys.length } as CSSProperties}
     >
-      {compose.composing && (
-        <ComposeSheet
-          title={
-            activePane
-              ? `Send to pane ${activePane.tmuxId} - ${activePane.command}`
-              : 'Send to the pane'
-          }
-          inputRef={compose.inputRef}
-          onSend={sendComposed}
-          onClose={compose.close}
-        />
-      )}
       {keys.map((k) => {
         const p = k.press;
         const pressed =
