@@ -10,7 +10,9 @@ _resolve_tab() {
   esac
   rows="$(_tmux_read list-windows -a -F $'#{window_id}\t#{window_name}\t#{session_name}' 2>/dev/null)" || rc=$?
   _exit_if_no_server "$rc"
-  matches="$(printf '%s\n' "$rows" | awk -F'\t' -v want="$target" '$2 == want { print $1 "\t" $3 }')"
+  # The name reaches awk through the environment: `-v` would read the
+  # escapes in it, and `a\b` would name no tab.
+  matches="$(printf '%s\n' "$rows" | want="$target" awk -F'\t' '$2 == ENVIRON["want"] { print $1 "\t" $3 }')"
   [ -n "$matches" ] || _fail "$EXIT_TARGET" "no tab named '$target'"
   count="$(printf '%s\n' "$matches" | wc -l | tr -d ' ')"
   if [ "$count" -ne 1 ]; then

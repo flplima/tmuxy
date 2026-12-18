@@ -40,3 +40,23 @@ describe('a target tmux cannot find', () => {
     });
   });
 });
+
+// awk's `-v` reads escapes in a value: `a\b` was looked for as `a`, a
+// backspace and `b`, and never found.
+describe('a name holding a backslash', () => {
+  test('names its pane', () => {
+    const { exitCode, stdout } = runCLI(['pane', 'kill', 'a\\b', '--json'], {
+      env: { MOCK_TMUX_LABELS: '%4\\ta\\\\b\\tnpm\\tmain:1' },
+    });
+    expect(exitCode).toBe(0);
+    expect(JSON.parse(stdout)).toEqual({ ok: true, paneId: '%4' });
+  });
+
+  test('names its tab', () => {
+    const { exitCode, stdout } = runCLI(['tab', 'select', 'a\\b', '--json'], {
+      env: { MOCK_TMUX_TAB_NAMES: '@3\\ta\\\\b\\tmain' },
+    });
+    expect(exitCode).toBe(0);
+    expect(JSON.parse(stdout)).toEqual({ ok: true, tabId: '@3' });
+  });
+});
