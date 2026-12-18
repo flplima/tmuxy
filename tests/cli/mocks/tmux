@@ -67,8 +67,12 @@ display_answer() {
     *'#{pane_pid}'*) echo "${MOCK_TMUX_PANE_PID:-}" ;;
     # `pane send` names the caller after the program in front in its pane.
     *'#{pane_current_command}'*) echo "${MOCK_TMUX_PANE_COMMAND:-}" ;;
-    # `pane wait` polls whether the program has exited, and how.
-    *'#{pane_dead}'*) printf '%s\t%s\n' "${MOCK_TMUX_PANE_DEAD:-0}" "${MOCK_TMUX_PANE_DEAD_STATUS:-0}" ;;
+    # `pane wait` polls whether the program has exited, and how: its status,
+    # or for a program a signal ended, no status and the signal's number.
+    *'#{pane_dead}'*'#{pane_dead_signal}'*)
+      printf '%s\t%s\t%s\n' "${MOCK_TMUX_PANE_DEAD:-0}" "${MOCK_TMUX_PANE_DEAD_STATUS-0}" "${MOCK_TMUX_PANE_DEAD_SIGNAL:-}"
+      ;;
+    *'#{pane_dead}'*) printf '%s\t%s\n' "${MOCK_TMUX_PANE_DEAD:-0}" "${MOCK_TMUX_PANE_DEAD_STATUS-0}" ;;
     *'#{session_name}'*) echo "${MOCK_TMUX_SESSION:-}" ;;
     *'#{@tmuxy-group-id}'*) echo "${MOCK_TMUX_GROUP_ID:-}" ;;
     # A float's spot (`Spot::pane_read`): the pane's own id first.

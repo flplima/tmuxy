@@ -54,7 +54,7 @@ tmuxy session new --json
 | 5    | Sent, but what was waited for after it did not happen (`pane send --wait`) |
 | 130  | Interrupted                                                                |
 
-`pane run --wait` and `pane wait` exit with the program's own status instead.
+`pane run --wait` and `pane wait` exit with the program's own status instead. A program a signal ended (a crash, `kill -9`) answers 128 plus the signal's number, as a shell does.
 
 ## Wait, don't poll
 

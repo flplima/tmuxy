@@ -60,3 +60,26 @@ describe('a name holding a backslash', () => {
     expect(JSON.parse(stdout)).toEqual({ ok: true, tabId: '@3' });
   });
 });
+
+// tmux leaves `pane_dead_status` empty for a program a signal ended, and
+// says which signal: read as 0, a crash or a `kill -9` was a success.
+describe('pane wait on a program a signal ended', () => {
+  test('exits 128 plus the signal, as a shell reports it', () => {
+    const { exitCode, stdout } = runCLI(['pane', 'wait', '%4', '--json'], {
+      env: {
+        MOCK_TMUX_PANE_DEAD: '1',
+        MOCK_TMUX_PANE_DEAD_STATUS: '',
+        MOCK_TMUX_PANE_DEAD_SIGNAL: '9',
+      },
+    });
+    expect(exitCode).toBe(137);
+    expect(JSON.parse(stdout)).toEqual({ ok: false, paneId: '%4', status: 137 });
+  });
+
+  test('a dead pane that says neither is a failure, never 0', () => {
+    const { exitCode } = runCLI(['pane', 'wait', '%4'], {
+      env: { MOCK_TMUX_PANE_DEAD: '1', MOCK_TMUX_PANE_DEAD_STATUS: '' },
+    });
+    expect(exitCode).toBe(1);
+  });
+});
