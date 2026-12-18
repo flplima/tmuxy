@@ -51,9 +51,13 @@ export const SHELLS = [
   'xonsh',
 ] as const;
 
-/** `1` while the program in front of a pane is one of them (`tmux_formats::shell_in_front`). */
-export const SHELL_IN_FRONT =
-  '#{||:#{==:#{pane_current_command},sh},#{||:#{==:#{pane_current_command},bash},#{||:#{==:#{pane_current_command},zsh},#{||:#{==:#{pane_current_command},fish},#{||:#{==:#{pane_current_command},dash},#{||:#{==:#{pane_current_command},ksh},#{||:#{==:#{pane_current_command},mksh},#{||:#{==:#{pane_current_command},tcsh},#{||:#{==:#{pane_current_command},csh},#{||:#{==:#{pane_current_command},nu},#{||:#{==:#{pane_current_command},elvish},#{==:#{pane_current_command},xonsh}}}}}}}}}}}}';
+/** `1` while the shell a pane was started as is in front of it (`empty_prompt::own_shell_in_front`). */
+export const OWN_SHELL_IN_FRONT =
+  '#{&&:#{||:#{==:#{pane_current_command},sh},#{||:#{==:#{pane_current_command},bash},#{||:#{==:#{pane_current_command},zsh},#{||:#{==:#{pane_current_command},fish},#{||:#{==:#{pane_current_command},dash},#{||:#{==:#{pane_current_command},ksh},#{||:#{==:#{pane_current_command},mksh},#{||:#{==:#{pane_current_command},tcsh},#{||:#{==:#{pane_current_command},csh},#{||:#{==:#{pane_current_command},nu},#{||:#{==:#{pane_current_command},elvish},#{==:#{pane_current_command},xonsh}}}}}}}}}}}},#{||:#{==:#{pane_start_command},#{default-command}},#{==:#{pane_start_command},"#{default-command}"}}}';
+
+/** The `sh` test that holds while a pane's shell waits at its line editor (`empty_prompt::SHELL_HOLDS_TERMINAL`). */
+export const SHELL_HOLDS_TERMINAL =
+  't=$(ps -o tpgid= -p #{pane_pid}) && g=$(ps -o pgid= -p #{pane_pid}) && [ -n "$t" ] && [ $t -eq $g ] && stty -a <#{pane_tty} | grep -q -- -icanon';
 
 /** The window types tmuxy's chrome is tagged with (`WindowType`); an untagged window is a tab. */
 export const CHROME_WINDOW_TYPES = ['float', 'sidebar-left', 'sidebar-right', 'hidden'] as const;

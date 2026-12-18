@@ -17,6 +17,7 @@ import {
   openFloat,
   sidebarWindowCommand,
   list,
+  interruptOrEof,
   literalText,
   mouseReports,
   type MouseReport,
@@ -38,7 +39,7 @@ import {
   enterCopyMode,
 } from './commandHelpers';
 import type { PanelPlacement, SidebarOpening } from './panelTypes';
-import { LEFT_SIDEBAR_WIDGET, SHELL_IN_FRONT, SIDEBAR_WINDOW_PREFIX } from './tmuxyConstants.gen';
+import { LEFT_SIDEBAR_WIDGET, SIDEBAR_WINDOW_PREFIX } from './tmuxyConstants.gen';
 
 /** tmuxy's config chain (the server sources its own); never `~/.tmux.conf`. */
 export const CONFIG_FILE = '$TMUXY_ENTRY_CONF';
@@ -145,8 +146,8 @@ type TmuxOpFields = StackOps & {
     readonly singlePane?: true;
   };
   /**
-   * Ctrl+C at what looks like an empty shell prompt: EOF (`C-d`) while tmux
-   * finds a shell in front of the pane, which the shell exits on only when
+   * Ctrl+C at what looks like an empty shell prompt: EOF (`C-d`) while the
+   * pane's own shell waits at its line editor, which exits on it only when
    * its line is empty, and the interrupt (`C-c`) to anything else.
    */
   InterruptOrEof: { readonly paneId: PaneId };
@@ -323,7 +324,7 @@ function spell(op: TmuxOp): string {
     case 'PasteText':
       return pastedText(op.target, op.text, op.singlePane);
     case 'InterruptOrEof':
-      return `if-shell -F -t ${op.paneId} '${SHELL_IN_FRONT}' { send-keys -t ${op.paneId} C-d } { send-keys -t ${op.paneId} C-c }`;
+      return interruptOrEof(op.paneId);
     case 'SendPreviewLine':
       return previewLine(op.paneId, op.json);
     case 'SendMouse':

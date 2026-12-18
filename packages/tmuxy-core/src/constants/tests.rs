@@ -73,6 +73,29 @@ fn the_window_subscription_watches_each_tmuxy_window_column() {
     assert!(!command.contains(tmux_options::FOCUS_REQUEST), "{command}");
 }
 
+/// The terminal check is run by `sh`, so the only formats in it are the two
+/// tmux makes itself: a name or a title a program chose would run as code.
+/// It is one quoted word of the UI's line, so it holds no quote of its own.
+#[test]
+fn the_terminal_check_hands_sh_nothing_a_program_chose() {
+    let test = empty_prompt::SHELL_HOLDS_TERMINAL;
+    let formats: Vec<&str> = test
+        .match_indices("#{")
+        .map(|(at, _)| &test[at..at + test[at..].find('}').expect("a format closes") + 1])
+        .collect();
+    assert_eq!(
+        formats,
+        ["#{pane_pid}", "#{pane_pid}", "#{pane_tty}"],
+        "{test}"
+    );
+    assert!(!test.contains("#("), "{test}");
+    assert!(!test.contains(['\'', '\\']), "{test}");
+    assert!(
+        empty_prompt::own_shell_in_front().contains(&tmux_formats::shell_in_front()),
+        "the pane's own shell is a shell in front first"
+    );
+}
+
 /// The shell check names every shell once, as one tmux format of nested
 /// binary `||`s, so tmux 3.2 (whose `||` takes two arguments) reads it.
 #[test]

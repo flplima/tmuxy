@@ -66,6 +66,8 @@ pub const STASH_SESSION: &str = "__tmuxy_stash";
 
 pub mod tmux_formats;
 
+pub mod empty_prompt;
+
 pub mod control_events;
 
 /// Rows of emulator-side scrollback kept per pane.

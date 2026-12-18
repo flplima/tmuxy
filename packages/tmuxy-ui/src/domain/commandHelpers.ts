@@ -1,6 +1,6 @@
 import { realId, type PaneId, type WindowId } from './ids';
 import type { PanelCwd, PanelPlacement } from './panelTypes';
-import { asciiJson, withoutControls } from './textEscapes';
+import { asciiJson, tmuxDoubleQuoted, withoutControls } from './textEscapes';
 import { CUSTOMIZE_TAB_NAME, CUSTOMIZE_WIDGET_NAME } from './paneWidget';
 import { isPluginName } from './plugins';
 // PASTE_BUFFER: named, so a paste never replaces the buffer the user last
@@ -8,11 +8,13 @@ import { isPluginName } from './plugins';
 import {
   CLI_PATH,
   CUSTOMIZE_WIDGET,
+  OWN_SHELL_IN_FRONT,
   PANE_OPTIONS,
   PANE_PREVIEWS,
   PASTE_BUFFER,
   SCRIPT_EFFECT_TAGS,
   SCRIPTS_DIR,
+  SHELL_HOLDS_TERMINAL,
   STASH_SESSION,
 } from './tmuxyConstants.gen';
 
@@ -217,30 +219,6 @@ export function literalText(to: string, text: string): string {
   return commands.join('\n');
 }
 
-const PLAIN_IN_DOUBLE_QUOTES = /^[A-Za-z0-9 !%&'()*+,\-./:<=>?@[\]^_`|]$/;
-
-const utf8 = new TextEncoder();
-
-/**
- * `text` as a double-quoted tmux string, every character outside a plain set
- * an octal byte escape (`\012` for a newline). The escapes cover what tmux's parser would otherwise read as syntax — the
- * quote, `\`, `$` and `~` (expanded inside double quotes), `;`, the `#{`
- * of a format — and, above all, the newline: control mode reads one command
- * per line, so a raw one would end the command there. Non-ASCII goes as its
- * UTF-8 bytes, which tmux reassembles.
- */
-export function tmuxDoubleQuoted(text: string): string {
-  let out = '';
-  for (const ch of text) {
-    if (PLAIN_IN_DOUBLE_QUOTES.test(ch)) {
-      out += ch;
-      continue;
-    }
-    for (const byte of utf8.encode(ch)) out += '\\' + byte.toString(8).padStart(3, '0');
-  }
-  return `"${out}"`;
-}
-
 /**
  * The command lines that paste `text` into `to` the way a terminal pastes.
  *
@@ -280,6 +258,12 @@ function staged(buffer: string, text: string): string[] {
     commands.push(`set-buffer ${append}-b ${buffer} ${operand(chunk, tmuxDoubleQuoted)}`);
   }
   return commands;
+}
+
+/** Ctrl+C at what looks like an empty prompt: EOF to a pane's own shell at its line editor, the interrupt to anything else. */
+export function interruptOrEof(pane: PaneId): string {
+  const key = (name: string) => `{ send-keys -t ${pane} ${name} }`;
+  return `if-shell -F -t ${pane} '${OWN_SHELL_IN_FRONT}' { if-shell -t ${pane} '${SHELL_HOLDS_TERMINAL}' ${key('C-d')} ${key('C-c')} } ${key('C-c')}`;
 }
 
 /**

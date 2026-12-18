@@ -155,7 +155,7 @@ On Linux an app key is `Ctrl+Shift` and a letter, as in other Linux terminals: a
 
 A tmux binding of your own wins over an app key: `bind -n C-t …` in `tmuxy.conf` takes `Ctrl+Shift+T` as well (tmux sees the same `Ctrl+t`), and `bind -n M-t …` takes `Cmd+T`. A plugin's `[[keys]]` is a tmux binding too. `Cmd+Q`, `Cmd+H` and `Cmd+M` are macOS's own. The app keys from New tab to Customize, and Close the window, are on main, not in a release yet.
 
-Plain `Ctrl+C` stays the interrupt. At an empty shell prompt it ends the shell, which closes the pane, or the tab when the pane is its only one. The command palette keys and `Ctrl+C` closing a pane are on main, not in a release yet.
+Plain `Ctrl+C` stays the interrupt. At an empty shell prompt it ends the shell, which closes the pane, or the tab when the pane is its only one. A program, a shell script that asks a question and a shell started inside the shell get the interrupt. The command palette keys and `Ctrl+C` closing a pane are on main, not in a release yet.
 
 When a pane asks "Allow?" (see [[Send Permissions]]), `↑` `↓` or `1` `2` move, `Enter` answers and `Escape` declines.
 
