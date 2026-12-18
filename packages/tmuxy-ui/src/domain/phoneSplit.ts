@@ -11,7 +11,7 @@
  * keep their size and fade to dark under it; released past a quarter of the
  * way, or flicked, it covers them to the top of the screen (`collapsed`),
  * anything less goes back down. Covered, a drag down lowers it, by the same
- * rule the other way.
+ * rule the other way, and stops at rest: the zoom is for a drag begun there.
  *
  * The zoom is the one a double tap sets (twice the size, or back), so the
  * handle moves with it. Both are kept per device (infra/prefs.ts). */
@@ -65,7 +65,8 @@ export function dragSplit(drag: SplitDrag, dy: number): SplitPosition {
   const { start, base, room } = drag;
   const cover = sheetRise(drag);
   if (base <= 0) return { zoom: start.zoom, lift: start.collapsed ? cover : 0 };
-  const most = Math.max(0, room - base);
+  // A drag that began on the raised sheet closes it, and goes no further.
+  const most = start.collapsed ? 0 : Math.max(0, room - base);
   const at = Math.min(most, Math.max(-cover, placeOf(start, base, cover) + dy));
   return { zoom: 1 + Math.max(0, at) / base, lift: Math.max(0, -at) };
 }
