@@ -103,7 +103,7 @@ describeE2E('Scenario: an unpinned command lands in the tab on screen', {}, (ctx
       .sort((a, b) => a.index - b.index)[0]?.id;
 
     // 1. The split belongs to the tab on screen.
-    await prefixNoPaneClick('5', true);
+    await prefixNoPaneClick('%', true);
     await waitForCondition(
       page,
       async () => ((await panesByWindow())[target] || []).length === before[target].length + 1,
