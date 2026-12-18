@@ -36,10 +36,22 @@ export const PHONE_LANDSCAPE_KEYS = 27;
 
 /**
  * tmux's status line under the grid: the desktop's line in its small type,
- * 80% of the phone's terminal font, on a row just tall enough for it — some
- * 6 to 9px of type, upright or sideways (styles mirror it).
+ * 80% of the phone's terminal font (styles/phone.css mirrors it), on a row
+ * at least this tall: a phone's 6 to 9px of type fits it.
  */
 export const PHONE_STATUS_HEIGHT = 12;
+
+/** The status line's type, as a part of the terminal's. */
+const PHONE_STATUS_TYPE = 0.8;
+
+/**
+ * The status line's row for a terminal font of `fontSize` px: the row its
+ * type is drawn on, as the terminal's rows are, so a tablet's larger type is
+ * not cut top and bottom; never under `PHONE_STATUS_HEIGHT`.
+ */
+export function phoneStatusHeight(fontSize: number): number {
+  return Math.max(PHONE_STATUS_HEIGHT, rowHeightAt(fontSize * PHONE_STATUS_TYPE));
+}
 
 /** The window a phone asks for; tmux's status line is drawn as a 25th row. */
 export const PHONE_COLS = 80;
@@ -98,9 +110,10 @@ export function phoneLandscapeCell(
 ): PhoneCell {
   const rows = PHONE_ROWS;
   const keys = keyRow ? PHONE_LANDSCAPE_KEYS : 0;
-  const chrome = PHONE_CONTAINER_PADDING + PHONE_STATUS_HEIGHT + keys + room.height;
-  let fontSize = Math.floor(((height - chrome) / rows / ROW_RATIO) * 10) / 10;
-  while (fontSize > 1 && rowHeightAt(fontSize) * rows + chrome > height) {
+  const chrome = PHONE_CONTAINER_PADDING + keys + room.height;
+  const picture = (font: number) => rowHeightAt(font) * rows + phoneStatusHeight(font);
+  let fontSize = Math.floor(((height - chrome - PHONE_STATUS_HEIGHT) / rows / ROW_RATIO) * 10) / 10;
+  while (fontSize > 1 && picture(fontSize) + chrome > height) {
     fontSize = Math.round((fontSize - 0.1) * 10) / 10;
   }
   const byHeight = fontSize * advancePerPx;

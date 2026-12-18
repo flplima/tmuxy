@@ -59,7 +59,7 @@ The page is installable as a standalone app (`public/manifest.webmanifest`, the 
 
 ## The status line
 
-The status line under the terminal is the desktop's — the hints at the left, the host beside the session at the right — in the same small type, 80% of the terminal's font at the phone's cell, on a row just tall enough for it, so the line written for 80 columns fits the screen's.
+The status line under the terminal is the desktop's — the hints at the left, the host beside the session at the right — in the same small type, 80% of the terminal's font at the phone's cell, on the row that type is drawn on, never under 12px (`phoneStatusHeight`), so a tablet's larger type is whole and the line written for 80 columns fits the screen's.
 
 ## The keyboard
 

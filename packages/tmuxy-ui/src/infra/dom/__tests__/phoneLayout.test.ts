@@ -6,6 +6,7 @@ import {
   PHONE_STATUS_HEIGHT,
   phoneCell,
   phoneLandscapeCell,
+  phoneStatusHeight,
 } from '../phoneLayout';
 import { PHONE_CONTAINER_PADDING } from '../../../constants/layout';
 
@@ -72,5 +73,30 @@ describe('phoneLandscapeCell', () => {
       6,
     );
     expect(cell.rowHeight * 24 + CHROME).toBeLessThanOrEqual(390);
+  });
+});
+
+describe('phoneStatusHeight', () => {
+  // tmux's status line is drawn in 80% of the terminal's type; a row of a
+  // constant 12px cut that type top and bottom on a tablet (820px wide).
+  it('holds the status line’s type, from a small phone to a tablet', () => {
+    for (const width of [320, 390, 430, 600, 820, 1024]) {
+      const { fontSize } = phoneCell(width - 2 * PHONE_CONTAINER_PADDING, 0.6);
+      const glyphBox = Math.ceil(fontSize * 0.8 * 1.2);
+      expect(phoneStatusHeight(fontSize)).toBeGreaterThanOrEqual(glyphBox);
+    }
+  });
+
+  it('keeps a phone’s row as it was', () => {
+    const { fontSize } = phoneCell(390 - 2 * PHONE_CONTAINER_PADDING, 0.6);
+    expect(phoneStatusHeight(fontSize)).toBe(PHONE_STATUS_HEIGHT);
+  });
+
+  it('is counted when a tall screen held sideways cuts the cell from its height', () => {
+    const cell = phoneLandscapeCell(1600, 790, 0.6);
+    const chrome =
+      PHONE_CONTAINER_PADDING + PHONE_LANDSCAPE_KEYS + phoneStatusHeight(cell.fontSize);
+    expect(cell.cellGap).toBe(0);
+    expect(cell.rowHeight * 24 + chrome).toBeLessThanOrEqual(790);
   });
 });
