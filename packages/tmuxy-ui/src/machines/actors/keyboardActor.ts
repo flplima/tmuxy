@@ -36,6 +36,7 @@ import { setupImageDropListeners } from './keyboard/imageDrop';
 import { isReplayedPreviewKey } from '../../infra/dom/replayedKeys';
 import { DEFAULT_PREFIX } from '../../domain/tmuxyConstants.gen';
 import { copyPageSelection } from '../../infra/clipboard';
+import { chordKey } from '../../domain/appShortcuts';
 
 const PREVIEW_SAFE_ROOT_COMMAND =
   /^(?:tmuxy-nav-(?:left|right|up|down)|select-pane|selectp|select-window|selectw|previous-window|prev|next-window|next)(?:\s|$)/;
@@ -224,7 +225,7 @@ export function createKeyboardActor(
       if (modifierKeys.includes(event.key)) return;
       if (event.key === 'Dead') return;
       // Paste keys are the browser's: its paste event types the clipboard.
-      if ((event.ctrlKey || event.metaKey) && event.key === 'v') return;
+      if ((event.ctrlKey || event.metaKey) && chordKey(event) === 'v') return;
       if (windowShortcut(event) && event.code === 'KeyV') return;
 
       const replayed = isReplayedPreviewKey(event);

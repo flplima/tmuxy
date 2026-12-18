@@ -1,5 +1,6 @@
 import { getMobileInput } from '../../../infra/dom/mobileKeyboard';
 import { isMacPlatform } from '../../../infra/platform';
+import { chordKey } from '../../../domain/appShortcuts';
 
 export const KEY_MAP: Record<string, string> = {
   Enter: 'Enter',
@@ -103,11 +104,12 @@ export function formatTmuxKey(event: KeyboardEvent): string {
     return 'BTab';
   }
 
-  const mapped = KEY_MAP[event.key];
+  const key = chordKey(event);
+  const mapped = KEY_MAP[key];
   if (mapped) {
     return modifiers.length > 0 ? `${modifiers.join('-')}-${mapped}` : mapped;
-  } else if (event.key.length === 1) {
-    return modifiers.length > 0 ? `${modifiers.join('-')}-${event.key.toLowerCase()}` : event.key;
+  } else if (key.length === 1) {
+    return modifiers.length > 0 ? `${modifiers.join('-')}-${key.toLowerCase()}` : key;
   }
   return '';
 }
@@ -153,13 +155,14 @@ export function windowShortcut(event: KeyboardEvent): boolean {
 
 /**
  * The command palette's chord: Cmd+K on a Mac, Ctrl+Shift+K elsewhere. Read
- * from the key, not its position, so it is the K of the user's own layout.
+ * as `chordKey` reads it, so it is the K of the user's own layout, or the
+ * key in its place on a layout with no Latin letters.
  */
 export function isPaletteChord(
-  event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'altKey' | 'ctrlKey' | 'metaKey'>,
+  event: Parameters<typeof chordKey>[0] & Pick<KeyboardEvent, 'altKey'>,
   mac: boolean = isMacPlatform(),
 ): boolean {
-  if (event.altKey || event.key.toLowerCase() !== 'k') return false;
+  if (event.altKey || chordKey(event).toLowerCase() !== 'k') return false;
   return mac
     ? event.metaKey && !event.ctrlKey && !event.shiftKey
     : event.ctrlKey && event.shiftKey && !event.metaKey;
