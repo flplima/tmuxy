@@ -66,6 +66,8 @@ describe('the preview bridge', () => {
       wrap({ type: 'key', key: 'x'.repeat(100), code: 'KeyX', ctrlKey: true, altKey: false }),
       // Ctrl+Enter answers every question waiting in the tab.
       wrap({ type: 'key', key: 'Enter', code: 'Enter', ctrlKey: true, altKey: false }),
+      // The same key unnamed: the app names it by its code.
+      wrap({ type: 'key', key: 'Unidentified', code: 'Enter', ctrlKey: true, altKey: false }),
       wrap({ type: 'title', title: 'x'.repeat(1000) }),
       wrap({ type: 'run', command: 'rm -rf ~' }),
     ]) {

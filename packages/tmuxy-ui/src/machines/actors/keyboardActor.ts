@@ -33,7 +33,7 @@ import {
   type UploadImage,
 } from './keyboard/imageUpload';
 import { setupImageDropListeners } from './keyboard/imageDrop';
-import { isReplayedPreviewKey } from '../../infra/dom/replayedKeys';
+import { isReplayedPreviewKey, markReplayedPreviewKey } from '../../infra/dom/replayedKeys';
 import { DEFAULT_PREFIX } from '../../domain/tmuxyConstants.gen';
 import { copyPageSelection } from '../../infra/clipboard';
 import { chordKey } from '../../domain/appShortcuts';
@@ -192,6 +192,8 @@ export function createKeyboardActor(
     // or Cmd pressed on the way to a chord does not lose it.
     const handleKeyDown = (rawEvent: KeyboardEvent) => {
       const event = withKeyName(rawEvent);
+      // The replay mark is on the raw event; a renamed key is a new object.
+      if (isReplayedPreviewKey(rawEvent)) markReplayedPreviewKey(event);
       const ctx = keys.get();
       if (!ctx.enabled) return;
       if (isRealFormControl(event.target)) return;

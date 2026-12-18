@@ -50,4 +50,20 @@ describe('keyboardActor — preview-replayed keys', () => {
     dispatchReplayed({ key: 'c', code: 'KeyC', ctrlKey: true });
     expect(events.some((e) => e.type === 'COPY_SELECTION')).toBe(true);
   });
+
+  it('keeps a key the platform left unnamed as replayed, bound or not', () => {
+    const { events, set } = spawnKeyboardActor(pid('%3'));
+    set({
+      keybindings: {
+        prefix_key: 'C-a',
+        prefix_bindings: [],
+        root_bindings: [{ key: 'C-F5', command: 'display-message MARK', repeat: false }],
+        tables: {},
+      },
+    });
+
+    dispatchReplayed({ key: 'Unidentified', code: 'F5', ctrlKey: true });
+    dispatchReplayed({ key: 'Unidentified', code: 'Home', ctrlKey: true });
+    expect(sendCommands(events)).toEqual([]);
+  });
 });
