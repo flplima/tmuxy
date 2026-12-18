@@ -216,6 +216,26 @@ describe('sanitizeSvg', () => {
     expect(css).toContain('#m1 .node{fill:#333}');
   });
 
+  /**
+   * A brace a browser reads as part of a comment, a string or a `url(…)`
+   * must not end a rule for the scope check either: otherwise two rules that
+   * each pass reach the browser as one, the second nested in the first.
+   */
+  it('splits its style rules where a browser does, and keeps no nesting', () => {
+    const cssOf = (sheet: string) =>
+      clean(svg(`<style>${sheet}</style><rect/>`))?.querySelector('style')?.textContent ?? '';
+    for (const sheet of [
+      '#m1 .a{fill:red/*}#m1 .b*/ :root:has(&) .MARK{fill:red}',
+      '#m1 .a{fill:url(#a}#m1 .b) :root:has(&) .MARK{fill:red}',
+      '#m1 .MARK:has(&){fill:red}',
+    ]) {
+      expect(cssOf(sheet)).not.toContain('MARK');
+    }
+    expect(cssOf('#m1 .a{content:"}"}#m1 .b{fill:red}')).toBe(
+      '#m1 .a{content:"}"}\n#m1 .b{fill:red}',
+    );
+  });
+
   it('loads an image from the network only when the preview may', () => {
     const image = svg('<image href="https://example.com/x.png"/>');
     expect(clean(image)?.querySelector('image')?.hasAttribute('href')).toBe(false);
