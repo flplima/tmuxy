@@ -109,7 +109,6 @@ export function TerminalPane({ paneId, chrome = 'header', isActive, cellSize }: 
     handleMouseLeave,
     handleWheel,
     handleDoubleClick,
-    handleTripleClick,
     selectionStart,
   } = usePaneMouse(send, {
     paneId,
@@ -212,13 +211,7 @@ export function TerminalPane({ paneId, chrome = 'header', isActive, cellSize }: 
       data-mouse-pixels-flag={pane.mousePixelsFlag}
       // Not a Tab stop: Tab inside a pane is the terminal's.
       tabIndex={-1}
-      onMouseDown={(e) => {
-        if (e.detail >= 3 && e.button === 0) {
-          handleTripleClick(e);
-          return;
-        }
-        handleMouseDown(e);
-      }}
+      onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}

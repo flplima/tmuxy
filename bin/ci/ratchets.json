@@ -1,7 +1,7 @@
 {
   "bareTimers": 15,
   "duplicatedLines": {
-    "typescript": 154,
+    "typescript": 138,
     "rust": 72,
     "shell": 0
   },

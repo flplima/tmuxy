@@ -189,10 +189,31 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
     [send, paneId],
   );
 
+  /**
+   * A triple-click selects the line, in copy mode only: outside it the
+   * browser selects the line itself.
+   */
+  const selectLine = useCallback(
+    (e: React.MouseEvent) => {
+      if (!copyModeActive) return;
+      e.preventDefault();
+      const cell = pixelToCell(e);
+      send({ type: 'COPY_MODE_LINE_SELECT', paneId, row: cell.y });
+    },
+    [send, paneId, copyModeActive, pixelToCell],
+  );
+
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
       const target = e.target as HTMLElement;
       if (target.closest(dot(PANE_HEADER))) return;
+
+      // A program that tracks the mouse gets every press, the third of a
+      // fast run too; only where none does is a triple-click the app's.
+      if (e.detail >= 3 && e.button === 0 && !mouseAnyFlag) {
+        selectLine(e);
+        return;
+      }
 
       // Focus even a mouse-tracking pane (vim, htop) whose click is forwarded
       // as SGR, or typed input stays routed to the previous pane.
@@ -251,6 +272,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
       mouseAt,
       sendReport,
       cleanupDrag,
+      selectLine,
     ],
   );
 
@@ -443,7 +465,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
       const target = e.target as HTMLElement;
       if (target.closest(dot(PANE_HEADER))) return;
       if (mouseAnyFlag) return;
-      // A triple-click is handleTripleClick's, called from TerminalPane's mousedown.
+      // A triple-click is handleMouseDown's.
       if (e.detail >= 3) return;
 
       // Outside copy mode the browser selects the word itself, and knows the
@@ -456,22 +478,6 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
     [send, paneId, mouseAnyFlag, copyModeActive, pixelToCell],
   );
 
-  const handleTripleClick = useCallback(
-    (e: React.MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.closest(dot(PANE_HEADER))) return;
-      if (mouseAnyFlag) return;
-
-      // Outside copy mode the browser selects the line itself.
-      if (!copyModeActive) return;
-
-      e.preventDefault();
-      const cell = pixelToCell(e);
-      send({ type: 'COPY_MODE_LINE_SELECT', paneId, row: cell.y });
-    },
-    [send, paneId, mouseAnyFlag, copyModeActive, pixelToCell],
-  );
-
   return {
     handleMouseDown,
     handleMouseUp,
@@ -479,7 +485,6 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
     handleMouseLeave,
     handleWheel,
     handleDoubleClick,
-    handleTripleClick,
     selectionStart,
   };
 }

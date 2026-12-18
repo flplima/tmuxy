@@ -122,6 +122,19 @@ describe('usePaneMouse reports', () => {
     ]);
   });
 
+  it('every press and release of a fast run of clicks reaches the program', () => {
+    const { result, events, at } = setup({});
+    const h = result.current;
+    for (let detail = 1; detail <= 5; detail++) {
+      const click = { ...at(GRID.left + 17, GRID.top + 37), detail } as React.MouseEvent;
+      h.handleMouseDown(click);
+      h.handleMouseUp(click);
+    }
+    const reports = reportsOf(events);
+    expect(reports.filter((r) => r === '^[[<0;3;3M')).toHaveLength(5);
+    expect(reports.filter((r) => r === '^[[<0;3;3m')).toHaveLength(5);
+  });
+
   it('SGR-Pixels reports the CSS pixel from the grid corner, 1-based, for press, drag, release and wheel', () => {
     const { result, events, at, wheel } = setup({ mousePixelsFlag: true });
     const h = result.current;
