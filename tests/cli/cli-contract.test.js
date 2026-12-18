@@ -240,13 +240,14 @@ describe('pane run', () => {
     );
     expect(exitCode).toBe(0);
     expect(stdout.trim()).toBe('%99');
-    const [split, label] = runShells(tmuxCalls);
+    // The label and the focus going back ride in the split's own list.
+    const [split, ...more] = runShells(tmuxCalls);
+    expect(more).toEqual([]);
     const onTheSocket = `TMUX_PANE=%1 tmux -L ${SOCKET} `;
     expect(split.startsWith(onTheSocket)).toBe(true);
     expect(split.slice(onTheSocket.length)).toMatch(
-      /^splitw -t %1 -h -d -l 30% -c '\/tmp\/x y' -P -F '##\{pane_id\}' 'bash [^']*\/tmuxy-run\.[^/]+\/run\.sh'$/,
+      /^splitw -t %1 -h -l 30% -c '\/tmp\/x y' -P -F '##\{pane_id\}' 'bash [^']*\/tmuxy-run\.[^/]+\/run\.sh' \\; set-option -p @tmuxy-label 'logs' \\; selectp -l$/,
     );
-    expect(label).toBe(`TMUX_PANE=%1 tmux -L ${SOCKET} set-option -p -t %99 @tmuxy-label 'logs'`);
   });
 
   test('the command reaches the wrapper word for word: a quoted word stays one word', () => {

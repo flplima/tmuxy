@@ -106,3 +106,37 @@ describe('pane wait on a pane run --keep-open made', () => {
     }
   });
 });
+
+// A fast command's pane is gone by the time a second command names it: the
+// label rides in the split's own command list.
+describe('pane run --label', () => {
+  const GONE_AFTER = {
+    MOCK_TMUX_RUN_STATUS: '0',
+    MOCK_TMUX_REFUSE: "can't find pane: %99",
+    MOCK_TMUX_REFUSE_IF: '-t %99',
+  };
+  const runShells = (calls) => calls.filter((c) => c.args[0] === 'run-shell').map((c) => c.args[1]);
+
+  test('labels a pane whose command has already exited', () => {
+    const { exitCode, stdout, tmuxCalls } = runCLI(
+      ['pane', 'run', '--wait', '--label', 'quick', '--json', '--', 'true'],
+      { env: GONE_AFTER },
+    );
+    expect(exitCode).toBe(0);
+    expect(JSON.parse(stdout)).toEqual({ ok: true, paneId: '%99', status: 0 });
+    const ran = runShells(tmuxCalls);
+    expect(ran).toHaveLength(1);
+    expect(ran[0]).toMatch(/^tmux .* splitw .* \\; set-option -p @tmuxy-label 'quick'$/);
+  });
+
+  test('--focus=false gives the focus back in the same list', () => {
+    const { exitCode, tmuxCalls } = runCLI(
+      ['pane', 'run', '--wait', '--focus=false', '--label', 'quick', '--', 'true'],
+      { env: GONE_AFTER },
+    );
+    expect(exitCode).toBe(0);
+    const [ran] = runShells(tmuxCalls);
+    expect(ran).not.toContain(' -d ');
+    expect(ran).toMatch(/set-option -p @tmuxy-label 'quick' \\; selectp -l$/);
+  });
+});
