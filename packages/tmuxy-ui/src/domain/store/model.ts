@@ -56,6 +56,8 @@ export function applyServerSnapshot(
   // Two in-flight Split / NewWindow ops must not both match the same new id.
   const claimedPanes = new Set<PaneId>();
   const claimedWindows = new Set<WindowId>();
+  // The snapshot as the ops kept so far leave it: what the next was predicted over.
+  let before = committed;
 
   for (const op of model.ops) {
     if (op.status === 'failed') {
@@ -70,6 +72,7 @@ export function applyServerSnapshot(
         windows: claimedWindows,
       },
       now,
+      before,
     );
     if (verdict._tag === 'matched') {
       const { realPaneId, realWindowId } = verdict;
@@ -118,6 +121,7 @@ export function applyServerSnapshot(
       continue;
     }
     keepers.push(op);
+    before = op.patch(before);
   }
 
   if (Object.keys(paneKeyOverrides).length > 0) {
