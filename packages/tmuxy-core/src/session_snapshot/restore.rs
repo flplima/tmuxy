@@ -1,9 +1,10 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::error::TmuxError;
 
 use super::*;
 
+mod history;
 mod offer;
 mod run;
 pub use offer::*;
@@ -71,6 +72,9 @@ pub struct RestoreOptions {
     /// The index that window has. `base-index` decides it (tmuxy's config
     /// says 1), so it is asked of tmux rather than assumed; `None` means 0.
     pub existing_window_index: Option<u32>,
+    /// Where a pane's saved scrollback waits to be printed into it (the
+    /// snapshots' directory); `None` puts none back.
+    pub history_dir: Option<PathBuf>,
 }
 
 impl Snapshot {
@@ -145,8 +149,9 @@ fn argv(words: &[&str]) -> TmuxArgv {
 ///   * Each offered command is offered (`offer_steps`), not typed or run;
 ///     `run` types it and adds the Enter. A program that was running is not
 ///     proof it should run again.
-///   * A pane's saved scrollback is printed into it (`run-shell -t … printf`),
-///     not typed, so what was on screen is back above a fresh prompt.
+///   * A pane's saved scrollback is printed by the pane itself, from a file,
+///     before its shell starts (`history_steps`): in its history, above a
+///     fresh prompt.
 pub fn plan(snapshot: &Snapshot, options: &RestoreOptions) -> Vec<Step> {
     let mut steps = Vec::new();
     if snapshot.windows.is_empty() {
@@ -466,25 +471,11 @@ fn float_parent_steps(snapshot: &Snapshot, steps: &mut Vec<Step>) {
 
 /// What each pane was doing: its scrollback printed back, its program offered.
 fn content_steps(snapshot: &Snapshot, options: &RestoreOptions, steps: &mut Vec<Step>) {
+    history::history_steps(snapshot, options, steps);
     let s = &snapshot.session;
     for w in &snapshot.windows {
         for p in &w.panes {
             let pane = pane_target(s, w.index, p.index);
-            if let Some(lines) = &p.scrollback {
-                if !lines.is_empty() {
-                    // Printed, not typed: `-l` would send it to the shell.
-                    let text = lines.join("\n");
-                    steps.push(Step::Run(argv(&[
-                        "run-shell",
-                        "-t",
-                        &pane,
-                        &crate::argv::format_literal(&format!(
-                            "printf '%s\\n' {}",
-                            crate::argv::shell_word(&text)
-                        )),
-                    ])));
-                }
-            }
             if let Some(cmd) = p.offered_command() {
                 // tmuxy's own sidebar widget and Customize pane run without
                 // asking; any other command a snapshot names, in a sidebar or

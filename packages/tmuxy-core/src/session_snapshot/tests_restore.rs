@@ -486,7 +486,7 @@ fn only_members_of_this_sessions_groups_are_recorded_hidden() {
 
 /// A snapshot is a file on disk. Only what capture writes is put back, a
 /// command in a sidebar other than tmuxy's own widget is offered rather than
-/// run, and nothing it carries reaches `run-shell` as a format.
+/// run, and nothing it carries reaches tmux as a format or an argument.
 #[test]
 fn a_restore_puts_back_only_what_capture_writes() {
     let mut snapshot = fixture();
@@ -520,7 +520,11 @@ fn a_restore_puts_back_only_what_capture_writes() {
             offer: None,
         }],
     });
-    let lines = joined(&plan(&snapshot, &RestoreOptions::default()));
+    let options = RestoreOptions {
+        history_dir: Some("/s".into()),
+        ..Default::default()
+    };
+    let lines = joined(&plan(&snapshot, &options));
     assert!(!lines.iter().any(|l| l.contains("pane-border-format")));
     assert!(!lines.iter().any(|l| l.contains("default-command")));
     assert!(lines.iter().any(|l| l.contains(tmux_options::FLOAT_WIDTH)));
@@ -528,12 +532,11 @@ fn a_restore_puts_back_only_what_capture_writes() {
     assert!(lines
         .iter()
         .any(|l| l.starts_with("run: set-option -p -t work:3.0 @tmuxy-ask")));
-    let printf = lines
-        .iter()
-        .find(|l| l.contains("printf"))
-        .expect("the scrollback is printed back");
-    assert!(
-        printf.contains("##(touch /tmp/owned) ##{pane_title}"),
-        "{printf}"
-    );
+    // The saved lines go back from a file the pane prints: no step carries
+    // them, as an argument or as a format.
+    assert!(!lines.iter().any(|l| l.contains("touch /tmp/owned")));
+    assert!(lines.iter().any(|l| l.starts_with(
+        "run: respawn-pane -k -t work:0.0 -c /tmp cat -- /s/work.0.0.history; \
+         rm -f -- /s/work.0.0.history; exec \"$SHELL\" -l"
+    )));
 }

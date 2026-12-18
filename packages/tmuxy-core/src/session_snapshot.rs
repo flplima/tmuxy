@@ -393,6 +393,7 @@ pub fn named_restore(
         fallback_cwd: fallback_cwd(),
         onto_existing_window: false,
         existing_window_index: None,
+        history_dir: Some(default_dir()),
     };
     Ok((saved, options))
 }
