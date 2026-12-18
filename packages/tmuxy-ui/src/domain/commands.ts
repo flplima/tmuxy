@@ -35,6 +35,7 @@ import {
   panelPlacementCommands,
   panelStartDir,
   customizeTab,
+  enterCopyMode,
 } from './commandHelpers';
 import type { PanelPlacement, SidebarOpening } from './panelTypes';
 import { LEFT_SIDEBAR_WIDGET, SHELL_IN_FRONT, SIDEBAR_WINDOW_PREFIX } from './tmuxyConstants.gen';
@@ -153,7 +154,7 @@ type TmuxOpFields = StackOps & {
   SendPreviewLine: { readonly paneId: PaneId; readonly json: string };
   /** SGR mouse reports for a mouse-tracking pane, in the order they happened. */
   SendMouse: { readonly paneId: PaneId; readonly reports: ReadonlyArray<MouseReport> };
-  EnterCopyMode: { readonly paneId: PaneId | null };
+  EnterCopyMode: { readonly paneId: PaneId | null; readonly pageUp?: boolean };
   CancelCopyMode: { readonly paneId: PaneId };
   /**
    * Answer a send waiting on a pane: withdraw the question, then record the
@@ -328,7 +329,7 @@ function spell(op: TmuxOp): string {
     case 'SendMouse':
       return mouseReports(op.paneId, op.reports);
     case 'EnterCopyMode':
-      return op.paneId ? `copy-mode -t ${op.paneId}` : 'copy-mode';
+      return enterCopyMode(op);
     case 'CancelCopyMode':
       return `send-keys -t ${op.paneId} -X cancel`;
     case 'AnswerAsk':

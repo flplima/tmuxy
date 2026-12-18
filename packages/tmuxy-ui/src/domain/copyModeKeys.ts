@@ -166,6 +166,12 @@ function resolveCopyModeKey(
       case 'ArrowRight':
         newCol = Math.min(width - 1, cursorCol + 1);
         break;
+      case 'PageUp':
+        newRow = Math.max(0, cursorRow - height);
+        break;
+      case 'PageDown':
+        newRow = Math.min(totalLines - 1, cursorRow + height);
+        break;
 
       case '0':
       case 'Home':

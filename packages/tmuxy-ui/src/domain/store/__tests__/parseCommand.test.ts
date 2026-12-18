@@ -150,6 +150,8 @@ describe('parseCommandToOp', () => {
     'paste-buffer -p',
     'copy-mode',
     'copy-mode -t %3',
+    'copy-mode -u',
+    'copy-mode -u -t %3',
     'new-window',
     'next-window',
     'previous-window',
@@ -185,6 +187,18 @@ describe('parseCommandToOp', () => {
     ['rename-window -t @1 newname', "rename-window -t @1 -- 'newname'"],
   ])('%s reads as %s', (reported, canonical) => {
     expect(parseCommandToOp(reported)).toEqual(parseCommandToOp(canonical));
+  });
+
+  it('reads copy-mode by its flags: -u pages up, -q leaves, the rest go to tmux', () => {
+    expect(parseCommandToOp('copy-mode -t %3 -u')).toEqual(
+      TmuxOp.EnterCopyMode({ paneId: pid('%3'), pageUp: true }),
+    );
+    expect(parseCommandToOp('copy-mode -q -t %3')).toEqual(
+      TmuxOp.CancelCopyMode({ paneId: pid('%3') }),
+    );
+    for (const command of ['copy-mode -q', 'copy-mode -M', 'copy-mode -e', 'copy-mode -H -t %3']) {
+      expect(parseCommandToOp(command)).toEqual(TmuxOp.RawCommand({ command }));
+    }
   });
 
   it('reads a window kill, current or by id', () => {

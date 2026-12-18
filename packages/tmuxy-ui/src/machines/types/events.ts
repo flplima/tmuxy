@@ -234,6 +234,8 @@ export type AppMachineEvent =
       paneId: PaneId;
       scrollLines?: number;
       nativeScrollTop?: number;
+      /** Open a page up (`copy-mode -u`). */
+      pageUp?: boolean;
     }
   | { type: 'EXIT_COPY_MODE'; paneId: PaneId }
   | {

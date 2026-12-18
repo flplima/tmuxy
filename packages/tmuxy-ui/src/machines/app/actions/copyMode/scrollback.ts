@@ -99,7 +99,7 @@ export function selectEveryRow(state: CopyModeState): CopyModeState {
 export function buildScrollbackState(
   pane: TmuxPane,
   mode: ScrollbackMode,
-  options: { scrollLines?: number; nativeScrollTop?: number; tmuxSeen?: boolean },
+  options: { scrollLines?: number; nativeScrollTop?: number; pageUp?: boolean; tmuxSeen?: boolean },
 ): CopyModeState {
   const historySize = pane.historySize ?? 0;
   const totalLines = historySize + pane.height;
@@ -118,9 +118,12 @@ export function buildScrollbackState(
     scrollTop = Math.max(0, Math.min(options.nativeScrollTop, bottom));
   } else if (options.scrollLines) {
     scrollTop = Math.max(0, bottom + options.scrollLines);
+  } else if (options.pageUp) {
+    scrollTop = Math.max(0, bottom - pane.height);
   }
 
-  const initRow = historySize + pane.cursorY;
+  // tmux's page-up takes the cursor up with the view, to the same spot on the screen.
+  const initRow = historySize + pane.cursorY - (options.pageUp ? bottom - scrollTop : 0);
   const initWidth = textWidth(lines.get(initRow));
   const initCol = initWidth > 0 ? Math.min(pane.cursorX, initWidth - 1) : 0;
 

@@ -461,3 +461,8 @@ export function panelPlacementCommands(p: PanelPlacement): string[] {
   commands.push(`set-option -p -t ${p.windowId} @tmuxy-panel ${quote(p.key)}`);
   return commands;
 }
+
+/** Enter copy mode; `-u` opens it a page up, as tmux's stock `prefix PageUp` does. */
+export function enterCopyMode(op: { paneId: PaneId | null; pageUp?: boolean }): string {
+  return `copy-mode${op.pageUp ? ' -u' : ''}${op.paneId ? ` -t ${op.paneId}` : ''}`;
+}

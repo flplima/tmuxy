@@ -215,16 +215,33 @@ function askBefore(asked: ConfirmBefore, pin: string, context: Ctx, enqueue: Enq
   });
 }
 
+/**
+ * The copy mode the client draws: opened here, and left as `q` leaves it.
+ * False for any other op, and for a cancel of a mode that is tmux's.
+ */
+function routeCopyMode(op: TmuxOp, context: Ctx, enqueue: Enqueue): boolean {
+  if (op._tag === 'EnterCopyMode') {
+    const paneId = op.paneId ?? context.activePaneId;
+    // A stand-in's copy mode is its source's: that is the screen it draws.
+    if (paneId)
+      enqueue.raise({
+        type: 'ENTER_COPY_MODE',
+        paneId: throughMirror(context.panes, paneId),
+        ...(op.pageUp ? { pageUp: true } : {}),
+      });
+    return true;
+  }
+  if (op._tag !== 'CancelCopyMode') return false;
+  const paneId = throughMirror(context.panes, op.paneId);
+  if (context.copyModeStates[paneId]?.mode !== 'copy') return false;
+  enqueue.raise({ type: 'EXIT_COPY_MODE', paneId });
+  return true;
+}
+
 /** Route an op nothing holds back: to the client's own handling, or the store. */
 function routeFreeOp(op: TmuxOp, wire: string | undefined, context: Ctx, enqueue: Enqueue) {
+  if (routeCopyMode(op, context, enqueue)) return;
   switch (op._tag) {
-    case 'EnterCopyMode': {
-      const paneId = op.paneId ?? context.activePaneId;
-      // A stand-in's copy mode is its source's: that is the screen it draws.
-      if (paneId)
-        enqueue.raise({ type: 'ENTER_COPY_MODE', paneId: throughMirror(context.panes, paneId) });
-      return;
-    }
     case 'CommandPrompt':
       enqueue.raise({
         type: 'OPEN_COMMAND_PROMPT',
