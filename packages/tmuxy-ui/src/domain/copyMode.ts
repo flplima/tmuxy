@@ -120,6 +120,11 @@ export function rowCells(line: CellLine | undefined): string[] {
   return line ? line.map((c) => c.c) : [];
 }
 
+/** Whether a cell is part of a word: a letter or digit of any script, or `_`. */
+export function isWordCell(cell: string): boolean {
+  return /[\p{L}\p{N}_]/u.test(cell);
+}
+
 /** How many columns a row's text covers, its trailing blanks left out. */
 export function textWidth(line: CellLine | undefined): number {
   const cells = rowCells(line);

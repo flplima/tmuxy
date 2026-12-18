@@ -77,3 +77,29 @@ describe('a double click selects the word under the pointer', () => {
     expect(selected('xy abc d', 4)).toEqual([3, 5]);
   });
 });
+
+describe('a word is letters and digits of any script', () => {
+  const selected = (line: string, col: number) => {
+    const word = selectWordAt(stateOf([line]), 0, col, false);
+    return [word?.selectionAnchor?.col, word?.cursorCol];
+  };
+
+  it('a double click on a word with an accent selects all of it', () => {
+    expect(selected('open café now', 6)).toEqual([5, 8]);
+  });
+
+  it('a double click on a Cyrillic word selects it', () => {
+    expect(selected('скажи привет миру', 8)).toEqual([6, 11]);
+  });
+
+  it('w, e and b move over the words of a Cyrillic line', () => {
+    expect(press('w', stateOf(['привет мир', 'next']))).toEqual([0, 7]);
+    expect(press('e', stateOf(['привет мир', 'next']))).toEqual([0, 5]);
+    expect(press('b', stateOf(['привет мир'], { cursorCol: 9 }))).toEqual([0, 7]);
+  });
+
+  it('ASCII words and the punctuation between them are as before', () => {
+    expect(selected('foo_bar1.baz', 2)).toEqual([0, 7]);
+    expect(press('w', stateOf(['foo_bar1.baz']))).toEqual([0, 9]);
+  });
+});

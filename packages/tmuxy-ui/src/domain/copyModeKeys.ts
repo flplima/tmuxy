@@ -1,4 +1,4 @@
-import { rowCells, textWidth, type CopyModeState } from './copyMode';
+import { isWordCell, rowCells, textWidth, type CopyModeState } from './copyMode';
 import { jumpToPrompt } from './promptMarks';
 import type { CellLine } from './wireCells';
 
@@ -7,10 +7,6 @@ export type CopyModeAction = 'yank' | 'exit' | null;
 interface CopyModeKeyResult {
   state: Partial<CopyModeState>;
   action: CopyModeAction;
-}
-
-function isWordChar(ch: string): boolean {
-  return /\w/.test(ch);
 }
 
 function findNextWord(
@@ -23,15 +19,15 @@ function findNextWord(
   let c = col;
   const text = rowCells(lines.get(r));
 
-  while (c < text.length && isWordChar(text[c])) c++;
-  while (c < text.length && !isWordChar(text[c])) c++;
+  while (c < text.length && isWordCell(text[c])) c++;
+  while (c < text.length && !isWordCell(text[c])) c++;
 
   if (c < text.length) return { row: r, col: c };
 
   r++;
   while (r < totalLines) {
     const nextText = rowCells(lines.get(r));
-    const firstWord = nextText.findIndex(isWordChar);
+    const firstWord = nextText.findIndex(isWordCell);
     if (firstWord >= 0) return { row: r, col: firstWord };
     r++;
   }
@@ -56,8 +52,8 @@ function findPrevWord(
 
   const text = rowCells(lines.get(r));
 
-  while (c >= 0 && !isWordChar(text[c])) c--;
-  while (c > 0 && isWordChar(text[c - 1])) c--;
+  while (c >= 0 && !isWordCell(text[c])) c--;
+  while (c > 0 && isWordCell(text[c - 1])) c--;
 
   if (c >= 0) return { row: r, col: c };
 
@@ -74,18 +70,18 @@ function findWordEnd(
   let c = col + 1;
   const text = rowCells(lines.get(r));
 
-  while (c < text.length && !isWordChar(text[c])) c++;
-  while (c < text.length - 1 && isWordChar(text[c + 1])) c++;
+  while (c < text.length && !isWordCell(text[c])) c++;
+  while (c < text.length - 1 && isWordCell(text[c + 1])) c++;
 
   if (c < text.length) return { row: r, col: c };
 
   r++;
   while (r < totalLines) {
     const nextText = rowCells(lines.get(r));
-    const firstWord = nextText.findIndex(isWordChar);
+    const firstWord = nextText.findIndex(isWordCell);
     if (firstWord >= 0) {
       c = firstWord;
-      while (c < nextText.length - 1 && isWordChar(nextText[c + 1])) c++;
+      while (c < nextText.length - 1 && isWordCell(nextText[c + 1])) c++;
       return { row: r, col: c };
     }
     r++;

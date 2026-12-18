@@ -5,6 +5,7 @@ import {
   type ScrollbackMode,
   firstUnloadedGap,
   getNeededChunk,
+  isWordCell,
   rowCells,
   textWidth,
   shiftScrollbackRows,
@@ -48,8 +49,8 @@ export function fetchNeededChunk(
 }
 
 /**
- * The word under `(absoluteRow, col)` as a selection — the cells matching
- * `\w` around it, or every non-space cell with `broad` — or null while the
+ * The word under `(absoluteRow, col)` as a selection — the word cells
+ * (`isWordCell`) around it, or every non-space cell with `broad` — or null while the
  * row is not loaded. On a cell with no word the selection is that one cell.
  */
 export function selectWordAt(
@@ -67,7 +68,7 @@ export function selectWordAt(
 
   const isWord = broad
     ? (i: number) => i >= 0 && i < cells.length && cells[i] !== ' '
-    : (i: number) => i >= 0 && i < cells.length && /\w/.test(cells[i]);
+    : (i: number) => i >= 0 && i < cells.length && isWordCell(cells[i]);
   if (isWord(col)) {
     while (wordStart > 0 && isWord(wordStart - 1)) wordStart--;
     while (wordEnd < cells.length - 1 && isWord(wordEnd + 1)) wordEnd++;
