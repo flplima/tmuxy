@@ -154,10 +154,11 @@ fn rank(entry: &str) -> u8 {
         .any(|list| entry.contains(&format!(" ; {} ; ", list.command())))
     {
         3
+    } else if entry.starts_with("refresh-client -A") {
+        // The resume, with the capture it carries.
+        5
     } else if entry.contains("capture-pane") {
         4
-    } else if entry.starts_with("refresh-client -A") {
-        5
     } else if entry == "<emit>" {
         6
     } else {
@@ -389,10 +390,9 @@ async fn a_step_sends_its_effects_commands_in_effect_order() {
         "the pane refresh should re-list before it captures: {refresh:?}"
     );
     let pause = &steps[26];
-    assert_eq!(
-        ranks_of(pause),
-        [5],
-        "a pause should answer with the resume alone: {pause:?}"
+    assert!(
+        ranks_of(pause) == [5] && pause[0].contains("capture-pane"),
+        "a pause should answer with the resume alone, which reads the pane again: {pause:?}"
     );
     let yank = &steps[27];
     assert!(

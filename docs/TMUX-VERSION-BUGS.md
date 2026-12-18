@@ -118,7 +118,7 @@ tmux refuses a client that has `TMUX` set and whose tty is one a pane records, d
 
 ## Flow Control
 
-tmux 3.2+ supports `pause-after` flow control. The monitor configures `pause-after=5` (pause if a client falls 5 seconds behind). When a pane is paused, the monitor responds with `refresh-client -A '%pane:continue'` to resume. This prevents unbounded memory growth during heavy output.
+tmux 3.2+ supports `pause-after` flow control. The monitor configures `pause-after=5` (pause if a client falls 5 seconds behind). When a pane is paused, the monitor responds with `refresh-client -A '%pane:continue'` to resume. This prevents unbounded memory growth during heavy output. tmux drops the output it held for a paused client and restarts the stream from the pane's current output, so the resume is one command list that captures the pane right after the `continue` (invariant M16). tmux writes its `%continue` inside that command's reply block, not as a notification. On 3.6 it was seen to pause only when something else keeps the pane flowing, such as a terminal client on the same session; with control clients alone it stopped reading the pane instead.
 
 ## tmux 3.7a Format Expansion
 

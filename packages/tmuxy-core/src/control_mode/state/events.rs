@@ -336,8 +336,8 @@ impl StateAggregator {
             },
 
             // Flow control (tmux 3.2+ `pause-after`): a paused pane is resumed
-            // at once (`Batch::Resume`), so nothing in the state says it was
-            // ever paused.
+            // at once and read again (`Batch::Resume`), so nothing in the
+            // state says it was ever paused.
             ControlModeEvent::Pause { pane_id } if self.panes.contains_key(&pane_id) => {
                 ProcessEventResult {
                     resume: Some(pane_id),

@@ -76,10 +76,8 @@ impl StateAggregator {
             ));
         }
         if let Some(pane_id) = result.resume.take() {
-            effects.push(send(
-                Batch::Resume,
-                vec![format!("refresh-client -A '{pane_id}:continue'")],
-            ));
+            let resume = self.resume_command(&pane_id);
+            effects.push(send(Batch::Resume, vec![resume]));
         }
         if result.state_changed {
             effects.push(SideEffect::Emit(result.change_type));
