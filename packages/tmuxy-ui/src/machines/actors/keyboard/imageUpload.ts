@@ -10,7 +10,7 @@ import type { PaneId } from '../../../domain/ids';
 import { cancelScheduled, scheduleOnce } from '../../../infra/generation';
 import { MAX_PASTED_IMAGES, PASTE_IMAGE_TYPES, UPLOAD_NOTICE_DELAY_MS } from '../../constants';
 import type { ContextView } from '../../contextView';
-import type { KeyContext } from '../../selectors/keyboard';
+import { pasteReaches, type KeyContext } from '../../selectors/keyboard';
 
 /** Stores one image on the tmux server's machine and answers its path. */
 export type UploadImage = (file: File, signal: AbortSignal) => Promise<string>;
@@ -35,11 +35,6 @@ export interface ImageUploadDeps {
   keys: ContextView<KeyContext>;
   uploadImage: UploadImage;
   pasteClipboardImage?: PasteClipboardImage;
-}
-
-/** Whether `paneId` can be handed text from outside the keyboard now. */
-export function paneTakesImages(keys: KeyContext, paneId: PaneId): boolean {
-  return !keys.paletteOpen && !keys.refusesPaste(paneId);
 }
 
 export function createImageUpload({
@@ -89,7 +84,7 @@ export function createImageUpload({
     save: (signal: AbortSignal) => Promise<string[]>,
   ) => {
     const { sessionName } = keys.get();
-    if (!target || !paneTakesImages(keys.get(), target)) return;
+    if (!target || !pasteReaches(keys.get(), target)) return;
     if (upload) {
       say('An image is already uploading.');
       return;

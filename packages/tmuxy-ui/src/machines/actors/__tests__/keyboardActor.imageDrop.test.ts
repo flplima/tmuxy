@@ -110,6 +110,7 @@ describe('keyboardActor — image drop', () => {
       { copyModeStates: { [pid('%5')]: { mode: 'copy' } } as AppMachineContext['copyModeStates'] },
     ],
     ['under the palette', { palette: {} as AppMachineContext['palette'] }],
+    ['behind the close question', { pendingClose: {} as AppMachineContext['pendingClose'] }],
   ])('takes no drop on a pane %s', (_, overrides) => {
     const { events } = spawn(overrides);
     expect(drag('dragover', at('in-5'))).toEqual({ prevented: true, dropEffect: 'none' });

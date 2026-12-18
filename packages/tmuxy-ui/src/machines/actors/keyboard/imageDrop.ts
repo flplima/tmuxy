@@ -9,8 +9,8 @@
 import { isModelPaneId, realId, type PaneId } from '../../../domain/ids';
 import { TILED_PANE } from '../../../infra/dom/terminalDom';
 import type { ContextView } from '../../contextView';
-import type { KeyContext } from '../../selectors/keyboard';
-import { paneTakesImages, type ImageUpload } from './imageUpload';
+import { pasteReaches, type KeyContext } from '../../selectors/keyboard';
+import type { ImageUpload } from './imageUpload';
 
 /** The attribute the stylesheet draws the drop target by (`styles/pane-layout.css`). */
 export const DROP_TARGET_ATTRIBUTE = 'data-image-drop';
@@ -40,7 +40,7 @@ export function setupImageDropListeners(keys: ContextView<KeyContext>, upload: I
     if (!event.dataTransfer || !carriesFiles(event)) return;
     event.preventDefault();
     const pane = paneUnder(event.target);
-    const takes = pane !== null && paneTakesImages(keys.get(), pane.id);
+    const takes = pane !== null && pasteReaches(keys.get(), pane.id);
     event.dataTransfer.dropEffect = takes ? 'copy' : 'none';
     mark(takes ? pane.element : null);
   };

@@ -181,6 +181,17 @@ export interface KeyContext {
 }
 
 /**
+ * Whether a paste or a drop may reach `paneId` now (null: the keyboard's
+ * target, with no pane in front). Never under the palette, never behind the
+ * close question, which holds typed keys back too, and never into a pane in
+ * copy mode or with a question over it.
+ */
+export function pasteReaches(keys: KeyContext, paneId: PaneId | null): boolean {
+  if (keys.paletteOpen || keys.closePending) return false;
+  return paneId === null || !keys.refusesPaste(paneId);
+}
+
+/**
  * The pane a key's copy-mode, scroll-view or question handling applies to:
  * the float or dock holding the keyboard, else the active pane; none while
  * the tree holds it.
