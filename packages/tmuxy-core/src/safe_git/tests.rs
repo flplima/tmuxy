@@ -284,11 +284,35 @@ fn trap_repository(format: &str) {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A call past its deadline is ended; output past its cap is cut there.
+/// A repository git never finishes reading: its `HEAD` is a FIFO nobody
+/// writes, so git waits on opening it, as on a stalled network mount.
+pub(crate) fn repository_that_never_answers(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("tmuxy-hung-git-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    setup(&dir, &["init", "-q"]);
+    let head = dir.join(".git/HEAD");
+    std::fs::remove_file(&head).unwrap();
+    let made = Command::new("mkfifo").arg(&head).status().unwrap();
+    assert!(made.success());
+    dir
+}
+
+/// A git still running at its deadline is ended there; output past its cap
+/// is cut there.
 #[test]
 fn a_deadline_ends_git_and_a_cap_cuts_what_is_read() {
+    let dir = repository_that_never_answers("deadline");
+    let started = Instant::now();
+    let asked = command(&dir, &[], &["rev-parse", "--git-common-dir"]);
+    assert!(run(asked, started + Duration::from_millis(300), 1024).is_none());
+    let took = started.elapsed();
+    assert!(
+        took >= Duration::from_millis(300) && took < Duration::from_secs(20),
+        "{took:?}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    assert!(run(command(here, &[], &["version"]), Instant::now(), 1024).is_none());
     let said = run(command(here, &[], &["help", "-a"]), later(), 100).unwrap();
     assert!(said.cut);
     assert_eq!(said.stdout.len(), 100);

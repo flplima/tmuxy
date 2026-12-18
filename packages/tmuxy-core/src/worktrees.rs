@@ -10,7 +10,7 @@
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use thiserror::Error;
@@ -155,24 +155,42 @@ fn existing_directory(path: &Path) -> Option<PathBuf> {
     }
 }
 
-/// A git subprocess rooted at `path`, run the way tmuxy runs git in a
-/// repository it did not make (`crate::safe_git`): nothing the repository
-/// names runs, and the environment that would aim it at another repository
-/// (a `GIT_DIR` inherited from the host process would make every pane
-/// report that one) is dropped.
-fn git(path: &Path, args: &[&str]) -> Command {
-    crate::safe_git::command(path, &[], args)
+/// How long one git call of discovery may run before it is ended.
+const GIT_DEADLINE: Duration = Duration::from_secs(10);
+
+/// The most of a git call's output discovery reads.
+const GIT_OUTPUT_CAP: usize = 4 * 1024 * 1024;
+
+/// git rooted at `path`, run the way tmuxy runs git in a repository it did
+/// not make (`crate::safe_git`): nothing the repository names runs, the
+/// environment that would aim it at another repository (a `GIT_DIR`
+/// inherited from the host process would make every pane report that one)
+/// is dropped, and it is ended at [`GIT_DEADLINE`] or past
+/// [`GIT_OUTPUT_CAP`].
+fn git(
+    path: &Path,
+    operation: &'static str,
+    args: &[&str],
+) -> WorktreeDiscoveryResult<crate::safe_git::Said> {
+    let deadline = Instant::now() + GIT_DEADLINE;
+    crate::safe_git::run(
+        crate::safe_git::command(path, &[], args),
+        deadline,
+        GIT_OUTPUT_CAP,
+    )
+    .filter(|said| !said.cut)
+    .ok_or_else(|| WorktreeDiscoveryError::GitProcess {
+        operation,
+        path: path.to_path_buf(),
+        message:
+            "git did not start, ran past its deadline or its output cap, or is older than 2.31"
+                .to_string(),
+    })
 }
 
 fn git_common_dir(path: &Path) -> WorktreeDiscoveryResult<Option<PathBuf>> {
-    let output = git(path, &["rev-parse", "--git-common-dir"])
-        .output()
-        .map_err(|error| WorktreeDiscoveryError::GitProcess {
-            operation: "rev-parse",
-            path: path.to_path_buf(),
-            message: error.to_string(),
-        })?;
-    if !output.status.success() {
+    let output = git(path, "rev-parse", &["rev-parse", "--git-common-dir"])?;
+    if !output.success {
         // A pane cwd outside Git is expected. Other failures (dubious
         // ownership, permissions, transient I/O) must remain visible so the
         // UI keeps its previous repository snapshot instead of replacing it.
@@ -267,17 +285,9 @@ fn discover_repository(
 /// newline layout is fetched instead and mapped onto the same shape (a blank
 /// line becoming the empty field that closes a record).
 fn worktree_porcelain(search_path: &Path) -> WorktreeDiscoveryResult<Vec<u8>> {
-    let run = |args: &[&str]| {
-        git(search_path, args)
-            .output()
-            .map_err(|error| WorktreeDiscoveryError::GitProcess {
-                operation: "worktree list",
-                path: search_path.to_path_buf(),
-                message: error.to_string(),
-            })
-    };
+    let run = |args: &[&str]| git(search_path, "worktree list", args);
     let output = run(&["worktree", "list", "--porcelain", "-z"])?;
-    if output.status.success() {
+    if output.success {
         return Ok(output.stdout);
     }
     if !rejects_z_flag(&output.stderr) {
@@ -288,7 +298,7 @@ fn worktree_porcelain(search_path: &Path) -> WorktreeDiscoveryResult<Vec<u8>> {
         });
     }
     let output = run(&["worktree", "list", "--porcelain"])?;
-    if !output.status.success() {
+    if !output.success {
         return Err(WorktreeDiscoveryError::GitCommandFailed {
             operation: "worktree list",
             path: search_path.to_path_buf(),
@@ -318,10 +328,10 @@ fn is_not_git_repository(stderr: &[u8]) -> bool {
     })
 }
 
-fn git_failure_message(output: &std::process::Output) -> String {
+fn git_failure_message(output: &crate::safe_git::Said) -> String {
     let stderr = String::from_utf8_lossy(&output.stderr);
     if stderr.trim().is_empty() {
-        output.status.to_string()
+        "git exited with a failure".to_string()
     } else {
         stderr.trim().to_string()
     }

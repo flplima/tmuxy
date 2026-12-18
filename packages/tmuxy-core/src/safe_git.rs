@@ -217,7 +217,13 @@ pub struct Said {
     /// The output went past the cap: git was ended there, and `stdout` is
     /// its first `cap` bytes.
     pub cut: bool,
+    /// The first [`STDERR_CAP`] bytes git wrote to stderr, when it ended on
+    /// its own.
+    pub stderr: Vec<u8>,
 }
+
+/// How much of git's stderr [`run`] keeps: enough for its error message.
+pub const STDERR_CAP: usize = 16 * 1024;
 
 /// Run `command` until it ends, `deadline` or `cap` bytes of output, reading
 /// as it prints so a large output cannot stall it on a full pipe. `None`
@@ -227,9 +233,17 @@ pub fn run(mut command: Command, deadline: Instant, cap: usize) -> Option<Said> 
     if !available() || Instant::now() >= deadline {
         return None;
     }
-    command.stdout(Stdio::piped()).stderr(Stdio::null());
+    command.stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = command.spawn().ok()?;
     let stdout = child.stdout.take()?;
+    let mut stderr = child.stderr.take()?;
+    let (told, heard) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut err = Vec::new();
+        let _ = (&mut stderr).take(STDERR_CAP as u64).read_to_end(&mut err);
+        let _ = std::io::copy(&mut stderr, &mut std::io::sink());
+        let _ = told.send(err);
+    });
     let (sender, received) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let mut out = Vec::new();
@@ -252,10 +266,14 @@ pub fn run(mut command: Command, deadline: Instant, cap: usize) -> Option<Said> 
                 };
                 let cut = out.len() > cap;
                 out.truncate(cap);
+                let stderr = heard
+                    .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+                    .unwrap_or_default();
                 return Some(Said {
                     success: status.success() && read,
                     stdout: out,
                     cut,
+                    stderr,
                 });
             }
             Ok(None) if over => {
@@ -267,6 +285,7 @@ pub fn run(mut command: Command, deadline: Instant, cap: usize) -> Option<Said> 
                     success: false,
                     stdout: out,
                     cut: true,
+                    stderr: Vec::new(),
                 });
             }
             Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(5)),
@@ -348,4 +367,4 @@ fn version(line: &str) -> Option<(u32, u32)> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

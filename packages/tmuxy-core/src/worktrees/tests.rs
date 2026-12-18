@@ -185,3 +185,18 @@ fn omits_branch_for_detached_or_bare_worktrees() {
     assert!(value.get("branch").is_none());
     assert_eq!(value["detached"], true);
 }
+
+/// Discovery asks git through `safe_git::run`: a git that never answers is
+/// ended at the deadline and its path skipped, so no request waits on it.
+#[test]
+fn a_git_that_never_answers_is_ended_and_its_path_skipped() {
+    let dir = crate::safe_git::tests::repository_that_never_answers("worktrees");
+    let path = dir.to_string_lossy().into_owned();
+    let (sender, received) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(list_git_worktrees(vec![path]));
+    });
+    let listed = received.recv_timeout(GIT_DEADLINE * 3);
+    let _ = fs::remove_dir_all(&dir);
+    assert_eq!(listed, Ok(Ok(Vec::new())));
+}

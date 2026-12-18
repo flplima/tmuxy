@@ -104,6 +104,11 @@ describe('homes', () => {
     ['a text input listener', 'a.ts', 'field.oninput = take;'],
     ['git started outside safe_git.rs', 'a.rs', 'Command::new(\n    "git",\n)'],
     ['git started outside safe_git.rs', 'a.rs', 'Command::new("/usr/bin/git")'],
+    [
+      'a safe_git command run outside safe_git::run',
+      'a.rs',
+      'crate::safe_git::command(dir, &[], args)\n    .output()',
+    ],
     ['git run by a CLI script', 'nav', 'root=$(git -C "$dir" rev-parse HEAD)'],
     ['git run by a CLI script', 'nav', 'cd "$dir" && git status'],
     ['git run by a CLI script', 'nav', 'if ! git diff --quiet; then :; fi'],
