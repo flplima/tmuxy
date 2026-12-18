@@ -64,6 +64,7 @@ tracks the mouse.
 for it, once, wherever the button is let go: on another pane, on the chrome
 or outside the window. The release goes at the cell of the pane nearest the
 pointer, and the button counts as down while the pointer is out of the pane.
+`tests/1-input-interaction-mouse-runs.test.js` holds both on a real tmux.
 
 **The position.** In cells, the cell under the pointer. With SGR-Pixels, the
 pointer's offset in CSS pixels from the top-left corner of the pane's cell
