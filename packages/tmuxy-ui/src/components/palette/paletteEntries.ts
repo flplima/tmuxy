@@ -67,15 +67,21 @@ function sessionEntries(ctx: AppMachineContext): AppPaletteEntry[] {
 
 type Places = Pick<PaletteEntries, 'tabs' | 'panes'>;
 
-/** This session's tabs and panes, from live state, in the order the strip and the grid show. */
+/**
+ * This session's tabs and panes, from live state, in the order the strip and
+ * the grid show. A pane's row says its id and its tab's place in the strip,
+ * as two tabs may share a name; the filter reads both.
+ */
 function placesHere(ctx: AppMachineContext): Places {
   const tabs: AppPaletteEntry[] = [];
   const panes: AppPaletteEntry[] = [];
   const cwdOf = new Map(
     ctx.sessions.flatMap((s) => s.panes).map((pane) => [pane.id, pane.cwd] as const),
   );
+  let tabAt = 0;
   for (const row of buildTreeRows(stripTabs(ctx.windows), ctx.panes, NO_TABS, ctx.paneGroups)) {
     if (row.kind === 'tab') {
+      tabAt = row.position;
       tabs.push({
         id: `tab:${row.window.id}`,
         kind: 'tab',
@@ -89,7 +95,7 @@ function placesHere(ctx: AppMachineContext): Places {
         id: `pane:${row.pane.tmuxId}`,
         kind: 'pane',
         label: paneLabel(process, title),
-        detail: `pane in ${row.window.name}`,
+        detail: `pane ${row.pane.tmuxId} in tab ${tabAt}, ${row.window.name}`,
         keywords: cwdOf.get(row.pane.tmuxId),
         action: event({ type: 'SELECT_PANE', paneId: row.pane.tmuxId }),
       });
@@ -101,14 +107,14 @@ function placesHere(ctx: AppMachineContext): Places {
 /** One other session's tabs and panes, from the poll's listing: reached through a session switch. */
 function placesIn(session: AppMachineContext['sessions'][number]): Places {
   const { sessionName } = session;
-  const tabName = new Map(session.windows.map((w) => [w.id, w.name] as const));
+  const tabOf = new Map(session.windows.map((w, i) => [w.id, `tab ${i + 1}, ${w.name}`] as const));
   return {
     tabs: session.windows.map(
-      (window): AppPaletteEntry => ({
+      (window, i): AppPaletteEntry => ({
         id: `tab:${window.id}`,
         kind: 'tab',
         label: window.name,
-        detail: `tab in ${sessionName}`,
+        detail: `tab ${i + 1} in ${sessionName}`,
         action: event({ type: 'GO_TO', sessionName, windowId: window.id }),
       }),
     ),
@@ -117,7 +123,7 @@ function placesIn(session: AppMachineContext['sessions'][number]): Places {
         id: `pane:${pane.id}`,
         kind: 'pane',
         label: paneLabel(pane.command || 'shell', pane.title.trim()),
-        detail: `pane in ${tabName.get(pane.windowId) ?? 'a tab'}, ${sessionName}`,
+        detail: `pane ${pane.id} in ${tabOf.get(pane.windowId) ?? 'a tab'}, ${sessionName}`,
         keywords: pane.cwd,
         action: event({ type: 'GO_TO', sessionName, windowId: pane.windowId, paneId: pane.id }),
       }),
