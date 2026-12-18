@@ -14,7 +14,10 @@ const {
   getCellWidth,
   getCursorGeometry,
   getRunGeometry,
+  waitForCondition,
 } = require('./helpers');
+const { dragSelect, selectedText, recordCopies, copiedText } = require('./helpers/selection-drag');
+const { waitUntil } = require('./helpers/wait');
 const { tmuxExec } = require('./helpers/tmux-socket');
 
 // ==================== Scenario 16: Unicode Rendering ====================
@@ -257,6 +260,59 @@ describeE2E('Scenario 16: Unicode Rendering', {}, (ctx) => {
     await pressEnter(ctx.page);
     await runCommand(ctx.page, 'echo AFTER_BG_WIDE', 'AFTER_BG_WIDE');
   }, 180000);
+
+  test('A row of wide characters is copied as it was printed, with no space after each', async () => {
+    await ctx.setupPage();
+
+    // printf expands \xNN, so the typed command stays ASCII while the row is
+    // 日本語abc: three two-column characters, then three one-column ones.
+    await runCommand(
+      ctx.page,
+      'printf "\\xe6\\x97\\xa5\\xe6\\x9c\\xac\\xe8\\xaa\\x9eabc\\n"; echo WIDE_COPY_DONE',
+      'WIDE_COPY_DONE',
+    );
+    // The printed row, its nine columns as the boxes the user sees.
+    let row = null;
+    await waitForCondition(
+      ctx.page,
+      async () =>
+        (row = await ctx.page.evaluate(() => {
+          const line = [...document.querySelectorAll('.pane-active .terminal-line')].find(
+            (l) => l.textContent === '日本語abc' && l.getBoundingClientRect().height > 0,
+          );
+          if (!line) return null;
+          const first = line.firstElementChild.getBoundingClientRect();
+          const last = line.lastElementChild.getBoundingClientRect();
+          const cellW = parseFloat(getComputedStyle(line).getPropertyValue('--cell-w'));
+          return {
+            y: first.top + first.height / 2,
+            first: first.left + 1,
+            last: last.right - 1,
+            columns: Math.round((last.right - first.left) / cellW),
+          };
+        })) !== null,
+      15000,
+      'the row 日本語abc on screen',
+    );
+    expect(row.columns).toBe(9);
+
+    await dragSelect(ctx.page, row);
+    // The browser's own string breaks at every cell box (each is a flex
+    // item), so the six characters are compared without its line breaks; what
+    // is copied, below, is compared as it is.
+    const selected = async () => (await selectedText(ctx.page)).replace(/\n/g, '');
+    await waitUntil(async () => (await selected()) === '日本語abc', {
+      what: 'the drag to select the six characters of 日本語abc',
+      saw: () => selectedText(ctx.page),
+    });
+    await recordCopies(ctx.page);
+    await ctx.page.keyboard.press('Control+Shift+C');
+    await waitUntil(async () => (await copiedText(ctx.page)) === '日本語abc', {
+      what: 'Ctrl+Shift+C to copy exactly 日本語abc',
+      saw: () => copiedText(ctx.page),
+    });
+    await ctx.page.evaluate(() => window.getSelection().removeAllRanges());
+  }, 120000);
 });
 
 // ==================== Scenario 16b: SGR 2 (faint/dim) ====================

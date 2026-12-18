@@ -244,7 +244,7 @@ fn a_character_split_across_output_lines_reaches_the_screen_whole() {
         .iter()
         .map(|cell| cell.char.as_str())
         .collect();
-    // Each wide glyph is followed by its blank continuation cell.
-    assert_eq!(row.trim_end(), "!b日 本 語", "row 0 of the pane");
+    // Each wide glyph is followed by its continuation cell, which holds no text.
+    assert_eq!(row.trim_end(), "!b日本語", "row 0 of the pane");
     assert_eq!(pane.cursor_x, 1, "the cursor, after `!` over column 0");
 }

@@ -63,8 +63,7 @@ describeE2E('Terminal composition', {}, (ctx) => {
       await page.waitForFunction(() =>
         [...document.querySelectorAll('.pane-active .terminal-line')].some(
           (row) =>
-            row.textContent.replace(/\s/g, '').includes('HEAD你好TAIL') &&
-            row.getBoundingClientRect().height > 0,
+            row.textContent.includes('HEAD你好TAIL') && row.getBoundingClientRect().height > 0,
         ),
       );
       await waitForImeAnchor(page);

@@ -93,7 +93,9 @@ export function cellRuns(
   { urls, urlAt }: ReturnType<typeof rowUrlIndex>,
 ): CellRun[] {
   const runs: CellRun[] = [];
-  let run: (CellRun & { sk: number; urlIdx: number; tiles: boolean }) | null = null;
+  let run:
+    | (CellRun & { sk: number; urlIdx: number; tiles: boolean; continuation: boolean })
+    | null = null;
   for (let i = 0; i < line.length; i++) {
     const cell = line[i];
     const sk = styleKey(cell.s);
@@ -101,6 +103,9 @@ export function cellRuns(
     // An OSC 8 link wins over detection.
     const urlIdx = cell.s?.url ? -1 : urlAt(i);
     const wide = isWideChar(cell.c);
+    // A wide character's second column: a box of its own with no text, so
+    // nothing is copied for it and the run after it keeps its own columns.
+    const continuation = cell.c === '';
     const blockCh = isBlockGlyph(cell.c) ? cell.c : null;
     const fit = !wide && !blockCh ? glyphFit(cell.c) : null;
     if (
@@ -109,6 +114,8 @@ export function cellRuns(
       // continuation cell rather than shifting a grouped span.
       !wide &&
       !run.wide &&
+      !continuation &&
+      !run.continuation &&
       // Fitted glyphs each keep a box of their own, except ones that tile in
       // runs: those share one box and one scale, so a braille graph is a span
       // a row, not a span a cell.
@@ -134,6 +141,7 @@ export function cellRuns(
           ? { url: urls[urlIdx].url, osc: false }
           : null,
       wide,
+      continuation,
       blockCh,
       fit,
       tiles: fit !== null && tilesInRuns(cell.c),

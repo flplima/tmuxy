@@ -108,6 +108,29 @@ fn state_update_frames_match_their_fixtures() {
     }
 }
 
+/// Rows as the server sends them for text whose cells are not one UTF-16
+/// unit and one column each: the UI's copy, search and word tests read these
+/// instead of hand-built rows, so they test the wire the server really sends.
+#[test]
+fn wide_continuation_rows_match_their_fixture() {
+    let rows: serde_json::Map<String, serde_json::Value> = [
+        ("cjk", "日本語abc"),
+        ("cjk_search", "a世界z"),
+        ("emoji", "\u{2705} done"),
+        ("emoji_vs16", "\u{2764}\u{FE0F}x"),
+        ("flag", "\u{1F1FA}\u{1F1F8}x"),
+        ("combining", "e\u{0301}abc"),
+        ("wide_combining", "中\u{0301}x"),
+    ]
+    .into_iter()
+    .map(|(name, text)| {
+        let row = crate::parse_ansi_to_cells(text, 20, 1).remove(0);
+        (name.to_string(), serde_json::to_value(row).unwrap())
+    })
+    .collect();
+    assert_fixture("cell_rows.json", &serde_json::Value::Object(rows));
+}
+
 fn binding(key: &str, command: &str, description: &str, repeat: bool) -> KeyBinding {
     KeyBinding {
         key: key.to_string(),

@@ -370,13 +370,12 @@ describeE2E('Scenario 2c: International Input', {}, (ctx) => {
     // through real tmux — not merely on what was painted while typing. Two
     // occurrences: the command line, then echo's output.
     //
-    // Wide CJK glyphs are rendered with the blank continuation cell tmux emits
-    // beside them, so the row reads "日 本 語"; compare with whitespace stripped.
-    const squash = (s) => s.replace(/\s+/g, '');
-    const expected = squash(`${marker}${payload}`);
+    // A wide glyph's second column holds no text, so the row reads exactly
+    // what was typed: no space after each CJK character.
+    const expected = `${marker}${payload}`;
     await waitForCondition(
       ctx.page,
-      async () => squash(await getTerminalText(ctx.page)).split(expected).length - 1 >= 2,
+      async () => (await getTerminalText(ctx.page)).split(expected).length - 1 >= 2,
       20000,
       // CI has lost this twice with nothing to go on: show what the client
       // drew and what tmux holds, a delivery fault apart from a drawing one.

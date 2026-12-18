@@ -9,6 +9,7 @@ import { render } from '@testing-library/react';
 import { TerminalLine } from '../TerminalLine';
 import { renderLineToDOM } from '../terminalRendering';
 import type { CellLine } from '../../../domain/wireCells';
+import { wireRow } from '../../../test/cellRows';
 
 const URL = 'https://example.com/osc';
 const line = [
@@ -100,5 +101,25 @@ describe('a run of glyphs that tile', () => {
       ['⎿', 1],
     ]);
     vi.doUnmock('../glyphFit');
+  });
+});
+
+describe('a wide character’s second column', () => {
+  it('is a box of its own with no text, so a copy of the row is what was printed', () => {
+    const cjk = wireRow('cjk');
+    const row = document.createElement('div');
+    renderLineToDOM(row, cjk, null);
+    const lineEl = render(<TerminalLine line={cjk} />).container.firstElementChild!;
+    for (const el of [lineEl, row]) {
+      expect(el.textContent).toBe('日本語abc');
+      // Nine columns, nine cells of boxes: the grid does not move.
+      const spans = [...el.children] as HTMLElement[];
+      expect(spans.map((s) => s.textContent)).toEqual(['日', '', '本', '', '語', '', 'abc']);
+      expect(spans.map((s) => s.style.width)).toEqual([
+        ...Array(6).fill(spans[0].style.width),
+        spans[6].style.width,
+      ]);
+      expect(spans[1].childNodes).toHaveLength(0);
+    }
   });
 });
