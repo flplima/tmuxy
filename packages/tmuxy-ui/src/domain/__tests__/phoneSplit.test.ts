@@ -50,10 +50,12 @@ describe('dragSplit', () => {
     expect(dragSplit(drag(), -1000)).toEqual({ zoom: 1, lift: 400 });
   });
 
-  it('lowers a covering sheet by the height dragged down, and past rest zooms', () => {
+  // A sheet is closed in one stroke down, as any phone sheet is: run on
+  // past rest, that stroke zoomed the terminal to twice the screen's width.
+  it('lowers a covering sheet by the height dragged down, and stops at rest', () => {
     expect(dragSplit(drag(COVERED), 0)).toEqual({ zoom: 1, lift: 400 });
     expect(dragSplit(drag(COVERED), 100)).toEqual({ zoom: 1, lift: 300 });
-    expect(dragSplit(drag(COVERED), 556)).toEqual({ zoom: 1.5, lift: 0 });
+    expect(dragSplit(drag(COVERED), 556)).toEqual({ zoom: 1, lift: 0 });
   });
 });
 
@@ -78,7 +80,7 @@ describe('releaseSplit', () => {
     expect(release(COVERED, share - 1)).toEqual(COVERED);
     expect(release(COVERED, share + 1)).toEqual(DEFAULT_SPLIT);
     expect(release(COVERED, 60, 1)).toEqual(DEFAULT_SPLIT);
-    expect(release(COVERED, 556)).toEqual({ zoom: 1.5, collapsed: false });
+    expect(release(COVERED, 556)).toEqual(DEFAULT_SPLIT);
   });
 });
 
