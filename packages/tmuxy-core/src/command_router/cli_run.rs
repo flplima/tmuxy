@@ -1,7 +1,7 @@
 //! What `tmuxy run` passes on to tmux, and what it refuses.
 
 use super::RESIZE_WINDOW_REFUSAL;
-use crate::tmux_command::{NEW_WINDOW, RESIZE_WINDOW};
+use crate::tmux_command::{format_runs_a_command, NEW_WINDOW, RESIZE_WINDOW};
 
 /// The commands `tmuxy run` passes on, by their names and aliases: every
 /// read a client's query may run ([`super::READ_VERBS`]), and these, which
@@ -94,26 +94,14 @@ pub enum CliRun {
 /// one (`i` is `if-shell`), so a prefix of an allowed name is not allowed.
 /// The arguments reach tmux as they are, so what tmux itself reads in them is
 /// refused too: an argument ending in `;` ends the command and starts
-/// another, and a format either runs a shell, `#(...)`, or expands a value as
-/// a format again (the `E:` and `T:` modifiers), over a pane title or a path
-/// any program can set.
+/// another, and a format that could run a command (`format_runs_a_command`).
 pub fn route_cli_run(words: &[String]) -> CliRun {
     for word in words {
         if word.ends_with(';') {
             return refused("tmux reads an argument ending in ';' as the start of another command");
         }
-        if word.contains("#(") {
-            return refused("a '#(' format runs a shell");
-        }
-        let reexpands = word.as_bytes().windows(3).any(|w| {
-            matches!(w[0], b'{' | b';')
-                && matches!(w[1], b'E' | b'T')
-                && matches!(w[2], b':' | b';')
-        });
-        if reexpands {
-            return refused(
-                "the E: and T: formats expand a value again, and a '#(' in it runs a shell",
-            );
+        if let Some(why) = format_runs_a_command(word) {
+            return refused(why);
         }
     }
     let verb = words.first().map(String::as_str).unwrap_or_default();

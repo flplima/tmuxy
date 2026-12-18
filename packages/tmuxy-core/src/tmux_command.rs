@@ -10,8 +10,10 @@ use std::ops::Range;
 
 use crate::tmux_quote;
 
+mod format;
 mod new_tab;
 
+pub use format::format_runs_a_command;
 use new_tab::new_tab_in_place_of;
 pub use new_tab::NewTab;
 

@@ -179,6 +179,9 @@ export const UI_AREA_TAKES = {
 /** What `tmuxy ui run` puts before its request in `@tmuxy-focus-request` (`ui_layout::RUN_REQUEST_PREFIX`). */
 export const UI_RUN_REQUEST_PREFIX = 'run:';
 
+/** Between the `text` items of the one query that expands them, so no `text` holds one (`ui_layout::TEXT_SEPARATORS`). */
+export const UI_TEXT_SEPARATORS = ['␞', '␟', '␜', '␝'] as const;
+
 /** The appearance options before a config has said (`theme::Appearance::default()`, tmuxy.defaults.conf's). */
 export const DEFAULT_APPEARANCE = {
   activePaneOpacity: 1,

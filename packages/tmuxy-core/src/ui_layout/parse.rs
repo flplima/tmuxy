@@ -12,7 +12,8 @@ use toml::de::{DeTable, DeValue};
 use toml::Spanned;
 
 use super::file::{kinds_for, AddEntry, AreaPatch, ItemDef, LayoutFile, ITEM_KEYS};
-use super::{find_area, id_problem, unknown, Kind, View, AREAS};
+use super::{find_area, id_problem, unknown, Kind, View, AREAS, TEXT_SEPARATORS};
+use crate::tmux_command::format_runs_a_command;
 
 /// Larger than any honest layout; checked before parsing.
 pub const MAX_LAYOUT_BYTES: usize = 256 * 1024;
@@ -306,14 +307,24 @@ fn value_problem(key: &str, value: &DeValue<'_>) -> Option<String> {
         ("view", DeValue::String(name)) if !View::NAMES.contains(&name.as_ref()) => {
             Some(unknown("view", name, &View::NAMES))
         }
-        ("text", DeValue::String(text)) if text.contains("#(") => {
-            Some("`text` may not run a command: `#()` is refused".to_string())
-        }
+        ("text", DeValue::String(text)) => text_problem(text),
         ("exec", DeValue::Array(argv)) if argv.is_empty() => {
             Some("`exec` is an argv: it needs at least the program".to_string())
         }
         _ => None,
     }
+}
+
+/// Why a `text` is refused, if it is: it would hold a separator of the
+/// client's one query, or tmux could run a command expanding it.
+fn text_problem(text: &str) -> Option<String> {
+    if text.contains(TEXT_SEPARATORS) {
+        let shown: String = TEXT_SEPARATORS.iter().collect();
+        return Some(format!(
+            "`text` may not hold the characters tmuxy separates values with ({shown})"
+        ));
+    }
+    format_runs_a_command(text).map(|why| format!("`text` may not run a command: {why}"))
 }
 
 fn to_json(value: &DeValue<'_>) -> Value {

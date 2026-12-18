@@ -131,5 +131,6 @@ trace -> random
 ui_layout -> atomic_write
 ui_layout -> paths
 ui_layout -> session
+ui_layout -> tmux_command
 worktrees -> safe_git
 worktrees -> session

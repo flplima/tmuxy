@@ -58,7 +58,7 @@ and reported by `tmuxy config check`.
 | `hidden` | bool | all | True removes the item from every area |
 | `action` | action id | `action`, `text`, `exec` | Run on click or Enter |
 | `args` | table | `action`, `text`, `exec` | Arguments for the action, when it takes any |
-| `text` | string | `text` | A tmux format string. tmux expands it, in band. `#()` is refused. |
+| `text` | string | `text` | A tmux format string. tmux expands it, in band. `#()`, the `E:` and `T:` modifiers and the characters U+241C to U+241F are refused. |
 | `exec` | list of strings | `exec`, `panel` | An argv. Never a shell line. |
 | `interval` | seconds | `exec`, `panel` | How often to run it again. Default 5, minimum 1. Zero means once. |
 | `timeout` | seconds | `exec` | Killed after this. Default 2. |

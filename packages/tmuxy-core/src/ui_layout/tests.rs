@@ -95,7 +95,8 @@ kind = "text"
             ),
             (
                 Some(10),
-                "item `user.x`: `text` may not run a command: `#()` is refused".to_string()
+                "item `user.x`: `text` may not run a command: a '#(' format runs a shell"
+                    .to_string()
             ),
             (
                 Some(12),
@@ -425,4 +426,37 @@ fn nearest_names_a_likely_typo_only() {
     assert_eq!(nearest("menu.ap", names), Some("menu.app"));
     assert_eq!(nearest("status.lef", names), Some("status.left"));
     assert_eq!(nearest("sidebar", names), None);
+}
+
+/// A `text` reaches tmux as a format with tmuxy's separators between the
+/// items: one holding a separator, a `#(`, or an `E:` or `T:` that expands a
+/// pane's title or path again, is refused, so no layout runs a command.
+#[test]
+fn a_text_that_could_run_a_command_through_tmux_is_refused() {
+    for text in [
+        "#(date)",
+        "#\u{241E}(date)",
+        "#\u{241F}(date)",
+        "#\u{241C}(date)",
+        "#\u{241D}(date)",
+        "#{E:pane_title}",
+        "#{T:pane_current_path}",
+        "#{T;=10:pane_current_path}",
+    ] {
+        let toml = format!("[items.\"user.t\"]\nkind = \"text\"\ntext = {text:?}\n");
+        let found = problems(&toml);
+        assert_eq!(found.len(), 1, "{text:?} {found:?}");
+        assert!(
+            found[0].1.starts_with("item `user.t`: `text` "),
+            "{found:?}"
+        );
+    }
+    for text in [
+        "#{pane_current_command}",
+        "#{?window_zoomed_flag,Z,}",
+        "E: T:",
+    ] {
+        let toml = format!("[items.\"user.t\"]\nkind = \"text\"\ntext = {text:?}\n");
+        assert_eq!(problems(&toml), vec![], "{text:?}");
+    }
 }
