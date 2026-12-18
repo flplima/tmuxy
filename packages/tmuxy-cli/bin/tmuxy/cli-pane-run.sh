@@ -8,11 +8,13 @@ _wait_nap() { sleep "$WAIT_POLL_INTERVAL" 2>/dev/null || sleep 1; }
 
 _duration_seconds() {
   local value="$1" n unit
-  case "$value" in
-    *[!0-9smh]* | '' | [smh]) _die_usage "not a duration: '$value' (use 30s, 10m, 2h)" ;;
-  esac
   n="${value%[smh]}"
-  unit="${value#"$n"}"
+  case "$n" in
+    '' | *[!0-9]*) _die_usage "not a duration: '$value' (use 30s, 10m, 2h)" ;;
+  esac
+  # Decimal, a leading 0 and all: bash reads `08` as octal.
+  n=$((10#$n))
+  unit="${value#"${value%[smh]}"}"
   case "$unit" in
     m) echo $((n * 60)) ;;
     h) echo $((n * 3600)) ;;
