@@ -171,9 +171,11 @@ _resolve_target() {
   # pane's title with the host name, which would otherwise name them all.
   rows="$(_tmux_read list-panes -a -F "#{pane_id}"$'\t'"#{$OPT_PANE_LABEL}"$'\t'"$APP_PANE_TITLE_FMT"$'\t'"#{session_name}:#{window_index}" 2>/dev/null)" || rc=$?
   _exit_if_no_server "$rc"
-  matches="$(printf '%s\n' "$rows" | awk -F'\t' -v want="$target" '$2 == want { print $1 "\t" $4 "\t" $2 }')"
+  # The name reaches awk through the environment: `-v` would read the
+  # escapes in it, and `a\b` would name no pane.
+  matches="$(printf '%s\n' "$rows" | want="$target" awk -F'\t' '$2 == ENVIRON["want"] { print $1 "\t" $4 "\t" $2 }')"
   if [ -z "$matches" ]; then
-    matches="$(printf '%s\n' "$rows" | awk -F'\t' -v want="$target" '$3 == want { print $1 "\t" $4 "\t" $3 }')"
+    matches="$(printf '%s\n' "$rows" | want="$target" awk -F'\t' '$3 == ENVIRON["want"] { print $1 "\t" $4 "\t" $3 }')"
   fi
   if [ -z "$matches" ]; then
     _fail "$EXIT_TARGET" "no pane labeled or titled '$target'"
