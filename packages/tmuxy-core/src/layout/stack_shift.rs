@@ -127,7 +127,28 @@ fn remove_leaf(node: &mut Node, pane: u32) -> bool {
 }
 
 /// Puts the leaf `pane` beside the leaf `target` on `side`, halving its cell.
+/// A root that is `target` alone (a two-row stack once its folded row left)
+/// becomes a split of it first.
 fn insert_beside(node: &mut Node, target: u32, pane: u32, side: Side) -> bool {
+    if let Node::Leaf {
+        w,
+        h,
+        x,
+        y,
+        pane: p,
+    } = *node
+    {
+        if p == target {
+            *node = Node::Split {
+                w,
+                h,
+                x,
+                y,
+                vertical: side.vertical(),
+                children: vec![node.clone()],
+            };
+        }
+    }
     let Node::Split {
         vertical, children, ..
     } = node

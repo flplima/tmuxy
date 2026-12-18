@@ -259,6 +259,26 @@ describeE2E(
         10000,
         async () => `${what} (${JSON.stringify(await want.read())})`,
       );
+    const item = (id) => `.pane-layout-item[data-pane-id="${id}"]`;
+    const active = async () => (await panes()).find((p) => p.active)?.id;
+
+    /**
+     * `id` pressed by its header, Shift held, dragged to `to`, let go once
+     * `cue` shows. Measured once the panes stop moving: a pane still sliding
+     * to its place has its header over a neighbour's.
+     */
+    const shiftDragOf = async (page, id, to, cue) => {
+      await waitForLayoutSettled(page);
+      const head = await page.locator(`${item(id)} .pane-header`).boundingBox();
+      await page.mouse.move(head.x + head.width / 4, head.y + head.height / 2);
+      await page.mouse.down();
+      await page.keyboard.down('Shift');
+      const at = await to();
+      await page.mouse.move(at.x, at.y, { steps: 8 });
+      await page.locator(cue).waitFor({ state: 'visible', timeout: 5000 });
+      await page.mouse.up();
+      await page.keyboard.up('Shift');
+    };
 
     test('two rows stacked → PANE mode s adds a third: the open pane keeps its rows, the one that was open folded', async () => {
       await ctx.setupPage();
@@ -292,6 +312,34 @@ describeE2E(
       );
     }, 90000);
 
+    test('two rows stacked → the folded card Shift-dragged onto the open pane’s right half → the two panes side by side, no stack left', async () => {
+      await ctx.setupPage();
+      const page = ctx.page;
+      await stackRows(page, 2);
+      const [[folded], [open]] = await rows();
+      await page.locator('.pane-stack-card').first().waitFor({ state: 'visible' });
+
+      await shiftDragOf(
+        page,
+        folded,
+        async () => {
+          const o = await page.locator(item(open)).boundingBox();
+          return { x: o.x + o.width * 0.8, y: o.y + o.height / 2 };
+        },
+        '.pane-leave-ghost',
+      );
+      await settles(
+        page,
+        {
+          read: async () => ({ rows: await rows(), active: await active() }),
+          is: { rows: [[open, folded]], active: open },
+        },
+        `${folded} beside ${open}, nothing folded`,
+      );
+      await page.locator(`${item(folded)}:not(.pane-stack-card)`).waitFor({ state: 'visible' });
+      await page.locator('.pane-stack-card').first().waitFor({ state: 'hidden' });
+    }, 90000);
+
     test('four rows stacked → the nearest card Shift-dragged onto the open row’s right half → two panes side by side in the open row, one fewer folded → Shift-dragged back into the fold area → folded again, same order', async () => {
       await ctx.setupPage();
       const page = ctx.page;
@@ -300,25 +348,7 @@ describeE2E(
       const [[a], [b], [c], [open]] = before;
       await page.locator('.pane-stack-card').nth(2).waitFor({ state: 'visible' });
       const box = (sel) => page.locator(sel).boundingBox();
-      const item = (id) => `.pane-layout-item[data-pane-id="${id}"]`;
-
-      /**
-       * `id` pressed by its header, Shift held, dragged to `to`, let go once
-       * `cue` shows. Measured once the panes stop moving: a pane still sliding
-       * to its place has its header over a neighbour's.
-       */
-      const shiftDrag = async (id, to, cue) => {
-        await waitForLayoutSettled(page);
-        const head = await box(`${item(id)} .pane-header`);
-        await page.mouse.move(head.x + head.width / 4, head.y + head.height / 2);
-        await page.mouse.down();
-        await page.keyboard.down('Shift');
-        const at = await to();
-        await page.mouse.move(at.x, at.y, { steps: 8 });
-        await page.locator(cue).waitFor({ state: 'visible', timeout: 5000 });
-        await page.mouse.up();
-        await page.keyboard.up('Shift');
-      };
+      const shiftDrag = (id, to, cue) => shiftDragOf(page, id, to, cue);
 
       // The nearest card, c, onto the right half of the open pane: it leaves the
       // stack beside it, the keyboard still on the open pane.
@@ -330,7 +360,6 @@ describeE2E(
         },
         '.pane-leave-ghost',
       );
-      const active = async () => (await panes()).find((p) => p.active)?.id;
       await settles(
         page,
         {
