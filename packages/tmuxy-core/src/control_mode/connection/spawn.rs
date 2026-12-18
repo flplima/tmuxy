@@ -11,7 +11,8 @@ use tokio::io::BufReader;
 /// (`-t <base>`), sharing every window and pane but keeping its own current
 /// window. A session about to be rebuilt from a snapshot gets its first
 /// window made here, by name and directory, so the rebuild has a window 0 to
-/// build onto. With `-A` tmux ignores all three when the session exists.
+/// build onto, both as text: tmux expands them as formats. With `-A` tmux
+/// ignores all three when the session exists.
 pub fn new_session_flags(
     session: &str,
     group_target: Option<&str>,
@@ -24,9 +25,9 @@ pub fn new_session_flags(
     if let Some((name, cwd)) = first_window {
         flags.extend([
             "-n".to_string(),
-            name.clone(),
+            crate::argv::format_literal(name),
             "-c".to_string(),
-            cwd.clone(),
+            crate::argv::format_literal(cwd),
         ]);
     }
     flags
