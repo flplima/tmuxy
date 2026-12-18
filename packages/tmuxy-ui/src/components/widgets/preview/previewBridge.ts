@@ -302,8 +302,8 @@ export function readBridgeMessage(data: unknown, token: string): BridgeMessage |
       if (!ctrlKey && !altKey) return null;
       if (MODIFIERS.has(key)) return null;
       // Ctrl/Cmd+Enter answers the questions waiting in the tab; a page
-      // never gets to press it on the user's behalf.
-      if (key === 'Enter') return null;
+      // never gets to press it on the user's behalf, named or by its code.
+      if (key === 'Enter' || code === 'Enter') return null;
       return { type: 'key', key, code, ctrlKey, altKey, shiftKey: shiftKey === true };
     }
     case 'open':
