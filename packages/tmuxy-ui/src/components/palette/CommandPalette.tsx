@@ -14,6 +14,7 @@ import { useAppActor, useAppSelector, useAppSend } from '../../machines/appHooks
 import { submenuOpeners } from '../../domain/menus/spec';
 import { rememberRecent, type PaletteMode } from '../../domain/palette/entries';
 import { loadPaletteRecentPref, savePaletteRecentPref } from '../../infra/prefs';
+import { returnKeyboardToPane } from '../../infra/dom/mobileKeyboard';
 import { ComboboxInput } from '../ComboboxInput';
 import { useMenuEnv } from '../menus/menuEnv';
 import { appMenuSpec } from '../menus/specs/appMenu';
@@ -79,11 +80,17 @@ function useHighlight(choices: readonly AppPaletteEntry[]) {
   };
 }
 
-/** The box takes the keyboard when the palette opens, and the list keeps the highlighted row in view. */
+/**
+ * The box takes the keyboard when the palette opens and gives it back to the
+ * pane when it closes, and the list keeps the highlighted row in view.
+ */
 function usePaletteRefs(activeId: string | undefined) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  useEffect(() => inputRef.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    inputRef.current?.focus({ preventScroll: true });
+    return returnKeyboardToPane;
+  }, []);
   useEffect(() => {
     listRef.current
       ?.querySelector<HTMLElement>('[aria-selected="true"]')

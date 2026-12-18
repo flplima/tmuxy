@@ -13,6 +13,7 @@ import {
   getMobileInput,
   touchIsPrimary,
   setKeyboardInputTarget,
+  setKeyboardReturn,
   setupMobileKeyboard,
 } from '../../../infra/dom/mobileKeyboard';
 import { flashCopiedRange } from '../../../infra/dom/copyFlash';
@@ -73,7 +74,8 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
 
   /**
    * The page got the focus with no pane asked for it: a reload, a switch back
-   * to the tab, a return to the window. The browser restores whatever element
+   * to the tab, a return to the window, an overlay closing
+   * (`returnKeyboardToPane`). The browser restores whatever element
    * it last had, which may be the body or a chrome control after a re-render
    * dropped the hidden input — and a keystroke from there is typed into
    * nothing. Unless a form control, a frame or the tree holds the focus, the
@@ -253,6 +255,7 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
     restoreKeyboardFocus(true);
   };
 
+  const unsetKeyboardReturn = setKeyboardReturn(reclaimKeyboard);
   window.addEventListener('pointerdown', handlePointerDown, true);
   window.addEventListener('pointercancel', handlePointerCancel);
   window.addEventListener('pointerup', handlePointerUp);
@@ -268,6 +271,7 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
 
   const cleanup = () => {
     cleanupKeyboardInput();
+    unsetKeyboardReturn();
     window.removeEventListener('focusin', handleFocusIn);
     window.removeEventListener('focus', reclaimKeyboard);
     document.removeEventListener('visibilitychange', handleVisible);
