@@ -8,6 +8,8 @@
  * The snapshot logic itself is Rust, tested in `tmuxy_core::session_snapshot`.
  */
 
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { runCLI } = require('./helpers/run-cli');
 
@@ -192,6 +194,39 @@ describe('tmuxy session new | rename | kill', () => {
       `tmux -L ${SOCKET} new-session -d -s 'build' -c '/tmp' ` +
         String.raw`''\''npm'\'' '\''run'\'' '\''it is'\'''`,
     );
+  });
+
+  /** tmux keeps a relative `-c` as the session's path, and a pane made
+   *  later with no `-c` of its own then starts in $HOME: it goes absolute. */
+  test('new --cwd with a relative directory hands tmux the absolute one', () => {
+    const relative = path.relative(process.cwd(), __dirname) || '.';
+    const { exitCode, tmuxCalls } = runCLI(['session', 'new', 'rel', '--cwd', relative], {
+      env: sessionsEnv('tmuxy'),
+    });
+    expect(exitCode).toBe(0);
+    expect(runShells(tmuxCalls)[0].args[1]).toBe(
+      `tmux -L ${SOCKET} new-session -d -s 'rel' -c '${fs.realpathSync(__dirname)}'`,
+    );
+  });
+
+  /** Only a relative folder changes: one given through a link (macOS's
+   *  `/tmp` is one) is the folder as the user named it. */
+  test('new --cwd through a symlink hands tmux the folder as given', () => {
+    const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-link-')));
+    try {
+      fs.mkdirSync(path.join(parent, 'real'));
+      fs.symlinkSync(path.join(parent, 'real'), path.join(parent, 'link'));
+      const { exitCode, tmuxCalls } = runCLI(
+        ['session', 'new', 'ln', '--cwd', path.join(parent, 'link')],
+        { env: sessionsEnv('tmuxy') },
+      );
+      expect(exitCode).toBe(0);
+      expect(runShells(tmuxCalls)[0].args[1]).toBe(
+        `tmux -L ${SOCKET} new-session -d -s 'ln' -c '${path.join(parent, 'link')}'`,
+      );
+    } finally {
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
   });
 
   test('new --json answers the name', () => {

@@ -259,6 +259,9 @@ cmd_session_new() {
   if [ -n "$cwd" ] && [ ! -d "$cwd" ]; then
     _die_usage "--cwd: no such directory: $cwd"
   fi
+  # Absolute: tmux keeps a relative -c as the session's path, and a pane
+  # made later with no -c of its own would start in $HOME.
+  [ -z "$cwd" ] || cwd="$(CDPATH='' cd -- "$cwd" && pwd)"
   if [ -z "$name" ]; then
     name="$(memorable_session_name)"
   else
