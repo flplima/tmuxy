@@ -119,6 +119,13 @@ function place<P extends Cells>(pane: P, y: number, fold?: PaneFold): Folded<P> 
   return shown;
 }
 
+/**
+ * The tab has rows to fold: its top split puts panes one above the other.
+ * Side by side, or a single pane, there is nothing to fold (the core's rule
+ * too, `layout::fold_extra_rows`).
+ */
+export const canFold = (tree: PaneTree | null): boolean => (firstLevelRows(tree)?.length ?? 0) >= 2;
+
 const halfOf = (i: number, n: number): PaneFold['half'] =>
   n === 1 ? undefined : i === 0 ? 'left' : i === n - 1 ? 'right' : 'middle';
 
@@ -160,7 +167,7 @@ export function foldStack<P extends Cells>(panes: P[], tree: PaneTree | null): F
 /** A stack's rows of panes and which is open; null when it is not one in shape. */
 function stackOf<P extends Cells>(panes: P[], tree: PaneTree | null) {
   const rows = firstLevelRows(tree);
-  if (!rows || rows.length < 2) return null;
+  if (!rows || !canFold(tree)) return null;
   const byId = new Map(panes.map((p) => [p.tmuxId, p]));
   const rowPanes = rows.map((ids) => ids.flatMap((id) => byId.get(id) ?? []));
   if (rowPanes.some((r) => r.length === 0)) return null;
