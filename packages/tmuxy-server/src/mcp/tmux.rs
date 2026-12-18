@@ -9,6 +9,7 @@ use tmuxy_core::command_router::Route;
 use tmuxy_core::constants::tmux_formats::APP_PANE_TITLE;
 use tmuxy_core::constants::tmux_options::PANE_STATE;
 use tmuxy_core::control_mode::MonitorCommandSender;
+use tmuxy_core::float::Float;
 use tmuxy_core::session::SessionName;
 use tmuxy_core::{tmux_quote, CommandError, PaneId, WindowType};
 
@@ -76,6 +77,12 @@ impl Tmux {
     pub(super) async fn mutate(&self, command: &str) -> Result<String, CommandError> {
         let size = crate::sse::new_window_client_size(&self.state, &self.session).await;
         tmuxy_core::host::run_with_output(&self.tx, command, size).await
+    }
+
+    /// A float the endpoint built: its list skips the client router
+    /// (`host::run_float`).
+    pub(super) async fn float(&self, float: &Float) -> Result<String, CommandError> {
+        tmuxy_core::host::run_float(&self.tx, float).await
     }
 
     pub(super) fn session_target(&self) -> String {

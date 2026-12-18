@@ -14,7 +14,11 @@ const {
   waitForPaneCount,
   waitForTerminalText,
   waitForCondition,
+  waitUntil,
 } = require('./helpers');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { TMUXY_URL } = require('./helpers/config');
 
 /** An MCP client for one session: the handshake, then tool calls. */
@@ -63,6 +67,21 @@ async function paneBox(page, paneId) {
   }, paneId);
 }
 
+/** The question drawn over a pane, once its words can be read: its lines. */
+const questionOver = (page, paneId) =>
+  waitForCondition(
+    page,
+    () =>
+      page.evaluate((id) => {
+        const el = document.querySelector(`[data-pane-ask="${id}"]`);
+        const r = el?.querySelector('.ask-overlay-text')?.getBoundingClientRect();
+        if (!r || r.width < 40 || r.height < 20) return null;
+        return [...el.querySelectorAll('.ask-overlay-question')].map((q) => q.textContent);
+      }, paneId),
+    20000,
+    `the question over ${paneId} to be readable`,
+  );
+
 describeE2E('Scenario: an MCP client sees and drives the session', {}, (ctx) => {
   test('a split appears, a send waits for the user to allow it, the output is read back, the pane closes', async () => {
     const { page } = ctx;
@@ -89,18 +108,7 @@ describeE2E('Scenario: an MCP client sees and drives the session', {}, (ctx) => 
       keys: ["echo 'mcp-e2e-#{ok}'", 'Enter'],
       timeout_seconds: 60,
     });
-    const question = await waitForCondition(
-      page,
-      () =>
-        page.evaluate((id) => {
-          const el = document.querySelector(`[data-pane-ask="${id}"]`);
-          const r = el?.querySelector('.ask-overlay-text')?.getBoundingClientRect();
-          if (!r || r.width < 40 || r.height < 20) return null;
-          return [...el.querySelectorAll('.ask-overlay-question')].map((q) => q.textContent);
-        }, paneId),
-      20000,
-      `the question over ${paneId} to be readable`,
-    );
+    const question = await questionOver(page, paneId);
     expect(question[0]).toBe("e2e-agent wants to send echo 'mcp-e2e-#{ok}'.Allow?");
     // Nothing is typed before the user answers: that is the point of asking.
     const before = await page.evaluate(
@@ -150,4 +158,83 @@ describeE2E('Scenario: an MCP client sees and drives the session', {}, (ctx) => 
     await waitForPaneCount(page, 1);
     expect(await paneBox(page, userPane)).not.toBeNull();
   }, 180000);
+
+  test('a float and a preview open over the tab, the keyboard stays with the user, and both close', async () => {
+    const { page } = ctx;
+    await ctx.setupPage();
+    await waitForShellPrompt(page);
+    const agent = await mcpClient(ctx.session.name);
+    const userPane = (await agent.call('status')).activePane;
+    const keyboardStaysWith = (pane) =>
+      waitUntil(async () => (await agent.call('status')).activePane === pane, {
+        what: `the keyboard to stay in ${pane}`,
+      });
+
+    // 1. A float running the agent's command, docked to the right edge, drawn
+    //    with what it printed.
+    const { paneId: floatId } = await agent.call('pane_float', {
+      command: 'echo mcp-float-ok; exec sleep 600',
+      position: 'right',
+    });
+    await waitForCondition(page, () => paneBox(page, floatId), 20000, `${floatId} to be drawn`);
+    await waitForTerminalText(page, 'mcp-float-ok', 20000, {
+      scope: `[data-pane-id="${floatId}"]`,
+    });
+    await keyboardStaysWith(userPane);
+
+    // A send into the float is asked on the float, a drawer here, and typed
+    // once the user allows it.
+    const sending = agent.call('pane_send_keys', {
+      pane: floatId,
+      keys: ['mcp-drawer-typed'],
+      timeout_seconds: 60,
+    });
+    const asked = await questionOver(page, floatId);
+    expect(asked[0]).toContain('e2e-agent wants to send mcp-drawer-typed');
+    await page.click(`[data-pane-ask="${floatId}"] [data-ask-choice="yes"]`);
+    expect(await sending).toEqual({ paneId: floatId, sent: true, asked: true });
+    await waitForTerminalText(page, 'mcp-drawer-typed', 20000, {
+      scope: `[data-pane-id="${floatId}"]`,
+    });
+
+    await agent.call('pane_kill', { pane: floatId, force: true });
+    await waitForCondition(
+      page,
+      async () => (await paneBox(page, floatId)) === null,
+      15000,
+      `${floatId} to close`,
+    );
+
+    // 2. A preview of a markdown file, rendered in a float of its own.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-mcp-preview-'));
+    try {
+      const file = path.join(dir, 'notes.md');
+      fs.writeFileSync(file, '# MCP preview heading\n\nSome text.\n');
+      const { paneId: previewId } = await agent.call('open_preview', { path: file });
+      await waitForCondition(
+        page,
+        () =>
+          page.evaluate(() => {
+            const h = [...document.querySelectorAll('.preview-markdown h1')].find(
+              (el) => el.textContent === 'MCP preview heading',
+            );
+            const r = h?.getBoundingClientRect();
+            return r && r.width > 0 && r.height > 0;
+          }),
+        20000,
+        'the preview heading to be drawn',
+      );
+      await keyboardStaysWith(userPane);
+      await agent.call('pane_kill', { pane: previewId, force: true });
+      await waitForCondition(
+        page,
+        () => page.evaluate(() => document.querySelector('.preview-markdown') === null),
+        15000,
+        'the preview to close',
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    await waitUntil(() => paneBox(page, userPane), { what: `${userPane} to stay drawn` });
+  }, 120000);
 });

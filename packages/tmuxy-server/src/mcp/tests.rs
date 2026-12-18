@@ -1,6 +1,6 @@
 use super::tmux::{parse_panes, parse_tabs, resolve_pane, PaneKind};
 use super::tools::{
-    find_on_screen, float_command, kill_refusal, preview_path, screen_pattern, split_command,
+    find_on_screen, float_spec, kill_refusal, preview_path, screen_pattern, split_command,
     tab_command, trim_screen, FloatArgs, FloatPosition, SplitDirection, TabArgs,
 };
 use crate::request_guard::HostPolicy;
@@ -272,7 +272,7 @@ fn a_split_or_a_tab_leaves_the_users_focus_where_it_is() {
     assert!(!tab.contains("new-window") && !tab.contains("neww"));
 }
 
-/// The float is `tmuxy_core::float`'s one list, sent over control mode:
+/// The float is `tmuxy_core::float`'s one list, as control mode reads it:
 /// split from the anchor, broken out at the free index, sized by its drawer's
 /// default, and the command reaching bash as one word, a `#` and a quote in
 /// it as typed.
@@ -285,18 +285,21 @@ fn a_float_is_the_cores_one_list_with_the_command_as_one_word() {
         rows: 40,
         free_index: 7,
     };
-    let line = float_command(
-        &pane,
-        &spot,
-        &FloatArgs {
-            position: FloatPosition::Right,
-            ..FloatArgs::default()
-        },
-        Some(tmuxy_core::argv::shell_line(&[
-            "bash",
-            "-c",
-            "echo '#{pane_id}' # it's",
-        ])),
+    let line = tmuxy_core::argv::control_list(
+        &float_spec(
+            &pane,
+            &spot,
+            &FloatArgs {
+                position: FloatPosition::Right,
+                ..FloatArgs::default()
+            },
+            Some(tmuxy_core::argv::shell_line(&[
+                "bash",
+                "-c",
+                "echo '#{pane_id}' # it's",
+            ])),
+        )
+        .argv(),
     );
     assert!(
         line.starts_with(
