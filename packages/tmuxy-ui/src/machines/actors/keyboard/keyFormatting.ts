@@ -109,7 +109,10 @@ export function formatTmuxKey(event: KeyboardEvent): string {
   if (mapped) {
     return modifiers.length > 0 ? `${modifiers.join('-')}-${mapped}` : mapped;
   } else if (key.length === 1) {
-    return modifiers.length > 0 ? `${modifiers.join('-')}-${key.toLowerCase()}` : key;
+    // Ctrl+P and Ctrl+Shift+P are one control character (Cmd's chords
+    // follow it); with Alt alone `M-H` is a key of its own, apart from `M-h`.
+    const named = event.ctrlKey || event.metaKey ? key.toLowerCase() : key;
+    return modifiers.length > 0 ? `${modifiers.join('-')}-${named}` : key;
   }
   return '';
 }
