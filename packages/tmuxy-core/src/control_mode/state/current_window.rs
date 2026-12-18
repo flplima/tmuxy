@@ -1,0 +1,67 @@
+//! What the session's current window is, as the monitor's guard reads it
+//! (`monitor_core::current_window`): tmux numbers chrome windows (floats,
+//! sidebars, hidden windows) among the tabs, so a step or an index can make
+//! one current, and no tab is drawn then.
+
+use super::*;
+use crate::WindowType;
+
+/// The session's current window, as far as the guard can tell.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CurrentWindow {
+    /// No session id yet, no current window, or one no `list-windows` row
+    /// has described: before the id, another session group member's
+    /// `%session-window-changed` can be taken for this session's (M9).
+    Unknown,
+    Tab(WindowId),
+    /// A float, a sidebar or a hidden window.
+    Chrome(WindowId),
+}
+
+fn is_chrome(window: &WindowState) -> bool {
+    window.window_type.is_some_and(|t| t != WindowType::Tab)
+}
+
+impl StateAggregator {
+    pub fn current_window(&self) -> CurrentWindow {
+        let window = self
+            .session_id
+            .as_ref()
+            .and(self.active_window_id.as_ref())
+            .and_then(|id| self.windows.get(id))
+            .filter(|w| w.listed);
+        match window {
+            None => CurrentWindow::Unknown,
+            Some(w) if is_chrome(w) => CurrentWindow::Chrome(w.id.clone()),
+            Some(w) => CurrentWindow::Tab(w.id.clone()),
+        }
+    }
+
+    /// The tab made current in place of the chrome window `chrome`: the tab
+    /// a float is drawn over (`@tmuxy-float-parent`), else `before`, the tab
+    /// that was current last, else the first tab. None when the session
+    /// holds no tab.
+    pub fn tab_in_place_of(
+        &self,
+        chrome: &WindowId,
+        before: Option<&WindowId>,
+    ) -> Option<WindowId> {
+        let is_tab = |id: &&WindowId| {
+            self.windows
+                .get(*id)
+                .is_some_and(|w| w.listed && !is_chrome(w))
+        };
+        let parent = self.windows.get(chrome)?.float_parent.as_ref();
+        parent
+            .filter(is_tab)
+            .or(before.filter(is_tab))
+            .cloned()
+            .or_else(|| {
+                self.windows
+                    .values()
+                    .filter(|w| w.listed && !is_chrome(w))
+                    .min_by_key(|w| w.index)
+                    .map(|w| w.id.clone())
+            })
+    }
+}

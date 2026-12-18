@@ -18,6 +18,7 @@
 //! ```
 
 mod attach;
+mod current_window;
 mod reads;
 mod replies;
 pub(crate) mod run_shell;
@@ -151,6 +152,10 @@ pub struct MonitorCore<W> {
     metadata_sync_at: Option<Instant>,
     read_pacing: ReadPacing,
     reads: reads::ReadGate,
+    /// The tab the session was on last, and the chrome window a tab was
+    /// last selected in place of (`current_window`).
+    tab_before: Option<WindowId>,
+    replaced: Option<WindowId>,
 }
 
 impl<W> MonitorCore<W> {
@@ -174,6 +179,8 @@ impl<W> MonitorCore<W> {
             metadata_sync_at: None,
             read_pacing: ReadPacing::default(),
             reads: reads::ReadGate::default(),
+            tab_before: None,
+            replaced: None,
         }
     }
 
@@ -194,6 +201,8 @@ impl<W> MonitorCore<W> {
         self.pane_lists_sent = 0;
         self.resize_attempts.clear();
         self.resize_given_up.clear();
+        self.tab_before = None;
+        self.replaced = None;
     }
 
     /// `Ended` is the last action a connection gets; a `%message` goes to the
@@ -235,6 +244,7 @@ impl<W> MonitorCore<W> {
         if let Some(sizing) = self.size_windows() {
             actions.push(sizing);
         }
+        actions.extend(self.keep_a_tab_current());
         actions.extend(self.flush_reads(now));
         actions
     }
@@ -335,6 +345,8 @@ impl<W> MonitorCore<W> {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_current;
 #[cfg(test)]
 mod tests_hidden;
 #[cfg(test)]
