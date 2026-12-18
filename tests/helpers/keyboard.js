@@ -123,9 +123,11 @@ async function waitForPrefixConsumed(page, timeout = 3000) {
  * Handles proper timing between prefix and command key.
  *
  * @param {Page} page - Playwright page
- * @param {string} key - The key to send after prefix (e.g., '[', 'c', 'z')
+ * @param {string} key - The character the key types (e.g., '[', 'c', '%'):
+ *   the app looks a binding up by it, as a browser reports it on any layout
  * @param {Object} options - Options for key sending
- * @param {boolean} options.shift - Whether to hold shift while pressing key
+ * @param {boolean} options.shift - Hold Shift as well, the way a US keyboard
+ *   types '%' or 'A'; the character in `key` is still the one sent
  */
 async function sendPrefixCommand(page, key, options = {}) {
   const { shift = false } = options;

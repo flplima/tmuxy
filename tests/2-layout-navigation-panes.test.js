@@ -350,8 +350,8 @@ describeE2E('Scenario 4b: Split right after a tab switch', {}, (ctx) => {
     for (let i = 0; i < switches.length; i++) {
       const before = await panesByWindow();
       await switches[i]();
-      // No settling delay on purpose: this is the race. `%` is Shift+5, `"` is Shift+'.
-      await sendPrefixCommand(ctx.page, i % 2 === 0 ? '5' : "'", { shift: true });
+      // No settling delay on purpose: this is the race.
+      await sendPrefixCommand(ctx.page, i % 2 === 0 ? '%' : '"', { shift: true });
       const shown = await visibleWindow();
       await waitForCondition(
         ctx.page,

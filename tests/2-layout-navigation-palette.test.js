@@ -231,7 +231,7 @@ describeE2E('Command palette', {}, (ctx) => {
       const target = paneRunning(other, 'sleep');
       // `prefix %`, typed: the split helper waits for a prompt in every pane,
       // and this one is asleep on purpose.
-      await sendPrefixCommand(ctx.page, '5', { shift: true });
+      await sendPrefixCommand(ctx.page, '%', { shift: true });
       await waitForPaneCount(ctx.page, 2, 15000);
       await waitForLayoutSettled(ctx.page);
       expect(activePaneOf(other)).not.toBe(target);
