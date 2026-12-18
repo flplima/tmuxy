@@ -81,6 +81,8 @@ tmuxy config paths --json       # every file tmuxy reads or writes: owner, locat
 - **`--json` on every command:** queries keep their shape; a mutation answers
   `{"ok":true,...}` with the ids it made; a failure is
   `{"ok":false,"error":"…","code":N}` on stdout, N being the exit code.
+  Put it before the command `pane run` or `pane float` runs: from the
+  command's first word on, `--json` and `-j` are the command's own.
 - **Ask, don't guess.** Before an irreversible or costly step you are not
   sure the person wants (a deploy, a force-push, deleting data, spending
   money), ask with `tmuxy pane ask` instead of guessing: it shows on every

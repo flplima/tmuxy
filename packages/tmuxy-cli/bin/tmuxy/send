@@ -98,7 +98,8 @@ while [ $# -gt 0 ]; do
       exit 0
       ;;
     -t)
-      TARGET="${2:?-t needs a pane}"
+      [ -n "${2:-}" ] || _die_usage "-t needs a pane"
+      TARGET="$2"
       shift 2
       ;;
     # `-t%3`, which tmux's own parser reads as `-t %3`: missing it left the
@@ -108,7 +109,8 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --timeout)
-      TIMEOUT="${2:?--timeout needs a value}"
+      [ -n "${2:-}" ] || _die_usage "--timeout needs a value"
+      TIMEOUT="$2"
       shift 2
       ;;
     --paste)
@@ -132,16 +134,19 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --retract)
-      RETRACT="${2:?--retract needs the id of a queued send}"
+      [ -n "${2:-}" ] || _die_usage "--retract needs the id of a queued send"
+      RETRACT="$2"
       LIST_QUEUE=true
       shift 2
       ;;
     --for)
-      WAIT_FOR="${2:?--for needs a duration}"
+      [ -n "${2:-}" ] || _die_usage "--for needs a duration"
+      WAIT_FOR="$2"
       shift 2
       ;;
     --stall-after)
-      STALL_AFTER="${2:?--stall-after needs seconds}"
+      [ -n "${2:-}" ] || _die_usage "--stall-after needs seconds"
+      STALL_AFTER="$2"
       shift 2
       ;;
     --)

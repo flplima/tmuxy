@@ -46,9 +46,14 @@ PLUGIN_COMMANDS=" install list update remove action log check new config path se
 # is taken off here so every subcommand reads one switch, and the verbs that
 # exec the server binary pass it on (`tmuxy trace --json`). Not past `--`,
 # and not among a plugin verb's arguments (`tmuxy plugin <verb> -j 4`): those
-# belong to the command that receives them.
+# belong to the command that receives them. Nor among the words of a
+# command `pane run` or `pane float` runs, which start at the first word that
+# is neither one of their options nor an option's value (`pane run make -j
+# 4`): `--` may be left out there.
 _args=()
 _own=true
+_prev=""
+_valued=" --for --split --ratio --cwd --label --width --height --bg "
 for _arg in "$@"; do
   if [ "$_own" = true ] && { [ "$_arg" = --json ] || [ "$_arg" = -j ]; }; then
     JSON_OUT=true
@@ -60,10 +65,15 @@ for _arg in "$@"; do
   elif [ "${#_args[@]}" -eq 2 ] && [ "${_args[0]}" = plugin ] &&
     [[ "$PLUGIN_COMMANDS" != *" $_arg "* ]]; then
     _own=false
+  elif [ "${#_args[@]}" -gt 2 ] && [ "${_args[0]}" = pane ] &&
+    { [ "${_args[1]}" = run ] || [ "${_args[1]}" = float ]; } &&
+    [[ "$_arg" != -* ]] && [[ "$_valued" != *" $_prev "* ]]; then
+    _own=false
   fi
+  _prev="$_arg"
 done
 set -- ${_args[@]+"${_args[@]}"}
-unset _args _arg _own
+unset _args _arg _own _prev _valued
 
 # Where a target-less command lands. Inside a pane, tmux reads the caller's
 # $TMUX_PANE and every `splitw`, `breakp` and `#{pane_id}` resolves from it.

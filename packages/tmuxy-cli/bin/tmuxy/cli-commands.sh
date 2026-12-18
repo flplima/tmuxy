@@ -94,7 +94,7 @@ cmd_tab() {
             return ;;
           --force) force=true ;;
           -*) _die_usage "unknown option '$arg'" ;;
-          *) target="$arg" ;;
+          *) [ -z "$target" ] || _die_usage "one tab only: '$target' and '$arg'"; target="$arg" ;;
         esac
       done
       _tab_t "$target"
@@ -134,6 +134,7 @@ cmd_tab() {
         --) shift ;;
       esac
       [ -n "${1:-}" ] || _die_usage "name required"
+      [ $# -eq 1 ] || _die_usage "one name only (quote a name with spaces)"
       _mutate "rename-window$CALLER_T $(operand "$1")"
       _done "name=$(json_string "$1")"
       ;;

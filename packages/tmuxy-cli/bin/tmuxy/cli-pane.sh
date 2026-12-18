@@ -200,7 +200,7 @@ cmd_pane() {
             return ;;
           --force) force=true ;;
           -*) _die_usage "unknown option '$arg'" ;;
-          *) target="$arg" ;;
+          *) [ -z "$target" ] || _die_usage "one pane only: '$target' and '$arg'"; target="$arg" ;;
         esac
       done
       _pane_t "$target"
@@ -254,6 +254,8 @@ cmd_pane() {
     zoom)
       case "${1:-}" in
         --help|-h) echo "Usage: tmuxy pane zoom"; return ;;
+        "") ;;
+        *) _die_usage "pane zoom takes no arguments" ;;
       esac
       _mutate "resizep -Z$CALLER_T"
       _done
@@ -262,6 +264,8 @@ cmd_pane() {
     break)
       case "${1:-}" in
         --help|-h) echo "Usage: tmuxy pane break"; return ;;
+        "") ;;
+        *) _die_usage "pane break takes no arguments" ;;
       esac
       local out tab_id
       out=$(_mutate "breakp${CALLER_T/ -t / -s } -t '#{session_id}:' -P -F '##{window_id}'")
@@ -297,8 +301,8 @@ cmd_pane() {
             echo "first; --retract takes one back before any of it is sent."
             return
             ;;
-          -t) args+=(-t "${2:?-t needs a pane}"); shift 2 ;;
-          --retract) args+=(--retract "${2:?--retract needs an id}"); shift 2 ;;
+          -t) [ -n "${2:-}" ] || _die_usage "-t needs a pane"; args+=(-t "$2"); shift 2 ;;
+          --retract) [ -n "${2:-}" ] || _die_usage "--retract needs an id"; args+=(--retract "$2"); shift 2 ;;
           *) _die_usage "unknown argument '$1'" ;;
         esac
       done
@@ -309,7 +313,7 @@ cmd_pane() {
       local target=()
       case "${1:-}" in
         --help|-h) echo "Usage: tmuxy pane paste [-t <target>] [--] <text>"; return ;;
-        -t) target=(-t "${2:?-t needs a pane}"); shift 2 ;;
+        -t) [ -n "${2:-}" ] || _die_usage "-t needs a pane"; target=(-t "$2"); shift 2 ;;
       esac
       # `--` ends the options, as for `pane send`: it is not part of the text.
       [ "${1:-}" != -- ] || shift

@@ -23,9 +23,15 @@ while [ $# -gt 0 ]; do
     --right)        DRAWER="right";  shift ;;
     --top)          DRAWER="top";    shift ;;
     --bottom)       DRAWER="bottom"; shift ;;
-    --width)        WIDTH="$2";      shift 2 ;;
-    --height)       HEIGHT="$2";     shift 2 ;;
-    --bg)           BG="$2";         shift 2 ;;
+    --width | --height | --bg)
+      [ -n "${2:-}" ] || _die_usage "$1 needs a value"
+      case "$1" in
+        --width) WIDTH="$2" ;;
+        --height) HEIGHT="$2" ;;
+        --bg) BG="$2" ;;
+      esac
+      shift 2
+      ;;
     --hide-header)  HIDE_HEADER="1"; shift ;;
     --detach)       DETACH="1";      shift ;;
     --) shift; break ;;
