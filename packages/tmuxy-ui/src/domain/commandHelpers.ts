@@ -1,4 +1,5 @@
 import { realId, type PaneId, type WindowId } from './ids';
+import { EXTENDED_KEY_MODE, keyRuns } from './keyModes';
 import type { PanelCwd, PanelPlacement } from './panelTypes';
 import { asciiJson, tmuxDoubleQuoted, withoutControls } from './textEscapes';
 import { CUSTOMIZE_TAB_NAME, CUSTOMIZE_WIDGET_NAME } from './paneWidget';
@@ -187,6 +188,17 @@ export function customizeTab(splitFrom: PaneId | null): string {
     'set-option -w automatic-rename on',
   ];
   return `if-shell -F '${NO_CUSTOMIZE_PANE}' { ${make.join(' ; ')} }`;
+}
+
+/** Keys typed into `to`; one tmux sends only in an extended key mode goes by the pane's (`keyModes.ts`). */
+export function typedKeys(to: string, keys: string): string {
+  const send = (names: string) => `send-keys -t ${to} ${names}`;
+  const runs = keyRuns(keys).map(({ keys: names, standard }) =>
+    standard === null
+      ? send(names)
+      : `if-shell -F -t ${to} '${EXTENDED_KEY_MODE}' { ${send(names)} } { ${send(standard)} }`,
+  );
+  return list(runs);
 }
 
 /**

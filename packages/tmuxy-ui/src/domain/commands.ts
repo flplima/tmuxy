@@ -29,6 +29,7 @@ import {
   scriptWith,
   target,
   inputTarget,
+  typedKeys,
   sessionTarget,
   operand,
   quote,
@@ -318,7 +319,7 @@ function spell(op: TmuxOp): string {
     case 'PasteBuffer':
       return 'paste-buffer -p';
     case 'SendKeys':
-      return `send-keys -t ${inputTarget(op.target)} ${op.keys}`;
+      return typedKeys(inputTarget(op.target), op.keys);
     case 'SendText':
       return literalText(op.target, op.text);
     case 'PasteText':
