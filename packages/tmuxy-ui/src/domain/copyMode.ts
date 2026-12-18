@@ -111,16 +111,27 @@ export function toAbsoluteRow(state: CopyModeState, row: number, relative?: bool
   return relative || row < state.height ? state.scrollTop + row : row;
 }
 
+/**
+ * A row's text cell by cell. A cell holds a whole grapheme (an emoji, a letter
+ * with its combining marks), so an index here is a column; an offset into the
+ * row joined as one string is not.
+ */
+export function rowCells(line: CellLine | undefined): string[] {
+  return line ? line.map((c) => c.c) : [];
+}
+
+/** How many columns a row's text covers, its trailing blanks left out. */
+export function textWidth(line: CellLine | undefined): number {
+  const cells = rowCells(line);
+  let width = cells.length;
+  while (width > 0 && cells[width - 1].trim() === '') width--;
+  return width;
+}
+
 /** As vi does, the cursor never sits past a row's last character (0 on an empty row). */
 export function clampColToLine(state: CopyModeState, row: number, col: number): number {
-  const line = state.lines.get(row);
-  const text = line
-    ? line
-        .map((c) => c.c)
-        .join('')
-        .trimEnd()
-    : '';
-  return text.length > 0 ? Math.min(col, text.length - 1) : 0;
+  const width = textWidth(state.lines.get(row));
+  return width > 0 ? Math.min(col, width - 1) : 0;
 }
 
 /**
@@ -179,17 +190,17 @@ export function extractSelectedText(state: CopyModeState): string {
 
   for (let row = startRow; row <= endRow; row++) {
     const line = lines.get(row);
-    const lineText = line ? line.map((c) => c.c).join('') : '';
+    const cells = rowCells(line);
 
     let segment: string;
     if (selectionMode === 'line' || (row !== startRow && row !== endRow)) {
-      segment = lineText;
+      segment = cells.join('');
     } else if (startRow === endRow) {
-      segment = lineText.slice(startCol, endCol + 1);
+      segment = cells.slice(startCol, endCol + 1).join('');
     } else if (row === startRow) {
-      segment = lineText.slice(startCol);
+      segment = cells.slice(startCol).join('');
     } else {
-      segment = lineText.slice(0, endCol + 1);
+      segment = cells.slice(0, endCol + 1).join('');
     }
 
     if (row < endRow && isWrappedRow(line, width)) {

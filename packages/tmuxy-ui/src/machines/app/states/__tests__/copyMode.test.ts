@@ -26,6 +26,15 @@ describe('copyMode state', () => {
     expect(ctx.copyModeStates[pid('%1')].lines.size).toBeGreaterThan(0);
   });
 
+  it('ENTER_COPY_MODE puts a cursor past the text on the last character, after an emoji too', () => {
+    // `😀ab`: the emoji covers columns 0-1, ab is at 2-3; the shell's cursor is at 4.
+    const emoji: CellLine = ['😀', ' ', 'a', 'b'].map((c) => ({ c }));
+    const pane = { ...makePane(pid('%1'), [emoji]), cursorX: 4 };
+    const actor = mountState(copyModeState, copyModeActions, { panes: [pane] });
+    const ctx = sendAndGetContext(actor, { type: 'ENTER_COPY_MODE', paneId: pid('%1') });
+    expect(ctx.copyModeStates[pid('%1')].cursorCol).toBe(3);
+  });
+
   it('ENTER_COPY_MODE on a pane running a widget does nothing, and tells tmux nothing', () => {
     const pane = { ...makePane(pid('%1'), [cellLine('line a')]), paneWidget: 'preview' };
     const tmux = recorder();

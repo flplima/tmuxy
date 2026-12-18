@@ -1,0 +1,79 @@
+import { describe, it, expect } from 'vitest';
+import type { CopyModeState } from '../copyMode';
+import { handleCopyModeKey } from '../copyModeKeys';
+import { selectWordAt } from '../../machines/app/actions/copyMode/scrollback';
+import type { CellLine } from '../wireCells';
+import { cellLine } from '../../test/model';
+
+/** One cell per argument; a wide character's second column is a cell of one space. */
+const row = (...cells: string[]): CellLine => cells.map((c) => ({ c }));
+
+function stateOf(
+  rows: Array<string | CellLine>,
+  extra: Partial<CopyModeState> = {},
+): CopyModeState {
+  const lines = rows.map((r) => (typeof r === 'string' ? cellLine(r) : r));
+  return {
+    mode: 'copy',
+    lines: new Map(lines.map((line, i) => [i, line])),
+    totalLines: lines.length,
+    historySize: 0,
+    loadedRanges: [[0, lines.length - 1]],
+    loading: false,
+    width: 40,
+    height: 3,
+    cursorRow: 0,
+    cursorCol: 0,
+    selectionMode: null,
+    selectionAnchor: null,
+    scrollTop: 0,
+    ...extra,
+  };
+}
+
+const press = (key: string, state: CopyModeState) => {
+  const { state: next } = handleCopyModeKey(key, false, false, state);
+  return [next.cursorRow, next.cursorCol];
+};
+
+describe('copy mode motions count columns, not UTF-16 units', () => {
+  // `echo '😀abc def'`: the emoji covers columns 0-1, abc is at 2-4, def at 6-8.
+  const emojiRow = row('😀', ' ', 'a', 'b', 'c', ' ', 'd', 'e', 'f');
+
+  it('$ lands on the last character of a row that holds an emoji', () => {
+    expect(press('$', stateOf([emojiRow]))).toEqual([0, 8]);
+  });
+
+  it('w, e and b stop on the words after an emoji', () => {
+    expect(press('w', stateOf([emojiRow], { cursorCol: 2 }))).toEqual([0, 6]);
+    expect(press('e', stateOf([emojiRow], { cursorCol: 2 }))).toEqual([0, 4]);
+    expect(press('b', stateOf([emojiRow], { cursorCol: 6 }))).toEqual([0, 2]);
+  });
+
+  it('a word after a combining mark is where it shows', () => {
+    // `printf 'é abc'`: the accented e is one cell at column 0.
+    expect(press('w', stateOf([row('é', ' ', 'a', 'b', 'c')]))).toEqual([0, 2]);
+  });
+
+  it('moves over a plain ASCII row as before', () => {
+    expect(press('$', stateOf(['abc def']))).toEqual([0, 6]);
+    expect(press('w', stateOf(['abc def']))).toEqual([0, 4]);
+    expect(press('e', stateOf(['abc def']))).toEqual([0, 2]);
+    expect(press('b', stateOf(['abc def'], { cursorCol: 4 }))).toEqual([0, 0]);
+  });
+});
+
+describe('a double click selects the word under the pointer', () => {
+  const selected = (line: string | CellLine, col: number) => {
+    const word = selectWordAt(stateOf([line]), 0, col, false);
+    return [word?.selectionAnchor?.col, word?.cursorCol];
+  };
+
+  it('finds the word after an emoji in the columns it shows in', () => {
+    expect(selected(row('😀', ' ', 'a', 'b', 'c', ' ', 'd'), 3)).toEqual([2, 4]);
+  });
+
+  it('selects a plain ASCII word as before', () => {
+    expect(selected('xy abc d', 4)).toEqual([3, 5]);
+  });
+});
