@@ -38,4 +38,11 @@ export const PANE_SURFACE = '.pane-wrapper[data-pane-id], .float-container[data-
  */
 export const OWN_TOUCH = '[data-own-touch]';
 
+/**
+ * The pane header's controls: its buttons and a group member's tab (with the
+ * tab's menu face and ✕). A tap on one is that control's click; a hold or a
+ * slide that starts there is still the pane's (`usePaneTouch`).
+ */
+export const HEADER_CONTROL = '.pane-header button, .pane-header [role="tab"]';
+
 export const TILED_PANE = '.pane-layout-item[data-pane-id]';

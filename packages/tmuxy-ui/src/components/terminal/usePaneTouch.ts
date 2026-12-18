@@ -7,6 +7,7 @@
  *
  * And, in the phone layout (infra/dom/phoneLayout.ts), what else one finger
  * means (components/phone/touchGesture.ts):
+ * - A tap on one of the pane header's controls is that control's click.
  * - A tap on a pane focuses it, and an open keyboard follows it; a tap on
  *   the pane that already has the keyboard puts the keyboard up or away, as
  *   the key row's ⌨ key does. The side pane under the keys
@@ -50,7 +51,7 @@ import {
   type TouchPoint,
 } from '../phone/touchGesture';
 import type { PaneId } from '../../domain/ids';
-import { OWN_TOUCH } from '../../infra/dom/terminalDom';
+import { HEADER_CONTROL, OWN_TOUCH } from '../../infra/dom/terminalDom';
 import { isPinchZoomed } from '../phone/usePhoneViewport';
 
 /** The box a zoomed phone terminal scrolls sideways in (App.tsx). */
@@ -100,6 +101,19 @@ const point = (touch: { clientX: number; clientY: number }, t: number): TouchPoi
   y: touch.clientY,
   t,
 });
+
+/**
+ * A tap on one of the pane header's controls: the click the browser no longer
+ * sends, at the tap's point, to the control the finger was on. False for a
+ * tap anywhere else.
+ */
+function clickHeaderControl(target: EventTarget | null, tap: TouchPoint): boolean {
+  if (!(target instanceof Element) || !target.closest(HEADER_CONTROL)) return false;
+  target.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, cancelable: true, clientX: tap.x, clientY: tap.y }),
+  );
+  return true;
+}
 
 export function usePaneTouch(options: UsePaneTouchOptions) {
   const {
@@ -394,6 +408,10 @@ export function usePaneTouch(options: UsePaneTouchOptions) {
           // mousedown would focus the pane wrapper (tabIndex=0), taking focus
           // from the hidden mobile input and closing the keyboard.
           e.preventDefault();
+          if (clickHeaderControl(e.target, tap)) {
+            lastTapRef.current = null;
+            return;
+          }
           if (phoneLayout && isDoubleTap(lastTapRef.current, tap)) {
             // The first tap of the pair toggled the keyboard (a phone brings
             // its keyboard up only inside the tap's own handler, never a
