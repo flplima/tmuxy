@@ -359,11 +359,12 @@ async function runCommand(page, command, expectedOutput, timeout = 20000, { scop
  * Split pane via keyboard
  */
 async function splitPaneKeyboard(page, direction = 'horizontal') {
-  // " = horizontal split (Shift+'), % = vertical split (Shift+5)
+  // " = horizontal split, % = vertical split: the character a US keyboard
+  // types with Shift held, which is the keydown the browser reports there.
   if (direction === 'horizontal') {
-    await sendPrefixCommand(page, "'", { shift: true });
+    await sendPrefixCommand(page, '"', { shift: true });
   } else {
-    await sendPrefixCommand(page, '5', { shift: true });
+    await sendPrefixCommand(page, '%', { shift: true });
   }
   await waitForLayoutSettled(page);
   // Done once the new pane has a shell to type into: `waitForShellPrompt`
@@ -464,11 +465,11 @@ async function navigatePaneKeyboard(page, direction) {
  * Swap pane via keyboard
  */
 async function swapPaneKeyboard(page, direction = 'down') {
-  // } = swap down (Shift+]), { = swap up (Shift+[)
+  // } = swap down, { = swap up
   if (direction === 'down') {
-    await sendPrefixCommand(page, ']', { shift: true });
+    await sendPrefixCommand(page, '}', { shift: true });
   } else {
-    await sendPrefixCommand(page, '[', { shift: true });
+    await sendPrefixCommand(page, '{', { shift: true });
   }
   await waitForLayoutSettled(page);
 }

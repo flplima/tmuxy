@@ -6,6 +6,10 @@ How a key pressed in tmuxy reaches the program in a pane, and extended keys. Par
 
 The browser or webview holds the keyboard. A chord goes to tmux as a key name through `send-keys` (`tmuxy-ui/src/machines/actors/keyboard/keyFormatting.ts`), and text goes as a literal. tmux then picks the bytes the pane's program reads, from the name and from what that program asked its terminal for.
 
+## Keyboard layouts
+
+A key after the prefix, or in a key table, is looked up as the character it types on the user's own layout (`bindingKeyOf`, same file), with tmux's names for the named keys. Shift is not read again for a single character: the browser has already applied it, and on many layouts Shift is how a digit or a plain mark is typed (the digit row of AZERTY, the `;` and `/` of QWERTZ). So `prefix 5` selects window 5 on a French keyboard, where the same keydown on a US one would be `%`. `tmuxy-ui/src/machines/actors/__tests__/keyboardActor.layouts.test.ts` holds a row per layout shape, and the E2E helpers send the character with Shift held, the keydown a US keyboard produces.
+
 ## Extended keys
 
 In the classic encoding several keys share their bytes: Shift+Enter and Ctrl+Enter read as Enter, Ctrl+I as Tab, Ctrl+M as Enter. The shipped defaults (`tmuxy-core/assets/tmuxy.defaults.conf`) turn the tmux server option `extended-keys` to `on`, and `extended-keys-format` to `csi-u` where tmux has it.

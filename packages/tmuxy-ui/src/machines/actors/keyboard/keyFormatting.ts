@@ -33,24 +33,11 @@ export const KEY_MAP: Record<string, string> = {
 
 /**
  * The tmux name a key is bound under in a key table: DOM names mapped to
- * tmux's, and a shifted character as the character — automation (and some
- * browsers) report Shift+' as `'` with shiftKey set rather than as `"`.
+ * tmux's, and any other key as the character it typed. Shift is not read:
+ * the browser has already applied it to `key`, and on many layouts it is how
+ * a digit or a plain mark is typed (AZERTY's `5`, QWERTZ's `;`).
  */
 export function bindingKeyOf(event: KeyboardEvent): string {
-  const SHIFTED: Record<string, string> = {
-    "'": '"', // Shift+' = " (horizontal split)
-    '5': '%', // Shift+5 = % (vertical split)
-    '7': '&', // Shift+7 = & (kill window)
-    '1': '!', // Shift+1 = ! (break pane)
-    '[': '{', // Shift+[ = { (swap pane up)
-    ']': '}', // Shift+] = } (swap pane down)
-    '/': '?', // Shift+/ = ? (the keys view)
-    ';': ':', // Shift+; = : (command prompt)
-    ',': '<', // Shift+, = < (swap left)
-    '.': '>', // Shift+. = > (swap right)
-    '\\': '|', // Shift+\ = | (split right)
-  };
-  if (event.shiftKey && SHIFTED[event.key]) return SHIFTED[event.key];
   return KEY_MAP[event.key] ?? event.key;
 }
 
