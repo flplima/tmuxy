@@ -121,3 +121,29 @@ fn sides_are_read_as_the_client_spells_them() {
     assert_eq!(Side::parse("down"), Some(Side::Down));
     assert_eq!(Side::parse("sideways"), None);
 }
+
+#[test]
+fn the_folded_row_of_a_two_row_stack_leaves_beside_the_open_pane_on_every_side() {
+    // `%1` folded on top, `%2` open: no stack is left once `%1` leaves.
+    let stack = "80x24,0,0[80x2,0,0,1,80x21,0,3,2]";
+    for (side, vertical, children) in [
+        (Side::Left, false, vec![pane(1), pane(2)]),
+        (Side::Right, false, vec![pane(2), pane(1)]),
+        (Side::Up, true, vec![pane(1), pane(2)]),
+        (Side::Down, true, vec![pane(2), pane(1)]),
+    ] {
+        let shift = leave_stack(stack, 1, 2, side, 2, Some(24)).expect("a leave");
+        let layout = &shift.row_move.layout;
+        assert_eq!(
+            &layout[..4],
+            format!("{:04x}", checksum(body(layout))),
+            "{layout}"
+        );
+        assert_eq!(
+            parse(layout).expect("parses").pane_tree(),
+            PaneTree::Split { vertical, children },
+            "{side:?}: {layout}"
+        );
+        assert_eq!(shift.active, 2);
+    }
+}
