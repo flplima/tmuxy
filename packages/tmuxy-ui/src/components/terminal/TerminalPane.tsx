@@ -30,7 +30,7 @@ import { RowEdges } from './RowEdges';
 import { AskOverlay } from '../AskOverlay';
 import { OfferBanner } from '../OfferBanner';
 import { paneOverlayAskFor } from '../../domain/paneAsk';
-import { isCollapsedPane } from '../../domain/paneGeometry';
+import { selectPaneCollapsed } from '../../machines/selectors/panesAndSidebars';
 import { extractSelectedText } from '../../domain/copyMode';
 import { ScrollPositionIndicator } from './TerminalPaneScroll';
 import { usePaneNativeListeners, useTerminalPaneScroll } from './terminalPaneScrollHooks';
@@ -66,6 +66,9 @@ export function TerminalPane({ paneId, chrome = 'header', isActive, cellSize }: 
   const charHeight = cellSize?.height ?? gridCell.charHeight;
   const announcedCell = useAppSelector((ctx) => ctx.cellPx);
   const paneHoldsKeyboard = useAppSelector((ctx) => selectPaneHoldsKeyboard(ctx, paneId));
+  // A folded card of a stack (zellij-style) is one row: only its header is
+  // drawn, and selecting the pane expands it.
+  const collapsed = useAppSelector((ctx) => selectPaneCollapsed(ctx, paneId));
   const holdsKeyboard = isActive ?? paneHoldsKeyboard;
   const contentRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -191,10 +194,6 @@ export function TerminalPane({ paneId, chrome = 'header', isActive, cellSize }: 
   );
 
   if (!pane) return null;
-
-  // A collapsed pane of a stack (zellij-style) is one row: only its header
-  // is drawn, and selecting the pane expands it.
-  const collapsed = isCollapsedPane(pane);
 
   return (
     <div

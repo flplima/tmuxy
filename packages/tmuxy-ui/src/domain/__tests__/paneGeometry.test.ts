@@ -88,12 +88,22 @@ describe('paneBox — collapsed stacked pane', () => {
     // tall (header row + one content row). TerminalPane hides the content of
     // that row, leaving a header title row and a blank row — matching tmux.
     const collapsed: PaneBoxInput = { x: 0, y: 3, width: 160, height: 1 };
-    expect(isCollapsedPane(collapsed)).toBe(true);
+    expect(isCollapsedPane(collapsed, true)).toBe(true);
     const box = paneBox(collapsed, CW, CH);
     expect(box.height).toBe(2 * CH);
   });
 
   it('does not treat a normal-height pane as collapsed', () => {
-    expect(isCollapsedPane({ height: 24 })).toBe(false);
+    expect(isCollapsedPane({ height: 24 }, true)).toBe(false);
+  });
+
+  // A tiled tab split down to one row is a pane like any other: drawn as a
+  // card, it showed no text and no cursor, and typing into it showed nothing.
+  it('does not treat a one-row pane of a tiled tab as collapsed', () => {
+    expect(isCollapsedPane({ height: 1 }, false)).toBe(false);
+  });
+
+  it('treats a folded card as collapsed, whatever its window says', () => {
+    expect(isCollapsedPane({ height: 1, fold: { row: 0, rows: 1, step: 1 } }, false)).toBe(true);
   });
 });

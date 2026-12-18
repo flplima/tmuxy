@@ -112,8 +112,17 @@ export function paneContentPadding(charWidth: number): number {
   return charWidth / 2;
 }
 
-export function isCollapsedPane(pane: { height: number }): boolean {
-  return pane.height <= 1;
+/**
+ * A folded card of a stacked tab, drawn as its header alone: a pane with its
+ * card's place (`fold`), or a one-row pane of a stacked tab (`stacked`) while
+ * the fold is not yet worked out. A tiled tab's pane split down to one row
+ * shows that row.
+ */
+export function isCollapsedPane(
+  pane: { height: number; fold?: PaneFold },
+  stacked = false,
+): boolean {
+  return pane.fold !== undefined || (stacked && pane.height <= 1);
 }
 
 /**

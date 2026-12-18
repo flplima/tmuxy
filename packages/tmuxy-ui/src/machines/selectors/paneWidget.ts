@@ -12,8 +12,8 @@
  * is unchanged, so an untagged pane never inherits a widget from an earlier
  * pane that had its id.
  *
- * Latched too while the pane is collapsed (`isCollapsedPane`, a stacked
- * window's other rows): one row cannot hold the marker and the lines below
+ * Latched too while the pane is one row high (a stacked window's other
+ * rows, or a tiled pane split that small): one row cannot hold the marker and the lines below
  * it, so tmux pushes them into the history and the screen holds only the
  * cursor's empty row. Read as "terminal", the collapsed preview's tree row
  * and header fell back to `bash`, and the widget unmounted, so expanding the
@@ -28,7 +28,6 @@
  */
 
 import { notCapturedYet } from '../../domain/deltaProtocol';
-import { isCollapsedPane } from '../../domain/paneGeometry';
 import { findPaneWidget, type PaneWidget } from '../../domain/paneWidget';
 import type { TmuxPane } from '../../domain/client';
 import type { PaneId } from '../../domain/ids';
@@ -49,7 +48,7 @@ export function selectPaneWidget(
   const authorized = pane.paneWidget ?? null;
   const sameTag = last !== undefined && last.authorized === authorized;
   const notCaptured = notCapturedYet(pane.content);
-  const collapsed = isCollapsedPane(pane);
+  const collapsed = pane.height <= 1;
   if (sameTag && (notCaptured || last.content === pane.content)) return last.widget;
   if (sameTag && collapsed && last.widget) return last.widget;
   const widget = notCaptured

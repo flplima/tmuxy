@@ -13,7 +13,7 @@ import { useFramedPaneFocus } from './useFramedPaneFocus';
 import { selectPaneHoldsKeyboard } from '../machines/selectors/keyboard';
 import type { PaneId } from '../domain/ids';
 import { TmuxOp } from '../domain/commands';
-import { isCollapsedPane } from '../domain/paneGeometry';
+import { selectPaneCollapsed } from '../machines/selectors/panesAndSidebars';
 
 interface WidgetPaneProps {
   paneId: PaneId;
@@ -40,6 +40,12 @@ export function WidgetPane({ paneId, widget }: WidgetPaneProps) {
   );
 
   const isActiveWidget = useAppSelector((ctx) => selectPaneHoldsKeyboard(ctx, paneId));
+  // A folded card of a stack shows only its header, as a terminal does
+  // (TerminalPane). The widget stays mounted under it, hidden, so expanding
+  // the pane shows what it already drew: a preview is not read again. One
+  // named by its tag alone (`pending`) has nothing to draw until its marker
+  // is seen.
+  const collapsed = useAppSelector((ctx) => selectPaneCollapsed(ctx, paneId));
   const widgetKeyRef = useRef({ send, paneId, isActiveWidget });
   widgetKeyRef.current = { send, paneId, isActiveWidget };
 
@@ -65,12 +71,6 @@ export function WidgetPane({ paneId, widget }: WidgetPaneProps) {
   if (!pane) return null;
 
   const WidgetComponent = definition.component;
-  // A collapsed pane of a stack shows only its header, as a terminal does
-  // (TerminalPane). The widget stays mounted under it, hidden, so expanding
-  // the pane shows what it already drew: a preview is not read again. One
-  // named by its tag alone (`pending`) has nothing to draw until its marker
-  // is seen.
-  const collapsed = isCollapsedPane(pane);
 
   return (
     <div
