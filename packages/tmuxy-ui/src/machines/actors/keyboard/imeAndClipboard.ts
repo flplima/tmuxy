@@ -33,7 +33,12 @@ import { isRealFormControl } from './keyFormatting';
 import { claimTypedText } from './modalAndCopyKeys';
 import type { ImageUpload } from './imageUpload';
 import type { ContextView } from '../../contextView';
-import { overlayPaneId, ownerIsDrawn, type KeyContext } from '../../selectors/keyboard';
+import {
+  overlayPaneId,
+  ownerIsDrawn,
+  pasteReaches,
+  type KeyContext,
+} from '../../selectors/keyboard';
 
 /** The pane the hidden input types into: the float or dock holding the keyboard, else the active one. */
 function inputPaneId(keys: KeyContext): PaneId | null {
@@ -150,6 +155,8 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
     if (!keys.enabled) return;
     if (isRealFormControl(event.target)) return;
     event.preventDefault();
+    const target = realId(keys.focusPaneId);
+    if (!pasteReaches(keys, target)) return;
     // Filtered here as well as in the command: a clipboard of nothing but
     // controls is no paste at all, rather than an empty command.
     const text = withoutControls(event.clipboardData?.getData('text/plain') ?? '');
@@ -158,7 +165,6 @@ export function setupImeClipboardAndFocusListeners(deps: ImeClipboardDeps) {
       return;
     }
     if (!event.clipboardData) return;
-    const target = realId(keys.focusPaneId);
     if (event.clipboardData.files.length > 0)
       deps.imageUpload?.send(event.clipboardData.files, target, 'paste');
     else deps.imageUpload?.sendClipboard(target);
