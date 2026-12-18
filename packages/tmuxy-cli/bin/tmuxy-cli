@@ -77,6 +77,21 @@ unset _args _arg _own
 # client the way it does for a pane's own — and `_run_safe` passes it on to
 # the client it spawns inside run-shell. Never for `tmuxy agent`: an agent
 # hook outside any tmuxy pane must change nothing, not some other pane's state.
+# A TMUX_PANE is a pane of the server $TMUX names. When TMUX_SOCKET names
+# another one, the same id there is a stranger's pane: it is dropped, and the
+# command runs as from outside any pane.
+if [ -n "${TMUX_PANE:-}" ] && [ -n "${TMUX:-}" ]; then
+  _caller_socket="${TMUX%%,*}"
+  case "$TMUX_SOCKET" in
+    */*) ;;
+    *) _caller_socket="${_caller_socket##*/}" ;;
+  esac
+  if [ "$_caller_socket" != "$TMUX_SOCKET" ]; then
+    echo "tmuxy: ignoring TMUX_PANE=$TMUX_PANE: it is a pane of the tmux server at ${TMUX%%,*}, not of socket '$TMUX_SOCKET'" >&2
+    unset TMUX_PANE
+  fi
+  unset _caller_socket
+fi
 # The caller's own pane, before that: `pane send` asks the user before typing
 # into any other.
 export TMUXY_CALLER_PANE="${TMUX_PANE:-}"

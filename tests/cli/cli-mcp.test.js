@@ -1,4 +1,5 @@
 const { runCLI } = require('./helpers/run-cli');
+const { playedTmux } = require('./helpers/seal');
 
 /**
  * `tmuxy mcp` prints where an MCP client reaches the session. The URL it
@@ -9,7 +10,7 @@ describe('tmuxy mcp', () => {
   test('names the session the caller is in, and keeps read-only in the URL', () => {
     const { stdout, exitCode } = runCLI(['mcp', '--json', '--read-only', '--port', '9137'], {
       env: {
-        TMUX: '/tmp/tmuxy,123,0',
+        TMUX: playedTmux(),
         TMUX_PANE: '%4',
         MOCK_TMUX_SESSION: 'work',
       },
