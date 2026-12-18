@@ -103,3 +103,26 @@ describe('a word is letters and digits of any script', () => {
     expect(press('w', stateOf(['foo_bar1.baz']))).toEqual([0, 9]);
   });
 });
+
+describe('gg goes to the top; a lone g ends with its copy mode', () => {
+  const rows = ['one', 'two', 'three', 'four'];
+  /** Presses keys one after another, each landing on the state the last one left. */
+  const typeKeys = (state: CopyModeState, ...keys: string[]) =>
+    keys.reduce((s, key) => ({ ...s, ...handleCopyModeKey(key, false, false, s).state }), state);
+
+  it('g then g goes to the first row', () => {
+    const top = typeKeys(stateOf(rows, { cursorRow: 3, cursorCol: 2 }), 'g', 'g');
+    expect([top.cursorRow, top.cursorCol]).toEqual([0, 0]);
+  });
+
+  it('a key between the two g is not gg', () => {
+    const moved = typeKeys(stateOf(rows, { cursorRow: 3 }), 'g', 'k', 'g');
+    expect(moved.cursorRow).toBe(2);
+  });
+
+  it('one g, copy mode left by the mouse, then one g in a new copy mode does not jump', () => {
+    typeKeys(stateOf(rows, { cursorRow: 3 }), 'k', 'g');
+    const again = typeKeys(stateOf(rows, { cursorRow: 3 }), 'g');
+    expect(again.cursorRow).toBe(3);
+  });
+});
