@@ -2,12 +2,13 @@
  * A key after the prefix is looked up as the character the user's own layout
  * typed. Shift is how many layouts reach a digit or a plain punctuation mark
  * (AZERTY's digit row, QWERTZ's `;` and `/`), so a held Shift never turns that
- * character into the one a US keyboard has on the same key.
+ * character into the one a US keyboard has on the same key. Ctrl+digit's tab
+ * jump is the other way round: it reads the digit row by the key's place.
  */
 
 import { describe, expect, it } from 'vitest';
 import { pid } from '../../../test/wire';
-import { lastSendCommand, pressKey, spawnKeyboardActor } from './keyboardHarness';
+import { lastSendCommand, pressKey, sendCommands, spawnKeyboardActor } from './keyboardHarness';
 
 /** tmux's own bindings for every key a row below presses. */
 const PREFIX_BINDINGS = [
@@ -71,5 +72,45 @@ describe('keyboardActor: a prefix key on a keyboard that is not US', () => {
     ['AZERTY ; (bare)', { key: ';', code: 'Comma' }, 'last-pane'],
   ])('%s runs the binding of the character it types', (_name, key, command) => {
     expect(afterPrefix(key)).toBe(command);
+  });
+});
+
+describe('keyboardActor: Ctrl+digit jumps to a tab by the key, on a keyboard that is not US', () => {
+  /** What one Ctrl+digit keydown does: the tab it jumps to, the overview, or what it sends. */
+  function ctrlDigit(init: KeyboardEventInit) {
+    const { actor, events } = spawnKeyboardActor(pid('%3'));
+    pressKey({ ...init, ctrlKey: true });
+    actor.stop();
+    return {
+      tab: events.find((e) => e.type === 'SELECT_TAB_BY_POSITION')?.position,
+      overview: events.some((e) => e.type === 'TOGGLE_TAB_OVERVIEW'),
+      sent: sendCommands(events),
+    };
+  }
+
+  it.each([
+    ['AZERTY Ctrl+& (the 1 key)', { key: '&', code: 'Digit1' }, 1],
+    ['AZERTY Ctrl+è (the 7 key)', { key: 'è', code: 'Digit7' }, 7],
+    ['AZERTY Ctrl+Shift+1, as before', { key: '1', code: 'Digit1', shiftKey: true }, 1],
+    ['US Ctrl+1', { key: '1', code: 'Digit1' }, 1],
+    ['the numpad 3, as before', { key: '3', code: 'Numpad3' }, 3],
+  ])('%s jumps to its tab', (_name, key, tab) => {
+    expect(ctrlDigit(key)).toEqual({ tab, overview: false, sent: [] });
+  });
+
+  it('AZERTY Ctrl+à (the 0 key) shows the overview', () => {
+    expect(ctrlDigit({ key: 'à', code: 'Digit0' })).toEqual({
+      tab: undefined,
+      overview: true,
+      sent: [],
+    });
+  });
+
+  it('US Ctrl+Shift+1 is not a jump: it goes to the pane as before', () => {
+    expect(ctrlDigit({ key: '!', code: 'Digit1', shiftKey: true })).toEqual({
+      tab: undefined,
+      overview: false,
+      sent: ['send-keys -t %3 C-!'],
+    });
   });
 });

@@ -14,6 +14,8 @@ A key after the prefix, or in a key table, is looked up as the character it type
 
 A Ctrl or Cmd chord is read by its place when the layout types no Latin letter there (`chordKey`, `tmuxy-ui/src/domain/appShortcuts.ts`, the rule the app's own shortcuts use). A Russian, Greek or Hebrew layout reports its own letter for Ctrl+C, and the chord goes on as `C-c`: it interrupts, Ctrl+B arms the prefix, Ctrl+V pastes and Ctrl+Shift+K opens the palette. A layout's own ASCII character stays the chord (AZERTY's Ctrl+A is `C-a`, German Ctrl+ö is `C-ö`), Caps Lock does not change a chord's letter, and a key typed with AltGr, or with Alt alone, stays the character it types. `keyboardActor.chordLayouts.test.ts`, beside the file above, holds a row per case.
 
+The tab jumps, Ctrl+1 to Ctrl+9 and Ctrl+0 ([TMUX.md](TMUX.md)), read the digit row by its place, as Ctrl+Alt+1 to 9 do, so they jump on AZERTY, whose row types `&é"'(` without Shift. A digit typed with Shift there, or on the numpad, jumps as typed.
+
 ## Extended keys
 
 In the classic encoding several keys share their bytes: Shift+Enter and Ctrl+Enter read as Enter, Ctrl+I as Tab, Ctrl+M as Enter. The shipped defaults (`tmuxy-core/assets/tmuxy.defaults.conf`) turn the tmux server option `extended-keys` to `on`, and `extended-keys-format` to `csi-u` where tmux has it.
