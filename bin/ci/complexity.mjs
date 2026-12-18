@@ -21,19 +21,41 @@ export const MAX_LINES = 80;
 const SKIP = /(__tests__|\.test\.|\.stories\.|\/stories\/|\/test\/)/;
 const RUST_SKIP = /(^|\/)tests?\/|(^|\/|_)tests?(_[a-z0-9_]+)?\.rs$/;
 
-/** Code text with comments and string contents blanked, line breaks kept. */
+/**
+ * A Rust character literal, a byte one too: one character or one escape
+ * between single quotes. A lifetime (`'a`) has no closing quote.
+ */
+const RUST_CHAR = /^'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]{1,6}\}|[^\n])|[^'\\\n])'/u;
+/** What opens a raw string, a byte one too: `r"`, `r#"`, `br##"`. */
+const RUST_RAW = /^b?r(#*)"/;
+
+/**
+ * Code text with comments and the contents of strings and character literals
+ * blanked, line breaks kept. A `{` or a `"` in a character literal, and a raw
+ * string, are read as Rust reads them: left in, each put the count of braces
+ * off for the rest of the file.
+ */
 export function blankStringsAndComments(text) {
   let out = '';
   let i = 0;
+  const blankTo = (stop) => {
+    out += text.slice(i, stop).replace(/[^\n]/g, ' ');
+    i = stop;
+  };
   while (i < text.length) {
     const two = text.slice(i, i + 2);
+    const opensRaw = (text[i] === 'r' || text[i] === 'b') && !/\w/.test(text[i - 1] ?? '');
+    const raw = opensRaw ? RUST_RAW.exec(text.slice(i, i + 64)) : null;
+    const char = text[i] === "'" ? RUST_CHAR.exec(text.slice(i, i + 14)) : null;
     if (two === '//') {
       while (i < text.length && text[i] !== '\n') i++;
     } else if (two === '/*') {
       const end = text.indexOf('*/', i + 2);
-      const stop = end === -1 ? text.length : end + 2;
-      out += text.slice(i, stop).replace(/[^\n]/g, ' ');
-      i = stop;
+      blankTo(end === -1 ? text.length : end + 2);
+    } else if (raw) {
+      const close = `"${raw[1]}`;
+      const end = text.indexOf(close, i + raw[0].length);
+      blankTo(end === -1 ? text.length : end + close.length);
     } else if (text[i] === '"') {
       out += '"';
       i++;
@@ -44,13 +66,8 @@ export function blankStringsAndComments(text) {
       }
       out += '"';
       i++;
-    } else if (/r#*"/.test(text.slice(i, i + 3)) && !/\w/.test(text[i - 1] ?? '')) {
-      const hashes = text.slice(i + 1).match(/^#*/)[0];
-      const close = `"${hashes}`;
-      const end = text.indexOf(close, i + 2 + hashes.length);
-      const stop = end === -1 ? text.length : end + close.length;
-      out += text.slice(i, stop).replace(/[^\n]/g, ' ');
-      i = stop;
+    } else if (char) {
+      blankTo(i + char[0].length);
     } else {
       out += text[i];
       i++;
