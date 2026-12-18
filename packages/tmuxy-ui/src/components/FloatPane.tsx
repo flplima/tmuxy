@@ -104,8 +104,6 @@ function FloatPaneInner({ floatState, stack, motion, pillBoxes, onLeft }: FloatP
     send({ type: 'CLOSE_FLOAT', paneId: floatState.paneId });
   }, [send, floatState.paneId]);
 
-  const contentRef = useRef<HTMLDivElement>(null);
-
   const handleMinimize = useCallback(() => {
     send({ type: 'MINIMIZE_FLOAT', paneId: floatState.paneId, minimized: true });
   }, [send, floatState.paneId]);
@@ -169,19 +167,14 @@ function FloatPaneInner({ floatState, stack, motion, pillBoxes, onLeft }: FloatP
         hideHeader={hideHeader}
         closable
       >
-        <div
-          ref={contentRef}
-          className="float-content"
-          style={{ width: floatWidth, height: terminalHeight, padding: pad }}
+        <FloatSurface
+          pane={pane}
+          isFocused={isFocused}
+          terminalRows={terminalRows}
           onClick={handleClick}
-        >
-          <FloatBody
-            pane={pane}
-            isFocused={isFocused}
-            terminalRows={terminalRows}
-            contentRef={contentRef}
-          />
-        </div>
+          style={{ width: floatWidth, height: terminalHeight }}
+          contentStyle={{ padding: pad }}
+        />
       </Modal>
     );
   }
@@ -209,12 +202,12 @@ function FloatPaneInner({ floatState, stack, motion, pillBoxes, onLeft }: FloatP
       hideHeader
       closable
     >
-      <div
-        // A float can be marked too (`prefix m` in it, then `join-pane -s`).
-        className={`float-container${pane.marked ? ' pane-marked' : ''}`}
+      <FloatSurface
+        pane={pane}
+        isFocused={isFocused}
+        terminalRows={terminalRows}
         onClick={handleClick}
-        tabIndex={-1}
-        data-pane-id={pane.tmuxId}
+        contentStyle={{ height: contentHeight, padding: pad }}
       >
         {!hideHeader && (
           <PaneHeader
@@ -225,23 +218,58 @@ function FloatPaneInner({ floatState, stack, motion, pillBoxes, onLeft }: FloatP
             onFloatMinimize={handleMinimize}
           />
         )}
-        <div
-          ref={contentRef}
-          className="float-content"
-          style={{ height: contentHeight, padding: pad }}
-        >
-          <FloatBody
-            pane={pane}
-            isFocused={isFocused}
-            terminalRows={terminalRows}
-            contentRef={contentRef}
-          />
-          {/* `tmuxy pane send -t` can hang a question on a float too. */}
-          <AskOverlay paneId={pane.tmuxId} />
-          <OfferBanner paneId={pane.tmuxId} />
-        </div>
-      </div>
+      </FloatSurface>
     </Modal>
+  );
+}
+
+/**
+ * A float's own surface, centred or a drawer: the box a click selects its
+ * pane by, an image is dropped on, and a send's question and a restore's
+ * offer are drawn in, over its text and under its header.
+ */
+function FloatSurface({
+  pane,
+  isFocused,
+  terminalRows,
+  onClick,
+  style,
+  contentStyle,
+  children,
+}: {
+  pane: TmuxPane;
+  isFocused: boolean;
+  terminalRows: number;
+  onClick: (e: React.MouseEvent) => void;
+  /** A drawer's box, under the modal's header; a centred float fills its modal. */
+  style?: React.CSSProperties;
+  contentStyle: React.CSSProperties;
+  /** The float's own header, over its text. */
+  children?: React.ReactNode;
+}) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  return (
+    <div
+      // A float can be marked too (`prefix m` in it, then `join-pane -s`).
+      className={`float-container${pane.marked ? ' pane-marked' : ''}`}
+      style={style}
+      onClick={onClick}
+      tabIndex={-1}
+      data-pane-id={pane.tmuxId}
+    >
+      {children}
+      <div ref={contentRef} className="float-content" style={contentStyle}>
+        <FloatBody
+          pane={pane}
+          isFocused={isFocused}
+          terminalRows={terminalRows}
+          contentRef={contentRef}
+        />
+        {/* `tmuxy pane send -t` can hang a question on a float too. */}
+        <AskOverlay paneId={pane.tmuxId} />
+        <OfferBanner paneId={pane.tmuxId} />
+      </div>
+    </div>
   );
 }
 
