@@ -154,7 +154,7 @@ tmuxy pane capture %3 --format html > screen.html
 tmuxy pane float --width 100 --height 25 htop
 ```
 
-Without `--detach`, a float with a command waits for it and prints its output. Add `--detach` to get the float's pane id back at once. Other options: `--left`, `--right`, `--top`, `--bottom` for a drawer, `--bg dim|blur|none`, `--hide-header`.
+Without `--detach`, a float with a command waits for it, prints its output and exits with its status, so `FILE=$(tmuxy pane float fzf) && nvim "$FILE"` opens nothing when fzf is cancelled. Add `--detach` to get the float's pane id back at once. Other options: `--left`, `--right`, `--top`, `--bottom` for a drawer, `--bg dim|blur|none`, `--hide-header`.
 
 ### Save a session
 
