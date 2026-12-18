@@ -32,11 +32,14 @@ Options:
 
 The question is at most 500 characters of one line: no newline, tab or
 other control character. A pane already showing a question (a send's, or
-another ask) is asked once that one is answered.
+another ask) is asked once that one is answered. A pane waiting at a
+prompt (it says it needs the person, or shows an approval dialog) is not
+asked over.
 
 Exit status: 0 answered (the answer on stdout); 1 dismissed (Escape), no
-answer within --for, or the pane was still asking another question then;
-2 bad usage; 3 no such pane; 130 interrupted (the question comes down).
+answer within --for, the pane was still asking another question then, or
+it is at a prompt; 2 bad usage; 3 no such pane; 130 interrupted (the
+question comes down).
 
 Examples:
   tmuxy pane ask "Deploy to production?" --choice deploy --choice cancel

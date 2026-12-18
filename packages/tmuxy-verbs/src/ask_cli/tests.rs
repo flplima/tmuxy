@@ -63,6 +63,9 @@ impl ask::Tmux for Fake {
                         format!("{}:{}", payload["token"].as_str().unwrap(), self.reply);
                 }
                 ["set-option", "-pu", "-t", _, "@tmuxy-ask"] => self.ask.lock().unwrap().clear(),
+                ["set-option", "-pu", "-t", _, "@tmuxy-pane-state"] => {
+                    self.state.lock().unwrap().clear()
+                }
                 ["set-option", "-p", "-t", _, "@tmuxy-pane-state", value] => {
                     *self.state.lock().unwrap() = value.to_string()
                 }
@@ -132,4 +135,23 @@ async fn a_command_line_it_refuses_asks_nothing() {
         assert_eq!(code, EXIT_USAGE);
         assert!(tmux.log.lock().unwrap().is_empty());
     }
+}
+
+/// A pane waiting at a prompt is not asked over, as a send is not: the
+/// question's coming down would take the pane's `needs-input` with it, and
+/// that mark is what keeps a send's keys out of the prompt.
+#[tokio::test]
+async fn a_pane_at_a_prompt_is_not_asked_over_and_keeps_needs_input() {
+    let tmux = Fake::new("no");
+    *tmux.state.lock().unwrap() = "needs-input".into();
+    let refused = ask(&tmux, args("Deploy?", &[], false)).await;
+    assert_eq!(
+        refused,
+        Err((
+            EXIT_FAILED,
+            "%3 is waiting at a prompt for the user (needs input); nothing asked".to_string()
+        ))
+    );
+    assert!(tmux.ask.lock().unwrap().is_empty(), "a question went up");
+    assert_eq!(*tmux.state.lock().unwrap(), "needs-input");
 }

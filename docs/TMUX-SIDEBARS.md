@@ -53,7 +53,7 @@ Answering from the keyboard is handled in `machines/actors/keyboardActor.ts` bef
 
 ### Questions a script asks (`tmuxy pane ask`)
 
-`tmuxy pane ask <question> [--choice TEXT]... [--text] [-t <pane>] [--for 10m]` puts a question of a script's or an agent's own over a pane, its own by default, and prints the answer: the chosen choice's text, or the line typed (exit 0). A dismissal, or no answer within `--for`, exits 1 with nothing on stdout; an interrupt takes the question down (130). With neither `--choice` nor `--text` the choices are Yes and No.
+`tmuxy pane ask <question> [--choice TEXT]... [--text] [-t <pane>] [--for 10m]` puts a question of a script's or an agent's own over a pane, its own by default, and prints the answer: the chosen choice's text, or the line typed (exit 0). A dismissal, no answer within `--for`, or a pane waiting at a prompt (`needs-input`, or an approval dialog on its screen) exits 1 with nothing on stdout, and the pane has the state it had before; an interrupt takes the question down (130). With neither `--choice` nor `--text` the choices are Yes and No.
 
 It is the send question's option and round trip with a `kind` of `question` (payload and answer format in [TMUX-TAGS.md](TMUX-TAGS.md), written by `tmuxy-core/src/ask/prompt.rs`): the pane says `needs-input` while it is up and gets its own state back after, every client shows it, the first answer ends it in all of them, and a pane already holding a question (a send's or another ask) is asked once that one comes down. A choice comes back by its place, so the answer is always one the asker offered; typed text comes back as base64, so any text rides the option.
 

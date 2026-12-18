@@ -81,8 +81,10 @@ impl Question {
     /// The question `caller` asks to type `keys` into `pane`. `sender` makes
     /// the token unique among the questions that could be up on the pane at
     /// once (the CLI's pid, `mcp`), and a random tail keeps anything else on
-    /// the socket from writing an answer it could work out in advance. A mark
-    /// an abandoned question left behind is not the pane's own state.
+    /// the socket from writing an answer it could work out in advance. The
+    /// rules were read before the sender waited its turn, so a `needs-input`
+    /// in them is the mark of a question it waited behind, not the pane's own
+    /// state: a pane that says it needs the user is not asked over.
     pub fn new(
         pane: &PaneId,
         sender: &str,
@@ -92,11 +94,16 @@ impl Question {
     ) -> Self {
         let token = Self::token(pane, sender);
         let payload = question_payload(&token, caller, keys);
-        Self::with(pane, token, payload, &rules.pane_state, Asker::current())
+        let prior = Some(rules.pane_state.trim())
+            .filter(|state| *state != NEEDS_INPUT)
+            .unwrap_or_default();
+        Self::with(pane, token, payload, prior, Asker::current())
     }
 
     /// The question `caller` asks the person in `pane` (`tmuxy pane ask`),
-    /// whose `@tmuxy-pane-state` is `pane_state` before it goes up.
+    /// whose `@tmuxy-pane-state` is `pane_state` before it goes up, read once
+    /// the question it waited behind came down: given back as it was,
+    /// `needs-input` included.
     pub fn asking(
         pane: &PaneId,
         sender: &str,
@@ -122,9 +129,7 @@ impl Question {
         pane_state: &str,
         asker: Option<Asker>,
     ) -> Self {
-        let prior_state = Some(pane_state.trim().to_string())
-            .filter(|state| state != NEEDS_INPUT)
-            .unwrap_or_default();
+        let prior_state = pane_state.trim().to_string();
         if let Some(asker) = asker {
             payload["asker"] = asker.json();
         }

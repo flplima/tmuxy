@@ -2,9 +2,9 @@
 //! pane, and prints the first answer any client gives. The question is
 //! `tmuxy_core::ask`'s `question` kind (`ask/prompt.rs`), put up and waited
 //! on as a send question is, over the same [`ask::Subprocess`]. Exit 0 answered ·
-//! 1 dismissed, unanswered by `--for` or still behind another question then
-//! · 2 bad command line · 3 the pane is gone · 130 interrupted, with the
-//! question taken down.
+//! 1 dismissed, unanswered by `--for`, still behind another question then
+//! or the pane at a prompt · 2 bad command line · 3 the pane is gone · 130
+//! interrupted, with the question taken down.
 
 use std::cell::RefCell;
 
@@ -72,6 +72,14 @@ async fn ask<T: ask::Tmux>(tmux: &T, args: AskArgs) -> Result<String, (i32, Stri
     let up: RefCell<Option<Question>> = RefCell::new(None);
     let asked = async {
         ask::wait_turn(tmux, &pane, deadline).await?;
+        // A pane at a prompt is not asked over, as a send is not: its
+        // `needs-input` is what keeps a send's keys out of the prompt.
+        if ask::at_prompt(tmux, &pane)
+            .await
+            .map_err(|_| Refused::Gone(pane.clone()))?
+        {
+            return Err(Refused::AtPrompt(pane.clone()));
+        }
         // Read after the turn: the state another question left is that
         // question's to give back.
         let state = ask::pane_read(tmux, &pane, &format!("#{{{PANE_STATE}}}"))
@@ -116,6 +124,10 @@ fn refusal(refused: &Refused) -> (i32, String) {
             format!("{pane} was still asking another question when the time ran out"),
         ),
         Refused::Gone(pane) => (EXIT_TARGET, format!("{pane} is gone")),
+        Refused::AtPrompt(pane) => (
+            EXIT_FAILED,
+            format!("{pane} is waiting at a prompt for the user (needs input); nothing asked"),
+        ),
         other => (EXIT_FAILED, other.to_string()),
     }
 }

@@ -434,6 +434,10 @@ async fn a_question_whose_asker_is_gone_comes_down_with_the_panes_state_back() {
             ),
         ),
         ("", Question::asking(&pane(), "1", "claude", &deploy, "")),
+        (
+            "needs-input",
+            Question::asking(&pane(), "1", "claude", &deploy, "needs-input"),
+        ),
     ] {
         let tmux = Fake::new(None);
         tmux.0.lock().unwrap().state = before.into();

@@ -110,7 +110,7 @@ Asks the person a question over a pane and waits. Every connected app shows it, 
 | `--for <duration>` | Take the question down unanswered after this long                                 |
 | `--`               | Everything after it is the question                                               |
 
-With neither `--choice` nor `--text`, the buttons are Yes and No. The question is at most 500 characters on one line. Exit `0` answered, `1` dismissed or timed out, `2` bad usage, `3` no such pane, `130` interrupted.
+With neither `--choice` nor `--text`, the buttons are Yes and No. The question is at most 500 characters on one line. A pane waiting at a prompt is not asked over. Exit `0` answered, `1` dismissed, timed out or at a prompt, `2` bad usage, `3` no such pane, `130` interrupted.
 
 ### pane state
 
