@@ -3,6 +3,7 @@
 //! text a program can choose (a shell `cd`s anywhere, a program names its
 //! window), and tmux reads a start directory and a new window's name as a
 //! format: `#S` would become the session's name, and `#(…)` would run.
+//! The lines `--scrollback` saved go back into the pane's history.
 //!
 //! Needs a `tmux` binary; the socket name is unique per process, and no
 //! control-mode client is attached.
@@ -20,6 +21,13 @@ mod scratch;
 mod verb;
 use poll::eventually;
 use verb::{stderr, stdout, verb_in};
+
+/// One of the binary's verbs on `s`, which must succeed: what it printed.
+fn verb(s: &scratch::ScratchServer, args: &[&str]) -> String {
+    let out = verb_in(&s.home, &s.socket, None, args);
+    assert_eq!(out.status.code(), Some(0), "{args:?}: {}", stderr(&out));
+    stdout(&out)
+}
 
 #[test]
 fn a_restore_brings_back_a_folder_and_a_name_holding_formats_as_text() {
@@ -75,14 +83,9 @@ fn a_restore_brings_back_a_folder_and_a_name_holding_formats_as_text() {
     };
     eventually("the three shells", all_in_folder);
 
-    let verb = |args: &[&str]| {
-        let out = verb_in(&s.home, &s.socket, None, args);
-        assert_eq!(out.status.code(), Some(0), "{args:?}: {}", stderr(&out));
-        stdout(&out)
-    };
-    verb(&["session", "save", "keep"]);
+    verb(&s, &["session", "save", "keep"]);
     s.tmux(&["kill-session", "-t", "=keep"]);
-    assert_eq!(verb(&["session", "restore", "keep"]).trim(), "keep");
+    assert_eq!(verb(&s, &["session", "restore", "keep"]).trim(), "keep");
 
     eventually("the three panes, restored", || {
         folders().lines().count() == 3
@@ -96,4 +99,41 @@ fn a_restore_brings_back_a_folder_and_a_name_holding_formats_as_text() {
     for n in [0, 1] {
         assert!(!marker(n).exists(), "a window name ran as a command");
     }
+}
+
+/// `run-shell -t <pane> printf` showed the lines in a view over the pane,
+/// which tmuxy closes: they never reached the pane's history.
+#[test]
+fn the_lines_saved_with_scrollback_are_in_the_restored_panes_history() {
+    let s = scratch::ScratchServer::with_session("session-scrollback", 100, 30);
+    s.tmux(&["set-option", "-g", "default-shell", "/bin/sh"]);
+    s.tmux(&[
+        "new-session",
+        "-d",
+        "-s",
+        "kept",
+        "printf 'SCROLLBACK-MARK-1\\n'; exec sh",
+    ]);
+    let history = || s.tmux(&["capture-pane", "-p", "-S", "-", "-t", "=kept:0.0"]);
+    eventually("the marker on screen", || {
+        history().contains("SCROLLBACK-MARK-1")
+    });
+
+    verb(&s, &["session", "save", "kept", "--scrollback", "50"]);
+    s.tmux(&["kill-session", "-t", "=kept"]);
+    verb(&s, &["session", "restore", "kept"]);
+
+    eventually("the marker in the restored pane", || {
+        history().contains("SCROLLBACK-MARK-1")
+    });
+    assert_eq!(
+        s.tmux(&[
+            "display-message",
+            "-p",
+            "-t",
+            "=kept:0.0",
+            "#{pane_in_mode}"
+        ]),
+        "0"
+    );
 }

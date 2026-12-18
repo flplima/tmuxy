@@ -56,5 +56,7 @@ where
             snapshot.session
         )));
     }
+    history::write_histories(snapshot, options)
+        .map_err(|e| TmuxError::other(format!("cannot keep the saved scrollback: {e}")))?;
     run_steps(&plan(snapshot, options), run).await
 }

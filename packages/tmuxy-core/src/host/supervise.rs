@@ -132,6 +132,7 @@ fn restore_after_attach(
             fallback_cwd: snapshot::fallback_cwd(),
             onto_existing_window: true,
             existing_window_index: None,
+            history_dir: Some(snapshot::default_dir()),
         };
         let outcome = snapshot::restore_via_monitor(&snapshot, &options, &tx).await;
         keeper.restore_finished();
