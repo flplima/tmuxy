@@ -189,6 +189,7 @@ afterAll(async () => {
       {
         encoding: 'utf-8',
         timeout: 15000,
+        env: tmuxEnv(),
       },
     ).trim();
     if (!reaped.startsWith('No orphaned')) console.warn(`[jest] ${reaped}`);

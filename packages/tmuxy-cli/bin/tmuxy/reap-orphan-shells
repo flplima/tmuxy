@@ -15,12 +15,17 @@
 #
 # What identifies one, as opposed to a shell someone is using:
 #
-#   * reparented to pid 1 — a live pane's shell has the tmux server as parent;
-#   * it is a shell;
-#   * it has accumulated no CPU time at all. This is the discriminator. The
-#     process is blocked inside start-up, before the first line of user code,
-#     so it has never run long enough to register a tick. A login shell that
-#     outlived its parent has always run something.
+#   * reparented to pid 1: a live pane's shell has the tmux server as parent;
+#   * it is a shell, and neither this script nor one of its ancestors;
+#   * it has accumulated no CPU time at all: it is blocked inside start-up,
+#     before the first line of user code;
+#   * its environment proves a tmux server on the socket being cleaned
+#     started it: its TMUX names that socket, and the server pid in TMUX is
+#     gone. A shell nobody's tmux started, or one whose server still runs,
+#     is never chosen, however idle it is.
+#
+# The socket is TMUX_SOCKET (a name, or a path when it has a slash), else the
+# one $TMUX names, else tmuxy's own, as every other CLI command resolves it.
 #
 # Usage: reap-orphan-shells [-n|--dry-run] [-q|--quiet]
 # Exit:  0 whether or not anything was found; 2 on bad usage.
@@ -35,7 +40,7 @@ while [ $# -gt 0 ]; do
     -n | --dry-run) DRY_RUN=1 ;;
     -q | --quiet) QUIET=1 ;;
     -h | --help)
-      sed -n '3,28p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,31p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -67,13 +72,96 @@ no_cpu_time() {
   esac
 }
 
-candidates=()
+# shellcheck source=_options
+source "$(dirname -- "${BASH_SOURCE[0]}")/_options"
+SOCKET="${TMUX_SOCKET:-}"
+if [ -z "$SOCKET" ] && [ -n "${TMUX:-}" ]; then
+  SOCKET="${TMUX%%,*}"
+  SOCKET="${SOCKET##*/}"
+fi
+SOCKET="${SOCKET:-$DEFAULT_TMUX_SOCKET}"
+
+# The TMUX a process was started with. macOS's ps prints the environment after
+# the command with -E (the last ` TMUX=` is the environment's, which follows the
+# arguments); Linux's refuses -E, and /proc has it.
+tmux_env_of() {
+  local out
+  if out=$(ps -E -ww -o command= -p "$1" 2>/dev/null); then
+    out=" $out"
+    case "$out" in
+      *" TMUX="*)
+        out="${out##* TMUX=}"
+        printf '%s' "${out%% *}"
+        ;;
+    esac
+  elif [ -r "/proc/$1/environ" ]; then
+    tr '\0' '\n' <"/proc/$1/environ" 2>/dev/null | sed -n 's/^TMUX=//p' | head -n 1 || true
+  fi
+}
+
+# True when a socket path from TMUX is the socket being cleaned: the same path,
+# or for a name, that name in this user's tmux socket directory.
+is_our_socket() {
+  case "$SOCKET" in
+    */*) [ "$1" = "$SOCKET" ] ;;
+    *)
+      local dir="${1%/*}"
+      [ "${1##*/}" = "$SOCKET" ] && [ "${dir##*/}" = "tmux-$UID" ]
+      ;;
+  esac
+}
+
+pids=()
+ppids=()
+times=()
+comms=()
 while read -r pid ppid cputime comm; do
-  [ "$ppid" = "1" ] || continue
-  is_shell "$comm" || continue
-  no_cpu_time "$cputime" || continue
-  candidates+=("$pid")
+  pids+=("$pid")
+  ppids+=("$ppid")
+  times+=("$cputime")
+  comms+=("$comm")
 done < <(ps -Ao pid=,ppid=,time=,comm= 2>/dev/null)
+
+# This script and its ancestors, from the table itself.
+ancestors=" $$ "
+_cur=$$
+while :; do
+  _next=
+  for i in ${pids[@]+"${!pids[@]}"}; do
+    if [ "${pids[$i]}" = "$_cur" ]; then
+      _next="${ppids[$i]}"
+      break
+    fi
+  done
+  case "$_next" in '' | 0 | 1) break ;; esac
+  case "$ancestors" in *" $_next "*) break ;; esac
+  ancestors="$ancestors$_next "
+  _cur="$_next"
+done
+
+is_running() {
+  local p
+  for p in ${pids[@]+"${pids[@]}"}; do
+    [ "$p" = "$1" ] && return 0
+  done
+  return 1
+}
+
+candidates=()
+for i in ${pids[@]+"${!pids[@]}"}; do
+  pid="${pids[$i]}"
+  [ "${ppids[$i]}" = "1" ] || continue
+  is_shell "${comms[$i]}" || continue
+  no_cpu_time "${times[$i]}" || continue
+  case "$ancestors" in *" $pid "*) continue ;; esac
+  tmux_env=$(tmux_env_of "$pid")
+  is_our_socket "${tmux_env%%,*}" || continue
+  server="${tmux_env#*,}"
+  server="${server%%,*}"
+  case "$server" in '' | *[!0-9]*) continue ;; esac
+  is_running "$server" && continue
+  candidates+=("$pid")
+done
 
 if [ "${#candidates[@]}" -eq 0 ]; then
   say "No orphaned shells."

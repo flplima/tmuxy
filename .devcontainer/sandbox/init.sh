@@ -8,10 +8,8 @@
 # Its output is `bin/sandbox logs <slug>`. On a restart over a kept volume the
 # clone and the install are skipped.
 #
-# It ends by exec'ing the proxy, never by waiting on it: a shell parented to
-# pid 1 with no CPU time is what `bin/dev-server start` reaps as an orphan
-# (packages/tmuxy-cli/bin/tmuxy/reap-orphan-shells), and that SIGKILL would
-# take the whole container with it.
+# It ends by exec'ing the proxy, never by waiting on it, so the container's
+# main process is the proxy.
 set -euo pipefail
 
 : "${SANDBOX_REPO_URL:?}" "${SANDBOX_FROM:?}" "${SANDBOX_BRANCH:?}"
