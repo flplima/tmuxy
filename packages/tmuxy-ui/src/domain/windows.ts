@@ -59,3 +59,18 @@ export function selectWindowTarget<W extends Kinded & Pick<TmuxWindow, 'id' | 'i
   }
   return window && window.id !== activeWindowId ? window : null;
 }
+
+/**
+ * Whether a `select-window` target can be left to tmux. tmux reads a step or
+ * an index against every window of the session, the chrome ones (floats,
+ * sidebars) among them, and makes the one it finds current: only an id, or
+ * the index of a strip tab, goes to it.
+ */
+export function tmuxLandsOnTab<W extends Kinded & Pick<TmuxWindow, 'index'>>(
+  target: WindowId | number | 'next' | 'previous',
+  windows: ReadonlyArray<W>,
+): boolean {
+  if (target === 'next' || target === 'previous') return false;
+  if (typeof target === 'number') return stripTabs(windows).some((w) => w.index === target);
+  return true;
+}

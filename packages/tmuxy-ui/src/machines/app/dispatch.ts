@@ -14,8 +14,8 @@
 
 import { sendTo } from 'xstate';
 import { act, type Ctx, type Enqueue, type EnqueueAction } from './actionTypes';
-import { TmuxOp } from '../../domain/commands';
-import { selectWindowTarget, stripTabs } from '../../domain/windows';
+import { TmuxOp, type TmuxOpOf } from '../../domain/commands';
+import { selectWindowTarget, stripTabs, tmuxLandsOnTab } from '../../domain/windows';
 import { isMultiStep } from '../../domain/opTraits';
 import { throughMirror } from '../../domain/paneMirror';
 import { realId, type PaneId, type WindowId } from '../../domain/ids';
@@ -135,6 +135,19 @@ function routeSidebarNav(direction: 'L' | 'R', context: Ctx, enqueue: Enqueue): 
 }
 
 /**
+ * A tab command, read against the strip: the tab it lands on is picked as a
+ * click picks it (the scroll views it leaves). A step with no other tab to
+ * take, or an index no tab holds, ends here: tmux counts the windows of the
+ * floats and sidebars too, and would make one of them current. True when
+ * handled.
+ */
+function routeTabSwitch(op: TmuxOpOf<'SelectWindow'>, context: Ctx, enqueue: Enqueue): boolean {
+  const window = selectWindowTarget(op.target, context.windows, context.activeWindowId);
+  if (window) enqueue.raise({ type: 'SELECT_TAB', windowId: window.id });
+  return window !== null || !tmuxLandsOnTab(op.target, context.windows);
+}
+
+/**
  * What a close is checked against. A close that names no pane acts on the one
  * the keyboard is in: the pane a binding was pinned to when its key was
  * pressed (a float or the dock pins its own), else the keyboard's pane now.
@@ -250,15 +263,9 @@ function routeFreeOp(op: TmuxOp, wire: string | undefined, context: Ctx, enqueue
         template: op.template,
       });
       return;
-    case 'SelectWindow': {
-      // Shares what a click on the tab does (the scroll views it leaves).
-      const window = selectWindowTarget(op.target, context.windows, context.activeWindowId);
-      if (window) {
-        enqueue.raise({ type: 'SELECT_TAB', windowId: window.id });
-        return;
-      }
+    case 'SelectWindow':
+      if (routeTabSwitch(op, context, enqueue)) return;
       break;
-    }
     case 'Navigate':
       if (op.script && (op.direction === 'L' || op.direction === 'R')) {
         if (routeSidebarNav(op.direction, context, enqueue)) return;
@@ -383,11 +390,14 @@ export const dispatchActions = {
 
     // `select-window -t <N>`: N is the visual tab position, not a tmux index
     // (chrome windows consume indices), so it names the window by ID —
-    // never its index, which is stale whenever tmux has renumbered.
+    // never its index, which is stale whenever tmux has renumbered. A
+    // position past the last tab is no tab, and the command ends here.
     const position = tabPosition(command);
-    const positioned = position !== null ? stripTabs(context.windows)[position - 1] : undefined;
-    if (positioned) {
-      routeOp(TmuxOp.SelectWindow({ target: positioned.id }), undefined, context, enqueue);
+    if (position !== null) {
+      const positioned = stripTabs(context.windows)[position - 1];
+      if (positioned) {
+        routeOp(TmuxOp.SelectWindow({ target: positioned.id }), undefined, context, enqueue);
+      }
       return;
     }
 
