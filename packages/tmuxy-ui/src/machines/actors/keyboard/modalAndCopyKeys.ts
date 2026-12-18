@@ -15,6 +15,7 @@ import { hasNativeSelection } from '../../../infra/dom/nativeSelection';
 import { isModifierOnlyKey, windowShortcut } from './keyFormatting';
 import { copyPageSelection } from '../../../infra/clipboard';
 import { runAppShortcut } from './appShortcutKeys';
+import { chordKey } from '../../../domain/appShortcuts';
 
 /**
  * `true` when the keydown has been handled here and must not go on to the
@@ -128,7 +129,7 @@ export function handleModalOrCopyKeyDown(
   }
 
   // Cmd+C / Ctrl+C: copy selection or send SIGINT
-  if ((event.ctrlKey || event.metaKey) && event.key === 'c') {
+  if ((event.ctrlKey || event.metaKey) && chordKey(event) === 'c') {
     if (ownerIsDrawn(keys.owner)) {
       event.preventDefault();
       return true;

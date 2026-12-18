@@ -110,16 +110,34 @@ type ChordEvent = Pick<
   'key' | 'code' | 'shiftKey' | 'altKey' | 'ctrlKey' | 'metaKey' | 'getModifierState'
 >;
 
+type ChordKeyEvent = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKey'> & {
+  readonly code?: string;
+  readonly getModifierState?: (key: string) => boolean;
+};
+
 /**
- * Whether the keydown is the chord's key: a letter by the user's layout when
- * it types a Latin letter, else by its place (a Cyrillic layout's T); the
+ * The key of a Ctrl or Cmd chord: the character the user's layout types when
+ * it is ASCII (AZERTY's A is its own), else the Latin letter of the key's
+ * place (Ctrl with a Russian layout's С is Ctrl+C). A letter is lower case
+ * unless Shift is held, so Caps Lock does not change the chord. Any other
+ * keydown, and one with AltGr, which types text, keeps its `key`.
+ */
+export function chordKey(event: ChordKeyEvent): string {
+  const { key } = event;
+  if (!(event.ctrlKey || event.metaKey) || event.getModifierState?.('AltGraph')) return key;
+  if (Array.from(key).length !== 1) return key;
+  const place = /^Key([A-Z])$/.exec(event.code ?? '');
+  const letter = key.codePointAt(0)! < 0x80 || !place ? key : place[1];
+  return event.shiftKey ? letter : letter.toLowerCase();
+}
+
+/**
+ * Whether the keydown is the chord's key: a letter as `chordKey` reads it
+ * (by the user's layout, or by its place on one with no Latin letters); the
  * punctuation by its place, which Shift does not move.
  */
 function isKey(event: ChordEvent, key: string): boolean {
-  if (/^[A-Z]$/.test(key)) {
-    if (/^[a-z]$/i.test(event.key)) return event.key.toUpperCase() === key;
-    return event.code === `Key${key}`;
-  }
+  if (/^[A-Z]$/.test(key)) return chordKey(event).toUpperCase() === key;
   const code = KEY_CODES[key];
   return code !== undefined && event.code === code;
 }
