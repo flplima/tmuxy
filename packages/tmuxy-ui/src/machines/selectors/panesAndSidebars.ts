@@ -1,6 +1,7 @@
 import { PHONE_MENU_VIEW } from '../../domain/ui/phoneAreas';
 import { selectPanePadding, selectPhoneBottomView } from './layout';
 import { gridSlack } from '../../domain/paneSlack';
+import { findZoomedPane } from '../../domain/paneGeometry';
 import { paneJumpOrder } from '../../domain/jumpHints';
 import { CONTAINER_PADDING_X } from '../../constants/layout';
 import type { AppMachineContext } from '../types/context';
@@ -254,6 +255,17 @@ export const selectVisiblePanes = createMemoizedSelector(
   }),
   selectVisiblePanesUncached,
 );
+
+/**
+ * The pane the tab in front is zoomed on, the only one of its panes drawn;
+ * null when the tab is not zoomed. By geometry, not `pane.active`: a zoomed
+ * window reports exactly one pane spanning the grid whichever client holds
+ * focus, while the active flag can lag and would hide every pane.
+ */
+export function selectZoomedPaneId(context: AppMachineContext): PaneId | null {
+  const zoomed = context.windows.find((w) => w.id === context.activeWindowId)?.zoomed;
+  return zoomed ? (findZoomedPane(selectVisiblePanes(context))?.tmuxId ?? null) : null;
+}
 
 /** The visible panes' share of the theme's inner padding (domain/paneSlack.ts). */
 export const selectGridSlack = createMemoizedSelector(

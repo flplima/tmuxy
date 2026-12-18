@@ -11,6 +11,7 @@ import {
   selectPaneJumpOrder,
   selectRightSidebarPane,
   selectVisiblePanes,
+  selectZoomedPaneId,
 } from '../../selectors/panesAndSidebars';
 import { PANES_OWN_KEYBOARD, selectFocusedFloat } from '../../selectors/keyboard';
 import { selectPanePadding } from '../../selectors/layout';
@@ -102,9 +103,12 @@ export const layoutActions = {
     if (event.type !== 'DRAG_START') return;
     const pane = context.panes.find((p) => p.tmuxId === event.paneId);
     const memberDrag = isParkedMember(context, event.paneId);
-    const panes = context.activeWindowId
+    const inWindow = context.activeWindowId
       ? context.panes.filter((p) => p.windowId === context.activeWindowId)
       : context.panes;
+    // A zoomed tab draws one pane: the drag meets no pane the zoom hides.
+    const zoomedPaneId = selectZoomedPaneId(context);
+    const panes = zoomedPaneId ? inWindow.filter((p) => p.tmuxId === zoomedPaneId) : inWindow;
     // A folded card of a stack: dragged among the cards, it moves.
     const window = context.windows.find((w) => w.id === pane?.windowId);
     const stacked = window?.collapsible && !window.zoomed;
