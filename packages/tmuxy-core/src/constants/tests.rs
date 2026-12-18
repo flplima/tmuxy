@@ -127,3 +127,19 @@ fn the_shell_check_names_every_shell_in_one_format() {
     assert_eq!(depth, 0, "{format}");
     assert!(!format.contains('\'') && !format.contains('"'), "{format}");
 }
+
+#[test]
+fn every_tmuxy_option_column_is_printed_comma_escaped() {
+    // Anything in a pane can write a `@tmuxy-*` option, a comma included.
+    fn check<C: Column>() {
+        for column in C::ALL {
+            let field = column.field();
+            if field.format().contains("@tmuxy-") {
+                assert!(field.is_text(), "{column:?} is printed raw");
+            }
+        }
+    }
+    check::<PaneColumn>();
+    check::<WindowColumn>();
+    check::<StashColumn>();
+}

@@ -63,10 +63,11 @@ pub fn unescape_commas(field: &str) -> String {
 /// How tmux expands one column of a row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Field {
-    /// `#{name}`: a variable, or an option, whose value never holds a comma
-    /// (an id, a number, a flag, one of tmuxy's own option values).
+    /// `#{name}`: a tmux variable whose value never holds a comma (an id,
+    /// a number, a flag).
     Var(&'static str),
-    /// `#{name}` comma-escaped: a variable whose value is free text.
+    /// `#{name}` comma-escaped: free text, or an option anything in a pane
+    /// can write (every `@tmuxy-*` one).
     Text(&'static str),
     /// A format of its own that expands to one comma-free field.
     Format(&'static str),
@@ -166,22 +167,20 @@ row_table! {
         SelectionStartX => Field::Var("selection_start_x"),
         SelectionStartY => Field::Var("selection_start_y"),
         HistorySize => Field::Var("history_size"),
-        // A group id is `g<digits>`, a question base64 precisely so its
-        // commas cannot shift the fields around it.
-        GroupId => Field::Var(tmux_options::GROUP_ID),
-        GroupPos => Field::Var(tmux_options::GROUP_POS),
-        PaneState => Field::Var(tmux_options::PANE_STATE),
-        Ask => Field::Var(tmux_options::ASK),
-        Widget => Field::Var(tmux_options::PANE_WIDGET),
+        // Every `@tmuxy-*` option is escaped: a raw `set-option` from a
+        // pane may put a comma in any of them.
+        GroupId => Field::Text(tmux_options::GROUP_ID),
+        GroupPos => Field::Text(tmux_options::GROUP_POS),
+        PaneState => Field::Text(tmux_options::PANE_STATE),
+        Ask => Field::Text(tmux_options::ASK),
+        Widget => Field::Text(tmux_options::PANE_WIDGET),
         Restore => Field::Text(tmux_options::PANE_RESTORE),
         // Global, so every row carries the same value: the session-wide plugin
-        // inventory's revision (`plugins::inventory`), a hex hash.
-        PluginsRev => Field::Var(tmux_options::PLUGINS_REV),
-        // Written by the host from checked reports, but an option anything
-        // can set: read as free text, so a comma in it shifts no field.
+        // inventory's revision (`plugins::inventory`).
+        PluginsRev => Field::Text(tmux_options::PLUGINS_REV),
+        // Written by the host from checked reports.
         Status => Field::Text(tmux_options::PANE_STATUS),
-        // A pane id when set; free text all the same, so a comma a raw
-        // `set-option` put in it shifts no field.
+        // A pane id when set.
         Mirror => Field::Text(tmux_options::PANE_MIRROR),
         // Last: a row that stops short of it reads it as off.
         MouseAllFlag => Field::Var("mouse_all_flag"),
@@ -194,22 +193,21 @@ row_table! {
         WindowId => Field::Var("window_id"),
         Index => Field::Var("window_index"),
         Active => Field::Var("window_active"),
-        WindowType => Field::Var(tmux_options::WINDOW_TYPE),
-        FloatParent => Field::Var(tmux_options::FLOAT_PARENT),
-        FloatWidth => Field::Var(tmux_options::FLOAT_WIDTH),
-        FloatHeight => Field::Var(tmux_options::FLOAT_HEIGHT),
-        FloatDrawer => Field::Var(tmux_options::FLOAT_DRAWER),
-        FloatBg => Field::Var(tmux_options::FLOAT_BG),
-        FloatNoheader => Field::Var(tmux_options::FLOAT_NOHEADER),
-        FloatMinimized => Field::Var(tmux_options::FLOAT_MINIMIZED),
+        WindowType => Field::Text(tmux_options::WINDOW_TYPE),
+        FloatParent => Field::Text(tmux_options::FLOAT_PARENT),
+        FloatWidth => Field::Text(tmux_options::FLOAT_WIDTH),
+        FloatHeight => Field::Text(tmux_options::FLOAT_HEIGHT),
+        FloatDrawer => Field::Text(tmux_options::FLOAT_DRAWER),
+        FloatBg => Field::Text(tmux_options::FLOAT_BG),
+        FloatNoheader => Field::Text(tmux_options::FLOAT_NOHEADER),
+        FloatMinimized => Field::Text(tmux_options::FLOAT_MINIMIZED),
         // Session-scoped, so every row carries the same value.
-        FocusRequest => Field::Var(tmux_options::FOCUS_REQUEST),
-        SidebarCols => Field::Var(tmux_options::SIDEBAR_COLS),
-        SidebarHidden => Field::Var(tmux_options::SIDEBAR_HIDDEN),
-        Collapsible => Field::Var(tmux_options::COLLAPSIBLE),
+        FocusRequest => Field::Text(tmux_options::FOCUS_REQUEST),
+        SidebarCols => Field::Text(tmux_options::SIDEBAR_COLS),
+        SidebarHidden => Field::Text(tmux_options::SIDEBAR_HIDDEN),
+        Collapsible => Field::Text(tmux_options::COLLAPSIBLE),
         Zoomed => Field::Var("window_zoomed_flag"),
-        SidebarRows => Field::Var(tmux_options::SIDEBAR_ROWS),
-        // Any client can set it: free text, so a comma shifts no field.
+        SidebarRows => Field::Text(tmux_options::SIDEBAR_ROWS),
         SidebarPanel => Field::Text(tmux_options::SIDEBAR_PANEL),
         Name => Field::Text("window_name"),
     }
@@ -221,8 +219,8 @@ row_table! {
     StashColumn {
         PaneId => Field::Var("pane_id"),
         WindowId => Field::Var("window_id"),
-        GroupId => Field::Var(tmux_options::GROUP_ID),
-        GroupPos => Field::Var(tmux_options::GROUP_POS),
+        GroupId => Field::Text(tmux_options::GROUP_ID),
+        GroupPos => Field::Text(tmux_options::GROUP_POS),
         Command => Field::Text("pane_current_command"),
         Title => Field::TextFormat(APP_PANE_TITLE),
     }
@@ -266,10 +264,11 @@ impl<'a, C: Column> Row<'a, C> {
         self.field(column) == "1"
     }
 
-    /// The field, or `None` when tmux printed nothing (an unset option).
+    /// The field, its commas back when it is escaped, or `None` when tmux
+    /// printed nothing (an unset option).
     pub fn option(&self, column: C) -> Option<String> {
         let value = self.field(column);
-        (!value.is_empty()).then(|| value.to_string())
+        (!value.is_empty()).then(|| column.field().read(value))
     }
 }
 
@@ -412,7 +411,7 @@ pub fn subscribe_window_meta_command() -> String {
     let watched = WindowColumn::ALL
         .iter()
         .filter_map(|column| match column.field() {
-            Field::Var(name)
+            Field::Text(name)
                 if name.starts_with("@tmuxy-") && name != tmux_options::FOCUS_REQUEST =>
             {
                 Some(name)

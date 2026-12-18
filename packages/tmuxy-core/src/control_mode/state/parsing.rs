@@ -8,11 +8,13 @@ impl StateAggregator {
     /// Returns the pane and whether it needs a capture.
     pub(super) fn parse_list_panes_line(&mut self, line: &str) -> Option<(PaneId, bool)> {
         let Some(row) = Row::<PaneColumn>::parse(line) else {
-            debug!(
-                expected = PaneColumn::ALL.len(),
-                row = line,
-                "a list-panes row with the wrong number of fields is dropped"
-            );
+            if !line.is_empty() {
+                warn!(
+                    expected = PaneColumn::ALL.len(),
+                    row = line,
+                    "a list-panes row with the wrong number of fields is dropped"
+                );
+            }
             return None;
         };
         let number = |column: PaneColumn| row.parse_field::<u32>(column).unwrap_or(0);
@@ -142,9 +144,18 @@ impl StateAggregator {
     }
 
     /// Parse a line from list-windows output: one field per
-    /// [`WindowColumn`], the name comma-escaped. Returns the window's id.
+    /// [`WindowColumn`], free-text fields comma-escaped. Returns the window's id.
     pub(super) fn parse_list_windows_line(&mut self, line: &str) -> Option<WindowId> {
-        let row = Row::<WindowColumn>::parse(line)?;
+        let Some(row) = Row::<WindowColumn>::parse(line) else {
+            if !line.is_empty() {
+                warn!(
+                    expected = WindowColumn::ALL.len(),
+                    row = line,
+                    "a list-windows row with the wrong number of fields is dropped"
+                );
+            }
+            return None;
+        };
         let window_id = WindowId::parse(row.field(WindowColumn::WindowId)).ok()?;
         let index: u32 = row.parse_field(WindowColumn::Index).unwrap_or(0);
         let active = row.flag(WindowColumn::Active);

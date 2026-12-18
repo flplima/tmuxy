@@ -33,9 +33,9 @@ fn the_cursor_shape_is_the_last_decscusr_the_output_asked_for() {
 
 #[test]
 fn a_row_with_the_wrong_number_of_fields_is_dropped() {
-    // The format escapes every free-text column, so a row has exactly one
-    // field per column; anything else is not a pane row and must not become
-    // a pane with its fields shifted.
+    // The format escapes every free-text column and every `@tmuxy-*` option,
+    // so a row has exactly one field per column; anything else is not a pane
+    // row and must not become a pane with its fields shifted.
     let mut agg = StateAggregator::new();
     assert_eq!(
         agg.parse_list_panes_line(
