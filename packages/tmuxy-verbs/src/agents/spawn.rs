@@ -175,11 +175,13 @@ pub(super) fn tmux_word(word: &str) -> String {
     }
 }
 
-/// The tmux command list that places the pane and prints its id.
+/// The tmux command list that places the pane and prints its id. It starts
+/// in `cwd`, else in `folder`, the caller's own (`session::pane_path`).
 pub fn place_argv(
     place: Place,
     caller: &str,
     cwd: Option<&Path>,
+    folder: &str,
     focus: bool,
     script: &Path,
 ) -> Vec<String> {
@@ -205,10 +207,10 @@ pub fn place_argv(
         split.push("-d");
     }
     argv.extend(split.into_iter().map(String::from));
-    let cwd = cwd.map_or_else(
-        || "#{pane_current_path}".to_string(),
-        |dir| tmux_word(&format_literal(&dir.to_string_lossy())),
-    );
+    let cwd = tmux_word(&cwd.map_or_else(
+        || tmuxy_core::argv::start_dir(folder),
+        |dir| format_literal(&dir.to_string_lossy()),
+    ));
     argv.extend(["-t", caller, "-c", &cwd, "-P", "-F", "#{pane_id}"].map(String::from));
     argv.push(format!("sh {}", shell_word(&script.to_string_lossy())));
     argv
@@ -380,6 +382,7 @@ pub fn spawn(answer: &Answer, args: &SpawnArgs) -> Option<Spawned> {
             args.place,
             &caller,
             args.cwd.as_deref(),
+            &tmuxy_core::session::pane_path(&caller).unwrap_or_default(),
             args.focus,
             &script,
         ),

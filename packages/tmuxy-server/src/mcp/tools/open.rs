@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::time::Duration;
-use tmuxy_core::argv::{control_line, shell_line};
+use tmuxy_core::argv::{control_line, shell_line, start_dir};
 use tmuxy_core::float::{self, Drawer, Float, Spot};
 use tmuxy_core::paths::Layout;
 use tmuxy_core::plugins::guards::{self, Closing, ClosingPane, Objection};
@@ -37,8 +37,10 @@ pub(in crate::mcp) struct SplitArgs {
     command: Option<String>,
 }
 
+/// A split of `pane`, started in `folder`, its own (`argv::start_dir`).
 pub(in crate::mcp) fn split_command(
     pane: &PaneId,
+    folder: &str,
     direction: SplitDirection,
     command: Option<&str>,
 ) -> String {
@@ -50,7 +52,8 @@ pub(in crate::mcp) fn split_command(
         .filter(|c| !c.trim().is_empty())
         .map(|c| format!(" -- {}", tmux_quote(c)))
         .unwrap_or_default();
-    format!("splitw {flag} -d -t {pane} -c '#{{pane_current_path}}' -P -F '#{{pane_id}}'{program}")
+    let cwd = tmux_quote(&start_dir(folder));
+    format!("splitw {flag} -d -t {pane} -c {cwd} -P -F '#{{pane_id}}'{program}")
 }
 
 pub(in crate::mcp) async fn pane_split(
@@ -61,6 +64,7 @@ pub(in crate::mcp) async fn pane_split(
     let output = tmux
         .mutate(&split_command(
             &pane.id,
+            &pane.cwd,
             args.direction,
             args.command.as_deref(),
         ))
@@ -161,9 +165,10 @@ impl FloatArgs {
 }
 
 /// The float (`tmuxy_core::float`, as `tmuxy pane float` makes it), running
-/// `program` (a shell line; a shell when absent).
+/// `program` (a shell line; a shell when absent) in `folder`, the anchor's.
 pub(in crate::mcp) fn float_spec(
     anchor: &PaneId,
+    folder: &str,
     spot: &Spot,
     args: &FloatArgs,
     program: Option<String>,
@@ -172,7 +177,7 @@ pub(in crate::mcp) fn float_spec(
     let (width, height) = float::default_size(args.width, args.height, drawer, spot.rows);
     Float {
         from_pane: Some(anchor.to_string()),
-        cwd: None,
+        cwd: Some(start_dir(folder)),
         command: program,
         at: spot.at(),
         parent_window: Some(spot.window.clone()),
@@ -216,7 +221,7 @@ async fn open_float(
         .await?;
     let spot = Spot::new(&pane_out, &windows);
     let output = tmux
-        .float(&float_spec(&anchor.id, &spot, args, program))
+        .float(&float_spec(&anchor.id, &anchor.cwd, &spot, args, program))
         .await?;
     printed_id(&output, '%')
         .ok_or_else(|| CommandError::tmux(format!("the float did not open: {}", output.trim())))
@@ -228,15 +233,21 @@ pub(in crate::mcp) struct TabArgs {
     pub command: Option<String>,
 }
 
-/// A tab into the session by name, without selecting it, from the anchor's
-/// directory.
-pub(in crate::mcp) fn tab_command(session: &str, anchor: &PaneId, args: &TabArgs) -> String {
+/// A tab into the session by name, without selecting it, in `folder`, the
+/// anchor's.
+pub(in crate::mcp) fn tab_command(
+    session: &str,
+    anchor: &PaneId,
+    folder: &str,
+    args: &TabArgs,
+) -> String {
     let into = tmuxy_core::session::exact_session_target(session);
+    let cwd = start_dir(folder);
     NewTab {
         from: Some(anchor.as_str()),
         into: Some(&into),
         name: args.name.as_deref().filter(|n| !n.trim().is_empty()),
-        cwd: Some("#{pane_current_path}"),
+        cwd: Some(&cwd),
         program: args.command.as_deref().filter(|c| !c.trim().is_empty()),
         background: true,
         print_id: true,
@@ -248,7 +259,7 @@ pub(in crate::mcp) fn tab_command(session: &str, anchor: &PaneId, args: &TabArgs
 pub(in crate::mcp) async fn tab_create(tmux: &Tmux, args: TabArgs) -> Result<Value, CommandError> {
     let anchor = tmux.anchor().await?;
     let output = tmux
-        .mutate(&tab_command(tmux.session(), &anchor.id, &args))
+        .mutate(&tab_command(tmux.session(), &anchor.id, &anchor.cwd, &args))
         .await?;
     let id = printed_id(&output, '@').ok_or_else(|| {
         CommandError::tmux(format!("tmux did not say which tab it made: {output:?}"))

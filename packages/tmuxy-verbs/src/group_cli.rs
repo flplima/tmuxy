@@ -179,7 +179,8 @@ fn execute(verb: GroupVerb) -> Result<Option<String>, Outcome> {
                 }
                 _ => size_of(&anchor)?,
             };
-            let plan = groups::add(&read()?, &anchor, &ctx)?;
+            let folder = tmuxy_core::session::pane_path(anchor.as_str()).unwrap_or_default();
+            let plan = groups::add(&read()?, &anchor, &folder, &ctx)?;
             let new = split(&plan)?;
             run_all(&groups::add_finish(&plan, &anchor, &new, size, &ctx))?;
             Ok(None)

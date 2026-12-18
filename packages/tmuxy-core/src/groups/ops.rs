@@ -19,11 +19,17 @@ pub struct SplitPlan {
     pub zoomed: bool,
 }
 
-/// `add`: a new pane in `anchor`'s group, shown in its place. An ungrouped
+/// `add`: a new pane in `anchor`'s group, shown in its place, started in
+/// `folder`, the anchor's own ([`crate::session::pane_path`]). An ungrouped
 /// anchor opens a group named after it, and is armed like every member.
 /// Orphans an earlier wholesale tab-kill left in the stash are swept first,
 /// which bounds the stash without a separate trigger.
-pub fn add(panes: &Panes, anchor: &PaneId, ctx: &Context) -> Result<SplitPlan, GroupError> {
+pub fn add(
+    panes: &Panes,
+    anchor: &PaneId,
+    folder: &str,
+    ctx: &Context,
+) -> Result<SplitPlan, GroupError> {
     let zoomed = panes
         .row(anchor)
         .ok_or_else(|| GroupError::NoSuchPane(anchor.clone()))?
@@ -48,7 +54,7 @@ pub fn add(panes: &Panes, anchor: &PaneId, ctx: &Context) -> Result<SplitPlan, G
     };
     // The new member starts where the anchor's shell is, as a split does:
     // without `-c` tmux starts it where the helper running this happens to be.
-    let mut split = split(anchor, Some("#{pane_current_path}"));
+    let mut split = split(anchor, Some(&crate::argv::start_dir(folder)));
     if zoomed {
         // `-Z` keeps the window zoomed on the anchor while the new pane is
         // made beside it, before it is parked.

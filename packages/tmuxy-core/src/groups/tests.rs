@@ -176,7 +176,7 @@ fn add_to_an_ungrouped_pane_opens_a_group_named_after_it() {
         row("%1", "@1", "", None, "work"),
         row("%0", "@0", "", None, STASH_SESSION),
     ]);
-    let plan = add(&panes, &pid("%1"), &ctx()).unwrap();
+    let plan = add(&panes, &pid("%1"), "/w/a#b", &ctx()).unwrap();
     assert_eq!(plan.group, gid("g1"));
     assert_eq!(
         lines(&plan.before),
@@ -197,7 +197,7 @@ fn add_to_an_ungrouped_pane_opens_a_group_named_after_it() {
             "-t",
             "%1",
             "-c",
-            "#{pane_current_path}"
+            "/w/a##b"
         ])
     );
     assert_eq!(
@@ -224,7 +224,7 @@ fn add_in_a_zoomed_window_keeps_it_zoomed_on_the_new_member() {
     let mut anchor = row("%1", "@1", "g1", None, "work");
     anchor.zoomed = true;
     let panes = Panes::new(vec![anchor, row("%0", "@0", "", None, STASH_SESSION)]);
-    let plan = add(&panes, &pid("%1"), &ctx()).unwrap();
+    let plan = add(&panes, &pid("%1"), "/w/a#b", &ctx()).unwrap();
     assert!(plan.zoomed);
     assert_eq!(
         plan.split,
@@ -238,7 +238,7 @@ fn add_in_a_zoomed_window_keeps_it_zoomed_on_the_new_member() {
             "-t",
             "%1",
             "-c",
-            "#{pane_current_path}"
+            "/w/a##b"
         ])
     );
     let finish = lines(&add_finish(
@@ -263,7 +263,7 @@ fn add_in_a_window_that_is_not_zoomed_does_not_zoom_it() {
         row("%1", "@1", "g1", None, "work"),
         row("%0", "@0", "", None, STASH_SESSION),
     ]);
-    let plan = add(&panes, &pid("%1"), &ctx()).unwrap();
+    let plan = add(&panes, &pid("%1"), "/w/a#b", &ctx()).unwrap();
     assert!(!plan.zoomed);
     let finish = lines(&add_finish(&plan, &pid("%1"), &pid("%9"), (80, 24), &ctx()));
     assert!(!finish.iter().any(|l| l.contains("resize-pane")));
@@ -275,19 +275,19 @@ fn add_to_a_member_keeps_its_group_and_sweeps_orphans_and_makes_the_stash() {
         row("%1", "@1", "g1", None, "work"),
         row("%8", "@8", "g5", None, STASH_SESSION),
     ]);
-    let plan = add(&panes, &pid("%1"), &ctx()).unwrap();
+    let plan = add(&panes, &pid("%1"), "/w/a#b", &ctx()).unwrap();
     assert_eq!(plan.group, gid("g1"));
     assert_eq!(lines(&plan.before), ["kill-window -t @8"]);
 
     let no_stash = Panes::new(vec![row("%1", "@1", "g1", None, "work")]);
-    let plan = add(&no_stash, &pid("%1"), &ctx()).unwrap();
+    let plan = add(&no_stash, &pid("%1"), "/w", &ctx()).unwrap();
     assert!(lines(&plan.before)[0].starts_with("new-session -d -s __tmuxy_stash"));
 }
 
 #[test]
 fn add_refuses_a_pane_that_is_not_there() {
     assert_eq!(
-        add(&grouped(), &pid("%99"), &ctx()),
+        add(&grouped(), &pid("%99"), "/w", &ctx()),
         Err(GroupError::NoSuchPane(pid("%99")))
     );
 }

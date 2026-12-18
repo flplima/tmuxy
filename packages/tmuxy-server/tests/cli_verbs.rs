@@ -1,5 +1,5 @@
-//! The verbs behind `tmuxy run`, `tmuxy tab create` and `tmuxy config init`
-//! against a real tmux: what they print and exit with is the CLI's contract
+//! The verbs behind `tmuxy run`, `tmuxy tab create`, `tmuxy agent spawn` and
+//! `tmuxy config init` against a real tmux: what they print and exit with is the CLI's contract
 //! (`tmuxy --help`), and the CLI scripts only forward to them.
 //!
 //! Needs a `tmux` binary; the socket name is unique per process, and no
@@ -13,10 +13,13 @@
 use std::path::Path;
 use std::process::{Command, Output};
 
+#[path = "common/poll.rs"]
+mod poll;
 #[path = "../../tmuxy-core/tests/common/scratch.rs"]
 mod scratch;
 #[path = "common/verb.rs"]
 mod verb;
+use poll::eventually;
 use verb::{stderr, stdout, verb_in};
 
 struct Server(scratch::ScratchServer);
@@ -116,6 +119,58 @@ fn a_new_tab_is_a_named_window_in_the_callers_session_and_new_window_makes_one()
     assert!(stderr(&intercepted).contains("new-window intercepted"));
     let names = s.tmux(&["list-windows", "-t", "work", "-F", "#{window_name}"]);
     assert!(names.lines().any(|n| n == "bar"), "{names}");
+}
+
+/// tmux expands `split-window -c '#{pane_current_path}'` for the session's
+/// focused pane, whatever pane `-t` names: an agent spawned from a pane in a
+/// background tab started in the focused pane's folder. It starts in its
+/// caller's, a `#` in the name kept as text.
+#[test]
+fn an_agent_spawned_in_a_background_tab_starts_in_its_callers_folder() {
+    let s = Server::start("spawn");
+    let focused = s.home.join("focused");
+    let folder = s.home.join("cal#Sler");
+    for dir in [&focused, &folder] {
+        std::fs::create_dir_all(dir).unwrap();
+    }
+    let path = |dir: &Path| dir.canonicalize().unwrap().display().to_string();
+    s.tmux(&["respawn-pane", "-k", "-t", "work:0", "-c", &path(&focused)]);
+    // `-c` is a format to tmux: the `#` goes doubled to come out as one.
+    let caller = s.tmux(&[
+        "new-window",
+        "-d",
+        "-t",
+        "work:1",
+        "-c",
+        &path(&folder).replace('#', "##"),
+        "-P",
+        "-F",
+        "#{pane_id}",
+    ]);
+    let cwd = |pane: &str| s.tmux(&["display-message", "-p", "-t", pane, "#{pane_current_path}"]);
+    eventually("the caller's shell", || cwd(&caller) == path(&folder));
+
+    let spawned = verb_in(
+        &s.home,
+        &s.socket,
+        Some(&caller),
+        &[
+            "agent", "spawn", "--agent", "cmd", "--place", "split", "--", "sleep", "600",
+        ],
+    );
+    assert_eq!(spawned.status.code(), Some(0), "{}", stderr(&spawned));
+    let pane = stdout(&spawned).trim().to_string();
+    assert!(pane.starts_with('%'), "{pane}");
+    eventually("the agent's program", || {
+        s.tmux(&[
+            "display-message",
+            "-p",
+            "-t",
+            &pane,
+            "#{pane_current_command}",
+        ]) == "sleep"
+    });
+    assert_eq!(cwd(&pane), path(&folder));
 }
 
 #[test]

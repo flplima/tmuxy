@@ -74,6 +74,20 @@ pub fn shell_line<S: AsRef<str>>(argv: &[S]) -> String {
         .join(" ")
 }
 
+/// The `-c` of a pane made from another, from that pane's own folder as
+/// tmux reads it: the folder as text ([`format_literal`]). tmux expands a
+/// `-c '#{pane_current_path}'` for the session's focused pane, whatever pane
+/// `-t` names, so a pane made from one in a background tab would start in
+/// the focused pane's folder. An empty folder (tmux could not read it)
+/// leaves the format.
+pub fn start_dir(folder: &str) -> String {
+    if folder.is_empty() {
+        "#{pane_current_path}".to_string()
+    } else {
+        format_literal(folder)
+    }
+}
+
 /// Text that tmux expands as a format before using it (`run-shell`'s
 /// command, inside shell quotes too, and `display-message`'s message), with
 /// every `#` doubled so it reads back as itself: a `#(…)` would otherwise run

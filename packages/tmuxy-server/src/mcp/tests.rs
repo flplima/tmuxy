@@ -249,7 +249,7 @@ fn a_target_is_an_id_a_label_or_a_title_and_never_a_guess() {
 #[test]
 fn a_split_or_a_tab_leaves_the_users_focus_where_it_is() {
     let pane = PaneId::parse("%4").unwrap();
-    let split = split_command(&pane, SplitDirection::Down, Some("htop; rm -rf x"));
+    let split = split_command(&pane, "/w", SplitDirection::Down, Some("htop; rm -rf x"));
     assert!(split.starts_with("splitw -v -d -t %4 "), "{split}");
     // The command is the operand, after `--`: one that starts with a dash
     // is not read as splitw's flags.
@@ -258,6 +258,7 @@ fn a_split_or_a_tab_leaves_the_users_focus_where_it_is() {
     let tab = tab_command(
         "work",
         &pane,
+        "/w",
         &TabArgs {
             name: Some("it's".into()),
             command: None,
@@ -270,6 +271,34 @@ fn a_split_or_a_tab_leaves_the_users_focus_where_it_is() {
     assert!(tab.ends_with("select-pane -t '%4'"), "{tab}");
     // `new-window` crashes tmux 3.5a with control mode attached.
     assert!(!tab.contains("new-window") && !tab.contains("neww"));
+}
+
+/// tmux expands `-c '#{pane_current_path}'` for the session's focused pane,
+/// whatever pane `-t` names: a split, a tab and a float start in their
+/// pane's own folder, given as text.
+#[test]
+fn a_split_a_tab_and_a_float_start_in_their_panes_own_folder() {
+    let pane = PaneId::parse("%4").unwrap();
+    let folder = "/w/a#Sb";
+    let split = split_command(&pane, folder, SplitDirection::Right, None);
+    assert!(split.contains(" -c '/w/a##Sb' "), "{split}");
+    let args = TabArgs {
+        name: None,
+        command: None,
+    };
+    let tab = tab_command("work", &pane, folder, &args);
+    assert!(tab.contains(" -c '/w/a##Sb'"), "{tab}");
+    let spot = tmuxy_core::float::Spot {
+        window: "@4".into(),
+        session_id: "$1".into(),
+        rows: 40,
+        free_index: 7,
+    };
+    let float = float_spec(&pane, folder, &spot, &FloatArgs::default(), None).argv();
+    assert!(
+        float.windows(2).any(|w| w == ["-c", "/w/a##Sb"]),
+        "{float:?}"
+    );
 }
 
 /// The float is `tmuxy_core::float`'s one list, as control mode reads it:
@@ -288,6 +317,7 @@ fn a_float_is_the_cores_one_list_with_the_command_as_one_word() {
     let line = tmuxy_core::argv::control_list(
         &float_spec(
             &pane,
+            "/w",
             &spot,
             &FloatArgs {
                 position: FloatPosition::Right,
@@ -303,7 +333,7 @@ fn a_float_is_the_cores_one_list_with_the_command_as_one_word() {
     );
     assert!(
         line.starts_with(
-            r##"split-window -t %2 -P -F "#{pane_id}" -- "bash -c 'echo '\\''#{pane_id}'\\'' # it'\\''s'" ; break-pane -d -n float -t "\$1:7""##
+            r##"split-window -t %2 -c /w -P -F "#{pane_id}" -- "bash -c 'echo '\\''#{pane_id}'\\'' # it'\\''s'" ; break-pane -d -n float -t "\$1:7""##
         ),
         "{line}"
     );

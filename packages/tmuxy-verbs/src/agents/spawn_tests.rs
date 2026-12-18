@@ -98,7 +98,7 @@ fn the_wrapper_cleans_up_and_becomes_the_agent_with_every_word_quoted() {
 fn the_pane_goes_in_the_callers_tab_and_the_focus_stays() {
     let script = Path::new("/tmp/d/spawn.sh");
     assert_eq!(
-        place_argv(Place::Stack, "%3", None, false, script),
+        place_argv(Place::Stack, "%3", None, "/w/a#b;", false, script),
         [
             "set-option",
             "-w",
@@ -114,14 +114,21 @@ fn the_pane_goes_in_the_callers_tab_and_the_focus_stays() {
             "-t",
             "%3",
             "-c",
-            "#{pane_current_path}",
+            "/w/a##b\\;",
             "-P",
             "-F",
             "#{pane_id}",
             "sh /tmp/d/spawn.sh",
         ]
     );
-    let split = place_argv(Place::Split, "%3", Some(Path::new("/w")), true, script);
+    let split = place_argv(
+        Place::Split,
+        "%3",
+        Some(Path::new("/w")),
+        "/x",
+        true,
+        script,
+    );
     assert_eq!(&split[..2], ["split-window", "-v"]);
     assert!(
         !split.contains(&"-d".to_string()),
@@ -150,6 +157,7 @@ fn a_label_or_path_reaches_tmux_formats_as_text() {
         Place::Split,
         "%3",
         Some(Path::new("/w/#(touch x)")),
+        "/x",
         false,
         script,
     );
@@ -179,6 +187,7 @@ fn a_label_or_path_ending_in_a_semicolon_stays_one_argument() {
         Place::Stack,
         "%3",
         Some(Path::new("/w/odd;")),
+        "/x",
         false,
         Path::new("/tmp/d/spawn.sh"),
     );
