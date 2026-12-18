@@ -129,6 +129,23 @@ _mutate() {
   _or_refused _run_safe "$@"
 }
 
+# A value tmux reads as a format, such as a start directory (`-c`), made to
+# read back as itself: every `#` doubled but a run just before `[`, which tmux
+# leaves as it is (a style). tmuxy-core's `argv::format_literal` spells the
+# same rule. `shquote` doubles once more for run-shell's own reading.
+format_literal() {
+  local rest="$1" out='' run=''
+  while [ -n "$rest" ]; do
+    case "$rest" in
+      '#'*) run="$run#" ;;
+      '['*) out="$out${run}[" run='' ;;
+      *) out="$out$run$run${rest:0:1}" run='' ;;
+    esac
+    rest="${rest:1}"
+  done
+  printf '%s' "$out$run$run"
+}
+
 # `$2` (a format) as pane `$1` itself answers it, on stdout. tmux's
 # display-message does not fail for a gone target: it answers for no pane,
 # or for its default one when a client is attached. So the answer carries the

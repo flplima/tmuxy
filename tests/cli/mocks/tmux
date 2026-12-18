@@ -110,6 +110,7 @@ display_answer() {
       printf '%s %s %s %s\n' "${target:-%0}" "${MOCK_TMUX_WINDOW_ID:-@0}" '$0' "${MOCK_TMUX_WINDOW_ROWS:-24}"
       ;;
     *'#{window_id}'*) echo "${MOCK_TMUX_WINDOW_ID:-}" ;;
+    *'#{pane_current_path}'*) echo "${MOCK_TMUX_PANE_PATH:-}" ;;
     *'#{pane_id}'*) echo "${MOCK_TMUX_PANE_ID:-}" ;;
     *'#{window_height}'*) echo "${MOCK_TMUX_WINDOW_ROWS:-}" ;;
     *) ;;
