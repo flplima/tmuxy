@@ -55,6 +55,11 @@ The handlers are `components/terminal/usePaneMouse.ts` and
 | Move with no button held, only with 1003 | 35 (32 for motion, 3 for no button), `M`    |
 | Wheel                                    | 64 up, 65 down, one report a row            |
 
+**A run of clicks.** Every press of a fast run is reported, the third and
+later too, so a program counts its own double and triple clicks. The app's
+word and line selection by double and triple click is only where no program
+tracks the mouse.
+
 **The position.** In cells, the cell under the pointer. With SGR-Pixels, the
 pointer's offset in CSS pixels from the top-left corner of the pane's cell
 grid (the scroll container, inside the pane's padding), rounded down, plus 1,

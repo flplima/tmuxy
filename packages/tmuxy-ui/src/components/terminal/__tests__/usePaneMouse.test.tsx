@@ -169,6 +169,7 @@ describe('usePaneMouse — copy-mode selection sequencing', () => {
     ({
       target: document.createElement('div'),
       detail,
+      button: 0,
       clientX: 0,
       clientY: 0,
       preventDefault: () => {},
@@ -190,13 +191,13 @@ describe('usePaneMouse — copy-mode selection sequencing', () => {
 
   it('leaves a triple-click alone outside copy mode', () => {
     const { result, events } = setupSeq(null);
-    result.current.handleTripleClick(clickEvent(3));
+    result.current.handleMouseDown(clickEvent(3));
     expect(events).toEqual([]);
   });
 
   it('line-selects through the client in copy mode', () => {
     const { result, events } = setupSeq('copy');
-    result.current.handleTripleClick(clickEvent(3));
+    result.current.handleMouseDown(clickEvent(3));
     expect(events.some((e) => e.type === 'COPY_MODE_LINE_SELECT')).toBe(true);
   });
 });
