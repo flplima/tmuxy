@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use crate::command_router::{route_command, Route};
 use crate::control_mode::{query, run, MonitorCommand, MonitorCommandSender};
+use crate::float::Float;
 use crate::session_snapshot as snapshot;
 use crate::tmux_quote;
 use crate::{CommandError, PaneId, TmuxState};
@@ -152,6 +153,14 @@ pub async fn run_with_output(
         Route::Blocked(reason) => Err(CommandError::forbidden(reason)),
         Route::ControlMode(cmd) => query(tx, &cmd).await,
     }
+}
+
+/// A float the host builds itself, its one list ([`Float::argv`]) straight
+/// to the monitor, in order with every other mutation. The list sizes the
+/// float's window with a `resize-window`, which the router refuses from a
+/// client; a list the host typed from a [`Float`] is not a client's string.
+pub async fn run_float(tx: &MonitorCommandSender, float: &Float) -> Result<String, CommandError> {
+    query(tx, &crate::argv::control_list(&float.argv())).await
 }
 
 /// A client's mutation, the way both hosts run one: routed by the shared

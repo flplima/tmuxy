@@ -45,7 +45,7 @@ One per CLI command, each the same operation (`packages/tmuxy-server/src/mcp/too
 - **`pane_capture`** answers plain text, wrapped lines joined and trailing blanks dropped, with the cursor position and the pane's size, read in one command list so they describe the same moment. Colours are left out: a model reads text.
 - **`pane_wait_for`** waits until a pane's screen matches a regular expression, polling a few times a second, up to a timeout. `^` and `$` match at each line. A timeout answers the screen's last lines, which is usually why.
 - **Nothing moves the user's focus.** A split, a tab and a float open beside what the user is doing, without taking the keyboard.
-- **`pane_float` and `open_preview`** send the float's one command list (`tmuxy-core/src/float.rs`, the list `tmuxy pane float` makes, with the same default size) over the monitor's control-mode channel, from the anchor pane, and read the new pane's id from what the list prints. An agent's `command` runs under `bash -c`, whatever the user's shell.
+- **`pane_float` and `open_preview`** send the float's one command list (`tmuxy-core/src/float.rs`, the list `tmuxy pane float` makes, with the same default size) over the monitor's control-mode channel, from the anchor pane, and read the new pane's id from what the list prints. The list goes as the server's own (`host::run_float`), past the client router: it sizes the float's window with a `resize-window`, which the router refuses in a client's command. An agent's `command` runs under `bash -c`, whatever the user's shell.
 
 ## The defaults
 

@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::time::Duration;
-use tmuxy_core::argv::{control_line, control_list, shell_line};
+use tmuxy_core::argv::{control_line, shell_line};
 use tmuxy_core::float::{self, Drawer, Float, Spot};
 use tmuxy_core::paths::Layout;
 use tmuxy_core::plugins::guards::{self, Closing, ClosingPane, Objection};
@@ -160,18 +160,17 @@ impl FloatArgs {
     }
 }
 
-/// The float's command list (`tmuxy_core::float`, as `tmuxy pane float`
-/// makes it) as one control-mode line, running `program` (a shell line; a
-/// shell when absent).
-pub(in crate::mcp) fn float_command(
+/// The float (`tmuxy_core::float`, as `tmuxy pane float` makes it), running
+/// `program` (a shell line; a shell when absent).
+pub(in crate::mcp) fn float_spec(
     anchor: &PaneId,
     spot: &Spot,
     args: &FloatArgs,
     program: Option<String>,
-) -> String {
+) -> Float {
     let drawer = args.drawer();
     let (width, height) = float::default_size(args.width, args.height, drawer, spot.rows);
-    let float = Float {
+    Float {
         from_pane: Some(anchor.to_string()),
         cwd: None,
         command: program,
@@ -182,8 +181,7 @@ pub(in crate::mcp) fn float_command(
         drawer,
         backdrop: args.backdrop(),
         no_header: false,
-    };
-    control_list(&float.argv())
+    }
 }
 
 /// The agent's command runs under bash, whatever the user's default shell.
@@ -218,7 +216,7 @@ async fn open_float(
         .await?;
     let spot = Spot::new(&pane_out, &windows);
     let output = tmux
-        .mutate(&float_command(&anchor.id, &spot, args, program))
+        .float(&float_spec(&anchor.id, &spot, args, program))
         .await?;
     printed_id(&output, '%')
         .ok_or_else(|| CommandError::tmux(format!("the float did not open: {}", output.trim())))

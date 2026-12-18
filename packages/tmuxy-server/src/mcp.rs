@@ -23,6 +23,8 @@ mod tools;
 mod tests;
 #[cfg(test)]
 mod tests_ask;
+#[cfg(test)]
+mod tests_open;
 
 use axum::{
     body::Body,
