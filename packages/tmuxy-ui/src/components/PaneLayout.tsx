@@ -4,7 +4,6 @@ import React, { useCallback, useReducer, useRef, useMemo, ReactNode } from 'reac
 import { ResizeDividers } from './ResizeDividers';
 import {
   centeringOffset as gridCenteringOffset,
-  findZoomedPane,
   gridExtent,
   gridPixelSize,
   paneBox,
@@ -17,6 +16,7 @@ import {
   selectHiddenWindowPanes,
   selectGroupSwitchPaneIds,
   selectGridSlack,
+  selectZoomedPaneId,
 } from '../machines/selectors/panesAndSidebars';
 import {
   selectDraggedPaneId,
@@ -103,9 +103,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   const activeWindowId = useAppSelector((ctx) => ctx.activeWindowId);
   // tmux shows only the zoomed pane; the others would otherwise paint under
   // it and show through its translucent surface.
-  const isZoomed = useAppSelector((ctx) =>
-    Boolean(ctx.windows.find((w) => w.id === ctx.activeWindowId)?.zoomed),
-  );
+  const zoomedPaneId = useAppSelector(selectZoomedPaneId);
   const paneTree = useAppSelector(selectActivePaneTree);
   // A Shift drag in a stack: the cards making room for a pane joining, and the drop's landing.
   const stackShift = useStackShiftMotion(tmuxPanes, paneTree);
@@ -135,14 +133,6 @@ export function PaneLayout({ children }: PaneLayoutProps) {
     });
     return { totalWidth: cols, totalHeight: rows };
   }, [visiblePanes, serverTotalWidth, serverTotalHeight]);
-
-  // By geometry, not `pane.active`: a zoomed window reports exactly one pane
-  // spanning the grid whichever client holds focus, while the active flag can
-  // lag and would hide every pane.
-  const zoomedPaneId = useMemo(
-    () => (isZoomed ? (findZoomedPane(visiblePanes)?.tmuxId ?? null) : null),
-    [isZoomed, visiblePanes],
-  );
 
   const hPadding = paneContentPadding(charWidth);
   const grid = useMemo(
