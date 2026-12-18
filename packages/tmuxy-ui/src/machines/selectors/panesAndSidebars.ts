@@ -1,7 +1,7 @@
 import { PHONE_MENU_VIEW } from '../../domain/ui/phoneAreas';
 import { selectPanePadding, selectPhoneBottomView } from './layout';
 import { gridSlack } from '../../domain/paneSlack';
-import { findZoomedPane } from '../../domain/paneGeometry';
+import { findZoomedPane, isCollapsedPane } from '../../domain/paneGeometry';
 import { paneJumpOrder } from '../../domain/jumpHints';
 import { CONTAINER_PADDING_X } from '../../constants/layout';
 import type { AppMachineContext } from '../types/context';
@@ -347,6 +347,14 @@ export const selectPaneById = createMemoizedSelectorWithArg(
     return paneMap.get(paneId) ?? context.panes.find((p) => p.tmuxId === paneId);
   },
 );
+
+/** The pane is a folded card of a stack (`isCollapsedPane`). */
+export function selectPaneCollapsed(context: AppMachineContext, paneId: PaneId): boolean {
+  const pane = selectPaneById(context, paneId);
+  if (!pane) return false;
+  const window = context.windows.find((w) => w.id === pane.windowId);
+  return isCollapsedPane(pane, Boolean(window?.collapsible && !window.zoomed));
+}
 
 export function selectPaneTakesCopyMode(context: AppMachineContext, paneId: PaneId): boolean {
   return paneTakesCopyMode(context.panes, paneId);
