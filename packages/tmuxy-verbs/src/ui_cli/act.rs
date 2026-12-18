@@ -89,11 +89,26 @@ fn platform() -> &'static str {
     }
 }
 
-/// Every key and its value; tmux's answer is one tab-separated line.
-fn context_keys(layout: &Layout, pane: Option<&str>) -> BTreeMap<String, String> {
+/// tmux's answer for `pane`, without the pane id it starts with; `None` when
+/// a pane id was asked for and another pane answered: tmux answers a read of
+/// a gone pane for its default pane, or for none.
+fn answer_of<'a>(pane: Option<&str>, line: &'a str) -> Option<&'a str> {
+    let (id, rest) = line.split_once('\t').unwrap_or((line, ""));
+    match pane {
+        Some(pane) if pane.starts_with('%') && pane != id => None,
+        _ => Some(rest),
+    }
+}
+
+/// Every key and its value; tmux's answer is one tab-separated line, after
+/// the id of the pane that answered.
+fn context_keys(layout: &Layout, answer: &Answer, pane: Option<&str>) -> BTreeMap<String, String> {
     let float = format!("#{{?#{{==:#{{{WINDOW_TYPE}}},float}},true,false}}");
     let mut names: Vec<String> = PANE_KEYS.iter().map(|(k, _)| k.to_string()).collect();
-    let mut formats: Vec<String> = PANE_KEYS.iter().map(|(_, f)| f.to_string()).collect();
+    let mut formats: Vec<String> = std::iter::once("#{pane_id}")
+        .chain(PANE_KEYS.iter().map(|(_, f)| *f))
+        .map(str::to_string)
+        .collect();
     names.push("pane.float".into());
     formats.push(float);
     for option in OPTIONS {
@@ -108,10 +123,15 @@ fn context_keys(layout: &Layout, pane: Option<&str>) -> BTreeMap<String, String>
     let caller = run_shell::caller_pane();
     let out = match run_shell::tmux_as(layout, caller.as_deref(), &argv) {
         Ok(ran) if ran.status == 0 => ran.out,
-        Ok(ran) => Answer::new(false).exit(EXIT_TARGET, ran.err.trim()),
-        Err(e) => fail_to_run(&Answer::new(false), e),
+        Ok(ran) => answer.exit(EXIT_TARGET, ran.err.trim()),
+        Err(e) => fail_to_run(answer, e),
     };
-    let line = out.lines().next().unwrap_or_default();
+    let Some(line) = answer_of(pane, out.lines().next().unwrap_or_default()) else {
+        answer.exit(
+            EXIT_TARGET,
+            &format!("no such pane: {}", pane.unwrap_or_default()),
+        )
+    };
     let mut keys: BTreeMap<String, String> = names
         .into_iter()
         .zip(line.split('\t').map(str::to_string))
@@ -127,7 +147,7 @@ fn context_keys(layout: &Layout, pane: Option<&str>) -> BTreeMap<String, String>
 }
 
 pub(super) fn context(layout: &Layout, answer: &Answer, pane: Option<&str>) {
-    let keys = context_keys(layout, pane);
+    let keys = context_keys(layout, answer, pane);
     if answer.is_json() {
         println!("{}", serde_json::to_value(&keys).unwrap_or_default());
         return;
@@ -201,7 +221,7 @@ pub(super) fn run(
 
 #[cfg(test)]
 mod tests {
-    use super::arg;
+    use super::{answer_of, arg};
     use serde_json::json;
 
     #[test]
@@ -215,5 +235,14 @@ mod tests {
         assert_eq!(arg("x=a=b"), Some(("x".into(), json!("a=b"))));
         assert_eq!(arg("=v"), None);
         assert_eq!(arg("novalue"), None);
+    }
+
+    #[test]
+    fn a_pane_id_answered_by_another_pane_is_no_answer() {
+        assert_eq!(answer_of(Some("%3"), "%3\tzsh\t/tmp"), Some("zsh\t/tmp"));
+        assert_eq!(answer_of(Some("%999"), "%0\tzsh\t/tmp"), None);
+        assert_eq!(answer_of(Some("%999"), ""), None);
+        assert_eq!(answer_of(None, "%0\tzsh"), Some("zsh"));
+        assert_eq!(answer_of(Some("main:0.1"), "%4\tvim"), Some("vim"));
     }
 }

@@ -72,9 +72,9 @@ cmd_pane() {
       target="$own"
 
       if [ "$value" = "--clear" ]; then
-        _run_safe "set-option -p -u -t $(shquote "$target") $OPT_PANE_RESTORE"
+        _mutate "set-option -p -u -t $(shquote "$target") $OPT_PANE_RESTORE"
       else
-        _run_safe "set-option -p -t $(shquote "$target") $OPT_PANE_RESTORE $(shquote "$value")"
+        _mutate "set-option -p -t $(shquote "$target") $OPT_PANE_RESTORE $(shquote "$value")"
       fi
       _done "paneId=$(json_string "$target")"
       ;;
@@ -126,9 +126,9 @@ cmd_pane() {
       fi
       [ -n "$target" ] || _die_usage "no pane to target (pass a target or run inside a pane)"
       if [ "$value" = clear ]; then
-        _run_safe "set-option -p -u -t $(shquote "$target") $OPT_PANE_STATE"
+        _mutate "set-option -p -u -t $(shquote "$target") $OPT_PANE_STATE"
       else
-        _run_safe "set-option -p -t $(shquote "$target") $OPT_PANE_STATE $(shquote "$value")"
+        _mutate "set-option -p -t $(shquote "$target") $OPT_PANE_STATE $(shquote "$value")"
       fi
       _done "paneId=$(json_string "$target")" "state=$(json_string "$value")"
       ;;
@@ -178,7 +178,7 @@ cmd_pane() {
         esac
       done
       local out
-      out=$(_run_safe "splitw$args$CALLER_T -P -F '##{pane_id}'")
+      out=$(_mutate "splitw$args$CALLER_T -P -F '##{pane_id}'")
       local pane_id
       pane_id=$(echo "$out" | grep -o '%[0-9]*' | tail -1 || true)
       if [ "$JSON_OUT" = true ]; then
@@ -205,7 +205,7 @@ cmd_pane() {
       done
       _pane_t "$target"
       _guard_close "$PANE_ID" "${PANE_ID:-active}" "$force"
-      _run_safe "killp$PANE_T"
+      _mutate "killp$PANE_T"
       _done "paneId=$(json_string "$PANE_ID")"
       ;;
 
@@ -213,12 +213,12 @@ cmd_pane() {
       local arg="${1:-}"
       case "$arg" in
         --help|-h) echo "Usage: tmuxy pane select [-U|-D|-L|-R|target]"; return ;;
-        -U|-D|-L|-R) _run_safe "selectp $arg$CALLER_T"; _done "direction=$(json_string "$arg")" ;;
+        -U|-D|-L|-R) _mutate "selectp $arg$CALLER_T"; _done "direction=$(json_string "$arg")" ;;
         "") _die_usage "pane direction or target required" ;;
         -*) _die_usage "invalid argument '$arg'. Use -U, -D, -L, -R, or a target" ;;
         *)
           _pane_t "$arg"
-          _run_safe "selectp$PANE_T"
+          _mutate "selectp$PANE_T"
           _done "paneId=$(json_string "$PANE_ID")"
           ;;
       esac
@@ -235,7 +235,7 @@ cmd_pane() {
         esac
       done
       [ -n "$args" ] || _die_usage "direction required (-U, -D, -L, -R)"
-      _run_safe "resizep$CALLER_T$args"
+      _mutate "resizep$CALLER_T$args"
       _done
       ;;
 
@@ -247,7 +247,7 @@ cmd_pane() {
       local src dst
       src="$(_resolve_target "$1")" || exit $?
       dst="$(_resolve_target "$2")" || exit $?
-      _run_safe "swap-pane -s $(shquote "$src") -t $(shquote "$dst")"
+      _mutate "swap-pane -s $(shquote "$src") -t $(shquote "$dst")"
       _done "src=$(json_string "$src")" "dst=$(json_string "$dst")"
       ;;
 
@@ -255,7 +255,7 @@ cmd_pane() {
       case "${1:-}" in
         --help|-h) echo "Usage: tmuxy pane zoom"; return ;;
       esac
-      _run_safe "resizep -Z$CALLER_T"
+      _mutate "resizep -Z$CALLER_T"
       _done
       ;;
 
@@ -264,7 +264,7 @@ cmd_pane() {
         --help|-h) echo "Usage: tmuxy pane break"; return ;;
       esac
       local out tab_id
-      out=$(_run_safe "breakp${CALLER_T/ -t / -s } -t '#{session_id}:' -P -F '##{window_id}'")
+      out=$(_mutate "breakp${CALLER_T/ -t / -s } -t '#{session_id}:' -P -F '##{window_id}'")
       tab_id=$(echo "$out" | grep -o '@[0-9]*' | tail -1 || true)
       if [ "$JSON_OUT" = true ]; then
         printf '{"ok":true,"tabId":"%s"}\n' "${tab_id:-}"

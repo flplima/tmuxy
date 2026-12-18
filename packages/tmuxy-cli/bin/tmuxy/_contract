@@ -101,6 +101,34 @@ _tmux_read() {
   return "$status"
 }
 
+# Run `$@` (a tmux command through `_run_safe`, `_tmux_read`, …) and answer
+# a refusal under the contract, with tmux's own words: a pane, tab or session
+# tmux cannot find is exit 3, anything else it refuses exit 1. Its stdout is
+# the command's.
+_or_refused() {
+  local err status=0 said
+  err=$(mktemp)
+  ("$@") 2>"$err" || status=$?
+  said="$(cat "$err")"
+  rm -f "$err"
+  # "No server" has answered already, inside the subshell.
+  _exit_if_no_server "$status"
+  if [ "$status" -eq 0 ]; then
+    [ -z "$said" ] || printf '%s\n' "$said" >&2
+    return 0
+  fi
+  case "$said" in
+    *"can't find pane"* | *"can't find window"* | *"can't find session"*) _fail "$EXIT_TARGET" "$said" ;;
+  esac
+  _fail "$EXIT_FAILED" "${said:-tmux refused the command}"
+}
+
+# One tmux command string through run-shell (`_run_safe`), its refusal
+# answered under the contract (`_or_refused`).
+_mutate() {
+  _or_refused _run_safe "$@"
+}
+
 # `$2` (a format) as pane `$1` itself answers it, on stdout. tmux's
 # display-message does not fail for a gone target: it answers for no pane,
 # or for its default one when a client is attached. So the answer carries the

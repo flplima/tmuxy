@@ -238,7 +238,7 @@ EOF
   [ "$format" = text ] || flags+=(-e)
   _pane_t "$target"
   local content
-  content=$(_tmux_read capture-pane "${flags[@]}" ${PANE_ID:+-t "$PANE_ID"}) || exit $?
+  content=$(_or_refused _tmux_read capture-pane "${flags[@]}" ${PANE_ID:+-t "$PANE_ID"}) || exit $?
   if $trim; then
     content=$(printf '%s\n' "$content" | awk '{ sub(/[ \t]+$/, ""); line[NR] = $0; if ($0 != "") last = NR } END { for (i = 1; i <= last; i++) print line[i] }')
   fi

@@ -139,6 +139,10 @@ case "${1:-}" in
     echo "${MOCK_TMUX_SPLIT_PANE_ID:-%99}"
     ;;
   capture-pane)
+    if [ -n "${MOCK_TMUX_REFUSE:-}" ]; then
+      echo "$MOCK_TMUX_REFUSE" >&2
+      exit 1
+    fi
     if [ -n "${MOCK_TMUX_CAPTURE:-}" ]; then
       echo "$MOCK_TMUX_CAPTURE"
     else
@@ -262,6 +266,13 @@ case "${1:-}" in
       echo "$MOCK_TMUX_RUN_STATUS" > "$run_dir/status"
     fi
     if [ -n "$dir" ]; then
+      # MOCK_TMUX_REFUSE plays tmux refusing the command, in its own words
+      # ("can't find pane: %9"), on the command's stderr.
+      if [ -n "${MOCK_TMUX_REFUSE:-}" ]; then
+        echo "$MOCK_TMUX_REFUSE" > "$dir/err"
+        echo 1 > "$dir/status"
+        exit 0
+      fi
       [ -n "$response" ] && echo "$response" > "$dir/out"
       echo "$exit_code" > "$dir/status"
       exit 0
