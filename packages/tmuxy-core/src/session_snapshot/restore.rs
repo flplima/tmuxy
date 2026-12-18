@@ -117,6 +117,13 @@ fn cwd_or_fallback(cwd: &str, options: &RestoreOptions) -> String {
     }
 }
 
+/// A saved name or folder, as tmux reads text it expands as a format (a
+/// start directory, a new window's name): a program chose it, and a `#(…)`
+/// in it would run.
+fn literal(text: &str) -> String {
+    crate::argv::format_literal(text)
+}
+
 fn argv(words: &[&str]) -> TmuxArgv {
     words.iter().map(|w| (*w).to_string()).collect()
 }
@@ -217,7 +224,7 @@ fn session_steps(snapshot: &Snapshot, options: &RestoreOptions, steps: &mut Vec<
             "-t",
             &target(s, placeholder),
             "--",
-            &first.name,
+            &literal(&first.name),
         ])));
         if first.index != placeholder {
             steps.push(Step::Run(argv(&[
@@ -235,9 +242,9 @@ fn session_steps(snapshot: &Snapshot, options: &RestoreOptions, steps: &mut Vec<
             "-s",
             s,
             "-n",
-            &first.name,
+            &literal(&first.name),
             "-c",
-            &first_pane_cwd,
+            &literal(&first_pane_cwd),
         ])));
     }
 }
@@ -261,7 +268,7 @@ fn window_steps(snapshot: &Snapshot, options: &RestoreOptions, steps: &mut Vec<S
                 "-t",
                 &target(s, first.index),
                 "-c",
-                &cwd,
+                &literal(&cwd),
                 "-P",
                 "-F",
                 "#{pane_id}",
@@ -291,7 +298,7 @@ fn pane_steps(snapshot: &Snapshot, options: &RestoreOptions, steps: &mut Vec<Ste
                 "-t",
                 &target(s, w.index),
                 "-c",
-                &cwd_or_fallback(&p.cwd, options),
+                &literal(&cwd_or_fallback(&p.cwd, options)),
             ])));
         }
         if !w.layout.is_empty() && w.panes.len() > 1 {

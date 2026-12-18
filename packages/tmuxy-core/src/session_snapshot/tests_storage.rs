@@ -37,6 +37,28 @@ fn restoring_onto_an_existing_session_renames_window_zero_instead_of_creating() 
     assert_eq!(cwd, "/tmp");
 }
 
+/// The restore-on-start path: the first window `new-session -A` makes, then
+/// the rename onto it. A saved name or folder is text a program chose, and
+/// tmux expands both as formats, so each `#` goes doubled: `#(…)` would run.
+#[test]
+fn a_restore_on_start_hands_a_saved_name_and_folder_to_tmux_as_text() {
+    let mut snapshot = fixture();
+    snapshot.windows[0].name = "#(touch x)".into();
+    let lines = joined(&plan(
+        &snapshot,
+        &RestoreOptions {
+            onto_existing_window: true,
+            ..Default::default()
+        },
+    ));
+    assert_eq!(lines[0], "run: rename-window -t work:0 -- ##(touch x)");
+    let first = ("#(touch x)".to_string(), "/w/a#Sb".to_string());
+    assert_eq!(
+        crate::control_mode::new_session_flags("work", None, Some(&first)),
+        ["-s", "work", "-n", "##(touch x)", "-c", "/w/a##Sb"]
+    );
+}
+
 #[test]
 fn a_delta_is_structural_when_the_shape_moves_not_when_output_arrives() {
     let mut d = crate::TmuxDelta {

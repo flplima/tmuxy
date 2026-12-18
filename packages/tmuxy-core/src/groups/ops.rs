@@ -89,7 +89,8 @@ pub fn add_finish(
 
 /// `park`: a new pane in `group`, parked out of view beside `anchor` (a
 /// session restore bringing back the members a snapshot found in the stash).
-/// The anchor is a member too, armed like `add` arms it.
+/// The anchor is a member too, armed like `add` arms it. The pane starts in
+/// `cwd`, given to tmux as text.
 pub fn park_split(
     panes: &Panes,
     anchor: &PaneId,
@@ -104,7 +105,7 @@ pub fn park_split(
     before.extend(arm(anchor.as_str(), &ctx.close_command));
     Ok(SplitPlan {
         before,
-        split: split(anchor, Some(cwd)),
+        split: split(anchor, Some(&crate::argv::format_literal(cwd))),
         group: group.clone(),
         zoomed: false,
     })
