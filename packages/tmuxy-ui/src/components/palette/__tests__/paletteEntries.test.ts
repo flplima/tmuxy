@@ -145,24 +145,50 @@ describe('paletteEntries', () => {
       ['logs', 'tab 2', { kind: 'event', event: { type: 'SELECT_TAB', windowId: '@2' } }],
     ]);
     expect(entries.panes.slice(0, 2).map((e) => [e.label, e.detail, e.keywords])).toEqual([
-      ['nvim  main.rs', 'pane in editor', '/srv/api'],
-      ['tail', 'pane in logs', undefined],
+      ['nvim  main.rs', 'pane %1 in tab 1, editor', '/srv/api'],
+      ['tail', 'pane %2 in tab 2, logs', undefined],
     ]);
     // A float is not a place in the strip.
     expect(entries.panes.map((e) => e.id)).not.toContain('pane:%8');
+  });
+
+  // Two tabs of one name read the same by name alone, and a pane is known
+  // by its id: each row says which tab and which pane, and the filter finds it.
+  it('tells two tabs of one name apart, and finds a pane by its id', () => {
+    const twins = paletteEntries(
+      ctx({
+        windows: [
+          modelWindow(wid('@1'), 1, { name: 'work', active: true }),
+          modelWindow(wid('@2'), 2, { name: 'work' }),
+        ],
+        panes: [
+          modelPane(pid('%1'), wid('@1'), { active: true }),
+          modelPane(pid('%40'), wid('@2'), { active: true }),
+        ],
+        sessions: [],
+      }),
+      WEB,
+    );
+    const details = twins.panes.map((e) => e.detail);
+    expect(new Set(details).size).toBe(details.length);
+    const found = rank(
+      twins.panes.map((entry) => ({ entry, label: entry.label, extra: entryText(entry) })),
+      '%40',
+    ).map((r) => r.item.entry.id);
+    expect(found).toEqual(['pane:%40']);
   });
 
   it("lists the other sessions' tabs and panes, to go to through a session switch", () => {
     expect(entries.tabs[2]).toMatchObject({
       id: 'tab:@5',
       label: 'game',
-      detail: 'tab in play',
+      detail: 'tab 1 in play',
       action: { kind: 'event', event: { type: 'GO_TO', sessionName: 'play', windowId: '@5' } },
     });
     expect(entries.panes[2]).toMatchObject({
       id: 'pane:%6',
       label: 'python  repl',
-      detail: 'pane in game, play',
+      detail: 'pane %6 in tab 1, game, play',
       keywords: '/tmp',
       action: {
         kind: 'event',
