@@ -151,9 +151,14 @@ Copy-mode vi keybindings are reimplemented client-side in `domain/copyModeKeys.t
 a pane is in copy mode, `machines/actors/keyboardActor.ts` calls `preventDefault()` on every keydown and dispatches
 `COPY_MODE_KEY`; the `copyMode_key` action resolves it to cursor motion, selection, page/word/line
 motions, yank, or exit against the pane's `CopyModeState`. Supported keys include `h`/`j`/`k`/`l` (+
-arrows), `0`/`$`, `w`/`b`/`e`, `H`/`M`/`L`, `gg`/`G`, `Ctrl-u`/`Ctrl-d`/`Ctrl-b`/`Ctrl-f`, `Space`/`v`
+arrows), `0`/`$`, `w`/`b`/`e`, `H`/`M`/`L`, `gg`/`G`, `Ctrl-u`/`Ctrl-d`/`Ctrl-b`/`Ctrl-f`, `PageUp`/`PageDown` (as `Ctrl-b`/`Ctrl-f`), `Space`/`v`
 (char select), `V` (line select), `y` (yank), `q`/`Escape` (exit), and `/`/`?`/`n`/`N` (search, [COPY-MODE-SEARCH.md](COPY-MODE-SEARCH.md)). Yank and `Ctrl/Cmd-C` copy the
 extracted selection to the system clipboard via the keyboard actor's native `copy` event.
+
+A `copy-mode` command (a binding, the prompt, the CLI) is read by its flags in
+`domain/store/parseCommand.ts`: `-u` (tmux's stock `prefix PageUp`) opens copy mode with the view
+and the cursor a page up, `-q -t <pane>` leaves it as `q` does, and any other flag (`-e`, `-M`,
+`-H`, or `-q` with no pane named) goes to tmux as it came.
 
 ## Mouse, selection and clipboard
 

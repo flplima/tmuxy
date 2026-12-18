@@ -103,6 +103,8 @@ const cases: Array<[TmuxOp, string]> = [
   ],
   [TmuxOp.EnterCopyMode({ paneId: null }), 'copy-mode'],
   [TmuxOp.EnterCopyMode({ paneId: pid('%3') }), 'copy-mode -t %3'],
+  [TmuxOp.EnterCopyMode({ paneId: null, pageUp: true }), 'copy-mode -u'],
+  [TmuxOp.EnterCopyMode({ paneId: pid('%3'), pageUp: true }), 'copy-mode -u -t %3'],
   [TmuxOp.CancelCopyMode({ paneId: pid('%3') }), 'send-keys -t %3 -X cancel'],
   // The question comes down first: the overlay is what the user is looking
   // at, so it goes as they choose, not once the waiting CLI sends the keys.

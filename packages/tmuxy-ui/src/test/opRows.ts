@@ -16,9 +16,9 @@ import { pid, wid } from './wire';
 export type Tag = TmuxOp['_tag'];
 export type Sent = ReadonlyArray<TmuxCommand>;
 
-/** The fields of an op whose type admits any string: names, text, commands. */
+/** The fields of an op whose type admits any string: names, text, commands. An optional field is judged as a set one. */
 type TextField<O> = {
-  [K in keyof O]: K extends '_tag'
+  [K in keyof O]-?: K extends '_tag'
     ? never
     : string extends O[K]
       ? K

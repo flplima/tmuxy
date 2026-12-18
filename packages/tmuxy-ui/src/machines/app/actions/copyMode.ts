@@ -68,7 +68,10 @@ export const copyModeActions = {
     enqueue(
       sendTo('tmux', {
         type: 'SEND_OP' as const,
-        op: TmuxOp.EnterCopyMode({ paneId: event.paneId }),
+        op: TmuxOp.EnterCopyMode({
+          paneId: event.paneId,
+          ...(event.pageUp ? { pageUp: true } : {}),
+        }),
       }),
     );
 

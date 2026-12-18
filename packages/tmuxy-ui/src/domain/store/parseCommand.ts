@@ -354,10 +354,33 @@ export function parseCommandToOp(command: string): TmuxOp {
   const layout = trimmed.match(/^(select-layout|selectl)\s+([\w-]+)$/);
   if (layout) return TmuxOp.SelectLayout({ layout: layout[2] });
 
-  const copyMode = trimmed.match(/^copy-mode\b(?:.*\s-t\s+(%\d+))?/);
-  if (copyMode) return TmuxOp.EnterCopyMode({ paneId: isPaneId(copyMode[1]) ? copyMode[1] : null });
+  if (/^copy-mode\b/.test(trimmed)) return parseCopyMode(trimmed, command);
 
   if (/^command-prompt\b/.test(trimmed)) return parseCommandPrompt(trimmed);
 
   return TmuxOp.RawCommand({ command });
+}
+
+/**
+ * `copy-mode`: enter it, `-u` a page up, or leave it with `-q`. Any other flag
+ * (`-e`, `-M`, `-H`…) is a copy mode the client does not draw: tmux gets the
+ * command as it came.
+ */
+function parseCopyMode(trimmed: string, command: string): TmuxOp {
+  const [verb, ...args] = commandWords(trimmed);
+  let pageUp = false;
+  let quit = false;
+  let target: string | undefined;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '-u') pageUp = true;
+    else if (args[i] === '-q') quit = true;
+    else if (args[i] === '-t' && i + 1 < args.length) target = args[++i];
+    else return TmuxOp.RawCommand({ command });
+  }
+  if (verb !== 'copy-mode') return TmuxOp.RawCommand({ command });
+  const paneId = isPaneId(target) ? target : null;
+  if (quit) {
+    return paneId && !pageUp ? TmuxOp.CancelCopyMode({ paneId }) : TmuxOp.RawCommand({ command });
+  }
+  return TmuxOp.EnterCopyMode(pageUp ? { paneId, pageUp } : { paneId });
 }

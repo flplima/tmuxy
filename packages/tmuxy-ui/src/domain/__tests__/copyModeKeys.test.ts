@@ -126,3 +126,24 @@ describe('gg goes to the top; a lone g ends with its copy mode', () => {
     expect(again.cursorRow).toBe(3);
   });
 });
+
+describe('PageUp and PageDown page like Ctrl+b and Ctrl+f', () => {
+  // A pane 14 rows high over 302 rows, the cursor on the last.
+  const paged = (key: string, ctrl: boolean, cursorRow: number, scrollTop: number) =>
+    handleCopyModeKey(
+      key,
+      ctrl,
+      false,
+      stateOf([], { totalLines: 302, height: 14, cursorRow, scrollTop }),
+    ).state.cursorRow;
+
+  it('Ctrl+b and Ctrl+f move a page, as before', () => {
+    expect(paged('b', true, 301, 288)).toBe(287);
+    expect(paged('f', true, 100, 100)).toBe(114);
+  });
+
+  it('PageUp moves a page up and PageDown a page down', () => {
+    expect(paged('PageUp', false, 301, 288)).toBe(287);
+    expect(paged('PageDown', false, 100, 100)).toBe(114);
+  });
+});
