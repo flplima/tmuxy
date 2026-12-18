@@ -163,6 +163,17 @@ describe('applyDelta - content preservation', () => {
 
     expect(result.panes[0].content[0]).toEqual(newLine);
   });
+
+  test('a row whose only change is its wrap mark takes the new mark', () => {
+    // A command typed to the last column ended there, until the next key ran it on.
+    const row = (w: boolean) => [...'ls -l'].map((c, i) => (i === 4 ? { c, w } : { c }));
+    const state = makeState({ panes: [makePane({ width: 5, content: [row(false)] })] });
+    const result = applyDelta(
+      state,
+      wireDelta({ seq: 1, panes: { '%0': { content: { 0: row(true) } } } }),
+    );
+    expect(result.panes[0].content[0][4].w).toBe(true);
+  });
 });
 
 describe('applyDelta — window order', () => {

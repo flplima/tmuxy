@@ -59,7 +59,7 @@ Input (keyboard / mouse / wheel / touch)
     │                                                                            ▼
     ├─ wheel / touch / drag ───────────────────────────────┐            tmux (control mode)
     │     usePaneMouse.ts / usePaneTouch.ts scroll the      │            copy-mode, send-keys -X,
-    │     ScrollbackTerminal's native scroll container;     │            capture-pane -p -e -S -E
+    │     ScrollbackTerminal's native scroll container;     │            capture-pane -p -e -J -S -E
     │     onScroll → COPY_MODE_SCROLL. Mouse drag / double- │                    │
     │     / triple-click → COPY_MODE_* selection events.    │                    │
     │                                                       ▼                    ▼
@@ -138,10 +138,15 @@ The fetch is a single transport call — `call('get_scrollback_cells', { paneId,
 - **HTTP/SSE server and Tauri desktop** — both forward `ClientCommand::GetScrollbackCells` to
   `tmuxy_core::host::handle` (`tmuxy-core/src/host/command.rs`), whose `scrollback_cells`
   (`host/requests.rs`) runs one in-band query — the pane's width and `history_size` and a
-  `capture-pane -p -e -S start -E end` in the same command list, so they describe the same
+  `capture-pane -p -e -J -S start -E end+1` in the same command list, so they describe the same
   moment — and parses the text with `parse_scrollback_to_cells`.
+  A joined (`-J`) capture tells which rows soft-wrapped, and each full row's last cell carries
+  the answer ([RICH-RENDERING-CELL-GRID.md](RICH-RENDERING-CELL-GRID.md), rule 2c). Control mode
+  ends every capture with a newline, so the last row cannot tell: the extra row after `end` can,
+  and is dropped.
 - **Fully client-side (v86)** — there is no server, so `GuestEngine.captureScrollback` runs the same
-  `capture-pane` over the in-browser control connection (a reply the wasm core correlates, as the
+  joined `capture-pane`, without the extra row (each chunk's last row falls back to the
+  length rule), over the in-browser control connection (a reply the wasm core correlates, as the
   native monitor does) and hands the raw text to the core's `parse_scrollback` (a wasm export
   of `parse_scrollback_to_cells`), reusing the identical ANSI parser instead of a JS reimplementation.
 

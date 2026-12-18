@@ -224,6 +224,11 @@ where
 /// `start` and `end` arrive from the client unchecked; they are clamped to
 /// the range tmux's `capture-pane -S/-E` accepts (`INT_MIN..=SHRT_MAX`),
 /// where its own clamp to the history that exists takes over.
+///
+/// The capture is `-J`, so each row says whether it soft-wrapped
+/// ([`crate::parse_scrollback_to_cells`]), and it reaches one row past
+/// `end`: only the row after it says whether row `end` ran on. That row is
+/// dropped from the answer.
 pub async fn scrollback_cells(
     tx: &MonitorCommandSender,
     pane_id: &PaneId,
@@ -232,23 +237,32 @@ pub async fn scrollback_cells(
 ) -> Result<ScrollbackCells, CommandError> {
     let start = clamp_capture_line(start);
     let end = clamp_capture_line(end);
+    let through = if start <= end {
+        clamp_capture_line(end + 1)
+    } else {
+        end
+    };
     let output = query(
         tx,
         &format!(
-            "display-message -p -t {pane_id} '#{{pane_width}} #{{history_size}}' ; \
-             capture-pane -p -e -t {pane_id} -S {start} -E {end}"
+            "display-message -p -t {pane_id} '#{{pane_width}} #{{pane_height}} #{{history_size}}' ; \
+             capture-pane -p -e -J -t {pane_id} -S {start} -E {through}"
         ),
     )
     .await
     .map_err(|e| e.context("Failed to capture pane range"))?;
     let (geometry, raw) = output.split_once('\n').unwrap_or((output.as_str(), ""));
-    let (width, history_size) = parse_geometry(geometry).map_err(CommandError::tmux)?;
+    let geometry = parse_geometry(geometry).map_err(CommandError::tmux)?;
+    let mut cells = crate::parse_scrollback_to_cells(raw, geometry.width);
+    if through > end && geometry.has_row_after(end) {
+        cells.pop();
+    }
     Ok(ScrollbackCells {
-        cells: crate::parse_scrollback_to_cells(raw, width),
-        history_size,
+        cells,
+        history_size: geometry.history_size,
         start,
         end,
-        width,
+        width: geometry.width,
     })
 }
 
@@ -266,13 +280,36 @@ fn clamp_capture_line(line: i64) -> i64 {
     line.clamp(i64::from(i32::MIN), i64::from(i16::MAX))
 }
 
-/// `<pane_width> <history_size>`, as the scrollback query prints it.
-fn parse_geometry(line: &str) -> Result<(u32, u32), String> {
-    let mut fields = line.split_whitespace();
-    let width = fields.next().and_then(|w| w.parse::<u32>().ok());
-    let history = fields.next().and_then(|h| h.parse::<u32>().ok());
-    match (width, history) {
-        (Some(width), Some(history)) if width > 0 => Ok((width, history)),
+/// A pane's size and history, as the scrollback query reads them.
+struct Geometry {
+    width: u32,
+    height: u32,
+    history_size: u32,
+}
+
+impl Geometry {
+    /// Whether the pane has a row below row `line` (tmux's `-S`/`-E`
+    /// numbering, the screen's top row 0): tmux clamps a capture's end to
+    /// the bottom row, and to the history's first for a line above it.
+    fn has_row_after(&self, line: i64) -> bool {
+        line >= -i64::from(self.history_size) && line < i64::from(self.height) - 1
+    }
+}
+
+/// `<pane_width> <pane_height> <history_size>`, as the scrollback query
+/// prints it.
+fn parse_geometry(line: &str) -> Result<Geometry, String> {
+    let mut fields = line
+        .split_whitespace()
+        .map(|field| field.parse::<u32>().ok());
+    match (fields.next(), fields.next(), fields.next()) {
+        (Some(Some(width)), Some(Some(height)), Some(Some(history_size))) if width > 0 => {
+            Ok(Geometry {
+                width,
+                height,
+                history_size,
+            })
+        }
         _ => Err(format!("Failed to parse pane geometry from tmux: {line:?}")),
     }
 }

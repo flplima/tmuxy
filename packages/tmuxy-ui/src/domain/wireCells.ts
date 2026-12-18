@@ -38,6 +38,12 @@ export type CellStyle = Schema.Schema.Type<typeof CellStyle>;
 export const TerminalCell = Schema.Struct({
   c: Schema.String,
   s: Schema.optional(CellStyle),
+  /**
+   * On the last cell of a row that reaches the last column: whether the text
+   * ran on into the next row (a soft wrap) or the line ended there. Absent
+   * on every other cell, and where the server could not tell.
+   */
+  w: Schema.optional(Schema.Boolean),
 });
 export type TerminalCell = Schema.Schema.Type<typeof TerminalCell>;
 

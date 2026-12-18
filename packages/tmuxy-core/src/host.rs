@@ -40,7 +40,8 @@ pub use host_ctx::{not_here, HostCtx};
 pub use plugins::{CloseGuards, PluginToken};
 pub use prompt_marks::{last_command_output, prompt_marks, LastOutput, PromptMarks};
 pub use requests::{
-    run_float, run_with_output, ScrollbackCells, SnapshotInfo, TraceSettings, TraceShare,
+    run_float, run_with_output, scrollback_cells, ScrollbackCells, SnapshotInfo, TraceSettings,
+    TraceShare,
 };
 pub use runtime::{ClientId, RuntimeConfig, SessionRuntime, Sink, MONITOR_READY_TIMEOUT};
 pub use start::{save_final_snapshots, start, Sessions, Started, FINAL_SNAPSHOT_TIMEOUT};

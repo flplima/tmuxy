@@ -42,7 +42,7 @@ internationalised addresses. It is an allowlist on purpose: terminal UIs butt
 their text against separators with no space in between, and a class defined by
 what it excluded swallowed all of them — `…/bar│Files:12│Status:ok` came back
 as one link covering most of the line. Detection runs over a _logical_ line:
-rows that only soft-wrapped (the same full-width rule the copy path uses,
+rows that only soft-wrapped (the wrap mark the copy path reads,
 `isWrappedRow`) are joined first, so a URL longer than the pane is one link on
 every row it covers, each opening the whole address. OSC 8 links already arrive
 whole on every row from the server. Either kind is one `<a>` per row, so

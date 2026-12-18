@@ -13,8 +13,9 @@ pub(super) fn cell(c: &str) -> TerminalCell {
     TerminalCell::new(c.to_string())
 }
 
+/// A cell with every field set, a row's wrap mark too.
 pub(super) fn styled_cell(c: &str) -> TerminalCell {
-    TerminalCell::with_style(
+    let mut cell = TerminalCell::with_style(
         c.to_string(),
         CellStyle {
             fg: Some(crate::CellColor::Rgb {
@@ -31,7 +32,9 @@ pub(super) fn styled_cell(c: &str) -> TerminalCell {
             url: Some("https://example.com".to_string()),
             size: None,
         },
-    )
+    );
+    cell.wrapped = Some(true);
+    cell
 }
 
 pub(super) fn canonical_state() -> TmuxState {

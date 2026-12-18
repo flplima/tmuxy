@@ -54,23 +54,55 @@ fn answering(
 
 #[tokio::test]
 async fn scrollback_is_read_through_the_monitor_in_one_query() {
-    let (tx, asked) = answering(Ok("40 120\nhello\nworld\n".to_string()));
-    let answer = scrollback_cells(&tx, &PaneId::from_number(3), -10, -1)
+    let (tx, asked) = answering(Ok("40 24 120\nhello\nworld\nnext\n".to_string()));
+    let answer = scrollback_cells(&tx, &PaneId::from_number(3), -2, -1)
         .await
         .unwrap();
     assert_eq!(answer.width, 40);
     assert_eq!(answer.history_size, 120);
-    assert_eq!(answer.start, -10);
+    assert_eq!(answer.start, -2);
     assert_eq!(answer.end, -1);
-    assert_eq!(answer.cells.len(), 2);
+    assert_eq!(answer.cells.len(), 2, "the row after the range is not kept");
     let asked = asked.lock().unwrap();
     assert_eq!(asked.len(), 1);
-    assert!(asked[0].contains("-t %3 -S -10 -E -1"), "{}", asked[0]);
+    assert!(asked[0].contains("-J -t %3 -S -2 -E 0"), "{}", asked[0]);
+}
+
+/// The text of the row a range ends on, and whether it is said to run on:
+/// the row after it, captured too, is what tells.
+async fn last_row_of(answer: &str, start: i64, end: i64) -> (usize, String, Option<bool>) {
+    let (tx, _) = answering(Ok(answer.to_string()));
+    let cells = scrollback_cells(&tx, &PaneId::from_number(3), start, end)
+        .await
+        .unwrap()
+        .cells;
+    let last = cells.last().unwrap();
+    let text = last.iter().map(|c| c.char.as_str()).collect();
+    (cells.len(), text, last.last().and_then(|c| c.wrapped))
+}
+
+#[tokio::test]
+async fn the_row_a_range_ends_on_says_whether_it_ran_on() {
+    // A rule as wide as the pane, then another line: no wrap.
+    assert_eq!(
+        last_row_of("10 5 100\n==========\nNEXT_LINE\n", -2, -2).await,
+        (1, "==========".to_string(), Some(false))
+    );
+    // A path longer than the pane comes joined: it ran on.
+    assert_eq!(
+        last_row_of("10 5 100\n/srv/data q3.csv\n", -2, -2).await,
+        (1, "/srv/data ".to_string(), Some(true))
+    );
+    // A range down to the bottom row: tmux has no row after it to send.
+    assert_eq!(
+        last_row_of("10 5 100\nNEXT_LINE\n==========\n", 3, 4).await,
+        (2, "==========".to_string(), None)
+    );
 }
 
 #[tokio::test]
 async fn scrollback_lines_out_of_range_are_clamped_to_what_tmux_parses() {
-    let (tx, asked) = answering(Ok("40 120\nhello\n".to_string()));
+    let (tx, asked) = answering(Ok("40 24 120\nhello\n".to_string()));
     let answer = scrollback_cells(&tx, &PaneId::from_number(3), i64::MIN, i64::MAX)
         .await
         .unwrap();

@@ -13,10 +13,9 @@ import { readFileSync } from 'node:fs';
 import type { CellLine } from '../domain/wireCells';
 
 /** Vite serves modules under an `/@fs` prefix; `fs` wants the real path. */
-const FILE = new URL('../../../protocol-fixtures/cell_rows.json', import.meta.url).pathname.replace(
-  /^\/@fs/,
-  '',
-);
+const path = (url: URL) => url.pathname.replace(/^\/@fs/, '');
+const FILE = path(new URL('../../../protocol-fixtures/cell_rows.json', import.meta.url));
+const WRAP_FILE = path(new URL('../../../protocol-fixtures/wrap_rows.json', import.meta.url));
 
 export type WireRowName =
   | 'cjk'
@@ -33,4 +32,17 @@ let rows: Record<WireRowName, CellLine> | undefined;
 export function wireRow(name: WireRowName): CellLine {
   rows ??= JSON.parse(readFileSync(FILE, 'utf8')) as Record<WireRowName, CellLine>;
   return rows[name];
+}
+
+/** The width the wrap rows were made at. */
+export const WRAP_ROWS_WIDTH = 20;
+
+/**
+ * Rows the server sends at 20 columns (`wrap_rows.json`): a rule as wide as
+ * the pane and the line after it, which do not join; a path that ran on into
+ * the next row; then `$`. A row that reaches the last column says on its last
+ * cell whether it wrapped (`w`).
+ */
+export function wireWrapRows(): CellLine[] {
+  return JSON.parse(readFileSync(WRAP_FILE, 'utf8')) as CellLine[];
 }

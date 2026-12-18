@@ -221,16 +221,30 @@ pub struct TerminalCell {
     pub char: String,
     #[serde(rename = "s", skip_serializing_if = "Option::is_none")]
     pub style: Option<CellStyle>,
+    /// Set on the last cell of a row that reaches the pane's last column:
+    /// `true` when the text ran on into the next row (a soft wrap), `false`
+    /// when its line ended there, as a rule drawn to the edge does. `None`
+    /// on every other cell, and where the source cannot tell.
+    #[serde(rename = "w", default, skip_serializing_if = "Option::is_none")]
+    pub wrapped: Option<bool>,
 }
 
 impl TerminalCell {
     pub fn new(char: String) -> Self {
-        Self { char, style: None }
+        Self {
+            char,
+            style: None,
+            wrapped: None,
+        }
     }
 
     pub fn with_style(char: String, style: CellStyle) -> Self {
         let style = if style.is_empty() { None } else { Some(style) };
-        Self { char, style }
+        Self {
+            char,
+            style,
+            wrapped: None,
+        }
     }
 }
 
@@ -316,7 +330,10 @@ pub fn extract_cells_from_screen(screen: &vt100::Screen) -> PaneContent {
             line.push(TerminalCell::with_style(char_content, style));
         }
 
-        while let Some(last) = line.last() {
+        // A row that ran on into the next keeps its blank tail: those spaces
+        // are the line's own, between the words a copy joins.
+        let wrapped = screen.row_wrapped(row);
+        while let Some(last) = line.last().filter(|_| !wrapped) {
             let unstyled_or_line_size_only = last.style.as_ref().is_none_or(|s| {
                 s.fg.is_none()
                     && s.bg.is_none()
@@ -334,6 +351,13 @@ pub fn extract_cells_from_screen(screen: &vt100::Screen) -> PaneContent {
                 break;
             }
         }
+        // Only a row that reaches the last column can have wrapped, so only
+        // such a row's last cell says whether it did.
+        if line.len() == usize::from(cols) {
+            if let Some(last) = line.last_mut() {
+                last.wrapped = Some(wrapped);
+            }
+        }
         // Kept per pane between updates, a blank row would otherwise hold a
         // row's worth of cells (64 B each) for nothing.
         line.shrink_to_fit();
@@ -344,9 +368,22 @@ pub fn extract_cells_from_screen(screen: &vt100::Screen) -> PaneContent {
     lines
 }
 
+/// The rows of a `capture-pane -J`. That capture sends a line tmux
+/// soft-wrapped as one line; at the pane's width it wraps again over the
+/// rows it took in tmux, and each row it ran on from is marked so
+/// ([`TerminalCell::wrapped`]). A first pass on a one-row grid counts those
+/// rows: every row past the first scrolls it once. The last row's mark is
+/// unknown, since control mode ends every capture with a newline whether or
+/// not it wrapped; a caller that needs it captures one row more.
 pub fn parse_scrollback_to_cells(content: &str, width: u32) -> PaneContent {
-    let line_count = content.lines().count().max(1) as u32;
-    parse_ansi_to_cells(content, width, line_count)
+    let mut counter = vt100::Parser::new(1, grid_side(width), 0);
+    counter.process(&control_mode::normalize_capture_bytes(content.as_bytes()));
+    let rows = 1 + counter.screen().scroll_delta();
+    let mut cells = parse_ansi_to_cells(content, width, u32::try_from(rows).unwrap_or(u32::MAX));
+    if let Some(last) = cells.last_mut().and_then(|row| row.last_mut()) {
+        last.wrapped = None;
+    }
+    cells
 }
 
 /// A pane side as a vt100 grid side, saturated at `u16::MAX`: a capture of a

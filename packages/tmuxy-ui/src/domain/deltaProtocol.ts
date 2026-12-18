@@ -175,7 +175,7 @@ export function cellLinesEqual(a: CellLine, b: CellLine): boolean {
   for (let i = 0; i < a.length; i++) {
     const ca = a[i],
       cb = b[i];
-    if (ca.c !== cb.c) return false;
+    if (ca.c !== cb.c || ca.w !== cb.w) return false;
     if (ca.s === cb.s) continue;
     if (!ca.s && !cb.s) continue;
     if (!ca.s || !cb.s) return false;
