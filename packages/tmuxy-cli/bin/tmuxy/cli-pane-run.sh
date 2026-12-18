@@ -132,7 +132,7 @@ cmd_pane_run() {
     flags="$flags$focus"
   fi
   [ -z "$ratio" ] || flags="$flags -l $ratio%"
-  [ -z "$cwd" ] || flags="$flags -c $(shquote "$cwd")"
+  [ -z "$cwd" ] || flags="$flags -c $(shquote "$(format_literal "$cwd")")"
   local out pane_id
   out=$(_run_safe "splitw$CALLER_T $flags -P -F '##{pane_id}' $(shquote "bash $dir/run.sh")$after")
   pane_id=$(echo "$out" | grep -o '%[0-9]*' | tail -1 || true)

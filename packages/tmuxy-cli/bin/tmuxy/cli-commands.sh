@@ -274,7 +274,7 @@ cmd_session_new() {
 
   local flags word shell_cmd=""
   flags="-d -s $(shquote "$name")"
-  [ -z "$cwd" ] || flags="$flags -c $(shquote "$cwd")"
+  [ -z "$cwd" ] || flags="$flags -c $(shquote "$(format_literal "$cwd")")"
   if [ ${#cmd[@]} -gt 0 ]; then
     for word in ${cmd[@]+"${cmd[@]}"}; do shell_cmd="$shell_cmd $(shquote "$word")"; done
     flags="$flags $(shquote "${shell_cmd# }")"

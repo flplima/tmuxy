@@ -68,7 +68,10 @@ pub async fn create_session_via(
         ])
         .collect();
     if let (None, Some(dir)) = (&config.first_window, &config.working_dir) {
-        words.extend(["-c".to_string(), dir.display().to_string()]);
+        words.extend([
+            "-c".to_string(),
+            crate::argv::format_literal(&dir.display().to_string()),
+        ]);
     }
     words.extend(new_session_flags(
         &config.session,
@@ -204,12 +207,8 @@ mod tests {
         assert_eq!(dir, PathBuf::from("/"));
     }
 
-    /// The courier's `new-session` is the direct path's, plus what a session
-    /// made from another client needs (detached, a size, a directory), and it
-    /// is answered: it was queued fire-and-forget and polled for with
-    /// `has-session` fifty times.
-    #[tokio::test]
-    async fn a_session_made_through_another_client_is_waited_for_by_its_answer() {
+    /// What `create_session_via` asks the client it goes through, answered.
+    async fn asked_to_create(config: crate::control_mode::MonitorConfig) -> String {
         use crate::control_mode::{CommandReply, MonitorCommand};
         let (tx, mut rx) = tokio::sync::mpsc::channel(4);
         let asked = tokio::spawn(async move {
@@ -224,16 +223,40 @@ mod tests {
                 _ => panic!("expected a command with a reply"),
             }
         });
+        super::create_session_via(&tx, &config).await.unwrap();
+        asked.await.unwrap()
+    }
+
+    /// The courier's `new-session` is the direct path's, plus what a session
+    /// made from another client needs (detached, a size, a directory), and it
+    /// is answered: it was queued fire-and-forget and polled for with
+    /// `has-session` fifty times.
+    #[tokio::test]
+    async fn a_session_made_through_another_client_is_waited_for_by_its_answer() {
         let config = crate::control_mode::MonitorConfig {
             session: "work".to_string(),
             group_target: Some("base".to_string()),
             working_dir: Some(PathBuf::from("/home/u")),
             ..Default::default()
         };
-        super::create_session_via(&tx, &config).await.unwrap();
         assert_eq!(
-            asked.await.unwrap(),
+            asked_to_create(config).await,
             "new-session -d -x 200 -y 50 -c /home/u -s work -t =base"
+        );
+    }
+
+    /// tmux reads `-c` as a format: a `#S` in the folder's name would start
+    /// the session in a folder named after it.
+    #[tokio::test]
+    async fn a_start_folder_holding_a_hash_reaches_tmux_as_itself() {
+        let config = crate::control_mode::MonitorConfig {
+            session: "work".to_string(),
+            working_dir: Some(PathBuf::from("/home/a#Sb")),
+            ..Default::default()
+        };
+        assert_eq!(
+            asked_to_create(config).await,
+            "new-session -d -x 200 -y 50 -c \"/home/a##Sb\" -s work"
         );
     }
 }
