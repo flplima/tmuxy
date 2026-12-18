@@ -167,7 +167,7 @@ export function SessionPicker({
         })}
         {!named && (
           <div className="session-picker-empty" role="presentation">
-            {`No session matches “${query.trim()}”`}
+            {query.trim() === '' ? 'No other sessions' : `No session matches “${query.trim()}”`}
           </div>
         )}
       </div>
