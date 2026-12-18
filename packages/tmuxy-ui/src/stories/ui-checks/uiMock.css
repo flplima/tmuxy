@@ -618,3 +618,22 @@
 .uim .uim-share-on:last-child::before {
   right: calc(-1 * var(--pane-outline-width));
 }
+
+/* A parked member's top, and its side at either end, in the quiet edge. */
+.uim .uim-share:not(.uim-share-on)::before {
+  content: '';
+  position: absolute;
+  inset: var(--group-box-top) 0 0;
+  border-top: var(--pane-edge-width) solid var(--pane-edge-quiet);
+  pointer-events: none;
+}
+
+.uim .uim-share:not(.uim-share-on):first-child::before {
+  left: calc(-1 * var(--pane-outline-width));
+  border-left: var(--pane-edge-width) solid var(--pane-edge-quiet);
+}
+
+.uim .uim-share:not(.uim-share-on):last-child::before {
+  right: calc(-1 * var(--pane-outline-width));
+  border-right: var(--pane-edge-width) solid var(--pane-edge-quiet);
+}

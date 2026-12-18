@@ -2,7 +2,8 @@
    header, and the cut in the pane's own outline beside it. The line under
    the header is the pane's edge (the focus colour in the active pane), under
    every member, so it parts the header from the pane's text; the pane's edge
-   touches no parked member's top or sides. A float holding a group cuts its frame the same way
+   touches no parked member's top or sides, which take the quiet edge instead
+   (an inactive pane's), in a tiled pane. A float holding a group cuts its frame the same way
    (components/FloatPane.css). */
 
 /* A group's header has no top edge: the pane's edge drops its top, and the
@@ -66,6 +67,28 @@
 
 .pane-tabs-group > .pane-tab-selected:last-child::before {
   right: calc(-1 * var(--pane-outline-width));
+}
+
+/* A parked member's top, and its side at either end of the strip, in the
+   quiet edge where the pane's own line would be: the member shown is drawn
+   over it. */
+.pane-layout-item .pane-tabs-group > .pane-tab:not(.pane-tab-selected, .pane-tab-ghost)::before {
+  content: '';
+  position: absolute;
+  inset: var(--group-box-top) 0 0;
+  border-top: var(--pane-edge-width) solid var(--pane-edge-quiet);
+  pointer-events: none;
+  transition: border-color var(--transition-active);
+}
+
+.pane-layout-item .pane-tabs-group > .pane-tab:not(.pane-tab-selected):first-child::before {
+  left: calc(-1 * var(--pane-outline-width));
+  border-left: var(--pane-edge-width) solid var(--pane-edge-quiet);
+}
+
+.pane-layout-item .pane-tabs-group > .pane-tab:not(.pane-tab-selected):last-child::before {
+  right: calc(-1 * var(--pane-outline-width));
+  border-right: var(--pane-edge-width) solid var(--pane-edge-quiet);
 }
 
 /* A pane group's card has no top edge: its outline is drawn by `::before`, cut
