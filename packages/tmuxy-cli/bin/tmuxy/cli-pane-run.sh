@@ -192,13 +192,24 @@ EOF
   # Kept open once the program exits, or its status would die with it.
   _run_safe "set-option -p -t $(shquote "$pane_id") remain-on-exit on"
 
-  local line dead status
+  local line dead status signal
   while :; do
-    line=$(_pane_read "$pane_id" $'#{pane_dead}\t#{pane_dead_status}' 2>/dev/null) \
+    line=$(_pane_read "$pane_id" $'#{pane_dead}\t#{pane_dead_status}\t#{pane_dead_signal}' 2>/dev/null) \
       || _fail "$EXIT_FAILED" "$pane_id went away"
-    IFS=$'\t' read -r dead status <<<"$line"
+    dead="${line%%$'\t'*}"
+    line="${line#*$'\t'}"
+    status="${line%%$'\t'*}"
+    signal="${line#*$'\t'}"
     if [ "$dead" = 1 ]; then
-      _wait_done "$pane_id" "${status:-0}"
+      # tmux has no status for a program a signal ended, only the signal:
+      # 128 plus its number, as a shell reports it. Neither is a failure.
+      if [ -z "$status" ]; then
+        case "$signal" in
+          '' | *[!0-9]*) status=1 ;;
+          *) status=$((128 + 10#$signal)) ;;
+        esac
+      fi
+      _wait_done "$pane_id" "$status"
     fi
     if [ -n "$deadline" ] && [ "$(date +%s)" -ge "$deadline" ]; then
       _fail "$EXIT_FAILED" "still running in $pane_id after $for"
