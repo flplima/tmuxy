@@ -70,15 +70,18 @@ describe('keyboardActor — image paste', () => {
           new Promise<string>((done) => waiting.push(() => done(`/tmp/${image.name}`))),
       ),
     );
+    // The uploads take as long as this test takes to answer them, so the
+    // slow-upload notice may come and go: only what is pasted is read here.
+    const pastes = () => events.filter((event) => event.type === 'DISPATCH_OP');
     const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
     pasteFiles(names.map((name) => file('image/png', name)));
     for (const [index] of names.entries()) {
       await vi.waitFor(() => expect(waiting).toHaveLength(index + 1));
-      expect(events).toEqual([]);
+      expect(pastes()).toEqual([]);
       waiting[index]?.();
     }
     await vi.waitFor(() =>
-      expect(events).toEqual([pasted(names.map((name) => `/tmp/${name}`).join(' '))]),
+      expect(pastes()).toEqual([pasted(names.map((name) => `/tmp/${name}`).join(' '))]),
     );
     expect(upload).toHaveBeenCalledTimes(8);
   });
