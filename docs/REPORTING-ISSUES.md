@@ -9,6 +9,7 @@ A good report is one we can reproduce. This page says what to put in it, how to 
    - `tmuxy --version`
    - `tmux -V`. This one matters most: tmux 3.2 and later are supported, and each version has control-mode bugs of its own that tmuxy works around ([TMUX-VERSION-BUGS.md](TMUX-VERSION-BUGS.md)).
    - Your OS, and for the web app your browser.
+   - For a bug with a key or with typed text: your keyboard layout (French AZERTY, German QWERTZ, Russian…) and your input method, if you use one. A key means a different thing on each.
 3. **How you run tmuxy:** the desktop app (and how you installed it: Homebrew, a `.dmg`, an AppImage, a `.deb`), the web app on the same machine, or the web app from another machine (over a VPN, an SSH tunnel, a reverse proxy).
 4. **A trace slice**, if you can. It is the fastest way to see what tmuxy did, in order, across the browser, the server and tmux.
 
