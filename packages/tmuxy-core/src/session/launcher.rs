@@ -58,6 +58,32 @@ pub(super) fn resolve_invoked_exe(
     )
 }
 
+/// Why this binary must not hand a command to the CLI, or `None`. The CLI
+/// runs a server verb as `$TMUXY_SERVER_BIN $TMUXY_SERVER_SUBCOMMAND <verb>`:
+/// with the binary naming this app (`exe`, whose verbs come after `server`)
+/// and no subcommand, the verb comes straight back here, and the two would
+/// exec each other forever.
+pub fn verb_loop(
+    server_bin: Option<&std::ffi::OsStr>,
+    subcommand: Option<&std::ffi::OsStr>,
+    exe: &Path,
+) -> Option<String> {
+    let bin = Path::new(server_bin.filter(|bin| !bin.is_empty())?);
+    if subcommand.is_some_and(|sub| !sub.is_empty()) {
+        return None;
+    }
+    let same =
+        bin == exe || matches!((bin.canonicalize(), exe.canonicalize()), (Ok(a), Ok(b)) if a == b);
+    same.then(|| {
+        format!(
+            "{SERVER_BIN_ENV} names this app ({}) and {SERVER_SUBCOMMAND_ENV} is unset, \
+             so every verb would go back and forth between the CLI and the app. \
+             Set {SERVER_SUBCOMMAND_ENV}=server, or unset {SERVER_BIN_ENV}.",
+            bin.display()
+        )
+    })
+}
+
 /// Record how this process's own binary runs a server verb. Called once by
 /// each entry point, before any monitor attaches.
 pub fn set_server_command(exe: PathBuf, subcommand: Option<&'static str>) {
