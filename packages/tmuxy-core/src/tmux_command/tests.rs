@@ -19,7 +19,7 @@ fn new_window_rewrite_quotes_the_session() {
     // contain whitespace (which truncated the target) or `;` (which
     // appended extra commands to the list).
     let out = rewrite("my session", None);
-    assert!(out.contains("splitw -t 'my session' ;"), "{out}");
+    assert!(out.contains("splitw -f -t 'my session' ;"), "{out}");
 
     let out = rewrite("evil ; kill-server", None);
     assert!(out.contains("-t 'evil ; kill-server'"), "{out}");
@@ -88,7 +88,7 @@ fn the_new_window_rewrite_keeps_the_pin_around_the_rewrite() {
     // splits the queue's current pane, so the pin is what aims it at the tab
     // the user is looking at.
     assert!(
-        out.starts_with("select-window -t @2 ; select-pane -t %5 ; splitw ; breakp ;"),
+        out.starts_with("select-window -t @2 ; select-pane -t %5 ; splitw -f ; breakp ;"),
         "{out}"
     );
     assert!(out.contains("resizew -x 120 -y 40"), "{out}");
@@ -101,7 +101,7 @@ fn the_new_window_rewrite_passes_through_unpinned_and_unrelated() {
     let bare = parse("new-window")
         .rewrite_new_window(None)
         .expect("a bare new-window still rewrites");
-    assert_eq!(bare, "splitw ; breakp");
+    assert_eq!(bare, "splitw -f ; breakp");
 
     assert!(parse("select-pane -t %5 \\; split-window -h")
         .rewrite_new_window(None)
@@ -211,20 +211,20 @@ fn the_new_window_rewrite_reaches_inside_blocks() {
         .rewrite_new_window(None);
     assert_eq!(
         out.as_deref(),
-        Some("select-pane -t %5 ; if-shell -F 1 { splitw -c 'x' ; breakp } { display y }")
+        Some("select-pane -t %5 ; if-shell -F 1 { splitw -f -c 'x' ; breakp } { display y }")
     );
     let out =
         parse("display-menu -x M \"New Pane\" p { new-pane ; join-pane } \"New Window\" w {neww}")
             .rewrite_new_window(None);
     assert_eq!(
         out.as_deref(),
-        Some("display-menu -x M \"New Pane\" p { new-pane ; join-pane } \"New Window\" w { splitw ; breakp }")
+        Some("display-menu -x M \"New Pane\" p { new-pane ; join-pane } \"New Window\" w { splitw -f ; breakp }")
     );
     assert_eq!(
         parse("neww ; if -F 1 { neww }")
             .rewrite_new_window(None)
             .as_deref(),
-        Some("splitw ; breakp ; if -F 1 { splitw ; breakp }")
+        Some("splitw -f ; breakp ; if -F 1 { splitw -f ; breakp }")
     );
 }
 
@@ -348,17 +348,17 @@ fn a_window_selected_by_id_is_pinned_to_the_session_target_given() {
 
 /// X14: the tab a client's `new-window` becomes names no session, so tmux
 /// opens it in the sending client's session as it is now. A name the host
-/// attached with went stale on a `rename-session` (`splitw -t 'old'` found no
+/// attached with went stale on a `rename-session` (`splitw -f -t 'old'` found no
 /// pane) and named the session left behind after a `switch-client`.
 #[test]
 fn a_new_tab_from_a_client_names_no_session() {
     for (sent, rewritten) in [
-        ("new-window", "splitw ; breakp"),
-        ("neww -t work:3 -n x", "splitw ; breakp -n 'x'"),
-        ("neww -d", "splitw ; breakp -d"),
+        ("new-window", "splitw -f ; breakp"),
+        ("neww -t work:3 -n x", "splitw -f ; breakp -n 'x'"),
+        ("neww -d", "splitw -f ; breakp -d"),
         (
             "new-window -c /tmp",
-            "splitw -c '/tmp' ; breakp ; resizew -x 80 -y 24",
+            "splitw -f -c '/tmp' ; breakp ; resizew -x 80 -y 24",
         ),
     ] {
         let size = sent.contains("-c").then_some((80, 24));
