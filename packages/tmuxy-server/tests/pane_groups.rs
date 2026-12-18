@@ -14,12 +14,14 @@
 
 use std::path::PathBuf;
 use std::process::{Command, Output};
-use std::time::{Duration, Instant};
 
 const STASH: &str = "__tmuxy_stash";
 
+#[path = "common/poll.rs"]
+mod poll;
 #[path = "../../tmuxy-core/tests/common/scratch.rs"]
 mod scratch;
+use poll::eventually;
 
 struct Server(scratch::ScratchServer);
 
@@ -95,15 +97,6 @@ impl Server {
 
     fn session_of(&self, pane: &str) -> String {
         self.tmux(&["display-message", "-p", "-t", pane, "#{session_name}"])
-    }
-
-    /// Wait for `check` to hold — the hook path runs on tmux's schedule.
-    fn eventually(&self, what: &str, check: impl Fn() -> bool) {
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while !check() {
-            assert!(Instant::now() < deadline, "timed out waiting for {what}");
-            std::thread::sleep(Duration::from_millis(50));
-        }
     }
 }
 
@@ -183,11 +176,47 @@ fn a_group_lives_its_whole_life_through_the_group_verb() {
     // The dissolve unsets the group id, then remain-on-exit, one tmux call
     // each: the wait is for the last of them, not the first.
     s.tmux(&["respawn-pane", "-k", "-t", &p1, "true"]);
-    s.eventually("the hook to promote p2 and dissolve the group", || {
+    eventually("the hook to promote p2 and dissolve the group", || {
         s.visible() == p2
             && s.option(&p2, "@tmuxy-group-id").is_empty()
             && s.option(&p2, "remain-on-exit").is_empty()
     });
+}
+
+/// tmux expands `split-window -c '#{pane_current_path}'` for the session's
+/// focused pane, whatever pane `-t` names: a member added from a pane in a
+/// background tab started in the focused pane's folder. It starts in its
+/// anchor's, a `#` in the name kept as text.
+#[test]
+fn a_member_added_in_a_background_tab_starts_in_its_anchors_folder() {
+    let s = Server::start("cwd");
+    let focused = s.home.join("focused");
+    let folder = s.home.join("an#Schor");
+    for dir in [&focused, &folder] {
+        std::fs::create_dir_all(dir).unwrap();
+    }
+    let path = |dir: &PathBuf| dir.canonicalize().unwrap().display().to_string();
+    s.tmux(&["respawn-pane", "-k", "-t", "work:0", "-c", &path(&focused)]);
+    // `-c` is a format to tmux: the `#` goes doubled to come out as one.
+    let anchor = s.tmux(&[
+        "new-window",
+        "-d",
+        "-t",
+        "work:1",
+        "-c",
+        &path(&folder).replace('#', "##"),
+        "-P",
+        "-F",
+        "#{pane_id}",
+    ]);
+    let cwd = |pane: &str| s.tmux(&["display-message", "-p", "-t", pane, "#{pane_current_path}"]);
+    eventually("the anchor's shell", || cwd(&anchor) == path(&folder));
+
+    s.ok(&["add", &anchor, "120", "40"]);
+    let member = s.tmux(&["display-message", "-p", "-t", "work:1", "#{pane_id}"]);
+    assert_ne!(member, anchor);
+    eventually("the member's shell", || !cwd(&member).is_empty());
+    assert_eq!(cwd(&member), path(&folder));
 }
 
 #[test]

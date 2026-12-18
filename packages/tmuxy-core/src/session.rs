@@ -226,6 +226,23 @@ pub fn tmux_output(argv: &[String]) -> Result<String> {
     }
 }
 
+/// `pane`'s own folder, as tmux has it, for [`crate::argv::start_dir`];
+/// `None` when no such pane answers (tmux answers a gone pane's read for
+/// another).
+pub fn pane_path(pane: &str) -> Option<String> {
+    let read = [
+        "display-message",
+        "-p",
+        "-t",
+        pane,
+        "#{pane_id} #{pane_current_path}",
+    ]
+    .map(String::from);
+    let out = tmux_output(&read).ok()?;
+    let (id, path) = out.trim_end_matches('\n').split_once(' ')?;
+    (id == pane).then(|| path.to_string())
+}
+
 /// What tmux says when there is no server to talk to: none running on the
 /// socket, or a socket file that is gone. Generated into the CLI's `_options`
 /// for its `_no_server_in` (`tmuxy-cli/bin/tmuxy/_contract`).
