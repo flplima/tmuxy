@@ -32,27 +32,32 @@ describe('TmuxStore (integration)', () => {
     unsub();
   });
 
-  it('dispatch rolls back the op on TmuxError', async () => {
+  it("rolls a sent split back at once on tmux's refusal, which comes as a notice after the op resolved null", async () => {
     const fake = fakeTransport();
     const store = makeTmuxStore();
     store.reconcile(wireSession());
+    const rollbacks: unknown[] = [];
+    store.subscribeRollbacks((entries) => rollbacks.push(...entries));
 
-    expect(store.getModel().committed.panes).toHaveLength(1);
+    // Every transport resolves a mutation with null: the op waits for tmux.
+    fake.setNextResult({ kind: 'ok', value: null });
+    for (const command of ['split-window -h', 'new-window']) {
+      const exit = await fake.runtime.runPromiseExit(store.dispatch(parseCommandToOp(command)));
+      expect(exit._tag).toBe('Success');
+    }
+    expect(store.getModel().derived.panes).toHaveLength(3);
 
-    fake.setNextResult({
-      kind: 'reject',
-      error: { error: 'no space for new pane', kind: 'tmux' },
-    });
+    // Any other notice leaves the predictions where they are.
+    store.refused('unknown command: frobnicate');
+    expect(store.getModel().ops).toHaveLength(2);
 
-    const exit = await fake.runtime.runPromiseExit(
-      store.dispatch(parseCommandToOp('split-window -h')),
-    );
-    expect(exit._tag).toBe('Failure');
-
+    store.refused('no space for new pane');
     const m = store.getModel();
     expect(m.ops).toHaveLength(0);
     expect(m.derived.panes).toEqual(m.committed.panes);
     expect(m.derived.panes).toHaveLength(1);
+    // The notice already told the user: no second report of the same refusal.
+    expect(rollbacks).toEqual([]);
   });
 
   it('reconcile drops matched ops and surfaces rollback entries for stale ones', async () => {

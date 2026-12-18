@@ -11,6 +11,7 @@ import {
   generateOpId,
   makePendingOp,
   rollbackOp,
+  rollbackRefusedCreations,
   type RollbackEntry,
 } from '../../domain/store/model';
 import { DEFAULT_SHELL, predict } from '../../domain/store/ops';
@@ -66,6 +67,14 @@ export interface TmuxStore {
    * the state stream.
    */
   readonly reconcile: (state: ServerState) => void;
+
+  /**
+   * Hear a notice tmux sent this session (its refusal of a command, which a
+   * fire-and-forget op never carries). A split refusal rolls back the splits
+   * and new tabs already sent, at once rather than at the stale sweep. The
+   * notice is the user's report: the rollback listeners are not told.
+   */
+  readonly refused: (notice: string) => void;
 
   /**
    * Drop everything (committed, ops, paneKeyOverrides). Used on session
@@ -228,6 +237,15 @@ export function makeTmuxStore(): TmuxStore {
       const result = applyServerSnapshot(model, snapshot, Date.now());
       appliedSeq = state.seq ?? null;
       commitReconciled(result);
+    },
+
+    refused: (notice) => {
+      const result = rollbackRefusedCreations(model, notice);
+      if (result.rolledBack.length === 0) return;
+      commit(result.model);
+      for (const entry of result.rolledBack) {
+        console.warn(`[TmuxStore] rolled back ${entry.op._tag} op ${entry.opId}: ${entry.reason}`);
+      }
     },
 
     clear: () => {

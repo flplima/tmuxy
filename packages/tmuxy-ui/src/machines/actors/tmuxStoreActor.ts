@@ -45,6 +45,8 @@ export type TmuxStoreActorEvent =
    */
   | { type: 'STORE_DISPATCH'; op: TmuxOp; wire?: string }
   | { type: 'RECONCILE_SERVER'; state: ServerState }
+  /** A notice tmux sent this session: a split it refused rolls its placeholders back. */
+  | { type: 'TMUX_REFUSED'; notice: string }
   /**
    * Drop every pending op and snapshot, on SWITCH_SESSION: the old session's
    * ops would otherwise reconcile against the new one's ids until they went
@@ -121,6 +123,11 @@ export function createTmuxStoreActor(store: TmuxStore, runtime: AppRuntime) {
       if (event.type === 'RECONCILE_SERVER') {
         // Synchronous — the listeners fire inline.
         store.reconcile(event.state);
+        return;
+      }
+
+      if (event.type === 'TMUX_REFUSED') {
+        store.refused(event.notice);
         return;
       }
 
