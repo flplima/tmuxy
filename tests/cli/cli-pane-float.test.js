@@ -100,6 +100,24 @@ describe('CLI pane float', () => {
     ]);
   });
 
+  // `FILE=$(tmuxy pane float fzf) && nvim "$FILE"` relies on it: a program
+  // that fails, is cancelled or is not there is a failure of the float.
+  test('a float running a command exits with its status', () => {
+    const failed = float(['sh', '-c', 'echo out; exit 3'], { MOCK_TMUX_LIST_PANES: '4242' });
+    expect(failed.exitCode).toBe(3);
+    expect(failed.stdout).toBe('out\n');
+
+    const missing = float(['--json', 'tmuxy-no-such-program'], { MOCK_TMUX_LIST_PANES: '4242' });
+    expect(missing.exitCode).toBe(127);
+    expect(JSON.parse(missing.stdout)).toEqual({
+      ok: false,
+      paneId: '%99',
+      windowId: '@98',
+      stdout: '',
+      status: 127,
+    });
+  });
+
   test('inside a float, a bare float reuses it rather than opening another', () => {
     const { exitCode, verb } = float(['true'], { MOCK_TMUX_WINDOW_TYPE: 'float' });
     expect(exitCode).toBe(0);
@@ -121,6 +139,7 @@ describe('CLI pane float', () => {
       paneId: '%99',
       windowId: '@98',
       stdout: 'hi',
+      status: 0,
     });
   });
 });
