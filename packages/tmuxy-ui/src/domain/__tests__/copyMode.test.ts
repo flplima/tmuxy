@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  clampColToLine,
   extractSelectedText,
   firstUnloadedGap,
   isWrappedRow,
@@ -11,12 +12,12 @@ import { cellLine } from '../../test/model';
 const WIDTH = 10;
 
 function makeState(
-  rows: Record<number, string>,
+  rows: Record<number, string | CellLine>,
   extra: Partial<CopyModeState> = {},
 ): CopyModeState {
   const lines = new Map<number, CellLine>();
   for (const [row, text] of Object.entries(rows)) {
-    lines.set(Number(row), cellLine(text));
+    lines.set(Number(row), typeof text === 'string' ? cellLine(text) : text);
   }
   return {
     mode: 'copy',
@@ -107,6 +108,35 @@ describe('extractSelectedText', () => {
       },
     );
     expect(extractSelectedText(state)).toBe('0123456789tail\nnext');
+  });
+});
+
+describe('extractSelectedText over cells of more than one UTF-16 unit', () => {
+  /** One cell per argument; a wide character's second column is a cell of one space. */
+  const row = (...cells: string[]): CellLine => cells.map((c) => ({ c }));
+  const selecting = (line: CellLine, from: number, to: number) =>
+    makeState(
+      { 0: line },
+      { selectionMode: 'char', selectionAnchor: { row: 0, col: from }, cursorCol: to },
+    );
+
+  it('copies the columns selected after an emoji', () => {
+    // `echo 😀abc`: the emoji covers columns 0-1, abc is at 2-4.
+    expect(extractSelectedText(selecting(row('😀', ' ', 'a', 'b', 'c'), 2, 4))).toBe('abc');
+  });
+
+  it('copies the columns selected after a combining mark', () => {
+    // `printf 'e\u0301abc'`: the accented e is one cell at column 0.
+    expect(extractSelectedText(selecting(row('e\u0301', 'a', 'b', 'c'), 1, 3))).toBe('abc');
+  });
+
+  it('copies the columns selected on a plain ASCII row', () => {
+    expect(extractSelectedText(selecting(cellLine('xyabc'), 2, 4))).toBe('abc');
+  });
+
+  it('a click past the text puts the cursor on the last character', () => {
+    expect(clampColToLine(makeState({ 0: row('😀', ' ', 'a', 'b', 'c') }), 0, 9)).toBe(4);
+    expect(clampColToLine(makeState({ 0: 'xyabc' }), 0, 9)).toBe(4);
   });
 });
 

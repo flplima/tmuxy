@@ -5,6 +5,8 @@ import {
   type ScrollbackMode,
   firstUnloadedGap,
   getNeededChunk,
+  rowCells,
+  textWidth,
   shiftScrollbackRows,
   mergeScrollbackChunk,
 } from '../../../../domain/copyMode';
@@ -59,16 +61,16 @@ export function selectWordAt(
   const line = state.lines.get(absoluteRow);
   if (!line) return null;
 
-  const text = line.map((c) => c.c).join('');
+  const cells = rowCells(line);
   let wordStart = col;
   let wordEnd = col;
 
   const isWord = broad
-    ? (i: number) => i >= 0 && i < text.length && text[i] !== ' '
-    : (i: number) => i >= 0 && i < text.length && /\w/.test(text[i]);
+    ? (i: number) => i >= 0 && i < cells.length && cells[i] !== ' '
+    : (i: number) => i >= 0 && i < cells.length && /\w/.test(cells[i]);
   if (isWord(col)) {
     while (wordStart > 0 && isWord(wordStart - 1)) wordStart--;
-    while (wordEnd < text.length - 1 && isWord(wordEnd + 1)) wordEnd++;
+    while (wordEnd < cells.length - 1 && isWord(wordEnd + 1)) wordEnd++;
   }
 
   return {
@@ -118,14 +120,8 @@ export function buildScrollbackState(
   }
 
   const initRow = historySize + pane.cursorY;
-  const initLine = lines.get(initRow);
-  const initLineText = initLine
-    ? initLine
-        .map((c) => c.c)
-        .join('')
-        .trimEnd()
-    : '';
-  const initCol = initLineText.length > 0 ? Math.min(pane.cursorX, initLineText.length - 1) : 0;
+  const initWidth = textWidth(lines.get(initRow));
+  const initCol = initWidth > 0 ? Math.min(pane.cursorX, initWidth - 1) : 0;
 
   return {
     mode,

@@ -1,4 +1,4 @@
-import type { CopyModeState } from './copyMode';
+import { rowCells, textWidth, type CopyModeState } from './copyMode';
 import { jumpToPrompt } from './promptMarks';
 import type { CellLine } from './wireCells';
 
@@ -9,20 +9,8 @@ interface CopyModeKeyResult {
   action: CopyModeAction;
 }
 
-function lineText(line: CellLine | undefined): string {
-  if (!line) return '';
-  return line.map((c) => c.c).join('');
-}
-
 function isWordChar(ch: string): boolean {
   return /\w/.test(ch);
-}
-
-function getLineLength(lines: Map<number, CellLine>, row: number): number {
-  const line = lines.get(row);
-  if (!line || line.length === 0) return 0;
-  const text = line.map((c) => c.c).join('');
-  return text.trimEnd().length;
 }
 
 function findNextWord(
@@ -33,7 +21,7 @@ function findNextWord(
 ): { row: number; col: number } {
   let r = row;
   let c = col;
-  const text = lineText(lines.get(r));
+  const text = rowCells(lines.get(r));
 
   while (c < text.length && isWordChar(text[c])) c++;
   while (c < text.length && !isWordChar(text[c])) c++;
@@ -42,8 +30,8 @@ function findNextWord(
 
   r++;
   while (r < totalLines) {
-    const nextText = lineText(lines.get(r));
-    const firstWord = nextText.search(/\w/);
+    const nextText = rowCells(lines.get(r));
+    const firstWord = nextText.findIndex(isWordChar);
     if (firstWord >= 0) return { row: r, col: firstWord };
     r++;
   }
@@ -62,11 +50,11 @@ function findPrevWord(
   if (c < 0) {
     r--;
     if (r < 0) return { row: 0, col: 0 };
-    const text = lineText(lines.get(r));
+    const text = rowCells(lines.get(r));
     c = text.length - 1;
   }
 
-  const text = lineText(lines.get(r));
+  const text = rowCells(lines.get(r));
 
   while (c >= 0 && !isWordChar(text[c])) c--;
   while (c > 0 && isWordChar(text[c - 1])) c--;
@@ -84,7 +72,7 @@ function findWordEnd(
 ): { row: number; col: number } {
   let r = row;
   let c = col + 1;
-  const text = lineText(lines.get(r));
+  const text = rowCells(lines.get(r));
 
   while (c < text.length && !isWordChar(text[c])) c++;
   while (c < text.length - 1 && isWordChar(text[c + 1])) c++;
@@ -93,8 +81,8 @@ function findWordEnd(
 
   r++;
   while (r < totalLines) {
-    const nextText = lineText(lines.get(r));
-    const firstWord = nextText.search(/\w/);
+    const nextText = rowCells(lines.get(r));
+    const firstWord = nextText.findIndex(isWordChar);
     if (firstWord >= 0) {
       c = firstWord;
       while (c < nextText.length - 1 && isWordChar(nextText[c + 1])) c++;
@@ -180,7 +168,7 @@ export function handleCopyModeKey(
         break;
       case '$':
       case 'End': {
-        const len = getLineLength(lines, cursorRow);
+        const len = textWidth(lines.get(cursorRow));
         newCol = len > 0 ? len - 1 : 0;
         break;
       }
