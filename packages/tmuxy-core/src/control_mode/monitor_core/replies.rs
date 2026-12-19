@@ -242,7 +242,8 @@ impl<W> MonitorCore<W> {
     }
 
     /// M7. A timed-out reply's warning says what the link read after its
-    /// command went out (`heard_since`).
+    /// command went out (`heard_since`), and one that times out on a link
+    /// silent past [`SILENT_LINK_LIMIT`] marks it dead (`link_silent_for`).
     pub(super) fn expire_replies(&mut self, now: Instant) -> Vec<Action<W>> {
         let expired: Vec<u64> = self
             .replies
@@ -257,6 +258,9 @@ impl<W> MonitorCore<W> {
                 continue;
             };
             let heard = self.heard_since(lines_at, now);
+            if self.silent_for.is_none() {
+                self.silent_for = heard.and_then(Heard::dead_for);
+            }
             match waiter {
                 Waiter::Caller(w) | Waiter::CallerRunShell(w, _) => {
                     warn_unanswered(id, heard, "command reply timed out");
@@ -295,6 +299,14 @@ impl<W> MonitorCore<W> {
 pub(super) struct Heard {
     pub(super) lines: u64,
     pub(super) last_line_ago: Option<Duration>,
+}
+
+impl Heard {
+    /// How long the link has been silent, when nothing at all came for
+    /// [`SILENT_LINK_LIMIT`].
+    fn dead_for(self) -> Option<Duration> {
+        self.last_line_ago.filter(|ago| *ago >= SILENT_LINK_LIMIT)
+    }
 }
 
 /// No lines since means the link went quiet; lines that kept coming were

@@ -14,6 +14,10 @@ pub(super) const THROTTLE_THRESHOLD: u32 = 20;
 /// Window for counting events to detect high-frequency output.
 pub(super) const RATE_WINDOW: Duration = Duration::from_millis(100);
 
+/// How long a dead link's close may take: its own wait for tmux's client to
+/// go is 3 s, with room for the detach line ahead of it.
+const SILENT_LINK_CLOSE: Duration = Duration::from_secs(5);
+
 /// The native emission policy: output throttled under load and debounced
 /// otherwise, layout changes coalesced, everything else at once.
 pub(super) struct RunState {
@@ -169,9 +173,7 @@ impl<C: ControlLink> TmuxMonitor<C> {
                 }
 
                 _ = tokio::time::sleep(core_sleep) => {
-                    self.note_link_reads();
-                    let actions = self.core.tick(Instant::now());
-                    self.dispatch(emitter, &mut rs, actions).await
+                    self.on_tick(emitter, &mut rs, Instant::now()).await
                 }
 
                 cmd = self.command_rx.recv() => self.on_command(emitter, &mut rs, cmd).await,
@@ -181,6 +183,32 @@ impl<C: ControlLink> TmuxMonitor<C> {
             }
         }
         info!("run() exiting");
+    }
+
+    /// The core's timers, at `now`. A link the core finds silent
+    /// (`MonitorCore::link_silent_for`) is ended as a lost one is: the loop
+    /// returns, and the host's supervisor connects afresh. Its close is
+    /// bounded, since a tmux that reads nothing holds the detach line.
+    pub(super) async fn on_tick<E: StateEmitter>(
+        &mut self,
+        emitter: &E,
+        rs: &mut RunState,
+        now: Instant,
+    ) -> bool {
+        self.note_link_reads();
+        let actions = self.core.tick(now);
+        if !self.dispatch(emitter, rs, actions).await {
+            return false;
+        }
+        let Some(silent_for) = self.core.link_silent_for() else {
+            return true;
+        };
+        warn!(
+            ?silent_for,
+            "tmux has sent nothing while replies time out: ending the link to connect afresh"
+        );
+        let _ = tokio::time::timeout(SILENT_LINK_CLOSE, self.connection.graceful_close()).await;
+        false
     }
 
     /// Hand the core what the link has read, before it marks a reply sent
