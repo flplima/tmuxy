@@ -73,3 +73,68 @@ fn help_names_tmuxy_command_not_internal_binary() {
         );
     }
 }
+
+#[test]
+fn plugin_new_bad_name_exits_2_with_json() {
+    let out = verbs(&["plugin", "new", "bad name", "--json"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(2), "stdout={stdout}");
+    let parsed: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(parsed["ok"], false);
+    assert_eq!(parsed["code"], 2);
+}
+
+#[cfg(unix)]
+#[test]
+fn session_save_exit_codes_follow_contract() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = std::env::temp_dir().join(format!("tmuxy-save-contract-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let fake_tmux = dir.join("fake-tmux");
+    std::fs::write(
+        &fake_tmux,
+        "#!/bin/sh\necho \"$FAKE_TMUX_ERR\" >&2\nexit 1\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&fake_tmux, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let run = |args: &[&str], err: &str| {
+        Command::new(env!("CARGO_BIN_EXE_tmuxy-verbs"))
+            .args(args)
+            .env("TMUX_BIN", &fake_tmux)
+            .env("TMUX_SOCKET", "contract-test")
+            .env("FAKE_TMUX_ERR", err)
+            .output()
+            .unwrap()
+    };
+
+    let bad = run(&["session", "save", "bad:name", "--json"], "");
+    assert_eq!(bad.status.code(), Some(2));
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&bad.stdout).unwrap()["code"],
+        2
+    );
+
+    let missing = run(
+        &["session", "save", "missing", "--json"],
+        "can't find session: missing",
+    );
+    assert_eq!(missing.status.code(), Some(3));
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&missing.stdout).unwrap()["code"],
+        3
+    );
+
+    let no_server = run(
+        &["session", "save", "missing", "--json"],
+        "no server running on /tmp/tmux-1000/contract-test",
+    );
+    assert_eq!(no_server.status.code(), Some(4));
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&no_server.stdout).unwrap()["code"],
+        4
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

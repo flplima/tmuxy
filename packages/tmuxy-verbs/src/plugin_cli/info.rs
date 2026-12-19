@@ -281,6 +281,9 @@ pub(super) fn search(query: &[String], json: bool) -> Outcome {
 }
 
 pub(super) fn new(name: &str, preset: bool, json: bool) -> Outcome {
+    if let Some(problem) = tmuxy_core::plugins::new_name_problem(name) {
+        return Err(super::usage(problem));
+    }
     let cwd = std::env::current_dir()
         .map_err(|e| Failure::from(PluginError::io("reading the cwd", e)))?;
     let dir = scaffold::create(&cwd, name, preset)?;
