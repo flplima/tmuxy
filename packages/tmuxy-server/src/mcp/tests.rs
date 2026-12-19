@@ -315,23 +315,21 @@ fn a_float_is_the_cores_one_list_with_the_command_as_one_word() {
         rows: 40,
         free_index: 7,
     };
-    let line = tmuxy_core::argv::control_list(
-        &float_spec(
-            &pane,
-            "/w",
-            &spot,
-            &FloatArgs {
-                position: FloatPosition::Right,
-                ..FloatArgs::default()
-            },
-            Some(tmuxy_core::argv::shell_line(&[
-                "bash",
-                "-c",
-                "echo '#{pane_id}' # it's",
-            ])),
-        )
-        .argv(),
-    );
+    let line = float_spec(
+        &pane,
+        "/w",
+        &spot,
+        &FloatArgs {
+            position: FloatPosition::Right,
+            ..FloatArgs::default()
+        },
+        Some(tmuxy_core::argv::shell_line(&[
+            "bash",
+            "-c",
+            "echo '#{pane_id}' # it's",
+        ])),
+    )
+    .control_line();
     assert!(
         line.starts_with(
             r##"split-window -t %2 -c /w -P -F "#{pane_id}" -- "bash -c 'echo '\\''#{pane_id}'\\'' # it'\\''s'" ; break-pane -d -n float -t "\$1:7""##

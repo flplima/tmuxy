@@ -54,7 +54,7 @@ pub fn add(
     };
     // The new member starts where the anchor's shell is, as a split does:
     // without `-c` tmux starts it where the helper running this happens to be.
-    let mut split = split(anchor, Some(&crate::argv::start_dir(folder)));
+    let mut split = split(anchor, Some(&crate::argv::start_dir_argv(folder)));
     if zoomed {
         // `-Z` keeps the window zoomed on the anchor while the new pane is
         // made beside it, before it is parked.
@@ -105,7 +105,10 @@ pub fn park_split(
     before.extend(arm(anchor.as_str(), &ctx.close_command));
     Ok(SplitPlan {
         before,
-        split: split(anchor, Some(&crate::argv::format_literal(cwd))),
+        split: split(
+            anchor,
+            Some(&crate::TmuxLiteral::new(cwd).for_format_argv()),
+        ),
         group: group.clone(),
         zoomed: false,
     })

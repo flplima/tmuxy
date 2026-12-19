@@ -207,6 +207,6 @@ fn a_label_or_path_ending_in_a_semicolon_stays_one_argument() {
         );
     }
     // Only a trailing `;` ends a command; one inside a word is text.
-    assert_eq!(tmux_word("a;b"), "a;b");
-    assert_eq!(tmux_word(";"), "\\;");
+    assert_eq!(TmuxLiteral::new("a;b").for_argv(), "a;b");
+    assert_eq!(TmuxLiteral::new(";").for_argv(), "\\;");
 }

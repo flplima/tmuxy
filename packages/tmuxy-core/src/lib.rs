@@ -73,6 +73,7 @@ pub mod ui_layout;
 #[cfg(feature = "native")]
 pub mod worktrees;
 
+pub use argv::{tmux_argv_word, TmuxLiteral};
 pub use command_error::{CommandError, ErrorKind};
 pub use error::TmuxError;
 pub use ids::{GroupId, IdError, PaneId, WindowId};
@@ -126,17 +127,6 @@ pub fn tmux_double_quoted(value: &str) -> String {
     }
     out.push('"');
     out
-}
-
-/// One value word of a tmux client's argv command list: tmux reads an argv
-/// word ending in `;` as a command separator and drops the `;`, so a value
-/// like `foo;` splits the list and turns the next flag into an unknown
-/// command. Writing a trailing `;` as `\;` makes tmux keep it as `;`.
-pub fn tmux_argv_word(word: &str) -> String {
-    match word.strip_suffix(';') {
-        Some(head) => format!("{head}\\;"),
-        None => word.to_string(),
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

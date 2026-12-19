@@ -12,9 +12,10 @@
 //! reads an agent's files.
 
 use serde_json::Value;
-use tmuxy_core::argv::{format_literal, shell_word};
+use tmuxy_core::argv::shell_word;
 use tmuxy_core::paths::Layout;
 use tmuxy_core::run_shell;
+use tmuxy_core::TmuxLiteral;
 
 use super::Agent;
 use crate::cli_json::{self, Answer, EXIT_FAILED, EXIT_TARGET};
@@ -259,7 +260,7 @@ pub fn respawn_argv(pane: &str, path: &str, script: &std::path::Path) -> Vec<Str
         "-t",
         pane,
         "-c",
-        &super::spawn::tmux_word(&format_literal(path)),
+        &TmuxLiteral::new(path).for_format_argv(),
         &format!("sh {}", shell_word(&script.to_string_lossy())),
     ]
     .map(String::from)

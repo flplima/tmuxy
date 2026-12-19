@@ -129,11 +129,25 @@ _mutate() {
   _or_refused _run_safe "$@"
 }
 
+# --- Tmux literal quoting (mirror of tmuxy_core::TmuxLiteral) ---------------
+#
+# User text handed to tmux is escaped by parser and format-expansion count:
+#   format_literal             1 format pass (`-c`, `-n`, `-s`, `rename-*`, `-T`)
+#   tmux_arg                   trailing `;` -> `\;` for a tmux client's argv
+#   tmux_format_arg            format_literal + tmux_arg (direct `_tmux`)
+#   shquote                    POSIX single-quote + 1 format pass (`run-shell`)
+#   tmux_run_shell_arg         tmux_arg + shquote (non-format arg in `_run_safe`)
+#   tmux_run_shell_format_arg  format_literal + tmux_arg + shquote (2 format passes)
+#   operand / operand_format   `--` + tmux_run_shell[_format]_arg
+
 # A value tmux reads as a format, such as a start directory (`-c`), made to
 # read back as itself: every `#` doubled but a run just before `[`, which tmux
-# leaves as it is (a style). tmuxy-core's `argv::format_literal` spells the
-# same rule. `shquote` doubles once more for run-shell's own reading.
+# leaves as it is (a style). Matches `tmuxy_core::argv::format_literal`.
 format_literal() {
+  case "$1" in
+    *'#'*) ;;
+    *) printf '%s' "$1"; return 0 ;;
+  esac
   local rest="$1" out='' run=''
   while [ -n "$rest" ]; do
     case "$rest" in
@@ -156,14 +170,54 @@ tmux_arg() {
   esac
 }
 
+# One format-expanded value word for a direct `_tmux` call (`TmuxLiteral::for_format_argv`).
+tmux_format_arg() {
+  tmux_arg "$(format_literal "$1")"
+}
+
+# Quote arguments for interpolation into a `_run_safe` / `_run_shell` command
+# string (`TmuxLiteral::for_run_shell`). Each argument becomes one single-quoted
+# token (embedded single quotes escaped) and passes through `format_literal`
+# because `run-shell` format-expands its command string before `/bin/sh` sees it
+# (leaving `#[...]` style runs un-doubled, as tmux does).
+shquote() {
+  # The single-quote escape is built from variables rather than written as
+  # literal backslashes in the replacement: bash 3.2 (the only bash macOS
+  # ships) and bash 4+ disagree about how many backslashes survive a literal
+  # replacement string, and 3.2 turned `it's` into a tmux command that no
+  # longer parses. A replacement that arrives by expansion is taken literally
+  # by both.
+  local out='' arg sq="'" sq_esc="'\\''"
+  for arg in "$@"; do
+    arg="'${arg//$sq/$sq_esc}'"
+    out="$out $(format_literal "$arg")"
+  done
+  printf '%s' "${out# }"
+}
+
+# One non-format tmux argv value inside `_run_safe` (`TmuxLiteral::for_run_shell_argv`).
+tmux_run_shell_arg() {
+  shquote "$(tmux_arg "$1")"
+}
+
+# One format-expanded tmux argv value inside `_run_safe`
+# (`TmuxLiteral::for_run_shell_format_argv`: 2 format passes + trailing `;`).
+tmux_run_shell_format_arg() {
+  shquote "$(tmux_arg "$(format_literal "$1")")"
+}
+
 # A free-text operand for a `_run_safe` command string: `--`, then the text
-# `shquote`d (with any trailing `;` escaped for tmux's argv parser). tmux
-# reads a command's options until the first word that does not start with a
-# dash, or until `--`, so a name like `-1` standing where the operand goes
-# would be read as flags and the command refused. A flag's own argument
-# (`-n name`, `-t target`) needs none: tmux takes the next word whole.
+# quoted for `run-shell` and tmux's argv parser. tmux reads options until the
+# first word that does not start with a dash, or until `--`, so a name like `-1`
+# standing where the operand goes would be read as flags and refused.
 operand() {
-  printf -- '-- %s' "$(shquote "$(tmux_arg "$1")")"
+  printf -- '-- %s' "$(tmux_run_shell_arg "$1")"
+}
+
+# A format-expanded free-text operand for `_run_safe` (`rename-window`,
+# `rename-session`).
+operand_format() {
+  printf -- '-- %s' "$(tmux_run_shell_format_arg "$1")"
 }
 
 # `$2` (a format) as pane `$1` itself answers it, on stdout. tmux's

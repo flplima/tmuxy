@@ -74,6 +74,122 @@ pub fn shell_line<S: AsRef<str>>(argv: &[S]) -> String {
         .join(" ")
 }
 
+/// One value word of a tmux client's argv command list: tmux reads an argv
+/// word ending in `;` as a command separator and drops the `;`, so a value
+/// like `foo;` splits the list and turns the next flag into an unknown
+/// command. Writing a trailing `;` as `\;` makes tmux keep it as `;`.
+pub fn tmux_argv_word(word: &str) -> String {
+    match word.strip_suffix(';') {
+        Some(head) => format!("{head}\\;"),
+        None => word.to_string(),
+    }
+}
+
+/// User text handed to tmux as a literal value, rendered for the parser and
+/// number of format-expansion passes on its path:
+///
+/// - [`Self::after_expansions`]: `format_literal` applied `passes` times (`0`
+///   leaves text intact; `1` survives one tmux format pass; `2` survives
+///   `run-shell` plus a format-expanding tmux flag like `-c`, `-n` or `-s`).
+/// - [`Self::for_argv`] / [`Self::for_format_argv`]: one value word of a tmux
+///   client's argv, escaping a trailing `;` so tmux never splits the list.
+/// - [`Self::for_control`] / [`Self::for_control_quoted`] /
+///   [`Self::for_format_control`] / [`Self::for_format_control_quoted`]: one
+///   word on a control-mode command line (quoted for tmux's line parser).
+/// - [`Self::for_shell`]: one POSIX shell word.
+/// - [`Self::for_run_shell`] / [`Self::for_run_shell_argv`] /
+///   [`Self::for_run_shell_format_argv`]: one shell word inside `run-shell`
+///   (and optionally through an inner tmux client's argv and format flag).
+///
+/// Mirrored in `packages/tmuxy-cli/bin/tmuxy/_contract` (`format_literal`,
+/// `tmux_arg`, `tmux_format_arg`, `shquote`, `tmux_run_shell_arg`,
+/// `tmux_run_shell_format_arg`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TmuxLiteral<'a>(&'a str);
+
+impl<'a> TmuxLiteral<'a> {
+    pub const fn new(text: &'a str) -> Self {
+        Self(text)
+    }
+
+    pub const fn as_str(&self) -> &'a str {
+        self.0
+    }
+
+    /// `text` escaped to survive `passes` tmux format-expansion passes
+    /// verbatim (`0` = unchanged, `1` = [`format_literal`], `n` = iterated).
+    pub fn after_expansions(&self, passes: u8) -> String {
+        let mut out = self.0.to_string();
+        for _ in 0..passes {
+            out = format_literal(&out);
+        }
+        out
+    }
+
+    /// One format-expansion pass (`-c`, `-n`, `-s`, `rename-window`,
+    /// `rename-session`, `select-pane -T`, `display-message`).
+    pub fn for_format(&self) -> String {
+        format_literal(self.0)
+    }
+
+    /// One non-format value word in a tmux client's argv (`set-option`, etc.).
+    pub fn for_argv(&self) -> String {
+        tmux_argv_word(self.0)
+    }
+
+    /// One format-expanded value word in a tmux client's argv (`split-window
+    /// -c`, `new-session -n/-s/-c`, `select-pane -T`).
+    pub fn for_format_argv(&self) -> String {
+        tmux_argv_word(&format_literal(self.0))
+    }
+
+    /// One non-format word on a control-mode command line (`tmux_word`).
+    pub fn for_control(&self) -> String {
+        tmux_word(self.0)
+    }
+
+    /// One non-format word on a control-mode command line, always quoted
+    /// (`tmux_quote`).
+    pub fn for_control_quoted(&self) -> String {
+        crate::tmux_quote(self.0)
+    }
+
+    /// One format-expanded word on a control-mode command line (`tmux_word`).
+    pub fn for_format_control(&self) -> String {
+        tmux_word(&format_literal(self.0))
+    }
+
+    /// One format-expanded word on a control-mode command line, always quoted
+    /// (`tmux_quote`).
+    pub fn for_format_control_quoted(&self) -> String {
+        crate::tmux_quote(&format_literal(self.0))
+    }
+
+    /// One POSIX shell word (`shell_word`).
+    pub fn for_shell(&self) -> String {
+        shell_word(self.0)
+    }
+
+    /// One shell word inside `run-shell` (1 format pass: `shell_word` then
+    /// `format_literal`).
+    pub fn for_run_shell(&self) -> String {
+        run_shell_word(self.0)
+    }
+
+    /// One non-format tmux argv word inside `run-shell` (`tmux_argv_word` ->
+    /// `shell_word` -> `format_literal`).
+    pub fn for_run_shell_argv(&self) -> String {
+        run_shell_word(&tmux_argv_word(self.0))
+    }
+
+    /// One format-expanded tmux argv word inside `run-shell` (2 format passes:
+    /// `format_literal` -> `tmux_argv_word` -> `shell_word` ->
+    /// `format_literal`).
+    pub fn for_run_shell_format_argv(&self) -> String {
+        run_shell_word(&tmux_argv_word(&format_literal(self.0)))
+    }
+}
+
 /// The `-c` of a pane made from another, from that pane's own folder as
 /// tmux reads it: the folder as text ([`format_literal`]). tmux expands a
 /// `-c '#{pane_current_path}'` for the session's focused pane, whatever pane
@@ -84,7 +200,17 @@ pub fn start_dir(folder: &str) -> String {
     if folder.is_empty() {
         "#{pane_current_path}".to_string()
     } else {
-        format_literal(folder)
+        TmuxLiteral::new(folder).for_format()
+    }
+}
+
+/// [`start_dir`] as one value word of a tmux client's argv (escaping a
+/// trailing `;` as `\;` so tmux never splits the command list).
+pub fn start_dir_argv(folder: &str) -> String {
+    if folder.is_empty() {
+        "#{pane_current_path}".to_string()
+    } else {
+        TmuxLiteral::new(folder).for_format_argv()
     }
 }
 
@@ -269,5 +395,30 @@ mod tests {
             as_tmux_reads(&["send-keys", "-t", "%1", "-"]),
             Ok(vec![("send-keys".to_string(), vec!["-".to_string()])])
         );
+    }
+
+    #[test]
+    fn tmux_literal_composes_format_argv_control_and_shell_layers() {
+        let lit = TmuxLiteral::new("/tmp/a#Sb #[fg=red];");
+        assert_eq!(lit.after_expansions(0), "/tmp/a#Sb #[fg=red];");
+        assert_eq!(lit.after_expansions(1), "/tmp/a##Sb #[fg=red];");
+        assert_eq!(lit.after_expansions(2), "/tmp/a####Sb #[fg=red];");
+        assert_eq!(lit.for_format(), "/tmp/a##Sb #[fg=red];");
+        assert_eq!(lit.for_argv(), "/tmp/a#Sb #[fg=red]\\;");
+        assert_eq!(lit.for_format_argv(), "/tmp/a##Sb #[fg=red]\\;");
+        assert_eq!(lit.for_control(), "\"/tmp/a#Sb #[fg=red];\"");
+        assert_eq!(lit.for_control_quoted(), "'/tmp/a#Sb #[fg=red];'");
+        assert_eq!(lit.for_format_control(), "\"/tmp/a##Sb #[fg=red];\"");
+        assert_eq!(lit.for_format_control_quoted(), "'/tmp/a##Sb #[fg=red];'");
+        assert_eq!(lit.for_shell(), "'/tmp/a#Sb #[fg=red];'");
+        assert_eq!(lit.for_run_shell(), "'/tmp/a##Sb #[fg=red];'");
+        assert_eq!(lit.for_run_shell_argv(), "'/tmp/a##Sb #[fg=red]\\;'");
+        assert_eq!(
+            lit.for_run_shell_format_argv(),
+            "'/tmp/a####Sb #[fg=red]\\;'"
+        );
+        assert_eq!(start_dir(""), "#{pane_current_path}");
+        assert_eq!(start_dir_argv(""), "#{pane_current_path}");
+        assert_eq!(start_dir_argv("/w/a#b;"), "/w/a##b\\;");
     }
 }
