@@ -8,6 +8,7 @@ import { expect, waitFor } from 'storybook/test';
 import { FixtureApp } from './FixtureHarness';
 import { asFixture } from './fixtures/FixtureAdapter';
 import floatGroup from './fixtures/gen/float-group.json';
+import uiCheckGroupThree from './fixtures/gen/ui-check-group-three.json';
 import { channels } from './colorChannels';
 import { storyApp } from './storyApp';
 
@@ -72,18 +73,21 @@ async function edgePixelsOf(el: Element, colour: number[], depth = 3, pad = 0) {
   return found;
 }
 
-/** How many px above `el`'s top edge `colour` first appears at its horizontal centre. */
+/** How many px above `el`'s top edge a solid horizontal line of `colour` starts. */
 async function lineAbove(el: Element, colour: number[], tol = 16) {
   const r = el.getBoundingClientRect();
+  const width = 12;
   const image = await shot({
-    x: Math.round(r.left + r.width / 2),
+    x: Math.round(r.left + r.width / 2 - width / 2),
     y: Math.round(r.top) - 3,
-    width: 1,
+    width,
     height: 8,
   });
   if (!image) return null;
   const row = Array.from({ length: image.height }, (_, y) => y).find((y) =>
-    nearColour(image.data, y * image.width * 4, colour, tol),
+    Array.from({ length: image.width }, (_, x) => x).every((x) =>
+      nearColour(image.data, (y * image.width + x) * 4, colour, tol),
+    ),
   );
   return row === undefined ? 'no line' : 3 - row;
 }
@@ -206,3 +210,82 @@ function floatGroupStory(theme: Theme, mode: Mode): Story {
 export const FloatGroupDefaultDark = floatGroupStory('default', 'dark');
 export const FloatGroupGruvboxDark = floatGroupStory('gruvbox', 'dark');
 export const FloatGroupCharmmyLight = floatGroupStory('charmmy', 'light');
+
+/**
+ * Inset-shadow themes (Lisa, Charmmy) draw a 2px card edge at the top of the
+ * header (`--pane-outline-width: 0px`). A group's top edge must sit on the
+ * exact same row as a plain pane beside it (`lineAbove === 0`), with curved
+ * outer corners matching `--pane-radius`, and no focus colour on parked tabs'
+ * top or side edges (for non-monochrome faces).
+ */
+function insetThemeGroupStory(theme: 'lisa' | 'charmmy', mode: Mode): Story {
+  return {
+    args: { fixture: asFixture(uiCheckGroupThree), start: 'grouped' },
+    parameters: { docs: { story: { inline: false, iframeHeight: 600 } } },
+    play: async ({ canvasElement }) => {
+      await waitFor(
+        () =>
+          expect(
+            canvasElement.querySelectorAll('.pane-header-active .pane-tabs-group > .pane-tab'),
+          ).toHaveLength(3),
+        { timeout: 8000 },
+      );
+      await applyAndSettle(theme, mode);
+
+      const header = canvasElement.querySelector(
+        '.pane-header-active:has(> .pane-tabs-group)',
+      ) as HTMLElement;
+      const plain = canvasElement.querySelector(
+        '.pane-layout-item:not(:has(.pane-tabs-group)) .pane-header',
+      ) as HTMLElement;
+      const shown = header.querySelector('.pane-tabs-group > .pane-tab-selected')!;
+      const parked = [...header.querySelectorAll('.pane-tabs-group > .pane-tab')].filter(
+        (tab) => tab !== shown,
+      );
+      expect(header.querySelector('.pane-tabs-group > .pane-tab:first-child')).toBe(shown);
+      expect(parked).toHaveLength(2);
+
+      // Header boxes sit on the same top row as the plain pane beside them.
+      expect(Math.round(header.getBoundingClientRect().top)).toBe(
+        Math.round(plain.getBoundingClientRect().top),
+      );
+
+      const focus = readVar(canvasElement, '--pane-focus-border');
+      const quiet = readVar(canvasElement, '--pane-header-border');
+      const radius = getComputedStyle(document.documentElement)
+        .getPropertyValue('--pane-radius')
+        .trim();
+      const lastParked = parked[parked.length - 1];
+      expect(getComputedStyle(shown, '::before').borderTopLeftRadius).toBe(radius);
+      expect(getComputedStyle(lastParked, '::before').borderTopRightRadius).toBe(radius);
+
+      // Rendered pixel checks under the story probe: top edge starts at y = 0
+      // of the header (not shifted down 2px by a header cut).
+      const shownTop = await lineAbove(shown, focus);
+      if (shownTop === null) return;
+      expect(shownTop).toBe(0);
+      for (const tab of parked) {
+        expect(await lineAbove(tab, quiet)).toBe(0);
+      }
+      if (theme === 'lisa') {
+        expect(await lineAbove(plain, quiet)).toBe(0);
+        return;
+      }
+      for (const tab of parked) {
+        const { bottom, ...rest } = (await edgePixelsOf(tab, focus))!;
+        expect({ tab: tab.getAttribute('data-pane-tab'), bottom: bottom > 0, ...rest }).toEqual({
+          tab: tab.getAttribute('data-pane-tab'),
+          bottom: true,
+          top: 0,
+          left: 0,
+          right: 0,
+        });
+      }
+    },
+  };
+}
+
+export const TiledGroupLisaLight = insetThemeGroupStory('lisa', 'light');
+export const TiledGroupLisaDark = insetThemeGroupStory('lisa', 'dark');
+export const TiledGroupCharmmyLight = insetThemeGroupStory('charmmy', 'light');
+export const TiledGroupCharmmyDark = insetThemeGroupStory('charmmy', 'dark');

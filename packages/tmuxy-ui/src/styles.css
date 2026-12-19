@@ -228,10 +228,8 @@
   --pane-header-border-active: var(--pane-focus-border);
   --pane-line: max(var(--pane-outline-width), 1px);
   /* A pane's edge as a line in its header: the outline's width, or 2px on a
-     theme that draws its edge with an inset shadow (an outline of 0), and
-     how much of the header's top that shadow takes. */
+     theme that draws its edge with an inset shadow (an outline of 0). */
   --pane-edge-width: max(var(--pane-outline-width), 2px - 2 * var(--pane-outline-width));
-  --pane-head-cut: calc(var(--pane-edge-width) - var(--pane-outline-width));
   --pane-title-bg: transparent;
   --pane-title-align: flex-start;
   /* The window tabs, the + beside them, and the status line. */
