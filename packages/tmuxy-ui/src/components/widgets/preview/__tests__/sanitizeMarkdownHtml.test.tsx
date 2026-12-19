@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import { MarkdownPreview } from '../MarkdownPreview';
 import type { PreviewSource } from '../previewSource';
 import type { PreviewTheme } from '../previewTheme';
@@ -110,6 +110,47 @@ describe('MarkdownPreview HTML tags and interactive inputs', () => {
     expect(img?.getAttribute('width')).toBe('240');
     expect(img?.getAttribute('height')).toBe('80');
     expect(img?.getAttribute('align')).toBe('right');
+    expect(img?.getAttribute('referrerpolicy')).toBe('no-referrer');
+  });
+
+  it('sets no-referrer on local fallback <img> so remote <source> sends no referrer under --net', async () => {
+    const markdown = [
+      '<picture>',
+      '  <source media="(prefers-color-scheme: dark)" srcset="https://example.com/dark.png">',
+      '  <img src="local.png" alt="local">',
+      '</picture>',
+    ].join('\n');
+
+    const { container } = renderMarkdown(markdown, true);
+    await waitFor(() => {
+      expect(container.querySelector('img')).not.toBeNull();
+    });
+    expect(container.querySelector('source')?.getAttribute('srcset')).toBe(
+      'https://example.com/dark.png',
+    );
+    expect(container.querySelector('img')?.getAttribute('referrerpolicy')).toBe('no-referrer');
+  });
+
+  it('namespaces id and for attributes so markdown cannot clobber app element ids', () => {
+    const onLine = vi.fn();
+    const markdown = [
+      '<div id="root">safe content</div>',
+      '<label for="field">Name</label>',
+      '<input id="field" type="text" value="a">',
+    ].join('\n');
+
+    const { container } = renderMarkdown(markdown, false, onLine);
+    expect(container.querySelector('#root')).toBeNull();
+    expect(container.querySelector('#tmuxy-md-root')?.textContent).toBe('safe content');
+    expect(container.querySelector('label')?.getAttribute('for')).toBe('tmuxy-md-field');
+    const input = container.querySelector('input#tmuxy-md-field') as HTMLInputElement;
+    expect(input).not.toBeNull();
+    fireEvent.change(input, { target: { value: 'b' } });
+    expect(JSON.parse(onLine.mock.calls[0][0] as string)).toEqual({
+      input: 'field',
+      type: 'text',
+      value: 'b',
+    });
   });
 
   it('strips scripts, styles, frames, event handlers, classes and unsafe input types while preserving fenced code blocks', () => {
@@ -172,7 +213,7 @@ describe('MarkdownPreview HTML tags and interactive inputs', () => {
 
     const textInput = container.querySelector('input[name="title"]') as HTMLInputElement;
     const rangeInput = container.querySelector('input[name="radius"]') as HTMLInputElement;
-    const numberInput = container.querySelector('input#columns') as HTMLInputElement;
+    const numberInput = container.querySelector('input#tmuxy-md-columns') as HTMLInputElement;
     const colorInput = container.querySelector('input[name="accent"]') as HTMLInputElement;
     const checkboxInput = container.querySelector('input[name="rounded"]') as HTMLInputElement;
     const select = container.querySelector('select[name="mode"]') as HTMLSelectElement;

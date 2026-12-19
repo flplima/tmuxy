@@ -22,7 +22,7 @@ import { DEFAULT_FONT_SIZE, rowHeightAt, terminalFontPx } from '../../../infra/f
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { DiagramBlock } from './DiagramBlock';
-import { rehypeSanitizeRawHtml } from './sanitizeMarkdownHtml';
+import { MARKDOWN_ID_PREFIX, rehypeSanitizeRawHtml } from './sanitizeMarkdownHtml';
 import { useKeyedRequest } from './useKeyedRequest';
 import { useBindingOwnsKey } from '../../../machines/appHooks';
 import { isRealFormControl } from '../../../machines/actors/keyboard/keyFormatting';
@@ -109,7 +109,10 @@ function inputIdentifier(
   },
   fallback: string,
 ): string {
-  return props.name || props.id || props['aria-label'] || props.placeholder || fallback;
+  const rawId = props.id?.startsWith(MARKDOWN_ID_PREFIX)
+    ? props.id.slice(MARKDOWN_ID_PREFIX.length)
+    : props.id;
+  return props.name || rawId || props['aria-label'] || props.placeholder || fallback;
 }
 
 function coerceInputValue(type: string, raw: string, checked: boolean): PreviewInputValue {
@@ -148,6 +151,7 @@ function LocalImage({
       width={width}
       height={height}
       title={title}
+      referrerPolicy="no-referrer"
       {...(align ? { align } : {})}
     />
   );

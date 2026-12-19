@@ -148,6 +148,15 @@ function scriptText(js: string): string {
   return js.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 }
 
+/** Walk `root` and every nested `<template>` element's `.content` fragment. */
+function allRoots(root: ParentNode): ParentNode[] {
+  const roots: ParentNode[] = [root];
+  for (const tpl of Array.from(root.querySelectorAll('template'))) {
+    roots.push(...allRoots((tpl as HTMLTemplateElement).content));
+  }
+  return roots;
+}
+
 /**
  * The page at `html` as its frame will load it: local resources inlined, the
  * theme (when one is given) and the bridge, scrolled to `scroll`, added first.
@@ -159,59 +168,65 @@ export async function composePage(
 ): Promise<string> {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const read = memoised(readResource);
+  const roots = allRoots(doc);
   // `DOMParser` parses with scripting disabled while `<iframe sandbox="allow-scripts">`
   // parses with scripting enabled, so `<noscript>` markup can hide `<meta http-equiv>`
   // or `<base>` from the inert tree and activate them in the live frame. Scripts are
-  // always enabled in the preview frame, so `<noscript>` is removed outright.
-  for (const el of Array.from(doc.querySelectorAll('base, meta[http-equiv], noscript'))) {
-    el.remove();
-  }
-
-  for (const link of Array.from(doc.querySelectorAll('link[rel~="stylesheet"][href]'))) {
-    const path = previewResourcePath(link.getAttribute('href') ?? '');
-    const resource = path ? await read(path) : null;
-    if (!path || !resource) continue;
-    const style = doc.createElement('style');
-    const media = link.getAttribute('media');
-    if (media) style.setAttribute('media', media);
-    style.textContent = styleText(await inlineCss(resourceText(resource), path, read));
-    link.replaceWith(style);
-  }
-
-  for (const script of Array.from(doc.querySelectorAll('script'))) {
-    if (script.hasAttribute('src')) {
-      const path = previewResourcePath(script.getAttribute('src') ?? '');
-      const resource = path ? await read(path) : null;
-      if (!resource) continue;
-      script.removeAttribute('src');
-      script.textContent = scriptText(resourceText(resource));
-    } else if (script.textContent?.includes('<!--')) {
-      script.textContent = scriptText(script.textContent);
+  // always enabled in the preview frame, so `<noscript>` is removed outright,
+  // including inside nested `<template>` fragments.
+  for (const root of roots) {
+    for (const el of Array.from(root.querySelectorAll('base, meta[http-equiv], noscript'))) {
+      el.remove();
     }
   }
 
-  for (const [selector, attribute] of LOADED_BY) {
-    for (const el of Array.from(doc.querySelectorAll(selector))) {
-      const path = previewResourcePath(el.getAttribute(attribute) ?? '');
+  for (const root of roots) {
+    for (const link of Array.from(root.querySelectorAll('link[rel~="stylesheet"][href]'))) {
+      const path = previewResourcePath(link.getAttribute('href') ?? '');
       const resource = path ? await read(path) : null;
-      if (resource) el.setAttribute(attribute, dataUrl(resource));
+      if (!path || !resource) continue;
+      const style = doc.createElement('style');
+      const media = link.getAttribute('media');
+      if (media) style.setAttribute('media', media);
+      style.textContent = styleText(await inlineCss(resourceText(resource), path, read));
+      link.replaceWith(style);
     }
-  }
-  // A local `srcset` candidate would be one more load the frame cannot make;
-  // the `src` beside it was inlined above.
-  for (const el of Array.from(doc.querySelectorAll('[srcset]'))) {
-    const local = (el.getAttribute('srcset') ?? '')
-      .split(',')
-      .some((candidate) => previewResourcePath(candidate.trim().split(/\s+/)[0] ?? '') !== null);
-    if (local) el.removeAttribute('srcset');
-  }
 
-  for (const style of Array.from(doc.querySelectorAll('style'))) {
-    style.textContent = styleText(await inlineCss(style.textContent ?? '', '', read));
-  }
-  for (const el of Array.from(doc.querySelectorAll('[style]'))) {
-    const style = el.getAttribute('style') ?? '';
-    if (style.includes('url(')) el.setAttribute('style', await inlineCss(style, '', read));
+    for (const script of Array.from(root.querySelectorAll('script'))) {
+      if (script.hasAttribute('src')) {
+        const path = previewResourcePath(script.getAttribute('src') ?? '');
+        const resource = path ? await read(path) : null;
+        if (!resource) continue;
+        script.removeAttribute('src');
+        script.textContent = scriptText(resourceText(resource));
+      } else if (script.textContent?.includes('<!--')) {
+        script.textContent = scriptText(script.textContent);
+      }
+    }
+
+    for (const [selector, attribute] of LOADED_BY) {
+      for (const el of Array.from(root.querySelectorAll(selector))) {
+        const path = previewResourcePath(el.getAttribute(attribute) ?? '');
+        const resource = path ? await read(path) : null;
+        if (resource) el.setAttribute(attribute, dataUrl(resource));
+      }
+    }
+    // A local `srcset` candidate would be one more load the frame cannot make;
+    // the `src` beside it was inlined above.
+    for (const el of Array.from(root.querySelectorAll('[srcset]'))) {
+      const local = (el.getAttribute('srcset') ?? '')
+        .split(',')
+        .some((candidate) => previewResourcePath(candidate.trim().split(/\s+/)[0] ?? '') !== null);
+      if (local) el.removeAttribute('srcset');
+    }
+
+    for (const style of Array.from(root.querySelectorAll('style'))) {
+      style.textContent = styleText(await inlineCss(style.textContent ?? '', '', read));
+    }
+    for (const el of Array.from(root.querySelectorAll('[style]'))) {
+      const style = el.getAttribute('style') ?? '';
+      if (style.includes('url(')) el.setAttribute('style', await inlineCss(style, '', read));
+    }
   }
 
   const head = doc.head;
