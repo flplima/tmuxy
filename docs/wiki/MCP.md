@@ -73,7 +73,7 @@ Nothing an agent does moves your focus. A split, a tab or a float opens beside w
 
 ## Protocol details
 
-Every request is one JSON-RPC message in a `POST`, answered with one JSON response. The server never opens an event stream, so `GET /mcp` is a 405. It speaks protocol revisions `2025-06-18`, `2025-03-26` and `2024-11-05`, and offers tools only.
+Every request is one JSON-RPC message in a `POST`, answered with one JSON response. The server never opens an event stream, so `GET /mcp` is a 405. It speaks protocol revisions `2025-06-18` and `2024-11-05`, and offers tools only.
 
 The handshake hands out an `Mcp-Session-Id`. The server keeps only the name the client introduced itself with, and uses it as the sender's name in the question. A request without one still works, and its sender is "an MCP client".
 

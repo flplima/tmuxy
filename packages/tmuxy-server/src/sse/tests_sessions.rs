@@ -105,6 +105,16 @@ fn an_unwritable_session_name_is_a_400() {
     );
 }
 
+#[test]
+fn missing_session_error_uses_the_plain_session_name() {
+    let session = SessionName::parse("demo").unwrap();
+    let error = clients::missing_session_error(&session);
+    assert_eq!(
+        error.error,
+        r#"no tmux session named "demo" (pass ?session=<name> in the endpoint URL)"#
+    );
+}
+
 /// A monitor whose reported grid catches up with a resize LATE — the real
 /// one's asynchrony, which is the whole bug: handling `ResizeWindow` only
 /// sends `resizew` to tmux, and the aggregator learns the new grid when

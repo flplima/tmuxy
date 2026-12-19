@@ -100,6 +100,13 @@ const LAST_CLIENT_GRACE: Duration = Duration::from_secs(2);
 /// control-mode client open.
 pub(crate) const AGENT_HOLD: Duration = Duration::from_secs(5 * 60);
 
+pub(super) fn missing_session_error(session: &SessionName) -> tmuxy_core::CommandError {
+    tmuxy_core::CommandError::invalid(format!(
+        "no tmux session named {:?} (pass ?session=<name> in the endpoint URL)",
+        session.as_str()
+    ))
+}
+
 /// The monitor of a session an agent asked about, attaching one when no
 /// client has, and holding it for [`AGENT_HOLD`] from now. A session that does
 /// not exist is never created for an agent: it drives the session the user
@@ -116,9 +123,7 @@ pub(crate) async fn monitor_for_agent(
         .is_some_and(SessionConnections::monitored);
     if !running {
         if !session_exists(session).await {
-            return Err(tmuxy_core::CommandError::invalid(format!(
-                "no tmux session named {session:?} (pass ?session=<name> in the endpoint URL)"
-            )));
+            return Err(missing_session_error(session));
         }
         ensure_session(state, session)
             .await
