@@ -441,19 +441,12 @@ pub(crate) fn base64_decode(input: &str) -> Option<Vec<u8>> {
         .find_map(|engine| engine.decode(&cleaned).ok())
 }
 
-/// Detect a raster image MIME type from known magic bytes. Non-image payloads
-/// (HTML, SVG, arbitrary octet streams) are rejected so they can never be
-/// served back from the app's image endpoints.
+/// Detect a supported raster image from its header and reject payloads whose
+/// declared dimensions would decode past `MAX_DECODED_IMAGE_BYTES`.
 pub(super) fn detect_mime_type(data: &[u8]) -> Option<&'static str> {
-    if data.starts_with(b"\x89PNG") {
-        Some("image/png")
-    } else if data.starts_with(b"\xFF\xD8\xFF") {
-        Some("image/jpeg")
-    } else if data.starts_with(b"GIF8") {
-        Some("image/gif")
-    } else if data.starts_with(b"RIFF") && data.len() >= 12 && &data[8..12] == b"WEBP" {
-        Some("image/webp")
-    } else {
-        None
-    }
+    let (format, width, height) = crate::image_header::inspect(data)?;
+    let decoded_bytes = u64::from(width)
+        .checked_mul(u64::from(height))?
+        .checked_mul(4)?;
+    (decoded_bytes <= MAX_DECODED_IMAGE_BYTES as u64).then_some(format.mime())
 }

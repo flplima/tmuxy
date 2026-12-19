@@ -29,7 +29,7 @@ fn a_resize_mid_frame_does_not_spill_the_frame_as_text() {
     let mut pane = PaneState::new(pid("%1"), 40, 10);
     pane.process_output(b"\x1b]1337;File=inline=1;width=20;height=5:iVBORw0K");
     pane.resize(30, 10);
-    pane.process_output(b"GgoAAAANSUhEUg==\x07");
+    pane.process_output(b"GgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07");
 
     let content = pane.get_content();
     let text: String = content
@@ -49,7 +49,7 @@ fn inline_images_scroll_with_content_and_survive_primary_screen_resize() {
     // Preceding text in the same chunk advances the cursor to row 2 before
     // the image is placed, and trailing newlines scroll the 10-row screen.
     pane.process_output(
-        b"line0\r\nline1\r\n\x1b]1337;File=inline=1;width=10;height=3:iVBORw0KGgo=\x07",
+        b"line0\r\nline1\r\n\x1b]1337;File=inline=1;width=10;height=3:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07",
     );
     assert_eq!(sent(&mut pane).images.len(), 1);
     assert_eq!(sent(&mut pane).images[0].row, 2);
@@ -71,7 +71,7 @@ fn inline_images_scroll_with_content_and_survive_primary_screen_resize() {
 
     // On the alternate screen, resize clears placements so the full-screen
     // application's SIGWINCH redraw starts clean.
-    pane.process_output(b"\x1b[?1049h\x1b]1337;File=inline=1;width=10;height=3:iVBORw0KGgo=\x07");
+    pane.process_output(b"\x1b[?1049h\x1b]1337;File=inline=1;width=10;height=3:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07");
     assert_eq!(sent(&mut pane).images.len(), 1);
     pane.resize(40, 10);
     assert!(
@@ -505,10 +505,7 @@ fn a_mismatched_end_marker_fails_the_stale_reply() {
 #[test]
 fn kitty_tmux_passthrough_placeholders_render_as_an_image() {
     let mut pane = PaneState::new(pid("%1"), 40, 10);
-    let b64 = base64::Engine::encode(
-        &base64::engine::general_purpose::STANDARD,
-        b"\x89PNG\r\n\x1a\n",
-    );
+    let b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV";
     let apc = format!("\x1b_Ga=T,U=1,f=100,i=42,c=2,r=2;{b64}\x1b\\");
     let passthrough = format!("\x1bPtmux;{}\x1b\\", apc.replace('\x1b', "\x1b\x1b"));
     pane.process_output(passthrough.as_bytes());

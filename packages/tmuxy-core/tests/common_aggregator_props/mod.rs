@@ -244,7 +244,7 @@ pub fn seam_event_strategy() -> impl Strategy<Value = Vec<ControlModeEvent>> {
         }]),
         1 => known_pane().prop_map(|p| vec![ControlModeEvent::Output {
             pane_id: p.parse().unwrap(),
-            content: b"\x1b]1337;File=inline=1;width=10;height=5:iVBORw0KGgo=\x07".to_vec(),
+            content: b"\x1b]1337;File=inline=1;width=10;height=5:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07".to_vec(),
         }]),
         1 => Just(vec![ControlModeEvent::PasteBufferChanged {
             buffer_name: "buffer0".to_string(),

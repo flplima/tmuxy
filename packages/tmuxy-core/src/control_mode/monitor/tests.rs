@@ -284,7 +284,7 @@ async fn a_step_sends_its_effects_commands_in_effect_order() {
         // An inline image: stored, the output's emission deferred.
         ControlModeEvent::Output {
             pane_id: "%0".parse().unwrap(),
-            content: b"\x1b]1337;File=inline=1;width=10;height=5:iVBORw0KGgo=\x07".to_vec(),
+            content: b"\x1b]1337;File=inline=1;width=10;height=5:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07".to_vec(),
         },
         // An OSC 52 write from the pane.
         ControlModeEvent::Output {

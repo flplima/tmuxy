@@ -19,6 +19,7 @@ control_mode -> argv
 control_mode -> constants
 control_mode -> error
 control_mode -> ids
+control_mode -> image_header
 control_mode -> layout
 control_mode -> paths
 control_mode -> plugins
@@ -60,6 +61,7 @@ host -> worktrees
 layout -> ids
 logging -> private_files
 logging -> trace
+paste_image -> image_header
 paste_image -> session
 plugins -> argv
 plugins -> atomic_write
