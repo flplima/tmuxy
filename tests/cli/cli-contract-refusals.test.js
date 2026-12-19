@@ -17,7 +17,6 @@ describe('a target tmux cannot find', () => {
     [['pane', 'select', '%999'], "can't find pane: %999"],
     [['pane', 'swap', '%0', '%999'], "can't find pane: %999"],
     [['pane', 'capture', '%999'], "can't find pane: %999"],
-    [['pane', 'state', 'idle', '%999'], "can't find pane: %999"],
     [['tab', 'select', '@99'], "can't find window: @99"],
     [['tab', 'select', '0'], "can't find window: 0"],
     [['tab', 'kill', '@99'], "can't find window: @99"],

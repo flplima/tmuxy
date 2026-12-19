@@ -13,8 +13,8 @@ const {
   sendPrefixCommand,
   waitForCondition,
   waitForShellPrompt,
-  tmuxyCli,
 } = require('./helpers');
+const { declarePaneState } = require('./helpers/cli');
 const { tmuxExec } = require('./helpers/tmux-socket');
 const { waitForMonitorGone } = require('./helpers/monitor');
 
@@ -91,7 +91,7 @@ describeE2E('Scenario: the activity inbox', {}, (ctx) => {
       await waitForShellPrompt(page);
       const here = ctx.session.name;
       const failed = await page.evaluate(() => window.app?.view().activePaneId);
-      tmuxyCli(['pane', 'state', 'error', failed]);
+      declarePaneState(failed, 'error');
 
       // prefix A: the inbox, with all three, the question first.
       await sendPrefixCommand(page, 'A', { shift: true });
@@ -192,7 +192,7 @@ describeE2E('Scenario: the activity inbox', {}, (ctx) => {
     expect(await statusCounts(page)).toBeNull();
 
     // One failed pane, not the one in front: a click goes to it.
-    tmuxyCli(['pane', 'state', 'error', behind]);
+    declarePaneState(behind, 'error');
     const one = await waitForCounts((c) => c?.shown, 'one failure to show');
     expect(one.text).toBe(`${FAILED_ICON}1`);
     expect(one.text).not.toMatch(/\p{Extended_Pictographic}/u);
@@ -208,7 +208,7 @@ describeE2E('Scenario: the activity inbox', {}, (ctx) => {
     expect(await inboxRows(page)).toBeNull();
 
     // A pane that waits as well: two panes, so a click opens the list.
-    tmuxyCli(['pane', 'state', 'needs-input', front]);
+    declarePaneState(front, 'needs-input');
     const both = await waitForCounts(
       (c) => c?.text === `${WAITING_ICON}1${FAILED_ICON}1`,
       'both counts',
@@ -225,8 +225,8 @@ describeE2E('Scenario: the activity inbox', {}, (ctx) => {
     await page.keyboard.press('Escape');
 
     // Back to idle: nothing is left on the line.
-    tmuxyCli(['pane', 'state', 'idle', front]);
-    tmuxyCli(['pane', 'state', 'idle', behind]);
+    declarePaneState(front, 'idle');
+    declarePaneState(behind, 'idle');
     await waitForCounts((c) => c === null, 'the counts to go away');
   }, 180000);
 });

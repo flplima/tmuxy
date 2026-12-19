@@ -14,7 +14,7 @@
 const crypto = require('crypto');
 const http = require('http');
 const { describeE2E, waitForShellPrompt, waitForCondition, TMUXY_URL } = require('./helpers');
-const { tmuxyCli } = require('./helpers/cli');
+const { declarePaneState } = require('./helpers/cli');
 
 /** A browser's half of web push: subscribe, and read what is pushed to it. */
 async function fakeDevice() {
@@ -72,9 +72,6 @@ const api = (method, route, body) =>
     body: JSON.stringify(body),
   });
 
-/** An agent saying what its pane is doing, as its hooks do. */
-const paneState = (paneId, state) => tmuxyCli(['pane', 'state', state, paneId]);
-
 describeE2E(
   'Scenario: a pane that needs the user is pushed to the devices that asked',
   {},
@@ -97,9 +94,9 @@ describeE2E(
           async () => {
             const ours = device.received.find((r) => r.notice.paneId === paneId);
             if (ours) return true;
-            paneState(paneId, 'working');
+            declarePaneState(paneId, 'working');
             await new Promise((resolve) => setTimeout(resolve, 2500));
-            paneState(paneId, 'needs-input');
+            declarePaneState(paneId, 'needs-input');
             entries += 1;
             await new Promise((resolve) => setTimeout(resolve, 2500));
             return device.received.some((r) => r.notice.paneId === paneId);
@@ -118,7 +115,7 @@ describeE2E(
       } finally {
         await api('DELETE', '/api/push/subscription', { endpoint: device.subscription.endpoint });
         device.close();
-        paneState(paneId, 'idle');
+        declarePaneState(paneId, 'idle');
       }
     }, 120000);
   },

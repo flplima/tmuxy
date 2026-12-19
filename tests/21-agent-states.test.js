@@ -30,7 +30,7 @@ const {
   killPaneKeyboard,
   paneHeaderMark: headerMark,
 } = require('./helpers');
-const { tmuxyCli, tmuxyCliAsync, tmuxRunAsOperator } = require('./helpers/cli');
+const { declarePaneState, tmuxyCli, tmuxyCliAsync, tmuxRunAsOperator } = require('./helpers/cli');
 const { expectDialogCentredInMonospace } = require('./helpers/dialog');
 const { settled } = require('./helpers/wait');
 
@@ -74,7 +74,7 @@ describeE2E(
       const { agent, remove } = fakeAgent();
       try {
         // The turn's first hook: the agent is working.
-        tmuxyCli(['pane', 'state', 'working', paneId]);
+        declarePaneState(paneId, 'working');
         await waitForCondition(
           page,
           async () => (await headerMark(page, paneId)) === 'working',
@@ -144,7 +144,7 @@ describeE2E(
         );
       } finally {
         tmuxRunAsOperator(`send-keys -t ${paneId} C-c`);
-        tmuxyCli(['pane', 'state', 'clear', paneId]);
+        declarePaneState(paneId, 'clear');
         remove();
       }
     }, 120000);
@@ -179,7 +179,7 @@ describeE2E('Scenario: closing a pane that says it is working asks first', {}, (
     await waitForShellPrompt(page);
     const busy = await page.evaluate(() => window.app?.view().activePaneId);
 
-    tmuxyCli(['pane', 'state', 'working', busy]);
+    declarePaneState(busy, 'working');
     await waitForCondition(
       page,
       async () => (await headerMark(page, busy)) === 'working',
@@ -237,7 +237,7 @@ describeE2E('Scenario: closing a pane that says it is working asks first', {}, (
  * An orchestrator waits on its agents' states, not their screens: a
  * collapsed row in a stack is one line tall, and its screen says nothing.
  * `tmuxy agent wait` reads `@tmuxy-pane-state`, which the agents' hooks set;
- * here the test sets it, as a hook would, with `tmuxy pane state`.
+ * here the test sets it as a hook would (`declarePaneState`).
  */
 describeE2E("Scenario: an orchestrator waits on its agents' states", {}, (ctx) => {
   test('agent wait ends when a labelled pane needs the user, --all waits for every one, and a timeout or an unknown label fails', async () => {
@@ -257,8 +257,8 @@ describeE2E("Scenario: an orchestrator waits on its agents' states", {}, (ctx) =
       // wanted state, so the wait's first read and the writes below may
       // come in either order; that an already-settled pane does not end a
       // plain wait is the unit tests' (agents/wait_tests.rs).
-      tmuxyCli(['pane', 'state', 'working', first]);
-      tmuxyCli(['pane', 'state', 'working', second]);
+      declarePaneState(first, 'working');
+      declarePaneState(second, 'working');
 
       const any = tmuxyCliAsync([
         'agent',
@@ -272,7 +272,7 @@ describeE2E("Scenario: an orchestrator waits on its agents' states", {}, (ctx) =
         '30s',
         '--json',
       ]);
-      tmuxyCli(['pane', 'state', 'needs-input', first]);
+      declarePaneState(first, 'needs-input');
       const answered = await any;
       expect(answered.code).toBe(0);
       expect(JSON.parse(answered.stdout)).toEqual({
@@ -292,8 +292,8 @@ describeE2E("Scenario: an orchestrator waits on its agents' states", {}, (ctx) =
         '--for',
         '30s',
       ]);
-      tmuxyCli(['pane', 'state', 'error', second]);
-      tmuxyCli(['pane', 'state', 'unread', first]);
+      declarePaneState(second, 'error');
+      declarePaneState(first, 'unread');
       const both = await all;
       expect(both.code).toBe(0);
       expect(both.stdout.trim().split('\n').sort()).toEqual(
@@ -334,7 +334,7 @@ describeE2E("Scenario: an orchestrator waits on its agents' states", {}, (ctx) =
     } finally {
       for (const pane of [first, second]) {
         try {
-          tmuxyCli(['pane', 'state', 'clear', pane]);
+          declarePaneState(pane, 'clear');
         } catch {
           // The test closed it.
         }
@@ -445,8 +445,8 @@ describeE2E(
         );
         await shows(first, null, 'the result to be taken as seen once its pane is in front');
       } finally {
-        tmuxyCli(['pane', 'state', 'clear', paneId]);
-        tmuxyCli(['pane', 'state', 'clear', first]);
+        declarePaneState(paneId, 'clear');
+        declarePaneState(first, 'clear');
       }
     }, 120000);
   },

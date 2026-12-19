@@ -64,7 +64,7 @@ Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a
 | P16 | List panes | the sidebar tree | — | — | `tmuxy pane list` | `pane_list` | — | `tests/cli/cli-pane.test.js` |
 | P17 | Read a pane's screen | — | — | — | `tmuxy pane capture` | `pane_capture` | — | `tests/cli/cli-pane.test.js` |
 | P18 | Type or paste into a pane, asked first when it is another's | the send question's buttons | `pane-paste` `selection-send-keys` `view-send-ask` | `app Cmd+Enter` | `tmuxy pane send` `tmuxy pane paste` | `pane_send_keys` | `@tmuxy-send-ask` `@tmuxy-send-allow` `@tmuxy-send-allow-into` | `tests/13-send-permission.test.js` |
-| P19 | Show what a pane is doing | the state mark on its header and tree row | — | — | `tmuxy pane state` | — | `@tmuxy-pane-state` | `tests/21-agent-states.test.js` |
+| P19 | Show what a pane is doing | the state mark on its header and tree row | — | — | `tmuxy pane state` | — | `@tmuxy-pane-state` | `tests/21-agent-states.test.js` `tests/cli/cli-agent.test.js › pane state sets only the caller's own pane…` |
 | P20 | Say how a pane comes back after a restore | — | — | — | `tmuxy pane restore-cmd` | — | `@tmuxy-pane-restore` | `tests/15-session-snapshot.test.js` |
 | P21 | The pane menu | a header's icon or right-click | `menu-pane` | — | — | no: a menu on screen | — | `packages/tmuxy-ui/src/stories/PaneHeaderActions.stories.tsx` |
 | P22 | The prefix and the pane key table | — | — | `prefix C-a` `prefix a` `prefix p` | — | no: tmux key tables, for a keyboard | — | `tests/2-layout-navigation-tree-drag.test.js` |

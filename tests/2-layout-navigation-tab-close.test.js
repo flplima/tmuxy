@@ -8,7 +8,7 @@
 
 const { describeE2E, waitForShellPrompt, waitForWindowCount } = require('./helpers');
 const { createWindowKeyboard } = require('./helpers/window-ops');
-const { tmuxyCli } = require('./helpers/cli');
+const { declarePaneState } = require('./helpers/cli');
 const { waitUntil } = require('./helpers/wait');
 
 /** What the user sees of a tab: its icon slot, title and close button. */
@@ -134,7 +134,7 @@ describeE2E('Scenario: the close button at the end of a tab', {}, (ctx) => {
 
     // The active tab at work: the spinner where its icon was, the colour of
     // its name as the icon is, and the close button still at its end.
-    tmuxyCli(['pane', 'state', 'working', secondPane]);
+    declarePaneState(secondPane, 'working');
     const working = await waitUntil(
       async () => {
         const t = await readTab(page, second);
@@ -151,7 +151,7 @@ describeE2E('Scenario: the close button at the end of a tab', {}, (ctx) => {
       },
     );
     expectStateInIconSlot(working, restSecond);
-    tmuxyCli(['pane', 'state', 'idle', secondPane]);
+    declarePaneState(secondPane, 'idle');
     await waitUntil(
       async () => {
         const t = await readTab(page, second);
@@ -166,7 +166,7 @@ describeE2E('Scenario: the close button at the end of a tab', {}, (ctx) => {
     // A failure on the tab you are not in: the error mark in its icon's place,
     // in its own colour, not dimmed; the pointer on the tab lights the button
     // and leaves the mark where it is.
-    tmuxyCli(['pane', 'state', 'error', firstPane]);
+    declarePaneState(firstPane, 'error');
     const failed = await waitUntil(
       async () => {
         const t = await readTab(page, first);
@@ -195,7 +195,7 @@ describeE2E('Scenario: the close button at the end of a tab', {}, (ctx) => {
 
     // The tab you are not in, at work: its close button closes it, after
     // the question a busy close asks, and the active tab stays.
-    tmuxyCli(['pane', 'state', 'working', firstPane]);
+    declarePaneState(firstPane, 'working');
     await waitUntil(
       async () => {
         const t = await readTab(page, first);

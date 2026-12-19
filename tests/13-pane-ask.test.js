@@ -20,7 +20,7 @@ const {
   waitForCondition,
   paneHeaderMark,
 } = require('./helpers');
-const { tmuxyCli } = require('./helpers/cli');
+const { declarePaneState } = require('./helpers/cli');
 const { tmuxPane } = require('./helpers/tmux-read');
 
 /** What a pane's terminal shows. */
@@ -68,7 +68,7 @@ describeE2E(
       const scope = `[data-pane-id="${here}"]`;
 
       // What the pane said before: an agent at work.
-      tmuxyCli(['pane', 'state', 'working', here]);
+      declarePaneState(here, 'working');
       await waitForCondition(
         page,
         async () => (await paneHeaderMark(page, here)) === 'working',
