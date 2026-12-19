@@ -382,6 +382,13 @@ describe('pane capture', () => {
     expect(tmuxCalls[0].args).toEqual(['capture-pane', '-p', '-J', '-e', '-t', '%2']);
   });
 
+  test('--unwrap drops trailing spaces that tmux -J keeps', () => {
+    const { stdout } = runCLI(['pane', 'capture', '--unwrap'], {
+      env: { MOCK_TMUX_CAPTURE: 'red   \n\nblue  ' },
+    });
+    expect(stdout).toBe('red\n\nblue\n');
+  });
+
   // The HTML itself is tmuxy-core's (capture_html, with its tests); the guest
   // suite runs it for real (cli-guest-verbs.test.js).
   test('--format html hands the colour capture to the server binary and prints its answer', () => {
