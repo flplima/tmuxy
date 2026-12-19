@@ -37,6 +37,7 @@ if [ -n "$MOCK_TMUX_LOG" ]; then
     escaped="${arg//\\/\\\\}"
     escaped="${escaped//\"/\\\"}"
     escaped="${escaped//$'\t'/\\t}"
+    escaped="${escaped//$'\n'/\\n}"
     escaped="${escaped//$'\r'/\\r}"
     args_json="$args_json\"$escaped\""
   done
@@ -104,6 +105,10 @@ display_answer() {
       ;;
     *'#{pane_dead}'*) printf '%s\t%s\n' "${MOCK_TMUX_PANE_DEAD:-0}" "${MOCK_TMUX_PANE_DEAD_STATUS-0}" ;;
     *'#{session_name}'*) echo "${MOCK_TMUX_SESSION:-}" ;;
+    # `nav`: pane id, window type, group id and edge flag on separate lines.
+    *'#{@tmuxy-window-type}'*'#{@tmuxy-group-id}'*'#{pane_at_'*)
+      printf '%s\n%s\n%s\n%s\n' "${target:-%0}" "${MOCK_TMUX_WINDOW_TYPE:-}" "${MOCK_TMUX_GROUP_ID:-}" "${MOCK_TMUX_PANE_AT_EDGE:-0}"
+      ;;
     *'#{@tmuxy-group-id}'*) echo "${MOCK_TMUX_GROUP_ID:-}" ;;
     # A float's spot (`Spot::pane_read`): the pane's own id first.
     *'#{pane_id} #{window_id} #{session_id} #{window_height}'*)

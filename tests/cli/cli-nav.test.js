@@ -1,4 +1,7 @@
+const path = require('path');
 const { runCLI } = require('./helpers/run-cli');
+
+const NAV_SCRIPT = path.resolve(__dirname, '../../packages/tmuxy-cli/bin/tmuxy/nav');
 
 // `nav`, `nav --help` and `nav -h` printing the usage are cli-help.test.js.
 describe('CLI nav subcommand', () => {
@@ -28,5 +31,29 @@ describe('CLI nav subcommand', () => {
     expect(stderr).toContain('Unknown direction: diagonal');
     expect(stderr).toContain('Usage: tmuxy nav <direction>');
     expect(tmuxCalls).toHaveLength(0);
+  });
+
+  // Pressing left at the left sidebar's outer edge (or right at the right
+  // sidebar's) is a no-op and must exit 0 so tmux does not surface a
+  // `run-shell exited with status 1` error notice.
+  test.each([
+    ['sidebar-left', 'left', false],
+    ['sidebar-left', 'right', true],
+    ['sidebar-right', 'right', false],
+    ['sidebar-right', 'left', true],
+  ])('in %s, nav %s exits 0 (focuses panes: %s)', (windowType, direction, focusesPanes) => {
+    const { exitCode, tmuxCalls } = runCLI([direction, '%5'], {
+      cli: NAV_SCRIPT,
+      env: { MOCK_TMUX_WINDOW_TYPE: windowType },
+    });
+    expect(exitCode).toBe(0);
+    const focusSet = tmuxCalls.find(
+      (c) => c.args[0] === 'set-option' && c.args.includes('@tmuxy-focus-request'),
+    );
+    if (focusesPanes) {
+      expect(focusSet?.args).toContain('panes');
+    } else {
+      expect(focusSet).toBeUndefined();
+    }
   });
 });
