@@ -347,6 +347,14 @@ pub fn list(dir: &Path) -> Vec<(String, u64)> {
     out
 }
 
+/// Whether a session has any snapshot file on disk (dated or latest).
+pub fn has_snapshots(dir: &Path, session: &str) -> bool {
+    if crate::session::SessionName::parse(session).is_none() {
+        return false;
+    }
+    latest_link(dir, session).exists() || !dated_files(dir, session).is_empty()
+}
+
 /// Remove every snapshot of a session. Returns how many files went.
 pub fn forget(dir: &Path, session: &str) -> usize {
     if crate::session::SessionName::parse(session).is_none() {

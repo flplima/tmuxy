@@ -359,7 +359,10 @@ cmd_session_kill() {
   [ -n "$name" ] || _die_usage "a session name is required" usage_session_kill
   [ "$name" != "$STASH_SESSION" ] || _die_usage "'$name' is tmuxy's own"
   _session_exists "$name" || _fail "$EXIT_TARGET" "no session named '$name'"
-  _run_safe "kill-session -t $(shquote "$(tmux_arg "=$name")")" \
+  # The killed session's parked group members stay in the stash, so the sweep
+  # goes in the same command list: killing the caller's own session ends this
+  # shell with it, and a second command would never run.
+  _run_safe "kill-session -t $(shquote "$(tmux_arg "=$name")") \\; run-shell $(shquote "bash $SCRIPTS_DIR/pane-group gc")" \
     || _fail "$EXIT_FAILED" "tmux did not kill '$name'"
   _session_answer "$name"
 }

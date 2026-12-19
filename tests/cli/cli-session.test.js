@@ -18,6 +18,8 @@ const { SOCKET } = require('./helpers/env');
 const WORDS = require(
   path.resolve(__dirname, '../../packages/tmuxy-cli/bin/tmuxy/session-names.json'),
 );
+const SCRIPTS_DIR = path.resolve(__dirname, '../../packages/tmuxy-cli/bin/tmuxy');
+const GC = `run-shell 'bash ${SCRIPTS_DIR}/pane-group gc'`;
 const PAIRS = WORDS.adjectives.flatMap((adjective) =>
   WORDS.nouns.map((noun) => `${adjective}-${noun}`),
 );
@@ -313,7 +315,7 @@ describe('tmuxy session new | rename | kill', () => {
     const killed = runCLI(['session', 'kill', 'srv;'], { env: sessionsEnv('tmuxy', 'srv;') });
     expect(killed.exitCode).toBe(0);
     expect(runShells(killed.tmuxCalls)[0].args[1]).toBe(
-      String.raw`tmux -L ${SOCKET} kill-session -t '=srv\;'`,
+      String.raw`tmux -L ${SOCKET} kill-session -t '=srv\;' \; ${GC}`,
     );
   });
 
@@ -327,13 +329,16 @@ describe('tmuxy session new | rename | kill', () => {
     expect(missing.exitCode).toBe(3);
   });
 
-  test('kill takes a session by name, through run-shell', () => {
+  // A kill sweeps parked group members from the stash in the same command list.
+  test('kill takes a session by name, through run-shell, and sweeps the stash', () => {
     const { exitCode, stdout, tmuxCalls } = runCLI(['session', 'kill', 'work', '--json'], {
       env: sessionsEnv('tmuxy', 'work'),
     });
     expect(exitCode).toBe(0);
     expect(JSON.parse(stdout)).toEqual({ ok: true, session: 'work' });
-    expect(runShells(tmuxCalls)[0].args[1]).toBe(`tmux -L ${SOCKET} kill-session -t '=work'`);
+    expect(runShells(tmuxCalls)[0].args[1]).toBe(
+      `tmux -L ${SOCKET} kill-session -t '=work' \\; ${GC}`,
+    );
   });
 
   test('kill with no name exits 2, with a missing session exits 3; nothing is killed', () => {

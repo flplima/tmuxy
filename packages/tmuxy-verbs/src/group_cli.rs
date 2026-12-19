@@ -111,6 +111,11 @@ impl GroupVerb {
     }
 }
 
+#[cfg(feature = "native")]
+pub(crate) fn gc_quiet() {
+    let _ = execute(GroupVerb::Gc);
+}
+
 pub fn run(args: GroupArgs) {
     let answer = Answer::new(args.json);
     let name = args.verb.name();

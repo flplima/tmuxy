@@ -65,6 +65,36 @@ fn fail(answer: &Answer, message: &str) -> ! {
     answer.exit(EXIT_FAILED, message)
 }
 
+fn forget_session(
+    dir: &std::path::Path,
+    name: &str,
+    force: bool,
+    is_running: impl FnOnce(&str) -> bool,
+    kill: impl FnOnce(&str) -> Result<(), TmuxError>,
+    gc: impl FnOnce(),
+) -> Result<usize, String> {
+    if !tmuxy_core::session::is_safe_session_name(name) {
+        return Err(format!("not a usable session name: {name:?}"));
+    }
+    if !snap::has_snapshots(dir, name) {
+        return Err(format!("no snapshot for {name:?}"));
+    }
+    if is_running(name) {
+        if !force {
+            return Err(format!(
+                "session {name:?} is running; --force kills it first, or kill it yourself"
+            ));
+        }
+        kill(name).map_err(|e| e.to_string())?;
+        gc();
+    }
+    let removed = snap::forget(dir, name);
+    if removed == 0 {
+        return Err(format!("no snapshot for {name:?}"));
+    }
+    Ok(removed)
+}
+
 pub async fn run(args: SessionArgs) {
     let answer = &Answer::new(args.json);
     match args.verb {
@@ -132,31 +162,79 @@ pub async fn run(args: SessionArgs) {
             }
         }
         SessionVerb::Forget { name, force } => {
-            if !tmuxy_core::session::is_safe_session_name(&name) {
-                fail(answer, &format!("not a usable session name: {name:?}"));
-            }
-            if session_exists(&name) {
-                if !force {
-                    fail(
-                        answer,
-                        &format!(
-                        "session {name:?} is running; --force kills it first, or kill it yourself"
-                    ),
-                    );
-                }
-                tmux(vec![
-                    "kill-session".to_string(),
-                    "-t".to_string(),
-                    tmuxy_core::session::exact_session_target(&name),
-                ])
-                .await
-                .unwrap_or_else(|e| fail(answer, &e.to_string()));
-            }
-            let removed = snap::forget(&dir(), &name);
-            if removed == 0 {
-                fail(answer, &format!("no snapshot for {name:?}"));
-            }
+            let removed = forget_session(
+                &dir(),
+                &name,
+                force,
+                session_exists,
+                |n| {
+                    tmuxy_core::session::tmux_output(&[
+                        "kill-session".to_string(),
+                        "-t".to_string(),
+                        tmuxy_core::session::exact_session_target(n),
+                    ])
+                    .map(|_| ())
+                },
+                crate::group_cli::gc_quiet,
+            )
+            .unwrap_or_else(|e| fail(answer, &e));
             answer.done(&[("removed", removed.to_string())], &removed.to_string());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    fn scratch_dir(tag: &str) -> PathBuf {
+        static N: AtomicU64 = AtomicU64::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "tmuxy-session-cli-{tag}-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn run_forget(with_snapshot: bool) -> (Result<usize, String>, bool, bool) {
+        let dir = scratch_dir(if with_snapshot { "with" } else { "none" });
+        if with_snapshot {
+            std::fs::write(dir.join("work.latest.json"), "{}").unwrap();
+        }
+        let (killed, swept) = (Cell::new(false), Cell::new(false));
+        let res = forget_session(
+            &dir,
+            "work",
+            true,
+            |_| true,
+            |_| {
+                killed.set(true);
+                Ok(())
+            },
+            || swept.set(true),
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+        (res, killed.get(), swept.get())
+    }
+
+    #[test]
+    fn forget_force_with_no_snapshot_does_not_kill_running_session() {
+        let (res, killed, swept) = run_forget(false);
+        let err = res.unwrap_err();
+        assert!(err.contains("no snapshot"), "unexpected error: {err}");
+        assert!(!killed, "killed running session despite no snapshot");
+        assert!(!swept, "ran gc despite no kill");
+    }
+
+    #[test]
+    fn forget_force_with_snapshot_kills_sweeps_and_removes() {
+        let (res, killed, swept) = run_forget(true);
+        assert_eq!(res.unwrap(), 1);
+        assert!(killed);
+        assert!(swept);
     }
 }
