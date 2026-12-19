@@ -36,6 +36,19 @@ describe('the action manifest', () => {
     expect(byId.get('core.session.new')?.key).toBeUndefined();
   });
 
+  it('marks input actions so the CLI refuses them before talking to tmux', () => {
+    const byId = new Map(actionManifest(defaults()).actions.map((a) => [a.id, a]));
+    for (const id of [
+      'core.send-ask.toggle',
+      'core.pane.paste',
+      'core.pane.clear',
+      'core.preview.close',
+    ]) {
+      expect(byId.get(id)?.input, id).toBe(true);
+    }
+    expect(byId.get('core.overview.toggle')?.input).toBeUndefined();
+  });
+
   it('reads a binding’s flags, quoting and table', () => {
     const kb = bindingsFromConf([
       "set -s command-alias[1] 'my-split=split-window -h'",
