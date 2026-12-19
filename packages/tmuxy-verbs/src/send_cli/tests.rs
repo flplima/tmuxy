@@ -498,5 +498,20 @@ async fn a_wait_is_refused_into_a_working_agent_and_a_failed_wait_is_exit_5() {
     assert_eq!(code, EXIT_SENT);
 }
 
+/// When a process-group SIGTERM kills both the child tmux read and this
+/// process, both `work` (returning `Gone`) and `cancel` are ready at the same
+/// poll; interrupt must always win rather than reporting the pane gone.
+#[tokio::test]
+async fn interrupt_always_wins_over_concurrent_gone_failure() {
+    for _ in 0..64 {
+        let out = super::or_interrupted(
+            std::future::ready(Err::<(), &str>("%2 is gone; nothing sent")),
+            std::future::ready(()),
+        )
+        .await;
+        assert!(out.is_none(), "concurrent error beat interrupt: {out:?}");
+    }
+}
+
 mod inbox;
 mod rules_file;
