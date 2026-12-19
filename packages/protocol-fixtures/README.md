@@ -20,6 +20,7 @@ shared artefact that makes the drift visible.
 | `command_results.json`          | Every answer of every client command, by its wire name, as both hosts answer it                                                                                                                                   |
 | `command_errors.json`           | The error bodies a client has to render: `{ error, kind }`, one of each kind                                                                                                                                      |
 | `cell_rows.json`                | Rows of text whose cells are not one UTF-16 unit and one column each (CJK, emoji, a flag, combining marks), as the server sends them; read by the UI's copy, search and word tests through `src/test/cellRows.ts` |
+| `wrap_rows.json`                | Rows at 20 columns: a rule as wide as the pane, the line after it, a path that wrapped; each full row's last cell says whether it did (`w`), read by the UI's copy tests                                          |
 
 Each state and delta populates **every** field, so nothing is skipped by
 `skip_serializing_if` and hidden from the decoder.

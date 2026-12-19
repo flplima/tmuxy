@@ -131,6 +131,19 @@ fn wide_continuation_rows_match_their_fixture() {
     assert_fixture("cell_rows.json", &serde_json::Value::Object(rows));
 }
 
+/// Rows as the server sends them where one is as wide as the pane: a rule
+/// and the line after it, which do not join, then a path longer than the
+/// pane, which runs on (a `capture-pane -J` of them). The UI's copy tests
+/// read these, so they join rows where the server says a row wrapped.
+#[test]
+fn wrap_rows_match_their_fixture() {
+    let rows = crate::parse_scrollback_to_cells(
+        "====================\nNEXT_LINE\n/srv/data/archive/2024/q3-report.csv\n$\n",
+        20,
+    );
+    assert_fixture("wrap_rows.json", &serde_json::to_value(rows).unwrap());
+}
+
 fn binding(key: &str, command: &str, description: &str, repeat: bool) -> KeyBinding {
     KeyBinding {
         key: key.to_string(),

@@ -66,7 +66,8 @@
                   "italic": true,
                   "underline": true,
                   "url": "https://example.com"
-                }
+                },
+                "w": true
               }
             ]
           ],
@@ -226,7 +227,8 @@
               "italic": true,
               "underline": true,
               "url": "https://example.com"
-            }
+            },
+            "w": true
           }
         ]
       ],

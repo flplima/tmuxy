@@ -157,15 +157,17 @@ export function clampColToLine(state: CopyModeState, row: number, col: number): 
 }
 
 /**
- * Whether a physical row is a wrapped continuation of a logical line.
+ * Whether a physical row runs on into the next one with no line break: a
+ * soft wrap, which tmux tracks per line.
  *
- * The backend trims trailing blank cells from each row, so only a line whose
- * content reached the last column keeps all `width` cells. A row that fills
- * the full width therefore wrapped onto the next row with no logical line
- * break — the same notion tmux tracks with its per-line wrapped flag.
+ * The backend trims trailing blank cells from a row that ended, so only a
+ * row whose content reached the last column keeps all `width` cells, and
+ * only such a row can have wrapped. Its last cell says whether it did
+ * (`w`): a rule drawn to the edge and then a newline did not. A full row
+ * that says nothing is taken as wrapped.
  */
 export function isWrappedRow(line: CellLine | undefined, width: number): boolean {
-  return !!line && line.length >= width;
+  return !!line && line.length >= width && line[line.length - 1].w !== false;
 }
 
 export interface CellPos {

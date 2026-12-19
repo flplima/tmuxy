@@ -35,7 +35,8 @@
                 "italic": true,
                 "underline": true,
                 "url": "https://example.com"
-              }
+              },
+              "w": true
             }
           ]
         ],

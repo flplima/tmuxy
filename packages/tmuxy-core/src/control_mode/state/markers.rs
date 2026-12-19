@@ -183,6 +183,10 @@ impl Markers {
     /// of output away from the capture; output after the capture was then
     /// drawn from that cursor, over the screen the capture had just laid
     /// down.
+    ///
+    /// `-J` sends a row tmux soft-wrapped joined to the next, so the
+    /// emulator the capture is written into wraps it again and knows which
+    /// rows ran on: a row that merely reaches the last column did not.
     pub fn capture_command(&self, pane_id: &PaneId) -> String {
         self.marker_wrapped_capture(pane_id, "")
     }
@@ -266,7 +270,7 @@ impl Markers {
 
     fn marker_wrapped_capture(&self, pane_id: &PaneId, range: &str) -> String {
         format!(
-            "display-message -p -t {pane_id} '{} {} #{{cursor_x}} #{{cursor_y}}' ; capture-pane -t {pane_id} -p -e{range} ; {}",
+            "display-message -p -t {pane_id} '{} {} #{{cursor_x}} #{{cursor_y}}' ; capture-pane -t {pane_id} -p -e -J{range} ; {}",
             self.tag(CAPTURE_BEGIN_MARKER),
             pane_id.number(),
             self.print(CAPTURE_END_MARKER, None),

@@ -108,15 +108,7 @@ impl PaneState {
             return None;
         }
         let from = usize::from(row);
-        let blank = |line: &Vec<TerminalCell>| {
-            vec![
-                TerminalCell {
-                    char: " ".to_string(),
-                    style: None,
-                };
-                line.len()
-            ]
-        };
+        let blank = |line: &Vec<TerminalCell>| vec![TerminalCell::new(" ".to_string()); line.len()];
         Some(
             content
                 .iter()

@@ -8,7 +8,7 @@ import {
 } from '../copyMode';
 import type { CellLine } from '../wireCells';
 import { cellLine } from '../../test/model';
-import { wireRow } from '../../test/cellRows';
+import { wireRow, wireWrapRows, WRAP_ROWS_WIDTH } from '../../test/cellRows';
 
 const WIDTH = 10;
 
@@ -49,6 +49,13 @@ describe('isWrappedRow', () => {
 
   it('is false for an unloaded (undefined) row', () => {
     expect(isWrappedRow(undefined, WIDTH)).toBe(false);
+  });
+
+  it('takes the mark the server put on a full row over its length', () => {
+    // `wrap_rows.json`: a rule as wide as the pane, then a path that ran on.
+    const [rule, , path] = wireWrapRows();
+    expect(isWrappedRow(rule, WRAP_ROWS_WIDTH)).toBe(false);
+    expect(isWrappedRow(path, WRAP_ROWS_WIDTH)).toBe(true);
   });
 });
 
@@ -95,6 +102,20 @@ describe('extractSelectedText', () => {
       },
     );
     expect(extractSelectedText(state)).toBe('23456789ab');
+  });
+
+  it('keeps the break after a full row the server says ended its line', () => {
+    // A rule drawn to the edge, NEXT_LINE, a path that ran on, `$`.
+    const rows = wireWrapRows();
+    const state = makeState(Object.fromEntries(rows.map((row, i) => [i, row])), {
+      width: WRAP_ROWS_WIDTH,
+      selectionMode: 'line',
+      selectionAnchor: { row: 0, col: 0 },
+      cursorRow: rows.length - 1,
+    });
+    expect(extractSelectedText(state)).toBe(
+      '====================\nNEXT_LINE\n/srv/data/archive/2024/q3-report.csv\n$',
+    );
   });
 
   it('mixes wrapped joins and hard line breaks in one selection', () => {

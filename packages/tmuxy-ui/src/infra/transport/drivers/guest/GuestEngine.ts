@@ -183,8 +183,9 @@ export abstract class GuestEngine {
     return this.core?.parse_scrollback(text, width) ?? [];
   }
 
+  /** Joined (`-J`), so the core's parse knows which rows soft-wrapped. */
   captureScrollback(paneId: string, start: number, end: number): Promise<string> {
-    return this.query(`capture-pane -t ${paneId} -p -e -S ${start} -E ${end}`);
+    return this.query(`capture-pane -t ${paneId} -p -e -J -S ${start} -E ${end}`);
   }
 
   /** The routing policy every transport applies (tmuxy-core `command_router`). */

@@ -357,3 +357,76 @@ fn a_quoted_value_never_spans_two_command_lines() {
         r#""\176root/dir\302\233201~""#
     );
 }
+
+/// Where a row's line ends is the emulator's to say, not the row's length: a
+/// rule drawn to the edge and then a newline ends its line, a path longer
+/// than the pane runs on. The mark rides on the row's last cell.
+mod wrap_marks {
+    use crate::{extract_cells_from_screen, parse_scrollback_to_cells, TerminalLine};
+
+    fn screen(width: u16, height: u16, output: &str) -> Vec<TerminalLine> {
+        let mut parser = vt100::Parser::new(height, width, 0);
+        parser.process(output.as_bytes());
+        extract_cells_from_screen(parser.screen())
+    }
+
+    fn text(row: &TerminalLine) -> String {
+        row.iter().map(|c| c.char.as_str()).collect()
+    }
+
+    fn mark(row: &TerminalLine) -> Option<bool> {
+        row.last().and_then(|c| c.wrapped)
+    }
+
+    #[test]
+    fn a_full_width_row_followed_by_a_newline_is_not_wrapped() {
+        let rows = screen(10, 3, "==========\r\nNEXT_LINE");
+        assert_eq!(text(&rows[0]), "==========");
+        assert_eq!(mark(&rows[0]), Some(false));
+        assert!(rows[0][..9].iter().all(|c| c.wrapped.is_none()));
+        assert_eq!(mark(&rows[1]), None, "a row short of the edge has no mark");
+    }
+
+    #[test]
+    fn a_row_that_overflows_is_wrapped_and_keeps_its_last_space() {
+        // The space in the last column is the line's own: a copy that joins
+        // the two rows needs it between the words.
+        let rows = screen(10, 3, "/srv/data q3.csv");
+        assert_eq!(text(&rows[0]), "/srv/data ");
+        assert_eq!(mark(&rows[0]), Some(true));
+        assert_eq!(text(&rows[1]), "q3.csv");
+        assert_eq!(mark(&rows[1]), None);
+    }
+
+    #[test]
+    fn a_joined_capture_fills_a_row_for_each_row_it_wrapped_over() {
+        // `capture-pane -J` sends a wrapped row and the next as one line.
+        let rows = parse_scrollback_to_cells("==========\nNEXT_LINE\n/srv/data q3.csv\nlast\n", 10);
+        let texts: Vec<String> = rows.iter().map(text).collect();
+        assert_eq!(
+            texts,
+            ["==========", "NEXT_LINE", "/srv/data ", "q3.csv", "last"]
+        );
+        assert_eq!(mark(&rows[0]), Some(false));
+        assert_eq!(mark(&rows[2]), Some(true));
+    }
+
+    #[test]
+    fn a_joined_captures_last_row_is_not_said_to_end_its_line() {
+        // Control mode ends every capture with one newline, wrapped or not.
+        let rows = parse_scrollback_to_cells("==========\n", 10);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(mark(&rows[0]), None);
+    }
+
+    #[test]
+    fn the_mark_is_on_the_wire_only_where_it_is_known() {
+        let rows = screen(10, 3, "==========\r\n/srv/data q3.csv");
+        let json = serde_json::to_string(&rows[0][9]).unwrap();
+        assert_eq!(json, r#"{"c":"=","w":false}"#);
+        let json = serde_json::to_string(&rows[1][9]).unwrap();
+        assert_eq!(json, r#"{"c":" ","w":true}"#);
+        let json = serde_json::to_string(&rows[2][0]).unwrap();
+        assert_eq!(json, r#"{"c":"q"}"#);
+    }
+}

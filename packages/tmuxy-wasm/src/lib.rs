@@ -287,7 +287,7 @@ impl WasmTmux {
         to_js(&state)
     }
 
-    /// Parse raw `capture-pane -p -e` scrollback text into structured cells,
+    /// Parse raw `capture-pane -p -e -J` scrollback text into structured cells,
     /// for client-side copy mode: the host runs the capture over the control
     /// connection and hands the block's text here.
     pub fn parse_scrollback(&self, text: &str, width: u32) -> Result<JsValue, JsValue> {

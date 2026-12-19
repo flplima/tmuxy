@@ -82,8 +82,8 @@ export function terminalTextOf(range: Range): string | null {
     rows.shift();
   }
 
-  // A row that filled the pane's full width has no logical line break after it
-  // — the text simply ran on (`data-wrapped`, set by TerminalLine). Copying a
+  // A row that soft-wrapped has no logical line break after it: the text
+  // simply ran on (`data-wrapped`, set by TerminalLine). Copying a
   // newline there is how a pasted path or command came back broken at whatever
   // width the pane happened to be, which is not what any other terminal does.
   // Its trailing spaces are content rather than padding, so they are kept too.

@@ -94,10 +94,11 @@ while the key, release or tap is fresh, else the clipboard API; the notice comes
 and a refused one says it could not copy and why. The browser's own copy (`Cmd+C`, Edit menu) says
 the same, in `imeAndClipboard.ts`.
 
-Selected text is extracted client-side (`extractSelectedText`, which joins wrapped rows into logical
-lines). A copy by key or menu blinks the copied text in place (`infra/dom/copyFlash.ts`); copy on
-select does not. Copy mode paints its own selection, so its copy sets `copiedAt` on the view, the
-scrollback marks itself `data-copied`, and the view closes when the blink is over. A browser
+Selected text is extracted client-side (`extractSelectedText`, which joins the rows tmux
+soft-wrapped into logical lines, by the mark on each full row's last cell). A copy by key or menu
+blinks the copied text in place (`infra/dom/copyFlash.ts`); copy on select does not. Copy mode
+paints its own selection, so its copy sets `copiedAt` on the view, the scrollback marks itself
+`data-copied`, and the view closes when the blink is over. A browser
 selection is covered by fixed boxes laid over its rectangles instead, on `Cmd+C` and on the
 right-click **Copy**. With animations off the highlight holds steady for the same time. The
 selection menu's other item, **Send keys**, types the selection into the pane; either closes the
