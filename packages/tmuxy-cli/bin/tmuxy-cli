@@ -87,23 +87,9 @@ unset _args _arg _own _prev _valued
 # client the way it does for a pane's own — and `_run_safe` passes it on to
 # the client it spawns inside run-shell. Never for `tmuxy agent`: an agent
 # hook outside any tmuxy pane must change nothing, not some other pane's state.
-# A TMUX_PANE is a pane of the server $TMUX names. When TMUX_SOCKET names
-# another one, the same id there is a stranger's pane: it is dropped, and the
-# command runs as from outside any pane.
-if [ -n "${TMUX_PANE:-}" ] && [ -n "${TMUX:-}" ]; then
-  _caller_socket="${TMUX%%,*}"
-  case "$TMUX_SOCKET" in
-    */*) ;;
-    *) _caller_socket="${_caller_socket##*/}" ;;
-  esac
-  if [ "$_caller_socket" != "$TMUX_SOCKET" ]; then
-    echo "tmuxy: ignoring TMUX_PANE=$TMUX_PANE: it is a pane of the tmux server at ${TMUX%%,*}, not of socket '$TMUX_SOCKET'" >&2
-    unset TMUX_PANE
-  fi
-  unset _caller_socket
-fi
 # The caller's own pane, before that: `pane send` asks the user before typing
-# into any other.
+# into any other. `_lib` has already dropped TMUX_PANE when $TMUX names a
+# different server from TMUX_SOCKET.
 export TMUXY_CALLER_PANE="${TMUX_PANE:-}"
 if [ -z "${TMUX_PANE:-}" ] && [ "${1:-}" != agent ]; then
   _outside_pane="$(_tmux list-panes -a \
@@ -112,6 +98,7 @@ if [ -z "${TMUX_PANE:-}" ] && [ "${1:-}" != agent ]; then
     | awk -F'\t' -v stash="$STASH_SESSION" '$2 != stash { if ($1 > 0) { print $3; exit } ; if (!first) first = $3 } END { if (first) print first }' \
     | head -1 || true)"
   if [ -n "$_outside_pane" ]; then
+    unset TMUX
     TMUX_PANE="$_outside_pane"
     export TMUX_PANE
   fi
