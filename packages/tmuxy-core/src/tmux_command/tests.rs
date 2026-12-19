@@ -310,6 +310,52 @@ fn a_program_or_name_that_starts_with_a_dash_is_the_new_tabs_own() {
     assert_eq!(breakp.iter().position(|w| w == "-1"), Some(2), "{breakp:?}");
 }
 
+/// tmux splits its client argv on any word ending in `;`, dropping the `;`,
+/// so a tab name or program ending in `;` broke `breakp -n name; -P -F ...`
+/// with `unknown command: -P`. Escaping a trailing `;` as `\;` keeps it one
+/// argument.
+#[test]
+fn a_new_tab_name_or_program_ending_in_a_semicolon_stays_one_argument() {
+    let tab = NewTab {
+        from: Some("%1"),
+        into: Some("$0"),
+        name: Some("semi;"),
+        program: Some("echo hi;"),
+        print_id: true,
+        ..NewTab::default()
+    };
+    let argv = tab.argv();
+    let mut parts = argv.split(|w| w == ";");
+    let split = parts.next().unwrap();
+    let breakp = parts.next().unwrap();
+    assert_eq!(parts.next(), None, "{argv:?}");
+    assert_eq!(split.last().map(String::as_str), Some("echo hi\\;"));
+    assert_eq!(
+        breakp,
+        [
+            "breakp",
+            "-t",
+            "$0:",
+            "-n",
+            "semi\\;",
+            "-P",
+            "-F",
+            "#{window_id}"
+        ]
+    );
+    // Control mode parses quotes, not raw argv, so the command line quotes it.
+    assert!(tab.command_line().contains("-n 'semi;'"));
+    for (raw, escaped) in [
+        ("semi;", "semi\\;"),
+        (";", "\\;"),
+        ("semi\\;", "semi\\\\;"),
+        ("a;b", "a;b"),
+        ("plain", "plain"),
+    ] {
+        assert_eq!(crate::tmux_argv_word(raw), escaped, "{raw}");
+    }
+}
+
 /// X13: a window selected by id gets the session target the caller holds
 /// (an id, or a whole name), on every `select-window` of the list, at any
 /// depth; an index, a neighbour or a qualified target is left as written.

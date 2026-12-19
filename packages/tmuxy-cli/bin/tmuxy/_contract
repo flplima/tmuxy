@@ -146,6 +146,26 @@ format_literal() {
   printf '%s' "$out$run$run"
 }
 
+# One value word of a tmux client's argv: tmux reads any argument ending in
+# `;` as a command separator and drops the `;`, so `foo;` splits the list.
+# Writing a trailing `;` as `\;` makes tmux keep it as `;`.
+tmux_arg() {
+  case "$1" in
+    *\;) printf '%s\\;' "${1%;}" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+# A free-text operand for a `_run_safe` command string: `--`, then the text
+# `shquote`d (with any trailing `;` escaped for tmux's argv parser). tmux
+# reads a command's options until the first word that does not start with a
+# dash, or until `--`, so a name like `-1` standing where the operand goes
+# would be read as flags and the command refused. A flag's own argument
+# (`-n name`, `-t target`) needs none: tmux takes the next word whole.
+operand() {
+  printf -- '-- %s' "$(shquote "$(tmux_arg "$1")")"
+}
+
 # `$2` (a format) as pane `$1` itself answers it, on stdout. tmux's
 # display-message does not fail for a gone target: it answers for no pane,
 # or for its default one when a client is attached. So the answer carries the

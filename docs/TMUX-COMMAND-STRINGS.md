@@ -26,7 +26,7 @@ Independent of tmux's own expansion, the frontend substitutes `#{pane_id}`, `#{p
 
 ## Free Text Goes After `--`
 
-tmux reads a command's options until the first word that does not start with a dash, or until `--`. Free text standing where a command takes its operand (the data of `set-buffer`, the literal of `send-keys -l`, the new name of `rename-window`, the shell command of `split-window`) is read as flags when it starts with a dash (`-1`, `--help`), and tmux refuses the whole command ("unknown flag -1"). So such text always follows `--`: `operand` in `tmuxy-ui/src/domain/commandHelpers.ts`, `operands` in `tmuxy-core/src/argv.rs`, and `operand` in the CLI's `bin/tmuxy/_lib`. A paste staged in chunks puts `--` before every chunk, since a later one may start with a dash too. A flag's own argument (`-n name`, `-T title`, `-t target`) needs none: tmux takes the next word whole. tmux 3.2a reads options with BSD getopt and 3.3 onward with its own parser, and both end them at `--`. `freeText.test.ts` runs every op through a model of that parser (`tmuxy-ui/src/test/tmuxArgs.ts`): Q6 in [INVARIANTS-CLIENT-MODEL.md](INVARIANTS-CLIENT-MODEL.md). In the CLI's shell scripts the policy check `bin/ci/shell-argv.mjs` fails a tmux call whose first operand is an interpolated value with no `--` before it, and a `basename` or `dirname` without `--`.
+tmux reads a command's options until the first word that does not start with a dash, or until `--`. Free text standing where a command takes its operand (the data of `set-buffer`, the literal of `send-keys -l`, the new name of `rename-window`, the shell command of `split-window`) is read as flags when it starts with a dash (`-1`, `--help`), and tmux refuses the whole command ("unknown flag -1"). So such text always follows `--`: `operand` in `tmuxy-ui/src/domain/commandHelpers.ts`, `operands` in `tmuxy-core/src/argv.rs`, and `operand` in the CLI's `bin/tmuxy/_contract`. A paste staged in chunks puts `--` before every chunk, since a later one may start with a dash too. A flag's own argument (`-n name`, `-T title`, `-t target`) needs none: tmux takes the next word whole. tmux 3.2a reads options with BSD getopt and 3.3 onward with its own parser, and both end them at `--`. `freeText.test.ts` runs every op through a model of that parser (`tmuxy-ui/src/test/tmuxArgs.ts`): Q6 in [INVARIANTS-CLIENT-MODEL.md](INVARIANTS-CLIENT-MODEL.md). In the CLI's shell scripts the policy check `bin/ci/shell-argv.mjs` fails a tmux call whose first operand is an interpolated value with no `--` before it, and a `basename` or `dirname` without `--`.
 
 ## Text tmux Format-Expands
 
@@ -60,12 +60,12 @@ Rule: `packages/tmuxy-cli/bin/tmuxy-cli` resolves the pane it acts on once per i
 
 Through the v86 guest's console (tmux 3.7a on a serial line), `send-keys -l 'text'` format-expands the literal:
 
-| Payload sent | Pane receives |
-| --- | --- |
-| `#{pane_id}` | `%0` (expanded) |
-| `##{pane_id}` | `#%0` (still expanded!) |
+| Payload sent   | Pane receives                               |
+| -------------- | ------------------------------------------- |
+| `#{pane_id}`   | `%0` (expanded)                             |
+| `##{pane_id}`  | `#%0` (still expanded!)                     |
 | `#{not_a_var}` | `#{not_a_var}` (unknown names pass through) |
-| `#(date)` | `#(date)` (command formats not run) |
+| `#(date)`      | `#(date)` (command formats not run)         |
 
 Rule: split the literal into separate `send-keys -l` chunks at every `#`/`{` boundary, so the two characters never share a format context. The router does this for every transport (`split_format_literals` in `packages/tmuxy-core/src/tmux_compat.rs`, applied by `command_router::route_command`); the in-browser guests route through the same function, compiled to wasm. The native control-mode path has not been seen to expand typed text — `tests/1-input-interaction-keys.test.js` ("typed text reaches the shell verbatim") checks it on every tmux the suites run — and one rule for every transport means a tmux that starts expanding is covered already.
 
