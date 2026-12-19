@@ -145,29 +145,49 @@ function SwitcherSegment({
   scope,
   className,
   text,
-}: BuiltinProps & { className: string; text: string }) {
+  label,
+}: BuiltinProps & { className: string; text: string; label: string }) {
   const open = scope.onSwitcher;
+  if (!open) {
+    return (
+      <span className={className} {...attrs}>
+        {text}
+      </span>
+    );
+  }
   return (
-    <span
-      className={`${className}${open ? ' statusline-clickable' : ''}`}
-      onClick={open ? (e) => open(e.currentTarget) : undefined}
+    <button
+      type="button"
+      className={`${className} statusline-clickable`}
+      aria-label={label}
+      aria-haspopup="menu"
+      onClick={(e) => open(e.currentTarget)}
       {...attrs}
     >
       {text}
-    </span>
+    </button>
   );
 }
 
 export function HostSegment(props: BuiltinProps) {
-  return <SwitcherSegment {...props} className="statusline-host" text={props.scope.hostname} />;
+  return (
+    <SwitcherSegment
+      {...props}
+      className="statusline-host"
+      text={props.scope.hostname}
+      label={`${props.scope.hostname}, switch session`}
+    />
+  );
 }
 
 export function SessionSegment(props: BuiltinProps) {
+  const text = `[${props.scope.sessionName}]`;
   return (
     <SwitcherSegment
       {...props}
       className="statusline-session"
-      text={`[${props.scope.sessionName}]`}
+      text={text}
+      label={`${text}, switch session`}
     />
   );
 }

@@ -118,4 +118,20 @@ describe('the hidden input', () => {
     expect(parseFloat(getComputedStyle(input!).fontSize)).toBeGreaterThanOrEqual(16);
     cleanup();
   });
+
+  it('carries an accessible name that tracks the active pane', () => {
+    const cleanup = setupMobileKeyboard(() => {});
+    const input = getMobileInput()!;
+    expect(input.getAttribute('aria-label')).toBe('Terminal input');
+
+    setKeyboardInputTarget(pid('%3'));
+    expect(input.getAttribute('aria-label')).toBe('Terminal input, pane %3');
+
+    setKeyboardInputTarget(null);
+    expect(input.getAttribute('aria-label')).toBe('Terminal input');
+
+    setKeyboardInputTarget(pid('%7'));
+    cleanup();
+    expect(input.getAttribute('aria-label')).toBe('Terminal input');
+  });
 });

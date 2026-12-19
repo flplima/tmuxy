@@ -154,7 +154,13 @@ export const Terminal: React.FC<TerminalProps> = ({
   );
 
   return (
-    <div className="terminal-container" data-testid="terminal" role="log" aria-live="off">
+    <div
+      className="terminal-container"
+      data-testid="terminal"
+      role="log"
+      aria-live="off"
+      aria-label={paneId ? `Terminal output, pane ${paneId}` : 'Terminal output'}
+    >
       <pre
         className={`${TERMINAL_CONTENT} ${selectable ? TERMINAL_SELECTABLE : ''}`}
         aria-hidden="true"

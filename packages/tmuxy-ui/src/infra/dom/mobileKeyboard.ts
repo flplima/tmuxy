@@ -43,6 +43,10 @@ function previewSelection(field: HTMLInputElement) {
   );
 }
 
+function inputAriaLabel(paneId: PaneId | null): string {
+  return paneId ? `Terminal input, pane ${paneId}` : 'Terminal input';
+}
+
 function ensureInput(): HTMLInputElement {
   if (!input) {
     input = document.createElement('input');
@@ -50,6 +54,7 @@ function ensureInput(): HTMLInputElement {
     input.setAttribute('inputmode', 'text');
     // Focused by the app, never by Tab: the page's tab order is the chrome's.
     input.tabIndex = -1;
+    input.setAttribute('aria-label', inputAriaLabel(activePaneId));
     input.autocomplete = 'off';
     input.setAttribute('autocorrect', 'off');
     input.setAttribute('autocapitalize', 'off');
@@ -167,6 +172,7 @@ export function setupMobileKeyboard(
     }
     if (input) {
       input.value = '';
+      input.setAttribute('aria-label', inputAriaLabel(null));
       input.blur();
     }
   };
@@ -178,6 +184,7 @@ export function getMobileInput(): HTMLInputElement | null {
 
 export function setKeyboardInputTarget(paneId: PaneId | null): void {
   activePaneId = paneId;
+  if (input) input.setAttribute('aria-label', inputAriaLabel(paneId));
 }
 
 /**
