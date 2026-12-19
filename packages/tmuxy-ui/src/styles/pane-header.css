@@ -342,7 +342,7 @@
   color: inherit;
   font-size: calc(var(--pane-header-height) * 0.6);
   line-height: 1;
-  opacity: var(--header-close-opacity, 0.5);
+  opacity: var(--header-close-opacity, 0.75);
   transition:
     color var(--transition-fast),
     opacity var(--transition-fast),

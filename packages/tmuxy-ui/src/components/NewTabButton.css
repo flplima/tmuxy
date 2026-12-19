@@ -9,7 +9,7 @@
   background: var(--tab-add-bg);
   border: var(--tab-add-border);
   border-radius: var(--tab-add-radius);
-  color: var(--text-subtle);
+  color: var(--text-quiet);
   font-family: var(--font-mono);
   font-size: calc(var(--tmuxy-font-size, 15px) * 0.95);
   line-height: 1;
@@ -22,7 +22,7 @@
 /* A finger's tap leaves :hover on what it tapped. */
 @media (hover: hover) {
   .tab-add:hover {
-    color: var(--text-muted);
+    color: var(--text-primary);
     background-color: var(--bg-medium);
   }
 }

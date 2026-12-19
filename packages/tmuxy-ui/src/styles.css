@@ -261,7 +261,7 @@
   /* How strong the active pane header's icon and its ✕ are in the title's
      colour, a step quieter than the title by default. */
   --pane-header-icon-opacity-active: 0.7;
-  --pane-header-close-opacity-active: 0.5;
+  --pane-header-close-opacity-active: 0.75;
   /* The veil behind a float or a dialog. */
   --backdrop-bg: rgba(0, 0, 0, 0.6);
   /* A sidebar row's band (the tree's, a list's): its corners. */

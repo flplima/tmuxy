@@ -92,6 +92,7 @@
   background: var(--tab-add-bg);
   border: var(--tab-add-border);
   border-radius: var(--tab-add-radius);
+  color: var(--text-quiet);
   font-family: var(--font-mono);
   font-size: calc(var(--tmuxy-font-size, 15px) * 0.95);
   line-height: 1;
@@ -335,12 +336,12 @@
 }
 
 /* The close is a button in the app, which keeps the browser's own control
-   font rather than the theme's; the header's colour at half strength. */
+   font rather than the theme's; the header's colour at three-quarters strength. */
 .uim-close {
   font: -webkit-small-control;
   font-size: calc(var(--pane-header-height) * 0.6);
   line-height: 1;
-  opacity: var(--uim-close-opacity, 0.5);
+  opacity: var(--uim-close-opacity, 0.75);
 }
 
 /* The text keeps its cells (--pad-x, --pad-y). Dimmed in an inactive pane. */
