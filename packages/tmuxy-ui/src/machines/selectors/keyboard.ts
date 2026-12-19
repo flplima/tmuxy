@@ -170,6 +170,8 @@ export interface KeyContext {
   readonly paletteOpen: boolean;
   /** The pane a scroll view, copy mode or a question applies to; null while the tree holds the keyboard. */
   readonly focusPaneId: PaneId | null;
+  /** The focused pane is on the alternate screen or tracks the mouse, so Escape reaches its program. */
+  readonly focusPaneTakesEscape: boolean;
   /** That pane's client-side copy-mode or scroll-view record. */
   readonly copy: CopyModeState | undefined;
   /** That pane's pending question. */
@@ -206,6 +208,7 @@ export function selectKeyFocusPane(context: AppMachineContext): PaneId | null {
 export function selectKeyContext(context: AppMachineContext): KeyContext {
   const owner = context.keyboardOwner;
   const focusPaneId = selectKeyFocusPane(context);
+  const focusPane = focusPaneId ? context.panes.find((p) => p.tmuxId === focusPaneId) : undefined;
   return {
     enabled: context.appFocused,
     owner,
@@ -219,8 +222,9 @@ export function selectKeyContext(context: AppMachineContext): KeyContext {
     closePending: context.pendingClose !== null,
     paletteOpen: context.palette !== null,
     focusPaneId,
+    focusPaneTakesEscape: Boolean(focusPane?.alternateOn || focusPane?.mouseAnyFlag),
     copy: focusPaneId ? context.copyModeStates[focusPaneId] : undefined,
-    ask: focusPaneId ? paneAskFor(context.panes.find((p) => p.tmuxId === focusPaneId)) : null,
+    ask: focusPane ? paneAskFor(focusPane) : null,
     refusesPaste: (paneId) =>
       context.copyModeStates[paneId]?.mode === 'copy' ||
       paneAskFor(context.panes.find((p) => p.tmuxId === paneId)) !== null,
