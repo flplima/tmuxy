@@ -74,7 +74,7 @@ We use DOM rendering (spans), not canvas or WebGL.
 
 - DOM is simpler and works
 - Native text selection works with DOM
-- Accessibility (screen readers) works with DOM
+- Chrome controls (tabs, menus, palette, status bar) use standard DOM and ARIA; the live terminal grid itself stays `aria-hidden="true"` with `aria-live="off"` so continuous TUI output does not flood screen readers
 - Canvas/WebGL is premature optimization
 
 ### 8. Resuming Processes Across a Restart

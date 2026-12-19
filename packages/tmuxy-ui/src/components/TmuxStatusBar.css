@@ -192,11 +192,22 @@
 
 .statusline-host,
 .statusline-session {
+  appearance: none;
+  background: none;
+  border: none;
+  margin: 0;
   color: var(--text-dark);
   font-family: var(--font-mono);
   font-size: var(--tmuxy-small-font-size);
+  line-height: inherit;
   padding: var(--spacing-md) var(--spacing-lg);
   border-radius: var(--radius-md);
+}
+
+.statusline-host:focus-visible,
+.statusline-session:focus-visible {
+  outline: 1px solid var(--text-dark);
+  outline-offset: -1px;
 }
 
 .statusline-session {

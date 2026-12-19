@@ -58,7 +58,7 @@ async function findChevron(canvasElement: HTMLElement, user: User): Promise<HTML
   await user.click(
     await canvas.findByRole('button', { name: /toggle tree sidebar/i }, { timeout: 8000 }),
   );
-  return canvas.findByRole('button', { name: /switch session/i }, { timeout: 8000 });
+  return canvas.findByRole('button', { name: /^switch session$/i }, { timeout: 8000 });
 }
 
 const currentSession = () => appContext().sessionName;
@@ -142,7 +142,9 @@ export const TypingFiltersTheList: Story = {
     await user.keyboard('{Enter}');
     await switcherClosed();
 
-    await user.click(await within(canvasElement).findByRole('button', { name: /switch session/i }));
+    await user.click(
+      await within(canvasElement).findByRole('button', { name: /^switch session$/i }),
+    );
     await waitForSwitcher();
     await user.keyboard('{Escape}');
     await switcherClosed();
