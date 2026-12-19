@@ -41,10 +41,10 @@ On macOS, use the usual Cmd+V to paste images.
 
 | Id | Feature | Mouse / UI | Menu | Keybinding | CLI | MCP | Config / Tag | Enforced by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A1 | Status | — | — | — | `tmuxy info` | `status` | — | `tests/cli/cli-info.test.js` |
+| A1 | Status | — | — | — | `tmuxy info` | `status` | — | `tests/cli/cli-info.test.js`; `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes` |
 | A2 | The agent guide | — | — | — | `tmuxy skill` | no: the CLI's guide; tools describe themselves | — | `tests/cli/cli-help.test.js` |
 | A3 | Coding agents' hooks and skill | — | — | — | `tmuxy agent install` `tmuxy agent uninstall` `tmuxy agent status` | no: machine setup, run by a person | — | `tests/cli/cli-agent.test.js` |
-| A4 | The MCP endpoint | — | — | — | `tmuxy mcp` | no: prints the endpoint a client already has | — | `tests/19-mcp.test.js` |
+| A4 | The MCP endpoint | — | — | — | `tmuxy mcp` | no: prints the endpoint a client already has | — | `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes`, `› a float and a preview open over the tab, the keyboard stays with the user, and both close`, `› a tab opens in the strip without taking the keyboard, its panes and screen are read back, and closing its pane removes it` |
 | A5 | A safe raw tmux command | — | — | — | `tmuxy run` | — | — | `tests/cli/cli-run.test.js` |
 | A6 | Reap orphan shells | — | — | — | `tmuxy cleanup` | no: machine setup, run by a person | — | `tests/cli/cli-cleanup.test.js` |
 | A7 | The web server | — | — | — | `tmuxy server` `tmuxy server install` `tmuxy server uninstall` `tmuxy server status` | no: machine setup, run by a person | — | `tests/cli/cli-server.test.js` |

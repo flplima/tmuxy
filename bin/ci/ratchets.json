@@ -40,7 +40,6 @@
     "tests/17-plugins.test.js": 2,
     "tests/18-plugin-guards.test.js": 4,
     "tests/18-plugin-links-keys-themes.test.js": 2,
-    "tests/19-mcp.test.js": 3,
     "tests/2-layout-navigation-float-minimize.test.js": 5,
     "tests/2-layout-navigation-float-scope.test.js": 1,
     "tests/2-layout-navigation-float.test.js": 4,
@@ -82,7 +81,7 @@
   "enforcers": {
     "invariantsUncovered": 19,
     "featuresUncovered": 5,
-    "featuresFileOnly": 91
+    "featuresFileOnly": 79
   },
   "mcpUndecided": 41
 }

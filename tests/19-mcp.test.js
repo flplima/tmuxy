@@ -15,6 +15,7 @@ const {
   waitForTerminalText,
   waitForCondition,
   waitUntil,
+  settled,
 } = require('./helpers');
 const fs = require('fs');
 const os = require('os');
@@ -63,8 +64,35 @@ async function paneBox(page, paneId) {
     const r = document
       .querySelector(`[data-pane-id="${id}"] [role="log"]`)
       ?.getBoundingClientRect();
-    return r && r.width > 0 && r.height > 0 ? { width: r.width, height: r.height } : null;
+    if (!r || r.width <= 0 || r.height <= 0) return null;
+    return {
+      left: r.left,
+      top: r.top,
+      right: r.right,
+      bottom: r.bottom,
+      width: r.width,
+      height: r.height,
+    };
   }, paneId);
+}
+
+/** A tab's box and label in the strip, or null when it is not drawn. */
+async function tabBox(page, tabId) {
+  return page.evaluate((id) => {
+    const el = document.querySelector(`.tab-list .tab-name[data-window-id="${id}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return null;
+    const label = el.querySelector('.tab-name-label');
+    const lr = label?.getBoundingClientRect();
+    return {
+      width: r.width,
+      height: r.height,
+      label: label?.textContent?.trim() ?? '',
+      labelVisible: Boolean(lr && lr.width > 0 && lr.height > 0),
+      active: el.getAttribute('aria-selected') === 'true',
+    };
+  }, tabId);
 }
 
 /** The question drawn over a pane, once its words can be read: its lines. */
@@ -89,17 +117,61 @@ describeE2E('Scenario: an MCP client sees and drives the session', {}, (ctx) => 
     await waitForShellPrompt(page);
     const agent = await mcpClient(ctx.session.name);
 
-    // 1. Eyes: the agent sees the one pane the user sees.
+    // 1. Eyes: the agent sees the one pane and session status the user sees.
     const { panes } = await agent.call('pane_list');
     expect(panes).toHaveLength(1);
     const userPane = panes[0].id;
     expect(panes[0].active).toBe(true);
+    expect(panes[0].kind).toBe('tab');
+    const initialStatus = await agent.call('status');
+    expect(initialStatus).toMatchObject({
+      session: ctx.session.name,
+      activePane: userPane,
+      tabs: 1,
+      panes: 1,
+      readOnly: false,
+    });
+    expect(initialStatus.tmuxVersion).toBeTruthy();
+    expect(initialStatus.viewers).toBeGreaterThanOrEqual(1);
 
-    // 2. A split, drawn on the page, with the keyboard left where it was.
+    // 2. Splits right and down, drawn on the page in those positions, with the
+    //    keyboard left where it was.
     const { paneId } = await agent.call('pane_split', { direction: 'right' });
     await waitForPaneCount(page, 2);
-    await waitForCondition(page, () => paneBox(page, paneId), 15000, `${paneId} to be drawn`);
-    expect((await agent.call('status')).activePane).toBe(userPane);
+    const rightBox = await waitUntil(() => paneBox(page, paneId), {
+      what: `${paneId} to be drawn`,
+      deadline: 15000,
+    });
+    const userBox = await waitUntil(() => paneBox(page, userPane), {
+      what: `${userPane} to stay drawn`,
+    });
+    expect(rightBox.left).toBeGreaterThanOrEqual(userBox.right - 2);
+    const statusAfterRight = await agent.call('status');
+    expect(statusAfterRight.activePane).toBe(userPane);
+    expect(statusAfterRight.panes).toBe(2);
+
+    const { paneId: downId } = await agent.call('pane_split', {
+      pane: paneId,
+      direction: 'down',
+      command: 'echo mcp-down-ok; exec sleep 600',
+    });
+    await waitForPaneCount(page, 3);
+    const downBox = await waitUntil(() => paneBox(page, downId), {
+      what: `${downId} to be drawn`,
+      deadline: 15000,
+    });
+    const upperBox = await waitUntil(() => paneBox(page, paneId), {
+      what: `${paneId} above ${downId}`,
+    });
+    expect(downBox.top).toBeGreaterThanOrEqual(upperBox.bottom - 2);
+    await waitForTerminalText(page, 'mcp-down-ok', 20000, {
+      scope: `[data-pane-id="${downId}"]`,
+    });
+    const statusAfterDown = await agent.call('status');
+    expect(statusAfterDown.activePane).toBe(userPane);
+    const killedDown = await agent.call('pane_kill', { pane: downId });
+    expect(killedDown).toEqual({ paneId: downId, killed: true });
+    await waitForPaneCount(page, 2);
 
     // 3. Hands, with the user's permission. The send blocks on the question,
     //    which is drawn over the target pane naming the agent and the keys.
@@ -130,6 +202,13 @@ describeE2E('Scenario: an MCP client sees and drives the session', {}, (ctx) => 
       timeout_seconds: 10,
     });
     expect(seen.line).toBe('mcp-e2e-#{ok}');
+    const captured = await agent.call('pane_capture', { pane: paneId });
+    expect(captured.paneId).toBe(paneId);
+    expect(captured.text).toContain('mcp-e2e-#{ok}');
+    expect(captured.width).toBeGreaterThan(0);
+    expect(captured.height).toBeGreaterThan(0);
+    expect(captured.cursor.x).toBeGreaterThanOrEqual(0);
+    expect(captured.cursor.y).toBeGreaterThanOrEqual(0);
 
     // 5. Into a program the user allowed (`@tmuxy-send-allow-into`, meant for
     //    an agent's prompt): no question, the keys land at once. The pane runs
@@ -147,16 +226,22 @@ describeE2E('Scenario: an MCP client sees and drives the session', {}, (ctx) => 
         scope: `[data-pane-id="${paneId}"]`,
         notOnLineWith: 'echo',
       });
-      expect(await page.$(`[data-pane-ask="${paneId}"]`)).toBeNull();
+      const askShown = await settled(
+        () =>
+          page.evaluate((id) => document.querySelector(`[data-pane-ask="${id}"]`) !== null, paneId),
+        { what: `no ask overlay over ${paneId}` },
+      );
+      expect(askShown).toBe(false);
     } finally {
       // Global options outlive the test on the shared server.
       ctx.session.runAsOperator('set -gu @tmuxy-send-allow-into');
     }
 
     // 6. Closed, and gone from the page.
-    await agent.call('pane_kill', { pane: paneId });
+    const killed = await agent.call('pane_kill', { pane: paneId });
+    expect(killed).toEqual({ paneId, killed: true });
     await waitForPaneCount(page, 1);
-    expect(await paneBox(page, userPane)).not.toBeNull();
+    await waitUntil(() => paneBox(page, userPane), { what: `${userPane} to stay drawn` });
   }, 180000);
 
   test('a float and a preview open over the tab, the keyboard stays with the user, and both close', async () => {
@@ -176,7 +261,13 @@ describeE2E('Scenario: an MCP client sees and drives the session', {}, (ctx) => 
       command: 'echo mcp-float-ok; exec sleep 600',
       position: 'right',
     });
-    await waitForCondition(page, () => paneBox(page, floatId), 20000, `${floatId} to be drawn`);
+    const drawerBox = await waitUntil(() => paneBox(page, floatId), {
+      what: `${floatId} to be drawn`,
+      deadline: 20000,
+    });
+    const viewport = page.viewportSize();
+    expect(drawerBox.right).toBeGreaterThanOrEqual(viewport.width - 40);
+    expect(drawerBox.left).toBeGreaterThan(0);
     await waitForTerminalText(page, 'mcp-float-ok', 20000, {
       scope: `[data-pane-id="${floatId}"]`,
     });
@@ -236,5 +327,112 @@ describeE2E('Scenario: an MCP client sees and drives the session', {}, (ctx) => 
       fs.rmSync(dir, { recursive: true, force: true });
     }
     await waitUntil(() => paneBox(page, userPane), { what: `${userPane} to stay drawn` });
+  }, 120000);
+
+  test('a tab opens in the strip without taking the keyboard, its panes and screen are read back, and closing its pane removes it', async () => {
+    const { page } = ctx;
+    await ctx.setupPage();
+    await waitForShellPrompt(page);
+    const agent = await mcpClient(ctx.session.name);
+
+    // 1. One tab to start, active in both tab_list and the tab strip.
+    const startStatus = await agent.call('status');
+    const origTab = startStatus.activeTab;
+    const origPane = startStatus.activePane;
+    const { tabs: beforeTabs } = await agent.call('tab_list');
+    expect(beforeTabs).toHaveLength(1);
+    expect(beforeTabs[0]).toMatchObject({ id: origTab, active: true, panes: 1 });
+    const origTabShown = await waitUntil(() => tabBox(page, origTab), {
+      what: `${origTab} in the tab strip`,
+    });
+    expect(origTabShown.active).toBe(true);
+
+    // 2. Open a named background tab running a command that fills scrollback.
+    const { tabId } = await agent.call('tab_create', {
+      name: 'mcp-bg',
+      command:
+        'i=1; while [ $i -le 80 ]; do echo mcp-tab-line-$i; i=$((i+1)); done; echo mcp-tab-ready; exec sleep 600',
+    });
+    expect(tabId).toMatch(/^@\d+$/);
+    const bgTabShown = await waitUntil(
+      async () => {
+        const box = await tabBox(page, tabId);
+        return box && box.label === 'mcp-bg' && box.labelVisible ? box : null;
+      },
+      { what: `tab ${tabId} ("mcp-bg") drawn in the strip`, deadline: 15000 },
+    );
+    expect(bgTabShown.active).toBe(false);
+
+    // Focus stays on the original tab and pane.
+    const afterCreate = await agent.call('status');
+    expect(afterCreate).toMatchObject({
+      activeTab: origTab,
+      activePane: origPane,
+      tabs: 2,
+      panes: 2,
+    });
+    const { tabs: twoTabs } = await agent.call('tab_list');
+    expect(twoTabs).toHaveLength(2);
+    expect(twoTabs.find((t) => t.id === origTab)).toMatchObject({ active: true, panes: 1 });
+    expect(twoTabs.find((t) => t.id === tabId)).toMatchObject({
+      name: 'mcp-bg',
+      active: false,
+      panes: 1,
+    });
+    await waitUntil(() => paneBox(page, origPane), { what: `${origPane} to stay drawn` });
+
+    // 3. List only the new tab's panes, wait for its output, and capture both
+    //    its visible screen and its scrollback while it is in the background.
+    const { panes: bgPanes } = await agent.call('pane_list', { tab: tabId });
+    expect(bgPanes).toHaveLength(1);
+    const bgPane = bgPanes[0];
+    expect(bgPane).toMatchObject({ tab: tabId, active: false, kind: 'tab' });
+
+    const matched = await agent.call('pane_wait_for', {
+      pane: bgPane.id,
+      pattern: '^mcp-tab-ready$',
+      timeout_seconds: 15,
+    });
+    expect(matched).toMatchObject({ paneId: bgPane.id, line: 'mcp-tab-ready' });
+
+    const screen = await agent.call('pane_capture', { pane: bgPane.id });
+    expect(screen.paneId).toBe(bgPane.id);
+    expect(screen.text).toContain('mcp-tab-ready');
+    expect(screen.width).toBeGreaterThan(0);
+    expect(screen.height).toBeGreaterThan(0);
+    expect(screen.cursor.x).toBeGreaterThanOrEqual(0);
+    expect(screen.cursor.y).toBeGreaterThanOrEqual(0);
+
+    const withHistory = await agent.call('pane_capture', { pane: bgPane.id, scrollback: 200 });
+    expect(withHistory.text).toContain('mcp-tab-line-1');
+    expect(withHistory.text).toContain('mcp-tab-ready');
+
+    // 4. Clicking the new tab in the strip renders its pane and output;
+    //    clicking back returns to the original pane.
+    await page.click(`.tab-list .tab-name[data-window-id="${tabId}"] .tab-name-label`);
+    await waitUntil(() => paneBox(page, bgPane.id), {
+      what: `${bgPane.id} drawn after switching to ${tabId}`,
+      deadline: 15000,
+    });
+    await waitForTerminalText(page, 'mcp-tab-ready', 15000, {
+      scope: `[data-pane-id="${bgPane.id}"]`,
+    });
+    await page.click(`.tab-list .tab-name[data-window-id="${origTab}"] .tab-name-label`);
+    await waitUntil(() => paneBox(page, origPane), {
+      what: `${origPane} drawn after switching back`,
+      deadline: 15000,
+    });
+
+    // 5. Closing its pane removes the tab from the strip and tab_list.
+    const killed = await agent.call('pane_kill', { pane: bgPane.id });
+    expect(killed).toEqual({ paneId: bgPane.id, killed: true });
+    await waitUntil(async () => (await tabBox(page, tabId)) === null, {
+      what: `tab ${tabId} to leave the strip`,
+      deadline: 15000,
+    });
+    const { tabs: afterKill } = await agent.call('tab_list');
+    expect(afterKill).toHaveLength(1);
+    expect(afterKill[0].id).toBe(origTab);
+    await waitUntil(() => paneBox(page, origPane), { what: `${origPane} to stay drawn` });
   }, 120000);
 });
