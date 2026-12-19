@@ -23,36 +23,40 @@
 }
 
 /* A float holding a pane group: as a group's card
-   (styles/pane-group-edge.css), no line over its header, and its side beside
-   the header stays only by the member shown, so no part of its frame lies on
-   a parked member's tab. What it draws outside its frame (its shadow) is
-   kept at the sides and below. */
+   (styles/pane-group-edge.css), its focus frame is drawn on `::before` below
+   the header, while the tabs draw the header's own top and end lines (focus
+   colour on the member shown, quiet edge on parked members). The outer
+   container keeps its shadow unclipped, and `.float-container` clips the
+   header and terminal to the float's rounded border box while letting the
+   tabs' lines sit on the frame's edge. */
 .float-modal .modal-container:has(.pane-tabs-group) {
+  --pane-edge-width: var(--pane-line);
+  --group-box-top: calc(-1 * var(--pane-line));
+  --group-edge-outset: var(--pane-line);
+  --group-edge-radius: var(--radius-md);
   --group-cut-bottom: calc(var(--pane-line) + var(--pane-header-height) - var(--pane-edge-width));
-  --group-side-left: var(--pane-line);
-  --group-side-right: var(--pane-line);
-  clip-path: polygon(
-    var(--group-side-left) var(--pane-line),
-    calc(100% - var(--group-side-right)) var(--pane-line),
-    calc(100% - var(--group-side-right)) var(--group-cut-bottom),
-    100% var(--group-cut-bottom),
-    100% -100vmax,
-    calc(100% + 100vmax) -100vmax,
-    calc(100% + 100vmax) calc(100% + 100vmax),
-    -100vmax calc(100% + 100vmax),
-    -100vmax -100vmax,
-    0 -100vmax,
-    0 var(--group-cut-bottom),
-    var(--group-side-left) var(--group-cut-bottom)
-  );
+  border-color: transparent;
+  overflow: visible;
 }
 
-.float-modal .modal-container:has(.pane-tabs-group > .pane-tab-selected:first-child) {
-  --group-side-left: 0px;
+.float-modal .modal-container:has(.pane-tabs-group)::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--pane-line));
+  box-sizing: border-box;
+  border: var(--pane-line) solid var(--pane-focus-border);
+  border-radius: inherit;
+  pointer-events: none;
+  clip-path: inset(var(--group-cut-bottom) 0 0 0);
 }
 
-.float-modal .modal-container:has(.pane-tabs-group > .pane-tab-selected:last-child) {
-  --group-side-right: 0px;
+.float-modal .modal-container:has(.pane-tabs-group) > .float-container {
+  overflow: visible;
+  clip-path: inset(calc(-1 * var(--pane-line)) round var(--radius-md));
+}
+
+.float-modal .modal-container:has(.pane-tabs-group) .pane-tabs-group {
+  overflow: visible;
 }
 
 /* Closed: it fades back to the size it opened from, faster, speeding up. */
