@@ -141,7 +141,7 @@ fn own_command() -> Result<(PathBuf, Option<&'static str>)> {
 }
 
 fn tmux(argv: &[String]) -> Result<String> {
-    crate::session::tmux_output(argv).map_err(|e| PluginError::Invalid(e.to_string()))
+    crate::session::tmux_output(argv).map_err(PluginError::from)
 }
 
 fn describe_pane(pane: &str) -> Result<(Target, PaneInfo)> {
@@ -152,7 +152,10 @@ fn describe_pane(pane: &str) -> Result<(Target, PaneInfo)> {
         pane.into(),
         "#{pane_id}\t#{window_id}\t#{session_id}\t#{window_width}\t#{window_height}\t#{session_name}\t#{pane_current_command}\t#{pane_current_path}".into(),
     ])
-    .map_err(|_| PluginError::NotFound(format!("no pane {pane}")))?;
+    .map_err(|e| match e {
+        PluginError::NoServer(_) => e,
+        _ => PluginError::NotFound(format!("no pane {pane}")),
+    })?;
     let line = out.lines().next().unwrap_or_default();
     // The pane's own answer only: tmux answers a closed pane's read for its
     // default pane, or for none.

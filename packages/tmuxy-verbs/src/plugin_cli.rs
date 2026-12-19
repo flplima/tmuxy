@@ -307,10 +307,19 @@ fn action(
             None => 1,
         };
         if json {
-            println!(
-                "{}",
-                serde_json::json!({ "ok": status == 0, "pane": opened.pane, "status": status })
-            );
+            if status == 0 {
+                println!(
+                    "{}",
+                    serde_json::json!({ "ok": true, "pane": opened.pane, "status": 0 })
+                );
+            } else {
+                let error = format!("{plugin}:{action} exited with status {status}");
+                let fields = [
+                    ("pane", serde_json::json!(opened.pane).to_string()),
+                    ("status", status.to_string()),
+                ];
+                cli_json::Answer::new(true).fail_with(status, &error, &fields);
+            }
         }
         std::process::exit(status);
     }

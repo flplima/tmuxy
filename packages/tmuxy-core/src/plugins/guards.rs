@@ -19,6 +19,7 @@ use serde::Serialize;
 use super::invoke::{context_value, plugin_command, plugin_env, Context, PaneInfo, Trigger};
 use super::manifest::{Guard, GuardEvent};
 use super::registry::{Installed, Registry};
+use super::{PluginError, Result};
 use crate::paths::Layout;
 
 /// How long a guard may take before it is killed and counted as an objection.
@@ -109,9 +110,16 @@ pub fn parse_panes(event: GuardEvent, target: &str, rows: &str) -> Option<Closin
 /// Read what `target` (a pane id for `pane.close`; a tab or a pane in it for
 /// `tab.close`) would end, with a plain `list-panes` read: what a CLI verb
 /// may run with control mode attached.
-pub fn describe(event: GuardEvent, target: &str) -> Option<Closing> {
-    let rows = crate::session::tmux_output(&list_panes(target)).ok()?;
+pub fn describe(event: GuardEvent, target: &str) -> Result<Closing> {
+    let rows =
+        crate::session::tmux_output(&list_panes(target)).map_err(|e| {
+            match PluginError::from(e) {
+                no_server @ PluginError::NoServer(_) => no_server,
+                _ => PluginError::NotFound(format!("no pane or tab {target}")),
+            }
+        })?;
     parse_panes(event, target, &rows)
+        .ok_or_else(|| PluginError::NotFound(format!("no pane or tab {target}")))
 }
 
 /// The `list-panes` whose rows [`parse_panes`] reads, as argv.
