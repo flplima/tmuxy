@@ -272,7 +272,7 @@ fn action(
         TriggerArg::Key => Trigger::Key,
     };
     let pane = pane
-        .or_else(|| std::env::var("TMUX_PANE").ok())
+        .or_else(tmuxy_core::run_shell::caller_pane)
         .filter(|p| invoke::is_pane_id(p))
         .ok_or_else(|| usage("no pane to act on: pass --pane %<id>, or run it in a pane"))?;
     let request = OpenRequest {

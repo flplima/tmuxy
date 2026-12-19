@@ -109,6 +109,35 @@ if [ -n "${TMUX_PANE:-}" ] && ! [[ "$TMUX_PANE" =~ ^%[0-9]+$ ]]; then
   unset TMUX_PANE
 fi
 
+# A TMUX_PANE belongs to the server $TMUX names. When TMUX_SOCKET targets
+# another server (another name, path, or TMUX_TMPDIR), the same %N there is a
+# bystander's pane: drop TMUX_PANE and TMUXY_CALLER_PANE and warn on stderr.
+if [ -n "${TMUX:-}" ] && { [ -n "${TMUX_PANE:-}" ] || [ -n "${TMUXY_CALLER_PANE:-}" ]; }; then
+  _tmux_env_sock="${TMUX%%,*}"
+  _es="$_tmux_env_sock"
+  case "$_es" in /private/tmp/*) _es="${_es#/private}" ;; esac
+  case "$TMUX_SOCKET" in
+    */*)
+      _ts="$TMUX_SOCKET"
+      case "$_ts" in /private/tmp/*) _ts="${_ts#/private}" ;; esac
+      ;;
+    *)
+      _td="${TMUX_TMPDIR:-/tmp}"
+      _td="${_td%/}"
+      case "$_td" in /private/tmp|/private/tmp/*) _td="${_td#/private}" ;; esac
+      _ts="$_td/tmux-${UID:-$(id -u)}/$TMUX_SOCKET"
+      unset _td
+      ;;
+  esac
+  if [ "$_es" != "$_ts" ]; then
+    _p="${TMUX_PANE:-$TMUXY_CALLER_PANE}"
+    echo "tmuxy: ignoring TMUX_PANE=$_p: it is a pane of the tmux server at $_tmux_env_sock, not of socket '$TMUX_SOCKET'" >&2
+    unset TMUX TMUX_PANE TMUXY_CALLER_PANE
+    unset _p
+  fi
+  unset _tmux_env_sock _es _ts
+fi
+
 # The tmux binary: TMUX_BIN when set (as tmuxy-core's `tmux_path()` reads it,
 # so a side-installed tmux is used end to end), else the one on PATH.
 TMUX_BIN="${TMUX_BIN:-tmux}"

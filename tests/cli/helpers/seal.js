@@ -119,7 +119,7 @@ function seal() {
  * in the suite's directory, where nothing listens.
  */
 function playedTmux(socket = suite().socket) {
-  return `${path.join(suite().tmpdir, socket)},4242,0`;
+  return `${path.join(suite().tmpdir, `tmux-${process.getuid()}`, socket)},4242,0`;
 }
 
 /** Where a sealed module keeps the way back, and how a second seal knows. */

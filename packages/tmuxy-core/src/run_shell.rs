@@ -11,9 +11,12 @@
 //! in view mode swallows every key typed into it.
 
 use std::path::Path;
+use std::sync::Once;
 
 use crate::argv::{run_shell_line, run_shell_word};
 use crate::paths::Layout;
+
+static WARNED_CROSS_SOCKET: Once = Once::new();
 
 /// What the command printed and its exit status.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,13 +39,102 @@ pub enum RunShellError {
     Failed(String),
 }
 
+fn normalize_tmp_prefix(path: &str) -> &str {
+    if path == "/private/tmp" || path.starts_with("/private/tmp/") {
+        &path["/private".len()..]
+    } else {
+        path
+    }
+}
+
+fn current_uid() -> u32 {
+    #[cfg(unix)]
+    {
+        // SAFETY: getuid() has no preconditions.
+        unsafe { libc::getuid() }
+    }
+    #[cfg(not(unix))]
+    {
+        0
+    }
+}
+
+/// Whether the socket path in `$TMUX` (`<path>,<pid>,<idx>`) refers to the
+/// same tmux server as `socket` (under `tmux_tmpdir` and `uid` when `socket`
+/// is a `-L` name rather than a `-S` path).
+pub fn tmux_env_matches_socket(
+    tmux_env: &str,
+    socket: &str,
+    tmux_tmpdir: Option<&str>,
+    uid: u32,
+) -> bool {
+    let env_sock = tmux_env.split(',').next().unwrap_or("");
+    if env_sock.is_empty() {
+        return true;
+    }
+    let env_norm = normalize_tmp_prefix(env_sock);
+    if crate::session::is_socket_path(socket) {
+        return env_norm == normalize_tmp_prefix(socket);
+    }
+    let base = tmux_tmpdir
+        .filter(|dir| !dir.is_empty())
+        .unwrap_or("/tmp")
+        .trim_end_matches('/');
+    let base_norm = normalize_tmp_prefix(base);
+    let expected = format!("{base_norm}/tmux-{uid}/{socket}");
+    env_norm == expected
+}
+
+fn resolve_caller_pane(
+    pane: Option<&str>,
+    tmux_env: Option<&str>,
+    socket: &str,
+    tmux_tmpdir: Option<&str>,
+    uid: u32,
+) -> Result<Option<String>, String> {
+    let Some(pane) = pane.filter(|p| crate::PaneId::parse(p).is_ok()) else {
+        return Ok(None);
+    };
+    let Some(tmux_env) = tmux_env.filter(|t| !t.is_empty()) else {
+        return Ok(Some(pane.to_string()));
+    };
+    if tmux_env_matches_socket(tmux_env, socket, tmux_tmpdir, uid) {
+        return Ok(Some(pane.to_string()));
+    }
+    let env_sock = tmux_env.split(',').next().unwrap_or("");
+    Err(format!(
+        "tmuxy: ignoring TMUX_PANE={pane}: it is a pane of the tmux server at {env_sock}, not of socket '{socket}'"
+    ))
+}
+
+/// Read a pane-id environment variable (`var`, e.g. `TMUX_PANE` or
+/// `TMUXY_CALLER_PANE`), dropping it with a once-per-process stderr warning
+/// when `$TMUX` disagrees with [`crate::session::tmux_socket`].
+pub fn caller_pane_from_var(var: &str) -> Option<String> {
+    let pane = std::env::var(var).ok();
+    let tmux_env = std::env::var("TMUX").ok();
+    let socket = crate::session::tmux_socket();
+    let tmux_tmpdir = std::env::var("TMUX_TMPDIR").ok();
+    match resolve_caller_pane(
+        pane.as_deref(),
+        tmux_env.as_deref(),
+        &socket,
+        tmux_tmpdir.as_deref(),
+        current_uid(),
+    ) {
+        Ok(pane) => pane,
+        Err(warning) => {
+            WARNED_CROSS_SOCKET.call_once(|| eprintln!("{warning}"));
+            None
+        }
+    }
+}
+
 /// The pane the caller runs in, as tmuxy-cli resolved it (`TMUX_PANE`):
 /// what a target-less command means, since the client inside `run-shell` is
-/// attached to nothing.
+/// attached to nothing. Dropped when `$TMUX` disagrees with `TMUX_SOCKET`.
 pub fn caller_pane() -> Option<String> {
-    std::env::var("TMUX_PANE")
-        .ok()
-        .filter(|pane| crate::PaneId::parse(pane).is_ok())
+    caller_pane_from_var("TMUX_PANE")
 }
 
 /// Run one tmux command list (`;` as its own argument) inside `run-shell`
@@ -149,6 +241,128 @@ mod tests {
                 &words(&["kill-server"])
             ),
             "tmux -L tmuxy kill-server"
+        );
+    }
+
+    #[test]
+    fn caller_pane_keeps_pane_for_matching_named_and_path_sockets() {
+        assert_eq!(
+            resolve_caller_pane(
+                Some("%3"),
+                Some("/tmp/tmux-1000/tmuxy,123,0"),
+                "tmuxy",
+                None,
+                1000,
+            ),
+            Ok(Some("%3".into())),
+        );
+        assert_eq!(
+            resolve_caller_pane(
+                Some("%3"),
+                Some("/private/tmp/tmux-501/tmuxy,123,0"),
+                "tmuxy",
+                None,
+                501,
+            ),
+            Ok(Some("%3".into())),
+        );
+        assert_eq!(
+            resolve_caller_pane(
+                Some("%3"),
+                Some("/tmp/custom/tmux-1000/tmuxy,123,0"),
+                "tmuxy",
+                Some("/tmp/custom/"),
+                1000,
+            ),
+            Ok(Some("%3".into())),
+        );
+        assert_eq!(
+            resolve_caller_pane(
+                Some("%3"),
+                Some("/var/run/tmuxy.sock,42,0"),
+                "/var/run/tmuxy.sock",
+                None,
+                1000,
+            ),
+            Ok(Some("%3".into())),
+        );
+        assert_eq!(
+            resolve_caller_pane(
+                Some("%3"),
+                Some("/private/tmp/my.sock,42,0"),
+                "/tmp/my.sock",
+                None,
+                501,
+            ),
+            Ok(Some("%3".into())),
+        );
+    }
+
+    #[test]
+    fn caller_pane_drops_pane_and_warns_when_socket_or_tmpdir_disagrees() {
+        let mismatch_name = resolve_caller_pane(
+            Some("%7"),
+            Some("/tmp/tmux-1000/other,123,0"),
+            "tmuxy",
+            None,
+            1000,
+        )
+        .unwrap_err();
+        assert!(mismatch_name.contains("ignoring TMUX_PANE=%7"));
+        assert!(mismatch_name.contains("/tmp/tmux-1000/other"));
+        assert!(mismatch_name.contains("socket 'tmuxy'"));
+
+        let mismatch_path = resolve_caller_pane(
+            Some("%7"),
+            Some("/tmp/dir-a/tmuxy,123,0"),
+            "/tmp/dir-b/tmuxy",
+            None,
+            1000,
+        )
+        .unwrap_err();
+        assert!(mismatch_path.contains("ignoring TMUX_PANE=%7"));
+        assert!(mismatch_path.contains("/tmp/dir-a/tmuxy"));
+
+        let mismatch_tmpdir = resolve_caller_pane(
+            Some("%7"),
+            Some("/tmp/tmux-1000/tmuxy,123,0"),
+            "tmuxy",
+            Some("/tmp/custom"),
+            1000,
+        )
+        .unwrap_err();
+        assert!(mismatch_tmpdir.contains("ignoring TMUX_PANE=%7"));
+
+        let custom_env_default_tmpdir = resolve_caller_pane(
+            Some("%7"),
+            Some("/tmp/custom/tmux-1000/tmuxy,123,0"),
+            "tmuxy",
+            None,
+            1000,
+        )
+        .unwrap_err();
+        assert!(custom_env_default_tmpdir.contains("ignoring TMUX_PANE=%7"));
+    }
+
+    #[test]
+    fn caller_pane_keeps_pane_when_tmux_unset_and_ignores_invalid_ids() {
+        assert_eq!(
+            resolve_caller_pane(Some("%9"), None, "tmuxy", None, 1000),
+            Ok(Some("%9".into())),
+        );
+        assert_eq!(
+            resolve_caller_pane(Some("%9"), Some(""), "tmuxy", None, 1000),
+            Ok(Some("%9".into())),
+        );
+        assert_eq!(
+            resolve_caller_pane(
+                Some("not-a-pane"),
+                Some("/tmp/tmux-1000/other,1,0"),
+                "tmuxy",
+                None,
+                1000,
+            ),
+            Ok(None),
         );
     }
 }

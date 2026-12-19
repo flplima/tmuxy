@@ -273,10 +273,7 @@ pub fn cli_command(dirs: &Layout, verb: &str, args: &[String]) -> Result<std::pr
         .verb(verb)
         .ok_or_else(|| PluginError::NotFound(format!("no plugin has the verb {verb:?}")))?;
     let program = resolve_command(&plugin.root, &cli.command)?;
-    let pane = std::env::var("TMUXY_CALLER_PANE")
-        .ok()
-        .filter(|p| is_pane_id(p))
-        .unwrap_or_default();
+    let pane = crate::run_shell::caller_pane_from_var("TMUXY_CALLER_PANE").unwrap_or_default();
     let context = context_json(
         dirs,
         plugin,
