@@ -26,7 +26,7 @@ describe('a folder holding # is the folder tmux starts in', () => {
       const { exitCode, tmuxCalls } = runCLI(['session', 'new', 'h', '--cwd', folder]);
       expect(exitCode).toBe(0);
       expect(runShells(tmuxCalls)).toEqual([
-        `tmux -L ${SOCKET} new-session -d -s 'h' -c '${folder.replace('#', '####')}'`,
+        `tmux -L ${SOCKET} -u new-session -d -s 'h' -c '${folder.replace('#', '####')}'`,
       ]);
     } finally {
       fs.rmSync(parent, { recursive: true, force: true });
@@ -58,7 +58,7 @@ describe('a folder holding # is the folder tmux starts in', () => {
     const split = runCLI(['pane', 'split', '-h'], { env });
     expect(split.exitCode).toBe(0);
     expect(runShells(split.tmuxCalls)).toEqual([
-      `TMUX_PANE=%1 tmux -L ${SOCKET} splitw -h -t %1 -c '/tmp/a####Sb\\;' -P -F '##{pane_id}'`,
+      `TMUX_PANE=%1 tmux -L ${SOCKET} -u splitw -h -t %1 -c '/tmp/a####Sb\\;' -P -F '##{pane_id}'`,
     ]);
 
     const run = runCLI(['pane', 'run', '--focus=false', '--', 'true'], { env });

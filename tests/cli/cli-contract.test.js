@@ -91,7 +91,7 @@ describe('label targets', () => {
       env: { MOCK_TMUX_LABELS: LABELS },
     });
     expect(exitCode).toBe(0);
-    expect(runShells(tmuxCalls)).toEqual([`tmux -L ${SOCKET} killp -t '%4'`]);
+    expect(runShells(tmuxCalls)).toEqual([`tmux -L ${SOCKET} -u killp -t '%4'`]);
     expect(JSON.parse(stdout)).toEqual({ ok: true, paneId: '%4' });
   });
 
@@ -100,7 +100,7 @@ describe('label targets', () => {
       env: { MOCK_TMUX_LABELS: LABELS },
     });
     expect(exitCode).toBe(0);
-    expect(runShells(tmuxCalls)).toEqual([`tmux -L ${SOCKET} selectp -t '%5'`]);
+    expect(runShells(tmuxCalls)).toEqual([`tmux -L ${SOCKET} -u selectp -t '%5'`]);
   });
 
   test('3: no such label, and nothing changed', () => {
@@ -171,7 +171,7 @@ describe('label targets', () => {
     const names = { MOCK_TMUX_TAB_NAMES: ['@0\tmain\ttmuxy', '@3\teditor\ttmuxy'].join('\\n') };
     const one = runCLI(['tab', 'select', 'editor'], { env: names });
     expect(one.exitCode).toBe(0);
-    expect(runShells(one.tmuxCalls)).toEqual([`tmux -L ${SOCKET} select-window -t '@3'`]);
+    expect(runShells(one.tmuxCalls)).toEqual([`tmux -L ${SOCKET} -u select-window -t '@3'`]);
 
     const none = runCLI(['tab', 'kill', 'logs'], { env: names });
     expect(none.exitCode).toBe(3);
@@ -200,7 +200,7 @@ describe('the caller’s pane is the target', () => {
   ])('%j names pane %%1', (args, expected) => {
     const { exitCode, tmuxCalls } = runCLI(args, { env: IN_PANE_1 });
     expect(exitCode).toBe(0);
-    expect(runShells(tmuxCalls)).toEqual([`TMUX_PANE=%1 tmux -L ${SOCKET} ${expected}`]);
+    expect(runShells(tmuxCalls)).toEqual([`TMUX_PANE=%1 tmux -L ${SOCKET} -u ${expected}`]);
   });
 
   test('capture reads the caller’s pane, and list its tab, not the active one', () => {
@@ -248,7 +248,7 @@ describe('pane run', () => {
     // The label and the focus going back ride in the split's own list.
     const [split, ...more] = runShells(tmuxCalls);
     expect(more).toEqual([]);
-    const onTheSocket = `TMUX_PANE=%1 tmux -L ${SOCKET} `;
+    const onTheSocket = `TMUX_PANE=%1 tmux -L ${SOCKET} -u `;
     expect(split.startsWith(onTheSocket)).toBe(true);
     expect(split.slice(onTheSocket.length)).toMatch(
       /^splitw -t %1 -h -l 30% -c '\/tmp\/x y' -P -F '##\{pane_id\}' 'bash [^']*\/tmuxy-run\.[^/]+\/run\.sh' \\; set-option -p @tmuxy-label 'logs' \\; selectp -l$/,
@@ -330,7 +330,7 @@ describe('pane wait', () => {
     });
     expect(exitCode).toBe(2);
     expect(runShells(tmuxCalls)).toEqual([
-      `tmux -L ${SOCKET} set-option -p -t '%4' remain-on-exit on`,
+      `tmux -L ${SOCKET} -u set-option -p -t '%4' remain-on-exit on`,
     ]);
     expect(JSON.parse(stdout)).toEqual({
       ok: false,

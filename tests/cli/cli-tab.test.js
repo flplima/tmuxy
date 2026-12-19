@@ -110,7 +110,7 @@ describe('CLI tab subcommands', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'kill']);
       expect(exitCode).toBe(0);
       expect(tmuxCalls.filter((call) => call.args[0] === 'run-shell').map((c) => c.args)).toEqual([
-        ['run-shell', `tmux -L ${SOCKET} killw \\; ${GC}`],
+        ['run-shell', `tmux -L ${SOCKET} -u killw \\; ${GC}`],
       ]);
     });
 
@@ -126,7 +126,7 @@ describe('CLI tab subcommands', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'kill', '@2']);
       expect(exitCode).toBe(0);
       expect(tmuxCalls.filter((call) => call.args[0] === 'run-shell').map((c) => c.args)).toEqual([
-        ['run-shell', `tmux -L ${SOCKET} killw -t '@2' \\; ${GC}`],
+        ['run-shell', `tmux -L ${SOCKET} -u killw -t '@2' \\; ${GC}`],
       ]);
     });
 
@@ -173,7 +173,7 @@ describe('CLI tab subcommands', () => {
     test('selects tab by index', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'select', '2']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} select-window -t '2'`]);
+      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} -u select-window -t '2'`]);
     });
 
     test('select by index with --json answers the resolved @id', () => {
@@ -193,7 +193,10 @@ describe('CLI tab subcommands', () => {
     test('selects tab by @id', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'select', '@1']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} select-window -t '@1'`]);
+      expect(tmuxCalls[0].args).toEqual([
+        'run-shell',
+        `tmux -L ${SOCKET} -u select-window -t '@1'`,
+      ]);
     });
 
     test('errors with no argument', () => {
@@ -207,7 +210,7 @@ describe('CLI tab subcommands', () => {
     test('goes to next tab', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'next']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} next-window`]);
+      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} -u next-window`]);
     });
   });
 
@@ -215,7 +218,7 @@ describe('CLI tab subcommands', () => {
     test('goes to previous tab', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'prev']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} previous-window`]);
+      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} -u previous-window`]);
     });
   });
 
@@ -225,7 +228,7 @@ describe('CLI tab subcommands', () => {
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} rename-window -- 'new-name'`,
+        `tmux -L ${SOCKET} -u rename-window -- 'new-name'`,
       ]);
     });
 
@@ -243,7 +246,7 @@ describe('CLI tab subcommands', () => {
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} rename-window -- 'my tab'`,
+        `tmux -L ${SOCKET} -u rename-window -- 'my tab'`,
       ]);
     });
 
@@ -256,7 +259,7 @@ describe('CLI tab subcommands', () => {
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} rename-window -- '${name}'`,
+        `tmux -L ${SOCKET} -u rename-window -- '${name}'`,
       ]);
     });
 
@@ -268,14 +271,14 @@ describe('CLI tab subcommands', () => {
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} rename-window -- 'it'\\''s ####1 ####S'`,
+        `tmux -L ${SOCKET} -u rename-window -- 'it'\\''s ####1 ####S'`,
       ]);
 
       const semi = runCLI(['tab', 'rename', 'semi;']);
       expect(semi.exitCode).toBe(0);
       expect(semi.tmuxCalls[0].args).toEqual([
         'run-shell',
-        String.raw`tmux -L ${SOCKET} rename-window -- 'semi\;'`,
+        String.raw`tmux -L ${SOCKET} -u rename-window -- 'semi\;'`,
       ]);
     });
   });
@@ -284,7 +287,7 @@ describe('CLI tab subcommands', () => {
     test('defaults to next layout', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'layout']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} next-layout`]);
+      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} -u next-layout`]);
     });
 
     test('selects specific layout', () => {
@@ -292,14 +295,14 @@ describe('CLI tab subcommands', () => {
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} select-layout -- 'even-h'`,
+        `tmux -L ${SOCKET} -u select-layout -- 'even-h'`,
       ]);
     });
 
     test('uses next layout explicitly', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'layout', 'next']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} next-layout`]);
+      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} -u next-layout`]);
     });
   });
 

@@ -40,7 +40,7 @@ A start directory (`-c` of `split-window`, `new-window` and `new-session`) is ex
 
 ## A Client Outside a UTF-8 Locale Prints Tabs as `_`
 
-A tmux client whose locale is not UTF-8 (cron, a systemd unit, `docker exec`, `LC_ALL=C`) prints every tab of a `-F` answer as `_`, and every reader of a listing splits its fields on tabs: list JSON came out invalid with exit 0, and live panes read as gone. So every one-off client the CLI and the verbs start passes `-u`: `_tmux` in `packages/tmuxy-cli/bin/tmuxy/_lib` and `tmux_command` in `packages/tmuxy-core/src/session.rs`. The CLI suite's mock tmux does the same to a client without it (`tests/cli/mocks/tmux`).
+A tmux client whose locale is not UTF-8 (cron, a systemd unit, `docker exec`, `LC_ALL=C`) prints every tab of a `-F` answer as `_`, and every reader of a listing splits its fields on tabs: list JSON came out invalid with exit 0, and live panes read as gone. So every tmux client tmuxy starts passes `-u`: `tmux_argv`, `local_tmux_on` and `tmux_shell_line` in `packages/tmuxy-core/src/session.rs` (covering control mode `-CC`, one-off reads, `run-shell` inner clients and discovery), `_tmux`, `_run_safe` and `float-create` in `packages/tmuxy-cli/bin/tmuxy/`, and `tests/helpers/tmux-socket.js`. The CLI suite's mock tmux sanitizes a client without `-u` (`tests/cli/mocks/tmux`), CI runs the full CLI suite under `LC_ALL=C LANG=C`, and `packages/tmuxy-server/tests/cli_lc_all_c.rs` exercises the real CLI and server against real tmux under `LC_ALL=C LANG=C`.
 
 ## tmux 3.7a Format Expansion (Critical)
 

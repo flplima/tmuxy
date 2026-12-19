@@ -340,7 +340,6 @@
         "packages/tmuxy-core/src/host/prepare.rs",
         "packages/tmuxy-core/src/session.rs",
         "packages/tmuxy-core/src/session/config.rs",
-        "packages/tmuxy-tauri-app/src/windows/attach.rs",
         "packages/tmuxy-verbs/src/connect_cli.rs"
       ]
     },
@@ -369,7 +368,6 @@
         "packages/tmuxy-server/src/service_cli.rs",
         "packages/tmuxy-tauri-app/src/commands/helpers.rs",
         "packages/tmuxy-tauri-app/src/desktop.rs",
-        "packages/tmuxy-tauri-app/src/windows/attach.rs",
         "packages/tmuxy-tauri-app/src/windows/ssh_link.rs",
         "packages/tmuxy-verbs/src/agents/session.rs",
         "packages/tmuxy-verbs/src/connect_cli.rs",

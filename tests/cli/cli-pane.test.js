@@ -70,7 +70,7 @@ describe('CLI pane subcommands', () => {
       expect(tmuxCalls).toHaveLength(1);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} splitw -P -F '##{pane_id}'`,
+        `tmux -L ${SOCKET} -u splitw -P -F '##{pane_id}'`,
       ]);
     });
 
@@ -82,7 +82,7 @@ describe('CLI pane subcommands', () => {
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} splitw -h -P -F '##{pane_id}'`,
+        `tmux -L ${SOCKET} -u splitw -h -P -F '##{pane_id}'`,
       ]);
     });
 
@@ -91,7 +91,7 @@ describe('CLI pane subcommands', () => {
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} splitw -v -P -F '##{pane_id}'`,
+        `tmux -L ${SOCKET} -u splitw -v -P -F '##{pane_id}'`,
       ]);
     });
 
@@ -100,7 +100,7 @@ describe('CLI pane subcommands', () => {
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} splitw -h -P -F '##{pane_id}'`,
+        `tmux -L ${SOCKET} -u splitw -h -P -F '##{pane_id}'`,
       ]);
       expect(JSON.parse(stdout)).toHaveProperty('paneId');
     });
@@ -115,7 +115,7 @@ describe('CLI pane subcommands', () => {
       const { exitCode, tmuxCalls } = runCLI(['pane', 'kill']);
       expect(exitCode).toBe(0);
       expect(kills(tmuxCalls).map((c) => c.args)).toEqual([
-        ['run-shell', `tmux -L ${SOCKET} killp`],
+        ['run-shell', `tmux -L ${SOCKET} -u killp`],
       ]);
     });
 
@@ -123,7 +123,7 @@ describe('CLI pane subcommands', () => {
       const { exitCode, tmuxCalls } = runCLI(['pane', 'kill', '%5']);
       expect(exitCode).toBe(0);
       expect(kills(tmuxCalls).map((c) => c.args)).toEqual([
-        ['run-shell', `tmux -L ${SOCKET} killp -t '%5'`],
+        ['run-shell', `tmux -L ${SOCKET} -u killp -t '%5'`],
       ]);
     });
 
@@ -250,13 +250,13 @@ describe('CLI pane subcommands', () => {
     ])('selects pane %s', (dir, expected) => {
       const { exitCode, tmuxCalls } = runCLI(['pane', 'select', dir]);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} ${expected}`]);
+      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} -u ${expected}`]);
     });
 
     test('selects pane by ID', () => {
       const { exitCode, tmuxCalls } = runCLI(['pane', 'select', '%3']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} selectp -t '%3'`]);
+      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} -u selectp -t '%3'`]);
     });
 
     test('errors with no argument', () => {
@@ -297,13 +297,13 @@ describe('CLI pane subcommands', () => {
     test('resizes pane in direction', () => {
       const { exitCode, tmuxCalls } = runCLI(['pane', 'resize', '-U']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} resizep -U`]);
+      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} -u resizep -U`]);
     });
 
     test('resizes pane with count', () => {
       const { exitCode, tmuxCalls } = runCLI(['pane', 'resize', '-D', '5']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} resizep -D 5`]);
+      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} -u resizep -D 5`]);
     });
 
     test('errors with no direction', () => {
@@ -320,7 +320,7 @@ describe('CLI pane subcommands', () => {
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} swap-pane -s '%0' -t '%1'`,
+        `tmux -L ${SOCKET} -u swap-pane -s '%0' -t '%1'`,
       ]);
     });
 
@@ -334,7 +334,7 @@ describe('CLI pane subcommands', () => {
     test('toggles zoom', () => {
       const { exitCode, tmuxCalls } = runCLI(['pane', 'zoom']);
       expect(exitCode).toBe(0);
-      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} resizep -Z`]);
+      expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} -u resizep -Z`]);
     });
   });
 
@@ -356,7 +356,9 @@ describe('CLI pane subcommands', () => {
       // run-shell hands it none of its own — and the break names its session
       // rather than trusting tmux's "current" one.
       expect(tmuxCalls).toHaveLength(1);
-      expect(tmuxCalls[0].args[1]).toMatch(new RegExp(`^TMUX_PANE=%0 tmux -L ${SOCKET} breakp `));
+      expect(tmuxCalls[0].args[1]).toMatch(
+        new RegExp(`^TMUX_PANE=%0 tmux -L ${SOCKET} -u breakp `),
+      );
       expect(tmuxCalls[0].args[1]).toContain("breakp -s %0 -t '#{session_id}:'");
     });
 
@@ -374,7 +376,7 @@ describe('CLI pane subcommands', () => {
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} breakp -t '#{session_id}:' -P -F '##{window_id}'`,
+        `tmux -L ${SOCKET} -u breakp -t '#{session_id}:' -P -F '##{window_id}'`,
       ]);
     });
   });

@@ -218,6 +218,10 @@ jobs:
           export PATH="$RUNNER_TEMP/bash32:$PATH"
           env bash --version | grep '^GNU bash, version 3\.2\.' >/dev/null
           npm run test:cli
+      # Again outside a UTF-8 locale (cron, systemd, docker exec): a tmux client
+      # without -u prints every tab of a -F answer as `_`.
+      - name: CLI suite under LC_ALL=C
+        run: LC_ALL=C LANG=C npm run test:cli
 
   # macOS is the primary user platform, and every test job above runs on Linux
   # only — a macOS-only bug (feab950) reached a release because nothing on CI

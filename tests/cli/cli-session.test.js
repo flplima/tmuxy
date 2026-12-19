@@ -94,7 +94,7 @@ describe('tmuxy pane restore-cmd', () => {
     expect(runShells(tmuxCalls)).toHaveLength(1);
     expect(runShells(tmuxCalls)[0].args).toEqual([
       'run-shell',
-      `TMUX_PANE=%7 tmux -L ${SOCKET} set-option -p -t '%7' @tmuxy-pane-restore 'claude --resume abc'`,
+      `TMUX_PANE=%7 tmux -L ${SOCKET} -u set-option -p -t '%7' @tmuxy-pane-restore 'claude --resume abc'`,
     ]);
   });
 
@@ -102,7 +102,7 @@ describe('tmuxy pane restore-cmd', () => {
     const clear = runCLI(['pane', 'restore-cmd', '--clear', '%7'], { env: IN_PANE_7 });
     expect(clear.exitCode).toBe(0);
     expect(runShells(clear.tmuxCalls)[0].args[1]).toBe(
-      `TMUX_PANE=%7 tmux -L ${SOCKET} set-option -p -u -t '%7' @tmuxy-pane-restore`,
+      `TMUX_PANE=%7 tmux -L ${SOCKET} -u set-option -p -u -t '%7' @tmuxy-pane-restore`,
     );
   });
 
@@ -182,7 +182,9 @@ describe('tmuxy session new | rename | kill', () => {
     const name = stdout.trim();
     expect(PAIRS).toContain(name);
     expect(runShells(tmuxCalls)).toHaveLength(1);
-    expect(runShells(tmuxCalls)[0].args[1]).toBe(`tmux -L ${SOCKET} new-session -d -s '${name}'`);
+    expect(runShells(tmuxCalls)[0].args[1]).toBe(
+      `tmux -L ${SOCKET} -u new-session -d -s '${name}'`,
+    );
   });
 
   test('new takes a name, a --cwd and a command for the first pane', () => {
@@ -193,7 +195,7 @@ describe('tmuxy session new | rename | kill', () => {
     expect(exitCode).toBe(0);
     expect(stdout.trim()).toBe('build');
     expect(runShells(tmuxCalls)[0].args[1]).toBe(
-      `tmux -L ${SOCKET} new-session -d -s 'build' -c '/tmp' ` +
+      `tmux -L ${SOCKET} -u new-session -d -s 'build' -c '/tmp' ` +
         String.raw`''\''npm'\'' '\''run'\'' '\''it is'\'''`,
     );
   });
@@ -207,7 +209,7 @@ describe('tmuxy session new | rename | kill', () => {
     );
     expect(exitCode).toBe(0);
     expect(runShells(tmuxCalls)[0].args[1]).toBe(
-      `tmux -L ${SOCKET} new-session -d -s 'hashy' ` +
+      `tmux -L ${SOCKET} -u new-session -d -s 'hashy' ` +
         String.raw`''\''sh'\'' '\''-c'\'' '\''echo '\''\'\'''\''it'\''\'\'''\''s a##b c####d'\''\'\'''\'''\'''`,
     );
   });
@@ -221,7 +223,7 @@ describe('tmuxy session new | rename | kill', () => {
     });
     expect(exitCode).toBe(0);
     expect(runShells(tmuxCalls)[0].args[1]).toBe(
-      `tmux -L ${SOCKET} new-session -d -s 'rel' -c '${fs.realpathSync(__dirname)}'`,
+      `tmux -L ${SOCKET} -u new-session -d -s 'rel' -c '${fs.realpathSync(__dirname)}'`,
     );
   });
 
@@ -238,7 +240,7 @@ describe('tmuxy session new | rename | kill', () => {
       );
       expect(exitCode).toBe(0);
       expect(runShells(tmuxCalls)[0].args[1]).toBe(
-        `tmux -L ${SOCKET} new-session -d -s 'ln' -c '${path.join(parent, 'link')}'`,
+        `tmux -L ${SOCKET} -u new-session -d -s 'ln' -c '${path.join(parent, 'link')}'`,
       );
     } finally {
       fs.rmSync(parent, { recursive: true, force: true });
@@ -277,7 +279,7 @@ describe('tmuxy session new | rename | kill', () => {
     expect(named.exitCode).toBe(0);
     expect(JSON.parse(named.stdout)).toEqual({ ok: true, session: 'play' });
     expect(runShells(named.tmuxCalls)[0].args[1]).toBe(
-      `tmux -L ${SOCKET} rename-session -t '=work' -- 'play'`,
+      `tmux -L ${SOCKET} -u rename-session -t '=work' -- 'play'`,
     );
     const current = runCLI(['session', 'rename', 'play'], {
       env: { ...sessionsEnv('tmuxy'), MOCK_TMUX_SESSION: 'tmuxy' },
@@ -285,7 +287,7 @@ describe('tmuxy session new | rename | kill', () => {
     expect(current.exitCode).toBe(0);
     expect(current.stdout.trim()).toBe('play');
     expect(runShells(current.tmuxCalls)[0].args[1]).toBe(
-      `tmux -L ${SOCKET} rename-session -t '=tmuxy' -- 'play'`,
+      `tmux -L ${SOCKET} -u rename-session -t '=tmuxy' -- 'play'`,
     );
   });
 
@@ -295,13 +297,13 @@ describe('tmuxy session new | rename | kill', () => {
     const created = runCLI(['session', 'new', 'srv#Sx'], { env: sessionsEnv('tmuxy') });
     expect(created.exitCode).toBe(0);
     expect(runShells(created.tmuxCalls)[0].args[1]).toBe(
-      `tmux -L ${SOCKET} new-session -d -s 'srv####Sx'`,
+      `tmux -L ${SOCKET} -u new-session -d -s 'srv####Sx'`,
     );
 
     const semiNew = runCLI(['session', 'new', 'srv;'], { env: sessionsEnv('tmuxy') });
     expect(semiNew.exitCode).toBe(0);
     expect(runShells(semiNew.tmuxCalls)[0].args[1]).toBe(
-      String.raw`tmux -L ${SOCKET} new-session -d -s 'srv\;'`,
+      String.raw`tmux -L ${SOCKET} -u new-session -d -s 'srv\;'`,
     );
 
     const renamed = runCLI(['session', 'rename', 'srv;', 'srv#Wy;'], {
@@ -309,13 +311,13 @@ describe('tmuxy session new | rename | kill', () => {
     });
     expect(renamed.exitCode).toBe(0);
     expect(runShells(renamed.tmuxCalls)[0].args[1]).toBe(
-      String.raw`tmux -L ${SOCKET} rename-session -t '=srv\;' -- 'srv####Wy\;'`,
+      String.raw`tmux -L ${SOCKET} -u rename-session -t '=srv\;' -- 'srv####Wy\;'`,
     );
 
     const killed = runCLI(['session', 'kill', 'srv;'], { env: sessionsEnv('tmuxy', 'srv;') });
     expect(killed.exitCode).toBe(0);
     expect(runShells(killed.tmuxCalls)[0].args[1]).toBe(
-      String.raw`tmux -L ${SOCKET} kill-session -t '=srv\;' \; ${GC}`,
+      String.raw`tmux -L ${SOCKET} -u kill-session -t '=srv\;' \; ${GC}`,
     );
   });
 
@@ -337,7 +339,7 @@ describe('tmuxy session new | rename | kill', () => {
     expect(exitCode).toBe(0);
     expect(JSON.parse(stdout)).toEqual({ ok: true, session: 'work' });
     expect(runShells(tmuxCalls)[0].args[1]).toBe(
-      `tmux -L ${SOCKET} kill-session -t '=work' \\; ${GC}`,
+      `tmux -L ${SOCKET} -u kill-session -t '=work' \\; ${GC}`,
     );
   });
 

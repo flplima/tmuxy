@@ -20,6 +20,19 @@ fn creating_a_session_attaches_in_the_same_command() {
 }
 
 #[test]
+fn control_mode_passes_utf8_flag_before_cc() {
+    for create in [true, false] {
+        let args = build_tmux_args("tmuxy", create, None, None);
+        let u_pos = args.iter().position(|a| a == "-u");
+        let cc_pos = args.iter().position(|a| a == "-CC");
+        assert!(
+            matches!((u_pos, cc_pos), (Some(u), Some(cc)) if u < cc),
+            "expected -u before -CC in {args:?}"
+        );
+    }
+}
+
+#[test]
 fn a_grouped_session_names_the_session_it_shares_windows_with() {
     // A second GUI window attaches to its own session in the base
     // session's group: same windows, its own current window.

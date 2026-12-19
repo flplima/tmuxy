@@ -192,12 +192,12 @@ function tmuxBin() {
   return process.env.TMUX_BIN || 'tmux';
 }
 
-/** `tmux -L <name>` / `tmux -S <path>` prefix for building shell commands. */
+/** `tmux -L <name> -u` / `tmux -S <path> -u` prefix for building shell commands. */
 function tmuxCmd() {
   const socket = tmuxSocket();
   const bin = tmuxBin();
   const word = /^[\w./@+-]+$/.test(bin) ? bin : `'${bin.replace(/'/g, `'\\''`)}'`;
-  return `${word} ${socket.includes('/') ? '-S' : '-L'} ${socket}`;
+  return `${word} ${socket.includes('/') ? '-S' : '-L'} ${socket} -u`;
 }
 
 /**

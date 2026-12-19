@@ -72,15 +72,8 @@ fn sessions_to_offer(stdout: &str) -> Vec<RemoteSessionInfo> {
 /// `list-sessions`; empty when no server is running.
 pub fn local_sessions() -> Vec<RemoteSessionInfo> {
     let socket = local_socket();
-    let flag = if socket.contains('/') { "-S" } else { "-L" };
-    tmuxy_core::process::command(tmuxy_core::session::tmux_path())
-        .args([
-            flag,
-            socket.as_str(),
-            "list-sessions",
-            "-F",
-            LIST_SESSIONS_FORMAT,
-        ])
+    tmuxy_core::session::local_tmux_on(&socket)
+        .args(["list-sessions", "-F", LIST_SESSIONS_FORMAT])
         .output()
         .ok()
         .filter(|out| out.status.success())

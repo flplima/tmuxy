@@ -211,11 +211,26 @@ fn an_ssh_tail_is_split_into_arguments_and_a_blank_one_means_local() {
     assert_eq!(ssh_argv(None), None);
 }
 
-/// A one-off client is UTF-8 whatever the caller's locale: one that is not
+/// Every tmux client is UTF-8 whatever the caller's locale: one that is not
 /// prints each tab of a `-F` answer as `_`, and the readers split on tabs.
 #[test]
-fn a_one_off_tmux_client_is_utf8_whatever_the_locale() {
-    assert!(tmux_command().get_args().any(|arg| arg == "-u"));
+fn every_tmux_client_is_utf8_whatever_the_locale() {
+    for pty in [false, true] {
+        let argv = tmux_argv(pty);
+        assert_eq!(argv.last().map(String::as_str), Some("-u"), "{argv:?}");
+        assert_eq!(argv.iter().filter(|a| *a == "-u").count(), 1, "{argv:?}");
+    }
+    let cmd = tmux_command();
+    let cmd_args: Vec<_> = cmd.get_args().collect();
+    assert_eq!(
+        cmd_args.iter().filter(|a| **a == "-u").count(),
+        1,
+        "{cmd_args:?}"
+    );
+    let local = local_tmux_on("other");
+    let local_args: Vec<_> = local.get_args().collect();
+    assert_eq!(local_args, ["-L", "other", "-u"]);
+    assert!(tmux_shell_line().ends_with(" -u"), "{}", tmux_shell_line());
 }
 
 #[test]
