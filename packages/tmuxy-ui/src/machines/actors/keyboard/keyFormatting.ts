@@ -57,6 +57,45 @@ function charCount(s: string): number {
   return Array.from(s).length;
 }
 
+/** What each punctuation key types with no modifier on a US layout, by its `code`. */
+const US_PUNCTUATION: Record<string, string> = {
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Backquote: '`',
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+};
+
+/** What the key at `code` types with no modifier on a US layout: `KeyQ` q, `Digit7` 7. */
+function usCharOf(code: string): string | undefined {
+  const place = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(code);
+  if (place) return (place[1] ?? place[2]).toLowerCase();
+  return US_PUNCTUATION[code];
+}
+
+/**
+ * Whether a Mac's Option typed this character. Option is a level of the
+ * layout there: Option+Q is `@` on Turkish-Q, Option+7 is `|` on German, and
+ * the keydown carries that character with altKey set, the flags of an Alt
+ * chord. A character that is not the key's own was typed; the key's own
+ * character under Option is the Meta chord. The browser does not say what a
+ * key types on the user's layout, so the key's own character is the one a
+ * US layout has in its place. Off a Mac, Alt+Shift+2 is `@` and M-@.
+ */
+function isMacOptionText(event: KeyboardEvent): boolean {
+  if (!event.altKey || event.ctrlKey || event.metaKey || !isMacPlatform()) return false;
+  if (charCount(event.key) !== 1 || MACOS_OPTION_KEY_MAP[event.key]) return false;
+  if (event.key.codePointAt(0)! > 0x7f) return true;
+  const own = usCharOf(event.code);
+  return own !== undefined && event.key.toLowerCase() !== own;
+}
+
 /**
  * True when the keydown carries literal text the user typed, rather than a
  * chord to be forwarded as a tmux key name.
@@ -66,7 +105,7 @@ export function isTextKey(event: KeyboardEvent): boolean {
   if (MACOS_OPTION_KEY_MAP[event.key]) return false;
   if (event.getModifierState?.('AltGraph')) return true;
   if (event.ctrlKey || event.metaKey) return false;
-  if (event.altKey) return event.key.codePointAt(0)! > 0x7f;
+  if (event.altKey) return event.key.codePointAt(0)! > 0x7f || isMacOptionText(event);
   return true;
 }
 
@@ -90,6 +129,9 @@ export function withKeyName(event: KeyboardEvent): KeyboardEvent {
 }
 
 export function formatTmuxKey(event: KeyboardEvent): string {
+  // The bindings see what Option typed as that character, as tmux does in a
+  // Mac terminal: `@`, not M-@.
+  if (isMacOptionText(event)) return event.key;
   const modifiers: string[] = [];
   if (event.ctrlKey) modifiers.push('C');
   if (event.altKey || event.metaKey) modifiers.push('M');
