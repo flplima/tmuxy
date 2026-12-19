@@ -7,7 +7,8 @@ use tmuxy_core::plugins::manifest::Manifest;
 use tmuxy_core::plugins::registry::{self, Kind, Registry};
 use tmuxy_core::plugins::source::{self, InstallSource, RepoSource};
 use tmuxy_core::plugins::{
-    fetch, reserved_name_problem, satisfies_min_tmuxy, PluginError, RESERVED_VERBS,
+    fetch, reserved_name_problem, root_path_problem, satisfies_min_tmuxy, PluginError,
+    RESERVED_VERBS,
 };
 
 use super::gate::{self, Answer, Subject};
@@ -46,6 +47,9 @@ pub(super) fn admissible(
 ) -> Result<(), Failure> {
     let refuse = |message: String| Failure { code: 1, message };
     if let Some(problem) = reserved_name_problem(&m.name) {
+        return Err(refuse(problem));
+    }
+    if let Some(problem) = root_path_problem(root) {
         return Err(refuse(problem));
     }
     if !m.runs_here() {
