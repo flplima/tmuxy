@@ -115,7 +115,7 @@ fn tmux_literal_round_trips_semicolons_and_formats_through_real_tmux() {
         ]);
         assert_eq!(check, "AFTER", "argv list split on {sample:?}");
         assert_eq!(
-            s.tmux(&["show-options", "-gqv", &opt]),
+            s.tmux(&["display-message", "-p", &format!("#{{{opt}}}")]),
             *sample,
             "for_argv round-trip failed for {sample:?}"
         );
@@ -144,7 +144,16 @@ fn tmux_literal_round_trips_semicolons_and_formats_through_real_tmux() {
     std::fs::create_dir_all(&tricky_dir).unwrap();
     let dir_str = tricky_dir.canonicalize().unwrap().display().to_string();
     let encoded_dir = TmuxLiteral::new(&dir_str).for_format_argv();
-    let split_pane = s.tmux(&[
+    let pwd_file = s.home.join("split-pwd");
+    let tmux_bin = tmuxy_core::session::tmux_path();
+    s.tmux(&["wait-for", "-L", "rb-pwd"]);
+    let probe_cmd = format!(
+        "pwd -P > {}; {} -L {} wait-for -U rb-pwd; exec sleep 60",
+        TmuxLiteral::new(&pwd_file.display().to_string()).for_shell(),
+        TmuxLiteral::new(tmux_bin).for_shell(),
+        TmuxLiteral::new(&s.socket).for_shell(),
+    );
+    s.tmux(&[
         "split-window",
         "-d",
         "-t",
@@ -154,23 +163,18 @@ fn tmux_literal_round_trips_semicolons_and_formats_through_real_tmux() {
         "-P",
         "-F",
         "#{pane_id}",
-        "sleep 60",
+        "sh",
+        "-c",
+        &probe_cmd,
     ]);
-    assert_eq!(
-        s.tmux(&[
-            "display-message",
-            "-p",
-            "-t",
-            &split_pane,
-            "#{pane_start_path}"
-        ]),
-        dir_str
-    );
+    s.tmux(&["wait-for", "-L", "rb-pwd"]);
+    s.tmux(&["wait-for", "-U", "rb-pwd"]);
+    let actual_dir = std::fs::read_to_string(&pwd_file).unwrap();
+    assert_eq!(actual_dir.trim_end_matches('\n'), dir_str);
 
     // 4. `run-shell` (1 format pass for shell arg, 2 format passes for inner
     //    tmux format flag): verify both `for_run_shell_argv` and
     //    `for_run_shell_format_argv` through real `tmux run-shell`.
-    let tmux_bin = tmuxy_core::session::tmux_path();
     let out_file = s.home.join("rs-out");
     for sample in cases {
         let opt = "@rb-rs-opt";
@@ -182,7 +186,7 @@ fn tmux_literal_round_trips_semicolons_and_formats_through_real_tmux() {
         );
         s.tmux(&["run-shell", &cmd1]);
         assert_eq!(
-            s.tmux(&["show-options", "-gqv", opt]),
+            s.tmux(&["display-message", "-p", &format!("#{{{opt}}}")]),
             sample,
             "for_run_shell_argv failed for {sample:?}"
         );
