@@ -11,8 +11,9 @@ Settings:
   reload                   Re-apply the config to the running app: the whole
                            chain (defaults, your tmuxy.conf, essentials) is
                            re-sourced and every @tmuxy-* option re-read.
-                           Refused while tmux cannot parse your config: the
-                           running one is kept.
+                           Refused (exit 1) when config check finds errors
+                           in your config or ui.toml: the running one is
+                           kept. Warnings do not block reload.
   check [file] [--json]    What is wrong with your config, with file and line,
                            found without applying it: a line tmux cannot
                            parse, an option it does not have, a source-file

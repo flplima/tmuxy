@@ -265,14 +265,16 @@ set -g @tmuxy-opacty 1
     assert!(said.contains("warning: "), "{said}");
 }
 
-/// A reload starts by putting tmuxy's defaults back: with a file tmux then
-/// cannot read, the user's own settings are gone from the session they are
-/// in. So a broken file is not reloaded at all.
+/// A reload runs the same validator as `config check`: any error in
+/// `tmuxy.conf` or `ui.toml` refuses the reload and keeps the running config,
+/// while warnings alone still reload.
 #[test]
-fn config_reload_is_refused_while_tmux_cannot_parse_the_config() {
+fn config_reload_refuses_config_check_errors_and_keeps_running_config() {
     let h = ConfigHome::new("reload");
-    std::fs::write(h.conf(), "set -g prefix C-x\nbind y { display unclosed\n").unwrap();
+    let conf = h.conf().display().to_string();
 
+    // 1. Parse error in tmuxy.conf.
+    std::fs::write(h.conf(), "set -g prefix C-x\nbind y { display unclosed\n").unwrap();
     let refused = h.verb(&["config", "reload"]);
     assert_eq!(refused.status.code(), Some(1), "{}", stdout(&refused));
     let said = stderr(&refused);
@@ -280,33 +282,137 @@ fn config_reload_is_refused_while_tmux_cannot_parse_the_config() {
         said.contains("not reloaded, the running config is kept"),
         "{said}"
     );
-    assert!(said.contains(&format!("{}:", h.conf().display())), "{said}");
+    assert!(said.contains(&format!("{conf}:")), "{said}");
     assert!(!h.reload_requested());
 
     let json = h.verb(&["config", "reload", "--json"]);
+    assert_eq!(json.status.code(), Some(1));
     let answer: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
     assert_eq!(answer["ok"], false);
+    assert_eq!(answer["code"], 1);
     assert_eq!(answer["problems"].as_array().unwrap().len(), 1);
+    assert_eq!(answer["problems"][0]["kind"], "parse");
+    assert_eq!(answer["problems"][0]["severity"], "error");
     assert!(!h.reload_requested());
 
-    // An option tmux does not have, or a file that is not there, is what
-    // `check` reports and tmux says again as it runs the file, carrying on
-    // with the rest: not a reason to keep the whole file from loading.
+    // 2. Invalid tmux option in tmuxy.conf.
+    std::fs::write(h.conf(), "set -g prefix C-x\nset -g staus off\n").unwrap();
+    let refused = h.verb(&["config", "reload"]);
+    assert_eq!(refused.status.code(), Some(1), "{}", stdout(&refused));
+    let said = stderr(&refused);
+    assert!(
+        said.contains("not reloaded, the running config is kept"),
+        "{said}"
+    );
+    assert!(said.contains("invalid option: staus"), "{said}");
+    assert!(!h.reload_requested());
+
+    let json = h.verb(&["config", "reload", "--json"]);
+    assert_eq!(json.status.code(), Some(1));
+    let answer: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
+    assert_eq!(answer["ok"], false);
+    assert_eq!(answer["code"], 1);
+    assert_eq!(answer["problems"][0]["kind"], "option");
+    assert_eq!(answer["problems"][0]["severity"], "error");
+    assert!(!h.reload_requested());
+
+    // 3. Dead `source-file` in tmuxy.conf.
+    std::fs::write(h.conf(), "set -g prefix C-x\nsource-file ~/gone.conf\n").unwrap();
+    let refused = h.verb(&["config", "reload"]);
+    assert_eq!(refused.status.code(), Some(1), "{}", stdout(&refused));
+    let said = stderr(&refused);
+    assert!(
+        said.contains("not reloaded, the running config is kept"),
+        "{said}"
+    );
+    assert!(said.contains("source-file ~/gone.conf"), "{said}");
+    assert!(!h.reload_requested());
+
+    let json = h.verb(&["config", "reload", "--json"]);
+    assert_eq!(json.status.code(), Some(1));
+    let answer: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
+    assert_eq!(answer["ok"], false);
+    assert_eq!(answer["code"], 1);
+    assert_eq!(answer["problems"][0]["kind"], "source");
+    assert_eq!(answer["problems"][0]["severity"], "error");
+    assert!(!h.reload_requested());
+
+    // 4. Broken `ui.toml` (syntax error and validation error) with a clean `tmuxy.conf`.
+    std::fs::write(h.conf(), "set -g prefix C-x\n").unwrap();
+    let ui = h.write("config/tmuxy/ui.toml", "this = = bad\n");
+    let refused = h.verb(&["config", "reload"]);
+    assert_eq!(refused.status.code(), Some(1), "{}", stdout(&refused));
+    let said = stderr(&refused);
+    assert!(
+        said.contains("not reloaded, the running config is kept"),
+        "{said}"
+    );
+    assert!(said.contains(&ui.display().to_string()), "{said}");
+    assert!(!h.reload_requested());
+
+    let json = h.verb(&["config", "reload", "--json"]);
+    assert_eq!(json.status.code(), Some(1));
+    let answer: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
+    assert_eq!(answer["ok"], false);
+    assert_eq!(answer["code"], 1);
+    assert_eq!(answer["problems"][0]["kind"], "ui");
+    assert_eq!(answer["problems"][0]["severity"], "error");
+    assert!(!h.reload_requested());
+
+    std::fs::write(&ui, "[areas.\"menu.ap\"]\nitems = []\n").unwrap();
+    let json = h.verb(&["config", "reload", "--json"]);
+    assert_eq!(json.status.code(), Some(1));
+    let answer: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
+    assert_eq!(answer["ok"], false);
+    assert_eq!(answer["code"], 1);
+    assert_eq!(answer["problems"][0]["kind"], "ui");
+    assert_eq!(answer["problems"][0]["severity"], "error");
+    assert_eq!(answer["problems"][0]["line"], 1);
+    assert!(!h.reload_requested());
+    std::fs::remove_file(&ui).unwrap();
+
+    // 5. Warnings alone do not block reload.
     std::fs::write(
         h.conf(),
-        "set -g prefix C-x\nset -g staus off\nsource-file ~/gone.conf\n",
+        "set -g @tmuxy-blur maybe\nset -g @tmuxy-theme nonexistent\n",
     )
     .unwrap();
-    let checked = h.verb(&["config", "check"]);
-    assert_eq!(checked.status.code(), Some(1));
-    let reloaded = h.verb(&["config", "reload"]);
-    assert_eq!(reloaded.status.code(), Some(0), "{}", stderr(&reloaded));
+    let warned = h.verb(&["config", "reload"]);
+    assert_eq!(warned.status.code(), Some(0), "{}", stderr(&warned));
+    assert!(stdout(&warned).contains("Reloading"), "{}", stdout(&warned));
+    assert!(stderr(&warned).contains("warning: "), "{}", stderr(&warned));
     assert!(h.reload_requested());
     std::fs::remove_file(h.home.join("state/config-reload")).unwrap();
 
+    let warned_json = h.verb(&["config", "reload", "--json"]);
+    assert_eq!(
+        warned_json.status.code(),
+        Some(0),
+        "{}",
+        stderr(&warned_json)
+    );
+    assert!(stderr(&warned_json).is_empty(), "{}", stderr(&warned_json));
+    let answer: serde_json::Value = serde_json::from_str(&stdout(&warned_json)).unwrap();
+    assert_eq!(answer["ok"], true);
+    let problems = answer["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 2, "{answer}");
+    assert!(problems.iter().all(|p| p["severity"] == "warning"));
+    assert!(h.reload_requested());
+    std::fs::remove_file(h.home.join("state/config-reload")).unwrap();
+
+    // 6. Clean config reloads with no warnings.
     std::fs::write(h.conf(), "set -g prefix C-x\nbind y display closed\n").unwrap();
     let reloaded = h.verb(&["config", "reload"]);
     assert_eq!(reloaded.status.code(), Some(0), "{}", stderr(&reloaded));
+    assert!(stderr(&reloaded).is_empty(), "{}", stderr(&reloaded));
+    assert!(h.reload_requested());
+    std::fs::remove_file(h.home.join("state/config-reload")).unwrap();
+
+    let reloaded_json = h.verb(&["config", "reload", "--json"]);
+    assert_eq!(reloaded_json.status.code(), Some(0));
+    let answer: serde_json::Value = serde_json::from_str(&stdout(&reloaded_json)).unwrap();
+    assert_eq!(answer["ok"], true);
+    assert!(answer["file"].is_string());
     assert!(h.reload_requested());
     assert_eq!(h.left_by_a_check(), Vec::<String>::new());
 }

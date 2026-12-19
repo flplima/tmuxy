@@ -56,7 +56,7 @@ set -g @tmuxy-smooth-cursor off
 
 | Command                                | What it does                                                                                                                                                                               |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tmuxy config reload`                  | Re-source the whole chain and re-read every `@tmuxy-*` option. Refused while tmux cannot parse your config, and the running one is kept                                                    |
+| `tmuxy config reload`                  | Re-source the whole chain and re-read every `@tmuxy-*` option. Refused (exit 1) when `config check` finds errors in your config or `ui.toml`, keeping the running one                      |
 | `tmuxy config check [file] [--json]`   | What is wrong, with file and line, without applying it: a line tmux cannot parse, an unknown option, a `source-file` with no file. Exit 1 if anything is. _On main, not in a release yet._ |
 | `tmuxy config doctor [--fix] [--json]` | Lists `source-file` lines whose file is missing and exits 1. With `--fix`, comments each out and keeps a dated backup                                                                      |
 | `tmuxy config use-tmux-conf [on\|off]` | Use your own `~/.tmux.conf` (below). With no value, prints the setting                                                                                                                     |
