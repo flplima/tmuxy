@@ -14,7 +14,7 @@ The desktop app talks to its UI over Tauri IPC and serves no HTTP, so the endpoi
 
 ## Transport
 
-MCP's Streamable HTTP transport, the JSON half of it: every request is one JSON-RPC message in a `POST`, answered with one JSON response. The server never opens an event stream (it has nothing to push), so `GET /mcp` is a `405`, and a notification is answered `202`. It speaks protocol revisions `2025-06-18`, `2025-03-26` and `2024-11-05`, and offers tools only.
+MCP's Streamable HTTP transport, the JSON half of it: every request is one JSON-RPC message in a `POST`, answered with one JSON response. The server never opens an event stream (it has nothing to push), so `GET /mcp` is a `405`, and a notification is answered `202`. It speaks protocol revisions `2025-06-18` and `2024-11-05`, and offers tools only.
 
 | Query             | Meaning                                                                                              |
 | ----------------- | ---------------------------------------------------------------------------------------------------- |

@@ -40,8 +40,9 @@ async fn json_body(response: axum::response::Response) -> Value {
 #[tokio::test]
 async fn the_handshake_agrees_on_a_revision_and_hands_out_a_session() {
     for (asked, agreed) in [
-        ("2025-03-26", "2025-03-26"),
+        ("2025-06-18", "2025-06-18"),
         ("2024-11-05", "2024-11-05"),
+        ("2025-03-26", "2025-06-18"),
         ("1999-01-01", "2025-06-18"),
     ] {
         let response = app()

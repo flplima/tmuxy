@@ -42,8 +42,10 @@ use tmuxy_core::session::SessionName;
 use crate::state::AppState;
 
 /// The protocol revisions this endpoint speaks, newest first. A client asking
-/// for one of them gets it; any other is answered with the newest.
-const PROTOCOL_VERSIONS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
+/// for one of them gets it; any other is answered with the newest. `2025-03-26`
+/// is left out because it requires JSON-RPC batching, which this endpoint
+/// refuses and `2025-06-18` removed.
+const PROTOCOL_VERSIONS: &[&str] = &["2025-06-18", "2024-11-05"];
 
 /// The header a session id travels in, both ways.
 const SESSION_HEADER: &str = "mcp-session-id";
