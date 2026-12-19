@@ -16,6 +16,7 @@ export interface DetectedUrl {
  */
 const URL_CHAR = String.raw`[\p{L}\p{N}\p{M}\-._~:/?#\[\]@!$&'()*+,;=%]`;
 const URL_RE = new RegExp(String.raw`https?://${URL_CHAR}+`, 'gu');
+const TRAILING_SENTENCE_PUNCT = new Set(['.', ',', ';', ':', '!', '?', ')', ']']);
 
 /** UTF-16 ranges; trailing sentence punctuation is not part of the URL. */
 export function detectUrls(text: string): DetectedUrl[] {
@@ -23,10 +24,12 @@ export function detectUrls(text: string): DetectedUrl[] {
   URL_RE.lastIndex = 0;
   let m;
   while ((m = URL_RE.exec(text)) !== null) {
-    let url = m[0];
-    while (url.length > 1 && /[.,;:!?)\]]$/.test(url)) {
-      url = url.slice(0, -1);
+    const raw = m[0];
+    let end = raw.length;
+    while (end > 1 && TRAILING_SENTENCE_PUNCT.has(raw[end - 1])) {
+      end--;
     }
+    const url = end === raw.length ? raw : raw.slice(0, end);
     results.push({ start: m.index, end: m.index + url.length, url });
   }
   return results;

@@ -16,7 +16,7 @@ import type { PaneId } from '../domain/ids';
 import { ConnectionInfo, MessageFrame } from '../domain/wire';
 import { buildEndpointUrl, getSessionFromUrl } from '../infra/transport/endpoint';
 import { decodeEvent, decodeStateForListener } from '../infra/transport/wireDecode';
-import { kindleView, type KindleView, type Run } from './grid';
+import { kindleView, runHtml, type KindleView } from './grid';
 import './kindle.css';
 import { wholeCells } from '../domain/cellGeometry';
 
@@ -128,21 +128,6 @@ function run(op: TmuxOp): void {
   sent = sent
     .then(() => command('run_tmux_command', { command: tmuxCommand }))
     .catch((e: unknown) => setStatus(String(e)));
-}
-
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function runHtml(run: Run): string {
-  const classes = [
-    run.bold ? 'b' : '',
-    run.underline ? 'u' : '',
-    run.inverse ? 'i' : '',
-    run.dim ? 'd' : '',
-  ].filter(Boolean);
-  const text = escapeHtml(run.text);
-  return classes.length === 0 ? text : `<span class="${classes.join(' ')}">${text}</span>`;
 }
 
 function drawTabs(next: KindleView): void {
