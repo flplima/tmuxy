@@ -24,9 +24,9 @@ enum ConfigVerb {
     /// Every file tmuxy reads or writes: owner, location, safe to edit, safe
     /// to symlink.
     Paths,
-    /// Ask every running app to re-source the config chain. Refused, with
-    /// the line, while tmux cannot parse your config: the running one is
-    /// kept.
+    /// Ask every running app to re-source the config chain. Refused (exit 1)
+    /// when `config check` finds errors in your config or ui.toml: the
+    /// running one is kept. Warnings do not block reload.
     Reload,
     /// What is wrong with your config, found without applying it: a line
     /// tmux cannot parse, an option it does not have, a `source-file` whose
@@ -135,23 +135,41 @@ pub fn run(args: ConfigArgs) {
     }
 }
 
-/// `tmuxy config reload`: refused, with the line, while tmux cannot parse
-/// the config; else the marker every running app watches is touched. An app
-/// with no window open watches nothing, and needs nothing: every connect
-/// sources the chain, so the next one applies it.
+fn run_check(
+    layout: &Layout,
+    file: Option<&std::path::Path>,
+) -> Result<tmuxy_core::session::ConfigReport, String> {
+    let mut report = tmuxy_core::session::check_config(layout, file)?;
+    check_more(layout, file.is_some(), &mut report);
+    report
+        .problems
+        .sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
+    Ok(report)
+}
+
+fn error_count(problems: &[tmuxy_core::session::ConfigProblem]) -> usize {
+    problems.iter().filter(|p| !p.kind.is_warning()).count()
+}
+
+/// `tmuxy config reload`: runs the same validator as `config check` and
+/// refuses when any error is found in `tmuxy.conf` or `ui.toml`, keeping
+/// the running config intact. Warnings alone do not block reload.
 fn reload(layout: &Layout, answer: &Answer) {
-    let blockers = tmuxy_core::session::reload_blockers(layout);
-    if !blockers.is_empty() {
+    let report = match run_check(layout, None) {
+        Ok(report) => report,
+        Err(e) => answer.exit(EXIT_FAILED, &format!("config reload: {e}")),
+    };
+    let errors = error_count(&report.problems);
+    if errors > 0 {
         let code = answer.fail_with(
             EXIT_FAILED,
             &format!(
-                "config reload: not reloaded, the running config is kept: {} problem(s)",
-                blockers.len()
+                "config reload: not reloaded, the running config is kept: {errors} problem(s)"
             ),
-            &[("problems", problems_json(&blockers))],
+            &[("problems", problems_json(&report.problems))],
         );
         if !answer.is_json() {
-            eprintln!("{}", problems_text(&blockers));
+            eprintln!("{}", problems_text(&report.problems));
         }
         std::process::exit(code);
     }
@@ -159,13 +177,25 @@ fn reload(layout: &Layout, answer: &Answer) {
         answer.exit(EXIT_FAILED, &format!("config reload: {e}"));
     }
     let conf = layout.config.join("tmuxy.conf");
-    answer.done(
-        &[("file", cli_json::string(&conf.display().to_string()))],
-        &format!(
-            "Reloading {} — an open tmuxy window applies it within a second; with none open, the next one to open applies it.",
-            conf.display()
-        ),
+    let file = cli_json::string(&conf.display().to_string());
+    let text = format!(
+        "Reloading {} — an open tmuxy window applies it within a second; with none open, the next one to open applies it.",
+        conf.display()
     );
+    if report.problems.is_empty() {
+        answer.done(&[("file", file)], &text);
+    } else {
+        answer.done(
+            &[
+                ("file", file),
+                ("problems", problems_json(&report.problems)),
+            ],
+            &text,
+        );
+        if !answer.is_json() {
+            eprintln!("{}", problems_text(&report.problems));
+        }
+    }
 }
 
 fn problems_json(problems: &[tmuxy_core::session::ConfigProblem]) -> String {
@@ -216,14 +246,10 @@ fn check(layout: &Layout, answer: &Answer, file: Option<&std::path::Path>) -> i3
     }
     // A relative path is the caller's; the report names files in full.
     let file = file.map(|file| std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf()));
-    let mut report = match tmuxy_core::session::check_config(layout, file.as_deref()) {
+    let report = match run_check(layout, file.as_deref()) {
         Ok(report) => report,
         Err(e) => return answer.fail(EXIT_FAILED, &format!("config check: {e}")),
     };
-    check_more(layout, file.is_some(), &mut report);
-    report
-        .problems
-        .sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
     let files = format!(
         "[{}]",
         report
@@ -252,11 +278,7 @@ fn check(layout: &Layout, answer: &Answer, file: Option<&std::path::Path>) -> i3
         answer.done(&[("files", files), ("problems", "[]".to_string())], &text);
         return 0;
     }
-    let errors = report
-        .problems
-        .iter()
-        .filter(|p| !p.kind.is_warning())
-        .count();
+    let errors = error_count(&report.problems);
     let warnings = report.problems.len() - errors;
     let fields = [
         ("files", files),
@@ -437,5 +459,37 @@ mod tests {
         assert!(files
             .iter()
             .any(|f| f["path"] == "/c/tmuxy.conf" && f["safeToEdit"] == true));
+    }
+
+    #[test]
+    fn errors_and_warnings_are_counted_and_formatted_consistently() {
+        use tmuxy_core::session::{ConfigProblem, ProblemKind};
+
+        let make = |kind: ProblemKind, line: usize, message: &str| ConfigProblem {
+            file: "/c/tmuxy.conf".into(),
+            line: Some(line),
+            kind,
+            message: message.to_string(),
+        };
+        let warnings = [make(ProblemKind::TmuxyOption, 1, "unknown option")];
+        assert_eq!(error_count(&warnings), 0);
+        assert_eq!(
+            problems_text(&warnings),
+            "warning: /c/tmuxy.conf:1: unknown option"
+        );
+
+        let mixed = [
+            make(ProblemKind::Parse, 1, "syntax"),
+            make(ProblemKind::Option, 2, "invalid option: staus"),
+            make(ProblemKind::Source, 3, "missing source"),
+            make(ProblemKind::Ui, 4, "unknown area"),
+            make(ProblemKind::TmuxyOption, 5, "unknown theme"),
+        ];
+        assert_eq!(error_count(&mixed), 4);
+        let parsed: serde_json::Value = serde_json::from_str(&problems_json(&mixed)).unwrap();
+        let items = parsed.as_array().unwrap();
+        assert_eq!(items.len(), 5);
+        assert!(items[..4].iter().all(|item| item["severity"] == "error"));
+        assert_eq!(items[4]["severity"], "warning");
     }
 }
