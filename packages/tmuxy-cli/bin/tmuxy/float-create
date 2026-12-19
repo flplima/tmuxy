@@ -41,8 +41,10 @@ done
 
 # The float itself is the server binary's `float` verb (tmuxy_core::float):
 # one command list, split from the caller's pane, over its tab, in its session.
-CALLER_TARGET=${TMUX_PANE:+-t $TMUX_PANE}
-CURRENT_WIN=$(_tmux display-message -p $CALLER_TARGET '#{window_id}')
+if ! { true >&3; } 2>/dev/null; then exec 3>&1; fi
+CALLER_TARGET=()
+[ -z "${TMUX_PANE:-}" ] || CALLER_TARGET=(-t "$TMUX_PANE")
+CURRENT_WIN=$(_or_refused _tmux_read display-message -p ${CALLER_TARGET[@]+"${CALLER_TARGET[@]}"} '#{window_id}') || exit $?
 CURRENT_TYPE=$(window_type "$CURRENT_WIN")
 
 FLOAT_ARGS=(float ${TMUX_PANE:+--pane "$TMUX_PANE"})
