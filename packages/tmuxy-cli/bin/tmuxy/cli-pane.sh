@@ -213,6 +213,7 @@ cmd_pane() {
       done
       _pane_t "$target"
       _guard_close "$PANE_ID" "${PANE_ID:-active}" "$force"
+      _record_pane_reap_pid "$PANE_ID"
       _mutate "killp$PANE_T"
       _done "paneId=$(json_string "$PANE_ID")"
       ;;

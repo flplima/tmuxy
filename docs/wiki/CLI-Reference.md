@@ -147,7 +147,7 @@ tmuxy run copy-mode -q      # leave copy mode
 
 ## cleanup
 
-`tmuxy cleanup [-n|--dry-run] [-q|--quiet]`: reap shells left hanging by a pane that died while its shell was still starting. Each one holds a PTY open, and enough of them exhaust the machine's pseudoterminals. Only a shell that a tmux server on this socket started, and that outlived that server under pid 1 without ever running, is reaped.
+`tmuxy cleanup [-n|--dry-run] [-q|--quiet]`: reap shells left hanging by a pane that tmuxy closed while its shell was still starting. Each one holds a PTY open, and enough of them exhaust the machine's pseudoterminals. Only PIDs tmuxy recorded when closing panes on this socket — and that are still alive under pid 1 — are reaped; unrelated processes are never touched.
 
 | Flag              | Meaning                            |
 | ----------------- | ---------------------------------- |

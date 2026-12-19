@@ -1,113 +1,179 @@
 /**
- * `tmuxy cleanup` — reaping shells left hanging by a pane that died while its
- * shell was still starting up.
+ * `tmuxy cleanup` — reaping shells left hanging by a pane tmuxy closed while
+ * its shell was still starting up.
  *
- * The risk in this command is entirely in *which* processes it selects: it
- * sends SIGKILL, so a shell someone is using must never match, and neither
- * must an idle shell nobody's tmux started. These tests drive the real script
- * with a fake `ps` ahead of it on PATH, in --dry-run, so the selection is
- * asserted without a signal being sent to anything. See
- * `helpers/run-reaper.js`.
+ * The reaper never scans unrelated processes by `ps` shape (name / zero CPU
+ * time): it acts only on PIDs recorded in the per-socket ledger under
+ * `$TMUXY_STATE_DIR/reap-pids/`, still alive under pid 1, and never itself or
+ * an ancestor. See `helpers/run-reaper.js`.
  */
 
-const { runReaper, tmuxOf } = require('./helpers/run-reaper');
-
-// A server pid that is in no fixture's table: the server has exited.
-const GONE = 7001;
+const { SOCKET, withScratchDir } = require('./helpers/env');
+const { runCLI } = require('./helpers/run-cli');
+const { readLedger, runReaper, spawnSleeper } = require('./helpers/run-reaper');
+const { playedTmux } = require('./helpers/seal');
 
 describe('tmuxy cleanup (reap-orphan-shells)', () => {
-  test('selects a shell a gone server on this socket left under pid 1 with no CPU time', () => {
-    // The shape of a real orphan: blocked inside start-up, so it has never
-    // accumulated a tick of CPU time, and tmux is gone so pid 1 adopted it.
-    expect(runReaper('  501     1   0:00.00 /bin/zsh', undefined, { 501: tmuxOf(GONE) })).toContain(
-      'Would reap 1 orphaned shell(s): 501',
-    );
-  });
-
-  test('spares an idle shell under pid 1 that no tmux started', () => {
-    // A nohup-ed script waiting on its child, a container's entrypoint, a
-    // macOS orphan: idle and adopted by pid 1, but nothing in its environment
-    // says a tmux server made it.
-    expect(runReaper('  501     1  00:00:00 /bin/bash')).toBe('No orphaned shells.');
-  });
-
-  test('spares a shell another socket started', () => {
-    const output = runReaper('  501     1   0:00.00 /bin/zsh', undefined, {
-      501: tmuxOf(GONE, 'someone-elses'),
+  test('selects recorded PIDs orphaned under pid 1 without touching unrecorded idle shells', () => {
+    // Even idle shells under pid 1 with matching TMUX= in the environment are
+    // ignored unless tmuxy recorded their PID for this socket.
+    const ps = [
+      '  501     1 /bin/zsh',
+      '  502     1 -bash',
+      '  503     1 /bin/bash', // unrecorded idle shell
+      '  504     1 /bin/zsh', // unrecorded idle shell
+    ].join('\n');
+    const res = runReaper({
+      ps,
+      recorded: ['501\tzsh', '502'],
+      env: { TMUX: playedTmux() },
     });
-    expect(output).toBe('No orphaned shells.');
+    expect(res.exitCode).toBe(0);
+    expect(res.stdout).toBe('Would reap 2 orphaned shell(s): 501 502');
+    // Dry-run does not mutate the ledger.
+    expect(res.ledger).toEqual(['501\tzsh', '502']);
   });
 
-  test('spares a shell whose server still runs', () => {
-    // Its parent exited, its server did not: something the user runs, not a
-    // pane tmux tore down.
-    const output = runReaper(
-      ['  900     1   0:03.00 tmux', '  501     1   0:00.00 /bin/zsh'].join('\n'),
-      undefined,
-      { 501: tmuxOf(900) },
-    );
-    expect(output).toBe('No orphaned shells.');
+  test('never selects unrecorded idle shells when the ledger is empty', () => {
+    const res = runReaper({
+      ps: ['  501     1 /bin/bash', '  502     1 /bin/zsh'].join('\n'),
+      env: { TMUX: playedTmux() },
+    });
+    expect(res.exitCode).toBe(0);
+    expect(res.stdout).toBe('No orphaned shells.');
   });
 
-  test('never selects itself', () => {
-    // The reaper is a bash under pid 1 itself in a container, and inherits
-    // the TMUX of the pane it was started from.
-    const output = runReaper('  SELF     1  00:00:00 bash', undefined, { any: tmuxOf(GONE) });
-    expect(output).toBe('No orphaned shells.');
+  test('spares PIDs recorded under another socket', () => {
+    const res = runReaper({
+      ps: '  501     1 /bin/zsh',
+      recorded: { 'other-socket': ['501\tzsh'] },
+    });
+    expect(res.exitCode).toBe(0);
+    expect(res.stdout).toBe('No orphaned shells.');
   });
 
-  test('spares a shell that has run something, even under pid 1', () => {
-    expect(runReaper('  501     1   0:02.31 /bin/zsh', undefined, { 501: tmuxOf(GONE) })).toBe(
-      'No orphaned shells.',
-    );
+  test('spares recorded PIDs still owned by a live parent, already dead, or reused by another command', () => {
+    const ps = [
+      '  900     1 tmux',
+      '  501   900 /bin/zsh', // live parent (ppid != 1)
+      '  503     1 /usr/bin/tail', // PID reused by a different command
+    ].join('\n');
+    const res = runReaper({
+      ps,
+      recorded: ['501\tzsh', '502\tzsh', '503\tzsh'], // 502 is already dead
+    });
+    expect(res.exitCode).toBe(0);
+    expect(res.stdout).toBe('No orphaned shells.');
   });
 
-  test("spares a live pane's shell, which has the tmux server as its parent", () => {
-    expect(runReaper('  501   900   0:00.00 /bin/zsh', undefined, { 501: tmuxOf(GONE) })).toBe(
-      'No orphaned shells.',
-    );
+  test('never selects itself or an ancestor even if recorded in the ledger', () => {
+    const selfRes = runReaper({
+      ps: '  SELF     1 /bin/bash',
+      recordSelf: 'self',
+    });
+    expect(selfRes.exitCode).toBe(0);
+    expect(selfRes.stdout).toBe('No orphaned shells.');
+
+    const ancRes = runReaper({
+      ps: ['  ANCESTOR     1 /bin/bash', '  SELF  ANCESTOR /bin/bash'].join('\n'),
+      recordSelf: 'ancestor',
+    });
+    expect(ancRes.exitCode).toBe(0);
+    expect(ancRes.stdout).toBe('No orphaned shells.');
   });
 
-  test('spares a non-shell process parked under pid 1 with no CPU time', () => {
-    expect(runReaper('  501     1   0:00.00 /usr/bin/tail', undefined, { 501: tmuxOf(GONE) })).toBe(
-      'No orphaned shells.',
-    );
+  test('reaps a recorded orphaned process with SIGKILL and prunes dead/reaped entries from the ledger', async () => {
+    const sleeper = spawnSleeper();
+    try {
+      const { pid } = sleeper;
+      const ps = [
+        `  ${pid}     1 /usr/bin/sleep`,
+        '  900     1 tmux',
+        '  501   900 /bin/zsh', // still has a live parent: kept in ledger
+        '  503     1 /usr/bin/tail', // comm mismatch: pruned
+      ].join('\n');
+      const res = runReaper({
+        ps,
+        recorded: [`${pid}\tsleep`, '501\tzsh', '502\tzsh', '503\tzsh'],
+        args: ['--json'],
+      });
+      expect(res.exitCode).toBe(0);
+      expect(JSON.parse(res.stdout)).toEqual({
+        ok: true,
+        dryRun: false,
+        reaped: 1,
+        pids: [pid],
+      });
+      expect(await sleeper.exited).toEqual({ code: null, signal: 'SIGKILL' });
+      // Reaped, dead (502), and reused (503) entries are pruned; live non-pid-1 (501) stays.
+      expect(res.ledger).toEqual(['501\tzsh']);
+    } finally {
+      sleeper.cleanup();
+    }
   });
 
-  test("recognises a login shell by its leading dash and Linux's HH:MM:SS zero", () => {
-    // macOS writes `0:00.00`, Linux `00:00:00`. Both mean the same thing, and
-    // CI runs the Linux form.
-    const output = runReaper(
-      ['  501     1   0:00.00 -zsh', '  502     1  00:00:00 /bin/bash'].join('\n'),
-      undefined,
-      { 501: tmuxOf(GONE), 502: tmuxOf(GONE) },
-    );
-    expect(output).toContain('Would reap 2 orphaned shell(s): 501 502');
+  test('honors --dry-run, --quiet, --json, and rejects bad flags with exit 2', () => {
+    const ps = '  501     1 /bin/zsh';
+    const dryJson = runReaper({ ps, recorded: ['501'], args: ['--dry-run', '--json'] });
+    expect(dryJson.exitCode).toBe(0);
+    expect(JSON.parse(dryJson.stdout)).toEqual({
+      ok: true,
+      dryRun: true,
+      reaped: 0,
+      pids: [501],
+    });
+
+    const quiet = runReaper({ ps, recorded: ['501'], args: ['--dry-run', '--quiet'] });
+    expect(quiet.exitCode).toBe(0);
+    expect(quiet.stdout).toBe('');
+
+    const badText = runReaper({ args: ['--reap-everything'] });
+    expect(badText.exitCode).toBe(2);
+    expect(badText.stderr).toContain("unknown argument '--reap-everything'");
+
+    const badJson = runReaper({ args: ['--reap-everything', '--json'] });
+    expect(badJson.exitCode).toBe(2);
+    expect(badJson.stderr).toBe('');
+    expect(JSON.parse(badJson.stdout)).toEqual({
+      ok: false,
+      error: "unknown argument '--reap-everything'",
+      code: 2,
+    });
   });
 
-  test('selects every orphan in one pass and leaves the rest alone', () => {
-    const output = runReaper(
-      [
-        '  101     1   0:00.00 /bin/zsh', // orphan
-        '  102   900   0:00.00 /bin/zsh', // live pane
-        '  103     1   0:00.00 /bin/bash', // orphan
-        '  104     1   1:12.00 /bin/zsh', // ran something
-        '  105     1   0:00.00 /usr/bin/tail', // not a shell
-        '  106     1   0:00.00 /bin/sh', // no tmux started it
-      ].join('\n'),
-      undefined,
-      { 101: tmuxOf(GONE), 102: tmuxOf(GONE), 103: tmuxOf(GONE), 104: tmuxOf(GONE) },
-    );
-    expect(output).toContain('Would reap 2 orphaned shell(s): 101 103');
-  });
+  test('pane kill, tab kill, session kill, and pane float record closing pane PIDs in the socket ledger', () => {
+    withScratchDir('tmuxy-reap-cli-', (stateDir) => {
+      const base = { TMUXY_STATE_DIR: stateDir };
 
-  test('says nothing at all when quiet', () => {
-    expect(
-      runReaper('  501     1   0:00.00 /bin/zsh', ['--dry-run', '--quiet'], { 501: tmuxOf(GONE) }),
-    ).toBe('');
-  });
+      expect(
+        runCLI(['pane', 'kill', '%5'], { env: { ...base, MOCK_TMUX_PANE_PID: '4101' } }).exitCode,
+      ).toBe(0);
+      expect(
+        runCLI(['tab', 'kill', '@2'], { env: { ...base, MOCK_TMUX_LIST_PANES: '4102\n4103' } })
+          .exitCode,
+      ).toBe(0);
+      expect(
+        runCLI(['session', 'kill', 'work'], {
+          env: {
+            ...base,
+            MOCK_TMUX_LIST_SESSIONS: 'tmuxy\\nwork',
+            MOCK_TMUX_LIST_PANES: '4104',
+          },
+        }).exitCode,
+      ).toBe(0);
+      expect(
+        runCLI(['pane', 'float', 'true'], {
+          env: {
+            ...base,
+            TMUX_PANE: '%5',
+            MOCK_TMUX_WINDOW_ID: '@3',
+            MOCK_TMUX_LIST_PANES: '4105',
+          },
+        }).exitCode,
+      ).toBe(0);
 
-  test('rejects an unknown argument rather than guessing', () => {
-    expect(() => runReaper('', ['--reap-everything'])).toThrow();
+      const recorded = readLedger(stateDir, SOCKET).map((line) => line.split('\t')[0]);
+      expect(recorded).toEqual(['4101', '4102', '4103', '4104', '4105']);
+    });
   });
 });

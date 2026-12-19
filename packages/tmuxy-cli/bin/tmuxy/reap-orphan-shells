@@ -1,33 +1,27 @@
 #!/usr/bin/env bash
 #
-# Reap shells left hanging in the kernel by a pane that died while its shell
-# was still starting up.
+# Reap shells left hanging in the kernel by a pane that tmuxy closed while
+# its shell was still starting up.
 #
 # A shell opens its controlling terminal during start-up without O_NONBLOCK. If
 # tmux closes the PTY master in that window — which `kill-pane`, `kill-window`
 # and `kill-session` all do immediately after the SIGHUP — the open() never
 # returns: on Darwin ptsopen() waits for a carrier that will never come, and the
-# shell sleeps in the kernel forever. tmux exiting reparents it to pid 1, which
-# reaps dead children but never signals live ones, so the only way out is
-# SIGKILL. Each one holds a PTY slave open, and a machine that runs the E2E
-# suite enough times exhausts `kern.tty.ptmx_max` and can no longer open a
-# terminal at all.
+# shell sleeps in the kernel forever. Once tmux lets go it is reparented to
+# pid 1, which reaps dead children but never signals live ones, so the only way
+# out is SIGKILL. Each one holds a PTY slave open, and enough of them exhaust
+# the machine's pseudoterminals.
 #
-# What identifies one, as opposed to a shell someone is using:
-#
-#   * reparented to pid 1: a live pane's shell has the tmux server as parent;
-#   * it is a shell, and neither this script nor one of its ancestors;
-#   * it has accumulated no CPU time at all: it is blocked inside start-up,
-#     before the first line of user code;
-#   * its environment proves a tmux server on the socket being cleaned
-#     started it: its TMUX names that socket, and the server pid in TMUX is
-#     gone. A shell nobody's tmux started, or one whose server still runs,
-#     is never chosen, however idle it is.
+# Only PIDs tmuxy recorded for this socket when closing a pane, tab, float or
+# session are ever considered — never arbitrary processes matched by `ps`
+# shape. A recorded PID is reaped only if it is still alive, has ppid 1, is
+# neither this script nor one of its ancestors, and (when recorded) still runs
+# the same command. Dead and reaped entries are pruned from the ledger.
 #
 # The socket is TMUX_SOCKET (a name, or a path when it has a slash), else the
 # one $TMUX names, else tmuxy's own, as every other CLI command resolves it.
 #
-# Usage: reap-orphan-shells [-n|--dry-run] [-q|--quiet]
+# Usage: reap-orphan-shells [-n|--dry-run] [-q|--quiet] [--json]
 # Exit:  0 whether or not anything was found; 2 on bad usage.
 
 set -euo pipefail
@@ -36,8 +30,11 @@ DRY_RUN=0
 QUIET=0
 JSON_OUT="${JSON_OUT:-false}"
 
+_REAP_DIR="$(dirname -- "${BASH_SOURCE[0]}")"
 # shellcheck source=_options
-source "$(dirname -- "${BASH_SOURCE[0]}")/_options"
+source "$_REAP_DIR/_options"
+# shellcheck source=_reap
+source "$_REAP_DIR/_reap"
 
 _json_pids() {
   local out="" p
@@ -54,95 +51,99 @@ _json_str() {
   printf '"%s"' "$s"
 }
 
+bad_arg=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -n | --dry-run) DRY_RUN=1 ;;
     -q | --quiet) QUIET=1 ;;
     -j | --json) JSON_OUT=true ;;
     -h | --help)
-      sed -n '3,31p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,25p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
-      if [ "$JSON_OUT" = true ]; then
-        printf "$JSON_FAILURE_FORMAT\\n" "$(_json_str "unknown argument '$1'")" "$EXIT_USAGE"
-      else
-        echo "reap-orphan-shells: unknown argument '$1'" >&2
-      fi
-      exit "$EXIT_USAGE"
+      [ -n "$bad_arg" ] || bad_arg="$1"
       ;;
   esac
   shift
 done
 
+if [ -n "$bad_arg" ]; then
+  if [ "$JSON_OUT" = true ]; then
+    printf "$JSON_FAILURE_FORMAT\\n" "$(_json_str "unknown argument '$bad_arg'")" "$EXIT_USAGE"
+  else
+    echo "reap-orphan-shells: unknown argument '$bad_arg'" >&2
+  fi
+  exit "$EXIT_USAGE"
+fi
+
 say() { [ "$QUIET" -eq 1 ] || printf '%s\n' "$*"; }
 
-# A shell by basename: ps reports the command as an absolute path, or with a
-# leading '-' for a login shell.
-is_shell() {
-  case "${1##*/}" in
-    zsh | -zsh | bash | -bash | sh | -sh | fish | -fish | dash | -dash) return 0 ;;
-    *) return 1 ;;
-  esac
-}
+dry_json=false
+[ "$DRY_RUN" -eq 0 ] || dry_json=true
 
-# True when a ps TIME field is zero. macOS writes `0:00.00`, Linux `00:00:00`;
-# both reduce to all-zero once the separators are gone.
-no_cpu_time() {
-  case "${1//[:.]/}" in
-    *[!0]*) return 1 ;;
-    '') return 1 ;;
-    *) return 0 ;;
-  esac
-}
-
-SOCKET="${TMUX_SOCKET:-}"
-if [ -z "$SOCKET" ] && [ -n "${TMUX:-}" ]; then
-  SOCKET="${TMUX%%,*}"
-  SOCKET="${SOCKET##*/}"
-fi
-SOCKET="${SOCKET:-$DEFAULT_TMUX_SOCKET}"
-
-# The TMUX a process was started with. macOS's ps prints the environment after
-# the command with -E (the last ` TMUX=` is the environment's, which follows the
-# arguments); Linux's refuses -E, and /proc has it.
-tmux_env_of() {
-  local out
-  if out=$(ps -E -ww -o command= -p "$1" 2>/dev/null); then
-    out=" $out"
-    case "$out" in
-      *" TMUX="*)
-        out="${out##* TMUX=}"
-        printf '%s' "${out%% *}"
-        ;;
-    esac
-  elif [ -r "/proc/$1/environ" ]; then
-    tr '\0' '\n' <"/proc/$1/environ" 2>/dev/null | sed -n 's/^TMUX=//p' | head -n 1 || true
+emit_none() {
+  if [ "$JSON_OUT" = true ]; then
+    printf '{"ok":true,"dryRun":%s,"reaped":0,"pids":[]}\n' "$dry_json"
+  else
+    say "No orphaned shells."
   fi
 }
 
-# True when a socket path from TMUX is the socket being cleaned: the same path,
-# or for a name, that name in this user's tmux socket directory.
-is_our_socket() {
-  case "$SOCKET" in
-    */*) [ "$1" = "$SOCKET" ] ;;
-    *)
-      local dir="${1%/*}"
-      [ "${1##*/}" = "$SOCKET" ] && [ "${dir##*/}" = "tmux-$UID" ]
+LEDGER="$(reap_ledger_path)"
+if [ ! -f "$LEDGER" ] || [ ! -s "$LEDGER" ]; then
+  emit_none
+  exit 0
+fi
+
+rec_pids=()
+rec_comms=()
+rec_lines=()
+seen=" "
+dirty=0
+while IFS=$'\t' read -r rpid rcomm _ || [ -n "${rpid:-}" ]; do
+  rpid="${rpid#"${rpid%%[![:space:]]*}"}"
+  rpid="${rpid%"${rpid##*[![:space:]]}"}"
+  case "$rpid" in
+    '' | *[!0-9]* | 0 | 1)
+      dirty=1
+      continue
       ;;
   esac
-}
+  case "$seen" in
+    *" $rpid "*)
+      dirty=1
+      continue
+      ;;
+  esac
+  seen="$seen$rpid "
+  rcomm="$(_reap_norm_comm "${rcomm:-}")"
+  rec_pids+=("$rpid")
+  rec_comms+=("$rcomm")
+  if [ -n "$rcomm" ]; then
+    rec_lines+=("${rpid}"$'\t'"${rcomm}")
+  else
+    rec_lines+=("$rpid")
+  fi
+done <"$LEDGER"
+
+if [ "${#rec_pids[@]}" -eq 0 ]; then
+  [ "$DRY_RUN" -eq 1 ] || rm -f "$LEDGER" 2>/dev/null || true
+  emit_none
+  exit 0
+fi
 
 pids=()
 ppids=()
-times=()
 comms=()
-while read -r pid ppid cputime comm; do
+while read -r pid ppid comm; do
+  case "$pid" in
+    '' | *[!0-9]*) continue ;;
+  esac
   pids+=("$pid")
   ppids+=("$ppid")
-  times+=("$cputime")
   comms+=("$comm")
-done < <(ps -Ao pid=,ppid=,time=,comm= 2>/dev/null)
+done < <(ps -Ao pid=,ppid=,comm= 2>/dev/null)
 
 # This script and its ancestors, from the table itself.
 ancestors=" $$ "
@@ -161,45 +162,48 @@ while :; do
   _cur="$_next"
 done
 
-is_running() {
-  local p
-  for p in ${pids[@]+"${pids[@]}"}; do
-    [ "$p" = "$1" ] && return 0
-  done
-  return 1
-}
-
 candidates=()
-for i in ${pids[@]+"${!pids[@]}"}; do
-  pid="${pids[$i]}"
-  [ "${ppids[$i]}" = "1" ] || continue
-  is_shell "${comms[$i]}" || continue
-  no_cpu_time "${times[$i]}" || continue
-  case "$ancestors" in *" $pid "*) continue ;; esac
-  tmux_env=$(tmux_env_of "$pid")
-  is_our_socket "${tmux_env%%,*}" || continue
-  server="${tmux_env#*,}"
-  server="${server%%,*}"
-  case "$server" in '' | *[!0-9]*) continue ;; esac
-  is_running "$server" && continue
-  candidates+=("$pid")
+kept_lines=()
+for r in ${rec_pids[@]+"${!rec_pids[@]}"}; do
+  rpid="${rec_pids[$r]}"
+  rcomm="${rec_comms[$r]}"
+  idx=""
+  for i in ${pids[@]+"${!pids[@]}"}; do
+    if [ "${pids[$i]}" = "$rpid" ]; then
+      idx="$i"
+      break
+    fi
+  done
+  if [ -z "$idx" ]; then
+    dirty=1
+    continue
+  fi
+  case "$ancestors" in
+    *" $rpid "*)
+      dirty=1
+      continue
+      ;;
+  esac
+  if [ -n "$rcomm" ]; then
+    actual_comm="$(_reap_norm_comm "${comms[$idx]}")"
+    if [ "$actual_comm" != "$rcomm" ]; then
+      dirty=1
+      continue
+    fi
+  fi
+  if [ "${ppids[$idx]}" != "1" ]; then
+    kept_lines+=("${rec_lines[$r]}")
+    continue
+  fi
+  candidates+=("$rpid")
 done
 
-dry_json=false
-[ "$DRY_RUN" -eq 0 ] || dry_json=true
-
-if [ "${#candidates[@]}" -eq 0 ]; then
-  if [ "$JSON_OUT" = true ]; then
-    printf '{"ok":true,"dryRun":%s,"reaped":0,"pids":[]}\n' "$dry_json"
-  else
-    say "No orphaned shells."
-  fi
-  exit 0
-fi
-
 if [ "$DRY_RUN" -eq 1 ]; then
-  if [ "$JSON_OUT" = true ]; then
-    printf '{"ok":true,"dryRun":true,"reaped":0,"pids":%s}\n' "$(_json_pids ${candidates[@]+"${candidates[@]}"})"
+  if [ "${#candidates[@]}" -eq 0 ]; then
+    emit_none
+  elif [ "$JSON_OUT" = true ]; then
+    printf '{"ok":true,"dryRun":true,"reaped":0,"pids":%s}\n' \
+      "$(_json_pids ${candidates[@]+"${candidates[@]}"})"
   else
     say "Would reap ${#candidates[@]} orphaned shell(s): ${candidates[*]-}"
   fi
@@ -215,10 +219,25 @@ for pid in ${candidates[@]+"${candidates[@]}"}; do
     reaped=$((reaped + 1))
     reaped_pids+=("$pid")
   fi
+  dirty=1
 done
 
-if [ "$JSON_OUT" = true ]; then
-  printf '{"ok":true,"dryRun":false,"reaped":%s,"pids":%s}\n' "$reaped" "$(_json_pids ${reaped_pids[@]+"${reaped_pids[@]}"})"
+if [ "$dirty" -eq 1 ]; then
+  if [ "${#kept_lines[@]}" -eq 0 ]; then
+    rm -f "$LEDGER" 2>/dev/null || true
+  else
+    tmp="$LEDGER.tmp.$$"
+    if printf '%s\n' ${kept_lines[@]+"${kept_lines[@]}"} >"$tmp" 2>/dev/null; then
+      mv -f "$tmp" "$LEDGER" 2>/dev/null || rm -f "$tmp" 2>/dev/null || true
+    fi
+  fi
+fi
+
+if [ "$reaped" -eq 0 ]; then
+  emit_none
+elif [ "$JSON_OUT" = true ]; then
+  printf '{"ok":true,"dryRun":false,"reaped":%s,"pids":%s}\n' \
+    "$reaped" "$(_json_pids ${reaped_pids[@]+"${reaped_pids[@]}"})"
 else
   say "Reaped $reaped orphaned shell(s)."
 fi

@@ -139,8 +139,13 @@ describe('label targets', () => {
 
   test('a tmux id is never looked up as a label', () => {
     const { tmuxCalls } = runCLI(['pane', 'kill', '%9']);
-    // The close guard reads the pane's state; no call asks for labels.
-    expect(tmuxCalls.map((c) => c.args[0])).toEqual(['show-options', 'list-panes', 'run-shell']);
+    // The close guard reads the pane's state and the reaper records its pid; no call asks for labels.
+    expect(tmuxCalls.map((c) => c.args[0])).toEqual([
+      'show-options',
+      'list-panes',
+      'display-message',
+      'run-shell',
+    ]);
     expect(tmuxCalls.some((c) => c.args.join(' ').includes('#{@tmuxy-label}'))).toBe(false);
   });
 

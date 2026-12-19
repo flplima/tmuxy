@@ -33,6 +33,8 @@ _On main, not in a release yet:_ `tmuxy config check` reports what tmux cannot p
 
 ## Free up stuck shells
 
+`tmuxy cleanup` checks only the PIDs tmuxy recorded when closing panes on this socket and reaps any still stuck under pid 1.
+
 ```sh
 tmuxy cleanup --dry-run   # list what would be reaped
 tmuxy cleanup             # reap them

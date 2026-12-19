@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Per-socket recorded-PID ledger for `tmuxy cleanup` (`reap-orphan-shells`).
+#
+# When tmuxy closes a pane, tab, float or session, its pane PID(s) are recorded
+# here so `reap-orphan-shells` can later SIGKILL any shell that hung in kernel
+# start-up under pid 1 without ever scanning unrelated processes by `ps` shape.
+
+_reap_state_dir() {
+  if declare -F tmuxy_state_dir >/dev/null 2>&1; then
+    tmuxy_state_dir
+  elif [ -n "${TMUXY_STATE_DIR:-}" ]; then
+    printf '%s\n' "$TMUXY_STATE_DIR"
+  elif [ "$(uname -s)" = Darwin ]; then
+    printf '%s/Library/Application Support/tmuxy\n' "${HOME:-/tmp/tmuxy-$(id -u)}"
+  else
+    case "${XDG_STATE_HOME:-}" in
+      /*) printf '%s/tmuxy\n' "$XDG_STATE_HOME" ;;
+      *) printf '%s/.local/state/tmuxy\n' "${HOME:-/tmp/tmuxy-$(id -u)}" ;;
+    esac
+  fi
+}
+
+_reap_socket_name() {
+  local socket="${TMUX_SOCKET:-}"
+  if [ -z "$socket" ] && [ -n "${TMUX:-}" ]; then
+    socket="${TMUX%%,*}"
+    socket="${socket##*/}"
+  fi
+  printf '%s\n' "${socket:-${DEFAULT_TMUX_SOCKET:-tmuxy}}"
+}
+
+# Percent-encode `%` and `/` so a socket path or name maps collision-free to
+# one filename under `reap-pids/` (same encoding as `preview_message_log`).
+_reap_sanitize_socket() {
+  local key="${1//%/%25}"
+  key="${key//\//%2F}"
+  printf '%s\n' "$key"
+}
+
+reap_ledger_path() {
+  local socket="${1:-$(_reap_socket_name)}"
+  printf '%s/reap-pids/%s.pids\n' "$(_reap_state_dir)" "$(_reap_sanitize_socket "$socket")"
+}
+
+# Normalize a `ps -o comm=` value to its bare command name: strip whitespace,
+# directory path, and the leading `-` of a login shell.
+_reap_norm_comm() {
+  local c="$1"
+  c="${c#"${c%%[![:space:]]*}"}"
+  c="${c%"${c##*[![:space:]]}"}"
+  c="${c##*/}"
+  printf '%s\n' "${c#-}"
+}
+
+# Append closing pane PID(s) to this socket's ledger (`<pid>` or
+# `<pid>\t<comm>`). Best-effort: never blocks or fails the caller.
+record_reap_pids() {
+  local ledger dir lines="" arg rest pid comm
+  ledger="$(reap_ledger_path)" || return 0
+  dir="${ledger%/*}"
+  for arg in "$@"; do
+    while IFS= read -r rest; do
+      while [ -n "$rest" ]; do
+        rest="${rest#"${rest%%[![:space:]]*}"}"
+        [ -n "$rest" ] || break
+        pid="${rest%%[[:space:]]*}"
+        rest="${rest#"$pid"}"
+        case "$pid" in
+          '' | *[!0-9]* | 0 | 1) continue ;;
+        esac
+        comm="$(ps -o comm= -p "$pid" 2>/dev/null || true)"
+        comm="$(_reap_norm_comm "$comm")"
+        if [ -n "$comm" ]; then
+          lines="${lines}${pid}"$'\t'"${comm}"$'\n'
+        else
+          lines="${lines}${pid}"$'\n'
+        fi
+      done
+    done <<<"$arg"
+  done
+  [ -n "$lines" ] || return 0
+  mkdir -p "$dir" 2>/dev/null || return 0
+  printf '%s' "$lines" >>"$ledger" 2>/dev/null || true
+}
+
+_record_pane_reap_pid() {
+  local target="${1:-${TMUX_PANE:-}}" pids
+  pids="$(_tmux display-message -p ${target:+-t "$target"} '#{pane_pid}' 2>/dev/null || true)"
+  [ -z "$pids" ] || record_reap_pids "$pids"
+}
+
+_record_window_reap_pids() {
+  local target="${1:-}" pids
+  pids="$(_tmux list-panes ${target:+-t "$target"} -F '#{pane_pid}' 2>/dev/null || true)"
+  [ -z "$pids" ] || record_reap_pids "$pids"
+}
+
+_record_session_reap_pids() {
+  local name="${1:-}" target pids
+  [ -n "$name" ] || return 0
+  target="$(tmux_arg "=$name")"
+  pids="$(_tmux list-panes -s -t "$target" -F '#{pane_pid}' 2>/dev/null || true)"
+  [ -z "$pids" ] || record_reap_pids "$pids"
+}
