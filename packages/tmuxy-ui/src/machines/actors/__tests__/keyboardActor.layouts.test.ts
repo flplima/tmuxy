@@ -73,6 +73,31 @@ describe('keyboardActor: a prefix key on a keyboard that is not US', () => {
   ])('%s runs the binding of the character it types', (_name, key, command) => {
     expect(afterPrefix(key)).toBe(command);
   });
+
+  it('keeps the prefix armed across AltGraph and matches the AltGr character, not C-M-key', () => {
+    const { events, set } = spawnKeyboardActor(pid('%3'));
+    set({
+      keybindings: {
+        prefix_key: 'C-b',
+        tables: {},
+        root_bindings: [],
+        prefix_bindings: [
+          { key: '[', command: 'copy-mode', repeat: false },
+          { key: 'C-M-[', command: 'kill-window', repeat: false },
+        ],
+      },
+    });
+    pressKey({ key: 'b', code: 'KeyB', ctrlKey: true });
+    pressKey({ key: 'AltGraph', code: 'AltRight' });
+    pressKey({
+      key: '[',
+      code: 'Digit8',
+      ctrlKey: true,
+      altKey: true,
+      modifierAltGraph: true,
+    } as KeyboardEventInit);
+    expect(lastSendCommand(events)?.split(' \\; ').pop()).toBe('copy-mode');
+  });
 });
 
 describe('keyboardActor: Ctrl+digit jumps to a tab by the key, on a keyboard that is not US', () => {
