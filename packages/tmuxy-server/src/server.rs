@@ -236,7 +236,7 @@ where
         #[command(flatten)]
         server: ServerArgs,
     }
-    let cli = <Cli as clap::Parser>::parse_from(argv);
+    let cli: Cli = tmuxy_verbs::parse_or_exit(argv);
     run(cli.server).await
 }
 

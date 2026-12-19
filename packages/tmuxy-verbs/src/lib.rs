@@ -136,6 +136,48 @@ pub enum Verb {
     NotHere(Vec<String>),
 }
 
+/// Parse `argv` with clap. When parsing fails and `--json` appeared before
+/// `--`, answer `{"ok":false,"error":...,"code":2}` on stdout and exit 2;
+/// help and version still print normally and exit 0.
+pub fn parse_or_exit<P, I, T>(argv: I) -> P
+where
+    P: clap::Parser,
+    I: IntoIterator<Item = T>,
+    T: Into<std::ffi::OsString>,
+{
+    let args: Vec<std::ffi::OsString> = argv.into_iter().map(Into::into).collect();
+    match P::try_parse_from(&args) {
+        Ok(parsed) => parsed,
+        Err(err) => {
+            if !err.use_stderr() || !wants_json(&args) {
+                err.exit();
+            }
+            let message = clap_error_message(&err);
+            cli_json::Answer::new(true).exit(cli_json::EXIT_USAGE, &message);
+        }
+    }
+}
+
+fn wants_json(argv: &[std::ffi::OsString]) -> bool {
+    argv.iter()
+        .skip(1)
+        .take_while(|arg| *arg != "--")
+        .any(|arg| arg == "--json")
+}
+
+fn clap_error_message(err: &clap::Error) -> String {
+    let rendered = err.to_string();
+    let body = rendered
+        .split("\n\nUsage:")
+        .next()
+        .unwrap_or(&rendered)
+        .split("\nUsage:")
+        .next()
+        .unwrap_or(&rendered)
+        .trim();
+    body.strip_prefix("error: ").unwrap_or(body).to_string()
+}
+
 pub async fn run(verb: Verb) {
     end_quietly_on_a_closed_stdout();
     #[cfg(all(feature = "native", target_os = "linux"))]

@@ -20,5 +20,6 @@ struct Cli {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
-    tmuxy_verbs::run(Cli::parse().verb).await;
+    let cli: Cli = tmuxy_verbs::parse_or_exit(std::env::args_os());
+    tmuxy_verbs::run(cli.verb).await;
 }
