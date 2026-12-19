@@ -270,7 +270,13 @@ describe('pane run', () => {
 
     const waited = runStatus(3, ['--json']);
     expect(waited.exitCode).toBe(3);
-    expect(JSON.parse(waited.stdout)).toEqual({ ok: false, paneId: '%99', status: 3 });
+    expect(JSON.parse(waited.stdout)).toEqual({
+      ok: false,
+      error: 'command in %99 exited with status 3',
+      code: 3,
+      paneId: '%99',
+      status: 3,
+    });
   });
 
   test('--for gives up with exit 1 when the program is still running', () => {
@@ -321,7 +327,13 @@ describe('pane wait', () => {
     expect(runShells(tmuxCalls)).toEqual([
       `tmux -L ${SOCKET} set-option -p -t '%4' remain-on-exit on`,
     ]);
-    expect(JSON.parse(stdout)).toEqual({ ok: false, paneId: '%4', status: 2 });
+    expect(JSON.parse(stdout)).toEqual({
+      ok: false,
+      error: 'command in %4 exited with status 2',
+      code: 2,
+      paneId: '%4',
+      status: 2,
+    });
   });
 
   test('--for: exit 1 once the time is up', () => {

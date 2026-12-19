@@ -109,7 +109,13 @@ describe('pane wait on a program a signal ended', () => {
       },
     });
     expect(exitCode).toBe(137);
-    expect(JSON.parse(stdout)).toEqual({ ok: false, paneId: '%4', status: 137 });
+    expect(JSON.parse(stdout)).toEqual({
+      ok: false,
+      error: 'command in %4 exited with status 137',
+      code: 137,
+      paneId: '%4',
+      status: 137,
+    });
   });
 
   test('a dead pane that says neither is a failure, never 0', () => {
@@ -131,7 +137,13 @@ describe('pane wait on a pane run --keep-open made', () => {
         env: { MOCK_TMUX_PANE_DEAD: '0', MOCK_TMUX_PANE_START_COMMAND: `'bash ${dir}/run.sh'` },
       });
       expect(exitCode).toBe(7);
-      expect(JSON.parse(stdout)).toEqual({ ok: false, paneId: '%4', status: 7 });
+      expect(JSON.parse(stdout)).toEqual({
+        ok: false,
+        error: 'command in %4 exited with status 7',
+        code: 7,
+        paneId: '%4',
+        status: 7,
+      });
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -196,14 +208,18 @@ describe('pane run cleanup and atomic status', () => {
       expect(refused.exitCode).not.toBe(0);
       expect(runDirs(tmp)).toEqual([]);
 
-      // SIGINT while waiting exits 130 and cleans up via the EXIT trap.
+      // SIGINT while waiting exits 130, emits failure JSON under --json, and cleans up via the EXIT trap.
       const tree = startTree(
         CLI_PATH,
-        ['pane', 'run', '--wait', '--', 'cat'],
+        ['pane', 'run', '--wait', '--json', '--', 'cat'],
         scriptEnv(tmp, { TMUX_PANE: '%1', TMPDIR: tmp }),
       );
       try {
         let code = null;
+        let out = '';
+        tree.child.stdout.on('data', (chunk) => {
+          out += chunk.toString();
+        });
         tree.child.on('exit', (c) => {
           code = c;
         });
@@ -213,6 +229,7 @@ describe('pane run cleanup and atomic status', () => {
         tree.child.kill('SIGINT');
         await waitFor('pane run to exit after SIGINT', () => code !== null);
         expect(code).toBe(130);
+        expect(JSON.parse(out)).toEqual({ ok: false, error: 'interrupted', code: 130 });
         expect(runDirs(tmp)).toEqual([]);
       } finally {
         await tree.stop();

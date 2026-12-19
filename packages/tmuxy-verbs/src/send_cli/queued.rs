@@ -46,6 +46,9 @@ pub(super) async fn send<T: tmuxy_core::ask::Tmux>(
         turn = entry.wait_turn(tmux) => turn,
         () = interrupted() => {
             entry.leave(tmux).await;
+            if answer.is_json() {
+                answer.fail(130, "interrupted");
+            }
             std::process::exit(130);
         }
     };

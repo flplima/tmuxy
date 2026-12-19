@@ -165,7 +165,16 @@ impl Route<'_> {
             delivery.deliver(tmux, answer).await?;
             return rules.mark_unread(tmux, pane).await.map_err(failed);
         }
-        put_question(tmux, pane, &caller, delivery.keys, &rules, self.timeout).await?;
+        put_question(
+            tmux,
+            pane,
+            &caller,
+            delivery.keys,
+            &rules,
+            self.timeout,
+            answer,
+        )
+        .await?;
         delivery.deliver(tmux, answer).await
     }
 
@@ -183,6 +192,7 @@ async fn put_question<T: ask::Tmux>(
     keys: &[String],
     rules: &SendRules,
     timeout: Option<u64>,
+    answer: &Answer,
 ) -> Result<(), (i32, String)> {
     let deadline = timeout.map(|s| Deadline::after(Duration::from_secs(s)));
     let question = Question::new(pane, &std::process::id().to_string(), caller, keys, rules);
@@ -207,6 +217,9 @@ async fn put_question<T: ask::Tmux>(
         outcome = asked => outcome,
         () = interrupted() => {
             question.take_down(tmux).await;
+            if answer.is_json() {
+                answer.fail(130, "interrupted");
+            }
             std::process::exit(130);
         }
     };

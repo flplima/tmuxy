@@ -24,9 +24,12 @@ _duration_seconds() {
 
 _wait_done() {
   if [ "$JSON_OUT" = true ]; then
-    local ok=false
-    [ "$2" -eq 0 ] && ok=true
-    printf '{"ok":%s,"paneId":%s,"status":%s}\n' "$ok" "$(json_string "$1")" "$2"
+    if [ "$2" -eq 0 ]; then
+      printf '{"ok":true,"paneId":%s,"status":0}\n' "$(json_string "$1")"
+    else
+      printf '{"ok":false,"error":%s,"code":%s,"paneId":%s,"status":%s}\n' \
+        "$(json_string "command in $1 exited with status $2")" "$2" "$(json_string "$1")" "$2"
+    fi
   fi
   exit "$2"
 }
