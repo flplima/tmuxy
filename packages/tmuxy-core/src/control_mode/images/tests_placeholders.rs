@@ -1,10 +1,12 @@
 use super::*;
 use base64::Engine;
 
+const PNG_1X1_B64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV";
+
 #[test]
 fn kitty_unicode_placeholders_resolve_virtual_placements() {
     let mut parser = ImageParser::new();
-    let b64 = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\n");
+    let b64 = PNG_1X1_B64;
     let image = format!(
         "\x1b_Ga=T,U=1,f=100,i=1258291242,c=2,r=2,m=1;{}\x1b\\",
         &b64[..4]
@@ -82,8 +84,7 @@ fn kitty_placeholders_decode_an_id_whose_high_byte_is_past_the_first_marks() {
     // kitten picks ids across all 32 bits, so the third mark can be any of
     // the 297 entries, not just the first few.
     let mut parser = ImageParser::new();
-    let b64 = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\n");
-    let image = format!("\x1b_Ga=T,U=1,f=100,i=2828986441,c=2,r=1;{b64}\x1b\\");
+    let image = format!("\x1b_Ga=T,U=1,f=100,i=2828986441,c=2,r=1;{PNG_1X1_B64}\x1b\\");
     parser.process(image.as_bytes());
 
     let mut terminal = vt100::Parser::new(2, 8, 0);
@@ -116,8 +117,7 @@ fn placeholder_scan_runs_only_when_a_placement_can_change() {
         "plain output never walks the grid"
     );
 
-    let b64 = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\n");
-    let image = format!("\x1b_Ga=T,U=1,f=100,i=7,c=1,r=1;{b64}\x1b\\");
+    let image = format!("\x1b_Ga=T,U=1,f=100,i=7,c=1,r=1;{PNG_1X1_B64}\x1b\\");
     parser.process(image.as_bytes());
     let cells = "\x1b[38;5;7m\u{10eeee}\u{0305}\u{0305}\x1b[39m\r\n";
     terminal.process(cells.as_bytes());
@@ -153,10 +153,9 @@ fn placeholder_scan_runs_only_when_a_placement_can_change() {
 #[test]
 fn kitty_id_map_is_bounded() {
     let mut parser = ImageParser::new();
-    let b64 = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\n");
     let total = MAX_KITTY_IMAGE_IDS as u32 * 2;
     for kitty_id in 1..=total {
-        let image = format!("\x1b_Ga=T,U=1,f=100,i={kitty_id},c=1,r=1;{b64}\x1b\\");
+        let image = format!("\x1b_Ga=T,U=1,f=100,i={kitty_id},c=1,r=1;{PNG_1X1_B64}\x1b\\");
         parser.process(image.as_bytes());
     }
     assert_eq!(parser.kitty_image_ids.len(), MAX_KITTY_IMAGE_IDS);

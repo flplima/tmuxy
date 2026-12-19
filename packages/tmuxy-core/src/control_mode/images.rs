@@ -471,6 +471,8 @@ impl ImageParser {
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_header;
+#[cfg(test)]
 mod tests_placeholders;
 #[cfg(test)]
 mod tests_sixel;

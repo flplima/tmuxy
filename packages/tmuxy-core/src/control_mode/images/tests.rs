@@ -1,11 +1,15 @@
 use super::*;
 use base64::Engine;
 
+/// Minimal 1x1 PNG header (signature + IHDR).
+const PNG_1X1_HEADER: &[u8] =
+    b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x01\0\0\0\x01\x08\0\0\0\0\x3a\x7e\x9b\x55";
+const PNG_1X1_B64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV";
+
 #[test]
 fn iterm2_inline_image_strips_and_stores() {
     let mut parser = ImageParser::new();
-    let b64 = "iVBORw0KGgo="; // truncated PNG header
-    let input = format!("\x1b]1337;File=inline=1;width=10;height=5:{}\x07", b64);
+    let input = format!("\x1b]1337;File=inline=1;width=10;height=5:{PNG_1X1_B64}\x07");
     let result = parser.process(input.as_bytes());
 
     assert!(result.clean_bytes == STRIPPED_ESCAPE);
@@ -20,11 +24,11 @@ fn iterm2_inline_image_strips_and_stores() {
 fn iterm2_preserve_aspect_ratio_zero_fills_its_cells() {
     let mut parser = ImageParser::new();
     parser.process(
-        b"\x1b]1337;File=inline=1;width=10;height=5;preserveAspectRatio=0:iVBORw0KGgo=\x07",
+        b"\x1b]1337;File=inline=1;width=10;height=5;preserveAspectRatio=0:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07",
     );
     assert!(parser.placements[0].stretch);
     let mut parser = ImageParser::new();
-    parser.process(b"\x1b]1337;File=inline=1;width=10;height=5:iVBORw0KGgo=\x07");
+    parser.process(b"\x1b]1337;File=inline=1;width=10;height=5:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07");
     assert!(
         !parser.placements[0].stretch,
         "fitting is the protocol's default"
@@ -37,22 +41,22 @@ fn iterm2_preserve_aspect_ratio_zero_fills_its_cells() {
 fn a_picture_drawn_over_another_replaces_it() {
     let mut parser = ImageParser::new();
     parser.update_cursor(1, 30);
-    parser.process(b"\x1b]1337;File=inline=1;width=20;height=10:iVBORw0KGgo=\x07");
+    parser.process(b"\x1b]1337;File=inline=1;width=20;height=10:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07");
     parser.update_cursor(1, 25);
-    parser.process(b"\x1b]1337;File=inline=1;width=20;height=10:iVBORw0KGgo=\x07");
+    parser.process(b"\x1b]1337;File=inline=1;width=20;height=10:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07");
     assert_eq!(parser.placements.len(), 1, "the covered picture is retired");
     assert_eq!(parser.placements[0].col, 25);
 
     // One beside it, sharing no cell, stays.
     parser.update_cursor(1, 60);
-    parser.process(b"\x1b]1337;File=inline=1;width=5;height=5:iVBORw0KGgo=\x07");
+    parser.process(b"\x1b]1337;File=inline=1;width=5;height=5:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07");
     assert_eq!(parser.placements.len(), 2);
 }
 
 #[test]
 fn iterm2_non_inline_consumed_but_not_stored() {
     let mut parser = ImageParser::new();
-    let input = b"\x1b]1337;File=name=dGVzdA==:iVBORw0KGgo=\x07";
+    let input = b"\x1b]1337;File=name=dGVzdA==:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07";
     let result = parser.process(input);
     assert!(result.clean_bytes == STRIPPED_ESCAPE);
     assert!(parser.placements.is_empty());
@@ -62,7 +66,7 @@ fn iterm2_non_inline_consumed_but_not_stored() {
 #[test]
 fn iterm2_mixed_with_text() {
     let mut parser = ImageParser::new();
-    let input = b"Hello \x1b]1337;File=inline=1;width=5;height=3:iVBORw0KGgo=\x07 World";
+    let input = b"Hello \x1b]1337;File=inline=1;width=5;height=3:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07 World";
     let result = parser.process(input);
     assert_eq!(result.clean_bytes, b"Hello \x1b\\ World");
     assert_eq!(parser.placements.len(), 1);
@@ -77,7 +81,7 @@ fn iterm2_image_split_across_chunks_is_buffered_not_torn() {
     // Incomplete — buffered, nothing leaked to vt100 yet.
     assert!(out1.clean_bytes.is_empty());
     assert!(parser.placements.is_empty());
-    let out2 = parser.process(b"0KGgo=\x07done");
+    let out2 = parser.process(b"0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07done");
     assert_eq!(out2.clean_bytes, b"\x1b\\done");
     assert_eq!(parser.placements.len(), 1);
     assert_eq!(out2.new_images.len(), 1);
@@ -103,7 +107,7 @@ fn non_image_and_oversized_single_chunk_uploads_are_dropped() {
     // can refuse the oversized one below (zeros alone would already be
     // dropped as "not an image").
     let picture = |len: usize| {
-        let mut raw = b"\x89PNG\r\n\x1a\n".to_vec();
+        let mut raw = PNG_1X1_HEADER.to_vec();
         raw.resize(len, 0);
         base64::engine::general_purpose::STANDARD.encode(raw)
     };
@@ -134,9 +138,8 @@ fn complete_osc8_hyperlink_passes_through_image_parser() {
 #[test]
 fn kitty_png_single_chunk() {
     let mut parser = ImageParser::new();
-    // Minimal PNG-magic prefix so detect_mime_type returns image/png.
-    let png = b"\x89PNG\r\n\x1a\n";
-    let b64 = base64::engine::general_purpose::STANDARD.encode(png);
+    // Minimal valid PNG header so detect_mime_type returns image/png.
+    let b64 = PNG_1X1_B64;
     let input = format!("\x1b_Ga=T,f=100,i=1,c=4,r=2;{}\x1b\\", b64);
     let result = parser.process(input.as_bytes());
 
@@ -160,8 +163,7 @@ fn a_kitty_frame_wrapped_in_tmux_passthrough_still_renders() {
     // instead, tmux reads the APC as a pane title and the title turns into
     // base64 while the picture draws.
     let mut parser = ImageParser::new();
-    let b64 = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\n");
-    let inner = format!("\x1b_Ga=T,f=100,c=4,r=2;{b64}\x1b\\");
+    let inner = format!("\x1b_Ga=T,f=100,c=4,r=2;{PNG_1X1_B64}\x1b\\");
     let wrapped = format!("\x1bPtmux;{}\x1b\\", inner.replace('\x1b', "\x1b\x1b"));
 
     let result = parser.process(wrapped.as_bytes());
@@ -186,8 +188,7 @@ fn text_inside_a_passthrough_survives_unwrapping() {
 #[test]
 fn a_passthrough_split_across_reads_is_held_until_it_completes() {
     let mut parser = ImageParser::new();
-    let b64 = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\n");
-    let inner = format!("\x1b_Ga=T,f=100,c=4,r=2;{b64}\x1b\\");
+    let inner = format!("\x1b_Ga=T,f=100,c=4,r=2;{PNG_1X1_B64}\x1b\\");
     let wrapped = format!("\x1bPtmux;{}\x1b\\", inner.replace('\x1b', "\x1b\x1b"));
     let (head, tail) = wrapped.as_bytes().split_at(wrapped.len() / 2);
 
@@ -213,9 +214,7 @@ fn kitty_delete_clears_placements_so_a_repaint_does_not_stack() {
     // A live preview repaints by deleting, then transmitting the next
     // frame. Ignoring the delete left one placement per frame on screen.
     let mut parser = ImageParser::new();
-    let png = b"\x89PNG\r\n\x1a\n";
-    let b64 = base64::engine::general_purpose::STANDARD.encode(png);
-    let frame = format!("\x1b_Ga=T,f=100,c=4,r=2;{}\x1b\\", b64);
+    let frame = format!("\x1b_Ga=T,f=100,c=4,r=2;{PNG_1X1_B64}\x1b\\");
 
     parser.process(frame.as_bytes());
     parser.cursor_row = 10; // a second picture elsewhere on the screen
@@ -240,8 +239,7 @@ fn a_frame_redrawn_at_the_same_anchor_replaces_the_old_one() {
     // A preview loop homes the cursor and sends the next frame at the same
     // spot. Appending each one stacked the pane full of dead frames.
     let mut parser = ImageParser::new();
-    let b64 = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\n");
-    let frame = format!("\x1b_Ga=T,f=100,c=4,r=2;{}\x1b\\", b64);
+    let frame = format!("\x1b_Ga=T,f=100,c=4,r=2;{PNG_1X1_B64}\x1b\\");
 
     for _ in 0..5 {
         parser.cursor_row = 0;
@@ -261,8 +259,7 @@ fn kitty_delete_by_id_is_left_alone() {
     // Narrow selectors are left alone: dropping the wrong picture is worse
     // than keeping it.
     let mut parser = ImageParser::new();
-    let b64 = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\n");
-    parser.process(format!("\x1b_Ga=T,f=100,c=4,r=2;{}\x1b\\", b64).as_bytes());
+    parser.process(format!("\x1b_Ga=T,f=100,c=4,r=2;{PNG_1X1_B64}\x1b\\").as_bytes());
     parser.process(b"\x1b_Ga=d,d=i,i=7,q=2\x1b\\");
     assert_eq!(parser.placements.len(), 1);
 }

@@ -50,8 +50,8 @@ const FRAGMENTS: &[&[u8]] = &[
     b"\x1b]2;",
     b"\x1b]1337;File=inline=1;width=",
     // Whole pictures, iTerm's and kitty's, so a cut can land inside one.
-    b"\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgo=\x07",
-    b"\x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgo=\x1b\\",
+    b"\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07",
+    b"\x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x1b\\",
     b"\x1bPq",
     b"#0;2;0;0;0#0~~@@",
     b"\x1b_G",
@@ -333,9 +333,10 @@ proptest! {
 /// by `output_one_byte_per_line_leaves_the_same_pane`.
 #[test]
 fn pictures_are_told_in_the_order_they_were_drawn() {
-    let pictures: &[u8] = b"\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgo=\x07\
-        \x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgo=\x1b\\\
-        \x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgo=\x07";
+    let pictures: &[u8] =
+        b"\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07\
+        \x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x1b\\\
+        \x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07";
     let (_, told, _) = pane_after(&[pictures]);
     let ids: Vec<&str> = told.iter().map(|image| &image[..3]).collect();
     assert_eq!(ids, ["(0,", "(1,", "(2,"]);

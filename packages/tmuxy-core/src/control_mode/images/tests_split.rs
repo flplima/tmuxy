@@ -2,8 +2,6 @@
 //! wherever its reads ended: the same bytes cut anywhere must read as they
 //! do whole. The parser fuzzer's split-output property found each case here.
 
-use base64::Engine as _;
-
 use super::*;
 
 /// An escape string is cut short by any escape but ST, as a terminal reads
@@ -69,7 +67,7 @@ fn an_escape_string_cut_short_holds_back_nothing_after_it() {
 /// string short. Cut anywhere, it reads as if it came whole.
 #[test]
 fn a_wrapped_picture_cut_at_any_byte_reads_as_if_whole() {
-    let b64 = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\n");
+    let b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV";
     let inner = format!("\x1b_Ga=T,f=100,c=4,r=2;{b64}\x1b\\");
     let wrapped = format!("a\x1bPtmux;{}\x1b\\b", inner.replace('\x1b', "\x1b\x1b"));
     let bytes = wrapped.as_bytes();
@@ -102,7 +100,7 @@ fn a_wrapped_picture_cut_at_any_byte_reads_as_if_whole() {
 #[test]
 fn a_wrapper_started_at_a_chunk_end_after_a_held_escape_still_unwraps() {
     let wrap = |inner: &str| format!("\x1bPtmux;{}\x1b\\", inner.replace('\x1b', "\x1b\x1b"));
-    let b64 = base64::engine::general_purpose::STANDARD.encode(b"\x89PNG\r\n\x1a\n");
+    let b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV";
     let picture = wrap(&format!("\x1b_Ga=T,f=100,c=4,r=2;{b64}\x1b\\"));
     let first = wrap("\x1b]1");
     let second = "; a\x1b";
@@ -242,7 +240,7 @@ fn a_c1_st_does_not_let_a_held_osc_out_early() {
 #[test]
 fn a_wrapper_cut_inside_its_prefix_does_not_abort_a_held_escape() {
     let stream: &[u8] =
-        b"\x1b]1337;File=inline=1:\x1bPtmux;\x07\x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgo=\x1b\\";
+        b"\x1b]1337;File=inline=1:\x1bPtmux;\x07\x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x1b\\";
     let whole = read_in(&[stream]);
     for cut in 1..stream.len() {
         assert_eq!(
@@ -261,7 +259,8 @@ fn a_wrapper_cut_inside_its_prefix_does_not_abort_a_held_escape() {
 /// erase-below. Found by `fuzz_parsers.rs`'s split property.
 #[test]
 fn a_screen_switch_or_clear_cut_across_lines_still_takes_the_pictures() {
-    let picture = "\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgo=\x07";
+    let picture =
+        "\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07";
     for after in ["\x1b[?1049h", "\x1b[2J", "\x1b[H\x1b[J"] {
         let stream = format!("{picture}{after}");
         let stream = stream.as_bytes();
@@ -286,11 +285,11 @@ fn a_screen_switch_or_clear_cut_across_lines_still_takes_the_pictures() {
 /// Pieces of every image protocol's framing, whole pictures among them, for
 /// the split property below: cut anywhere, they must read as they do whole.
 const IMAGE_FRAGMENTS: &[&[u8]] = &[
-    b"\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgo=\x07",
+    b"\x1b]1337;File=inline=1;width=4;height=2:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07",
     b"\x1b]1337;File=inline=1:",
-    b"\x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgo=\x1b\\",
-    b"\x1b_Ga=T,f=100,i=7,m=1;iVBOR",
-    b"\x1b_Gm=0;w0KGgo=\x1b\\",
+    b"\x1b_Gf=100,a=T,c=4,r=2;iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x1b\\",
+    b"\x1b_Ga=T,f=100,i=7,m=1;iVBORw0KGgoAAAANSUhEUg",
+    b"\x1b_Gm=0;AAAAEAAAABCAAAAAA6fptV\x1b\\",
     b"\x1bPq#0;2;100;0;0#0~~\x1b\\",
     b"\x1bPq",
     b"\x1bPtmux;",

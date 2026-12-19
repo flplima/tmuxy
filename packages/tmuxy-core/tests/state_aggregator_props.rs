@@ -41,7 +41,7 @@ fn the_seam_events_reach_every_effect_of_a1() {
         },
         ControlModeEvent::Output {
             pane_id: "%1".parse().unwrap(),
-            content: b"\x1b]1337;File=inline=1;width=10;height=5:iVBORw0KGgo=\x07".to_vec(),
+            content: b"\x1b]1337;File=inline=1;width=10;height=5:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV\x07".to_vec(),
         },
         ControlModeEvent::PasteBufferChanged {
             buffer_name: "buffer0".to_string(),

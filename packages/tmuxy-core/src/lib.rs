@@ -17,6 +17,7 @@ pub mod control_mode;
 pub mod error;
 pub mod groups;
 pub mod ids;
+pub mod image_header;
 
 pub mod command_router;
 #[cfg(feature = "cli")]

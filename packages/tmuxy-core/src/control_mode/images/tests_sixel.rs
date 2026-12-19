@@ -99,10 +99,14 @@ fn a_full_reset_leaves_no_pictures_on_either_screen() {
 
 #[test]
 fn mime_type_detection() {
-    assert_eq!(detect_mime_type(b"\x89PNG\r\n\x1a\n"), Some("image/png"));
-    assert_eq!(detect_mime_type(b"\xFF\xD8\xFF\xE0"), Some("image/jpeg"));
-    assert_eq!(detect_mime_type(b"GIF89a"), Some("image/gif"));
-    assert_eq!(detect_mime_type(b"RIFF....WEBP"), Some("image/webp"));
+    let png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x01\0\0\0\x01\x08\0\0\0\0\x3a\x7e\x9b\x55";
+    let jpeg = b"\xff\xd8\xff\xc0\0\x0b\x08\0\x01\0\x01\x01\x01\x11\0\xff\xd9";
+    let gif = b"GIF89a\x01\0\x01\0\0\0\0;";
+    let webp = b"RIFF\x16\0\0\0WEBPVP8 \x0a\0\0\0\x10\0\0\x9d\x01\x2a\x01\0\x01\0";
+    assert_eq!(detect_mime_type(png), Some("image/png"));
+    assert_eq!(detect_mime_type(jpeg), Some("image/jpeg"));
+    assert_eq!(detect_mime_type(gif), Some("image/gif"));
+    assert_eq!(detect_mime_type(webp), Some("image/webp"));
     assert_eq!(detect_mime_type(b"unknown"), None);
     assert_eq!(detect_mime_type(b"<html><script>alert(1)</script>"), None);
     assert_eq!(
