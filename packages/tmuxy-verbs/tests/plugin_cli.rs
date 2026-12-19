@@ -298,3 +298,113 @@ fn a_partial_update_refreshes_updated_plugins_and_reports_failures() {
         "refresh did not run after partial update:\n{tmux_log}"
     );
 }
+
+#[test]
+fn action_and_guard_exit_4_without_server_and_wait_json_includes_error_and_code() {
+    let s = Scratch::new("action-exit-json");
+    let text = format!(
+        "{}\n[[guards]]\nid = \"g\"\non = \"pane.close\"\ncommand = [\"bin/run\"]\n",
+        manifest("probe", "")
+    );
+    let sha = repo(
+        &s,
+        "someone",
+        "probe",
+        &[
+            ("tmuxy-plugin.toml", &text, false),
+            ("bin/run", RUN_SCRIPT, true),
+        ],
+    );
+    assert!(s
+        .plugin(&["install", "someone/probe", "--yes", "--sha", &sha])
+        .status
+        .success());
+
+    // A stub tmux reporting no server running.
+    let no_server = s.path("tmux-no-server");
+    std::fs::write(
+        &no_server,
+        "#!/bin/sh\necho 'no server running on /tmp/tmux-test' >&2\nexit 1\n",
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&no_server, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let no_server_env = [("TMUX_BIN", no_server.as_path())];
+
+    let act = s.plugin_with(
+        &["action", "probe:run", "--pane", "%0", "--json"],
+        &no_server_env,
+    );
+    assert_eq!(act.status.code(), Some(4), "{}", stdout(&act));
+    let act_json: serde_json::Value = serde_json::from_str(&stdout(&act)).unwrap();
+    assert_eq!(act_json["ok"], false, "{act_json}");
+    assert_eq!(act_json["code"], 4, "{act_json}");
+
+    let grd = s.plugin_with(&["guard", "pane.close", "%0", "--json"], &no_server_env);
+    assert_eq!(grd.status.code(), Some(4), "{}", stdout(&grd));
+    let grd_json: serde_json::Value = serde_json::from_str(&stdout(&grd)).unwrap();
+    assert_eq!(grd_json["ok"], false, "{grd_json}");
+    assert_eq!(grd_json["code"], 4, "{grd_json}");
+
+    // A stub tmux that opens a pane whose command exits 7 under `--wait --json`.
+    let run_dir = s.path("state/plugins/.run");
+    let wait_tmux = s.path("tmux-wait-fail");
+    std::fs::write(
+        &wait_tmux,
+        format!(
+            r#"#!/bin/sh
+case "$*" in
+  *display-message*)
+    printf '%%1\t@1\t$1\t80\t24\tmain\tzsh\t/tmp\n'
+    exit 0
+    ;;
+  *list-windows*)
+    printf '1\n'
+    exit 0
+    ;;
+  *run-shell*)
+    for d in '{run_dir}'/job-*; do
+      [ -d "$d" ] || continue
+      printf '%%49\n' > "$d/out"
+      : > "$d/err"
+      printf '0\n' > "$d/status"
+    done
+    for f in '{run_dir}'/*.json; do
+      [ -f "$f" ] || continue
+      printf '7\n' > "${{f%.json}}.status"
+    done
+    exit 0
+    ;;
+esac
+exit 0
+"#,
+            run_dir = run_dir.display()
+        ),
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&wait_tmux, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    let waited = s.plugin_with(
+        &["action", "probe:run", "--pane", "%1", "--wait", "--json"],
+        &[("TMUX_BIN", wait_tmux.as_path())],
+    );
+    assert_eq!(waited.status.code(), Some(7), "{}", stdout(&waited));
+    let wait_json: serde_json::Value = serde_json::from_str(&stdout(&waited)).unwrap();
+    assert_eq!(wait_json["ok"], false, "{wait_json}");
+    assert_eq!(wait_json["code"], 7, "{wait_json}");
+    assert_eq!(wait_json["status"], 7, "{wait_json}");
+    assert_eq!(wait_json["pane"], "%49", "{wait_json}");
+    assert!(
+        wait_json["error"]
+            .as_str()
+            .is_some_and(|e| e.contains("probe:run") && e.contains("7")),
+        "missing error field: {wait_json}"
+    );
+}
