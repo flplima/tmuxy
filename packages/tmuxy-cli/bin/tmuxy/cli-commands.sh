@@ -115,6 +115,7 @@ cmd_tab() {
       _tab_t "$target"
       _tab_id_for_json
       _guard_close "$TAB_ID" "" "$force"
+      _record_window_reap_pids "${TAB_ID:-${TMUX_PANE:-}}"
       # The killed tab's parked group members are left in the stash, so the
       # sweep goes in the same command list: a `tab kill` of the caller's own
       # tab ends this shell with it, and a second command would never run.
@@ -377,6 +378,7 @@ cmd_session_kill() {
   [ -n "$name" ] || _die_usage "a session name is required" usage_session_kill
   [ "$name" != "$STASH_SESSION" ] || _die_usage "'$name' is tmuxy's own"
   _session_exists "$name" || _fail "$EXIT_TARGET" "no session named '$name'"
+  _record_session_reap_pids "$name"
   # The killed session's parked group members stay in the stash, so the sweep
   # goes in the same command list: killing the caller's own session ends this
   # shell with it, and a second command would never run.

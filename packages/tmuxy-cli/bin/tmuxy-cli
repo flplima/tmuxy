@@ -328,6 +328,8 @@ EOF
 source "$SCRIPTS_DIR/cli-info.sh"
 # shellcheck source=tmuxy/cli-config.sh
 source "$SCRIPTS_DIR/cli-config.sh"
+# shellcheck source=tmuxy/_reap
+source "$SCRIPTS_DIR/_reap"
 # shellcheck source=tmuxy/cli-close-guard.sh
 source "$SCRIPTS_DIR/cli-close-guard.sh"
 # shellcheck source=tmuxy/cli-pane.sh
@@ -382,12 +384,12 @@ case "${1:-}" in
         cat <<'CEOF'
 Usage: tmuxy cleanup [-n|--dry-run] [-q|--quiet]
 
-Reap shells left hanging in the kernel by a pane that died while its shell was
-still starting up. Each one holds a PTY slave open, and enough of them exhaust
-the machine's pseudoterminals so that no new pane can be created.
+Reap shells left hanging in the kernel by a pane that tmuxy closed while its
+shell was still starting up. Each one holds a PTY slave open, and enough of
+them exhaust the machine's pseudoterminals so that no new pane can be created.
 
-Only a shell that a tmux server on this socket started, and that outlived that
-server under pid 1 without ever running, is reaped.
+Only PIDs tmuxy recorded when closing panes on this socket — and that are
+still alive under pid 1 — are reaped; unrelated processes are never touched.
 
 Options:
   -n, --dry-run  List what would be reaped and exit

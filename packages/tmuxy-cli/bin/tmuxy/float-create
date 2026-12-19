@@ -10,6 +10,8 @@
 set -euo pipefail
 # shellcheck source=_lib
 source "${0%/*}/_lib"
+# shellcheck source=_reap
+source "$SCRIPTS_DIR/_reap"
 
 DRAWER=""
 WIDTH=""
@@ -134,6 +136,7 @@ else
   # window: when the float has closed on its own, both calls just fail.
   FLOAT_PANE_PIDS=$(_tmux list-panes -t "$NEW_WIN_ID" -F '#{pane_pid}' 2>/dev/null || true)
   if [ -n "$FLOAT_PANE_PIDS" ]; then
+    record_reap_pids "$FLOAT_PANE_PIDS"
     _run_safe "kill-window -t $NEW_WIN_ID" || true
     reap_pids "$FLOAT_PANE_PIDS"
   fi
