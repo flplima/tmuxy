@@ -94,7 +94,11 @@ fn tmux_literal_round_trips_semicolons_and_formats_through_real_tmux() {
         "#[fg=red]hi#[default]",
         "##[x",
         "a#b#[c;",
-        "it's \"quoted\" $HOME ~;",
+        // Keep `'` and `$` in separate argv cases: tmux 3.4's `args_escape`
+        // double-quotes any argv word containing `'` and escapes `$` as `\$`,
+        // which its own parser leaves literal (fixed in tmux 3.5).
+        "it's \"quoted\" ~;",
+        "$HOME \"quoted\" ~;",
     ];
 
     // 1. Direct tmux argv (0 format passes): set-option stores exact text,
