@@ -391,3 +391,58 @@
   width: 12px;
   height: 12px;
 }
+
+/* On a phone, the header row scales with the 80-column cell (10-12px tall).
+   Expand each header button's transparent hit area to at least 32x32px without
+   changing the drawn header or layout. */
+.app-body-phone .pane-tabs-group {
+  overflow: visible;
+}
+
+.app-body-phone .pane-header-icon-menu,
+.app-body-phone .pane-tab-face-menu,
+.app-body-phone .pane-header-close,
+.app-body-phone .pane-header-minimize {
+  position: relative;
+}
+
+.app-body-phone .pane-header-icon-menu::before,
+.app-body-phone .pane-tab-face-menu::before,
+.app-body-phone .pane-header-close::before,
+.app-body-phone .pane-header-minimize::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(32px, 100%);
+  height: max(32px, 100%);
+  transform: translate(-50%, -50%);
+}
+
+.app-body-phone .pane-header-icon-menu::before,
+.app-body-phone .pane-tab-face-menu::before {
+  left: 0;
+  transform: translateY(-50%);
+}
+
+.app-body-phone .pane-header-close::before,
+.app-body-phone .pane-header-minimize::before {
+  right: 0;
+  left: auto;
+  transform: translateY(-50%);
+}
+
+.app-body-phone .pane-header-minimize + .pane-header-close::before {
+  right: auto;
+  left: 0;
+}
+
+/* Inside a group tab, keep each button's horizontal hit area inside its own
+   box so neither button overlaps the tab title between them (tapping the title
+   switches the group member), while still giving a full 32px tall target. */
+.app-body-phone .pane-tab .pane-tab-face-menu::before,
+.app-body-phone .pane-tab .pane-header-close::before {
+  left: 0;
+  right: auto;
+  width: 100%;
+}
