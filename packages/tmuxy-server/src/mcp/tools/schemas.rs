@@ -4,7 +4,7 @@ use super::open::SEND_MAX;
 use super::read::{MAX_SCROLLBACK, WAIT_MAX};
 
 pub(super) fn no_arguments() -> Value {
-    json!({ "type": "object", "properties": {} })
+    json!({ "type": "object", "properties": {}, "additionalProperties": false })
 }
 
 fn pane_property(description: &str) -> Value {
@@ -20,6 +20,7 @@ pub(super) fn pane_list_schema() -> Value {
         "properties": {
             "tab": { "type": "string", "description": "Only this tab's panes (its id, @2)." },
         },
+        "additionalProperties": false,
     })
 }
 
@@ -33,6 +34,7 @@ pub(super) fn pane_capture_schema() -> Value {
                 "description": "Lines of history above the screen to include.",
             },
         },
+        "additionalProperties": false,
     })
 }
 
@@ -46,6 +48,7 @@ pub(super) fn pane_wait_for_schema() -> Value {
             "scrollback": { "type": "integer", "minimum": 0, "maximum": MAX_SCROLLBACK },
         },
         "required": ["pattern"],
+        "additionalProperties": false,
     })
 }
 
@@ -57,6 +60,7 @@ pub(super) fn pane_split_schema() -> Value {
             "direction": { "type": "string", "enum": ["right", "down"], "default": "right" },
             "command": { "type": "string", "description": "A shell command to run in the new pane." },
         },
+        "additionalProperties": false,
     })
 }
 
@@ -72,6 +76,7 @@ pub(super) fn pane_send_keys_schema() -> Value {
             "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": SEND_MAX.as_secs() },
         },
         "required": ["pane", "keys"],
+        "additionalProperties": false,
     })
 }
 
@@ -99,7 +104,11 @@ pub(super) fn pane_float_schema() -> Value {
         "background".into(),
         json!({ "type": "string", "enum": ["dim", "blur", "none"] }),
     );
-    json!({ "type": "object", "properties": properties })
+    json!({
+        "type": "object",
+        "properties": properties,
+        "additionalProperties": false,
+    })
 }
 
 pub(super) fn tab_create_schema() -> Value {
@@ -109,6 +118,7 @@ pub(super) fn tab_create_schema() -> Value {
             "name": { "type": "string" },
             "command": { "type": "string", "description": "A shell command to run in the tab." },
         },
+        "additionalProperties": false,
     })
 }
 
@@ -118,7 +128,12 @@ pub(super) fn open_preview_schema() -> Value {
         "path".into(),
         json!({ "type": "string", "description": "Absolute path of a .md or .html file." }),
     );
-    json!({ "type": "object", "properties": properties, "required": ["path"] })
+    json!({
+        "type": "object",
+        "properties": properties,
+        "required": ["path"],
+        "additionalProperties": false,
+    })
 }
 
 pub(super) fn pane_kill_schema() -> Value {
@@ -132,5 +147,6 @@ pub(super) fn pane_kill_schema() -> Value {
             },
         },
         "required": ["pane"],
+        "additionalProperties": false,
     })
 }

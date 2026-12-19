@@ -276,9 +276,9 @@ async fn dispatch(
                     ))
                 }
             };
-            Ok(tool_result(
-                tools::call(tool, state, caller, &arguments).await,
-            ))
+            let parsed = tools::parse(tool.name, &arguments)
+                .map_err(|message| RpcError::new(RpcError::INVALID_PARAMS, message))?;
+            Ok(tool_result(tools::call(parsed, state, caller).await))
         }
         _ => Err(RpcError::new(
             RpcError::METHOD_NOT_FOUND,

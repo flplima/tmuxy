@@ -459,3 +459,74 @@ fn a_kill_is_refused_while_a_plugin_objects() {
     );
     assert_eq!(kill_refusal(idle, "off", "", &objections), None);
 }
+
+/// Every tool declares `additionalProperties: false` and refuses unknown
+/// arguments with JSON-RPC `-32602` before touching tmux, so a typo like
+/// `target` or `timeout` never silently falls back to the focused pane or
+/// default timeout.
+#[tokio::test]
+async fn unknown_tool_arguments_are_refused_as_invalid_params() {
+    let response = app()
+        .oneshot(rpc(
+            "/mcp",
+            json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }),
+        ))
+        .await
+        .unwrap();
+    let listed = json_body(response).await;
+    let tools = listed["result"]["tools"].as_array().unwrap();
+    assert!(!tools.is_empty());
+    for tool in tools {
+        let name = tool["name"].as_str().unwrap();
+        assert_eq!(
+            tool["inputSchema"]["additionalProperties"],
+            json!(false),
+            "{name} schema must forbid additionalProperties"
+        );
+    }
+
+    let cases = [
+        ("status", json!({ "extra": 1 })),
+        ("tab_list", json!({ "extra": 1 })),
+        ("pane_list", json!({ "window": "@1" })),
+        ("pane_capture", json!({ "target": "%57" })),
+        ("pane_wait_for", json!({ "pattern": "ready", "timeout": 1 })),
+        ("pane_split", json!({ "target": "%1" })),
+        (
+            "pane_send_keys",
+            json!({ "pane": "%1", "keys": ["hi"], "timeout": 1 }),
+        ),
+        ("pane_float", json!({ "cmd": "htop" })),
+        ("tab_create", json!({ "title": "work" })),
+        ("open_preview", json!({ "file": "/tmp/a.md" })),
+        ("pane_kill", json!({ "pane": "%1", "hard": true })),
+    ];
+    let listed_names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
+    assert_eq!(
+        cases.len(),
+        listed_names.len(),
+        "every tool must have an unknown-field case"
+    );
+
+    for (name, arguments) in cases {
+        let response = app()
+            .oneshot(rpc(
+                "/mcp",
+                json!({
+                    "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+                    "params": { "name": name, "arguments": arguments },
+                }),
+            ))
+            .await
+            .unwrap();
+        let body = json_body(response).await;
+        assert_eq!(body["error"]["code"], -32602, "{name}: {body}");
+        assert!(
+            body["error"]["message"]
+                .as_str()
+                .unwrap_or("")
+                .contains("unknown field"),
+            "{name}: {body}"
+        );
+    }
+}
