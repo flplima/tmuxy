@@ -79,6 +79,7 @@ function hook(agent, event, state, where, extraEnv = {}) {
     env: {
       TMUX: playedTmux(),
       TMUX_PANE: '%5',
+      MOCK_TMUX_PANE_PID: String(process.pid),
       TMPDIR: where.dir,
       MOCK_TMUX_LOG: where.log,
       MOCK_AGENT_STATE: state,
@@ -127,8 +128,8 @@ describe('tmuxy agent', () => {
     const where = scratch();
     const writes = (calls) => calls.filter((c) => c[2] === 'run-shell').map((c) => c[5]);
     expect(hook('claude', 'UserPromptSubmit', 'working', where).exitCode).toBe(0);
-    let calls = await callsAfterHook(where.log, 2);
-    expect(calls[1].slice(2, 5)).toEqual(['run-shell', '-t', '%5']);
+    let calls = await callsAfterHook(where.log, 3);
+    expect(calls[2].slice(2, 5)).toEqual(['run-shell', '-t', '%5']);
     expect(writes(calls)).toEqual([
       expect.stringContaining(
         `tmux -L ${SOCKET} set-option -p -t '%5' @tmuxy-pane-state 'working'`,
@@ -140,7 +141,7 @@ describe('tmuxy agent', () => {
 
     // The same state again: tmux already says it, so nothing is written.
     expect(hook('claude', 'PostToolUse', 'working', where).exitCode).toBe(0);
-    calls = await callsAfterHook(where.log, 3);
+    calls = await callsAfterHook(where.log, 5);
     expect(writes(calls)).toHaveLength(1);
     // Its read is logged before it is answered: the write below must not
     // land under a job that has yet to read, or that job writes `working`
@@ -184,7 +185,7 @@ describe('tmuxy agent', () => {
     try {
       const held = { MOCK_TMUX_STATE_HOLD: hold };
       expect(hook('claude', 'UserPromptSubmit', 'working', where, held).exitCode).toBe(0);
-      await callsAfterHook(where.log, 1);
+      await callsAfterHook(where.log, 2);
       const owner = await lockOwner(where);
       expect(alive(owner)).toBe(true);
       expect(hook('claude', 'Stop', 'idle', where, held).exitCode).toBe(0);
@@ -246,6 +247,7 @@ describe('tmuxy agent', () => {
       path.join(stubs, 'ps'),
       [
         '#!/bin/sh',
+        'case "$*" in *-A*) PATH="${PATH#*:}" exec ps "$@" ;; esac',
         'sleep 0.5',
         'for pid; do :; done',
         'kill -0 "$pid" 2>/dev/null || exit 1',
@@ -268,7 +270,7 @@ describe('tmuxy agent', () => {
     // Off: nothing recorded.
     const off = scratch();
     expect(hook('claude', 'SessionStart', 'idle', off, session).exitCode).toBe(0);
-    let calls = await callsAfterHook(off.log, 3);
+    let calls = await callsAfterHook(off.log, 4);
     expect(inboxWrites(calls)).toEqual([]);
 
     // On: the Claude process, its start and the path, and nothing of the
@@ -276,7 +278,7 @@ describe('tmuxy agent', () => {
     const on = scratch();
     const switchOn = { ...session, MOCK_TMUX_SEND_INBOX: 'on' };
     expect(hook('claude', 'SessionStart', 'idle', on, switchOn).exitCode).toBe(0);
-    calls = await callsAfterHook(on.log, 4);
+    calls = await callsAfterHook(on.log, 5);
     const recorded = inboxWrites(calls).map((c) => c[5]);
     expect(recorded).toHaveLength(1);
     expect(recorded[0]).toMatch(/@tmuxy-agent-inbox '[0-9]+\|[^|']+\|/);
@@ -288,9 +290,13 @@ describe('tmuxy agent', () => {
     // recorded.
     const shells = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-agent-ps-'));
     const asked = path.join(shells, 'asked');
-    fs.writeFileSync(path.join(shells, 'ps'), `#!/bin/sh\ntouch '${asked}'\necho "1 bash"\n`, {
-      mode: 0o755,
-    });
+    fs.writeFileSync(
+      path.join(shells, 'ps'),
+      `#!/bin/sh\ncase "$*" in *-A*) PATH="\${PATH#*:}" exec ps "$@" ;; esac\ntouch '${asked}'\necho "1 bash"\n`,
+      {
+        mode: 0o755,
+      },
+    );
     const orphan = scratch();
     const noClaude = { ...switchOn, PATH: `${shells}:${sealedEnv().PATH}` };
     expect(hook('claude', 'SessionStart', 'idle', orphan, noClaude).exitCode).toBe(0);
@@ -298,19 +304,19 @@ describe('tmuxy agent', () => {
     await waitFor("the hook's job to ask ps", () => fs.existsSync(asked), {
       saw: () => `no ${asked}`,
     });
-    calls = await callsAfterHook(orphan.log, 3);
+    calls = await callsAfterHook(orphan.log, 4);
     expect(inboxWrites(calls)).toEqual([]);
 
     // A path that is not a plain absolute .sock path is not recorded.
     const odd = scratch();
     const oddPath = { ...switchOn, CLAUDE_CODE_MESSAGING_SOCKET: "/tmp/x'; kill-server; '.sock" };
     expect(hook('claude', 'SessionStart', 'idle', odd, oddPath).exitCode).toBe(0);
-    calls = await callsAfterHook(odd.log, 3);
+    calls = await callsAfterHook(odd.log, 4);
     expect(inboxWrites(calls)).toEqual([]);
 
     // The session ending takes it off.
     expect(hook('claude', 'SessionEnd', 'clear', on, switchOn).exitCode).toBe(0);
-    calls = await callsAfterHook(on.log, 8);
+    calls = await callsAfterHook(on.log, 10);
     expect(
       inboxWrites(calls)
         .map((c) => c[5])
@@ -333,6 +339,39 @@ describe('tmuxy agent', () => {
     // have recorded the state it wanted first, under TMPDIR, and there is none.
     expect(fs.readdirSync(where.dir).filter((f) => f.startsWith('tmuxy-agent-'))).toEqual([]);
     expect(fs.existsSync(where.log)).toBe(false);
+  });
+
+  // Another pane's TMUX_PANE in the environment must not lower its
+  // needs-input or touch its inbox: only a process descending from the
+  // pane's own process may report its state.
+  test('a hook claiming another pane changes nothing, and still exits 0 silently', () => {
+    const where = scratch();
+    const forged = {
+      TMUX_PANE: '%9',
+      MOCK_TMUX_PANE_PID: '999999',
+      MOCK_TMUX_SEND_INBOX: 'on',
+      CLAUDE_CODE_MESSAGING_SOCKET: '/tmp/fake-inbox-dir/4242.sock',
+    };
+    const claude = hook('claude', 'Stop', 'idle', where, forged);
+    expect(claude.exitCode).toBe(0);
+    expect(claude.stdout).toBe('');
+    expect(claude.stderr).toBe('');
+
+    const start = hook('claude', 'SessionStart', 'idle', where, forged);
+    expect(start.exitCode).toBe(0);
+    expect(start.stdout).toBe('');
+    expect(start.stderr).toBe('');
+
+    const agy = hook('agy', 'Stop', 'idle', where, forged);
+    expect(agy.exitCode).toBe(0);
+    expect(agy.stdout.trim()).toBe('{}');
+    expect(agy.stderr).toBe('');
+
+    expect(fs.readdirSync(where.dir).filter((f) => f.startsWith('tmuxy-agent-'))).toEqual([]);
+    const logged = fs.existsSync(where.log)
+      ? fs.readFileSync(where.log, 'utf8').trim().split('\n').filter(Boolean)
+      : [];
+    expect(logged.filter((line) => line.includes('"run-shell"'))).toEqual([]);
   });
 
   /** A caller that really runs in pane %3: its pane's process is the suite's. */
