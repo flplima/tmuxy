@@ -85,6 +85,119 @@ async fn an_mcp_preview_opens_in_a_float() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// A fake monitor with a focused pane in `/work/focused` and a non-focused
+/// anchor tab pane `%5` in `/work/an#Schor;`: tests that MCP `pane_split`,
+/// `tab_create`, and `pane_float` read and pass the anchor pane's literal
+/// directory rather than `#{pane_current_path}` (which tmux would expand
+/// against the focused pane).
+fn fake_monitor_non_focused_anchor(
+    panes_listing: &'static str,
+) -> (Tmux, Caller, Arc<Mutex<Vec<String>>>) {
+    let (tx, mut rx) = tokio::sync::mpsc::channel(32);
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&log);
+    tokio::spawn(async move {
+        while let Some(cmd) = rx.recv().await {
+            let MonitorCommand::RunCommandWithReply { command, reply } = cmd else {
+                continue;
+            };
+            seen.lock().unwrap().push(command.clone());
+            let output = if command.starts_with("list-panes") {
+                panes_listing
+            } else if command.starts_with("display-message") {
+                "%5 @2 $1 24\n"
+            } else if command.starts_with("list-windows") {
+                "1\n2\n"
+            } else if command.starts_with("splitw") && command.contains("breakp") {
+                "@11\n"
+            } else if command.starts_with("splitw") {
+                "%11\n"
+            } else if command.starts_with("split-window") {
+                "%12\n%12 @12\n"
+            } else {
+                ""
+            };
+            let _ = reply.send(CommandReply {
+                output: output.into(),
+                error: None,
+            });
+        }
+    });
+    let state = Arc::new(AppState::default());
+    let session = SessionName::parse("s").unwrap();
+    let caller = Caller {
+        session: session.clone(),
+        read_only: false,
+        name: None,
+    };
+    (Tmux::with_channel(&state, &session, tx), caller, log)
+}
+
+#[tokio::test]
+async fn mcp_split_tab_and_float_use_non_focused_anchor_literal_start_dir() {
+    // Focused pane %2 in /work/focused; non-focused anchor pane %5 in /work/an#Schor;.
+    let two_tabs = "%2\t@1\t80\t24\t1\t\t\tbash\t\t\t/work/focused\n\
+                    %5\t@2\t80\t24\t0\t\t\tbash\t\t\t/work/an#Schor;\n";
+    let (tmux, caller, log) = fake_monitor_non_focused_anchor(two_tabs);
+    let split = tools::run("pane_split", &tmux, &caller, &json!({ "pane": "%5" }))
+        .await
+        .unwrap();
+    assert_eq!(split, json!({ "paneId": "%11" }));
+    let split_cmd = log
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|c| c.starts_with("splitw "))
+        .cloned()
+        .unwrap();
+    assert!(
+        split_cmd.contains("-t %5 -c '/work/an##Schor;'"),
+        "{split_cmd}"
+    );
+    assert!(!split_cmd.contains("pane_current_path"), "{split_cmd}");
+
+    // Focused pane %2 is a float in /work/focused; anchor tab pane %5 is
+    // non-focused in /work/an#Schor;. Both tab_create and pane_float must
+    // anchor on %5 and pass its literal path.
+    let float_focused = "%2\t@9\t60\t15\t1\tfloat\t\tbash\t\t\t/work/focused\n\
+                         %5\t@2\t80\t24\t0\t\t\tbash\t\t\t/work/an#Schor;\n";
+    let (tmux, caller, log) = fake_monitor_non_focused_anchor(float_focused);
+    let tab = tools::run("tab_create", &tmux, &caller, &json!({}))
+        .await
+        .unwrap();
+    assert_eq!(tab, json!({ "tabId": "@11" }));
+    let tab_cmd = log
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|c| c.starts_with("splitw -f "))
+        .cloned()
+        .unwrap();
+    assert!(
+        tab_cmd.contains("-t '%5' -c '/work/an##Schor;'"),
+        "{tab_cmd}"
+    );
+    assert!(!tab_cmd.contains("pane_current_path"), "{tab_cmd}");
+
+    let (tmux, caller, log) = fake_monitor_non_focused_anchor(float_focused);
+    let float = tools::run("pane_float", &tmux, &caller, &json!({}))
+        .await
+        .unwrap();
+    assert_eq!(float, json!({ "paneId": "%12" }));
+    let float_cmd = log
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|c| c.starts_with("split-window "))
+        .cloned()
+        .unwrap();
+    assert!(
+        float_cmd.contains("-t %5 -c \"/work/an##Schor;\""),
+        "{float_cmd}"
+    );
+    assert!(!float_cmd.contains("pane_current_path"), "{float_cmd}");
+}
+
 /// Every property advertised in a tool's schema is accepted by its parser, so
 /// `deny_unknown_fields` never rejects a documented argument.
 #[test]

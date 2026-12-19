@@ -183,8 +183,10 @@ cmd_pane() {
           *) _die_usage "invalid argument '$arg'. Use -h, -v or --json" ;;
         esac
       done
+      local cwd_flag=""
+      cwd_flag="$(_pane_start_dir_flag "${TMUX_PANE:-}")" || exit $?
       local out
-      out=$(_mutate "splitw$args$CALLER_T -P -F '##{pane_id}'")
+      out=$(_mutate "splitw$args$CALLER_T$cwd_flag -P -F '##{pane_id}'")
       local pane_id
       pane_id=$(echo "$out" | grep -o '%[0-9]*' | tail -1 || true)
       if [ "$JSON_OUT" = true ]; then

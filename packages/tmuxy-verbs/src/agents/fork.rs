@@ -94,7 +94,7 @@ pub fn run(answer: &Answer, args: ForkArgs) {
                 &format!("could not carry the uncommitted work, so no fork was made: {e}"),
             )
         });
-    let cwd = tmuxy_core::argv::format_literal(&created.path);
+    let cwd = tmuxy_core::TmuxLiteral::new(&created.path).for_format();
     let tab = crate::run_cli::new_tab(answer, Some(&branch), Some(&cwd), Some(&fork_line(&argv)));
     answer.done(
         &[

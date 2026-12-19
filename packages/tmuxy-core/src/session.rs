@@ -230,9 +230,12 @@ pub fn tmux_output(argv: &[String]) -> Result<String> {
 }
 
 /// `pane`'s own folder, as tmux has it, for [`crate::argv::start_dir`];
-/// `None` when no such pane answers (tmux answers a gone pane's read for
-/// another).
-pub fn pane_path(pane: &str) -> Option<String> {
+/// `None` when `pane` is empty or no such pane answers (tmux answers a gone
+/// pane's read for another).
+pub fn pane_cwd(pane: &str) -> Option<String> {
+    if pane.is_empty() {
+        return None;
+    }
     let read = [
         "display-message",
         "-p",
@@ -244,6 +247,11 @@ pub fn pane_path(pane: &str) -> Option<String> {
     let out = tmux_output(&read).ok()?;
     let (id, path) = out.trim_end_matches('\n').split_once(' ')?;
     (id == pane).then(|| path.to_string())
+}
+
+/// Alias of [`pane_cwd`].
+pub fn pane_path(pane: &str) -> Option<String> {
+    pane_cwd(pane)
 }
 
 /// What tmux says when there is no server to talk to: none running on the

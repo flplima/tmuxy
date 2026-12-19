@@ -125,7 +125,7 @@ fn cwd_or_fallback(cwd: &str, options: &RestoreOptions) -> String {
 /// start directory, a new window's name): a program chose it, and a `#(…)`
 /// in it would run.
 fn literal(text: &str) -> String {
-    crate::argv::format_literal(text)
+    crate::TmuxLiteral::new(text).for_format()
 }
 
 fn argv(words: &[&str]) -> TmuxArgv {

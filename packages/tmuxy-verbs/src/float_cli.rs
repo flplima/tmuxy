@@ -67,12 +67,19 @@ fn make(args: FloatArgs) -> Result<String, String> {
         return Err(format!("no such pane: {pane}"));
     }
     let spot = Spot::new(&pane_out, &read(&Spot::windows_read(&pane_out))?);
+    let anchor = pane
+        .as_deref()
+        .or_else(|| pane_out.split_whitespace().next());
+    let cwd = anchor
+        .and_then(tmuxy_core::session::pane_cwd)
+        .filter(|p| !p.is_empty())
+        .map(|p| tmuxy_core::argv::start_dir(&p));
 
     let drawer = args.drawer;
     let (width, height) = default_size(args.width, args.height, drawer, spot.rows);
     let float = Float {
         from_pane: pane,
-        cwd: None,
+        cwd,
         command: args.command,
         at: spot.at(),
         parent_window: Some(spot.window).filter(|w| !w.is_empty()),

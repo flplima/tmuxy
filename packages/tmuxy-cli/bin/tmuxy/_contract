@@ -220,6 +220,18 @@ operand_format() {
   printf -- '-- %s' "$(tmux_run_shell_format_arg "$1")"
 }
 
+# `-c <dir>` for `_run_safe` from `$1` (a named pane id), read as a literal
+# start directory (`TmuxLiteral::for_run_shell_format_argv`). Prints nothing
+# when no pane is named or tmux returns no path.
+_pane_start_dir_flag() {
+  local pane="${1:-}" cwd="" rc=0
+  [ -n "$pane" ] || return 0
+  cwd="$(_pane_read "$pane" '#{pane_current_path}' 2>/dev/null)" || rc=$?
+  _exit_if_no_server "$rc"
+  [ "$rc" -eq 0 ] && [ -n "$cwd" ] || return 0
+  printf ' -c %s' "$(tmux_run_shell_format_arg "$cwd")"
+}
+
 # `$2` (a format) as pane `$1` itself answers it, on stdout. tmux's
 # display-message does not fail for a gone target: it answers for no pane,
 # or for its default one when a client is attached. So the answer carries the
