@@ -45,3 +45,31 @@ fn clap_parse_errors_with_json_emit_contract_failure_and_exit_2() {
     assert_eq!(help.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&help.stdout).contains("Usage:"));
 }
+
+#[test]
+fn help_names_tmuxy_command_not_internal_binary() {
+    for (args, expected_usage) in [
+        (&["trace", "--help"][..], "Usage: tmuxy trace "),
+        (&["keymap", "--help"], "Usage: tmuxy keymap "),
+        (&["preset", "--help"], "Usage: tmuxy preset "),
+        (&["preset", "list", "--help"], "Usage: tmuxy preset list "),
+        (&["ui", "--help"], "Usage: tmuxy ui "),
+        (&["ui", "show", "--help"], "Usage: tmuxy ui show "),
+        (&["plugin", "new", "--help"], "Usage: tmuxy plugin new "),
+        (&["session", "save", "--help"], "Usage: tmuxy session save "),
+        (&["group", "--help"], "Usage: tmuxy pane group "),
+        (&["group", "add", "--help"], "Usage: tmuxy pane group add "),
+    ] {
+        let out = verbs(args);
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert_eq!(out.status.code(), Some(0), "{args:?}");
+        assert!(
+            stdout.contains(expected_usage),
+            "{args:?}: expected {expected_usage:?} in:\n{stdout}"
+        );
+        assert!(
+            !stdout.contains("tmuxy-verbs") && !stdout.contains("tmuxy-server"),
+            "{args:?}: internal binary name leaked in:\n{stdout}"
+        );
+    }
+}

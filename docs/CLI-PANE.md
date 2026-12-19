@@ -314,7 +314,7 @@ Options:
 ```text
 Pane-group operations, run inside `tmux run-shell` (`tmuxy pane group`, the `pane-group` script)
 
-Usage: tmuxy-server group [OPTIONS] <COMMAND>
+Usage: tmuxy pane group [OPTIONS] <COMMAND>
 
 Commands:
   add      A new pane in PANE's group (a new group when it has none), shown in PANE's place, WIDTH by HEIGHT (PANE's size when left out)
@@ -341,7 +341,7 @@ Options:
 ```text
 A new pane in PANE's group (a new group when it has none), shown in PANE's place, WIDTH by HEIGHT (PANE's size when left out)
 
-Usage: tmuxy-server group add [OPTIONS] [PANE] [WIDTH] [HEIGHT]
+Usage: tmuxy pane group add [OPTIONS] [PANE] [WIDTH] [HEIGHT]
 
 Arguments:
   [PANE]
@@ -358,7 +358,7 @@ Options:
 ```text
 A new pane in GROUP, parked out of view beside ANCHOR (any tmux target) in CWD, at POS in the order. Prints the new pane's id
 
-Usage: tmuxy-server group park [OPTIONS] <ANCHOR> <GROUP> <CWD> [POS]
+Usage: tmuxy pane group park [OPTIONS] <ANCHOR> <GROUP> <CWD> [POS]
 
 Arguments:
   <ANCHOR>
@@ -376,7 +376,7 @@ Options:
 ```text
 Close PANE; a member on screen hands its place to the next first
 
-Usage: tmuxy-server group close [OPTIONS] [PANE]
+Usage: tmuxy pane group close [OPTIONS] [PANE]
 
 Arguments:
   [PANE]
@@ -391,7 +391,7 @@ Options:
 ```text
 Kill the stash windows of groups left with no member on screen (the parked members of a tab that was killed outright)
 
-Usage: tmuxy-server group gc [OPTIONS]
+Usage: tmuxy pane group gc [OPTIONS]
 
 Options:
       --json  Answer in JSON
@@ -403,7 +403,7 @@ Options:
 ```text
 Show PANE in its group's slot
 
-Usage: tmuxy-server group switch [OPTIONS] <PANE>
+Usage: tmuxy pane group switch [OPTIONS] <PANE>
 
 Arguments:
   <PANE>
@@ -418,7 +418,7 @@ Options:
 ```text
 Show the member after the one on screen (wrapping). With `--no-wrap`, exit 3 instead of wrapping or when PANE is in no group
 
-Usage: tmuxy-server group next [OPTIONS] [PANE]
+Usage: tmuxy pane group next [OPTIONS] [PANE]
 
 Arguments:
   [PANE]
@@ -434,7 +434,7 @@ Options:
 ```text
 Show the member before the one on screen (wrapping). With `--no-wrap`, exit 3 instead of wrapping or when PANE is in no group
 
-Usage: tmuxy-server group prev [OPTIONS] [PANE]
+Usage: tmuxy pane group prev [OPTIONS] [PANE]
 
 Arguments:
   [PANE]
@@ -450,7 +450,7 @@ Options:
 ```text
 Put PANE at INDEX in its group's order (0 is first)
 
-Usage: tmuxy-server group move [OPTIONS] <PANE> <INDEX>
+Usage: tmuxy pane group move [OPTIONS] <PANE> <INDEX>
 
 Arguments:
   <PANE>
@@ -466,7 +466,7 @@ Options:
 ```text
 Make PANE a member of ANCHOR's group, out of view, at INDEX
 
-Usage: tmuxy-server group join [OPTIONS] <PANE> <ANCHOR> [INDEX]
+Usage: tmuxy pane group join [OPTIONS] <PANE> <ANCHOR> [INDEX]
 
 Arguments:
   <PANE>
@@ -483,7 +483,7 @@ Options:
 ```text
 Take PANE out of its group, as a tab of its own (the default) or split in beside another pane
 
-Usage: tmuxy-server group leave [OPTIONS] [PANE]
+Usage: tmuxy pane group leave [OPTIONS] [PANE]
 
 Arguments:
   [PANE]
@@ -500,7 +500,7 @@ Options:
 ```text
 Every other pane of PANE's tab joins PANE's group, in tab order
 
-Usage: tmuxy-server group all [OPTIONS] [PANE]
+Usage: tmuxy pane group all [OPTIONS] [PANE]
 
 Arguments:
   [PANE]
@@ -515,7 +515,7 @@ Options:
 ```text
 PANE's group comes apart: each other member back as a split beside PANE, in group order, PANE out of the group, and the tab tiled
 
-Usage: tmuxy-server group ungroup [OPTIONS] [PANE]
+Usage: tmuxy pane group ungroup [OPTIONS] [PANE]
 
 Arguments:
   [PANE]

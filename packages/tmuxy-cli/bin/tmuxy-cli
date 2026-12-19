@@ -369,7 +369,7 @@ case "${1:-}" in
     ;;
   open)
     shift
-    cmd_widget preview "$@"
+    PREVIEW_PROG="tmuxy open" cmd_widget preview "$@"
     ;;
   mcp)
     shift

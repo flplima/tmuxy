@@ -240,7 +240,7 @@ Usage: tmuxy widget preview [--net] [--no-theme] [file]
 ## `tmuxy open`
 
 ```text
-Usage: tmuxy widget preview [--net] [--no-theme] [file]
+Usage: tmuxy open [--net] [--no-theme] [file]
 
   file        an .html/.htm or .md/.markdown file; without one, the first of
               index.html, README.md or readme.md in the current directory
@@ -366,7 +366,7 @@ Its subcommands and flags are in [CLI-SERVER.md](CLI-SERVER.md).
 ```text
 Inspect a local action-trace file: print a summary, or export a Chrome-trace/Perfetto timeline with `--export` (docs/TRACING.md)
 
-Usage: tmuxy-server trace [OPTIONS] [FILE]
+Usage: tmuxy trace [OPTIONS] [FILE]
 
 Arguments:
   [FILE]  Trace file to read. Defaults to the standard state-dir `trace.ndjson`
@@ -394,7 +394,7 @@ Its subcommands and flags are in [CLI-CONFIG.md](CLI-CONFIG.md).
 ```text
 Every key binding, and the file and line it comes from. Backs `tmuxy keymap`
 
-Usage: tmuxy-server keymap [OPTIONS] [KEY]
+Usage: tmuxy keymap [OPTIONS] [KEY]
 
 Arguments:
   [KEY]  Only this key, as tmux names it (`t`, `C-a`, `M-Left`)
@@ -416,7 +416,7 @@ Its subcommands and flags are in [CLI-UI.md](CLI-UI.md).
 ```text
 The looks plugins ship: list them, apply one, export yours. Backs `tmuxy preset`
 
-Usage: tmuxy-server preset [OPTIONS] <COMMAND>
+Usage: tmuxy preset [OPTIONS] <COMMAND>
 
 Commands:
   list    Every preset: tmuxy's own (core:minimal, core:tmux-classic, core:cockpit), then the installed plugins': plugin, id, title, theme
@@ -434,7 +434,7 @@ Options:
 ```text
 Every preset: tmuxy's own (core:minimal, core:tmux-classic, core:cockpit), then the installed plugins': plugin, id, title, theme
 
-Usage: tmuxy-server preset list [OPTIONS]
+Usage: tmuxy preset list [OPTIONS]
 
 Options:
       --json  Answer in JSON
@@ -446,7 +446,7 @@ Options:
 ```text
 Apply a preset (<plugin>:<id>, or core:<id> for tmuxy's own): print what changes in each area, then write it as the app's own changes (tmuxy ui reset undoes it) and select its theme. What ui.toml or tmuxy.conf sets is left alone, and named
 
-Usage: tmuxy-server preset apply [OPTIONS] <TARGET>
+Usage: tmuxy preset apply [OPTIONS] <TARGET>
 
 Arguments:
   <TARGET>
@@ -462,7 +462,7 @@ Options:
 ```text
 Write a plugin, tmuxy-<name>/, holding the layout you have now (less the defaults) and your theme as a preset
 
-Usage: tmuxy-server preset export [OPTIONS] <NAME>
+Usage: tmuxy preset export [OPTIONS] <NAME>
 
 Arguments:
   <NAME>

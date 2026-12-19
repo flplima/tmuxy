@@ -39,7 +39,7 @@ manifest (tmuxy-plugin.toml).
 ```text
 Install a plugin by its index name, from GitHub (owner/repo[/subdir][@ref]), or link a local directory (--path). With neither, install exactly what plugins.json lists
 
-Usage: tmuxy-server plugin install [OPTIONS] [SOURCE]
+Usage: tmuxy plugin install [OPTIONS] [SOURCE]
 
 Arguments:
   [SOURCE]
@@ -57,7 +57,7 @@ Options:
 ```text
 Search the plugin index (repositories with the `tmuxy-plugin` topic)
 
-Usage: tmuxy-server plugin search [OPTIONS] [QUERY]...
+Usage: tmuxy plugin search [OPTIONS] [QUERY]...
 
 Arguments:
   [QUERY]...
@@ -72,7 +72,7 @@ Options:
 ```text
 The installed plugins
 
-Usage: tmuxy-server plugin list [OPTIONS]
+Usage: tmuxy plugin list [OPTIONS]
 
 Options:
   -j, --json  Answer in JSON
@@ -84,7 +84,7 @@ Options:
 ```text
 Move plugins to the latest commit of the ref they follow; asks again
 
-Usage: tmuxy-server plugin update [OPTIONS] [NAME]
+Usage: tmuxy plugin update [OPTIONS] [NAME]
 
 Arguments:
   [NAME]
@@ -101,7 +101,7 @@ Options:
 ```text
 Uninstall a plugin. Its config dir stays unless --purge
 
-Usage: tmuxy-server plugin remove [OPTIONS] <NAME>
+Usage: tmuxy plugin remove [OPTIONS] <NAME>
 
 Arguments:
   <NAME>
@@ -118,7 +118,7 @@ Options:
 ```text
 A plugin's settings: list them, read one, or set one (a secret with no value is read from the terminal)
 
-Usage: tmuxy-server plugin config [OPTIONS] <NAME> [KEY] [VALUE]
+Usage: tmuxy plugin config [OPTIONS] <NAME> [KEY] [VALUE]
 
 Arguments:
   <NAME>
@@ -136,7 +136,7 @@ Options:
 ```text
 Where a plugin is installed (for a plugin that depends on it)
 
-Usage: tmuxy-server plugin path [OPTIONS] <NAME>
+Usage: tmuxy plugin path [OPTIONS] <NAME>
 
 Arguments:
   <NAME>
@@ -151,7 +151,7 @@ Options:
 ```text
 Run an action (<plugin>:<id>) on a pane, in the surface it declares
 
-Usage: tmuxy-server plugin action [OPTIONS] <TARGET> [-- <ARGS>...]
+Usage: tmuxy plugin action [OPTIONS] <TARGET> [-- <ARGS>...]
 
 Arguments:
   <TARGET>
@@ -169,7 +169,7 @@ Options:
 ```text
 A plugin's log: what ran, and how it exited
 
-Usage: tmuxy-server plugin log [OPTIONS] <NAME>
+Usage: tmuxy plugin log [OPTIONS] <NAME>
 
 Arguments:
   <NAME>
@@ -185,7 +185,7 @@ Options:
 ```text
 Validate a plugin directory's manifest and commands
 
-Usage: tmuxy-server plugin check [OPTIONS] [DIR]
+Usage: tmuxy plugin check [OPTIONS] [DIR]
 
 Arguments:
   [DIR]  [default: .]
@@ -200,7 +200,7 @@ Options:
 ```text
 Ask every installed plugin's guards before a pane or a tab closes: prints their objections, one a line; exits 1 when there are any
 
-Usage: tmuxy-server plugin guard [OPTIONS] <EVENT> <TARGET>
+Usage: tmuxy plugin guard [OPTIONS] <EVENT> <TARGET>
 
 Arguments:
   <EVENT>   `pane.close` or `tab.close` [possible values: pane.close, tab.close]
@@ -216,7 +216,7 @@ Options:
 ```text
 Write a new plugin, tmuxy-<name>/, to start from
 
-Usage: tmuxy-server plugin new [OPTIONS] <NAME>
+Usage: tmuxy plugin new [OPTIONS] <NAME>
 
 Arguments:
   <NAME>

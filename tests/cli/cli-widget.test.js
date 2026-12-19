@@ -42,7 +42,7 @@ describe('CLI widget subcommands', () => {
     test.each([['open'], ['widget', 'preview']])('%s --help describes the flags', (...cmd) => {
       const { stdout, exitCode, tmuxCalls } = runCLI([...cmd, '--help']);
       expect(exitCode).toBe(0);
-      expect(stdout).toContain('Usage: tmuxy widget preview [--net] [--no-theme] [file]');
+      expect(stdout).toContain(`Usage: tmuxy ${cmd.join(' ')} [--net] [--no-theme] [file]`);
       expect(tmuxCalls).toEqual([]);
     });
 

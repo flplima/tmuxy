@@ -7,7 +7,7 @@ Generated from `--help` by `node bin/ci/cli-reference.mjs`; the other commands a
 ```text
 The layout of the menus, bars and panels: show it, hide, unhide or move an item, reset the app's changes. Backs `tmuxy ui`
 
-Usage: tmuxy-server ui [OPTIONS] <COMMAND>
+Usage: tmuxy ui [OPTIONS] <COMMAND>
 
 Commands:
   show     The resolved layout: every area's items, in order. An empty area is drawn by tmuxy's built-in default
@@ -34,7 +34,7 @@ Options:
 ```text
 The resolved layout: every area's items, in order. An empty area is drawn by tmuxy's built-in default
 
-Usage: tmuxy-server ui show [OPTIONS]
+Usage: tmuxy ui show [OPTIONS]
 
 Options:
       --origin  Name the layer that set each id and key: ui.defaults.toml, state (the app's own changes) or ui.toml
@@ -47,7 +47,7 @@ Options:
 ```text
 Every item: its id, kind, the layer that defined it and the areas it is in
 
-Usage: tmuxy-server ui items [OPTIONS]
+Usage: tmuxy ui items [OPTIONS]
 
 Options:
       --json  Answer in JSON
@@ -59,7 +59,7 @@ Options:
 ```text
 The JSON Schema of a layout file (ui.toml), generated from the code
 
-Usage: tmuxy-server ui schema [OPTIONS]
+Usage: tmuxy ui schema [OPTIONS]
 
 Options:
       --json  Answer in JSON
@@ -71,7 +71,7 @@ Options:
 ```text
 Every action an item can name: id, title, the key bound to it, and who defines it (core, or the plugin's name)
 
-Usage: tmuxy-server ui actions [OPTIONS]
+Usage: tmuxy ui actions [OPTIONS]
 
 Options:
       --json  Answer in JSON
@@ -83,7 +83,7 @@ Options:
 ```text
 The context keys a `when` reads, as tmux knows them for a pane. The keys only the app knows (desktop, web, phone, sidebar.*, selection, pane.state, pane.widget) are left out
 
-Usage: tmuxy-server ui context [OPTIONS]
+Usage: tmuxy ui context [OPTIONS]
 
 Options:
       --pane <PANE>  The pane; the caller's when absent
@@ -96,7 +96,7 @@ Options:
 ```text
 Run an action in the app attached to the session, as its menu entry would: any tmux key binding can then reach it. Every client of the session that shows its page runs it
 
-Usage: tmuxy-server ui run [OPTIONS] <ACTION> [ARGS]...
+Usage: tmuxy ui run [OPTIONS] <ACTION> [ARGS]...
 
 Arguments:
   <ACTION>   The action id (`tmuxy ui actions` lists them)
@@ -113,7 +113,7 @@ Options:
 ```text
 Take an item out of an area, or with no --area out of every area. Refused for an item ui.toml sets
 
-Usage: tmuxy-server ui hide [OPTIONS] <ITEM>
+Usage: tmuxy ui hide [OPTIONS] <ITEM>
 
 Arguments:
   <ITEM>
@@ -129,7 +129,7 @@ Options:
 ```text
 Undo a hide: the item comes back where it was, or into --area
 
-Usage: tmuxy-server ui unhide [OPTIONS] <ITEM>
+Usage: tmuxy ui unhide [OPTIONS] <ITEM>
 
 Arguments:
   <ITEM>
@@ -145,7 +145,7 @@ Options:
 ```text
 Put an item into an area (last, unless placed), out of every other
 
-Usage: tmuxy-server ui move [OPTIONS] --area <AREA> <ITEM>
+Usage: tmuxy ui move [OPTIONS] --area <AREA> <ITEM>
 
 Arguments:
   <ITEM>
@@ -164,7 +164,7 @@ Options:
 ```text
 Forget the app's own changes to the layout (hide, unhide, move), for one area or all of them. ui.toml is left alone
 
-Usage: tmuxy-server ui reset [OPTIONS] [AREA]
+Usage: tmuxy ui reset [OPTIONS] [AREA]
 
 Arguments:
   [AREA]
@@ -179,7 +179,7 @@ Options:
 ```text
 Push a value into a `text` or `exec` item: every app attached shows it within a second, until the next value or --clear
 
-Usage: tmuxy-server ui set [OPTIONS] <ITEM>
+Usage: tmuxy ui set [OPTIONS] <ITEM>
 
 Arguments:
   <ITEM>  A `text` or `exec` item (`tmuxy ui items` lists them)
@@ -199,7 +199,7 @@ Options:
 ```text
 Every dynamic item (`text`, `exec`): what it shows, where it was defined, and for an `exec` item its last run, how long it took and how often it failed
 
-Usage: tmuxy-server ui explain [OPTIONS]
+Usage: tmuxy ui explain [OPTIONS]
 
 Options:
       --json  Answer in JSON
