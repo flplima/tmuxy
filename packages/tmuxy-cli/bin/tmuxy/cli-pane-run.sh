@@ -152,7 +152,7 @@ cmd_pane_run() {
   [ -z "$ratio" ] || flags="$flags -l $ratio%"
   [ -z "$cwd" ] || flags="$flags -c $(shquote "$(tmux_arg "$(format_literal "$cwd")")")"
   local out pane_id
-  out=$(_run_safe "splitw$CALLER_T $flags -P -F '##{pane_id}' $(shquote "bash $dir/run.sh")$after")
+  out=$(_mutate "splitw$CALLER_T $flags -P -F '##{pane_id}' $(shquote "bash $dir/run.sh")$after") || exit $?
   pane_id=$(echo "$out" | grep -o '%[0-9]*' | tail -1 || true)
   [ -n "$pane_id" ] || _fail "$EXIT_FAILED" "tmux created no pane"
   if ! $wait || $keep_open; then
@@ -245,7 +245,7 @@ EOF
   _exit_if_no_server "$rc"
   [ "$rc" -eq 0 ] || _fail "$EXIT_TARGET" "no such pane: $target"
   # Kept open once the program exits, or its status would die with it.
-  _run_safe "set-option -p -t $(shquote "$pane_id") remain-on-exit on"
+  _mutate "set-option -p -t $(shquote "$pane_id") remain-on-exit on"
 
   local line dead status signal run_status
   while :; do

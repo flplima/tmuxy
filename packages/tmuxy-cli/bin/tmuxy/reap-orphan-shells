@@ -34,18 +34,42 @@ set -euo pipefail
 
 DRY_RUN=0
 QUIET=0
+JSON_OUT="${JSON_OUT:-false}"
+
+# shellcheck source=_options
+source "$(dirname -- "${BASH_SOURCE[0]}")/_options"
+
+_json_pids() {
+  local out="" p
+  for p in "$@"; do
+    out="${out:+$out,}$p"
+  done
+  printf '[%s]' "$out"
+}
+
+_json_str() {
+  local s="$1" bs='\' bs2='\\' dq='"' dq_esc='\"'
+  s="${s//$bs/$bs2}"
+  s="${s//$dq/$dq_esc}"
+  printf '"%s"' "$s"
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
     -n | --dry-run) DRY_RUN=1 ;;
     -q | --quiet) QUIET=1 ;;
+    -j | --json) JSON_OUT=true ;;
     -h | --help)
       sed -n '3,31p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
-      echo "reap-orphan-shells: unknown argument '$1'" >&2
-      exit 2
+      if [ "$JSON_OUT" = true ]; then
+        printf "$JSON_FAILURE_FORMAT\\n" "$(_json_str "unknown argument '$1'")" "$EXIT_USAGE"
+      else
+        echo "reap-orphan-shells: unknown argument '$1'" >&2
+      fi
+      exit "$EXIT_USAGE"
       ;;
   esac
   shift
@@ -72,8 +96,6 @@ no_cpu_time() {
   esac
 }
 
-# shellcheck source=_options
-source "$(dirname -- "${BASH_SOURCE[0]}")/_options"
 SOCKET="${TMUX_SOCKET:-}"
 if [ -z "$SOCKET" ] && [ -n "${TMUX:-}" ]; then
   SOCKET="${TMUX%%,*}"
@@ -163,23 +185,40 @@ for i in ${pids[@]+"${!pids[@]}"}; do
   candidates+=("$pid")
 done
 
+dry_json=false
+[ "$DRY_RUN" -eq 0 ] || dry_json=true
+
 if [ "${#candidates[@]}" -eq 0 ]; then
-  say "No orphaned shells."
+  if [ "$JSON_OUT" = true ]; then
+    printf '{"ok":true,"dryRun":%s,"reaped":0,"pids":[]}\n' "$dry_json"
+  else
+    say "No orphaned shells."
+  fi
   exit 0
 fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
-  say "Would reap ${#candidates[@]} orphaned shell(s): ${candidates[*]-}"
+  if [ "$JSON_OUT" = true ]; then
+    printf '{"ok":true,"dryRun":true,"reaped":0,"pids":%s}\n' "$(_json_pids ${candidates[@]+"${candidates[@]}"})"
+  else
+    say "Would reap ${#candidates[@]} orphaned shell(s): ${candidates[*]-}"
+  fi
   exit 0
 fi
 
 reaped=0
+reaped_pids=()
 for pid in ${candidates[@]+"${candidates[@]}"}; do
   # SIGKILL is the only signal that lands: the process is blocked in an
   # uninterruptible open() and will not run a handler.
   if kill -9 "$pid" 2>/dev/null; then
     reaped=$((reaped + 1))
+    reaped_pids+=("$pid")
   fi
 done
 
-say "Reaped $reaped orphaned shell(s)."
+if [ "$JSON_OUT" = true ]; then
+  printf '{"ok":true,"dryRun":false,"reaped":%s,"pids":%s}\n' "$reaped" "$(_json_pids ${reaped_pids[@]+"${reaped_pids[@]}"})"
+else
+  say "Reaped $reaped orphaned shell(s)."
+fi

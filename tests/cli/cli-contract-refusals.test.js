@@ -47,6 +47,33 @@ describe('a target tmux cannot find', () => {
       error: 'no space for new pane',
       code: 1,
     });
+
+    const run = runCLI(['pane', 'run', '--focus=false', '--json', '--', 'cat'], { env });
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toBe('');
+    expect(JSON.parse(run.stdout)).toEqual({
+      ok: false,
+      error: 'no space for new pane',
+      code: 1,
+    });
+  });
+
+  test('pane run --json with no server and cleanup --json answer in JSON', () => {
+    const noServer = runCLI(['pane', 'run', '--json', '--', 'true'], {
+      env: { MOCK_TMUX_NO_SERVER: '1' },
+    });
+    expect(noServer.exitCode).toBe(4);
+    expect(noServer.stderr).toBe('');
+    expect(JSON.parse(noServer.stdout)).toMatchObject({ ok: false, code: 4 });
+
+    const cleanup = runCLI(['cleanup', '--json']);
+    expect(cleanup.exitCode).toBe(0);
+    expect(JSON.parse(cleanup.stdout)).toMatchObject({ ok: true, reaped: 0, pids: [] });
+
+    const badCleanup = runCLI(['cleanup', '--bogus', '--json']);
+    expect(badCleanup.exitCode).toBe(2);
+    expect(badCleanup.stderr).toBe('');
+    expect(JSON.parse(badCleanup.stdout)).toMatchObject({ ok: false, code: 2 });
   });
 });
 

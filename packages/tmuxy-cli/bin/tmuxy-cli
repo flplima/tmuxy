@@ -396,7 +396,7 @@ CEOF
         exit 0
         ;;
     esac
-    exec "$SCRIPTS_DIR/reap-orphan-shells" "$@"
+    JSON_OUT="$JSON_OUT" exec "$SCRIPTS_DIR/reap-orphan-shells" "$@"
     ;;
   run)
     shift
