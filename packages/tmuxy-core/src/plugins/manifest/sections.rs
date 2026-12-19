@@ -193,17 +193,22 @@ pub(super) fn is_host(host: &str) -> bool {
 }
 
 /// A key in the subset of tmux's syntax a plugin may bind: modifiers, then
-/// one letter or digit or a named key. `PageUp`/`PageDown` become tmux's
-/// own names, so the key reads back from `list-keys` as written.
+/// one letter or digit or a named key. Modifiers are deduplicated and emitted
+/// in tmux's canonical order (`C-`, `M-`, `S-`), and `PageUp`/`PageDown`
+/// become tmux's own names, so the key matches what `list-keys` prints.
 pub fn normalize_key(key: &str) -> Option<String> {
     let mut rest = key;
-    let mut out = String::new();
+    let (mut ctrl, mut meta, mut shift) = (false, false, false);
     while let Some((m, tail)) = rest
         .split_once('-')
         .filter(|(m, tail)| matches!(*m, "C" | "M" | "S") && !tail.is_empty())
     {
-        out.push_str(m);
-        out.push('-');
+        match m {
+            "C" => ctrl = true,
+            "M" => meta = true,
+            "S" => shift = true,
+            _ => {}
+        }
         rest = tail;
     }
     const NAMED: &[&str] = &[
@@ -221,6 +226,16 @@ pub fn normalize_key(key: &str) -> Option<String> {
         .and_then(|n| n.parse::<u8>().ok())
         .is_some_and(|n| (1..=12).contains(&n));
     (single || function || NAMED.contains(&name)).then(|| {
+        let mut out = String::new();
+        if ctrl {
+            out.push_str("C-");
+        }
+        if meta {
+            out.push_str("M-");
+        }
+        if shift {
+            out.push_str("S-");
+        }
         out.push_str(name);
         out
     })

@@ -12,8 +12,10 @@
 //! a `source-file` it queued; a CLI verb, which has none, reads as an
 //! external tmux and binds inside one `run-shell` (`run_shell`).
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
+use super::manifest::sections::normalize_key;
 use super::manifest::KeyTable;
 use super::registry::Registry;
 use super::{PluginError, Result};
@@ -87,12 +89,20 @@ pub fn ours_in(listing: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+fn canonical_key(key: &str) -> Cow<'_, str> {
+    match normalize_key(key) {
+        Some(k) => Cow::Owned(k),
+        None => Cow::Borrowed(key),
+    }
+}
+
 /// The binding of `key` in `listing` that is not a plugin's, as one line.
-/// Declared keys are normalized (`manifest::normalize_key`) to names tmux
-/// prints unquoted, so a word compare finds them.
+/// Both sides are compared in canonical form so modifier order or repeated
+/// modifiers never hide an existing user binding.
 fn user_binding_in(listing: &str, key: &str) -> Option<String> {
+    let target = canonical_key(key);
     crate::list_keys::rows(listing)
-        .find(|row| row.key == key && !is_ours(&row.command))
+        .find(|row| canonical_key(row.key) == target && !is_ours(&row.command))
         .map(|row| {
             let repeat = if row.repeat { "-r " } else { "" };
             format!(
@@ -125,11 +135,12 @@ pub fn plan_with(
             if !plugin.manifest.actions_here().any(|a| a.id == key.action) {
                 continue;
             }
-            let slot = (key.table, key.key.clone());
+            let canonical = canonical_key(&key.key).into_owned();
+            let slot = (key.table, canonical.clone());
             let taken_by = match wanted.get(&slot) {
                 Some(owner) => Some(format!("plugin {owner}")),
                 None => {
-                    let user = taken(key.table, &key.key);
+                    let user = taken(key.table, &canonical);
                     if user.is_none() {
                         wanted.insert(slot, plugin.name.clone());
                     }
@@ -140,7 +151,7 @@ pub fn plan_with(
                 plugin: plugin.name.clone(),
                 action: key.action.clone(),
                 table: key.table,
-                key: key.key.clone(),
+                key: canonical,
                 taken_by,
             });
         }

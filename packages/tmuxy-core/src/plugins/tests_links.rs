@@ -295,6 +295,80 @@ fn key_commands_keep_a_users_binding_and_drop_stale_plugin_ones() {
 }
 
 #[test]
+fn key_aliases_with_reordered_or_duplicate_modifiers_keep_user_bindings() {
+    assert_eq!(normalize_key("S-C-Tab").as_deref(), Some("C-S-Tab"));
+    assert_eq!(normalize_key("M-C-F11").as_deref(), Some("C-M-F11"));
+    assert_eq!(normalize_key("C-C-k").as_deref(), Some("C-k"));
+    assert_eq!(
+        normalize_key("S-M-C-PageUp").as_deref(),
+        Some("C-M-S-PPage")
+    );
+
+    // Declaring the same key in two modifier orders in one manifest is a duplicate.
+    let dup = format!(
+        "{LINKS}\n[[keys]]\nkey = \"C-M-F11\"\naction = \"open\"\n\
+         [[keys]]\nkey = \"M-C-F11\"\naction = \"open\"\n"
+    );
+    let errs = manifest::parse(&dup).unwrap_err();
+    assert!(
+        errs.iter().any(|d| d.message.contains("declared twice")),
+        "{errs:?}"
+    );
+
+    // A plugin key written in another modifier order or with a repeated modifier
+    // matches the canonical key tmux prints and never overrides the user's binding.
+    let base = scratch("key-alias");
+    let dirs = dirs_in(&base);
+    let manifest_text = r#"[plugin]
+api = 1
+name = "alias-plugin"
+version = "0.1.0"
+
+[[actions]]
+id = "go"
+title = "Go"
+command = ["bin/go"]
+
+[[keys]]
+key = "S-C-Tab"
+table = "root"
+action = "go"
+
+[[keys]]
+key = "M-C-F11"
+table = "prefix"
+action = "go"
+
+[[keys]]
+key = "C-C-k"
+table = "prefix"
+action = "go"
+"#;
+    let dir = plugin_dir(&base, manifest_text, &["bin/go"]);
+    let mut lock = Lockfile::default();
+    lock.upsert(Entry::from_path("alias-plugin", &dir));
+    lock.save(&dirs).unwrap();
+    let registry = Registry::load(&dirs).unwrap();
+
+    let root = "bind-key    -T root         C-S-Tab                   previous-window\n";
+    let prefix = concat!(
+        "bind-key    -T prefix       C-M-F11                   split-window\n",
+        "bind-key    -T prefix       C-k                       kill-pane\n",
+    );
+    let (planned, cmds) = keys::commands(&registry, |table| match table {
+        manifest::KeyTable::Root => root.to_string(),
+        manifest::KeyTable::Prefix => prefix.to_string(),
+    });
+    assert_eq!(planned.len(), 3, "{planned:?}");
+    assert!(
+        planned.iter().all(|p| p.taken_by.is_some()),
+        "user bindings were overridden:\n{planned:?}\n{cmds:?}"
+    );
+    assert!(cmds.is_empty(), "expected no bind-key commands: {cmds:?}");
+    std::fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
 fn settings_are_typed_and_a_secret_never_reaches_the_context() {
     let base = scratch("settings");
     let dirs = dirs_in(&base);
