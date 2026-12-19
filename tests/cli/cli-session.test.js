@@ -196,6 +196,20 @@ describe('tmuxy session new | rename | kill', () => {
     );
   });
 
+  // run-shell format-expands once: each # in the command goes in doubled once,
+  // not four times, so `echo a#b c##d` reaches the pane's shell intact.
+  test('new -- command doubles # once for run-shell, never twice', () => {
+    const { exitCode, tmuxCalls } = runCLI(
+      ['session', 'new', 'hashy', '--', 'sh', '-c', "echo 'it's a#b c##d'"],
+      { env: sessionsEnv('tmuxy') },
+    );
+    expect(exitCode).toBe(0);
+    expect(runShells(tmuxCalls)[0].args[1]).toBe(
+      `tmux -L ${SOCKET} new-session -d -s 'hashy' ` +
+        String.raw`''\''sh'\'' '\''-c'\'' '\''echo '\''\'\'''\''it'\''\'\'''\''s a##b c####d'\''\'\'''\'''\'''`,
+    );
+  });
+
   /** tmux keeps a relative `-c` as the session's path, and a pane made
    *  later with no `-c` of its own then starts in $HOME: it goes absolute. */
   test('new --cwd with a relative directory hands tmux the absolute one', () => {

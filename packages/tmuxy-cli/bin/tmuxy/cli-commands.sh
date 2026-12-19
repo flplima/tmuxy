@@ -276,7 +276,12 @@ cmd_session_new() {
   flags="-d -s $(shquote "$name")"
   [ -z "$cwd" ] || flags="$flags -c $(shquote "$(format_literal "$cwd")")"
   if [ ${#cmd[@]} -gt 0 ]; then
-    for word in ${cmd[@]+"${cmd[@]}"}; do shell_cmd="$shell_cmd $(shquote "$word")"; done
+    # Quote each word for the pane's shell without doubling `#`; the outer
+    # `shquote` doubles `#` once for `run-shell`'s single format expansion.
+    local sq="'" sq_esc="'\\''"
+    for word in ${cmd[@]+"${cmd[@]}"}; do
+      shell_cmd="$shell_cmd '${word//$sq/$sq_esc}'"
+    done
     flags="$flags $(shquote "${shell_cmd# }")"
   fi
   _run_safe "new-session $flags" || _fail "$EXIT_FAILED" "tmux created no session"
