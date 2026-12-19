@@ -3,7 +3,7 @@ import type { ClientState } from '../../domain/client';
 import type { CellLine } from '../../domain/wireCells';
 import { modelPane, modelWindow } from '../../test/model';
 import { pid, wid } from '../../test/wire';
-import { kindleView, type KindleView } from '../grid';
+import { escapeHtml, kindleView, runHtml, type KindleView } from '../grid';
 
 const line = (text: string): CellLine => Array.from(text, (c) => ({ c }));
 
@@ -108,5 +108,28 @@ describe('kindleView', () => {
     );
 
     expect(text(view)).toEqual(['漢ab']);
+  });
+});
+
+describe('kindle HTML escaping', () => {
+  it('escapes HTML metacharacters so hostile pane text cannot inject markup', () => {
+    const payload = `<img src=x onerror="alert('xss')">&<script>alert(1)</script>`;
+    const escaped = escapeHtml(payload);
+    expect(escaped).not.toContain('<');
+    expect(escaped).not.toContain('>');
+    expect(escaped).toBe(
+      '&lt;img src=x onerror=&quot;alert(&#39;xss&#39;)&quot;&gt;&amp;&lt;script&gt;alert(1)&lt;/script&gt;',
+    );
+
+    const row = document.createElement('div');
+    row.innerHTML = runHtml({
+      text: payload,
+      bold: true,
+      underline: false,
+      inverse: false,
+      dim: false,
+    });
+    expect(row.querySelectorAll('img, script')).toHaveLength(0);
+    expect(row.textContent).toBe(payload);
   });
 });

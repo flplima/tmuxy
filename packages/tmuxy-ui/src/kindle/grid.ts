@@ -166,3 +166,23 @@ export function kindleView(state: ClientState): KindleView {
     rows: grid.map(toRuns),
   };
 }
+
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function runHtml(run: Run): string {
+  const classes = [
+    run.bold ? 'b' : '',
+    run.underline ? 'u' : '',
+    run.inverse ? 'i' : '',
+    run.dim ? 'd' : '',
+  ].filter(Boolean);
+  const text = escapeHtml(run.text);
+  return classes.length === 0 ? text : `<span class="${classes.join(' ')}">${text}</span>`;
+}

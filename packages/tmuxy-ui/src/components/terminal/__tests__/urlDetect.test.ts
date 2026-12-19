@@ -30,6 +30,9 @@ describe('detectUrls', () => {
       'https://ex.test/a',
       'https://ex.test/b',
     ]);
+    expect(covered('https://ex.test/a.,;:!?)]')).toEqual(['https://ex.test/a']);
+    const longPunct = `https://ex.test/a${'.'.repeat(50_000)}`;
+    expect(covered(longPunct)).toEqual(['https://ex.test/a']);
   });
 
   it('matches an internationalised address', () => {
