@@ -94,11 +94,11 @@ fn tmux_literal_round_trips_semicolons_and_formats_through_real_tmux() {
         "#[fg=red]hi#[default]",
         "##[x",
         "a#b#[c;",
-        // Keep `'` and `$` in separate argv cases: tmux 3.4's `args_escape`
-        // double-quotes any argv word containing `'` and escapes `$` as `\$`,
-        // which its own parser leaves literal (fixed in tmux 3.5).
+        // Omit `$` from direct tmux-argv samples: tmux 3.4's `args_escape`
+        // escapes `$` as `\$` inside quoted argv words and its own parser
+        // leaves the backslash literal (fixed in tmux 3.5). `$HOME` is
+        // exercised via `for_shell` below and in control-mode/bash parity tests.
         "it's \"quoted\" ~;",
-        "$HOME \"quoted\" ~;",
     ];
 
     // 1. Direct tmux argv (0 format passes): set-option stores exact text,
@@ -210,6 +210,18 @@ fn tmux_literal_round_trips_semicolons_and_formats_through_real_tmux() {
             "for_run_shell_format_argv failed for {sample:?}"
         );
     }
+
+    // Verify `for_shell` prevents `/bin/sh` from expanding `$HOME` or backticks.
+    let shell_sample = "it's \"quoted\" $HOME ~;";
+    let sh_out = Command::new("sh")
+        .args([
+            "-c",
+            &format!("printf '%s' {}", TmuxLiteral::new(shell_sample).for_shell()),
+        ])
+        .output()
+        .expect("sh runs");
+    assert!(sh_out.status.success());
+    assert_eq!(String::from_utf8(sh_out.stdout).unwrap(), shell_sample);
 
     assert!(
         !marker.exists(),
