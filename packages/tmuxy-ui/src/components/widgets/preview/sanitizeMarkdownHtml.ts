@@ -61,6 +61,9 @@ interface Root {
 
 const HTML_NS = 'http://www.w3.org/1999/xhtml';
 
+/** Prefix applied to author `id` and `for` attributes so markdown cannot clobber app ids. */
+export const MARKDOWN_ID_PREFIX = 'tmuxy-md-';
+
 /** Tags kept intact in slots so code text and GFM footnotes are never re-parsed as HTML. */
 const SLOT_BLOCK_TAGS = new Set(['pre', 'section']);
 const SLOT_INLINE_TAGS = new Set(['code']);
@@ -387,7 +390,14 @@ function sanitizeAttributes(tag: string, el: globalThis.Element): Properties {
     if (!GLOBAL_ATTRS.has(name) && !allowedForTag?.has(name)) continue;
     if (!isAllowedAttrValue(tag, name, value)) continue;
     const propName = HAST_PROP_NAME[name] ?? name;
-    props[propName] = BOOLEAN_ATTRS.has(name) ? true : value;
+    if (name === 'id' || name === 'for') {
+      if (!value) continue;
+      props[propName] = value.startsWith(MARKDOWN_ID_PREFIX)
+        ? value
+        : `${MARKDOWN_ID_PREFIX}${value}`;
+    } else {
+      props[propName] = BOOLEAN_ATTRS.has(name) ? true : value;
+    }
   }
   if (tag === 'input' && typeof props.type === 'string') {
     props.type = props.type.toLowerCase();

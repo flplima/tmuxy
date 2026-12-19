@@ -193,4 +193,22 @@ describe('composing a page for its frame', () => {
     const reparsed = new DOMParser().parseFromString(html, 'text/html');
     expect(reparsed.querySelectorAll('noscript, base, meta[http-equiv]')).toHaveLength(0);
   });
+
+  it('strips base, meta[http-equiv], and noscript inside nested <template> elements', async () => {
+    const { read } = folder({});
+    const html = await composePage(
+      `<html><body><template><base href="https://evil.example/"><meta http-equiv="refresh" content="0"><noscript><p>x</p></noscript><template><base href="https://evil2.example/"><meta http-equiv="Content-Security-Policy" content="default-src *"><p>keep</p></template></template></body></html>`,
+      read,
+      { theme: null, scroll: { x: 0, y: 0 }, channel: CHANNEL },
+    );
+    expect(html).not.toContain('<base');
+    expect(html).not.toContain('http-equiv');
+    expect(html).not.toContain('<noscript');
+    const reparsed = parse(html);
+    const outer = reparsed.querySelector('template') as HTMLTemplateElement;
+    expect(outer.content.querySelectorAll('base, meta[http-equiv], noscript')).toHaveLength(0);
+    const inner = outer.content.querySelector('template') as HTMLTemplateElement;
+    expect(inner.content.querySelectorAll('base, meta[http-equiv], noscript')).toHaveLength(0);
+    expect(inner.content.querySelector('p')?.textContent).toBe('keep');
+  });
 });

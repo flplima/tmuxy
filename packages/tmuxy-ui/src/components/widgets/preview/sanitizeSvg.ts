@@ -113,17 +113,174 @@ const TEXT_ONLY_TAGS = new Set(['title', 'desc']);
 /** The HTML a `<foreignObject>` label may hold: text and its formatting. */
 const LABEL_TAGS = new Set(['div', 'span', 'p', 'b', 'i', 'strong', 'em', 'br', 'code', 'u', 's']);
 
-/** Attributes that send a request, open a window or load a source of their own. */
-const DROP_ATTRS = new Set([
-  'ping',
-  'rel',
-  'target',
-  'download',
-  'referrerpolicy',
-  'src',
-  'srcset',
-  'formaction',
+/** Attributes allowed on SVG elements (geometry, presentation, filters, links, accessibility). */
+const SVG_ATTRS = new Set([
+  'id',
+  'class',
+  'style',
+  'xmlns',
+  'xmlns:xlink',
+  'xml:space',
+  'lang',
+  'dir',
+  'title',
+  'role',
+  'aria-label',
+  'aria-labelledby',
+  'aria-describedby',
+  'aria-hidden',
+  'aria-roledescription',
+  'href',
+  'xlink:href',
+  'viewbox',
+  'width',
+  'height',
+  'x',
+  'y',
+  'x1',
+  'y1',
+  'x2',
+  'y2',
+  'cx',
+  'cy',
+  'r',
+  'rx',
+  'ry',
+  'dx',
+  'dy',
+  'd',
+  'points',
+  'pathlength',
+  'preserveaspectratio',
+  'transform',
+  'transform-origin',
+  'overflow',
+  'fill',
+  'fill-opacity',
+  'fill-rule',
+  'stroke',
+  'stroke-width',
+  'stroke-opacity',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-miterlimit',
+  'opacity',
+  'color',
+  'visibility',
+  'display',
+  'paint-order',
+  'vector-effect',
+  'shape-rendering',
+  'image-rendering',
+  'text-rendering',
+  'color-interpolation',
+  'color-interpolation-filters',
+  'mix-blend-mode',
+  'isolation',
+  'marker-start',
+  'marker-mid',
+  'marker-end',
+  'markerwidth',
+  'markerheight',
+  'markerunits',
+  'refx',
+  'refy',
+  'orient',
+  'clip-path',
+  'clip-rule',
+  'clippathunits',
+  'mask',
+  'maskunits',
+  'maskcontentunits',
+  'filter',
+  'filterunits',
+  'primitiveunits',
+  'patternunits',
+  'patterncontentunits',
+  'patterntransform',
+  'gradientunits',
+  'gradienttransform',
+  'spreadmethod',
+  'offset',
+  'stop-color',
+  'stop-opacity',
+  'fx',
+  'fy',
+  'fr',
+  'in',
+  'in2',
+  'result',
+  'mode',
+  'type',
+  'values',
+  'operator',
+  'k1',
+  'k2',
+  'k3',
+  'k4',
+  'stddeviation',
+  'edgemode',
+  'order',
+  'kernelmatrix',
+  'divisor',
+  'bias',
+  'targetx',
+  'targety',
+  'preservealpha',
+  'surfacescale',
+  'diffuseconstant',
+  'specularconstant',
+  'specularexponent',
+  'scale',
+  'xchannelselector',
+  'ychannelselector',
+  'azimuth',
+  'elevation',
+  'flood-color',
+  'flood-opacity',
+  'amplitude',
+  'exponent',
+  'intercept',
+  'slope',
+  'tablevalues',
+  'radius',
+  'z',
+  'pointsatx',
+  'pointsaty',
+  'pointsatz',
+  'limitingconeangle',
+  'basefrequency',
+  'numoctaves',
+  'seed',
+  'stitchtiles',
+  'font-family',
+  'font-size',
+  'font-weight',
+  'font-style',
+  'font-variant',
+  'letter-spacing',
+  'word-spacing',
+  'text-anchor',
+  'text-decoration',
+  'dominant-baseline',
+  'alignment-baseline',
+  'baseline-shift',
+  'writing-mode',
+  'direction',
+  'unicode-bidi',
+  'textlength',
+  'lengthadjust',
+  'startoffset',
+  'method',
+  'spacing',
+  'rotate',
+  'side',
 ]);
+
+/** Attributes allowed on HTML label elements inside `<foreignObject>`. */
+const LABEL_ATTRS = new Set(['class', 'style', 'dir', 'lang', 'title', 'xmlns']);
 
 const LINK_REF = /^(?:https?:\/\/|#)/i;
 const FRAGMENT_REF = /^#/;
@@ -161,6 +318,44 @@ function tokenEnd(css: string, i: number): number {
 }
 
 /**
+ * Advance past one compound selector (matching `[…]` and `(…)`), returning the
+ * index of its terminating `>` or whitespace, or `-1` if unbalanced or if a
+ * top-level sibling combinator (`+`, `~`) appears.
+ */
+function compoundSelectorEnd(selector: string, start: number): number {
+  let bracket = 0;
+  let paren = 0;
+  let i = start;
+  for (; i < selector.length; i++) {
+    const ch = selector[i];
+    if (ch === '[') bracket++;
+    else if (ch === ']') bracket = Math.max(0, bracket - 1);
+    else if (ch === '(') paren++;
+    else if (ch === ')') paren = Math.max(0, paren - 1);
+    else if (bracket === 0 && paren === 0) {
+      if (ch === '+' || ch === '~') return -1;
+      if (ch === '>' || /\s/.test(ch)) break;
+    }
+  }
+  return bracket === 0 && paren === 0 ? i : -1;
+}
+
+/**
+ * Whether `selector` stays inside `prefix` (`#id`): `#id` itself or a
+ * descendant/child of `#id`, never a longer id (`#id0`) and never a sibling
+ * combinator (`#id ~ x`, `#id + x`) that escapes the SVG.
+ */
+function isScopedSelector(selector: string, prefix: string): boolean {
+  if (!selector.startsWith(prefix)) return false;
+  const start = prefix.length;
+  if (start < selector.length && !/[\s.:>[]/.test(selector[start])) return false;
+  const end = compoundSelectorEnd(selector, start);
+  if (end === -1) return false;
+  const rest = selector.slice(end).trimStart();
+  return !rest.startsWith('+') && !rest.startsWith('~');
+}
+
+/**
  * The rules of a mermaid `<style>` that apply inside the diagram `id` and
  * fetch nothing. At-rules (`@import`, `@font-face`, `@keyframes`) go, and so
  * does any rule with a selector that is not under `#id`, or with a nesting
@@ -188,14 +383,10 @@ function scopedCss(css: string, id: string): string {
         .split(',')
         .map((s) => s.trim());
       const body = rule.slice(open);
-      // `#id` itself, or followed by a combinator, class or pseudo — never
-      // by more of a name, which would be another diagram (`#id` vs `#id0`).
       const scoped =
         !rule.startsWith('@') &&
         !rule.includes('&') &&
-        selectors.every(
-          (s) => s.startsWith(prefix) && /^(?:$|[\s.:>~+[])/.test(s.slice(prefix.length)),
-        );
+        selectors.every((s) => isScopedSelector(s, prefix));
       if (scoped && !FETCHING_CSS.test(body) && !body.slice(1).includes('{')) kept.push(rule);
     }
   }
@@ -221,11 +412,12 @@ export function sanitizeSvg(
   if (!root) return null;
   const net = options.net === true;
 
-  const cleanAttributes = (el: Element) => {
+  const cleanAttributes = (el: Element, inLabel: boolean) => {
+    const allowed = inLabel ? LABEL_ATTRS : SVG_ATTRS;
     for (const attr of Array.from(el.attributes)) {
       const name = attr.name.toLowerCase();
       const value = attr.value.trim();
-      if (name.startsWith('on') || DROP_ATTRS.has(name) || FETCHING_CSS.test(value)) {
+      if (!allowed.has(name) || FETCHING_CSS.test(value)) {
         el.removeAttribute(attr.name);
       } else if ((name === 'href' || name === 'xlink:href') && !allowedRef(el, value, net)) {
         el.removeAttribute(attr.name);
@@ -234,11 +426,11 @@ export function sanitizeSvg(
   };
 
   const walk = (el: Element, inLabel: boolean) => {
-    cleanAttributes(el);
+    cleanAttributes(el, inLabel);
     for (const child of Array.from(el.children)) {
       const tag = child.localName.toLowerCase();
       if (tag === 'style') {
-        cleanAttributes(child);
+        cleanAttributes(child, false);
         child.textContent = scopedCss(child.textContent ?? '', options.id);
       } else if (inLabel) {
         if (child.namespaceURI === HTML_NS && LABEL_TAGS.has(tag)) walk(child, true);
@@ -246,7 +438,7 @@ export function sanitizeSvg(
       } else if (child.namespaceURI !== SVG_NS || !SVG_TAGS.has(tag)) {
         child.remove();
       } else if (TEXT_ONLY_TAGS.has(tag)) {
-        cleanAttributes(child);
+        cleanAttributes(child, false);
         child.replaceChildren(child.textContent ?? '');
       } else {
         walk(child, tag === 'foreignobject');

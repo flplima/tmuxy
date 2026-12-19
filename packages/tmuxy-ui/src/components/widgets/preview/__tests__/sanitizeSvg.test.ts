@@ -249,6 +249,48 @@ describe('sanitizeSvg', () => {
     expect(out?.querySelector('rect')?.hasAttribute('onclick')).toBe(false);
   });
 
+  it('blocks sibling combinators escaping the diagram id in scoped styles', () => {
+    const cssOf = (sheet: string) =>
+      clean(svg(`<style>${sheet}</style><rect/>`))?.querySelector('style')?.textContent ?? '';
+    for (const sheet of [
+      '#m1 ~ .MARK{display:none}',
+      '#m1~div.MARK{display:none}',
+      '#m1 + .MARK{display:none}',
+      '#m1+div.MARK{display:none}',
+      '#m1:hover ~ .MARK{display:none}',
+      '#m1[role] + .MARK{display:none}',
+      '#m1 .ok, #m1 ~ .MARK{display:none}',
+    ]) {
+      expect(cssOf(sheet), sheet).not.toContain('MARK');
+    }
+    expect(cssOf('#m1 .a ~ .b{fill:red}#m1 > .a + .b{fill:blue}')).toBe(
+      '#m1 .a ~ .b{fill:red}\n#m1 > .a + .b{fill:blue}',
+    );
+  });
+
+  it('keeps only allowlisted attributes on SVG elements and foreignObject labels', () => {
+    const out = clean(
+      svg(
+        '<g data-pane-id="%1" tabindex="0" contenteditable="true" autofocus="" custom="x" ' +
+          'class="node" transform="translate(1,2)">' +
+          '<foreignObject width="50" height="20">' +
+          '<div id="root" data-x="1" tabindex="0" contenteditable="true" class="nodeLabel">ok</div>' +
+          '</foreignObject></g>',
+      ),
+    );
+    const g = out?.querySelector('g');
+    expect(g?.getAttribute('class')).toBe('node');
+    expect(g?.getAttribute('transform')).toBe('translate(1,2)');
+    for (const attr of ['data-pane-id', 'tabindex', 'contenteditable', 'autofocus', 'custom']) {
+      expect(g?.hasAttribute(attr), `g kept ${attr}`).toBe(false);
+    }
+    const div = out?.querySelector('foreignObject div');
+    expect(div?.getAttribute('class')).toBe('nodeLabel');
+    for (const attr of ['id', 'data-x', 'tabindex', 'contenteditable']) {
+      expect(div?.hasAttribute(attr), `label div kept ${attr}`).toBe(false);
+    }
+  });
+
   it('says so when the string is not SVG at all', () => {
     expect(clean('<p>not svg</p>')).toBeNull();
     expect(clean('<svg unclosed')).toBeNull();
