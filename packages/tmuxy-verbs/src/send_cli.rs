@@ -85,14 +85,13 @@ async fn send<T: ask::Tmux>(
         return Err((EXIT_USAGE, "keys required".into()));
     }
     if args.paste {
-        let text = without_controls(&keys.join(" "));
-        if text.is_empty() {
+        let Some(text) = prepare_paste_keys(&keys) else {
             answer.done(
                 &[("sent", "false".into())],
                 "nothing to paste: the text held only control characters",
             );
             return Ok(());
-        }
+        };
         keys = vec![text];
     }
     let wait = if args.wait {
@@ -423,6 +422,13 @@ fn load_buffer(buffer: &str, text: &str) -> Result<(), String> {
 /// sequence, so every control goes but tab, LF and CR: the rest of C0, DEL,
 /// and C1 — the same rule as the client's paste (`withoutControls`,
 /// `packages/tmuxy-ui/src/domain/commandHelpers.ts`).
+/// Join `--paste` words with single spaces and drop control characters other
+/// than tab, LF and CR, matching what `pane paste` delivers.
+pub(crate) fn prepare_paste_keys(keys: &[String]) -> Option<String> {
+    let text = without_controls(&keys.join(" "));
+    (!text.is_empty()).then_some(text)
+}
+
 fn without_controls(text: &str) -> String {
     text.chars()
         .filter(|&c| !c.is_control() || matches!(c, '\t' | '\n' | '\r'))
