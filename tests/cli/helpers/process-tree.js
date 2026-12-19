@@ -56,10 +56,12 @@ function kill(pid) {
  * @param {string} command
  * @param {string[]} args
  * @param {Record<string, string>} env - From `scriptEnv()` or `sealedEnv()`
+ * @param {{ stdin?: 'ignore' | 'pipe' }} [opts]
  * @returns {{ child: import('child_process').ChildProcess, stop: () => Promise<void> }}
  */
-function startTree(command, args, env) {
+function startTree(command, args, env, { stdin = 'ignore' } = {}) {
   const stdio = Array(ALIVE_FD + 1).fill('ignore');
+  stdio[0] = stdin;
   stdio[1] = stdio[2] = stdio[ALIVE_FD] = 'pipe';
   const child = spawn(command, args, { detached: true, stdio, env });
   const alive = child.stdio[ALIVE_FD];
