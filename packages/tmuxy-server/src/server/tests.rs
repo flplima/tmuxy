@@ -476,3 +476,63 @@ async fn a_preview_page_keeps_its_own_policy_and_can_be_framed_by_the_app() {
         .get(axum::http::header::X_FRAME_OPTIONS)
         .is_none());
 }
+
+/// Unknown `/api/*` and other API subpaths answer 404 JSON for every HTTP
+/// method instead of falling through to the SPA page, and non-GET/HEAD
+/// requests to the SPA fallback are refused with 405.
+#[tokio::test]
+async fn unknown_api_paths_return_404_json_instead_of_the_spa_page() {
+    use axum::http::Method;
+    use tower::ServiceExt;
+
+    for (method, path) in [
+        (Method::GET, "/api"),
+        (Method::GET, "/api/nope"),
+        (Method::POST, "/api/nope"),
+        (Method::DELETE, "/api/nope"),
+        (Method::GET, "/mcp/nope"),
+        (Method::POST, "/commands/nope"),
+        (Method::GET, "/events/nope"),
+        (Method::POST, "/trace/nope"),
+    ] {
+        let req = axum::http::Request::builder()
+            .method(method.clone())
+            .uri(path)
+            .header("host", "localhost:9000")
+            .body(axum::body::Body::empty())
+            .unwrap();
+        let response = served_app(None).oneshot(req).await.unwrap();
+        assert_eq!(
+            response.status(),
+            StatusCode::NOT_FOUND,
+            "{method} {path} should 404"
+        );
+        let ct = response
+            .headers()
+            .get(axum::http::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        assert!(
+            ct.starts_with("application/json"),
+            "{method} {path} returned content-type {ct:?}"
+        );
+        let bytes = axum::body::to_bytes(response.into_body(), 4096)
+            .await
+            .unwrap();
+        let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(body["error"], "not found", "{method} {path}: {body}");
+    }
+
+    let post_spa = axum::http::Request::post("/some/app/route")
+        .header("host", "localhost:9000")
+        .body(axum::body::Body::empty())
+        .unwrap();
+    let response = served_app(None).oneshot(post_spa).await.unwrap();
+    assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
+
+    let dev_req = axum::http::Request::post("/api/nope")
+        .body(axum::body::Body::empty())
+        .unwrap();
+    let dev_resp = serve_dev(dev_req).await;
+    assert_eq!(dev_resp.status(), StatusCode::NOT_FOUND);
+}
