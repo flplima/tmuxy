@@ -6,7 +6,7 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 
 | Id | Feature | Mouse / UI | Menu | Keybinding | CLI | MCP | Config / Tag | Enforced by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| T1 | New tab | the strip's + | `tab-new` | `prefix c` `tab c` | `tmuxy tab create` | `tab_create` | — | `tests/2-layout-navigation-overview.test.js` |
+| T1 | New tab | the strip's + | `tab-new` | `prefix c` `tab c` | `tmuxy tab create` | `tab_create` | — | `tests/2-layout-navigation-overview.test.js`; `tests/19-mcp.test.js › a tab opens in the strip without taking the keyboard, its panes and screen are read back, and closing its pane removes it` |
 | T2 | Switch tabs | click a tab; swipe on a trackpad | `tab-next` `tab-previous` `tab-last` | `root C-Tab` `root C-S-Tab` `tab h` `tab l` `tab 1` `tab 2` `tab 3` `tab 4` `tab 5` `tab 6` `tab 7` `tab 8` `tab 9` `app ctrl+1-9` | `tmuxy tab select` `tmuxy tab next` `tmuxy tab prev` | no: nothing moves the user's focus | `@tmuxy-gesture-swipe-tabs` | `tests/2-layout-navigation-overview.test.js` |
 | T3 | The tab key table | — | — | `prefix t` | — | no: tmux key tables, for a keyboard | — | `tests/2-layout-navigation-tree-drag.test.js` |
 | T4 | Rename a tab | rename in the strip | `tab-rename` | `tab ,` | `tmuxy tab rename` | — | — | `tests/2-layout-navigation-group-drag.test.js` |
@@ -14,7 +14,7 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | T6 | Reorder tabs | drag a tab along the strip | — | `app tab <` `app tab >` | — | no: view of the tab strip | — | `tests/2-layout-navigation.test.js` |
 | T7 | Tab overview, every tab at once | the grid button; pinch in on a trackpad | `tab-overview` | `app prefix w` `app tab o` `app ctrl+0` | — | no: view of the tab strip | `@tmuxy-tab-overview-cols` `@tmuxy-gesture-pinch-overview` | `tests/2-layout-navigation-overview.test.js` |
 | T8 | Preset layouts | — | `view-layout-*` | — | `tmuxy tab layout` | — | — | `tests/cli/cli-tab.test.js` |
-| T9 | List tabs | the strip, the tree | — | — | `tmuxy tab list` | `tab_list` | — | `tests/cli/cli-tab.test.js` |
+| T9 | List tabs | the strip, the tree | — | — | `tmuxy tab list` | `tab_list` | — | `tests/cli/cli-tab.test.js`; `tests/19-mcp.test.js › a tab opens in the strip without taking the keyboard, its panes and screen are read back, and closing its pane removes it` |
 | T10 | The tab menu | right-click a tab | `menu-tab` | — | — | no: a menu on screen | — | `packages/tmuxy-ui/src/stories/TabActions.stories.tsx` |
 | T11 | A tab's preview on hover | hover a tab | — | — | — | no: view of the tab strip | — | `packages/tmuxy-ui/src/stories/TabPreview.stories.tsx` |
 | T12 | The command palette: run any menu item by name, or go to a session, tab or pane | — | `view-palette` `view-go-to` | `app ctrl+shift+k` `app prefix P` `app prefix g` | — | no: a menu on screen | — | `tests/2-layout-navigation-palette.test.js › Ctrl+Shift+K opens it …`, `› a pane in another session: the palette lists it…` |
@@ -51,6 +51,6 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 
 | Id | Feature | Mouse / UI | Menu | Keybinding | CLI | MCP | Config / Tag | Enforced by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| W1 | Preview a markdown file or a page in a pane | — | `widget:preview-close` | — | `tmuxy open` `tmuxy widget preview` | `open_preview` | — | `tests/14-widget-preview.test.js` |
+| W1 | Preview a markdown file or a page in a pane | — | `widget:preview-close` | — | `tmuxy open` `tmuxy widget preview` | `open_preview` | — | `tests/14-widget-preview.test.js`; `tests/19-mcp.test.js › a float and a preview open over the tab, the keyboard stays with the user, and both close` |
 | W2 | Only a pane that asked draws a widget | — | — | — | — | — | — | `tests/14-widget-authorisation.test.js` |
 | W6 | A page or a markdown form talks back: `tmuxy.emit` and form controls type a line into the preview's own pane, which a plugin's handler reads | a page's own button; a form control | — | — | `tmuxy pane listen` | — | — | `tests/14-widget-preview-emit.test.js` |

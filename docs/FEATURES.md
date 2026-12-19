@@ -46,8 +46,8 @@ Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a
 
 | Id | Feature | Mouse / UI | Menu | Keybinding | CLI | MCP | Config / Tag | Enforced by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P1 | Split below | — | `pane-split-below` | `prefix -` `prefix "` `pane -` | `tmuxy pane split` | `pane_split` | — | `tests/2-layout-navigation-panes.test.js` |
-| P2 | Split right | — | `pane-split-right` | `prefix \|` `prefix \` `prefix %` `pane \|` | `tmuxy pane split` | `pane_split` | — | `tests/2-layout-navigation-panes.test.js` |
+| P1 | Split below | — | `pane-split-below` | `prefix -` `prefix "` `pane -` | `tmuxy pane split` | `pane_split` | — | `tests/2-layout-navigation-panes.test.js`; `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes` |
+| P2 | Split right | — | `pane-split-right` | `prefix \|` `prefix \` `prefix %` `pane \|` | `tmuxy pane split` | `pane_split` | — | `tests/2-layout-navigation-panes.test.js`; `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes` |
 | P3 | Focus a neighbour | click a pane | — | `root C-h` `root C-j` `root C-k` `root C-l` `root C-Left` `root C-Down` `root C-Up` `root C-Right` `pane h` `pane j` `pane k` `pane l` | `tmuxy pane select` `tmuxy nav left` `tmuxy nav right` `tmuxy nav up` `tmuxy nav down` | no: nothing moves the user's focus | — | `tests/2-layout-navigation-groups.test.js` |
 | P4 | Next or previous pane | — | `pane-next` `pane-previous` | — | `tmuxy nav next` `tmuxy nav prev` | — | — | `tests/cli/cli-nav.test.js` |
 | P5 | Resize | drag a divider | — | `prefix H` `prefix J` `prefix K` `prefix L` `pane H` `pane J` `pane K` `pane L` | `tmuxy pane resize` | — | — | `tests/2-layout-navigation-zoom-drag.test.js` |
@@ -56,14 +56,14 @@ Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a
 | P8 | Join a pane from another tab | drag a pane onto a tab in the strip | — | `prefix j` `pane g` | — | — | — | `tests/2-layout-navigation-zoom-drag.test.js` |
 | P9 | Move a pane to a new tab | drag it onto the empty strip | `pane-move-new-tab` | `pane b` | `tmuxy pane break` | — | — | `tests/2-layout-navigation-zoom-drag.test.js` |
 | P10 | Zoom | double-click a header; pinch on a trackpad | `view-zoom` | `pane z` | `tmuxy pane zoom` | no: nothing moves the user's focus | `@tmuxy-gesture-pinch-zoom` | `tests/2-layout-navigation-zoom-drag.test.js` |
-| P11 | Close | the header's ✕ | `pane-close` | `pane x` | `tmuxy pane kill` | `pane_kill` | `@tmuxy-confirm-close` | `tests/2-layout-navigation-close.test.js › the header's ✕ closes the right pane → its copy folds to the right edge and fades while the left pane grows → only the left pane is left` |
+| P11 | Close | the header's ✕ | `pane-close` | `pane x` | `tmuxy pane kill` | `pane_kill` | `@tmuxy-confirm-close` | `tests/2-layout-navigation-close.test.js › the header's ✕ closes the right pane → its copy folds to the right edge and fades while the left pane grows → only the left pane is left`; `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes` |
 | P12 | Rename | rename in the header | `pane-rename` | `pane ,` | — | — | — | `packages/tmuxy-ui/src/stories/InlineRename.stories.tsx` |
 | P13 | Clear the screen | — | `pane-clear` | — | — | — | — | — |
 | P14 | Stack a tab's panes: the other rows fold to cards in a band two rows tall, the open row keeps the rest | click a collapsed row | `tab-stack-toggle` | `pane s` `pane S` | — | — | — | `tests/2-layout-navigation-panes.test.js` `tests/2-layout-navigation-stack.test.js › two rows stacked → PANE mode s adds a third…` |
-| P15 | Run a command in a new pane, and wait for it | — | — | — | `tmuxy pane run` `tmuxy pane wait` | `pane_wait_for` | `@tmuxy-label` | `tests/cli/cli-pane.test.js` |
-| P16 | List panes | the sidebar tree | — | — | `tmuxy pane list` | `pane_list` | — | `tests/cli/cli-pane.test.js` |
-| P17 | Read a pane's screen | — | — | — | `tmuxy pane capture` | `pane_capture` | — | `tests/cli/cli-pane.test.js` |
-| P18 | Type or paste into a pane, asked first when it is another's | the send question's buttons | `pane-paste` `selection-send-keys` `view-send-ask` | `app Cmd+Enter` | `tmuxy pane send` `tmuxy pane paste` | `pane_send_keys` | `@tmuxy-send-ask` `@tmuxy-send-allow` `@tmuxy-send-allow-into` | `tests/13-send-permission.test.js` |
+| P15 | Run a command in a new pane, and wait for it | — | — | — | `tmuxy pane run` `tmuxy pane wait` | `pane_wait_for` | `@tmuxy-label` | `tests/cli/cli-pane.test.js`; `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes` |
+| P16 | List panes | the sidebar tree | — | — | `tmuxy pane list` | `pane_list` | — | `tests/cli/cli-pane.test.js`; `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes` |
+| P17 | Read a pane's screen | — | — | — | `tmuxy pane capture` | `pane_capture` | — | `tests/cli/cli-pane.test.js`; `tests/19-mcp.test.js › a tab opens in the strip without taking the keyboard, its panes and screen are read back, and closing its pane removes it` |
+| P18 | Type or paste into a pane, asked first when it is another's | the send question's buttons | `pane-paste` `selection-send-keys` `view-send-ask` | `app Cmd+Enter` | `tmuxy pane send` `tmuxy pane paste` | `pane_send_keys` | `@tmuxy-send-ask` `@tmuxy-send-allow` `@tmuxy-send-allow-into` | `tests/13-send-permission.test.js`; `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes` |
 | P19 | Show what a pane is doing | the state mark on its header and tree row | — | — | `tmuxy pane state` | — | `@tmuxy-pane-state` | `tests/21-agent-states.test.js` `tests/cli/cli-agent.test.js › pane state sets only the caller's own pane…` |
 | P20 | Say how a pane comes back after a restore | — | — | — | `tmuxy pane restore-cmd` | — | `@tmuxy-pane-restore` | `tests/15-session-snapshot.test.js` |
 | P21 | The pane menu | a header's icon or right-click | `menu-pane` | — | — | no: a menu on screen | — | `packages/tmuxy-ui/src/stories/PaneHeaderActions.stories.tsx` |
@@ -90,7 +90,7 @@ Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a
 | Id | Feature | Mouse / UI | Menu | Keybinding | CLI | MCP | Config / Tag | Enforced by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | F1 | Float a pane over its tab | ✕, a click on the backdrop, or Escape (passed through when alternate screen or mouse tracking is active) closes it | — | `pane f` | `tmuxy pane float` | `pane_float` | — | `tests/2-layout-navigation-float.test.js`; `tests/19-mcp.test.js › a float and a preview open over the tab, the keyboard stays with the user, and both close`; `tests/2-layout-navigation-float-tab-close.test.js › with a newer session on the server, prefix p f floats over this tab and nav left reaches this sidebar` |
-| F2 | A drawer from an edge | — | — | — | `tmuxy pane float` | `pane_float` | — | `tests/cli/cli-pane-float.test.js` |
+| F2 | A drawer from an edge | — | — | — | `tmuxy pane float` | `pane_float` | — | `tests/cli/cli-pane-float.test.js`; `tests/19-mcp.test.js › a float and a preview open over the tab, the keyboard stays with the user, and both close` |
 | F3 | Floats belong to their tab | — | — | — | — | — | — | `tests/2-layout-navigation-float-scope.test.js` |
 
 ## Sidebars
