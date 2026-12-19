@@ -114,6 +114,14 @@ describe('CLI tab subcommands', () => {
       ]);
     });
 
+    test('--json with no target answers the resolved @id', () => {
+      const { exitCode, stdout } = runCLI(['tab', 'kill', '--json'], {
+        env: { TMUX_PANE: '%1', MOCK_TMUX_WINDOW_ID: '@3' },
+      });
+      expect(exitCode).toBe(0);
+      expect(JSON.parse(stdout)).toEqual({ ok: true, tabId: '@3' });
+    });
+
     test('kills specific tab', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'kill', '@2']);
       expect(exitCode).toBe(0);
@@ -166,6 +174,20 @@ describe('CLI tab subcommands', () => {
       const { exitCode, tmuxCalls } = runCLI(['tab', 'select', '2']);
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} select-window -t '2'`]);
+    });
+
+    test('select by index with --json answers the resolved @id', () => {
+      const { exitCode, stdout } = runCLI(['tab', 'select', '2', '--json'], {
+        env: { MOCK_TMUX_WINDOW_ID: '@5' },
+      });
+      expect(exitCode).toBe(0);
+      expect(JSON.parse(stdout)).toEqual({ ok: true, tabId: '@5' });
+    });
+
+    test('rejects extra arguments', () => {
+      const { exitCode, tmuxCalls } = runCLI(['tab', 'select', '2', 'extra']);
+      expect(exitCode).toBe(2);
+      expect(tmuxCalls).toHaveLength(0);
     });
 
     test('selects tab by @id', () => {
