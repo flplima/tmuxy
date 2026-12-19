@@ -12,6 +12,10 @@ pub struct Prepared {
     pub themes: PathBuf,
     pub bin: PathBuf,
     pub tmux_version: String,
+    /// Warning when the local tmux is older than
+    /// `tmux_check::RECOMMENDED_TMUX_VERSION` (3.3). Logged once here; the
+    /// host that has a terminal prints it too.
+    pub tmux_warning: Option<String>,
     /// What the user's `tmuxy.conf` would fail on, one line each, and how
     /// to fix it (`session::config_warnings`): a `source-file` of a file
     /// that is not there stops tmux reading the chain. Logged here; the
@@ -38,6 +42,8 @@ pub fn prepare() -> Result<Prepared, TmuxCheckError> {
     }
     let tmux_version = crate::tmux_check::check_tmux()?;
     tracing::info!(tmux = %crate::session::tmux_path(), version = %tmux_version, "tmux found");
+    let tmux_warning = crate::tmux_check::version_warning(&tmux_version);
+    crate::tmux_check::warn_old_tmux_once(&tmux_version);
     let config = crate::session::ensure_config();
     let themes = crate::session::ensure_themes();
     let bin = crate::session::ensure_bin_scripts();
@@ -64,6 +70,7 @@ pub fn prepare() -> Result<Prepared, TmuxCheckError> {
         themes,
         bin,
         tmux_version,
+        tmux_warning,
         config_warnings,
     })
 }

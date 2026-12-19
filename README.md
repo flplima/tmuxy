@@ -57,7 +57,7 @@ In the web app, communication happens via HTTP/SSE. It is fast, I promise you. B
 
 ## install
 
-tmuxy drives a real tmux, so it needs **tmux 3.2 or newer** (`tmux -V`). Homebrew and the `.deb` install it for you, and the app tells you at launch if it is missing or too old.
+tmuxy drives a real tmux, so it needs **tmux 3.2 or newer** (**3.3+ recommended**, `tmux -V`). On 3.2, tmuxy still runs but warns once at startup or attach about a tmux server crash under `remain-on-exit`. Homebrew and the `.deb` install it for you, and the app tells you at launch if it is missing or too old.
 
 ### macOS
 

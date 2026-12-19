@@ -6,6 +6,11 @@
 //! this machine. Until it has answered, every workaround stays on: a version
 //! not known yet is treated as the oldest supported one.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// The oldest tmux without the `remain-on-exit` server crash in pane groups.
+pub const RECOMMENDED_TMUX_VERSION: (u32, u32) = (3, 3);
+
 /// The `(major, minor)` a `tmux -V` line reports: `tmux 3.5a` → `(3, 5)`,
 /// `tmux next-3.6` → `(3, 6)`. `None` for a build that names no number
 /// (`tmux master`, `tmux openbsd-7.4`).
@@ -15,6 +20,39 @@ pub fn parse_version(output: &str) -> Option<(u32, u32)> {
     let (major, rest) = version.split_once('.')?;
     let minor: String = rest.chars().take_while(char::is_ascii_digit).collect();
     Some((major.parse().ok()?, minor.parse().ok()?))
+}
+
+/// Warning text when `version` (`tmux 3.2a` or `3.2a`) is older than
+/// [`RECOMMENDED_TMUX_VERSION`]; `None` for 3.3+ or an unnumbered/unknown build.
+pub fn version_warning(version: &str) -> Option<String> {
+    let trimmed = version.trim();
+    let parsed = parse_version(trimmed).or_else(|| parse_version(&format!("tmux {trimmed}")))?;
+    if parsed >= RECOMMENDED_TMUX_VERSION {
+        return None;
+    }
+    let (major, minor) = RECOMMENDED_TMUX_VERSION;
+    let label = trimmed.strip_prefix("tmux ").unwrap_or(trimmed);
+    Some(format!(
+        "tmux {label} is older than {major}.{minor}: exiting a pane-group member under remain-on-exit can crash the tmux server; upgrade to tmux {major}.{minor} or newer"
+    ))
+}
+
+static WARNED_OLD_TMUX: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn warn_old_tmux_with(guard: &AtomicBool, version: &str) -> Option<String> {
+    let warning = version_warning(version)?;
+    if guard.swap(true, Ordering::Relaxed) {
+        return None;
+    }
+    tracing::warn!(version = %version.trim(), "{warning}");
+    Some(warning)
+}
+
+/// Log a warning once per process when `version` is older than
+/// [`RECOMMENDED_TMUX_VERSION`]. Returns the warning text the first time
+/// it fires, and `None` for 3.3+, unnumbered builds, or repeat calls.
+pub fn warn_old_tmux_once(version: &str) -> Option<String> {
+    warn_old_tmux_with(&WARNED_OLD_TMUX, version)
 }
 
 /// The version a server reported, as far as it can be compared.
