@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 use tmuxy_core::control_mode::{MonitorCommandSender, MonitorConfig};
@@ -5,7 +6,7 @@ use tmuxy_core::host::{self, Attempt, Ended, GaveUp, Host, HostEvent, SessionRun
 use tmuxy_core::TmuxError;
 use tracing::{debug, error, info, warn};
 
-use crate::state::AppState;
+use crate::state::{AppState, SessionConnections};
 
 /// Run the session's monitor until its last client leaves, its session is
 /// destroyed, the server shuts down, or tmux refuses it too many times
@@ -37,23 +38,40 @@ pub(super) struct ServerHost {
 }
 
 impl ServerHost {
+    /// The session's entry, when it is this monitor's. The idle guard removes
+    /// an entry by name, and a stream that opens before this loop goes round
+    /// again makes a new one of the same name, with a monitor of its own:
+    /// that entry is never this loop's to keep, attach to or remove.
+    fn own_entry<'a>(
+        &self,
+        sessions: &'a HashMap<String, SessionConnections>,
+    ) -> Option<&'a SessionConnections> {
+        sessions
+            .get(&self.session)
+            .filter(|conns| Arc::ptr_eq(&conns.runtime, &self.runtime))
+    }
+
     async fn forget_session(&self) {
         let mut sessions = self.state.sessions.write().await;
-        sessions.remove(&self.session);
+        if self.own_entry(&sessions).is_some() {
+            sessions.remove(&self.session);
+        }
     }
 
     /// Forget the session if no client is watching it, under one lock, so a
     /// client registering between the check and the removal is not left on
-    /// an orphaned broadcast with no monitor.
+    /// an orphaned broadcast with no monitor. An entry that is not this
+    /// monitor's has none of its clients.
     async fn stop_if_idle(&self) -> bool {
         let mut sessions = self.state.sessions.write().await;
-        let watched = sessions
-            .get(&self.session)
-            .is_some_and(|conns| !conns.connections.is_empty());
-        if !watched {
+        let Some(conns) = self.own_entry(&sessions) else {
+            return true;
+        };
+        let idle = conns.connections.is_empty();
+        if idle {
             sessions.remove(&self.session);
         }
-        !watched
+        idle
     }
 
     async fn fatal(&self, message: &str) {
@@ -158,9 +176,10 @@ impl Host for ServerHost {
         }
     }
 
-    /// The session may have been cleaned up between the connect and now.
+    /// The session may have been cleaned up between the connect and now, and
+    /// a new entry of its name made for another monitor.
     async fn connected(&mut self) -> bool {
-        let watched = self.state.sessions.read().await.contains_key(&self.session);
+        let watched = self.own_entry(&*self.state.sessions.read().await).is_some();
         if !watched {
             warn!(session = %self.session, "session gone before the monitor attached, stopping");
         }
