@@ -39,7 +39,7 @@ describe("the caller's pane and the socket", () => {
       },
     });
     expect(exitCode).toBe(0);
-    expect(runShells(tmuxCalls)).toEqual([`TMUX_PANE=%74 tmux -L ${SOCKET} killp -t %74`]);
+    expect(runShells(tmuxCalls)).toEqual([`TMUX_PANE=%74 tmux -L ${SOCKET} -u killp -t %74`]);
     expect(stderr).not.toContain('ignoring TMUX_PANE');
   });
 });

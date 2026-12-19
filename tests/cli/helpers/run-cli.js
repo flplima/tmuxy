@@ -23,13 +23,13 @@ function stripSocketArgs(tmuxCalls, extraEnv = {}) {
   const expectedFlag = socket.includes('/') ? '-S' : '-L';
   return tmuxCalls.map((call) => {
     const [flag, value, ...rest] = call.args;
-    if (flag !== expectedFlag || value !== socket) {
+    if (flag !== expectedFlag || value !== socket || rest[0] !== '-u') {
       throw new Error(
-        `tmux invoked without the dedicated socket: expected leading ` +
-          `"${expectedFlag} ${socket}", got argv ${JSON.stringify(call.args)}`,
+        `tmux invoked without the dedicated socket and -u: expected leading ` +
+          `"${expectedFlag} ${socket} -u", got argv ${JSON.stringify(call.args)}`,
       );
     }
-    return { ...call, args: rest[0] === '-u' ? rest.slice(1) : rest };
+    return { ...call, args: rest.slice(1) };
   });
 }
 

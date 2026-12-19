@@ -54,7 +54,7 @@ describe('CLI on a machine with only the guest verbs binary', () => {
     expect(exitCode).toBe(0);
     const ran = tmuxCalls.find((c) => c.args[0] === 'run-shell');
     expect(ran.target).toBe('%5');
-    expect(ran.args[1]).toContain(`tmux -L ${SOCKET} list-panes`);
+    expect(ran.args[1]).toContain(`tmux -L ${SOCKET} -u list-panes`);
   });
 
   // Into the caller's own pane, which asks nobody: the pane's process is an

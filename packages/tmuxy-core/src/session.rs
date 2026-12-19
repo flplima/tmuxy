@@ -142,10 +142,11 @@ pub fn tmux_socket_args() -> [String; 2] {
 }
 
 /// The local tmux on `socket`, whatever the [`connect_target`] says: for a
-/// look at a server other than the one tmuxy is attached to.
+/// look at a server other than the one tmuxy is attached to. Passes `-u` so a
+/// non-UTF-8 locale never rewrites tabs in `-F` output to `_`.
 pub fn local_tmux_on(socket: &str) -> Command {
     let mut command = crate::process::command(tmux_path());
-    command.args(socket_args(socket));
+    command.args(socket_args(socket)).arg("-u");
     command
 }
 
@@ -170,6 +171,10 @@ fn ssh_argv(raw: Option<&str>) -> Option<Vec<String>> {
 /// the ssh hop allocate a remote tty (`-tt`): required for `-CC` control mode,
 /// harmful for one-off reads (it echoes CRs into captured output). The remote
 /// tmux is a bare `tmux`, resolved by the remote login shell's PATH.
+///
+/// Every client passes `-u`: outside a UTF-8 locale (cron, a systemd unit,
+/// `LC_ALL=C`), tmux prints each tab of a `-F` answer as `_`, and the readers
+/// split their answers on tabs.
 pub fn tmux_argv(pty: bool) -> Vec<String> {
     match ssh_target() {
         Some(ssh) => {
@@ -180,11 +185,13 @@ pub fn tmux_argv(pty: bool) -> Vec<String> {
             v.extend(ssh);
             v.push("tmux".to_string());
             v.extend(tmux_socket_args());
+            v.push("-u".to_string());
             v
         }
         None => {
             let mut v = vec![tmux_path().to_string()];
             v.extend(tmux_socket_args());
+            v.push("-u".to_string());
             v
         }
     }
@@ -198,10 +205,7 @@ pub fn tmux_argv(pty: bool) -> Vec<String> {
 pub fn tmux_command() -> Command {
     let argv = tmux_argv(false);
     let mut cmd = crate::process::command(&argv[0]);
-    // `-u`: a client whose locale is not UTF-8 (cron, a systemd unit,
-    // `LC_ALL=C`) prints each tab of a `-F` answer as `_`, and the readers
-    // split their answers on tabs.
-    cmd.args(&argv[1..]).arg("-u");
+    cmd.args(&argv[1..]);
     cmd
 }
 
@@ -268,10 +272,10 @@ pub fn is_no_server(message: &str) -> bool {
 /// starts calls to reach the server that started it.
 pub fn tmux_shell_line() -> String {
     let [flag, socket] = tmux_socket_args();
-    crate::argv::shell_line(&[tmux_path(), &flag, &socket])
+    crate::argv::shell_line(&[tmux_path(), &flag, &socket, "-u"])
 }
 
-/// [`tmux_argv`] joined with spaces, e.g. `ssh user@host tmux -L tmuxy`.
+/// [`tmux_argv`] joined with spaces, e.g. `ssh user@host tmux -L tmuxy -u`.
 pub fn tmux_bin() -> String {
     tmux_argv(false).join(" ")
 }

@@ -93,7 +93,7 @@ function controlClientsIn(listing, socket, socketDirectory = liveSocketDirectory
 /** `tmux <args>` on `socket`, with nothing of the shell's own tmux. */
 function tmux(socket, args) {
   const flag = socket.includes('/') ? '-S' : '-L';
-  return spawnSync(tmuxBin(), [flag, socket, ...args], {
+  return spawnSync(tmuxBin(), [flag, socket, '-u', ...args], {
     env: scrubbedEnv(),
     encoding: 'utf8',
     timeout: waitBudget(10000),

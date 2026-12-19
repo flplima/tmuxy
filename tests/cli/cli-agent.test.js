@@ -132,7 +132,7 @@ describe('tmuxy agent', () => {
     expect(calls[2].slice(2, 5)).toEqual(['run-shell', '-t', '%5']);
     expect(writes(calls)).toEqual([
       expect.stringContaining(
-        `tmux -L ${SOCKET} set-option -p -t '%5' @tmuxy-pane-state 'working'`,
+        `tmux -L ${SOCKET} -u set-option -p -t '%5' @tmuxy-pane-state 'working'`,
       ),
     ]);
     // macOS's bash 3.2 ran the job's tmux call in the job's own process, so
@@ -155,7 +155,7 @@ describe('tmuxy agent', () => {
       JSON.stringify({
         args: [
           'run-shell',
-          `tmux -L ${SOCKET} set-option -p -t '%5' @tmuxy-pane-state 'needs-input'`,
+          `tmux -L ${SOCKET} -u set-option -p -t '%5' @tmuxy-pane-state 'needs-input'`,
         ],
       }) + '\n',
     );
@@ -382,7 +382,7 @@ describe('tmuxy agent', () => {
     const { exitCode, tmuxCalls } = runCLI(['pane', 'state', 'clear', '%3'], { env: IN_PANE_3 });
     expect(exitCode).toBe(0);
     expect(runShells(tmuxCalls).map((call) => call.args)).toEqual([
-      ['run-shell', `TMUX_PANE=%3 tmux -L ${SOCKET} set-option -p -u -t '%3' @tmuxy-pane-state`],
+      ['run-shell', `TMUX_PANE=%3 tmux -L ${SOCKET} -u set-option -p -u -t '%3' @tmuxy-pane-state`],
     ]);
   });
 

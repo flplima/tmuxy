@@ -287,7 +287,9 @@ impl Server {
 
     fn tmux(&self, args: &[&str]) -> Result<String, String> {
         match &self.ssh {
-            Some(_) => self.ssh(&[&["tmux"], &socket_args(&self.socket)[..], args].concat()),
+            Some(_) => {
+                self.ssh(&[&["tmux"], &socket_args(&self.socket)[..], &["-u"], args].concat())
+            }
             None => finished(local_tmux_on(&self.socket).args(args).output()),
         }
     }

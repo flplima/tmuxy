@@ -47,7 +47,7 @@ describe('the CLI suite cannot reach a tmux server anyone works in', () => {
     const { tmuxCalls, exitCode } = runCLI(['pane', 'kill']);
     expect(exitCode).toBe(0);
     const mutation = tmuxCalls.find((call) => call.args[0] === 'run-shell');
-    expect(mutation.args).toEqual(['run-shell', `tmux -L ${own.socket} killp`]);
+    expect(mutation.args).toEqual(['run-shell', `tmux -L ${own.socket} -u killp`]);
   });
 
   test('the setup refuses a socket that is someone else’s, and one a server already answers on', () => {

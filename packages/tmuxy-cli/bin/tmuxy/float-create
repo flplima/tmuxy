@@ -118,7 +118,7 @@ else
   # mid-command, keeps the command's status and wakes the caller.
   {
     echo '#!/bin/bash'
-    printf 'trap %q EXIT\n' "$(printf 'echo $? > %q; %q %s %q wait-for -S %q' "$STATUSFILE" "$TMUX_BIN" "$TMUX_SOCKET_FLAG" "$TMUX_SOCKET" "$WAIT_CHAN")"
+    printf 'trap %q EXIT\n' "$(printf 'echo $? > %q; %q %s %q -u wait-for -S %q' "$STATUSFILE" "$TMUX_BIN" "$TMUX_SOCKET_FLAG" "$TMUX_SOCKET" "$WAIT_CHAN")"
     printf '%q ' "$@"
     printf '> %q\n' "$TMPFILE"
   } > "$WRAPPER"

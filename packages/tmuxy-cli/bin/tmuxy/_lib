@@ -201,7 +201,7 @@ _run_shell() {
 _run_safe() {
   local socket="$TMUX_SOCKET"
   [[ "$socket" =~ ^[A-Za-z0-9._/@+-]+$ ]] || socket="$(shquote "$socket")"
-  _run_as_caller "$(tmux_word) $TMUX_SOCKET_FLAG $socket $*"
+  _run_as_caller "$(tmux_word) $TMUX_SOCKET_FLAG $socket -u $*"
 }
 
 # `_run_shell` a command line for the caller's pane. A tmux client in there

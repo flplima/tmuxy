@@ -81,7 +81,7 @@ function ownTmuxWorld({ root, port = null }) {
     assertIsolated();
     return execFileSync(bin, args, { env, encoding: 'utf8', timeout: 10000, stdio: 'pipe' }).trim();
   };
-  const onSocket = (name, args) => tmux(['-S', path.join(socketDir, name), ...args]);
+  const onSocket = (name, args) => tmux(['-S', path.join(socketDir, name), '-u', ...args]);
   /**
    * Proof, before anything is launched by name, that this tmux puts a named
    * socket inside `root` under this environment: a server on a name nobody
@@ -89,10 +89,21 @@ function ownTmuxWorld({ root, port = null }) {
    */
   const proveNamesStayInside = () => {
     const name = `tmuxy-own-tmux-preflight-${process.pid}`;
-    tmux(['-L', name, '-f', '/dev/null', 'new-session', '-d', '-s', 'p', 'tail -f /dev/null']);
+    tmux([
+      '-L',
+      name,
+      '-u',
+      '-f',
+      '/dev/null',
+      'new-session',
+      '-d',
+      '-s',
+      'p',
+      'tail -f /dev/null',
+    ]);
     const inside = fs.existsSync(path.join(socketDir, name));
     try {
-      tmux(['-L', name, 'kill-server']);
+      tmux(['-L', name, '-u', 'kill-server']);
     } catch {
       // Already gone is the state wanted.
     }
