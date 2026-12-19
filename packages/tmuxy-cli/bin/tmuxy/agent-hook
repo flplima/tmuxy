@@ -1,10 +1,11 @@
 #!/bin/bash
-# The agent waits for every hook, on every tool call, so this one never makes
-# it wait for tmux: it records the state it wants and returns, and a
-# background job applies the latest wanted state under a lock. Hooks that
-# race each other still end on the last one's state, because whichever job
-# runs last applies what was wanted last. Outside a tmuxy pane it does
-# nothing, and it always succeeds — a status line must never fail an agent.
+# The agent waits for every hook, on every tool call, so state writes run in
+# the background: after verifying the caller runs in TMUX_PANE, this records
+# the state it wants and returns, and a background job applies the latest
+# wanted state under a lock. Hooks that race each other still end on the last
+# one's state, because whichever job runs last applies what was wanted last.
+# Outside a tmuxy pane, or when TMUX_PANE is not an ancestor, it does nothing
+# and exits 0 — a status line must never fail an agent.
 
 agent="${1:-}"
 event="${2:-}"
@@ -20,6 +21,8 @@ esac
 
 # shellcheck source=_lib
 source "${0%/*}/_lib"
+[ -n "${TMUX_PANE:-}" ] || exit 0
+[ "$(verified_own_pane "$TMUX_PANE" 2>/dev/null)" = "$TMUX_PANE" ] || exit 0
 find_server_cmd 2>/dev/null || exit 0
 # The state, and on a second line what the user is asked: a report body for
 # @tmuxy-pane-status (the question, or the tool and what it would do), `-` to
