@@ -154,6 +154,9 @@
      colour token; one ending in -bg is the whole background. */
   /* The window behind the chrome. */
   --window-bg-image: none;
+  /* Tile size for hard-edged 2x2 checker backgrounds (Lisa), aligned to an
+     even number of device pixels at fractional DPRs below. */
+  --checker-tile: 4px;
   /* The tab strip. */
   --topbar-bg: transparent;
   /* A docked sidebar's column: the window shows through it by default. */
@@ -423,5 +426,31 @@
     --transition-group-leave-fade: 100ms ease-out;
     /* No box moves; what appears still fades in, in place. */
     --transition-pane-fade-in: 80ms ease-out;
+  }
+}
+
+/* Keep 2x2 checker tiles on an even number of device pixels at fractional DPRs
+   so squares stay uniform instead of splitting into uneven bricks. */
+@media (resolution: 1.25dppx) {
+  :root {
+    --checker-tile: calc(6px / 1.25);
+  }
+}
+
+@media (resolution: 1.75dppx) {
+  :root {
+    --checker-tile: calc(8px / 1.75);
+  }
+}
+
+@media (resolution: 2.25dppx) {
+  :root {
+    --checker-tile: calc(10px / 2.25);
+  }
+}
+
+@media (resolution: 2.75dppx) {
+  :root {
+    --checker-tile: calc(12px / 2.75);
   }
 }

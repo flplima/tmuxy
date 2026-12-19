@@ -88,8 +88,8 @@
   --shadow-md: 4px 4px 0 0 var(--lisa-fg);
   --shadow-lg: 5px 5px 0 0 var(--lisa-fg);
 
-  --window-bg-image: repeating-conic-gradient(var(--lisa-fg) 0 25%, var(--lisa-bg) 0 50%) 0 0 / 4px
-    4px;
+  --window-bg-image: repeating-conic-gradient(var(--lisa-fg) 0 25%, var(--lisa-bg) 0 50%) 0 0 /
+    var(--checker-tile) var(--checker-tile);
   --topbar-bg:
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat, var(--lisa-bg);
   /* The checker is only the desk: a docked sidebar is paper, as the tab
@@ -231,8 +231,8 @@
   --shadow-md: 4px 4px 0 0 var(--lisa-fg);
   --shadow-lg: 5px 5px 0 0 var(--lisa-fg);
 
-  --window-bg-image: repeating-conic-gradient(var(--lisa-fg) 0 25%, var(--lisa-bg) 0 50%) 0 0 / 4px
-    4px;
+  --window-bg-image: repeating-conic-gradient(var(--lisa-fg) 0 25%, var(--lisa-bg) 0 50%) 0 0 /
+    var(--checker-tile) var(--checker-tile);
   --topbar-bg:
     linear-gradient(var(--lisa-fg), var(--lisa-fg)) bottom / 100% 2px no-repeat, var(--lisa-bg);
   /* The checker is only the desk: a docked sidebar is paper, as the tab
