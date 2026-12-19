@@ -1,11 +1,11 @@
 //! A control-mode link that stops answering with tmux alive is replaced. A
-//! `confirm-before` run on the control client holds that client's command
-//! queue behind a prompt no key reaches, so tmux answers nothing it is asked
-//! again and writes it nothing, though the link never closes. The monitor
-//! counts it dead once it has heard nothing for `SILENT_LINK_LIMIT` while
-//! replies time out, ends it as a lost link, and the supervisor attaches a
-//! fresh client, which answers. Against a real tmux on a scratch socket; its
-//! own binary, since the socket is process-wide.
+//! `wait-for` run on the control client holds that client's command queue
+//! behind an unsignalled channel, so tmux answers nothing it is asked again
+//! and writes it nothing, though the link never closes. The monitor counts it
+//! dead once it has heard nothing for `SILENT_LINK_LIMIT` while replies time
+//! out, ends it as a lost link, and the supervisor attaches a fresh client,
+//! which answers. Against a real tmux on a scratch socket; its own binary,
+//! since the socket is process-wide.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -106,9 +106,10 @@ async fn a_link_that_stops_answering_is_replaced_by_a_fresh_one() {
     let supervisor = tokio::spawn(host::supervise(host, Arc::clone(&runtime)));
 
     let first = runtime.channel().await.expect("the first link comes up");
+    let hold_channel = format!("silent_link_hold_{}", std::process::id());
     first
         .send(MonitorCommand::RunCommand {
-            command: "confirm-before -p 'wait? ' 'display -p never'".to_string(),
+            command: format!("wait-for {hold_channel}"),
         })
         .await
         .expect("the first link takes the command");
@@ -131,7 +132,7 @@ async fn a_link_that_stops_answering_is_replaced_by_a_fresh_one() {
             "no fresh link answered"
         );
     }
-    assert!(unanswered > 0, "the prompt held nothing up");
+    assert!(unanswered > 0, "wait-for held nothing up");
     assert_eq!(links.load(Ordering::SeqCst), 2);
 
     done.store(true, Ordering::SeqCst);
