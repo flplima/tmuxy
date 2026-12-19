@@ -192,3 +192,109 @@ fn a_dependency_in_the_same_repo_at_the_same_commit_installs_both() {
         );
     }
 }
+
+fn commit_file(s: &Scratch, owner: &str, name: &str, rel: &str, text: &str) -> String {
+    let dir = s.path(&format!("remote/{owner}/{name}.git"));
+    let path = dir.join(rel);
+    std::fs::write(&path, text).unwrap();
+    git(&dir, &["add", "-A"]);
+    git(&dir, &["commit", "-q", "-m", "update"]);
+    git(&dir, &["rev-parse", "HEAD"])
+}
+
+fn logging_tmux(s: &Scratch, log_name: &str) -> (PathBuf, PathBuf) {
+    let log = s.path(log_name);
+    let script = s.path(&format!("tmux-{log_name}"));
+    std::fs::write(
+        &script,
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexit 0\n",
+            log.display()
+        ),
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    (script, log)
+}
+
+#[test]
+fn a_partial_update_refreshes_updated_plugins_and_reports_failures() {
+    let s = Scratch::new("update-partial");
+    let one_v1 = repo(
+        &s,
+        "someone",
+        "one",
+        &[
+            ("tmuxy-plugin.toml", &manifest("one", ""), false),
+            ("bin/run", RUN_SCRIPT, true),
+        ],
+    );
+    let two_v1 = repo(
+        &s,
+        "someone",
+        "two",
+        &[
+            ("tmuxy-plugin.toml", &manifest("two", ""), false),
+            ("bin/run", RUN_SCRIPT, true),
+        ],
+    );
+    assert!(s
+        .plugin(&["install", "someone/one", "--yes", "--sha", &one_v1])
+        .status
+        .success());
+    assert!(s
+        .plugin(&["install", "someone/two", "--yes", "--sha", &two_v1])
+        .status
+        .success());
+
+    let one_v2 = commit_file(
+        &s,
+        "someone",
+        "one",
+        "tmuxy-plugin.toml",
+        &format!(
+            "{}\n[[keys]]\nkey = \"M-F9\"\naction = \"run\"\n",
+            manifest("one", "")
+        ),
+    );
+    let _two_v2 = commit_file(
+        &s,
+        "someone",
+        "two",
+        "tmuxy-plugin.toml",
+        &format!(
+            "{}\n[[keys]]\nkey = \"M-F10\"\naction = \"run\"\n",
+            manifest("two", "")
+        ),
+    );
+
+    let (tmux, log) = logging_tmux(&s, "update.log");
+    let out = s.plugin_with(
+        &["update", "--yes", "--sha", &one_v2, "--json"],
+        &[("TMUX_BIN", tmux.as_path())],
+    );
+    assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
+    let json: serde_json::Value = serde_json::from_str(&stdout(&out)).unwrap();
+    assert_eq!(json["ok"], false, "{json}");
+    assert_eq!(json["code"], 1, "{json}");
+    assert_eq!(json["updated"], serde_json::json!(["one"]), "{json}");
+    let err = json["error"].as_str().unwrap();
+    assert!(
+        !err.contains("nothing installed"),
+        "misleading error after partial update: {err}"
+    );
+    assert!(err.contains("two"), "missing failed plugin name: {err}");
+    let failed = json["failed"].as_array().expect("failed list in JSON");
+    assert_eq!(failed.len(), 1, "{json}");
+    assert_eq!(failed[0]["name"], "two", "{json}");
+
+    let tmux_log = std::fs::read_to_string(&log).unwrap_or_default();
+    assert!(
+        tmux_log.contains("M-F9") && tmux_log.contains("@tmuxy-plugins"),
+        "refresh did not run after partial update:\n{tmux_log}"
+    );
+}
