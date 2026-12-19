@@ -69,7 +69,9 @@ async fn ask<T: ask::Tmux>(tmux: &T, args: AskArgs) -> Result<String, (i32, Stri
     let caller_pane = send_cli::verified_pane(tmux, args.caller_pane.as_deref()).await;
     let caller =
         send_cli::caller_name(tmux, caller_pane.as_ref(), args.caller_process.as_deref()).await;
-    // The question once it may be up, for an interrupt to take down.
+    // Register signals before polling so an interrupt arriving during a tmux
+    // read is already queued, and track the question so it is taken down.
+    let mut sig = send_cli::Interrupt::register();
     let up: RefCell<Option<Question>> = RefCell::new(None);
     let asked = async {
         ask::wait_turn(tmux, &pane, deadline).await?;
@@ -95,18 +97,15 @@ async fn ask<T: ask::Tmux>(tmux: &T, args: AskArgs) -> Result<String, (i32, Stri
         eprintln!("tmuxy: asking in {pane}: {}", prompt.question());
         question.reply(tmux, &prompt, deadline).await
     };
-    let outcome = tokio::select! {
-        outcome = asked => outcome,
-        () = send_cli::interrupted() => {
-            let question = up.borrow_mut().take();
-            if let Some(question) = question {
-                question.take_down(tmux).await;
-            }
-            if json {
-                Answer::new(true).fail(130, "interrupted");
-            }
-            std::process::exit(130);
+    let Some(outcome) = send_cli::or_interrupted(asked, sig.wait()).await else {
+        let question = up.borrow_mut().take();
+        if let Some(question) = question {
+            question.take_down(tmux).await;
         }
+        if json {
+            Answer::new(true).fail(130, "interrupted");
+        }
+        std::process::exit(130);
     };
     let question = up.borrow_mut().take();
     if let Some(question) = question {

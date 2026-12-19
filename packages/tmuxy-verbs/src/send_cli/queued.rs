@@ -13,7 +13,7 @@ use std::time::Duration;
 use tmuxy_core::ask::queue::{self, Entry};
 use tmuxy_core::PaneId;
 
-use super::{interrupted, Delivery, Route};
+use super::{or_interrupted, Delivery, Interrupt, Route};
 use crate::cli_json::{self, Answer, EXIT_FAILED, EXIT_TARGET, EXIT_USAGE};
 
 fn retracted(pane: &PaneId) -> (i32, String) {
@@ -42,15 +42,13 @@ pub(super) async fn send<T: tmuxy_core::ask::Tmux>(
         "tmuxy: queued for {pane} as {id}; `tmuxy pane queue -t {pane} --retract {id}` takes it back",
         id = entry.id()
     );
-    let turn = tokio::select! {
-        turn = entry.wait_turn(tmux) => turn,
-        () = interrupted() => {
-            entry.leave(tmux).await;
-            if answer.is_json() {
-                answer.fail(130, "interrupted");
-            }
-            std::process::exit(130);
+    let mut sig = Interrupt::register();
+    let Some(turn) = or_interrupted(entry.wait_turn(tmux), sig.wait()).await else {
+        entry.leave(tmux).await;
+        if answer.is_json() {
+            answer.fail(130, "interrupted");
         }
+        std::process::exit(130);
     };
     match turn {
         Ok(true) => {}

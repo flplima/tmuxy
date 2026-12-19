@@ -195,6 +195,7 @@ async fn put_question<T: ask::Tmux>(
     answer: &Answer,
 ) -> Result<(), (i32, String)> {
     let deadline = timeout.map(|s| Deadline::after(Duration::from_secs(s)));
+    let mut sig = Interrupt::register();
     let question = Question::new(pane, &std::process::id().to_string(), caller, keys, rules);
     let asked = async {
         ask::wait_turn(tmux, pane, deadline).await?;
@@ -213,15 +214,12 @@ async fn put_question<T: ask::Tmux>(
         );
         question.answer(tmux, deadline).await
     };
-    let outcome = tokio::select! {
-        outcome = asked => outcome,
-        () = interrupted() => {
-            question.take_down(tmux).await;
-            if answer.is_json() {
-                answer.fail(130, "interrupted");
-            }
-            std::process::exit(130);
+    let Some(outcome) = or_interrupted(asked, sig.wait()).await else {
+        question.take_down(tmux).await;
+        if answer.is_json() {
+            answer.fail(130, "interrupted");
         }
+        std::process::exit(130);
     };
     // Down before the keys land, so they are never typed under the overlay.
     question.take_down(tmux).await;
@@ -281,23 +279,51 @@ pub(crate) async fn caller_name<T: ask::Tmux>(
     name.unwrap_or_else(|| "a script".to_string())
 }
 
-/// A signal that ends the sender: an interrupt, a kill, its terminal closing
-/// (SIGHUP) or a quit. Each takes its question down on the way out.
-pub(crate) async fn interrupted() {
-    use tokio::signal::unix::{signal, SignalKind};
-    let (Ok(mut int), Ok(mut term), Ok(mut hup), Ok(mut quit)) = (
-        signal(SignalKind::interrupt()),
-        signal(SignalKind::terminate()),
-        signal(SignalKind::hangup()),
-        signal(SignalKind::quit()),
-    ) else {
-        return std::future::pending().await;
-    };
+/// Race `work` against `cancel`, always preferring `cancel` when both are
+/// ready at the same poll (e.g. a process-group SIGTERM that kills a child
+/// tmux subprocess and causes `work` to return `Gone` at the same moment).
+pub(crate) async fn or_interrupted<T>(
+    work: impl std::future::Future<Output = T>,
+    cancel: impl std::future::Future<Output = ()>,
+) -> Option<T> {
     tokio::select! {
-        _ = int.recv() => {}
-        _ = term.recv() => {}
-        _ = hup.recv() => {}
-        _ = quit.recv() => {}
+        biased;
+        () = cancel => None,
+        out = work => Some(out),
+    }
+}
+
+/// Signals that end a waiting sender or asker: registered before polling so a
+/// signal arriving during a synchronous tmux subprocess is already queued.
+pub(crate) struct Interrupt {
+    signals: Option<[tokio::signal::unix::Signal; 4]>,
+}
+
+impl Interrupt {
+    pub(crate) fn register() -> Self {
+        use tokio::signal::unix::{signal, SignalKind};
+        let signals = match (
+            signal(SignalKind::interrupt()),
+            signal(SignalKind::terminate()),
+            signal(SignalKind::hangup()),
+            signal(SignalKind::quit()),
+        ) {
+            (Ok(int), Ok(term), Ok(hup), Ok(quit)) => Some([int, term, hup, quit]),
+            _ => None,
+        };
+        Self { signals }
+    }
+
+    pub(crate) async fn wait(&mut self) {
+        let Some([int, term, hup, quit]) = self.signals.as_mut() else {
+            return std::future::pending().await;
+        };
+        tokio::select! {
+            _ = int.recv() => {}
+            _ = term.recv() => {}
+            _ = hup.recv() => {}
+            _ = quit.recv() => {}
+        }
     }
 }
 
