@@ -42,6 +42,8 @@ Until the answer comes, every workaround stays on: an unknown version counts as 
 
 `tests/tmux_caps.rs` checks each row against the tmux it runs on, so the nightly matrix checks it on every supported version.
 
+Five E2E test bodies return early on older tmux versions: `tests/7-regression-bugs-b.test.js` (<3.3, `remain-on-exit` crash above), `tests/3-rendering-protocols-links.test.js` (<3.4, capture omits OSC 8 links), `tests/3-rendering-protocols-browser.test.js` (2 tests, <3.4 checks the refusal fallback), and `tests/1-input-interaction-prompts.test.js` (<3.4, no OSC 133 marks). `bin/ci/version-skips.mjs` ratchets that count (`versionEarlyReturns` in `bin/ci/ratchets.json`) so no new silent version skip lands uncounted.
+
 ## `new-window` Crashes Control Mode
 
 **Bug:** Sending `new-window` (or `neww`) through control mode stdin crashes the tmux server in tmux 3.5a. This also happens when `new-window` is called from a `run-shell` command while a control mode client is attached.
