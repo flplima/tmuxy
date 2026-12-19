@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use tmuxy_core::paths::Layout;
 use tmuxy_core::plugins::lockfile::{Entry, EntrySource, Lockfile};
@@ -102,6 +103,8 @@ pub(super) fn admissible(
     Ok(())
 }
 
+static STAGE_SEQ: AtomicU64 = AtomicU64::new(0);
+
 /// A fresh checkout of `source` at `sha` in a staging directory, and the
 /// plugin root inside it.
 pub(super) fn stage(
@@ -109,8 +112,9 @@ pub(super) fn stage(
     source: &RepoSource,
     sha: &str,
 ) -> Result<(PathBuf, PathBuf), Failure> {
+    let seq = STAGE_SEQ.fetch_add(1, Ordering::Relaxed);
     let staging = dirs.staging().join(format!(
-        "{}-{}-{}",
+        "{}-{}-{}-{seq}",
         source.repo,
         &sha[..12],
         std::process::id()
