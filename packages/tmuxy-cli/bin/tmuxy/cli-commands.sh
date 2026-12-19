@@ -501,6 +501,11 @@ cmd_nav() {
 # What runs, what is refused and the help are the server binary's `run`
 # (tmuxy-core `command_router::route_cli_run`).
 cmd_run() {
+  case "${1:-}" in
+    --help|-h) ;;
+    --) shift ;;
+    -*) _die_usage "unknown option '$1'" ;;
+  esac
   find_server_cmd || exit "$EXIT_FAILED"
   # shellcheck disable=SC2154 # server_json is set by tmuxy-cli, which sources this file
   exec "${SERVER_CMD[@]}" run ${server_json[@]+"${server_json[@]}"} -- "$@"
