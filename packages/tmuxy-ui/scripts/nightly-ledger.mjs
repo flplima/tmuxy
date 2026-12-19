@@ -91,6 +91,7 @@ console.log(`flaky tonight: ${result.flakyTonight.join(', ') || 'none'}`);
 console.log(
   `flaky on ${2}+ recent nights: ${result.recurring.map((r) => `${r.id} (${r.nights})`).join(', ') || 'none'}`,
 );
-console.log(`report: ${result.report}`);
-if (process.env.GITHUB_OUTPUT)
-  appendFileSync(process.env.GITHUB_OUTPUT, `report=${result.report}\n`);
+console.log(`report: ${result.report}, clean: ${result.clean}`);
+if (process.env.GITHUB_OUTPUT) {
+  appendFileSync(process.env.GITHUB_OUTPUT, `report=${result.report}\nclean=${result.clean}\n`);
+}

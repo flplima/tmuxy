@@ -88,13 +88,13 @@ describe('one version of the matrix', () => {
 
   it('a pass is clean', () => {
     const result = decide({ records: [night('3.4', passes)], expect: ['3.4'] });
-    expect(result).toMatchObject({ report: false, fail: false, oneOff: [] });
+    expect(result).toMatchObject({ report: false, fail: false, clean: true, oneOff: [] });
     expect(result.verdicts.get(ID)).toBe('pass');
   });
 
-  it('failed then passed is a flake, kept for the ledger and not reported', () => {
+  it('failed then passed is a flake, kept for the ledger and not reported or clean', () => {
     const result = decide({ records: [flakyOn('3.4')], expect: ['3.4'] });
-    expect(result).toMatchObject({ report: false, fail: false });
+    expect(result).toMatchObject({ report: false, fail: false, clean: false });
     expect(ids(result.oneOff)).toEqual([ID]);
     expect(result.verdicts.get(ID)).toBe('flaky');
   });
@@ -256,7 +256,7 @@ describe('the command line', () => {
         ...['--body-out', at('body.md')],
       );
       expect(readFileSync(outputs, 'utf8')).toBe(
-        'confirmed=true\nflaky=false\nreport=true\nfail=true\n',
+        'confirmed=true\nflaky=false\nreport=true\nfail=true\nclean=false\n',
       );
       expect(JSON.parse(readFileSync(at('tonight.json'), 'utf8')).verdicts).toEqual({
         [ID]: 'confirmed',

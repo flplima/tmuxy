@@ -62,7 +62,7 @@ not run): empty arrays under `set -u`, and `grep -q` at the end of a pipe under
 | `ci-changes.mjs`     | From the files a push changed, says which long jobs (desktop, v86 probe, audit) it can skip. The one reader of the workflows' path filters. | `lint-and-tests.yml`, the release's `wait-ci` |
 | `e2e-plan.mjs`       | Turns `tests/e2e-suites.json` into the E2E job matrix for a tier (`commit`, `full`).                                                        | `lint-and-tests.yml`                          |
 | `nightly-matrix.mjs` | The tmux matrix's verdict: the files to run again, each version's results, and what the night reports.                                      | `nightly-tmux-matrix.yml`                     |
-| `nightly-issue`      | Keeps one tracking issue per nightly workflow: `report` comments or opens it, `resolve` closes it after a clean night.                      | `nightly-v86.yml`, `nightly-tmux-matrix.yml`  |
+| `nightly-issue`      | Keeps one tracking issue per nightly workflow: `report` comments or opens it, `resolve` closes it after three consecutive clean nights.     | `nightly-v86.yml`, `nightly-tmux-matrix.yml`  |
 | `plugin-index.mjs`   | Builds the plugin index: every public repository tagged `tmuxy-plugin` whose manifests pass `tmuxy plugin check`.                           | `plugin-index.yml`, every six hours           |
 | `wait-for-server`    | Waits until an http URL answers 2xx, or a `tcp://host:port` accepts a connection.                                                           | Every job that starts a server first          |
 

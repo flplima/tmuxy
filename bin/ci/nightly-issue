@@ -4,12 +4,14 @@
 #
 #   bin/ci/nightly-issue report  "<title>"   comment $BODY on the open issue, or
 #                                         open one with it
-#   bin/ci/nightly-issue resolve "<title>"   close the open issue, unless this
-#                                         run ($RUN_URL) reported into it
+#   bin/ci/nightly-issue resolve "<title>"   record a green run on the open
+#                                         issue and close it once GREEN_REQUIRED
+#                                         (default 3) consecutive green runs
+#                                         have landed with no report in between
 #
-# Every report carries its run's URL, so an issue with no comment from this
-# run means nothing in it was reported: `resolve` runs only when the night's
-# verdict reports nothing, and still checks that the run has no comment there.
+# Every report and green comment carries its run's URL, so a run that reported
+# into the issue never counts as green, and re-running resolve for the same
+# $RUN_URL never double-counts.
 #
 # Needs GH_TOKEN and GH_REPO, as every gh call in a workflow does.
 set -euo pipefail
@@ -21,6 +23,14 @@ if [ -z "$title" ] || { [ "$verb" != report ] && [ "$verb" != resolve ]; }; then
   exit 2
 fi
 : "${RUN_URL:?RUN_URL is the URL of this run}"
+
+required=${GREEN_REQUIRED:-3}
+if ! [[ "$required" =~ ^[1-9][0-9]*$ ]]; then
+  echo "GREEN_REQUIRED must be a positive integer (got: $required)" >&2
+  exit 2
+fi
+
+green_marker='<!-- nightly-issue:green -->'
 
 # `--search` is fuzzy, so the title is matched exactly here.
 open_issue() {
@@ -46,10 +56,32 @@ if [ -z "$issue" ]; then
   echo "no open issue titled \"$title\""
   exit 0
 fi
-reported=$(gh issue view "$issue" --json body,comments \
-  --jq '[.body, .comments[].body] | any(contains(env.RUN_URL))')
-if [ "$reported" = true ]; then
-  echo "this run reported into #$issue, so it stays open"
+
+status=$(
+  MARKER=$green_marker gh issue view "$issue" --json body,comments --jq '
+    ([.body, .comments[].body] | any(contains(env.RUN_URL))) as $seen |
+    (.comments | reverse | reduce .[] as $c ({n: 0, stop: false};
+      if .stop then .
+      elif ($c.body | contains(env.MARKER)) then .n += 1
+      else .stop = true
+      end) | .n) as $prior |
+    "\($seen) \($prior)"
+  '
+)
+read -r seen prior_green <<<"$status"
+
+if [ "$seen" = true ]; then
+  echo "this run already recorded on #$issue, so it stays as is"
   exit 0
 fi
-gh issue close "$issue" --comment "Passed on $RUN_URL (commit ${GITHUB_SHA:-unknown}), so this is closed. The next failing run opens a new issue."
+
+streak=$((prior_green + 1))
+if [ "$streak" -lt "$required" ]; then
+  gh issue comment "$issue" --body "$green_marker
+Passed on $RUN_URL (commit ${GITHUB_SHA:-unknown}) ($streak/$required consecutive green runs needed to close)."
+  echo "recorded green run $streak/$required on #$issue; leaving open"
+  exit 0
+fi
+
+gh issue close "$issue" --comment "$green_marker
+Passed on $RUN_URL (commit ${GITHUB_SHA:-unknown}) ($streak/$required consecutive green runs), so this is closed. The next failing run opens a new issue."

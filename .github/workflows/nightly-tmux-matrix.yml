@@ -392,11 +392,11 @@ jobs:
 
   # The night's verdict over every version, and the one comment about it. One
   # issue is kept open and commented on, rather than a new one every night, and
-  # only for what the ledger says is a defect. A night of the whole matrix with
-  # nothing to report closes it (bin/ci/nightly-issue); a manual run counts,
-  # since re-running after a fix is how one is confirmed. A run of one version
-  # does not: the others did not run. Only a scheduled night opens the issue or
-  # enters the ledger's history.
+  # only for what the ledger says is a defect. Three consecutive clean runs of
+  # the whole matrix (no report and no one-off flakes) close it
+  # (bin/ci/nightly-issue); a manual run counts, since re-running after a fix
+  # is how one is confirmed. A run of one version does not: the others did not
+  # run. Only a scheduled night opens the issue or enters the ledger's history.
   report:
     needs: [plan, suites]
     if: always()
@@ -466,7 +466,7 @@ jobs:
         run: BODY="$(cat "$RUNNER_TEMP/report.md")" bin/ci/nightly-issue report "Nightly tmux version matrix is failing"
 
       - name: Close the tracking issue
-        if: steps.verdict.outputs.report == 'false' && (inputs.version || 'all') == 'all'
+        if: steps.verdict.outputs.clean == 'true' && (inputs.version || 'all') == 'all'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
