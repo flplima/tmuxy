@@ -167,3 +167,52 @@ fn only_a_parse_error_blocks_a_reload() {
         assert!(!kind.blocks_a_reload(), "{kind:?}");
     }
 }
+
+#[test]
+fn unterminated_quotes_are_reported_as_parse_errors_without_false_positives() {
+    let file = Path::new("/c/tmuxy.conf");
+    let broken = "set -g @tmuxy-smooth-cursor \"unterminated\n\
+                  set -g mouse on # don't flag comments\n\
+                  bind-key '\"' split-window -v\n\
+                  set -g status-left 'unclosed single\n\
+                  set -g status-right \"continued \\\n\
+                  string\"\n";
+    let found = unterminated_quote_problems(file, broken);
+    assert_eq!(
+        found,
+        vec![
+            ConfigProblem {
+                file: file.to_path_buf(),
+                line: Some(1),
+                kind: ProblemKind::Parse,
+                message: "unterminated double quote".to_string(),
+            },
+            ConfigProblem {
+                file: file.to_path_buf(),
+                line: Some(4),
+                kind: ProblemKind::Parse,
+                message: "unterminated single quote".to_string(),
+            },
+        ]
+    );
+    assert!(found.iter().all(|p| p.kind.blocks_a_reload()));
+
+    // Bundled tmuxy config files must produce zero false positives.
+    for (name, text) in [
+        ("tmuxy.conf", include_str!("../../assets/tmuxy.conf")),
+        (
+            "tmuxy.defaults.conf",
+            include_str!("../../assets/tmuxy.defaults.conf"),
+        ),
+        (
+            "tmuxy.essentials.conf",
+            include_str!("../../assets/tmuxy.essentials.conf"),
+        ),
+    ] {
+        assert_eq!(
+            unterminated_quote_problems(Path::new(name), text),
+            Vec::new(),
+            "false positive in {name}"
+        );
+    }
+}

@@ -13,7 +13,7 @@ use crate::CommandError;
 mod check;
 mod css_vars;
 mod icons;
-pub use check::option_problems;
+pub use check::{option_problems, option_problems_in};
 use css_vars::parse_css_vars;
 
 /// Fallbacks when the tmux options are unset (fresh server, never themed).

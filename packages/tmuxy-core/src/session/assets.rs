@@ -256,7 +256,7 @@ pub fn list_themes() -> Vec<String> {
     list_themes_in(&Layout::current().user_themes())
 }
 
-pub(super) fn list_themes_in(user_themes: &Path) -> Vec<String> {
+pub fn list_themes_in(user_themes: &Path) -> Vec<String> {
     let user = std::fs::read_dir(user_themes)
         .into_iter()
         .flatten()
