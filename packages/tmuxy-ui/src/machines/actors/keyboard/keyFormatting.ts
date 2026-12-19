@@ -72,6 +72,13 @@ const US_PUNCTUATION: Record<string, string> = {
   Slash: '/',
 };
 
+/**
+ * Physical keys that exist only on ISO and JIS keyboards and have no US ANSI
+ * equivalent. On a Mac, Option on these keys produces a layout character
+ * (for example `@`, `\`, `|`, `~` on `IntlBackslash`, or `\` on `IntlYen`).
+ */
+const ISO_EXTRA_KEYS = new Set(['IntlBackslash', 'IntlRo', 'IntlYen']);
+
 /** What the key at `code` types with no modifier on a US layout: `KeyQ` q, `Digit7` 7. */
 function usCharOf(code: string): string | undefined {
   const place = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(code);
@@ -92,6 +99,7 @@ function isMacOptionText(event: KeyboardEvent): boolean {
   if (!event.altKey || event.ctrlKey || event.metaKey || !isMacPlatform()) return false;
   if (charCount(event.key) !== 1 || MACOS_OPTION_KEY_MAP[event.key]) return false;
   if (event.key.codePointAt(0)! > 0x7f) return true;
+  if (ISO_EXTRA_KEYS.has(event.code)) return true;
   const own = usCharOf(event.code);
   return own !== undefined && event.key.toLowerCase() !== own;
 }
