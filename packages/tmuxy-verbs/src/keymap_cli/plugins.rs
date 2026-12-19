@@ -100,11 +100,18 @@ pub fn add(map: &mut Keymap, layout: &Layout) -> Plugins {
 /// what holds a key: each bound one goes into `map` under its plugin, and
 /// the ones something else holds are returned.
 #[cfg(feature = "native")]
+fn same_key(a: &str, b: &str) -> bool {
+    use tmuxy_core::plugins::manifest::sections::normalize_key;
+    let norm = |k: &str| normalize_key(k).unwrap_or_else(|| k.to_string());
+    norm(a) == norm(b)
+}
+
+#[cfg(feature = "native")]
 fn add_keys(map: &mut Keymap, registry: &tmuxy_core::plugins::registry::Registry) -> Vec<Skipped> {
     let held = |table: tmuxy_core::plugins::manifest::KeyTable, key: &str| {
         map.bindings
             .iter()
-            .find(|binding| binding.table == table.as_str() && binding.key == key)
+            .find(|binding| binding.table == table.as_str() && same_key(&binding.key, key))
             .map(|binding| binding.source.to_string())
     };
     let planned = tmuxy_core::plugins::keys::plan_with(registry, held);
@@ -130,7 +137,7 @@ fn add_keys(map: &mut Keymap, registry: &tmuxy_core::plugins::registry::Registry
         let held_by = map
             .bindings
             .iter()
-            .find(|binding| binding.table == table && binding.key == key.key)
+            .find(|binding| binding.table == table && same_key(&binding.key, &key.key))
             .map(|binding| binding.source.clone())
             .unwrap_or_else(|| Source::plugin(&key.plugin, &manifest));
         skipped.push(Skipped {
