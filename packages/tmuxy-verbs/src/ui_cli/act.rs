@@ -19,7 +19,7 @@ use tmuxy_core::plugins::registry::Registry;
 use tmuxy_core::run_shell;
 use tmuxy_core::ui_layout::{self, ActionInfo};
 
-use crate::cli_json::{self, Answer, EXIT_TARGET, EXIT_USAGE};
+use crate::cli_json::{self, Answer, EXIT_FAILED, EXIT_TARGET, EXIT_USAGE};
 use crate::run_cli::fail_to_run;
 
 /// tmuxy's actions, then each installed plugin's that runs here.
@@ -177,6 +177,17 @@ fn arg(pair: &str) -> Option<(String, Value)> {
     Some((key.to_string(), parsed))
 }
 
+fn validate_run_action(known: &[ActionInfo], action: &str) -> Result<(), (i32, String)> {
+    let Some(found) = known.iter().find(|a| a.id == action) else {
+        let ids: Vec<&str> = known.iter().map(|a| a.id.as_str()).collect();
+        return Err((EXIT_TARGET, ui_layout::unknown("action", action, &ids)));
+    };
+    if found.input {
+        return Err((EXIT_FAILED, format!("{action} runs from the app only")));
+    }
+    Ok(())
+}
+
 pub(super) fn run(
     layout: &Layout,
     answer: &Answer,
@@ -185,9 +196,8 @@ pub(super) fn run(
     pairs: &[String],
 ) {
     let known = known_actions(layout);
-    if !known.iter().any(|a| a.id == action) {
-        let ids: Vec<&str> = known.iter().map(|a| a.id.as_str()).collect();
-        answer.exit(EXIT_TARGET, &ui_layout::unknown("action", action, &ids));
+    if let Err((code, message)) = validate_run_action(&known, action) {
+        answer.exit(code, &message);
     }
     let mut args = Map::new();
     for pair in pairs {
@@ -221,8 +231,9 @@ pub(super) fn run(
 
 #[cfg(test)]
 mod tests {
-    use super::{answer_of, arg};
+    use super::{answer_of, arg, validate_run_action, EXIT_FAILED, EXIT_TARGET};
     use serde_json::json;
+    use tmuxy_core::ui_layout;
 
     #[test]
     fn an_arg_reads_as_a_number_a_boolean_or_text() {
@@ -244,5 +255,27 @@ mod tests {
         assert_eq!(answer_of(Some("%999"), ""), None);
         assert_eq!(answer_of(None, "%0\tzsh"), Some("zsh"));
         assert_eq!(answer_of(Some("main:0.1"), "%4\tvim"), Some("vim"));
+    }
+
+    #[test]
+    fn input_actions_are_refused_by_ui_run() {
+        let actions = ui_layout::core_actions();
+        for id in [
+            "core.send-ask.toggle",
+            "core.pane.paste",
+            "core.pane.clear",
+            "core.preview.close",
+        ] {
+            let err = validate_run_action(&actions, id).unwrap_err();
+            assert_eq!(err.0, EXIT_FAILED, "{id}: {err:?}");
+            assert_eq!(err.1, format!("{id} runs from the app only"));
+        }
+        assert_eq!(
+            validate_run_action(&actions, "core.overview.toggle"),
+            Ok(())
+        );
+        let unknown = validate_run_action(&actions, "core.overview.toggel").unwrap_err();
+        assert_eq!(unknown.0, EXIT_TARGET);
+        assert!(unknown.1.contains("core.overview.toggle"), "{}", unknown.1);
     }
 }

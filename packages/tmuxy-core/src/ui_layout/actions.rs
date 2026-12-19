@@ -25,6 +25,10 @@ pub struct ActionInfo {
     /// `core`, or the plugin's name.
     #[serde(default = "core_source")]
     pub source: String,
+    /// Types, pastes or sends keys into a pane, or changes `@tmuxy-send-ask`:
+    /// only the app itself may run it, never `tmuxy ui run`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub input: bool,
 }
 
 fn core_source() -> String {
@@ -51,6 +55,7 @@ pub fn plugin_action(plugin: &str, id: &str, title: &str) -> ActionInfo {
         scope: "pane".to_string(),
         key: None,
         source: plugin.to_string(),
+        input: false,
     }
 }
 

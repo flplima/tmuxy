@@ -113,8 +113,8 @@ one in the app you are attached to, so any tmux key binding can reach it, the
 client-only ones too (toggle a sidebar, open the overview, open the palette).
 It runs only what arranges or shows things: an action marked `input` in the
 registry (it pastes, clears or sends keys into a pane, or turns the question
-asked before a send on or off) is refused with a notice in the app, since any
-program in a pane can call `tmuxy ui run`.
+asked before a send on or off) is refused by `tmuxy ui run` (and again with a
+notice in the app), since any program in a pane can call `tmuxy ui run`.
 
 A plugin's `[[actions]]` are actions too: `<plugin>.<id>`.
 

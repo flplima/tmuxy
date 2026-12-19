@@ -41,6 +41,8 @@ export interface ManifestAction {
   key?: string;
   args?: Readonly<Record<string, ArgType>>;
   when?: string;
+  /** Runs from the app only; `tmuxy ui run` refuses it. */
+  input?: boolean;
 }
 
 export interface ActionManifest {
@@ -64,6 +66,7 @@ export function actionManifest(defaults: KeyBindings): ActionManifest {
         ...(key ? { key } : {}),
         ...(def.args ? { args: def.args } : {}),
         ...(def.when ? { when: def.when } : {}),
+        ...(def.input ? { input: true } : {}),
       };
     }),
     submenus: SUBMENU_IDS,

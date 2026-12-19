@@ -96,13 +96,15 @@
       "id": "core.pane.paste",
       "title": "Paste",
       "scope": "pane",
-      "menu": "pane-paste"
+      "menu": "pane-paste",
+      "input": true
     },
     {
       "id": "core.pane.clear",
       "title": "Clear Screen",
       "scope": "pane",
-      "menu": "pane-clear"
+      "menu": "pane-clear",
+      "input": true
     },
     {
       "id": "core.pane.zoom",
@@ -147,7 +149,8 @@
       "title": "Close Preview",
       "scope": "pane",
       "menu": "widget:preview-close",
-      "key": "app ctrl+c"
+      "key": "app ctrl+c",
+      "input": true
     },
     {
       "id": "core.tab.new",
@@ -402,7 +405,8 @@
       "id": "core.send-ask.toggle",
       "title": "Ask Before Sending Keys",
       "scope": "none",
-      "menu": "view-send-ask"
+      "menu": "view-send-ask",
+      "input": true
     },
     {
       "id": "core.notify.toggle",
