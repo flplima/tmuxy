@@ -377,13 +377,14 @@ impl StagedPage {
     /// the desktop scheme alike. `credentialless` and
     /// `Cross-Origin-Resource-Policy` let a cross-origin isolated app (the Vite
     /// dev server) embed the frame at all; elsewhere they change nothing.
-    pub fn headers(&self) -> [(&'static str, String); 7] {
+    pub fn headers(&self) -> [(&'static str, String); 8] {
         [
             ("Content-Type", "text/html; charset=utf-8".to_string()),
             ("Content-Security-Policy", self.csp.clone()),
             ("Cache-Control", "no-store".to_string()),
             ("X-Content-Type-Options", "nosniff".to_string()),
             ("Referrer-Policy", "no-referrer".to_string()),
+            ("X-DNS-Prefetch-Control", "off".to_string()),
             ("Cross-Origin-Embedder-Policy", "credentialless".to_string()),
             ("Cross-Origin-Resource-Policy", "cross-origin".to_string()),
         ]

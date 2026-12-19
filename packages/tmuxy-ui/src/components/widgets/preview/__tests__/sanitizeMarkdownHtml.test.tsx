@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, waitFor } from '@testing-library/react';
 import { MarkdownPreview } from '../MarkdownPreview';
+import { EMIT_MAX_BYTES, EMIT_RATE } from '../previewBridge';
 import type { PreviewSource } from '../previewSource';
 import type { PreviewTheme } from '../previewTheme';
 
@@ -240,5 +241,26 @@ describe('MarkdownPreview HTML tags and interactive inputs', () => {
       { input: 'mode', type: 'select', value: 'compact' },
       { input: 'notes', type: 'textarea', value: 'New notes' },
     ]);
+  });
+
+  it('caps markdown control emits at 16 KiB and enforces the emit rate budget', () => {
+    const onLine = vi.fn();
+    const fields = Array.from(
+      { length: EMIT_RATE.burst + 5 },
+      (_, i) => `<input type="text" name="f${i}" value="a">`,
+    );
+    const markdown = ['<textarea name="big"></textarea>', ...fields].join('\n');
+    const { container } = renderMarkdown(markdown, false, onLine);
+
+    const textarea = container.querySelector('textarea[name="big"]') as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'x'.repeat(EMIT_MAX_BYTES) } });
+    fireEvent.change(textarea, { target: { value: 'é'.repeat(EMIT_MAX_BYTES / 4) } });
+    expect(onLine).not.toHaveBeenCalled();
+
+    const inputs = container.querySelectorAll('input[type="text"]');
+    inputs.forEach((el, i) => {
+      fireEvent.change(el, { target: { value: `v${i}` } });
+    });
+    expect(onLine).toHaveBeenCalledTimes(EMIT_RATE.burst);
   });
 });
