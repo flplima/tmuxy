@@ -89,7 +89,7 @@ Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a
 
 | Id | Feature | Mouse / UI | Menu | Keybinding | CLI | MCP | Config / Tag | Enforced by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F1 | Float a pane over its tab | ✕, Escape or a click on the backdrop closes it | — | `pane f` | `tmuxy pane float` | `pane_float` | — | `tests/2-layout-navigation-float.test.js`; `tests/19-mcp.test.js › a float and a preview open over the tab, the keyboard stays with the user, and both close`; `tests/2-layout-navigation-float-tab-close.test.js › with a newer session on the server, prefix p f floats over this tab and nav left reaches this sidebar` |
+| F1 | Float a pane over its tab | ✕, a click on the backdrop, or Escape (passed through when alternate screen or mouse tracking is active) closes it | — | `pane f` | `tmuxy pane float` | `pane_float` | — | `tests/2-layout-navigation-float.test.js`; `tests/19-mcp.test.js › a float and a preview open over the tab, the keyboard stays with the user, and both close`; `tests/2-layout-navigation-float-tab-close.test.js › with a newer session on the server, prefix p f floats over this tab and nav left reaches this sidebar` |
 | F2 | A drawer from an edge | — | — | — | `tmuxy pane float` | `pane_float` | — | `tests/cli/cli-pane-float.test.js` |
 | F3 | Floats belong to their tab | — | — | — | — | — | — | `tests/2-layout-navigation-float-scope.test.js` |
 

@@ -290,7 +290,16 @@ export function createKeyboardActor(
       const hiddenInputText = event.target === getMobileInput() && isTextKey(event);
       if (!hiddenInputText) event.preventDefault();
 
-      if (event.key === 'Escape' && ctx.owner.kind === 'float' && keyTable === null) {
+      if (
+        event.key === 'Escape' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        ctx.owner.kind === 'float' &&
+        keyTable === null &&
+        !prefixMode.active &&
+        !ctx.focusPaneTakesEscape
+      ) {
         input.parent.send({ type: 'CLOSE_FLOAT', paneId: ctx.owner.paneId });
         return;
       }
