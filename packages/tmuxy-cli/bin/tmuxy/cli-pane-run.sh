@@ -147,13 +147,13 @@ cmd_pane_run() {
   # label `selectp -l` gives the focus back in place of `-d`.
   local flags="$split" after=""
   if [ -n "$label" ]; then
-    after=" \\; set-option -p $OPT_PANE_LABEL $(shquote "$(tmux_arg "$label")")"
+    after=" \\; set-option -p $OPT_PANE_LABEL $(tmux_run_shell_arg "$label")"
     [ -z "$focus" ] || after="$after \\; selectp -l"
   else
     flags="$flags$focus"
   fi
   [ -z "$ratio" ] || flags="$flags -l $ratio%"
-  [ -z "$cwd" ] || flags="$flags -c $(shquote "$(tmux_arg "$(format_literal "$cwd")")")"
+  [ -z "$cwd" ] || flags="$flags -c $(tmux_run_shell_format_arg "$cwd")"
   local out pane_id
   out=$(_mutate "splitw$CALLER_T $flags -P -F '##{pane_id}' $(shquote "bash $dir/run.sh")$after") || exit $?
   pane_id=$(echo "$out" | grep -o '%[0-9]*' | tail -1 || true)

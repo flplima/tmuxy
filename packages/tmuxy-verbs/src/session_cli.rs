@@ -13,6 +13,10 @@ use tmuxy_core::TmuxError;
 use crate::cli_json::{self, Answer, EXIT_FAILED, EXIT_NO_SERVER, EXIT_TARGET, EXIT_USAGE};
 
 fn tmux(argv: Vec<String>) -> std::future::Ready<Result<String, TmuxError>> {
+    let argv: Vec<String> = argv
+        .iter()
+        .map(|w| tmuxy_core::TmuxLiteral::new(w).for_argv())
+        .collect();
     std::future::ready(tmuxy_core::session::tmux_output(&argv))
 }
 

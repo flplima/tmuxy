@@ -153,7 +153,7 @@ cmd_tab() {
       esac
       [ -n "${1:-}" ] || _die_usage "name required"
       [ $# -eq 1 ] || _die_usage "one name only (quote a name with spaces)"
-      _mutate "rename-window$CALLER_T $(operand "$(format_literal "$1")")"
+      _mutate "rename-window$CALLER_T $(operand_format "$1")"
       _done "name=$(json_string "$1")"
       ;;
 
@@ -291,8 +291,8 @@ cmd_session_new() {
   fi
 
   local flags word shell_cmd=""
-  flags="-d -s $(shquote "$(tmux_arg "$(format_literal "$name")")")"
-  [ -z "$cwd" ] || flags="$flags -c $(shquote "$(tmux_arg "$(format_literal "$cwd")")")"
+  flags="-d -s $(tmux_run_shell_format_arg "$name")"
+  [ -z "$cwd" ] || flags="$flags -c $(tmux_run_shell_format_arg "$cwd")"
   if [ ${#cmd[@]} -gt 0 ]; then
     # Quote each word for the pane's shell without doubling `#`; the outer
     # `shquote` doubles `#` once for `run-shell`'s single format expansion.
@@ -343,7 +343,7 @@ cmd_session_rename() {
   fi
   [ "$old" != "$new" ] || _fail "$EXIT_FAILED" "the session is already named '$new'"
   ! _session_exists "$new" || _fail "$EXIT_FAILED" "a session named '$new' exists; nothing renamed"
-  _run_safe "rename-session -t $(shquote "$(tmux_arg "=$old")") $(operand "$(format_literal "$new")")" \
+  _run_safe "rename-session -t $(tmux_run_shell_arg "=$old") $(operand_format "$new")" \
     || _fail "$EXIT_FAILED" "tmux did not rename '$old'"
   _session_answer "$new"
 }
@@ -380,7 +380,7 @@ cmd_session_kill() {
   # The killed session's parked group members stay in the stash, so the sweep
   # goes in the same command list: killing the caller's own session ends this
   # shell with it, and a second command would never run.
-  _run_safe "kill-session -t $(shquote "$(tmux_arg "=$name")") \\; run-shell $(shquote "bash $SCRIPTS_DIR/pane-group gc")" \
+  _run_safe "kill-session -t $(tmux_run_shell_arg "=$name") \\; run-shell $(shquote "bash $SCRIPTS_DIR/pane-group gc")" \
     || _fail "$EXIT_FAILED" "tmux did not kill '$name'"
   _session_answer "$name"
 }

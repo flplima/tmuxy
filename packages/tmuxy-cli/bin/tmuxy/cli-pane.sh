@@ -74,7 +74,7 @@ cmd_pane() {
       if [ "$value" = "--clear" ]; then
         _mutate "set-option -p -u -t $(shquote "$target") $OPT_PANE_RESTORE"
       else
-        _mutate "set-option -p -t $(shquote "$target") $OPT_PANE_RESTORE $(shquote "$value")"
+        _mutate "set-option -p -t $(shquote "$target") $OPT_PANE_RESTORE $(tmux_run_shell_arg "$value")"
       fi
       _done "paneId=$(json_string "$target")"
       ;;

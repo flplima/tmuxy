@@ -160,7 +160,7 @@ pub async fn run_with_output(
 /// float's window with a `resize-window`, which the router refuses from a
 /// client; a list the host typed from a [`Float`] is not a client's string.
 pub async fn run_float(tx: &MonitorCommandSender, float: &Float) -> Result<String, CommandError> {
-    query(tx, &crate::argv::control_list(&float.argv())).await
+    query(tx, &float.control_line()).await
 }
 
 /// A client's mutation, the way both hosts run one: routed by the shared

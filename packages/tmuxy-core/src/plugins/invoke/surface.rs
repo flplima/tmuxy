@@ -73,7 +73,7 @@ pub fn surface_argv(
         let popup = surface == Surface::Popup;
         return Float {
             from_pane: Some(target.pane.clone()),
-            cwd: Some(root.display().to_string()),
+            cwd: Some(crate::TmuxLiteral::new(&root.display().to_string()).for_format()),
             command: Some(run.to_string()),
             at: format!("{}:{}", target.session_id, target.free_index),
             parent_window: Some(target.window.clone()),
@@ -93,15 +93,23 @@ pub fn surface_argv(
         "-t".into(),
         target.pane.clone(),
         "-c".into(),
-        root.display().to_string(),
+        crate::TmuxLiteral::new(&root.display().to_string()).for_format_argv(),
         "-P".into(),
         "-F".into(),
         "#{pane_id}".into(),
-        run.to_string(),
+        crate::TmuxLiteral::new(run).for_argv(),
     ]);
     match surface {
         Surface::Zoomed => argv.extend([";", "resize-pane", "-Z"].map(String::from)),
-        Surface::Tab => argv.extend([";", "break-pane", "-n", name].map(String::from)),
+        Surface::Tab => argv.extend(
+            [
+                ";",
+                "break-pane",
+                "-n",
+                &crate::TmuxLiteral::new(name).for_argv(),
+            ]
+            .map(String::from),
+        ),
         _ => {}
     }
     argv

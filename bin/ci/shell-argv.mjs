@@ -76,7 +76,8 @@ const SCRIPT_CONSTANT = /^"\$\{?[A-Z][A-Z0-9_]*\}?"$/;
 
 /** A word that carries one interpolated value, which may start with a dash. */
 const isValue = (word) =>
-  /^"?\$\(shquote\s+"?\$/.test(word) || (/^"\$/.test(word) && !SCRIPT_CONSTANT.test(word));
+  /^"?\$\((?:shquote|tmux_run_shell_(?:format_)?arg)\s+"?\$/.test(word) ||
+  (/^"\$/.test(word) && !SCRIPT_CONSTANT.test(word));
 
 /**
  * The first operand of the tmux command in `words` (its verb first), when it

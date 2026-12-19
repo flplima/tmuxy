@@ -15,10 +15,11 @@
 
 use std::path::{Path, PathBuf};
 
-use tmuxy_core::argv::{format_literal, shell_word};
+use tmuxy_core::argv::{shell_word, start_dir_argv};
 use tmuxy_core::constants::tmux_options;
 use tmuxy_core::paths::Layout;
 use tmuxy_core::run_shell;
+use tmuxy_core::TmuxLiteral;
 
 use crate::run_cli::fail_to_run;
 
@@ -164,17 +165,6 @@ pub fn wrapper(dir: &Path, argv: &[String]) -> String {
     )
 }
 
-/// `word` as one argument of a tmux command list: tmux reads an argument
-/// that ends in `;` as the end of its command, and drops the `;`, so a
-/// label `fix-a;` would be stored as `fix-a`, a name another pane may have.
-/// A trailing `;` is written `\;`, which tmux reads back as `;`.
-pub(super) fn tmux_word(word: &str) -> String {
-    match word.strip_suffix(';') {
-        Some(head) => format!("{head}\\;"),
-        None => word.to_string(),
-    }
-}
-
 /// The tmux command list that places the pane and prints its id. It starts
 /// in `cwd`, else in `folder`, the caller's own (`session::pane_path`).
 pub fn place_argv(
@@ -207,10 +197,10 @@ pub fn place_argv(
         split.push("-d");
     }
     argv.extend(split.into_iter().map(String::from));
-    let cwd = tmux_word(&cwd.map_or_else(
-        || tmuxy_core::argv::start_dir(folder),
-        |dir| format_literal(&dir.to_string_lossy()),
-    ));
+    let cwd = cwd.map_or_else(
+        || start_dir_argv(folder),
+        |dir| TmuxLiteral::new(&dir.to_string_lossy()).for_format_argv(),
+    );
     argv.extend(["-t", caller, "-c", &cwd, "-P", "-F", "#{pane_id}"].map(String::from));
     argv.push(format!("sh {}", shell_word(&script.to_string_lossy())));
     argv
@@ -232,7 +222,7 @@ pub fn tag_argv(pane: &str, caller: &str, agent: &str, label: Option<&str>) -> V
         "-t",
         pane,
         tmux_options::AGENT,
-        &tmux_word(agent),
+        &TmuxLiteral::new(agent).for_argv(),
     ]
     .map(String::from)
     .to_vec();
@@ -245,13 +235,13 @@ pub fn tag_argv(pane: &str, caller: &str, agent: &str, label: Option<&str>) -> V
                 "-t",
                 pane,
                 tmux_options::PANE_LABEL,
-                &tmux_word(label),
+                &TmuxLiteral::new(label).for_argv(),
                 ";",
                 "select-pane",
                 "-t",
                 pane,
                 "-T",
-                &tmux_word(&format_literal(label)),
+                &TmuxLiteral::new(label).for_format_argv(),
             ]
             .map(String::from),
         );

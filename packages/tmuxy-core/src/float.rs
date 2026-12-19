@@ -101,11 +101,8 @@ pub struct Float {
 }
 
 impl Float {
-    /// The command list (`;` as its own argument). It prints the new pane's
-    /// id (the split's `-P`), then `<pane> <window>` from a read in the same
-    /// list, while the float certainly exists: a command that exits at once
-    /// closes it before the next tmux call.
-    pub fn argv(&self) -> Vec<String> {
+    /// Logical command list (`;` as its own separator word, unescaped values).
+    fn raw_argv(&self) -> Vec<String> {
         let mut argv: Vec<String> = vec!["split-window".into()];
         if let Some(pane) = &self.from_pane {
             argv.extend(["-t".into(), pane.clone()]);
@@ -163,6 +160,29 @@ impl Float {
         }
         then(&["display-message", "-p", "-t", at, "#{pane_id} #{window_id}"]);
         argv
+    }
+
+    /// The command list as a tmux client's argv (`;` as its own separator;
+    /// any value word ending in `;` escaped with [`crate::TmuxLiteral::for_argv`]).
+    /// It prints the new pane's id (the split's `-P`), then `<pane> <window>`
+    /// from a read in the same list, while the float certainly exists: a
+    /// command that exits at once closes it before the next tmux call.
+    pub fn argv(&self) -> Vec<String> {
+        self.raw_argv()
+            .into_iter()
+            .map(|word| {
+                if word == ";" {
+                    word
+                } else {
+                    crate::TmuxLiteral::new(&word).for_argv()
+                }
+            })
+            .collect()
+    }
+
+    /// The command list as one line tmux's command parser reads (control mode).
+    pub fn control_line(&self) -> String {
+        crate::argv::control_list(&self.raw_argv())
     }
 }
 
@@ -333,6 +353,29 @@ mod tests {
             reads[0],
             ("split-window".to_string(), vec!["-x --help".to_string()])
         );
+    }
+
+    #[test]
+    fn a_float_escapes_trailing_semicolons_in_cli_argv_and_quotes_them_in_control_mode() {
+        let float = Float {
+            from_pane: Some("%3".into()),
+            cwd: Some("/w/odd;".into()),
+            command: Some("echo hi;".into()),
+            at: "$1:7".into(),
+            ..Float::default()
+        };
+        let argv = float.argv();
+        assert!(
+            argv.windows(2).any(|w| w == ["-c", "/w/odd\\;"]),
+            "{argv:?}"
+        );
+        assert!(
+            argv.windows(2).any(|w| w == ["--", "echo hi\\;"]),
+            "{argv:?}"
+        );
+        let control = float.control_line();
+        assert!(control.contains("-c \"/w/odd;\""), "{control}");
+        assert!(control.contains("-- \"echo hi;\""), "{control}");
     }
 
     /// The pane is the window's only one, so the window is what is sized:

@@ -25,9 +25,9 @@ pub fn new_session_flags(
     if let Some((name, cwd)) = first_window {
         flags.extend([
             "-n".to_string(),
-            crate::argv::format_literal(name),
+            crate::TmuxLiteral::new(name).for_format_argv(),
             "-c".to_string(),
-            crate::argv::format_literal(cwd),
+            crate::TmuxLiteral::new(cwd).for_format_argv(),
         ]);
     }
     flags

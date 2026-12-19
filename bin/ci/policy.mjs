@@ -17,6 +17,7 @@ import { checkPluginApi } from './plugin-api.mjs';
 import { checkMirrors } from './mirrors.mjs';
 import { checkLockfileVersion } from './lockfile-version.mjs';
 import { checkShellArgv } from './shell-argv.mjs';
+import { checkTmuxLiteral } from './tmux-literal.mjs';
 import { checkDuplication } from './duplication.mjs';
 import { checkWorkflowPins } from './workflow-pins.mjs';
 import { checkSkillRecipes } from './skill-recipes.mjs';
@@ -205,6 +206,7 @@ checkVersionSkips(root, addError);
 checkWorkflowPins(root, addError);
 checkLockfileVersion(root, addError);
 checkShellArgv(root, addError);
+checkTmuxLiteral(root, addError);
 checkCssTokens(root, addError);
 // Paths and job names the docs quote; --worktree counts untracked files as present.
 checkDocPaths(root, addError, { worktree: process.argv.includes('--worktree') });

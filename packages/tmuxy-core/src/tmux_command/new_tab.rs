@@ -1,7 +1,7 @@
 //! A new tab, and the one a client's `new-window` becomes.
 
 use super::{unquote, Command};
-use crate::{tmux_argv_word, tmux_quote};
+use crate::TmuxLiteral;
 
 /// A new tab: a split of the whole window broken out into a window of its
 /// own. `new-window`
@@ -97,7 +97,7 @@ impl NewTab<'_> {
                     .iter()
                     .map(|word| match word {
                         Word::Own(w) => w.clone(),
-                        Word::Value(w) => tmux_quote(w),
+                        Word::Value(w) => TmuxLiteral::new(w).for_control_quoted(),
                     })
                     .collect::<Vec<_>>()
                     .join(" ")
@@ -115,7 +115,7 @@ impl NewTab<'_> {
                     .into_iter()
                     .map(|word| match word {
                         Word::Own(w) => w,
-                        Word::Value(w) => tmux_argv_word(&w),
+                        Word::Value(w) => TmuxLiteral::new(&w).for_argv(),
                     })
                     .collect::<Vec<_>>()
             })
