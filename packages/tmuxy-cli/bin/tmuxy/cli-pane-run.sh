@@ -84,10 +84,14 @@ cmd_pane_run() {
     esac
   done
   [ ${#cmd[@]} -gt 0 ] || _die_usage "command required (after --)" usage_pane_run
-  # A label is one field of `pane list`'s tab-separated rows: a tab or a
-  # newline in it would shift the fields after it.
+  # A label is one field of `pane list`'s tab-separated rows (no control chars),
+  # and must be resolvable by `_resolve_target` (which hands tmux ids, leading
+  # digits, `:`, `.` and `{…}` straight to tmux as targets).
   case "$label" in
     *[[:cntrl:]]*) _die_usage "--label takes no control characters" usage_pane_run ;;
+    %[0-9]* | @[0-9]* | \$[0-9]* | [0-9]* | *:* | *.* | '{'*)
+      _die_usage "--label '$label' looks like a tmux target (cannot contain ':' or '.', or start with a digit, '%', '@', '\$' or '{')" usage_pane_run
+      ;;
   esac
   local deadline=""
   if [ -n "$for" ]; then
@@ -126,7 +130,7 @@ cmd_pane_run() {
   # label `selectp -l` gives the focus back in place of `-d`.
   local flags="$split" after=""
   if [ -n "$label" ]; then
-    after=" \\; set-option -p $OPT_PANE_LABEL $(shquote "$label")"
+    after=" \\; set-option -p $OPT_PANE_LABEL $(shquote "$(tmux_arg "$label")")"
     [ -z "$focus" ] || after="$after \\; selectp -l"
   else
     flags="$flags$focus"

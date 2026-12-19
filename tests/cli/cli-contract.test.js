@@ -289,6 +289,27 @@ describe('pane run', () => {
     expect(runCLI(['pane', 'run', '--split', 'left', '--', 'true']).exitCode).toBe(2);
     expect(runCLI(['pane', 'run', '--label', 'a\tb', '--', 'true']).exitCode).toBe(2);
   });
+
+  // `_resolve_target` hands tmux ids, leading digits, `:`, `.` and `{…}`
+  // straight to tmux, so a pane given such a label could never be named by it.
+  test.each(['build.log', '2fa', 'api:logs', '%5', '@1', '$0', '{last}'])(
+    '--label %j is refused with exit 2 and nothing sent to tmux',
+    (label) => {
+      const { exitCode, stdout, stderr, tmuxCalls } = runCLI([
+        'pane',
+        'run',
+        '--json',
+        '--label',
+        label,
+        '--',
+        'true',
+      ]);
+      expect({ exitCode, stderr }).toEqual({ exitCode: 2, stderr: '' });
+      expect(JSON.parse(stdout)).toMatchObject({ ok: false, code: 2 });
+      expect(JSON.parse(stdout).error).toContain('looks like a tmux target');
+      expect(tmuxCalls).toEqual([]);
+    },
+  );
 });
 
 describe('pane wait', () => {
