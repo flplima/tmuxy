@@ -127,6 +127,17 @@ pub fn tmux_double_quoted(value: &str) -> String {
     out
 }
 
+/// One value word of a tmux client's argv command list: tmux reads an argv
+/// word ending in `;` as a command separator and drops the `;`, so a value
+/// like `foo;` splits the list and turns the next flag into an unknown
+/// command. Writing a trailing `;` as `\;` makes tmux keep it as `;`.
+pub fn tmux_argv_word(word: &str) -> String {
+    match word.strip_suffix(';') {
+        Some(head) => format!("{head}\\;"),
+        None => word.to_string(),
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(untagged)]
 pub enum CellColor {

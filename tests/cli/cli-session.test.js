@@ -287,6 +287,36 @@ describe('tmuxy session new | rename | kill', () => {
     );
   });
 
+  // new-session -s and rename-session format-expand the name after run-shell
+  // already expanded it, and tmux splits any argv word ending in ;.
+  test('new, rename and kill escape # formats and trailing semicolons in names', () => {
+    const created = runCLI(['session', 'new', 'srv#Sx'], { env: sessionsEnv('tmuxy') });
+    expect(created.exitCode).toBe(0);
+    expect(runShells(created.tmuxCalls)[0].args[1]).toBe(
+      `tmux -L ${SOCKET} new-session -d -s 'srv####Sx'`,
+    );
+
+    const semiNew = runCLI(['session', 'new', 'srv;'], { env: sessionsEnv('tmuxy') });
+    expect(semiNew.exitCode).toBe(0);
+    expect(runShells(semiNew.tmuxCalls)[0].args[1]).toBe(
+      String.raw`tmux -L ${SOCKET} new-session -d -s 'srv\;'`,
+    );
+
+    const renamed = runCLI(['session', 'rename', 'srv;', 'srv#Wy;'], {
+      env: sessionsEnv('tmuxy', 'srv;'),
+    });
+    expect(renamed.exitCode).toBe(0);
+    expect(runShells(renamed.tmuxCalls)[0].args[1]).toBe(
+      String.raw`tmux -L ${SOCKET} rename-session -t '=srv\;' -- 'srv####Wy\;'`,
+    );
+
+    const killed = runCLI(['session', 'kill', 'srv;'], { env: sessionsEnv('tmuxy', 'srv;') });
+    expect(killed.exitCode).toBe(0);
+    expect(runShells(killed.tmuxCalls)[0].args[1]).toBe(
+      String.raw`tmux -L ${SOCKET} kill-session -t '=srv\;'`,
+    );
+  });
+
   test('rename refuses an empty name, a taken one and a missing session', () => {
     const env = sessionsEnv('tmuxy', 'work');
     expect(runCLI(['session', 'rename', ''], { env }).exitCode).toBe(2);

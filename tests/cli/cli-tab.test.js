@@ -238,14 +238,22 @@ describe('CLI tab subcommands', () => {
       ]);
     });
 
-    test('escapes quotes and doubles # in a name', () => {
-      // A bare # is format-expanded by run-shell before the inner tmux sees
-      // it (tmux 3.7a+), so it must be doubled.
-      const { exitCode, tmuxCalls } = runCLI(['tab', 'rename', "it's #1"]);
+    test('escapes quotes, format-escapes # twice, and escapes a trailing semicolon', () => {
+      // rename-window format-expands the name after run-shell already expanded
+      // it, so each # goes in four times to land once. A trailing ; in a tmux
+      // argv word splits the command list unless written \;.
+      const { exitCode, tmuxCalls } = runCLI(['tab', 'rename', "it's #1 #S"]);
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual([
         'run-shell',
-        `tmux -L ${SOCKET} rename-window -- 'it'\\''s ##1'`,
+        `tmux -L ${SOCKET} rename-window -- 'it'\\''s ####1 ####S'`,
+      ]);
+
+      const semi = runCLI(['tab', 'rename', 'semi;']);
+      expect(semi.exitCode).toBe(0);
+      expect(semi.tmuxCalls[0].args).toEqual([
+        'run-shell',
+        String.raw`tmux -L ${SOCKET} rename-window -- 'semi\;'`,
       ]);
     });
   });

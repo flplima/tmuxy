@@ -7,8 +7,7 @@
 export const ARGS_HELPER = `
 # The arguments of a verb that takes one value, \`[-t <target>] [--] <value>\`:
 # sets VERB_TARGET and VERB_VALUE. A word starting with a dash is the value
-# only after \`--\`. The value is written as a tmux argument: one ending in
-# \`;\` would end the command there, so it goes as \`\\;\`. Returns 1 for --help.
+# only after \`--\`. Returns 1 for --help.
 # shellcheck disable=SC2034 # both are read by the verb that called this
 _verb_args() {
   VERB_TARGET=""
@@ -38,7 +37,6 @@ _verb_args() {
     shift
   done
   [ "$given" = true ] || _die_usage "value required"
-  case "$VERB_VALUE" in *\\;) VERB_VALUE="\${VERB_VALUE%;}\\;" ;; esac
 }
 `;
 

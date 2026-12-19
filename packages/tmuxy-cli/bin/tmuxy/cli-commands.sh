@@ -135,7 +135,7 @@ cmd_tab() {
       esac
       [ -n "${1:-}" ] || _die_usage "name required"
       [ $# -eq 1 ] || _die_usage "one name only (quote a name with spaces)"
-      _mutate "rename-window$CALLER_T $(operand "$1")"
+      _mutate "rename-window$CALLER_T $(operand "$(format_literal "$1")")"
       _done "name=$(json_string "$1")"
       ;;
 
@@ -273,8 +273,8 @@ cmd_session_new() {
   fi
 
   local flags word shell_cmd=""
-  flags="-d -s $(shquote "$name")"
-  [ -z "$cwd" ] || flags="$flags -c $(shquote "$(format_literal "$cwd")")"
+  flags="-d -s $(shquote "$(tmux_arg "$(format_literal "$name")")")"
+  [ -z "$cwd" ] || flags="$flags -c $(shquote "$(tmux_arg "$(format_literal "$cwd")")")"
   if [ ${#cmd[@]} -gt 0 ]; then
     # Quote each word for the pane's shell without doubling `#`; the outer
     # `shquote` doubles `#` once for `run-shell`'s single format expansion.
@@ -325,7 +325,7 @@ cmd_session_rename() {
   fi
   [ "$old" != "$new" ] || _fail "$EXIT_FAILED" "the session is already named '$new'"
   ! _session_exists "$new" || _fail "$EXIT_FAILED" "a session named '$new' exists; nothing renamed"
-  _run_safe "rename-session -t $(shquote "=$old") $(operand "$new")" \
+  _run_safe "rename-session -t $(shquote "$(tmux_arg "=$old")") $(operand "$(format_literal "$new")")" \
     || _fail "$EXIT_FAILED" "tmux did not rename '$old'"
   _session_answer "$new"
 }
@@ -359,7 +359,7 @@ cmd_session_kill() {
   [ -n "$name" ] || _die_usage "a session name is required" usage_session_kill
   [ "$name" != "$STASH_SESSION" ] || _die_usage "'$name' is tmuxy's own"
   _session_exists "$name" || _fail "$EXIT_TARGET" "no session named '$name'"
-  _run_safe "kill-session -t $(shquote "=$name")" \
+  _run_safe "kill-session -t $(shquote "$(tmux_arg "=$name")")" \
     || _fail "$EXIT_FAILED" "tmux did not kill '$name'"
   _session_answer "$name"
 }
