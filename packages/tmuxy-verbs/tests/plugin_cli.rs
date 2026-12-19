@@ -453,3 +453,35 @@ fn reinstalling_a_linked_plugin_refreshes_updated_manifest_keys() {
         "refresh did not run on already-linked install:\n{tmux_log}"
     );
 }
+
+#[test]
+fn a_plugin_directory_with_hash_is_refused_by_check_and_install_path() {
+    let s = Scratch::new("hash-path");
+    let dir = s.path("home/has#hash/plug");
+    std::fs::create_dir_all(dir.join("bin")).unwrap();
+    std::fs::write(dir.join("tmuxy-plugin.toml"), manifest("hashplug", "")).unwrap();
+    std::fs::write(dir.join("bin/run"), RUN_SCRIPT).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir.join("bin/run"), std::fs::Permissions::from_mode(0o755))
+            .unwrap();
+    }
+
+    let checked = s.plugin(&["check", dir.to_str().unwrap()]);
+    assert_eq!(checked.status.code(), Some(1), "{}", stdout(&checked));
+    assert!(
+        stderr(&checked).contains("contains '#'"),
+        "expected '#' refusal from check: {}",
+        stderr(&checked)
+    );
+
+    let installed = s.plugin(&["install", "--path", dir.to_str().unwrap(), "--yes"]);
+    assert_eq!(installed.status.code(), Some(1), "{}", stdout(&installed));
+    assert!(
+        stderr(&installed).contains("contains '#'"),
+        "expected '#' refusal from install --path: {}",
+        stderr(&installed)
+    );
+    assert!(!s.path("home/.config/tmuxy/plugins.json").exists());
+}

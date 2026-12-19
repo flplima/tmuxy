@@ -111,6 +111,13 @@ pub fn reserved_name_problem(name: &str) -> Option<String> {
         .map(|(_, why)| format!("name {name:?} is reserved: {why}"))
 }
 
+/// Why a plugin's directory path cannot be used with tmux, when it contains `#`.
+pub fn root_path_problem(root: &Path) -> Option<String> {
+    let text = root.display().to_string();
+    text.contains('#')
+        .then(|| format!("the plugin's directory {text:?} contains '#', which tmux would expand"))
+}
+
 /// What is wrong with the name of a plugin about to be written.
 pub fn new_name_problem(name: &str) -> Option<String> {
     if is_valid_name(name) {

@@ -4,7 +4,8 @@ use tmuxy_core::paths::Layout;
 use tmuxy_core::plugins::manifest::Manifest;
 use tmuxy_core::plugins::registry::{self, Kind, Registry};
 use tmuxy_core::plugins::{
-    log, reserved_name_problem, satisfies_min_tmuxy, scaffold, PluginError, RESERVED_VERBS,
+    log, reserved_name_problem, root_path_problem, satisfies_min_tmuxy, scaffold, PluginError,
+    RESERVED_VERBS,
 };
 
 use super::{say, usage, Failure, Outcome};
@@ -203,8 +204,13 @@ pub(super) fn check(dir: &Path, json: bool) -> Outcome {
             ));
         }
     }
-    let own_dir = dir.canonicalize().ok() == tmuxy_core::paths::config_dir().canonicalize().ok();
+    let canonical = dir.canonicalize().ok();
+    let own_dir =
+        canonical.is_some() && canonical == tmuxy_core::paths::config_dir().canonicalize().ok();
     if let Some(problem) = reserved_name_problem(&m.name).filter(|_| !own_dir) {
+        problems.push(format!("{shown}: {problem}"));
+    }
+    if let Some(problem) = root_path_problem(canonical.as_deref().unwrap_or(dir)) {
         problems.push(format!("{shown}: {problem}"));
     }
     if let Some(min) = &m.min_tmuxy {

@@ -204,11 +204,8 @@ pub fn open(dirs: &Layout, request: &OpenRequest) -> Result<Opened> {
     let registry = Registry::load(dirs)?;
     let (plugin, action) = registry.action(&request.plugin, &request.action)?;
     resolve_command(&plugin.root, &action.command)?;
-    let root = plugin.root.display().to_string();
-    if root.contains('#') {
-        return Err(PluginError::Invalid(format!(
-            "the plugin's directory {root:?} contains '#', which tmux would expand"
-        )));
+    if let Some(problem) = super::super::root_path_problem(&plugin.root) {
+        return Err(PluginError::Invalid(problem));
     }
 
     let (target, info) = describe_pane(&request.pane)?;
