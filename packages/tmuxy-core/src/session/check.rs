@@ -320,15 +320,99 @@ fn cannot_ask(what: impl std::fmt::Display) -> String {
     format!("could not ask tmux about {what}")
 }
 
-/// What tmux's parser refuses in `files`, each asked of `probe`.
+/// Find lines with an unterminated single or double quote in a tmux config
+/// file. tmux's own `source-file -n` can accept an unclosed quote silently,
+/// so a typo like `set -g @tmuxy-smooth-cursor "unterminated` would otherwise
+/// pass `config check` and `config reload`.
+pub fn unterminated_quote_problems(path: &Path, conf: &str) -> Vec<ConfigProblem> {
+    let mut problems = Vec::new();
+    let mut quote: Option<(char, usize)> = None;
+    let mut continued = false;
+    let push = |problems: &mut Vec<ConfigProblem>, q: char, opened: usize| {
+        let kind = if q == '"' { "double" } else { "single" };
+        problems.push(ConfigProblem {
+            file: path.to_path_buf(),
+            line: Some(opened),
+            kind: ProblemKind::Parse,
+            message: format!("unterminated {kind} quote"),
+        });
+    };
+    for (idx, raw) in conf.lines().enumerate() {
+        let line_no = idx + 1;
+        let line = raw.strip_suffix('\r').unwrap_or(raw);
+        if !continued && quote.is_none() && line.trim_start().starts_with('#') {
+            continue;
+        }
+        let mut chars = line.chars();
+        let mut at_word_start = !continued;
+        let mut trailing_escape = false;
+        while let Some(c) = chars.next() {
+            match quote {
+                Some(('\'', _)) => {
+                    if c == '\'' {
+                        quote = None;
+                    }
+                }
+                Some(('"', _)) => {
+                    if c == '\\' {
+                        if chars.next().is_none() {
+                            trailing_escape = true;
+                        }
+                    } else if c == '"' {
+                        quote = None;
+                    }
+                }
+                Some(_) => unreachable!(),
+                None => match c {
+                    '#' if at_word_start => break,
+                    '\\' => {
+                        if chars.next().is_none() {
+                            trailing_escape = true;
+                        }
+                        at_word_start = false;
+                    }
+                    '\'' | '"' => {
+                        quote = Some((c, line_no));
+                        at_word_start = false;
+                    }
+                    c if c.is_ascii_whitespace() => {
+                        at_word_start = true;
+                    }
+                    _ => {
+                        at_word_start = false;
+                    }
+                },
+            }
+        }
+        continued = trailing_escape;
+        if !continued {
+            if let Some((q, opened)) = quote.take() {
+                push(&mut problems, q, opened);
+            }
+        }
+    }
+    if let Some((q, opened)) = quote {
+        push(&mut problems, q, opened);
+    }
+    problems
+}
+
+/// What tmux's parser refuses in `files`, each asked of `probe`, plus
+/// unterminated quotes that tmux's `source-file -n` can silently accept.
 fn parse_problems(probe: &Probe, files: &[PathBuf]) -> Result<Vec<ConfigProblem>, String> {
     let mut problems = Vec::new();
     for path in files.iter().filter(|path| path.is_file()) {
-        problems.extend(
-            probe
-                .parse(path)
-                .ok_or_else(|| cannot_ask(path.display()))?,
-        );
+        let mut file_problems = probe
+            .parse(path)
+            .ok_or_else(|| cannot_ask(path.display()))?;
+        if let Ok(conf) = std::fs::read_to_string(path) {
+            for q in unterminated_quote_problems(path, &conf) {
+                if !file_problems.iter().any(|p| p.line == q.line) {
+                    file_problems.push(q);
+                }
+            }
+        }
+        problems.extend(file_problems);
     }
     Ok(problems)
 }

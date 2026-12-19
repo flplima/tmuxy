@@ -8,6 +8,7 @@ use std::path::Path;
 use super::{parse_count, parse_flag, parse_opacity, MAX_TAB_OVERVIEW_COLS};
 use crate::client_size::SizePolicy;
 use crate::constants::tmux_options as o;
+use crate::paths::Layout;
 use crate::session::{ConfigProblem, ProblemKind, CLI_OPTION, CONFIG_DIR_OPTION};
 
 /// Every `@tmuxy-*` option tmuxy has: the settings, and the tags tmuxy sets
@@ -144,10 +145,29 @@ fn value_problem(name: &str, value: &str) -> Option<&'static str> {
     (!read).then_some(why)
 }
 
+fn available_themes(layout: &Layout) -> Vec<String> {
+    let mut names = crate::session::list_themes_in(&layout.user_themes());
+    #[cfg(feature = "native")]
+    names.extend(
+        crate::plugins::themes::list(layout)
+            .into_iter()
+            .map(|(n, _)| n),
+    );
+    names
+}
+
 /// The warnings for the `@tmuxy-*` options `conf` (the text of `path`)
-/// sets.
+/// sets, checking theme names against the current layout.
 pub fn option_problems(path: &Path, conf: &str) -> Vec<ConfigProblem> {
+    option_problems_in(&Layout::current(), path, conf)
+}
+
+/// The warnings for the `@tmuxy-*` options `conf` (the text of `path`)
+/// sets, checking theme names against `layout`'s built-in, user and plugin
+/// themes.
+pub fn option_problems_in(layout: &Layout, path: &Path, conf: &str) -> Vec<ConfigProblem> {
     let mut problems = Vec::new();
+    let mut themes: Option<Vec<String>> = None;
     for (line, name, value) in crate::session::tmuxy_options_set(conf) {
         let known = KNOWN.contains(&name.as_str())
             || FAMILIES.iter().any(|family| name.starts_with(family));
@@ -155,10 +175,21 @@ pub fn option_problems(path: &Path, conf: &str) -> Vec<ConfigProblem> {
             let Some(value) = value else {
                 continue;
             };
-            let Some(why) = value_problem(&name, &value) else {
-                continue;
-            };
-            format!("{name} {value}: {why}; tmuxy uses its default")
+            if name == o::THEME {
+                let list = themes.get_or_insert_with(|| available_themes(layout));
+                if list.iter().any(|t| t == &value) {
+                    continue;
+                }
+                let near = crate::ui_layout::nearest(&value, list.iter().map(String::as_str))
+                    .map(|near| format!("; did you mean {near}?"))
+                    .unwrap_or_default();
+                format!("{name} {value}: unknown theme{near}; tmuxy uses its default")
+            } else {
+                let Some(why) = value_problem(&name, &value) else {
+                    continue;
+                };
+                format!("{name} {value}: {why}; tmuxy uses its default")
+            }
         } else {
             let near = crate::ui_layout::nearest(&name, KNOWN.iter().copied())
                 .map(|near| format!("; did you mean {near}?"))
@@ -230,5 +261,43 @@ mod tests {
             ]
         );
         assert!(problems.iter().all(|p| p.kind.is_warning()));
+    }
+
+    #[test]
+    fn an_unknown_theme_is_a_warning_while_builtin_and_user_themes_are_accepted() {
+        let root = std::env::temp_dir().join(format!("tmuxy-theme-check-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let layout = Layout {
+            config: root.join("config"),
+            data: root.join("data"),
+            state: root.join("state"),
+            home: root.join("home"),
+        };
+        std::fs::create_dir_all(layout.user_themes()).unwrap();
+        std::fs::write(layout.user_themes().join("my-custom.css"), ":root {}").unwrap();
+
+        let conf = "set -g @tmuxy-theme nord\n\
+                    set -g @tmuxy-theme my-custom\n\
+                    set -g @tmuxy-theme nonexistent\n\
+                    set -g @tmuxy-theme norf\n";
+        let problems = option_problems_in(&layout, Path::new("tmuxy.conf"), conf);
+        let _ = std::fs::remove_dir_all(&root);
+        let found: Vec<(Option<usize>, &str)> = problems
+            .iter()
+            .map(|p| (p.line, p.message.as_str()))
+            .collect();
+        assert_eq!(
+            found,
+            vec![
+                (
+                    Some(3),
+                    "@tmuxy-theme nonexistent: unknown theme; tmuxy uses its default"
+                ),
+                (
+                    Some(4),
+                    "@tmuxy-theme norf: unknown theme; did you mean nord?; tmuxy uses its default"
+                ),
+            ]
+        );
     }
 }

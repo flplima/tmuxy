@@ -14,7 +14,7 @@ pub(super) fn check_more(
         if let Ok(conf) = std::fs::read_to_string(file) {
             report
                 .problems
-                .extend(tmuxy_core::theme::option_problems(file, &conf));
+                .extend(tmuxy_core::theme::option_problems_in(layout, file, &conf));
         }
     }
     if named {
