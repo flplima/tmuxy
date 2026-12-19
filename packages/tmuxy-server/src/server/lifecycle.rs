@@ -81,19 +81,49 @@ pub(super) fn with_app_headers(mut response: Response, csp: &'static str) -> Res
     response
 }
 
+fn is_api_path(path: &str) -> bool {
+    matches!(path, "/api" | "/mcp" | "/events" | "/commands" | "/trace")
+        || path.starts_with("/api/")
+        || path.starts_with("/mcp/")
+        || path.starts_with("/events/")
+        || path.starts_with("/commands/")
+        || path.starts_with("/trace/")
+}
+
+fn api_not_found(path: &str) -> Option<Response> {
+    is_api_path(path).then(|| {
+        (
+            StatusCode::NOT_FOUND,
+            axum::Json(serde_json::json!({ "error": "not found" })),
+        )
+            .into_response()
+    })
+}
+
 pub(super) async fn serve_embedded(
+    method: axum::http::Method,
     uri: axum::http::Uri,
     headers: axum::http::HeaderMap,
 ) -> Response {
-    with_app_headers(embedded_file(uri.path(), &headers), APP_CSP)
+    let response = if let Some(not_found) = api_not_found(uri.path()) {
+        not_found
+    } else if method != axum::http::Method::GET && method != axum::http::Method::HEAD {
+        StatusCode::METHOD_NOT_ALLOWED.into_response()
+    } else {
+        embedded_file(uri.path(), &headers)
+    };
+    with_app_headers(response, APP_CSP)
 }
 
 /// The user's stylesheets are the server's to serve in dev mode too: Vite
 /// only knows the bundled copies under `public/`.
 pub(super) async fn serve_dev(req: axum::extract::Request) -> Response {
-    let response = match serve_user_css(req.uri().path()) {
-        Some(response) => response,
-        None => dev::proxy_to_vite(req).await,
+    let response = if let Some(not_found) = api_not_found(req.uri().path()) {
+        not_found
+    } else if let Some(response) = serve_user_css(req.uri().path()) {
+        response
+    } else {
+        dev::proxy_to_vite(req).await
     };
     with_app_headers(response, DEV_CSP)
 }
