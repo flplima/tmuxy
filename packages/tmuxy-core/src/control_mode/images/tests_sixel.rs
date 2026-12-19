@@ -388,28 +388,38 @@ fn a_sixel_that_recolours_its_background_while_it_grows_is_bounded() {
 }
 
 /// A Sixel line with no raster attributes is drawn on a canvas sized once,
-/// so twice the width takes about twice the time, not four times. The
-/// fastest of five runs at each width, compared as a ratio.
+/// so 4x the width takes about 4x the time, not 16x. Interleaved runs at
+/// 10k and 40k balance concurrent test load, and the 8x cap separates linear
+/// (4x) from quadratic (16x) with room for CI scheduling jitter.
 #[test]
 fn a_wide_sixel_line_decodes_in_time_linear_in_its_width() {
-    let decode = |width: usize| {
-        let mut input = b"\x1bPq#0;2;100;0;0#0".to_vec();
-        input.extend(std::iter::repeat_n(b'~', width));
-        input.extend_from_slice(b"\x1b\\");
-        (0..5)
-            .map(|_| {
-                let started = std::time::Instant::now();
-                let result = ImageParser::new().process(&input);
-                assert_eq!(result.new_images.len(), 1);
-                started.elapsed()
-            })
-            .min()
-            .unwrap()
+    let make = |width: usize| {
+        let mut payload = b"#0;2;100;0;0#0".to_vec();
+        payload.extend(std::iter::repeat_n(b'~', width));
+        let plan = sixel_plan::sixel_plan(&payload);
+        assert_eq!(plan.extent(), (width, 6));
+        assert!(
+            plan.size_at.is_some(),
+            "width {width} should be pre-sized before its first growth"
+        );
+        [b"\x1bPq".as_slice(), &payload, b"\x1b\\"].concat()
     };
-    let narrow = decode(20_000);
-    let wide = decode(40_000);
+    let narrow_input = make(10_000);
+    let wide_input = make(40_000);
+    let time_one = |input: &[u8]| {
+        let started = std::time::Instant::now();
+        let result = ImageParser::new().process(input);
+        assert_eq!(result.new_images.len(), 1);
+        started.elapsed()
+    };
+    let mut narrow = std::time::Duration::MAX;
+    let mut wide = std::time::Duration::MAX;
+    for _ in 0..5 {
+        narrow = narrow.min(time_one(&narrow_input));
+        wide = wide.min(time_one(&wide_input));
+    }
     assert!(
-        wide < narrow * 3,
-        "20000 wide: {narrow:?}, 40000 wide: {wide:?}"
+        wide < narrow * 8,
+        "10000 wide: {narrow:?}, 40000 wide: {wide:?}"
     );
 }
