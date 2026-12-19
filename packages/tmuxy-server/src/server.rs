@@ -174,6 +174,9 @@ fn resolve_allowed_hosts(flag: Vec<String>) -> Vec<String> {
 fn prepare() {
     match tmuxy_core::host::prepare::prepare() {
         Ok(prepared) => {
+            if let Some(warning) = &prepared.tmux_warning {
+                eprintln!("tmuxy server: warning: {warning}");
+            }
             for warning in &prepared.config_warnings {
                 eprintln!("tmuxy server: config warning: {warning}");
             }

@@ -37,7 +37,11 @@
 
 mod caps;
 
-pub use caps::{parse_version, TmuxCaps};
+#[cfg(test)]
+pub(crate) use caps::warn_old_tmux_with;
+pub use caps::{
+    parse_version, version_warning, warn_old_tmux_once, TmuxCaps, RECOMMENDED_TMUX_VERSION,
+};
 
 use std::sync::LazyLock;
 

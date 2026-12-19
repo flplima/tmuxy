@@ -86,6 +86,7 @@ impl StateAggregator {
 
         if let Some(version) = self.markers.version_read(marker_line) {
             self.caps = crate::tmux_compat::TmuxCaps::from_version(version);
+            crate::tmux_compat::warn_old_tmux_once(version);
             return ProcessEventResult::default();
         }
 

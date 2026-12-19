@@ -65,7 +65,9 @@ impl fmt::Display for TmuxCheckError {
 
 impl std::error::Error for TmuxCheckError {}
 
-pub use crate::tmux_compat::parse_version;
+pub use crate::tmux_compat::{
+    parse_version, version_warning, warn_old_tmux_once, RECOMMENDED_TMUX_VERSION,
+};
 
 /// A build that reports no number is given the benefit of the doubt.
 fn judge(binary: &str, output: &str) -> Result<String, TmuxCheckError> {
@@ -147,5 +149,51 @@ mod tests {
         .to_string();
         assert!(message.contains("could not find it"), "{message}");
         assert!(message.contains("brew install tmux"), "{message}");
+    }
+
+    #[test]
+    fn tmux_below_3_3_warns_about_remain_on_exit_and_is_still_accepted() {
+        for raw in ["tmux 3.2a\n", "tmux 3.2", "3.2a", "3.2"] {
+            let warning = version_warning(raw).expect("expected warning for tmux < 3.3");
+            assert!(warning.contains("remain-on-exit"), "{raw}: {warning}");
+            assert!(warning.contains("3.3"), "{raw}: {warning}");
+            assert!(!warning.contains("tmux tmux"), "{raw}: {warning}");
+        }
+        assert_eq!(judge("tmux", "tmux 3.2a"), Ok("tmux 3.2a".into()));
+        assert_eq!(judge("tmux", "tmux 3.2"), Ok("tmux 3.2".into()));
+    }
+
+    #[test]
+    fn tmux_3_3_or_newer_and_unnumbered_builds_produce_no_warning() {
+        for raw in [
+            "tmux 3.3",
+            "3.3",
+            "tmux 3.3a",
+            "3.3a",
+            "tmux 3.7a",
+            "3.7a",
+            "tmux next-3.8",
+            "tmux 3.3-rc",
+            "tmux master",
+            "master",
+            "tmux openbsd-7.4",
+            "",
+        ] {
+            assert_eq!(version_warning(raw), None, "{raw}");
+        }
+    }
+
+    #[test]
+    fn repeat_attach_warnings_fire_only_once() {
+        use std::sync::atomic::AtomicBool;
+        let guard = AtomicBool::new(false);
+        assert_eq!(crate::tmux_compat::warn_old_tmux_with(&guard, "3.3a"), None);
+        assert_eq!(crate::tmux_compat::warn_old_tmux_with(&guard, "3.7a"), None);
+        let first = crate::tmux_compat::warn_old_tmux_with(&guard, "3.2a")
+            .expect("first < 3.3 attach must warn");
+        assert!(first.contains("remain-on-exit"), "{first}");
+        assert!(first.contains("3.3"), "{first}");
+        assert_eq!(crate::tmux_compat::warn_old_tmux_with(&guard, "3.2a"), None);
+        assert_eq!(crate::tmux_compat::warn_old_tmux_with(&guard, "3.2"), None);
     }
 }
