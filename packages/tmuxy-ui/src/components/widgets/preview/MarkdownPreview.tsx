@@ -22,7 +22,9 @@ import { DEFAULT_FONT_SIZE, rowHeightAt, terminalFontPx } from '../../../infra/f
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { DiagramBlock } from './DiagramBlock';
+import { EMIT_MAX_BYTES, EMIT_RATE, emitBudget } from './previewBridge';
 import { MARKDOWN_ID_PREFIX, rehypeSanitizeRawHtml } from './sanitizeMarkdownHtml';
+import { asciiJson } from '../../../domain/textEscapes';
 import { useKeyedRequest } from './useKeyedRequest';
 import { useBindingOwnsKey } from '../../../machines/appHooks';
 import { isRealFormControl } from '../../../machines/actors/keyboard/keyFormatting';
@@ -468,7 +470,14 @@ export function MarkdownPreview({
   onLineRef.current = onLine;
   usePagerKeys(scrollRef, active);
 
-  const reporter = useMemo(() => createThrottledReporter((json) => onLineRef.current?.(json)), []);
+  const reporter = useMemo(() => {
+    const takeEmit = emitBudget(EMIT_RATE.burst, EMIT_RATE.perSecond, () => performance.now());
+    return createThrottledReporter((json) => {
+      const line = asciiJson(json);
+      if (line.length > EMIT_MAX_BYTES || !takeEmit()) return;
+      onLineRef.current?.(line);
+    });
+  }, []);
   useEffect(() => () => reporter.dispose(), [reporter]);
 
   const rendering = useMemo(

@@ -288,10 +288,14 @@ export function interruptOrEof(pane: PaneId): string {
  * paste's own carriage return (a `send-keys Enter` would reach every pane of
  * a synchronized window), to that pane alone.
  */
+export const PREVIEW_LINE_MAX_BYTES = 16 * 1024;
+
 export function previewLine(to: PaneId, json: string): string {
   if (!/^%\d+$/.test(to)) return '';
+  const line = asciiJson(json);
+  if (line.length > PREVIEW_LINE_MAX_BYTES) return '';
   const buffer = `tmuxy-preview-${to.slice(1)}`;
-  const commands = staged(buffer, `${asciiJson(json)}\n`);
+  const commands = staged(buffer, `${line}\n`);
   const send = `paste-buffer -d -b ${buffer} -t ${to}`;
   const refuse = `delete-buffer -b ${buffer}`;
   commands.push(`if-shell -F -t ${to} '${PANE_PREVIEWS}' { ${send} } { ${refuse} }`);

@@ -219,6 +219,24 @@ fn a_page_is_sandboxed_and_offline_unless_opened_with_net() {
         online.contains("img-src data: blob: https: http:"),
         "{online}"
     );
+
+    let staged = StagedPage {
+        html: String::new(),
+        csp: offline,
+    };
+    let headers = staged.headers();
+    assert!(
+        headers
+            .iter()
+            .any(|(k, v)| *k == "X-DNS-Prefetch-Control" && v == "off"),
+        "{headers:?}"
+    );
+    assert!(
+        headers
+            .iter()
+            .any(|(k, v)| *k == "Referrer-Policy" && v == "no-referrer"),
+        "{headers:?}"
+    );
 }
 
 #[test]
