@@ -3,6 +3,7 @@
  */
 
 const {
+  afterFrames,
   waitForLayoutSettled,
   getCellSize,
   describeE2E,
@@ -415,4 +416,99 @@ describeE2E('Scenario 4g: Drag a pane onto the tab strip', {}, (ctx) => {
     );
     expect(await page.$('.tab-new-drop')).toBeNull();
   }, 150000);
+});
+
+// ==================== Scenario 4k: Swap two panes by dragging ====================
+
+describeE2E('Scenario 4k: Swap two panes by dragging', {}, (ctx) => {
+  test('drag a pane onto another: resting swaps both panes, and their drawn boxes trade places', async () => {
+    await ctx.setupPage();
+    const page = ctx.page;
+
+    await splitPaneKeyboard(page, 'vertical');
+    await waitForPaneCount(page, 2);
+    await waitForLayoutSettled(page);
+
+    const tabId = await page.evaluate(() => window.app.view().activeTabId);
+    const [leftPane, rightPane] = tmuxPanes(tabId).sort((a, b) => a.left - b.left);
+    expect(leftPane.left).toBeLessThan(rightPane.left);
+
+    const paneRect = (id) =>
+      page.evaluate((paneId) => {
+        const r = document
+          .querySelector(`.pane-container [data-pane-id="${paneId}"]`)
+          ?.getBoundingClientRect();
+        return r
+          ? {
+              left: Math.round(r.left),
+              top: Math.round(r.top),
+              width: Math.round(r.width),
+              height: Math.round(r.height),
+            }
+          : null;
+      }, id);
+    const expectVisible = (r) => {
+      expect(r.width).toBeGreaterThan(50);
+      expect(r.height).toBeGreaterThan(50);
+    };
+
+    const leftBefore = await paneRect(leftPane.id);
+    const rightBefore = await paneRect(rightPane.id);
+    expectVisible(leftBefore);
+    expectVisible(rightBefore);
+    expect(leftBefore.left).toBeLessThan(rightBefore.left);
+
+    const header = await page.evaluate((id) => {
+      const r = document
+        .querySelector(`.pane-layout-item[data-pane-id="${id}"] .pane-header`)
+        .getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }, leftPane.id);
+
+    // Drag the left header past threshold, then rest on the right pane body.
+    await page.mouse.move(header.x, header.y);
+    await page.mouse.down();
+    await afterFrames(page, 2);
+    await page.mouse.move(header.x + 12, header.y + 4);
+    await waitForCondition(
+      page,
+      () => page.evaluate(() => document.querySelector('.pane-dragging') !== null),
+      5000,
+      'the pane drag to start',
+    );
+
+    await page.mouse.move(
+      rightBefore.left + rightBefore.width / 2,
+      rightBefore.top + rightBefore.height / 2,
+    );
+    await waitForCondition(
+      page,
+      () => {
+        const panes = tmuxPanes(tabId);
+        const moved = panes.find((p) => p.id === leftPane.id);
+        const other = panes.find((p) => p.id === rightPane.id);
+        return !!moved && !!other && moved.left > other.left;
+      },
+      8000,
+      'resting on the right pane to swap both panes in tmux',
+    );
+
+    await page.mouse.up();
+    await waitForCondition(
+      page,
+      () => page.evaluate(() => document.querySelector('.pane-dragging') === null),
+      5000,
+      'the drag state to clear on release',
+    );
+    await waitForLayoutSettled(page);
+
+    const leftAfter = await paneRect(leftPane.id);
+    const rightAfter = await paneRect(rightPane.id);
+    expectVisible(leftAfter);
+    expectVisible(rightAfter);
+    expect(leftAfter.left).toBeGreaterThan(rightAfter.left);
+    expect(Math.abs(leftAfter.left - rightBefore.left)).toBeLessThanOrEqual(4);
+    expect(Math.abs(rightAfter.left - leftBefore.left)).toBeLessThanOrEqual(4);
+    await assertLayoutInvariants(page);
+  }, 120000);
 });
