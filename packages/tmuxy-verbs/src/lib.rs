@@ -136,16 +136,25 @@ pub enum Verb {
     NotHere(Vec<String>),
 }
 
-/// Parse `argv` with clap. When parsing fails and `--json` appeared before
-/// `--`, answer `{"ok":false,"error":...,"code":2}` on stdout and exit 2;
-/// help and version still print normally and exit 0.
+/// Parse `argv` with clap. User-facing verb subcommands present `tmuxy` (or
+/// `tmuxy pane` for `group`) as the program name in help and usage lines.
+/// When parsing fails and `--json` appeared before `--`, answer
+/// `{"ok":false,"error":...,"code":2}` on stdout and exit 2; help and version
+/// still print normally and exit 0.
 pub fn parse_or_exit<P, I, T>(argv: I) -> P
 where
     P: clap::Parser,
     I: IntoIterator<Item = T>,
     T: Into<std::ffi::OsString>,
 {
-    let args: Vec<std::ffi::OsString> = argv.into_iter().map(Into::into).collect();
+    let mut args: Vec<std::ffi::OsString> = argv.into_iter().map(Into::into).collect();
+    if let Some(bin) = args
+        .get(1)
+        .and_then(|s| s.to_str())
+        .and_then(verb_display_bin)
+    {
+        args[0] = std::ffi::OsString::from(bin);
+    }
     match P::try_parse_from(&args) {
         Ok(parsed) => parsed,
         Err(err) => {
@@ -155,6 +164,16 @@ where
             let message = clap_error_message(&err);
             cli_json::Answer::new(true).exit(cli_json::EXIT_USAGE, &message);
         }
+    }
+}
+
+/// The command prefix a user types before a clap verb subcommand.
+fn verb_display_bin(subcommand: &str) -> Option<&'static str> {
+    match subcommand {
+        "group" => Some("tmuxy pane"),
+        "trace" | "session" | "agent" | "plugin" | "config" | "keymap" | "ui" | "preset"
+        | "skill" => Some("tmuxy"),
+        _ => None,
     }
 }
 

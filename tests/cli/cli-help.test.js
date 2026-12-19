@@ -77,4 +77,14 @@ describe('CLI help output', () => {
     expect(exitCode).toBe(0);
     expect(stdout.trim()).toBe('mock-server-started run -- --help');
   });
+
+  test('open --help names tmuxy open, widget preview --help names tmuxy widget preview', () => {
+    const open = runCLI(['open', '--help']);
+    expect(open.exitCode).toBe(0);
+    expect(open.stdout.startsWith('Usage: tmuxy open ')).toBe(true);
+
+    const preview = runCLI(['widget', 'preview', '--help']);
+    expect(preview.exitCode).toBe(0);
+    expect(preview.stdout.startsWith('Usage: tmuxy widget preview ')).toBe(true);
+  });
 });

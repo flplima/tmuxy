@@ -98,7 +98,7 @@ Options:
 ```text
 Snapshot a running session now (the autosave does this on every change)
 
-Usage: tmuxy-server session save [OPTIONS] [NAME]
+Usage: tmuxy session save [OPTIONS] [NAME]
 
 Arguments:
   [NAME]  The session. Defaults to `TMUXY_SESSION`, then `tmuxy`
@@ -114,7 +114,7 @@ Options:
 ```text
 Rebuild a session from its latest snapshot. Refuses a running session
 
-Usage: tmuxy-server session restore [OPTIONS] <NAME>
+Usage: tmuxy session restore [OPTIONS] <NAME>
 
 Arguments:
   <NAME>
@@ -130,7 +130,7 @@ Options:
 ```text
 The sessions that have a snapshot, and when it was taken
 
-Usage: tmuxy-server session snapshots [OPTIONS]
+Usage: tmuxy session snapshots [OPTIONS]
 
 Options:
       --json  Answer in JSON
@@ -142,7 +142,7 @@ Options:
 ```text
 Delete a session's snapshots. A running session keeps running unless `--force`, which kills it first
 
-Usage: tmuxy-server session forget [OPTIONS] <NAME>
+Usage: tmuxy session forget [OPTIONS] <NAME>
 
 Arguments:
   <NAME>

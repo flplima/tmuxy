@@ -32,7 +32,8 @@ set -euo pipefail
 source "${0%/*}/_lib"
 
 usage() {
-  sed -n '4,10p' "$0" | sed 's/^# \{0,1\}//'
+  printf 'Usage: %s [--net] [--no-theme] [file]\n' "${PREVIEW_PROG:-tmuxy widget preview}"
+  sed -n '5,10p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 NET=""
