@@ -300,10 +300,12 @@ fn install_path(dirs: &Layout, path: &Path, answer: &Answer, json: bool) -> Outc
     let manifest = load_manifest(&root)?;
     if let Some(existing) = registry.get(&manifest.name) {
         if existing.kind == Kind::Linked && existing.root == root {
+            admissible(&registry, &manifest, &root, Some(&manifest.name))?;
+            tmuxy_core::plugins::refresh(dirs);
             say(
                 json,
                 format!(
-                    "{} is already linked from {}",
+                    "{} is already linked from {}; refreshed",
                     manifest.name,
                     root.display()
                 ),
