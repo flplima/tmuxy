@@ -30,6 +30,7 @@ pub(in crate::mcp) enum SplitDirection {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(in crate::mcp) struct SplitArgs {
     pane: Option<String>,
     #[serde(default)]
@@ -76,6 +77,7 @@ pub(in crate::mcp) async fn pane_split(
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(in crate::mcp) struct SendArgs {
     pane: String,
     keys: Vec<String>,
@@ -135,6 +137,7 @@ pub(in crate::mcp) enum Backdrop {
 }
 
 #[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
 pub(in crate::mcp) struct FloatArgs {
     pub command: Option<String>,
     #[serde(default)]
@@ -228,6 +231,7 @@ async fn open_float(
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(in crate::mcp) struct TabArgs {
     pub name: Option<String>,
     pub command: Option<String>,
@@ -268,6 +272,7 @@ pub(in crate::mcp) async fn tab_create(tmux: &Tmux, args: TabArgs) -> Result<Val
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(in crate::mcp) struct PreviewArgs {
     path: String,
     #[serde(default)]
@@ -332,6 +337,7 @@ pub(in crate::mcp) async fn open_preview(
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(in crate::mcp) struct KillArgs {
     pane: String,
     /// Close it even while it says it is busy.

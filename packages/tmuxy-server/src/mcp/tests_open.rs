@@ -84,3 +84,32 @@ async fn an_mcp_preview_opens_in_a_float() {
     .await;
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// Every property advertised in a tool's schema is accepted by its parser, so
+/// `deny_unknown_fields` never rejects a documented argument.
+#[test]
+fn every_schema_property_is_accepted_by_its_tool_parser() {
+    for tool in tools::listed(false) {
+        let name = tool["name"].as_str().unwrap();
+        let props = tool["inputSchema"]["properties"].as_object().unwrap();
+        let mut full = serde_json::Map::new();
+        for (key, spec) in props {
+            let sample = if let Some(first) = spec["enum"].as_array().and_then(|a| a.first()) {
+                first.clone()
+            } else {
+                match spec["type"].as_str().unwrap() {
+                    "string" => json!("sample"),
+                    "integer" => json!(1),
+                    "boolean" => json!(true),
+                    "array" => json!(["Enter"]),
+                    other => panic!("unexpected type {other} on {name}.{key}"),
+                }
+            };
+            full.insert(key.clone(), sample);
+        }
+        assert!(
+            tools::parse(name, &Value::Object(full)).is_ok(),
+            "{name} rejected its own schema properties"
+        );
+    }
+}

@@ -14,13 +14,17 @@ mod schemas;
 
 #[cfg(test)]
 pub(super) use open::{
-    float_spec, kill_refusal, preview_path, split_command, tab_command, FloatArgs, FloatPosition,
-    SplitDirection, TabArgs,
+    float_spec, kill_refusal, preview_path, split_command, tab_command, FloatPosition,
+    SplitDirection,
 };
-use open::{open_preview, pane_float, pane_kill, pane_send_keys, pane_split, tab_create};
+use open::{
+    open_preview, pane_float, pane_kill, pane_send_keys, pane_split, tab_create, KillArgs,
+    PreviewArgs, SendArgs, SplitArgs,
+};
+pub(super) use open::{FloatArgs, TabArgs};
 #[cfg(test)]
 pub(super) use read::{find_on_screen, screen_pattern, trim_screen};
-use read::{pane_capture, pane_list, pane_wait_for, status};
+use read::{pane_capture, pane_list, pane_wait_for, status, CaptureArgs, PaneListArgs, WaitArgs};
 use schemas::*;
 
 use super::tmux::Tmux;
@@ -177,41 +181,85 @@ pub(super) fn find(name: &str, read_only: bool) -> Option<&'static Tool> {
         .find(|tool| tool.name == name && !(read_only && tool.changes))
 }
 
-pub(super) async fn call(
-    tool: &Tool,
-    state: &Arc<AppState>,
-    caller: &Caller,
-    arguments: &Value,
-) -> Result<Value, CommandError> {
-    let tmux = Tmux::attach(state, &caller.session).await?;
-    run(tool.name, &tmux, caller, arguments).await
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EmptyArgs {}
+
+pub(super) enum ParsedCall {
+    Status,
+    PaneList(PaneListArgs),
+    TabList,
+    PaneCapture(CaptureArgs),
+    PaneWaitFor(WaitArgs),
+    PaneSplit(SplitArgs),
+    PaneSendKeys(SendArgs),
+    PaneFloat(FloatArgs),
+    TabCreate(TabArgs),
+    OpenPreview(PreviewArgs),
+    PaneKill(KillArgs),
 }
 
+pub(super) fn parse(name: &str, arguments: &Value) -> Result<ParsedCall, String> {
+    match name {
+        "status" => {
+            let _: EmptyArgs = args(arguments)?;
+            Ok(ParsedCall::Status)
+        }
+        "pane_list" => Ok(ParsedCall::PaneList(args(arguments)?)),
+        "tab_list" => {
+            let _: EmptyArgs = args(arguments)?;
+            Ok(ParsedCall::TabList)
+        }
+        "pane_capture" => Ok(ParsedCall::PaneCapture(args(arguments)?)),
+        "pane_wait_for" => Ok(ParsedCall::PaneWaitFor(args(arguments)?)),
+        "pane_split" => Ok(ParsedCall::PaneSplit(args(arguments)?)),
+        "pane_send_keys" => Ok(ParsedCall::PaneSendKeys(args(arguments)?)),
+        "pane_float" => Ok(ParsedCall::PaneFloat(args(arguments)?)),
+        "tab_create" => Ok(ParsedCall::TabCreate(args(arguments)?)),
+        "open_preview" => Ok(ParsedCall::OpenPreview(args(arguments)?)),
+        "pane_kill" => Ok(ParsedCall::PaneKill(args(arguments)?)),
+        _ => Err(format!("unknown tool: {name}")),
+    }
+}
+
+pub(super) async fn call(
+    parsed: ParsedCall,
+    state: &Arc<AppState>,
+    caller: &Caller,
+) -> Result<Value, CommandError> {
+    let tmux = Tmux::attach(state, &caller.session).await?;
+    exec(parsed, &tmux, caller).await
+}
+
+#[cfg(test)]
 pub(super) async fn run(
     name: &str,
     tmux: &Tmux,
     caller: &Caller,
     arguments: &Value,
 ) -> Result<Value, CommandError> {
-    match name {
-        "status" => status(tmux, caller).await,
-        "pane_list" => pane_list(tmux, args(arguments)?).await,
-        "tab_list" => Ok(json!({ "tabs": tmux.tabs().await? })),
-        "pane_capture" => pane_capture(tmux, args(arguments)?).await,
-        "pane_wait_for" => pane_wait_for(tmux, args(arguments)?).await,
-        "pane_split" => pane_split(tmux, args(arguments)?).await,
-        "pane_send_keys" => pane_send_keys(tmux, caller, args(arguments)?).await,
-        "pane_float" => pane_float(tmux, args(arguments)?).await,
-        "tab_create" => tab_create(tmux, args(arguments)?).await,
-        "open_preview" => open_preview(tmux, args(arguments)?).await,
-        "pane_kill" => pane_kill(tmux, args(arguments)?).await,
-        _ => Err(CommandError::invalid(format!("unknown tool: {name}"))),
+    let parsed = parse(name, arguments).map_err(CommandError::invalid)?;
+    exec(parsed, tmux, caller).await
+}
+
+async fn exec(parsed: ParsedCall, tmux: &Tmux, caller: &Caller) -> Result<Value, CommandError> {
+    match parsed {
+        ParsedCall::Status => status(tmux, caller).await,
+        ParsedCall::PaneList(a) => pane_list(tmux, a).await,
+        ParsedCall::TabList => Ok(json!({ "tabs": tmux.tabs().await? })),
+        ParsedCall::PaneCapture(a) => pane_capture(tmux, a).await,
+        ParsedCall::PaneWaitFor(a) => pane_wait_for(tmux, a).await,
+        ParsedCall::PaneSplit(a) => pane_split(tmux, a).await,
+        ParsedCall::PaneSendKeys(a) => pane_send_keys(tmux, caller, a).await,
+        ParsedCall::PaneFloat(a) => pane_float(tmux, a).await,
+        ParsedCall::TabCreate(a) => tab_create(tmux, a).await,
+        ParsedCall::OpenPreview(a) => open_preview(tmux, a).await,
+        ParsedCall::PaneKill(a) => pane_kill(tmux, a).await,
     }
 }
 
-fn args<T: for<'de> Deserialize<'de>>(arguments: &Value) -> Result<T, CommandError> {
-    serde_json::from_value(arguments.clone())
-        .map_err(|e| CommandError::invalid(format!("invalid arguments: {e}")))
+fn args<T: for<'de> Deserialize<'de>>(arguments: &Value) -> Result<T, String> {
+    serde_json::from_value(arguments.clone()).map_err(|e| format!("invalid arguments: {e}"))
 }
 
 fn timeout(seconds: Option<u64>, default: Duration, max: Duration) -> Duration {

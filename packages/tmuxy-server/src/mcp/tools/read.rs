@@ -32,6 +32,7 @@ pub(in crate::mcp) async fn status(tmux: &Tmux, caller: &Caller) -> Result<Value
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(in crate::mcp) struct PaneListArgs {
     tab: Option<String>,
 }
@@ -52,6 +53,7 @@ pub(in crate::mcp) async fn pane_list(
 pub(in crate::mcp) const MAX_SCROLLBACK: u32 = 10_000;
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(in crate::mcp) struct CaptureArgs {
     pane: Option<String>,
     #[serde(default)]
@@ -119,6 +121,7 @@ pub(in crate::mcp) async fn pane_capture(
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(in crate::mcp) struct WaitArgs {
     pane: Option<String>,
     pattern: String,
