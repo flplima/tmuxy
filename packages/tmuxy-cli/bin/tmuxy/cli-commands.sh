@@ -34,6 +34,21 @@ _tab_t() {
   TAB_T=" -t $(shquote "$TAB_ID")"
 }
 
+# Resolve TAB_ID to its `@N` window id for `--json` output when it is empty
+# (the caller's current tab) or a non-id target such as a window index (`2`).
+_tab_id_for_json() {
+  [ "$JSON_OUT" = true ] || return 0
+  case "$TAB_ID" in
+    @[0-9]*) return 0 ;;
+  esac
+  local target="${TAB_ID:-${TMUX_PANE:-}}" resolved="" rc=0
+  resolved="$(_tmux_read display-message -p ${target:+-t "$target"} '#{window_id}' 2>/dev/null)" || rc=$?
+  _exit_if_no_server "$rc"
+  case "$resolved" in
+    @[0-9]*) TAB_ID="$resolved" ;;
+  esac
+}
+
 # --- Tab subcommands ---
 
 cmd_tab() {
@@ -98,6 +113,7 @@ cmd_tab() {
         esac
       done
       _tab_t "$target"
+      _tab_id_for_json
       _guard_close "$TAB_ID" "" "$force"
       # The killed tab's parked group members are left in the stash, so the
       # sweep goes in the same command list: a `tab kill` of the caller's own
@@ -111,8 +127,10 @@ cmd_tab() {
         --help|-h) echo "Usage: tmuxy tab select <index|@id|name>"; return ;;
         "") _die_usage "tab index, @id or name required" ;;
       esac
+      [ $# -eq 1 ] || _die_usage "one tab only: '$1' and '$2'"
       _tab_t "$1"
       _mutate "select-window$TAB_T"
+      _tab_id_for_json
       _done "tabId=$(json_string "$TAB_ID")"
       ;;
 
