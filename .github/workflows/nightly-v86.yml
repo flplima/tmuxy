@@ -199,10 +199,11 @@ jobs:
           if-no-files-found: ignore
 
   # One issue is kept open and commented on, rather than a new one every
-  # night, and only for what the ledger says is a defect. A night with nothing
-  # to report closes it (bin/ci/nightly-issue); a manual run counts, since
-  # re-running the sweep after a fix is how one is confirmed. Only a scheduled
-  # night opens the issue or enters the ledger's history.
+  # night, and only for what the ledger says is a defect. Three consecutive
+  # clean runs (no report and no one-off flakes) close it
+  # (bin/ci/nightly-issue); a manual run counts, since re-running the sweep
+  # after a fix is how one is confirmed. Only a scheduled night opens the issue
+  # or enters the ledger's history.
   report:
     needs: [sweep, deterministic, reconfirm-v86, reconfirm-deterministic]
     if: always()
@@ -289,7 +290,7 @@ jobs:
         run: BODY="$(cat "$RUNNER_TEMP/report.md")" bin/ci/nightly-issue report "Nightly v86 sweep is failing"
 
       - name: Close the tracking issue
-        if: steps.ledger.outputs.report == 'false'
+        if: steps.ledger.outputs.clean == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}

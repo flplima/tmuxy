@@ -74,6 +74,16 @@ describe('ledger', () => {
     expect(result.recurring).toEqual([{ id: 'theme', nights: 2 }]);
   });
 
+  it('counts an earlier confirmed failure toward recurring flakes within the window', () => {
+    const result = ledger([
+      night([['theme', 'flaky']]),
+      night([['theme', 'pass']]),
+      night([['theme', 'confirmed']]),
+    ]);
+    expect(result.report).toBe(true);
+    expect(result.recurring).toEqual([{ id: 'theme', nights: 2 }]);
+  });
+
   it('forgets a flake older than the window', () => {
     const nights = [night([['theme', 'flaky']])];
     for (let i = 0; i < 7; i++) nights.push(night([['theme', 'pass']]));

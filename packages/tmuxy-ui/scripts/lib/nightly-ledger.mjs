@@ -59,11 +59,16 @@ export function ledger(nights, { window = 7, recurAt = 2 } = {}) {
   const recurring = flakyTonight
     .map((id) => ({
       id,
-      nights: recent.filter((night) => night.get(id) === 'flaky').length,
+      nights: recent.filter((night) => {
+        const v = night.get(id);
+        return v === 'flaky' || v === 'confirmed';
+      }).length,
     }))
     .filter((r) => r.nights >= recurAt);
+  const report = confirmed.length > 0 || recurring.length > 0;
   return {
-    report: confirmed.length > 0 || recurring.length > 0,
+    report,
+    clean: !report && flakyTonight.length === 0,
     confirmed: confirmed.sort(),
     recurring: recurring.sort((a, b) => a.id.localeCompare(b.id)),
     flakyTonight: flakyTonight.sort(),

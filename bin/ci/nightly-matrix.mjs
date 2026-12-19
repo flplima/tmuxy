@@ -258,9 +258,11 @@ export function decide({ records, expect = [], soft = [], history = [] }) {
   const oneOff = rules.flakyTonight.filter((id) => !reported.has(id)).map(entry(blocking));
 
   const fail = confirmed.length + recurring.length + several.length > 0;
+  const report = fail || head.length > 0;
   return {
-    report: fail || head.length > 0,
+    report,
     fail,
+    clean: !report && oneOff.length === 0,
     confirmed,
     recurring,
     several,
@@ -404,8 +406,8 @@ function reportCommand(args) {
     console.log(`${label}: ${entries.length || 'none'}`);
     for (const line of list(entries, entryLine)) console.log(line);
   }
-  console.log(`report: ${result.report}, fail: ${result.fail}`);
-  output({ report: result.report, fail: result.fail });
+  console.log(`report: ${result.report}, fail: ${result.fail}, clean: ${result.clean}`);
+  output({ report: result.report, fail: result.fail, clean: result.clean });
 }
 
 const COMMANDS = {
