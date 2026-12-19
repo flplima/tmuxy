@@ -398,6 +398,7 @@ impl Default for StateAggregator {
 
 mod border_row;
 mod command_response;
+mod current_window;
 mod delta_emit;
 mod events;
 pub(crate) mod hidden_panes;
@@ -410,6 +411,7 @@ mod step_and_output;
 mod window_state;
 
 use command_response::ReplyInFlight;
+pub use current_window::CurrentWindow;
 pub use markers::{
     control_mode_lines, Markers, BUFFER_BEGIN_MARKER, BUFFER_END_MARKER, CAPTURE_BEGIN_MARKER,
     CAPTURE_END_MARKER, LIST_BEGIN_MARKER, LIST_END_MARKER, REPLY_BEGIN_MARKER, REPLY_END_MARKER,

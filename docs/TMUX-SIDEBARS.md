@@ -37,7 +37,7 @@ Creating a chrome window is one atomic tmux command list: `split-window ; break-
 
 **Open state.** Because closing a column keeps its pane, the window's existence no longer means "shown": a client derives open = window exists ∧ not `@tmuxy-sidebar-hidden`. Closing sets the option, reopening unsets it, so the choice survives a reload and is the same in every client.
 
-**Keyboard contract while a column has the keyboard.** Plain keys and non-binding chords stay in the column (the tree swallows them; the dock's pane receives them, Escape included). Prefix bindings and root bindings still run, and they act on the _tab grid_ — tmux cannot make a chrome window current without blanking the tab, so `prefix %` with the dock focused splits the tab's active pane, not the dock. Leaving a column is Ctrl+h / Ctrl+l (or `l`/`q` in the tree), a click on a pane, or `tmuxy nav`.
+**Keyboard contract while a column has the keyboard.** Plain keys and non-binding chords stay in the column (the tree swallows them; the dock's pane receives them, Escape included). Prefix bindings and root bindings still run, and they act on the _tab grid_ — tmux cannot make a chrome window current without blanking the tab, so `prefix %` with the dock focused splits the tab's active pane, not the dock. Should anything else make one current (`next-window` typed in a pane, a user's binding, a script), the monitor selects a tab again at once: the tab a float is drawn over, else the one current before (M17 in [INVARIANTS-MONITOR.md](INVARIANTS-MONITOR.md)). Leaving a column is Ctrl+h / Ctrl+l (or `l`/`q` in the tree), a click on a pane, or `tmuxy nav`.
 
 ### Sends into another pane (`tmuxy pane send -t`)
 
