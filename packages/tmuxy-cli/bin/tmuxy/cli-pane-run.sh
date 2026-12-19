@@ -282,7 +282,7 @@ EOF
 }
 
 cmd_pane_capture() {
-  local target="" trim=false flags=(-p) format=text
+  local target="" trim=false unwrap=false flags=(-p) format=text
   while [ $# -gt 0 ]; do
     case "$1" in
       --help|-h)
@@ -297,7 +297,7 @@ EOF
         ;;
       -t) [ -n "${2:-}" ] || _die_usage "-t needs a pane or label"; target="$2"; shift 2 ;;
       --trim) trim=true; shift ;;
-      --unwrap) flags+=(-J); shift ;;
+      --unwrap) unwrap=true; flags+=(-J); shift ;;
       --format)
         case "${2:-}" in
           text|vt|html) format="$2" ;;
@@ -315,6 +315,11 @@ EOF
   content=$(_or_refused _tmux_read capture-pane "${flags[@]}" ${PANE_ID:+-t "$PANE_ID"}) || exit $?
   if $trim; then
     content=$(printf '%s\n' "$content" | awk '{ sub(/[ \t]+$/, ""); line[NR] = $0; if ($0 != "") last = NR } END { for (i = 1; i <= last; i++) print line[i] }')
+  elif $unwrap; then
+    # tmux's `-J` joins wrapped lines and also preserves trailing spaces;
+    # strip them so `--unwrap` matches default capture-pane while keeping
+    # blank lines unless `--trim` is also passed.
+    content=$(printf '%s\n' "$content" | awk '{ sub(/[ ]+$/, ""); print }')
   fi
   if [ "$format" = html ]; then
     find_server_cmd || exit 1
