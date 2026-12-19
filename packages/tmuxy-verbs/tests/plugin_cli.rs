@@ -408,3 +408,48 @@ exit 0
         "missing error field: {wait_json}"
     );
 }
+
+#[test]
+fn reinstalling_a_linked_plugin_refreshes_updated_manifest_keys() {
+    let s = Scratch::new("linked-refresh");
+    let dir = s.path("home/dev-plug");
+    std::fs::create_dir_all(dir.join("bin")).unwrap();
+    std::fs::write(dir.join("bin/run"), RUN_SCRIPT).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir.join("bin/run"), std::fs::Permissions::from_mode(0o755))
+            .unwrap();
+    }
+    let with_key = |key: &str| {
+        format!(
+            "{}\n[[keys]]\nkey = \"{key}\"\naction = \"run\"\n",
+            manifest("dev-plug", "")
+        )
+    };
+    std::fs::write(dir.join("tmuxy-plugin.toml"), with_key("M-F7")).unwrap();
+
+    let first = s.plugin(&["install", "--path", dir.to_str().unwrap(), "--yes"]);
+    assert!(first.status.success(), "{}", stderr(&first));
+
+    // Edit the linked manifest to change its key binding, then re-link.
+    std::fs::write(dir.join("tmuxy-plugin.toml"), with_key("M-F8")).unwrap();
+    let (tmux, log) = logging_tmux(&s, "linked-refresh.log");
+    let second = s.plugin_with(
+        &[
+            "install",
+            "--path",
+            dir.to_str().unwrap(),
+            "--yes",
+            "--json",
+        ],
+        &[("TMUX_BIN", tmux.as_path())],
+    );
+    assert!(second.status.success(), "{}", stderr(&second));
+
+    let tmux_log = std::fs::read_to_string(&log).unwrap_or_default();
+    assert!(
+        tmux_log.contains("M-F8") && tmux_log.contains("@tmuxy-plugins"),
+        "refresh did not run on already-linked install:\n{tmux_log}"
+    );
+}
