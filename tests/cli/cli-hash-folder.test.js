@@ -46,10 +46,23 @@ describe('a folder holding # is the folder tmux starts in', () => {
   test('stack new, in the folder of the pane it stacks on', () => {
     const { exitCode, tmuxCalls } = runCLI(['new', '%1'], {
       cli: STACK,
-      env: { MOCK_TMUX_PANE_PATH: '/tmp/a#Sb', MOCK_TMUX_WINDOW_ID: '@1' },
+      env: { MOCK_TMUX_PANE_PATH: '/tmp/a#Sb;', MOCK_TMUX_WINDOW_ID: '@1' },
     });
     expect(exitCode).toBe(0);
     const split = tmuxCalls.find((call) => call.args[0] === 'split-window');
-    expect(split.args).toEqual(['split-window', '-v', '-f', '-t', '%1', '-c', '/tmp/a##Sb']);
+    expect(split.args).toEqual(['split-window', '-v', '-f', '-t', '%1', '-c', '/tmp/a##Sb\\;']);
+  });
+
+  test('pane split and pane run read the named anchor pane cwd literally', () => {
+    const env = { ...IN_PANE_1, MOCK_TMUX_PANE_PATH: '/tmp/a#Sb;' };
+    const split = runCLI(['pane', 'split', '-h'], { env });
+    expect(split.exitCode).toBe(0);
+    expect(runShells(split.tmuxCalls)).toEqual([
+      `TMUX_PANE=%1 tmux -L ${SOCKET} splitw -h -t %1 -c '/tmp/a####Sb\\;' -P -F '##{pane_id}'`,
+    ]);
+
+    const run = runCLI(['pane', 'run', '--focus=false', '--', 'true'], { env });
+    expect(run.exitCode).toBe(0);
+    expect(runShells(run.tmuxCalls)[0]).toContain(" -c '/tmp/a####Sb\\;' ");
   });
 });

@@ -365,14 +365,23 @@ pub fn spawn(answer: &Answer, args: &SpawnArgs) -> Option<Spawned> {
         let _ = std::fs::remove_dir_all(&dir);
         answer.exit(EXIT_FAILED, &e.to_string());
     }
+    let explicit_cwd = args.cwd.as_deref().map(|dir| {
+        if dir.is_absolute() {
+            dir.to_path_buf()
+        } else {
+            std::env::current_dir()
+                .map(|base| base.join(dir))
+                .unwrap_or_else(|_| dir.to_path_buf())
+        }
+    });
     let layout = Layout::current();
     let placed = run_shell::tmux(
         &layout,
         &place_argv(
             args.place,
             &caller,
-            args.cwd.as_deref(),
-            &tmuxy_core::session::pane_path(&caller).unwrap_or_default(),
+            explicit_cwd.as_deref(),
+            &tmuxy_core::session::pane_cwd(&caller).unwrap_or_default(),
             args.focus,
             &script,
         ),

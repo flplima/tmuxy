@@ -153,7 +153,17 @@ cmd_pane_run() {
     flags="$flags$focus"
   fi
   [ -z "$ratio" ] || flags="$flags -l $ratio%"
-  [ -z "$cwd" ] || flags="$flags -c $(tmux_run_shell_format_arg "$cwd")"
+  if [ -n "$cwd" ]; then
+    case "$cwd" in
+      /*) ;;
+      *) [ ! -d "$cwd" ] || cwd="$(CDPATH='' cd -- "$cwd" && pwd)" ;;
+    esac
+    flags="$flags -c $(tmux_run_shell_format_arg "$cwd")"
+  else
+    local cwd_flag=""
+    cwd_flag="$(_pane_start_dir_flag "${TMUX_PANE:-}")" || exit $?
+    flags="$flags$cwd_flag"
+  fi
   local out pane_id
   out=$(_mutate "splitw$CALLER_T $flags -P -F '##{pane_id}' $(shquote "bash $dir/run.sh")$after") || exit $?
   pane_id=$(echo "$out" | grep -o '%[0-9]*' | tail -1 || true)

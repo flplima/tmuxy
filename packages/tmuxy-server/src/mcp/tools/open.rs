@@ -7,7 +7,7 @@ use tmuxy_core::paths::Layout;
 use tmuxy_core::plugins::guards::{self, Closing, ClosingPane, Objection};
 use tmuxy_core::plugins::manifest::GuardEvent;
 use tmuxy_core::tmux_command::NewTab;
-use tmuxy_core::{tmux_quote, CommandError, PaneId, PaneStateName};
+use tmuxy_core::{CommandError, PaneId, PaneStateName, TmuxLiteral};
 
 use super::super::tmux::{Pane, Tmux};
 use super::super::{ask, Caller};
@@ -51,9 +51,9 @@ pub(in crate::mcp) fn split_command(
     };
     let program = command
         .filter(|c| !c.trim().is_empty())
-        .map(|c| format!(" -- {}", tmux_quote(c)))
+        .map(|c| format!(" -- {}", TmuxLiteral::new(c).for_control_quoted()))
         .unwrap_or_default();
-    let cwd = tmux_quote(&start_dir(folder));
+    let cwd = TmuxLiteral::new(&start_dir(folder)).for_control_quoted();
     format!("splitw {flag} -d -t {pane} -c {cwd} -P -F '#{{pane_id}}'{program}")
 }
 

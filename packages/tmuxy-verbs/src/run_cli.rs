@@ -122,19 +122,31 @@ pub(crate) fn new_tab(
     if let Some(pane) = &caller {
         read.extend(["-t".to_string(), pane.clone()]);
     }
-    read.push("#{session_id}".to_string());
-    let session = match tmuxy_core::session::tmux_output(&read) {
-        Ok(out) => out.trim().to_string(),
+    read.push("#{pane_id} #{session_id}".to_string());
+    let out = match tmuxy_core::session::tmux_output(&read) {
+        Ok(out) => out,
         Err(e) if tmuxy_core::session::is_no_server(&e.to_string()) => {
             fail_to_run(answer, RunShellError::NoServer(e.to_string()))
         }
         Err(e) => answer.exit(EXIT_FAILED, &e.to_string()),
     };
+    let mut fields = out.split_whitespace();
+    let resolved_pane = fields.next().map(str::to_string);
+    let session = fields.next().unwrap_or_default().to_string();
+    let anchor = caller.as_deref().or(resolved_pane.as_deref());
+    let folder = if cwd.is_none() {
+        anchor
+            .and_then(tmuxy_core::session::pane_cwd)
+            .filter(|p| !p.is_empty())
+            .map(|p| tmuxy_core::argv::start_dir(&p))
+    } else {
+        None
+    };
     let tab = NewTab {
         from: caller.as_deref(),
         into: Some(&session).filter(|s| !s.is_empty()).map(String::as_str),
         name,
-        cwd,
+        cwd: cwd.or(folder.as_deref()),
         program,
         print_id: true,
         ..NewTab::default()
