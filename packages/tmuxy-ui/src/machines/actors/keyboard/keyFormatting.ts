@@ -137,9 +137,10 @@ export function withKeyName(event: KeyboardEvent): KeyboardEvent {
 }
 
 export function formatTmuxKey(event: KeyboardEvent): string {
-  // The bindings see what Option typed as that character, as tmux does in a
-  // Mac terminal: `@`, not M-@.
+  // The bindings see what Option or AltGr typed as that character, as tmux
+  // does in a native terminal: `@`, not M-@ or C-M-@.
   if (isMacOptionText(event)) return event.key;
+  if (event.getModifierState?.('AltGraph') && charCount(event.key) === 1) return event.key;
   const modifiers: string[] = [];
   if (event.ctrlKey) modifiers.push('C');
   if (event.altKey || event.metaKey) modifiers.push('M');

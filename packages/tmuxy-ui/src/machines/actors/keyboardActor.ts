@@ -223,9 +223,7 @@ export function createKeyboardActor(
       if (imeClipboard.isComposing() || event.isComposing) return;
       if (event.keyCode === 229 && !isTextKey(event)) return;
 
-      const modifierKeys = ['Shift', 'Control', 'Alt', 'Meta'];
-      if (modifierKeys.includes(event.key)) return;
-      if (event.key === 'Dead') return;
+      if (isModifierOnlyKey(event.key)) return;
       // Paste keys are the browser's: its paste event types the clipboard.
       if ((event.ctrlKey || event.metaKey) && chordKey(event) === 'v') return;
       if (windowShortcut(event) && event.code === 'KeyV') return;

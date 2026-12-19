@@ -143,4 +143,25 @@ describe('keyboardActor: Option on a Mac types the character its layout puts the
     pressKey({ key: '@', code: 'KeyQ', altKey: true });
     expect(lastSendCommand(events)).toBe(typed('@'));
   });
+
+  it('types @ from AltGr+Q on Windows even with C-M-@ bound in the root table', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue(WINDOWS);
+    const { events, set } = spawnKeyboardActor(pid('%3'));
+    set({
+      keybindings: {
+        prefix_key: 'C-b',
+        tables: {},
+        prefix_bindings: [],
+        root_bindings: [{ key: 'C-M-@', command: 'next-window' }],
+      },
+    });
+    pressKey({
+      key: '@',
+      code: 'KeyQ',
+      ctrlKey: true,
+      altKey: true,
+      modifierAltGraph: true,
+    } as KeyboardEventInit);
+    expect(lastSendCommand(events)).toBe(typed('@'));
+  });
 });
