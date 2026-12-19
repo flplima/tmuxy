@@ -35,7 +35,7 @@ source "$SCRIPTS_DIR/_lib"
 exec 3>&1
 # Interrupted is exit 130, whatever was in progress (a `pane wait`, a send
 # question); the scripts' own EXIT traps still run.
-trap 'exit 130' INT
+trap 'if [ "${JSON_OUT:-false}" = true ]; then printf "$JSON_FAILURE_FORMAT\\n" "\"interrupted\"" 130 >&"$(_json_fd)"; fi; exit 130' INT
 
 # `tmuxy plugin`'s own commands. Any other word after `plugin` is a plugin's
 # verb, whose arguments are its own. RESERVED_VERBS in tmuxy-core lists the

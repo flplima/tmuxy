@@ -57,6 +57,7 @@ pub async fn run(args: AskArgs) {
 }
 
 async fn ask<T: ask::Tmux>(tmux: &T, args: AskArgs) -> Result<String, (i32, String)> {
+    let json = args.json;
     let pane = PaneId::parse(&args.target)
         .map_err(|_| (EXIT_USAGE, format!("not a pane id: {}", args.target)))?;
     let prompt = Prompt::new(&args.question.join(" "), args.choices, args.text)
@@ -100,6 +101,9 @@ async fn ask<T: ask::Tmux>(tmux: &T, args: AskArgs) -> Result<String, (i32, Stri
             let question = up.borrow_mut().take();
             if let Some(question) = question {
                 question.take_down(tmux).await;
+            }
+            if json {
+                Answer::new(true).fail(130, "interrupted");
             }
             std::process::exit(130);
         }
