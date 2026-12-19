@@ -105,22 +105,36 @@ cmd_pane_run() {
   # survive both the shell and tmux's parser, and it is what records the exit
   # status — tmux's own `pane_dead_status` needs remain-on-exit set before
   # the program can exit, which a fast one does before any second command.
-  local dir
+  local dir dir_q
   dir=$(mktemp -d "${TMPDIR:-/tmp}/tmuxy-run.XXXXXX")
+  # Clean up on exit while this process owns the directory (before the pane
+  # starts, and while `--wait` runs without `--keep-open`).
+  _PANE_RUN_DIR="$dir"
+  trap '[ -z "${_PANE_RUN_DIR:-}" ] || rm -rf -- "$_PANE_RUN_DIR"' EXIT
+  dir_q="$(printf '%q' "$dir")"
   {
     echo '#!/bin/bash'
+    echo "dir=$dir_q"
+    # Nobody waiting, or a pane kept open past `--wait`, means the wrapper
+    # owns cleanup on normal exit, hangup (pane kill) or termination.
+    if ! $wait || $keep_open; then
+      # shellcheck disable=SC2016 # $dir expands inside the generated wrapper
+      echo 'trap '\''rm -rf -- "$dir"'\'' EXIT'
+      echo "trap 'exit 129' HUP"
+      echo "trap 'exit 143' TERM"
+    fi
     # Each word quoted for the shell again: `sh -c "echo a; sleep 1"` is one
     # word to the caller and has to reach sh as one.
     printf '%q ' ${cmd[@]+"${cmd[@]}"}
     echo
     echo 'status=$?'
-    echo "echo \$status > $(printf '%q' "$dir/status")"
+    # Atomic publish so `--wait` never reads a newly created empty file.
+    # shellcheck disable=SC2016 # $status and $dir expand inside the generated wrapper
+    echo '{ printf '\''%s\n'\'' "$status" > "$dir/status.tmp" && mv -f "$dir/status.tmp" "$dir/status"; } 2>/dev/null || true'
     if $keep_open; then
       echo 'printf "\n[tmuxy: exited %s] press Enter to close\n" "$status"'
       echo 'read -r _'
     fi
-    # Nobody waiting means nobody to clean up: the wrapper does it itself.
-    $wait || echo "rm -rf $(printf '%q' "$dir")"
     echo 'exit "$status"'
   } > "$dir/run.sh"
 
@@ -136,11 +150,14 @@ cmd_pane_run() {
     flags="$flags$focus"
   fi
   [ -z "$ratio" ] || flags="$flags -l $ratio%"
-  [ -z "$cwd" ] || flags="$flags -c $(shquote "$(format_literal "$cwd")")"
+  [ -z "$cwd" ] || flags="$flags -c $(shquote "$(tmux_arg "$(format_literal "$cwd")")")"
   local out pane_id
   out=$(_run_safe "splitw$CALLER_T $flags -P -F '##{pane_id}' $(shquote "bash $dir/run.sh")$after")
   pane_id=$(echo "$out" | grep -o '%[0-9]*' | tail -1 || true)
   [ -n "$pane_id" ] || _fail "$EXIT_FAILED" "tmux created no pane"
+  if ! $wait || $keep_open; then
+    _PANE_RUN_DIR=""
+  fi
 
   if ! $wait; then
     if [ "$JSON_OUT" = true ]; then
@@ -156,14 +173,13 @@ cmd_pane_run() {
   while :; do
     if [ -f "$dir/status" ]; then
       status=$(cat "$dir/status")
-      $keep_open || rm -rf "$dir"
       _wait_done "$pane_id" "${status:-1}"
     fi
     rc=0
     _pane_read "$pane_id" '#{pane_id}' >/dev/null 2>&1 || rc=$?
     _exit_if_no_server "$rc"
     if [ "$rc" -ne 0 ]; then
-      rm -rf "$dir"
+      rm -rf -- "$dir"
       _fail "$EXIT_FAILED" "$pane_id closed before the command reported its status"
     fi
     if [ -n "$deadline" ] && [ "$(date +%s)" -ge "$deadline" ]; then
