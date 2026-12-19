@@ -13,7 +13,64 @@
 //! current window is its own (M9).
 
 use super::*;
+use crate::constants::tmux_options::WINDOW_TYPE;
 use crate::control_mode::state::CurrentWindow;
+use crate::tmux_command::{unquote, Command, CommandList, SET_OPTION, SET_WINDOW_OPTION};
+
+/// Window ids whose `@tmuxy-window-type` is unset by `list`
+/// (`set-option -u -w -t @N @tmuxy-window-type`, or `setw -u -t @N …`).
+pub(super) fn untagged_window_ids(list: &CommandList<'_>) -> Vec<WindowId> {
+    list.top_level().filter_map(untagged_window_id).collect()
+}
+
+fn untagged_window_id(cmd: &Command<'_>) -> Option<WindowId> {
+    let is_setw = cmd.runs(&SET_WINDOW_OPTION);
+    if !is_setw && !cmd.runs(&SET_OPTION) {
+        return None;
+    }
+    let mut unset = false;
+    let mut window_scope = is_setw;
+    let mut end_opts = false;
+    let mut target: Option<&str> = None;
+    let mut args = cmd.args().iter().copied();
+    let mut option: Option<String> = None;
+    while let Some(word) = args.next() {
+        if !end_opts && option.is_none() && word == "--" {
+            end_opts = true;
+            continue;
+        }
+        if !end_opts && option.is_none() && word.starts_with('-') && word.len() > 1 {
+            let flags = &word[1..];
+            if let Some(rest) = flags.strip_prefix('t') {
+                target = if rest.is_empty() {
+                    args.next()
+                } else {
+                    Some(rest)
+                };
+                continue;
+            }
+            if flags.contains('u') {
+                unset = true;
+            }
+            if flags.contains('w') {
+                window_scope = true;
+            }
+            if flags.ends_with('t') {
+                target = args.next();
+            }
+            continue;
+        }
+        if option.is_none() {
+            option = unquote(word);
+        }
+    }
+    if !unset || !window_scope || option.as_deref() != Some(WINDOW_TYPE) {
+        return None;
+    }
+    let raw = unquote(target?)?;
+    let id = raw.rsplit(':').next().unwrap_or(&raw);
+    WindowId::parse(id).ok()
+}
 
 impl<W> MonitorCore<W> {
     /// Run after every step. A chrome window is corrected once each time it

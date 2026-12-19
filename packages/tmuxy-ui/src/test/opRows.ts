@@ -196,6 +196,7 @@ export const ROWS = {
     op: () => TmuxOp.OpenFloat({ command: ['tmuxy', 'session', 'connect'], splitFrom: pid('%1') }),
     fields: { command: `${OWN_WORDS}, in a shell line that starts with the CLI's path` },
   },
+  FloatToTab: { op: TmuxOp.FloatToTab({ windowId: wid('@1') }) },
   OpenSidebar: { op: TmuxOp.OpenSidebar({ side: 'left', splitFrom: pid('%1'), panel: null }) },
   PlaceSidebarPanel: {
     op: (text) =>

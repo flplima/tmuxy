@@ -240,3 +240,41 @@ fn a_command_pinned_to_a_floats_pane_runs_there_and_the_tab_comes_back_once() {
     assert_eq!(changed(&mut core, now, "@1"), ["select-window -t '$0:@0'"]);
     assert!(changed(&mut core, now, "@0").is_empty());
 }
+
+/// M17. Promoting a float into a tab (`set-option -u -w -t @1 @tmuxy-window-type`
+/// followed by `select-window -t @1`) emits `%session-window-changed` before
+/// the trailing `list-windows` lands: the guard must not bounce focus back to
+/// the parent tab, while a failed unset is still corrected once `list-windows`
+/// reports the window as a float again.
+#[test]
+fn a_float_promoted_to_a_tab_stays_current() {
+    let (mut core, now) = on_session();
+    list(&mut core, now, &TAB_AND_FLOAT, "@0");
+
+    let promote = core.command(
+        "set-option -u -w -t @1 @tmuxy-window-type ; set-option -u -w -t @1 @tmuxy-float-parent ; select-window -t @1",
+        None,
+        now,
+    );
+    assert!(!promote.relists.is_empty(), "unset still re-lists windows");
+    assert!(
+        changed(&mut core, now, "@1").is_empty(),
+        "promoted float stays current before list-windows arrives"
+    );
+    let promoted = [("@0", "", ""), ("@1", "", "")];
+    assert!(list(&mut core, now, &promoted, "@1").is_empty());
+
+    // If tmux rejected the unset, the authoritative list restores M17.
+    let (mut failed, now) = on_session();
+    list(&mut failed, now, &TAB_AND_FLOAT, "@0");
+    failed.command(
+        "set-option -u -w -t @1 @tmuxy-window-type ; select-window -t @1",
+        None,
+        now,
+    );
+    assert!(changed(&mut failed, now, "@1").is_empty());
+    assert_eq!(
+        list(&mut failed, now, &TAB_AND_FLOAT, "@1"),
+        ["select-window -t '$0:@0'"]
+    );
+}

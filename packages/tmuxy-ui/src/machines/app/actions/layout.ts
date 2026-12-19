@@ -101,6 +101,7 @@ export const layoutActions = {
 
   layout_dragStart: act(({ event, context, enqueue }) => {
     if (event.type !== 'DRAG_START') return;
+    if (context.floatPanes[event.paneId]) return;
     const pane = context.panes.find((p) => p.tmuxId === event.paneId);
     const memberDrag = isParkedMember(context, event.paneId);
     const inWindow = context.activeWindowId

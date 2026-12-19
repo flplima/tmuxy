@@ -23,6 +23,18 @@ fn is_chrome(window: &WindowState) -> bool {
 }
 
 impl StateAggregator {
+    /// Drop a window's `@tmuxy-window-type` optimistically when the client
+    /// sends `set-option -u -w -t <window> @tmuxy-window-type` (promoting a
+    /// float into a tab): the `select-window` in the same command list emits
+    /// `%session-window-changed` before the trailing `list-windows` lands, and
+    /// M17 would otherwise bounce the session back to the parent tab. The
+    /// trailing `list-windows` reconciles the tag authoritatively.
+    pub fn clear_window_type(&mut self, window_id: &WindowId) {
+        if let Some(window) = self.windows.get_mut(window_id) {
+            window.window_type = None;
+        }
+    }
+
     pub fn current_window(&self) -> CurrentWindow {
         let window = self
             .session_id
