@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use tmuxy_core::session_snapshot as snap;
 use tmuxy_core::TmuxError;
 
-use crate::cli_json::{self, Answer, EXIT_FAILED};
+use crate::cli_json::{self, Answer, EXIT_FAILED, EXIT_NO_SERVER, EXIT_TARGET, EXIT_USAGE};
 
 fn tmux(argv: Vec<String>) -> std::future::Ready<Result<String, TmuxError>> {
     std::future::ready(tmuxy_core::session::tmux_output(&argv))
@@ -72,25 +72,26 @@ fn forget_session(
     is_running: impl FnOnce(&str) -> bool,
     kill: impl FnOnce(&str) -> Result<(), TmuxError>,
     gc: impl FnOnce(),
-) -> Result<usize, String> {
+) -> Result<usize, (i32, String)> {
     if !tmuxy_core::session::is_safe_session_name(name) {
-        return Err(format!("not a usable session name: {name:?}"));
+        return Err((EXIT_USAGE, format!("not a usable session name: {name:?}")));
     }
     if !snap::has_snapshots(dir, name) {
-        return Err(format!("no snapshot for {name:?}"));
+        return Err((EXIT_FAILED, format!("no snapshot for {name:?}")));
     }
     if is_running(name) {
         if !force {
-            return Err(format!(
-                "session {name:?} is running; --force kills it first, or kill it yourself"
+            return Err((
+                EXIT_FAILED,
+                format!("session {name:?} is running; --force kills it first, or kill it yourself"),
             ));
         }
-        kill(name).map_err(|e| e.to_string())?;
+        kill(name).map_err(|e| (EXIT_FAILED, e.to_string()))?;
         gc();
     }
     let removed = snap::forget(dir, name);
     if removed == 0 {
-        return Err(format!("no snapshot for {name:?}"));
+        return Err((EXIT_FAILED, format!("no snapshot for {name:?}")));
     }
     Ok(removed)
 }
@@ -101,10 +102,23 @@ pub async fn run(args: SessionArgs) {
         SessionVerb::Save { name, scrollback } => {
             let name = name.unwrap_or_else(tmuxy_core::session::session_name);
             if !tmuxy_core::session::is_safe_session_name(&name) {
-                fail(answer, &format!("not a usable session name: {name:?}"));
+                answer.exit(EXIT_USAGE, &format!("not a usable session name: {name:?}"));
             }
-            if !session_exists(&name) {
-                fail(answer, &format!("no running session called {name:?}"));
+            if let Err(TmuxError::Command { message, .. }) = tmuxy_core::session::tmux_output(&[
+                "has-session".to_string(),
+                "-t".to_string(),
+                tmuxy_core::session::exact_session_target(&name),
+            ]) {
+                if tmuxy_core::session::is_no_server(&message) {
+                    answer.exit(
+                        EXIT_NO_SERVER,
+                        &format!(
+                            "no tmux server on socket '{}'",
+                            tmuxy_core::session::tmux_socket()
+                        ),
+                    );
+                }
+                answer.exit(EXIT_TARGET, &format!("no running session called {name:?}"));
             }
             let mut snapshot = snap::take(&name, tmux)
                 .await
@@ -177,7 +191,7 @@ pub async fn run(args: SessionArgs) {
                 },
                 crate::group_cli::gc_quiet,
             )
-            .unwrap_or_else(|e| fail(answer, &e));
+            .unwrap_or_else(|(code, e)| answer.exit(code, &e));
             answer.done(&[("removed", removed.to_string())], &removed.to_string());
         }
     }
@@ -200,7 +214,7 @@ mod tests {
         dir
     }
 
-    fn run_forget(with_snapshot: bool) -> (Result<usize, String>, bool, bool) {
+    fn run_forget(with_snapshot: bool) -> (Result<usize, (i32, String)>, bool, bool) {
         let dir = scratch_dir(if with_snapshot { "with" } else { "none" });
         if with_snapshot {
             std::fs::write(dir.join("work.latest.json"), "{}").unwrap();
@@ -224,7 +238,8 @@ mod tests {
     #[test]
     fn forget_force_with_no_snapshot_does_not_kill_running_session() {
         let (res, killed, swept) = run_forget(false);
-        let err = res.unwrap_err();
+        let (code, err) = res.unwrap_err();
+        assert_eq!(code, EXIT_FAILED);
         assert!(err.contains("no snapshot"), "unexpected error: {err}");
         assert!(!killed, "killed running session despite no snapshot");
         assert!(!swept, "ran gc despite no kill");

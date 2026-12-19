@@ -335,14 +335,14 @@ fn a_reserved_name_is_refused_everywhere() {
         .unwrap();
         std::fs::write(dir.join("bin/hello"), "#!/bin/sh\n").unwrap();
         let dir = dir.to_str().unwrap();
-        for args in [
-            vec!["new", name],
-            vec!["check", dir],
-            vec!["install", "--path", dir, "--yes"],
+        for (args, expected) in [
+            (vec!["new", name], 2),
+            (vec!["check", dir], 1),
+            (vec!["install", "--path", dir, "--yes"], 1),
         ] {
             let out = s.tmuxy(&args);
             let said = stderr(&out);
-            assert_eq!(out.status.code(), Some(1), "{args:?}: {said}");
+            assert_eq!(out.status.code(), Some(expected), "{args:?}: {said}");
             assert!(
                 said.contains(&format!("name \"{name}\" is reserved")) && said.contains(why),
                 "{args:?}: {said}"
