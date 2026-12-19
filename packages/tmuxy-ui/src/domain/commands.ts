@@ -13,7 +13,9 @@ import { Data } from 'effect';
 import { placeholderIdsIn, type PaneId, type WindowId } from './ids';
 import type { Side } from './paneGeometry';
 import { spellStack, type StackOps } from './stackCommands';
+import type { FloatOps } from './floatCommands';
 import {
+  floatToTab,
   openFloat,
   sidebarWindowCommand,
   list,
@@ -39,8 +41,8 @@ import {
   customizeTab,
   enterCopyMode,
 } from './commandHelpers';
-import type { PanelPlacement, SidebarOpening } from './panelTypes';
-import { LEFT_SIDEBAR_WIDGET, SIDEBAR_WINDOW_PREFIX } from './tmuxyConstants.gen';
+import { SIDEBAR_RUN, type PanelPlacement, type SidebarOpening } from './panelTypes';
+import { SIDEBAR_WINDOW_PREFIX } from './tmuxyConstants.gen';
 
 /** tmuxy's config chain (the server sources its own); never `~/.tmux.conf`. */
 export const CONFIG_FILE = '$TMUXY_ENTRY_CONF';
@@ -49,18 +51,6 @@ export const CONFIG_FILE = '$TMUXY_ENTRY_CONF';
 export const SIDEBAR_WINDOW_NAME = {
   left: `${SIDEBAR_WINDOW_PREFIX}left`,
   right: `${SIDEBAR_WINDOW_PREFIX}right`,
-} as const;
-
-/**
- * What a sidebar column runs: the tree widget, or (`null`) the default shell.
- * The tree runs by its installed path, never a bare `tmuxy`: PATH may hold a
- * stale launcher (one left pointing at an unmounted AppImage) that exits at
- * once and takes the column's window with it. A restore recognises a sidebar
- * by this command, so it is tmuxy-core's (`LEFT_SIDEBAR_WIDGET`).
- */
-const SIDEBAR_RUN = {
-  left: LEFT_SIDEBAR_WIDGET,
-  right: null,
 } as const;
 
 export type PaneDirection = 'L' | 'R' | 'U' | 'D';
@@ -103,163 +93,162 @@ type NoFields = Record<never, never>;
  * "tmux's current one" — the store and machine resolve it where the client's
  * own idea of "current" is the better one (see `routeOp`).
  */
-type TmuxOpFields = StackOps & {
-  Split: { readonly direction: SplitDirection };
-  /** Focus the neighbour in `direction`: `select-pane`, or the tmuxy `nav` script. */
-  Navigate: { readonly direction: PaneDirection; readonly script: boolean };
-  SelectPane: { readonly paneId: PaneId };
-  /** The next pane of a window, in tmux's order. */
-  CyclePane: { readonly windowId: WindowId | null };
-  LastPane: NoFields;
-  /** `keepFocus` leaves the active pane where it was (`-d`). */
-  Swap: {
-    readonly sourcePaneId: PaneId;
-    readonly targetPaneId: PaneId;
-    readonly keepFocus: boolean;
-  };
-  SwapAdjacent: { readonly direction: 'U' | 'D' };
-  /** Swap the current pane with tmux's marked pane. */
-  SwapMarked: NoFields;
-  /** Move tmux's marked pane in beside the current one. */
-  JoinMarked: NoFields;
-  MarkPane: { readonly marked: boolean };
-  /** Move a pane out into a tab of its own. */
-  BreakPane: { readonly paneId: PaneId | null };
-  /** Move a pane into another tab, beside that tab's active pane. */
-  JoinPane: { readonly paneId: PaneId; readonly windowId: WindowId };
-  KillPane: { readonly paneId: PaneId | null };
-  /** Predicts zoom-IN only (see predictZoomToggle). */
-  ZoomToggle: { readonly paneId: PaneId | null };
-  ResizePanes: { readonly steps: ReadonlyArray<ResizeStep> };
-  SetPaneTitle: { readonly paneId: PaneId; readonly title: string };
-  /** Reset the current pane's terminal and drop its history. */
-  ClearPane: NoFields;
-  /** tmux's top paste buffer into the current pane, bracketed if the pane asked. */
-  PasteBuffer: NoFields;
-  /** Key names (`C-c`, `Up`) to a pane — or, as a last resort, a session's active pane. */
-  SendKeys: { readonly target: PaneId | string; readonly keys: string };
-  /** Text typed literally, line by line. */
-  SendText: { readonly target: PaneId | string; readonly text: string };
-  /** Text pasted as one paste: bracketed when the program in the pane asked for it. */
-  PasteText: {
-    readonly target: PaneId | string;
-    readonly text: string;
-    readonly singlePane?: true;
-  };
-  /**
-   * Ctrl+C at what looks like an empty shell prompt: EOF (`C-d`) while the
-   * pane's own shell waits at its line editor, which exits on it only when
-   * its line is empty, and the interrupt (`C-c`) to anything else.
-   */
-  InterruptOrEof: { readonly paneId: PaneId };
-  /** A JSON line for the preview widget in a pane, entered only while tmux finds it previewing. */
-  SendPreviewLine: { readonly paneId: PaneId; readonly json: string };
-  /** SGR mouse reports for a mouse-tracking pane, in the order they happened. */
-  SendMouse: { readonly paneId: PaneId; readonly reports: ReadonlyArray<MouseReport> };
-  EnterCopyMode: { readonly paneId: PaneId | null; readonly pageUp?: boolean };
-  CancelCopyMode: { readonly paneId: PaneId };
-  /**
-   * Answer a send waiting on a pane: withdraw the question, then record the
-   * answer pinned to its token, so an answer to a question the asker already
-   * withdrew is not read as one to whatever replaced it; the overlay goes at once.
-   */
-  AnswerAsk: { readonly paneId: PaneId; readonly token: string; readonly answer: string };
-  /**
-   * Answer a restore's offer: withdraw it, and on `run` type the command and
-   * run it. No process waits on an offer, so the answer is the work itself.
-   */
-  AnswerOffer: { readonly paneId: PaneId; readonly command: string; readonly run: boolean };
-  /** Take back what a pane declared about itself (`@tmuxy-pane-state`). */
-  ClearPaneState: { readonly paneId: PaneId };
+type TmuxOpFields = StackOps &
+  FloatOps & {
+    Split: { readonly direction: SplitDirection };
+    /** Focus the neighbour in `direction`: `select-pane`, or the tmuxy `nav` script. */
+    Navigate: { readonly direction: PaneDirection; readonly script: boolean };
+    SelectPane: { readonly paneId: PaneId };
+    /** The next pane of a window, in tmux's order. */
+    CyclePane: { readonly windowId: WindowId | null };
+    LastPane: NoFields;
+    /** `keepFocus` leaves the active pane where it was (`-d`). */
+    Swap: {
+      readonly sourcePaneId: PaneId;
+      readonly targetPaneId: PaneId;
+      readonly keepFocus: boolean;
+    };
+    SwapAdjacent: { readonly direction: 'U' | 'D' };
+    /** Swap the current pane with tmux's marked pane. */
+    SwapMarked: NoFields;
+    /** Move tmux's marked pane in beside the current one. */
+    JoinMarked: NoFields;
+    MarkPane: { readonly marked: boolean };
+    /** Move a pane out into a tab of its own. */
+    BreakPane: { readonly paneId: PaneId | null };
+    /** Move a pane into another tab, beside that tab's active pane. */
+    JoinPane: { readonly paneId: PaneId; readonly windowId: WindowId };
+    KillPane: { readonly paneId: PaneId | null };
+    /** Predicts zoom-IN only (see predictZoomToggle). */
+    ZoomToggle: { readonly paneId: PaneId | null };
+    ResizePanes: { readonly steps: ReadonlyArray<ResizeStep> };
+    SetPaneTitle: { readonly paneId: PaneId; readonly title: string };
+    /** Reset the current pane's terminal and drop its history. */
+    ClearPane: NoFields;
+    /** tmux's top paste buffer into the current pane, bracketed if the pane asked. */
+    PasteBuffer: NoFields;
+    /** Key names (`C-c`, `Up`) to a pane — or, as a last resort, a session's active pane. */
+    SendKeys: { readonly target: PaneId | string; readonly keys: string };
+    /** Text typed literally, line by line. */
+    SendText: { readonly target: PaneId | string; readonly text: string };
+    /** Text pasted as one paste: bracketed when the program in the pane asked for it. */
+    PasteText: {
+      readonly target: PaneId | string;
+      readonly text: string;
+      readonly singlePane?: true;
+    };
+    /**
+     * Ctrl+C at what looks like an empty shell prompt: EOF (`C-d`) while the
+     * pane's own shell waits at its line editor, which exits on it only when
+     * its line is empty, and the interrupt (`C-c`) to anything else.
+     */
+    InterruptOrEof: { readonly paneId: PaneId };
+    /** A JSON line for the preview widget in a pane, entered only while tmux finds it previewing. */
+    SendPreviewLine: { readonly paneId: PaneId; readonly json: string };
+    /** SGR mouse reports for a mouse-tracking pane, in the order they happened. */
+    SendMouse: { readonly paneId: PaneId; readonly reports: ReadonlyArray<MouseReport> };
+    EnterCopyMode: { readonly paneId: PaneId | null; readonly pageUp?: boolean };
+    CancelCopyMode: { readonly paneId: PaneId };
+    /**
+     * Answer a send waiting on a pane: withdraw the question, then record the
+     * answer pinned to its token, so an answer to a question the asker already
+     * withdrew is not read as one to whatever replaced it; the overlay goes at once.
+     */
+    AnswerAsk: { readonly paneId: PaneId; readonly token: string; readonly answer: string };
+    /**
+     * Answer a restore's offer: withdraw it, and on `run` type the command and
+     * run it. No process waits on an offer, so the answer is the work itself.
+     */
+    AnswerOffer: { readonly paneId: PaneId; readonly command: string; readonly run: boolean };
+    /** Take back what a pane declared about itself (`@tmuxy-pane-state`). */
+    ClearPaneState: { readonly paneId: PaneId };
 
-  NewWindow: NoFields;
-  SelectWindow: {
-    /** A window id (`@N`, what the client sends), a tmux index, or a neighbour. */
-    readonly target: WindowId | number | 'next' | 'previous';
+    NewWindow: NoFields;
+    SelectWindow: {
+      /** A window id (`@N`, what the client sends), a tmux index, or a neighbour. */
+      readonly target: WindowId | number | 'next' | 'previous';
+    };
+    LastWindow: NoFields;
+    /** Only `@N`-form targets are predicted. */
+    KillWindow: { readonly windowId: WindowId | null };
+    RenameWindow: { readonly target: WindowId | null; readonly name: string };
+    MoveWindow: {
+      readonly windowId: WindowId;
+      readonly anchorId: WindowId;
+      readonly placement: 'before' | 'after';
+    };
+    /** A preset layout, or `next` / `previous` to cycle them. */
+    SelectLayout: { readonly layout: string };
+    /** Write (or, with `null`, unset) a tmuxy window option. */
+    SetWindowTag: {
+      readonly windowId: WindowId;
+      readonly tag: WindowTag;
+      readonly value: string | null;
+    };
+
+    /** A new pane joins `pane`'s group (or opens one with it); `null` = tmux's current pane. */
+    GroupAdd: { readonly pane: SizedPane | null };
+    GroupClose: { readonly paneId: PaneId };
+    /**
+     * Bring the agent that exited in `paneId` back into the same conversation:
+     * `tmuxy agent revive`, whose own checks decide (`agent-revive` script).
+     */
+    ReviveAgent: { readonly paneId: PaneId };
+    /**
+     * Ask revive's own check about `paneId` and leave the answer on the pane
+     * for a query to read (`reviveCheckQuery`): the pane menu's question.
+     */
+    CheckRevive: { readonly paneId: PaneId };
+    /**
+     * Swap a parked member into the visible slot `visiblePaneId` holds. Without
+     * a visible member there is nothing to predict; the script still runs.
+     */
+    GroupSwitch: { readonly clickedPaneId: PaneId; readonly visiblePaneId: PaneId | null };
+    /** Show the group's next/previous member (wrapping); `null` = tmux's current pane. */
+    GroupStep: { readonly direction: 'next' | 'prev'; readonly paneId: PaneId | null };
+    GroupMove: { readonly paneId: PaneId; readonly index: number };
+    /** An ungrouped pane joins `anchorPaneId`'s group, out of view, at `index`. */
+    GroupJoin: { readonly paneId: PaneId; readonly anchorPaneId: PaneId; readonly index: number };
+    GroupLeave: { readonly paneId: PaneId; readonly to: LeaveDestination };
+
+    /** The Customize widget in a tab of its own, unless the session has one (`customizeTab`). */
+    OpenCustomize: { readonly splitFrom: PaneId | null };
+    OpenSidebar: SidebarOpening;
+    /** Bring a panel's pane into its column: a parked one swapped in, or a new one (`placePanelPane`). */
+    PlaceSidebarPanel: PanelPlacement;
+
+    NewSession: { readonly name: string };
+    KillSession: { readonly name: string | null };
+    /** Move this client to another session (the desktop app's one control client). */
+    SwitchClient: { readonly session: string };
+    RenameSession: { readonly session: string | null; readonly name: string };
+    SourceConfig: NoFields;
+    /** Clear the one-shot focus request a shell helper queued. */
+    ClearFocusRequest: { readonly session: string };
+    /**
+     * Tell programs in panes this client's cell size, in CSS pixels
+     * (`formatCellPx`: `9x24`): global, so every session's panes read it.
+     */
+    AnnounceCellSize: { readonly size: string };
+
+    /** A plugin's action on a pane (`tmuxy plugin action`); `token` carries a selection. */
+    PluginAction: {
+      readonly plugin: string;
+      readonly action: string;
+      readonly paneId: PaneId;
+      readonly token: string | null;
+    };
+
+    /** Open the client's command prompt; `%%` in `template` takes what was typed. */
+    CommandPrompt: {
+      readonly prompt: string | null;
+      readonly initial: string;
+      readonly template: string | null;
+    };
+
+    /** A string the client did not originate and cannot name; sent verbatim. */
+    RawCommand: { readonly command: string };
   };
-  LastWindow: NoFields;
-  /** Only `@N`-form targets are predicted. */
-  KillWindow: { readonly windowId: WindowId | null };
-  RenameWindow: { readonly target: WindowId | null; readonly name: string };
-  MoveWindow: {
-    readonly windowId: WindowId;
-    readonly anchorId: WindowId;
-    readonly placement: 'before' | 'after';
-  };
-  /** A preset layout, or `next` / `previous` to cycle them. */
-  SelectLayout: { readonly layout: string };
-  /** Write (or, with `null`, unset) a tmuxy window option. */
-  SetWindowTag: {
-    readonly windowId: WindowId;
-    readonly tag: WindowTag;
-    readonly value: string | null;
-  };
-
-  /** A new pane joins `pane`'s group (or opens one with it); `null` = tmux's current pane. */
-  GroupAdd: { readonly pane: SizedPane | null };
-  GroupClose: { readonly paneId: PaneId };
-  /**
-   * Bring the agent that exited in `paneId` back into the same conversation:
-   * `tmuxy agent revive`, whose own checks decide (`agent-revive` script).
-   */
-  ReviveAgent: { readonly paneId: PaneId };
-  /**
-   * Ask revive's own check about `paneId` and leave the answer on the pane
-   * for a query to read (`reviveCheckQuery`): the pane menu's question.
-   */
-  CheckRevive: { readonly paneId: PaneId };
-  /**
-   * Swap a parked member into the visible slot `visiblePaneId` holds. Without
-   * a visible member there is nothing to predict; the script still runs.
-   */
-  GroupSwitch: { readonly clickedPaneId: PaneId; readonly visiblePaneId: PaneId | null };
-  /** Show the group's next/previous member (wrapping); `null` = tmux's current pane. */
-  GroupStep: { readonly direction: 'next' | 'prev'; readonly paneId: PaneId | null };
-  GroupMove: { readonly paneId: PaneId; readonly index: number };
-  /** An ungrouped pane joins `anchorPaneId`'s group, out of view, at `index`. */
-  GroupJoin: { readonly paneId: PaneId; readonly anchorPaneId: PaneId; readonly index: number };
-  GroupLeave: { readonly paneId: PaneId; readonly to: LeaveDestination };
-
-  /** The Customize widget in a tab of its own, unless the session has one (`customizeTab`). */
-  OpenCustomize: { readonly splitFrom: PaneId | null };
-  /** A float running `command` (its words), over the tab `splitFrom` is in. */
-  OpenFloat: { readonly command: readonly string[]; readonly splitFrom: PaneId | null };
-  OpenSidebar: SidebarOpening;
-  /** Bring a panel's pane into its column: a parked one swapped in, or a new one (`placePanelPane`). */
-  PlaceSidebarPanel: PanelPlacement;
-
-  NewSession: { readonly name: string };
-  KillSession: { readonly name: string | null };
-  /** Move this client to another session (the desktop app's one control client). */
-  SwitchClient: { readonly session: string };
-  RenameSession: { readonly session: string | null; readonly name: string };
-  SourceConfig: NoFields;
-  /** Clear the one-shot focus request a shell helper queued. */
-  ClearFocusRequest: { readonly session: string };
-  /**
-   * Tell programs in panes this client's cell size, in CSS pixels
-   * (`formatCellPx`: `9x24`): global, so every session's panes read it.
-   */
-  AnnounceCellSize: { readonly size: string };
-
-  /** A plugin's action on a pane (`tmuxy plugin action`); `token` carries a selection. */
-  PluginAction: {
-    readonly plugin: string;
-    readonly action: string;
-    readonly paneId: PaneId;
-    readonly token: string | null;
-  };
-
-  /** Open the client's command prompt; `%%` in `template` takes what was typed. */
-  CommandPrompt: {
-    readonly prompt: string | null;
-    readonly initial: string;
-    readonly template: string | null;
-  };
-
-  /** A string the client did not originate and cannot name; sent verbatim. */
-  RawCommand: { readonly command: string };
-};
 
 export type TmuxOp = Data.TaggedEnum<TmuxOpFields>;
 
@@ -416,6 +405,8 @@ function spell(op: TmuxOp): string {
       return customizeTab(op.splitFrom);
     case 'OpenFloat':
       return openFloat(op);
+    case 'FloatToTab':
+      return floatToTab(op.windowId);
     case 'OpenSidebar':
       return sidebarWindowCommand(
         op.side,

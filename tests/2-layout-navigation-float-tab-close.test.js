@@ -18,6 +18,7 @@ const {
   waitForNoModal,
   waitForFloatModal,
   focusedFloatPaneId,
+  waitForKeyboardTarget,
 } = require('./helpers/layout-helpers');
 const { sendPrefixCommand, openSidebarKeyboard } = require('./helpers/keyboard');
 const { tmuxWindow, tmuxWindows } = require('./helpers/tmux-read');
@@ -156,5 +157,100 @@ describeE2E('Scenario 6n: A shortcut acts in its own session', {}, (ctx) => {
     } finally {
       ctx.session.runAsOperator(`kill-session -t ${newer}`);
     }
+  }, 90000);
+});
+
+// ====== Scenario 6o: Escape in a TUI float and promoting a float to a tab ======
+
+describeE2E('Scenario 6o: Float Escape in TUI and Move to New Tab', {}, (ctx) => {
+  test('Escape reaches an alternate-screen program in a float, and prefix ! promotes the float into a focused tab', async () => {
+    await ctx.setupPage();
+    const home = await ctx.page.evaluate(() => window.app?.view().activeTabId);
+
+    const floatPane = await openFloatFromCli(ctx);
+    const floatWin = tmuxWindow(floatPane);
+    expect(floatWin.type).toBe('float');
+    expect(floatWin.parent).toBe(home);
+
+    // Wait for the float shell prompt before typing.
+    await waitForCondition(
+      ctx.page,
+      () =>
+        ctx.page.evaluate(() => {
+          const text = document.querySelector('.float-container [role="log"]')?.textContent || '';
+          return text.length > 3 && /[$#%>❯]/.test(text);
+        }),
+      15000,
+      'float shell prompt',
+    );
+
+    // Type directly into the focused float (typeInTerminal clicks the tiled pane behind the modal).
+    // Split markers with printf so the wait never matches the echoed command line.
+    await waitForKeyboardTarget(ctx.page, 'focused-float');
+    await ctx.page.keyboard.type(
+      `sh -c 'stty raw -echo; tput smcup; printf "ALT_%s\\r\\n" READY; b=$(dd bs=1 count=1 2>/dev/null | od -An -tx1 | tr -d " \\n"); tput rmcup; stty sane; printf "ESC_%s_%s\\n" "$b" DONE'`,
+    );
+    await ctx.page.keyboard.press('Enter');
+    await waitForCondition(
+      ctx.page,
+      () =>
+        ctx.page.evaluate(() =>
+          (document.querySelector('.float-container [role="log"]')?.textContent || '').includes(
+            'ALT_READY',
+          ),
+        ),
+      10000,
+      'alternate screen ready in float',
+    );
+
+    // Press Escape: must reach the alternate-screen program without closing the float.
+    await ctx.page.keyboard.press('Escape');
+    await waitForCondition(
+      ctx.page,
+      () =>
+        ctx.page.evaluate(() =>
+          (document.querySelector('.float-container [role="log"]')?.textContent || '').includes(
+            'ESC_1b_DONE',
+          ),
+        ),
+      10000,
+      'Escape byte 1b received by alternate-screen program in float',
+    );
+    await waitForCondition(
+      ctx.page,
+      () => ctx.page.locator('.float-container').isVisible(),
+      5000,
+      'float to stay visible after Escape in alternate screen',
+    );
+
+    // Promote the single-pane float into a regular tab via prefix !.
+    await sendPrefixCommand(ctx.page, '!');
+    await waitForNoModal(ctx.page, 10000);
+    await waitForCondition(
+      ctx.page,
+      async () => {
+        const active = await ctx.page.evaluate(() => window.app?.view().activeTabId);
+        const win = tmuxWindow(floatPane);
+        return active === floatWin.id && win.type === 'tab' && win.parent === null;
+      },
+      10000,
+      `float ${floatWin.id} to become the active untagged tab`,
+    );
+
+    // Pane is visually rendered as a tiled pane in the new tab and stays focused.
+    const box = await ctx.page
+      .locator(`.pane-layout-item[data-pane-id="${floatPane}"]`)
+      .boundingBox();
+    expect(box).not.toBeNull();
+    expect(box.width).toBeGreaterThan(200);
+    expect(box.height).toBeGreaterThan(100);
+    const TOKEN = 'PROMOTED_' + Date.now();
+    await runCommand(ctx.page, `echo ${TOKEN}`, TOKEN);
+    await waitForCondition(
+      ctx.page,
+      async () => (await ctx.page.evaluate(() => window.app?.view().activeTabId)) === floatWin.id,
+      5000,
+      `promoted tab ${floatWin.id} to stay active`,
+    );
   }, 90000);
 });

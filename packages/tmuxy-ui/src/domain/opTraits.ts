@@ -87,6 +87,7 @@ export const OP_TRAITS = {
   GroupLeave: NONE,
   OpenCustomize: NONE,
   OpenFloat: NONE,
+  FloatToTab: { ...NONE, multiStep: true, focus: 'window' },
   OpenSidebar: NONE,
   PlaceSidebarPanel: NONE,
   NewSession: NONE,

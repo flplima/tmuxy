@@ -54,6 +54,9 @@ impl<W> MonitorCore<W> {
             .and_then(|session| tmux_command::parse(command).pin_window_selects_to(&session));
         let command = pinned.as_deref().unwrap_or(command);
         let list = tmux_command::parse(command);
+        for window_id in super::current_window::untagged_window_ids(&list) {
+            self.aggregator.clear_window_type(&window_id);
+        }
         let settles = crate::tmux_compat::settles(&list);
         if settles {
             self.aggregator.arm_settling(now);

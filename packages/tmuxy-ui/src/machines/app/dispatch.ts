@@ -34,7 +34,7 @@ import {
   type PendingClose,
 } from '../../domain/closeGuard';
 import { guardedCloses } from '../../domain/plugins';
-import { selectKeyFocusPane } from '../selectors/keyboard';
+import { selectFocusedFloat, selectKeyFocusPane } from '../selectors/keyboard';
 import { getActivePaneInGroup } from '../selectors/panesAndSidebars';
 
 /**
@@ -147,20 +147,24 @@ function routeTabSwitch(op: TmuxOpOf<'SelectWindow'>, context: Ctx, enqueue: Enq
   return window !== null || !tmuxLandsOnTab(op.target, context.windows);
 }
 
+function pinnedPaneOf(wire: string | undefined): PaneId | null {
+  const match = wire ? /(?:^|;\s*)select-pane -t (%\d+)\s*\\?;/.exec(wire)?.[1] : undefined;
+  return (match as PaneId | undefined) ?? null;
+}
+
 /**
  * What a close is checked against. A close that names no pane acts on the one
  * the keyboard is in: the pane a binding was pinned to when its key was
  * pressed (a float or the dock pins its own), else the keyboard's pane now.
  */
 function guardModel(wire: string | undefined, context: Ctx): GuardModel {
-  const pinned = wire ? /(?:^|;\s*)select-pane -t (%\d+)\s*\\?;/.exec(wire)?.[1] : undefined;
+  const pinned = pinnedPaneOf(wire);
   // tmux resolves a pinned binding's window from the pinned pane's.
   const pinnedWindow = context.panes.find((p) => p.tmuxId === pinned)?.windowId;
   return {
     panes: context.panes,
     sessionName: context.sessionName,
-    focusPaneId:
-      (pinned as PaneId | undefined) ?? selectKeyFocusPane(context) ?? context.activePaneId,
+    focusPaneId: pinned ?? selectKeyFocusPane(context) ?? context.activePaneId,
     activeWindowId: pinnedWindow ?? context.activeWindowId,
     typed: wire !== undefined,
   };
@@ -251,6 +255,32 @@ function routeCopyMode(op: TmuxOp, context: Ctx, enqueue: Enqueue): boolean {
   return true;
 }
 
+/**
+ * `BreakPane` on a float: a single-pane float is already a window of its own,
+ * so unsetting its float options and selecting it turns it into a tab. A split
+ * inside a float breaks out with `break-pane -s` into a fresh untagged tab.
+ */
+function routeBreakPane(
+  op: TmuxOpOf<'BreakPane'>,
+  wire: string | undefined,
+  context: Ctx,
+  enqueue: Enqueue,
+): boolean {
+  const targetPaneId = op.paneId ?? pinnedPaneOf(wire) ?? selectFocusedFloat(context);
+  if (!targetPaneId) return false;
+  const pane = context.panes.find((p) => p.tmuxId === targetPaneId);
+  const window = pane ? context.windows.find((w) => w.id === pane.windowId) : undefined;
+  if (window?.windowType !== 'float') return false;
+  const panesInWindow = context.panes.filter((p) => p.windowId === window.id);
+  if (panesInWindow.length > 1) {
+    toStore(enqueue, TmuxOp.BreakPane({ paneId: targetPaneId }));
+    return true;
+  }
+  enqueue.raise({ type: 'SUPPRESS_ANIMATIONS' });
+  toStore(enqueue, TmuxOp.FloatToTab({ windowId: window.id }));
+  return true;
+}
+
 /** Route an op nothing holds back: to the client's own handling, or the store. */
 function routeFreeOp(op: TmuxOp, wire: string | undefined, context: Ctx, enqueue: Enqueue) {
   if (routeCopyMode(op, context, enqueue)) return;
@@ -263,6 +293,9 @@ function routeFreeOp(op: TmuxOp, wire: string | undefined, context: Ctx, enqueue
         template: op.template,
       });
       return;
+    case 'BreakPane':
+      if (routeBreakPane(op, wire, context, enqueue)) return;
+      break;
     case 'SelectWindow':
       if (routeTabSwitch(op, context, enqueue)) return;
       break;

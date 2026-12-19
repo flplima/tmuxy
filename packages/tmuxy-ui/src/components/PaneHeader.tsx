@@ -210,6 +210,7 @@ export function PaneHeader({
     if (takes && !folded) {
       send({ type: 'SELECT_PANE', paneId: tmuxId });
     }
+    if (isFloat) return;
 
     pendingDragRef.current = { x: e.clientX, y: e.clientY };
     // A group's tab drags the member it names, parked or not.
@@ -254,6 +255,7 @@ export function PaneHeader({
   };
 
   const handleHeaderTouchStart = (e: React.TouchEvent) => {
+    if (isFloat) return;
     const target = e.target as HTMLElement;
     if (target.tagName === 'BUTTON') return;
 

@@ -1,6 +1,19 @@
 /** What a sidebar panel's pane runs, and how the client opens or places it (`commandHelpers.ts`). */
 
 import type { PaneId, WindowId } from './ids';
+import { LEFT_SIDEBAR_WIDGET } from './tmuxyConstants.gen';
+
+/**
+ * What a sidebar column runs: the tree widget, or (`null`) the default shell.
+ * The tree runs by its installed path, never a bare `tmuxy`: PATH may hold a
+ * stale launcher (one left pointing at an unmounted AppImage) that exits at
+ * once and takes the column's window with it. A restore recognises a sidebar
+ * by this command, so it is tmuxy-core's (`LEFT_SIDEBAR_WIDGET`).
+ */
+export const SIDEBAR_RUN = {
+  left: LEFT_SIDEBAR_WIDGET,
+  right: null,
+} as const;
 
 /** Where a sidebar panel's pane starts: the config dir, or the pane it splits from. */
 export type PanelCwd = 'pane' | 'config';

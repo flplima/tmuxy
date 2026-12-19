@@ -4,6 +4,7 @@ import type { PanelCwd, PanelPlacement } from './panelTypes';
 import { asciiJson, tmuxDoubleQuoted, withoutControls } from './textEscapes';
 import { CUSTOMIZE_TAB_NAME, CUSTOMIZE_WIDGET_NAME } from './paneWidget';
 import { isPluginName } from './plugins';
+import { FLOAT_WINDOW_OPTIONS, shellWordInRunShell } from './floatCommands';
 // PASTE_BUFFER: named, so a paste never replaces the buffer the user last
 // yanked, and dropped again once pasted.
 import {
@@ -348,6 +349,9 @@ export function mouseReports(paneId: PaneId, reports: ReadonlyArray<MouseReport>
  * pane is born beside what the user sees rather than wherever tmux happens to
  * be; without one (or with a placeholder), tmux's current pane.
  */
+/** Window type option (`@tmuxy-window-type`); tabs carry no marker. */
+const WINDOW_TYPE_OPT = '@tmuxy-window-type';
+
 export function sidebarWindowCommand(
   side: 'left' | 'right',
   name: string,
@@ -364,17 +368,10 @@ export function sidebarWindowCommand(
     `break-pane -d -n ${name}`,
     // The window's only pane: the panel it runs, so a switch can park it.
     ...(panel ? [`set-option -p -t :${name} @tmuxy-panel ${quote(panel.tag)}`] : []),
-    `set-option -w -t :${name} @tmuxy-window-type sidebar-${side}`,
+    `set-option -w -t :${name} ${WINDOW_TYPE_OPT} sidebar-${side}`,
   ]);
 }
 
-/**
- * A float running `command`, made by the CLI's `pane float`: the server's
- * `float` verb, the one builder of a float (`tmuxy-core/src/float.rs`), split
- * from `splitFrom` so the float belongs to that pane's tab. In the background
- * with its output dropped: the pane id `--detach` prints would open a view
- * mode on the pane.
- */
 export function openFloat(op: {
   readonly command: readonly string[];
   readonly splitFrom: PaneId | null;
@@ -382,20 +379,17 @@ export function openFloat(op: {
   const caller = op.splitFrom && /^%\d+$/.test(op.splitFrom) ? `TMUX_PANE=${op.splitFrom} ` : '';
   return (
     `run-shell -b "${caller}\\"${CLI_PATH}\\" pane float --detach ` +
-    `${op.command.map(shellWordInRunShell).join(' ')} >/dev/null 2>&1"`
+    `${op.command.map((w) => shellWordInRunShell(w, quote)).join(' ')} >/dev/null 2>&1"`
   );
 }
 
-/**
- * One word of the shell line a double-quoted `run-shell "…"` runs. The shell
- * quoting is `quote`'s; on top of it, tmux's parser reads `\`, `"` and `$`
- * inside its double quotes (a `\'` would reach the shell as a bare `'`, and
- * `it's` as `its`), and run-shell expands a `#` before the shell sees it.
- */
-function shellWordInRunShell(word: string): string {
-  return quote(word)
-    .replace(/[\\"$]/g, '\\$&')
-    .replace(/#/g, '##');
+/** Unset all float window options on `windowId` and select it as a regular tab. */
+export function floatToTab(windowId: WindowId): string {
+  return list([
+    `set-option -u -w -t ${windowId} ${WINDOW_TYPE_OPT}`,
+    ...FLOAT_WINDOW_OPTIONS.map((tag) => `set-option -u -w -t ${windowId} ${tag}`),
+    `select-window -t ${windowId}`,
+  ]);
 }
 
 export const NAV_WORD = { L: 'left', R: 'right', U: 'up', D: 'down' } as const;
