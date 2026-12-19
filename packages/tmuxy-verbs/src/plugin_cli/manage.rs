@@ -20,90 +20,142 @@ pub(super) fn update(dirs: &Layout, name: Option<String>, answer: &Answer, json:
         }
     }
     let mut updated = Vec::new();
+    let mut failed: Vec<(String, Failure)> = Vec::new();
     for entry in lock
         .plugins
         .iter()
         .filter(|e| name.as_ref().is_none_or(|n| *n == e.name))
     {
-        let EntrySource::Repo {
-            source,
-            sha: old_sha,
-        } = entry.source()?
-        else {
-            say(json, format!("{}: linked, so always current", entry.name));
-            continue;
-        };
-        let new_sha = fetch::resolve_ref(&source.url(), source.git_ref.as_deref())?;
-        if new_sha == old_sha {
-            say(
-                json,
-                format!("{}: up to date at {}", entry.name, &old_sha[..12]),
-            );
-            continue;
+        match update_one(dirs, entry, answer, json) {
+            Ok(true) => updated.push(entry.name.clone()),
+            Ok(false) => {}
+            Err(err) => failed.push((entry.name.clone(), err)),
         }
-        let registry = Registry::load(dirs)?;
-        let (staging, root) = stage(dirs, &source, &new_sha)?;
-        let checked = load_manifest(&root).and_then(|m| {
-            if m.name != entry.name {
-                return Err(Failure {
-                    code: 1,
-                    message: format!(
-                        "{} now names itself {:?}; remove and reinstall it",
-                        source.slug(),
-                        m.name
-                    ),
-                });
-            }
-            admissible(&registry, &m, &root, Some(&entry.name)).map(|()| m)
-        });
-        let manifest = match checked {
-            Ok(m) => m,
-            Err(e) => {
-                let _ = std::fs::remove_dir_all(&staging);
-                return Err(e);
-            }
-        };
-        let deps = match with_dependencies(dirs, &registry, &manifest) {
-            Ok(deps) => deps,
-            Err(e) => {
-                let _ = std::fs::remove_dir_all(&staging);
-                return Err(e);
-            }
-        };
-        let previous = registry.get(&entry.name).map(|p| p.manifest.clone());
-        let slug = source.slug();
-        let mut subjects = vec![Subject {
-            manifest: &manifest,
-            source: &slug,
-            sha: Some(&new_sha),
-            previous: previous.as_ref().map(|m| (m, Some(old_sha.as_str()))),
-        }];
-        subjects.extend(deps.iter().map(graph::Staged::subject));
-        let asked = gate::ask_all(&subjects, answer);
-        if !matches!(asked, Ok(true)) {
-            let _ = std::fs::remove_dir_all(&staging);
-            graph::discard(&deps);
-            return Err(asked.map_or_else(Failure::from, |_| declined()));
+    }
+    if !updated.is_empty() || failed.is_empty() {
+        tmuxy_core::plugins::refresh(dirs);
+        report_gc(dirs, json);
+    }
+    if failed.is_empty() {
+        return Ok(serde_json::json!({ "updated": updated }));
+    }
+    if updated.is_empty() && failed.len() == 1 {
+        return Err(failed.remove(0).1);
+    }
+    let code = failed[0].1.code;
+    let strip_nothing = !updated.is_empty();
+    let cleaned = |msg: &str| {
+        if strip_nothing {
+            msg.strip_suffix("; nothing installed")
+                .unwrap_or(msg)
+                .to_string()
+        } else {
+            msg.to_string()
         }
-        commit_checkout(dirs, &staging, &entry.name, &new_sha)?;
-        let mut lock = Lockfile::load(dirs)?;
-        graph::commit(dirs, deps, &mut lock)?;
-        lock.upsert(Entry::from_repo(&entry.name, &source, &new_sha));
-        lock.save(dirs)?;
+    };
+    let summary = failed
+        .iter()
+        .map(|(plugin, err)| format!("{plugin}: {}", cleaned(&err.message)))
+        .collect::<Vec<_>>()
+        .join("; ");
+    let message = if updated.is_empty() {
+        summary
+    } else {
+        format!("{summary} (updated: {})", updated.join(", "))
+    };
+    let failed_json: Vec<serde_json::Value> = failed
+        .iter()
+        .map(|(plugin, err)| {
+            serde_json::json!({
+                "name": plugin,
+                "error": cleaned(&err.message),
+            })
+        })
+        .collect();
+    let fields = [
+        ("updated", serde_json::json!(updated).to_string()),
+        ("failed", serde_json::json!(failed_json).to_string()),
+    ];
+    let status = crate::cli_json::Answer::new(json).fail_with(code, &message, &fields);
+    std::process::exit(status);
+}
+
+fn update_one(dirs: &Layout, entry: &Entry, answer: &Answer, json: bool) -> Result<bool, Failure> {
+    let EntrySource::Repo {
+        source,
+        sha: old_sha,
+    } = entry.source()?
+    else {
+        say(json, format!("{}: linked, so always current", entry.name));
+        return Ok(false);
+    };
+    let new_sha = fetch::resolve_ref(&source.url(), source.git_ref.as_deref())?;
+    if new_sha == old_sha {
         say(
             json,
-            format!(
-                "updated {} {} -> {}",
-                entry.name,
-                &old_sha[..12],
-                &new_sha[..12]
-            ),
+            format!("{}: up to date at {}", entry.name, &old_sha[..12]),
         );
-        updated.push(entry.name.clone());
+        return Ok(false);
     }
-    tmuxy_core::plugins::refresh(dirs);
-    report_gc(dirs, json);
-    Ok(serde_json::json!({ "updated": updated }))
+    let registry = Registry::load(dirs)?;
+    let (staging, root) = stage(dirs, &source, &new_sha)?;
+    let checked = load_manifest(&root).and_then(|m| {
+        if m.name != entry.name {
+            return Err(Failure {
+                code: 1,
+                message: format!(
+                    "{} now names itself {:?}; remove and reinstall it",
+                    source.slug(),
+                    m.name
+                ),
+            });
+        }
+        admissible(&registry, &m, &root, Some(&entry.name)).map(|()| m)
+    });
+    let manifest = match checked {
+        Ok(m) => m,
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(&staging);
+            return Err(e);
+        }
+    };
+    let deps = match with_dependencies(dirs, &registry, &manifest) {
+        Ok(deps) => deps,
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(&staging);
+            return Err(e);
+        }
+    };
+    let previous = registry.get(&entry.name).map(|p| p.manifest.clone());
+    let slug = source.slug();
+    let mut subjects = vec![Subject {
+        manifest: &manifest,
+        source: &slug,
+        sha: Some(&new_sha),
+        previous: previous.as_ref().map(|m| (m, Some(old_sha.as_str()))),
+    }];
+    subjects.extend(deps.iter().map(graph::Staged::subject));
+    let asked = gate::ask_all(&subjects, answer);
+    if !matches!(asked, Ok(true)) {
+        let _ = std::fs::remove_dir_all(&staging);
+        graph::discard(&deps);
+        return Err(asked.map_or_else(Failure::from, |_| declined()));
+    }
+    commit_checkout(dirs, &staging, &entry.name, &new_sha)?;
+    let mut lock = Lockfile::load(dirs)?;
+    graph::commit(dirs, deps, &mut lock)?;
+    lock.upsert(Entry::from_repo(&entry.name, &source, &new_sha));
+    lock.save(dirs)?;
+    say(
+        json,
+        format!(
+            "updated {} {} -> {}",
+            entry.name,
+            &old_sha[..12],
+            &new_sha[..12]
+        ),
+    );
+    Ok(true)
 }
 
 /// Remove a plugin. Refused while installed plugins depend on it, unless
