@@ -168,6 +168,10 @@ A new helper that starts a child process in `tests/cli/` takes its environment f
 
 `bin/record-tmux-corpus` records every byte the local tmux writes on a control-mode connection, on a server and socket of its own, while a pane prints `tests/corpus/pane-output.bin` (then `pane-output-bytewise.bin` a byte at a time, so tmux cuts a character across `%output` lines) and the commands of `tests/corpus/commands.txt` go in one at a time. The transcript lands in `tests/corpus/tmux-<version>/control-mode.out`; `packages/tmuxy-core/tests/tmux_corpus.rs` replays each one and holds tmuxy to what tmux itself said: one reply per command with tmux's verdict, the pane's bytes whole, and the screen, cursor and title of tmux's own `capture-pane` and `display`. Record a corpus for a new tmux version by running the script with `TMUX_BIN` pointing at it, and commit the directory.
 
+### Transient-frame checks
+
+End-state assertions miss single-frame flashes during layout transitions (a bare window, an empty active pane, an unexpected dim, a collapsed box or a phantom chrome tab). `watchTransientFrames` in `tests/helpers/transient-frames.js` samples every `requestAnimationFrame` during a transition and runs `findTransientAnomalies` (unit-tested in `bin/e2e-transient-frames.test.mjs`) on the recorded frames. `tests/2-layout-navigation-transient.test.js` runs in the `layout` shard across pane group switches, splits and closes, zoom and unzoom, float open and close, and tab create, switch and close.
+
 ## Known Gaps
 
 | Gap | Evidence |

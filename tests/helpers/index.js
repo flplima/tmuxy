@@ -26,4 +26,5 @@ module.exports = {
   ...require('./mouse-capture'),
   ...require('./selection-drag'),
   ...require('./menus'),
+  ...require('./transient-frames'),
 };
