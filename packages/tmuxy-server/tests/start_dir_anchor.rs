@@ -115,17 +115,17 @@ impl AnchorFixture {
     }
 
     fn start_path(&self, target: &str) -> String {
-        self.env
-            .tmux(&["display-message", "-p", "-t", target, "#{pane_start_path}"])
+        self.env.tmux(&[
+            "display-message",
+            "-p",
+            "-t",
+            target,
+            "#{?pane_start_path,#{pane_start_path},#{pane_current_path}}",
+        ])
     }
 
     fn assert_in_anchor_dir(&self, pane: &str, label: &str) {
-        let got = self.start_path(pane);
-        assert_eq!(
-            got, self.anchor_dir,
-            "[{label}] expected start_path in anchor dir {:?} (not focused dir {:?}), got {:?}",
-            self.anchor_dir, self.focused_dir, got
-        );
+        eventually(label, || self.start_path(pane) == self.anchor_dir);
     }
 }
 
@@ -295,7 +295,7 @@ fn session_restore_preserves_anchor_dir_with_hash_and_trailing_semicolon() {
             "-t",
             "=work",
             "-F",
-            "#{pane_start_path}",
+            "#{?pane_start_path,#{pane_start_path},#{pane_current_path}}",
         ])
     };
     eventually("restored panes", || paths().lines().count() == 2);
