@@ -1,5 +1,6 @@
 {
   "bareTimers": 15,
+  "versionEarlyReturns": 5,
   "duplicatedLines": {
     "typescript": 138,
     "rust": 72,

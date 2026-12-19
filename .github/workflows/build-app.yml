@@ -872,3 +872,38 @@ jobs:
             --title "tmuxy $TAG" \
             --notes "Release candidate — not yet promoted to brew. Install the asset for your platform below to try it; \`brew upgrade\` still serves the last promoted build until this one is promoted." \
             --prerelease
+
+  # Distinguish GitHub hosted-runner acquisition cancellations (a build matrix
+  # job cancelled with 0 steps, seen on macos-26) from real build failures on
+  # scheduled runs. GitHub Actions forbids GITHUB_TOKEN from re-running an
+  # in-progress run or dispatching a new workflow run, so this reports the
+  # classification cleanly in annotations and the job summary.
+  classify-failure:
+    needs: build
+    if: always() && needs.build.result != 'success' && github.event_name == 'schedule'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Classify build failure vs runner cancellation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --paginate --jq '.jobs[] | select(.name | startswith("build ("))')
+          cancelled_zero=$(jq -sr '[.[] | select(.conclusion == "cancelled" and ((.steps // []) | length == 0)) | .name]' <<<"$jobs")
+          real_failures=$(jq -sr '[.[] | select(.conclusion != "success" and (.conclusion != "cancelled" or ((.steps // []) | length > 0))) | "\(.name): \(.conclusion)"]' <<<"$jobs")
+          {
+            echo "### Scheduled build failure classification"
+            echo ""
+            echo "- Zero-step runner cancellations: $(jq -r 'if length == 0 then "none" else join(", ") end' <<<"$cancelled_zero")"
+            echo "- Real build failures: $(jq -r 'if length == 0 then "none" else join(", ") end' <<<"$real_failures")"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(jq 'length' <<<"$real_failures")" -eq 0 ] && [ "$(jq 'length' <<<"$cancelled_zero")" -gt 0 ]; then
+            echo "::notice title=runner acquisition cancelled::No build steps failed; GitHub cancelled $(jq -r 'join(", ")' <<<"$cancelled_zero") with 0 steps before acquiring a runner."
+          elif [ "$(jq 'length' <<<"$real_failures")" -gt 0 ]; then
+            echo "::error title=scheduled build failed::$(jq -r 'join("; ")' <<<"$real_failures")"
+          fi
