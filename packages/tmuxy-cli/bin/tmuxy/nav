@@ -50,8 +50,14 @@ EOF
   # the dock's shell, `display-message` with no target names the tab's active
   # pane, and the branch below would never match.
   case "$current_type" in
-    "$WINDOW_TYPE_SIDEBAR_LEFT")  [ "$edge_dir" = "right" ] && request_focus panes "$PANE_ID"; return ;;
-    "$WINDOW_TYPE_SIDEBAR_RIGHT") [ "$edge_dir" = "left" ]  && request_focus panes "$PANE_ID"; return ;;
+    "$WINDOW_TYPE_SIDEBAR_LEFT")
+      if [ "$edge_dir" = "right" ]; then request_focus panes "$PANE_ID"; fi
+      return 0
+      ;;
+    "$WINDOW_TYPE_SIDEBAR_RIGHT")
+      if [ "$edge_dir" = "left" ]; then request_focus panes "$PANE_ID"; fi
+      return 0
+      ;;
   esac
 
   # A grouped pane steps to the neighbouring member first, without wrapping.
