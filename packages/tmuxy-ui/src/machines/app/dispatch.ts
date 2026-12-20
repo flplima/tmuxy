@@ -35,7 +35,8 @@ import {
 } from '../../domain/closeGuard';
 import { guardedCloses } from '../../domain/plugins';
 import { selectFocusedFloat, selectKeyFocusPane } from '../selectors/keyboard';
-import { getActivePaneInGroup } from '../selectors/panesAndSidebars';
+import { getActivePaneInGroup, selectSidebarFocusable } from '../selectors/panesAndSidebars';
+import { gridExtent } from '../../domain/paneGeometry';
 
 /**
  * The client's active window and pane, as targets tmux can resolve: null
@@ -112,6 +113,7 @@ function routeSidebarNav(direction: 'L' | 'R', context: Ctx, enqueue: Enqueue): 
     }
     return true;
   }
+  if (owner === 'float') return false;
   const member = groupStepTarget(direction === 'L' ? 'prev' : 'next', false, context);
   if (member) {
     enqueue.raise({ type: 'SELECT_PANE', paneId: member });
@@ -119,19 +121,21 @@ function routeSidebarNav(direction: 'L' | 'R', context: Ctx, enqueue: Enqueue): 
   }
   const pane = context.panes.find((p) => p.tmuxId === context.activePaneId);
   if (!pane) return false;
-  if (direction === 'L' && context.sidebars.left.open && pane.x === 0) {
-    enqueue.raise({ type: 'FOCUS_SIDEBAR', side: 'left' });
+  const gridWidth = gridExtent(context.panes, context.activeWindowId ?? pane.windowId, {
+    cols: context.totalWidth,
+    rows: context.totalHeight,
+  }).cols;
+  const atEdge = direction === 'L' ? pane.x === 0 : pane.x + pane.width >= gridWidth;
+  if (!atEdge) return false;
+  const side = direction === 'L' ? 'left' : 'right';
+  if (selectSidebarFocusable(context, side)) {
+    enqueue.raise({ type: 'FOCUS_SIDEBAR', side });
     return true;
   }
-  if (
-    direction === 'R' &&
-    context.sidebars.right.open &&
-    pane.x + pane.width >= context.totalWidth
-  ) {
-    enqueue.raise({ type: 'FOCUS_SIDEBAR', side: 'right' });
-    return true;
-  }
-  return false;
+  // On a phone a sidebar window can stay unhidden in tmux even while hidden
+  // behind a bottom-sheet tab; stopping here keeps `tmuxy-nav-*` from asking
+  // tmux to focus that unseen column.
+  return context.phoneLayout;
 }
 
 /**

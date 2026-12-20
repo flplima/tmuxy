@@ -143,6 +143,21 @@ export function selectSidebarHidden(context: AppMachineContext, side: SidebarSid
 }
 
 /**
+ * Whether `side`'s sidebar is drawn and accepts keyboard focus on this client:
+ * on a desktop, an open column; on a phone, only the right side pane while it
+ * is visible on screen (held sideways, or upright with the bottom sheet on the
+ * side pane tab) and its pane exists. The phone's left tree never takes the
+ * keyboard, and a side pane hidden behind another bottom-sheet tab must not
+ * steal focus from the terminal above it.
+ */
+export function selectSidebarFocusable(context: AppMachineContext, side: SidebarSide): boolean {
+  if (!context.phoneLayout) return context.sidebars[side].open;
+  if (side === 'left') return false;
+  const dockVisible = context.phoneLandscape || selectPhoneBottomView(context)?.kind === 'dock';
+  return dockVisible && selectRightSidebarPane(context) !== null;
+}
+
+/**
  * Whether the tree is on screen: its docked column, a peek of it, the
  * phone's bottom view showing it or, held sideways, the phone's left column
  * unless the menu has its place. The sessions it lists are polled only then.
