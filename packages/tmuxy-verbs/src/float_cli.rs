@@ -67,10 +67,11 @@ fn make(args: FloatArgs) -> Result<String, String> {
         return Err(format!("no such pane: {pane}"));
     }
     let spot = Spot::new(&pane_out, &read(&Spot::windows_read(&pane_out))?);
-    let anchor = pane
+    // Only resolve the anchor pane's cwd when a caller pane was named;
+    // outside tmux (no --pane / TMUX_PANE), leave cwd unset so tmux inherits
+    // the caller's working directory (including an AppImage's restored $OWD).
+    let cwd = pane
         .as_deref()
-        .or_else(|| pane_out.split_whitespace().next());
-    let cwd = anchor
         .and_then(tmuxy_core::session::pane_cwd)
         .filter(|p| !p.is_empty())
         .map(|p| tmuxy_core::argv::start_dir(&p));

@@ -313,3 +313,54 @@ fn session_restore_preserves_anchor_dir_with_hash_and_trailing_semicolon() {
         listed
     );
 }
+
+#[test]
+fn outside_tmux_tab_and_float_inherit_caller_cwd() {
+    let f = AnchorFixture::setup("startdir-outside");
+    let caller = f.env.home().join("caller-dir");
+    std::fs::create_dir_all(&caller).unwrap();
+    let caller_dir = caller.canonicalize().unwrap().display().to_string();
+
+    // `new-tab` invoked from outside tmux (TMUX_PANE unset) in `caller_dir`
+    // must inherit `caller_dir`, not the server's focused pane directory.
+    let tab_out = Command::new(env!("CARGO_BIN_EXE_tmuxy-server"))
+        .args(["new-tab", "--json", "--", "outside-tab"])
+        .current_dir(&caller)
+        .stdin(Stdio::null())
+        .env_remove("TMUX")
+        .env_remove("TMUX_PANE")
+        .env("HOME", f.env.home())
+        .env("TMUX_SOCKET", &f.env.socket)
+        .env("TMUX_TMPDIR", &f.env.tmux_tmpdir)
+        .output()
+        .expect("new-tab runs");
+    let tab = assert_ok_json(&tab_out, "outside new-tab");
+    let tab_id = tab["tabId"].as_str().unwrap().to_string();
+    let tab_pane = f
+        .env
+        .tmux(&["display-message", "-p", "-t", &tab_id, "#{pane_id}"]);
+    eventually("outside new-tab cwd", || {
+        f.start_path(&tab_pane) == caller_dir
+    });
+    f.env.tmux(&["kill-window", "-t", &tab_id]);
+
+    // `float` invoked from outside tmux (no `--pane` / TMUX_PANE) in
+    // `caller_dir` must also inherit `caller_dir`, not `focused_dir`.
+    let float_out = Command::new(env!("CARGO_BIN_EXE_tmuxy-server"))
+        .args(["float", "--json", "--command", "sleep 60"])
+        .current_dir(&caller)
+        .stdin(Stdio::null())
+        .env_remove("TMUX")
+        .env_remove("TMUX_PANE")
+        .env("HOME", f.env.home())
+        .env("TMUX_SOCKET", &f.env.socket)
+        .env("TMUX_TMPDIR", &f.env.tmux_tmpdir)
+        .output()
+        .expect("float runs");
+    let float = assert_ok_json(&float_out, "outside float");
+    let float_pane = float["paneId"].as_str().unwrap().to_string();
+    eventually("outside float cwd", || {
+        f.start_path(&float_pane) == caller_dir
+    });
+    f.env.tmux(&["kill-pane", "-t", &float_pane]);
+}
