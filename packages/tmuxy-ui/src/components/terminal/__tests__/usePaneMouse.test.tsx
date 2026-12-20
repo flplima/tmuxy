@@ -202,4 +202,25 @@ describe('usePaneMouse — copy-mode selection sequencing', () => {
     result.current.handleMouseDown(clickEvent(3));
     expect(events.some((e) => e.type === 'COPY_MODE_LINE_SELECT')).toBe(true);
   });
+
+  it('ignores presses and releases inside data-own-touch overlays so Copy/Cancel buttons can fire click', () => {
+    const { result, events } = setupSeq('copy');
+    const bar = document.createElement('div');
+    bar.setAttribute('data-own-touch', '');
+    const cancelButton = document.createElement('button');
+    bar.appendChild(cancelButton);
+    const ev = {
+      target: cancelButton,
+      detail: 1,
+      button: 0,
+      clientX: 10,
+      clientY: 10,
+      preventDefault: () => {},
+    } as unknown as React.MouseEvent;
+
+    result.current.handleMouseDown(ev);
+    result.current.handleMouseUp(ev);
+
+    expect(events).toEqual([]);
+  });
 });

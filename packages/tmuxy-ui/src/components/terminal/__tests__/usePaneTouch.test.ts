@@ -13,6 +13,11 @@ import { renderHook } from '@testing-library/react';
 import { usePaneTouch } from '../usePaneTouch';
 import { pid } from '../../../test/wire';
 import { focusMobileInput } from '../../../infra/dom/mobileKeyboard';
+import { haptics } from '../../../infra/haptics';
+import { HOLD_MS } from '../../phone/touchGesture';
+import { hasTextAtCell } from '../../../domain/copyMode';
+import { cellLine } from '../../../test/model';
+import { wireRow } from '../../../test/cellRows';
 
 vi.mock('../../../infra/dom/mobileKeyboard', () => ({
   focusMobileInput: vi.fn(),
@@ -42,11 +47,18 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   wrapper.remove();
   vi.clearAllMocks();
 });
 
-function mount(send = vi.fn()) {
+function mount(
+  send = vi.fn(),
+  overrides: {
+    hasTextAt?: (row: number, col: number) => boolean;
+    contentEl?: HTMLDivElement | null;
+  } = {},
+) {
   const { result } = renderHook(() =>
     usePaneTouch({
       paneId: PANE,
@@ -55,7 +67,7 @@ function mount(send = vi.fn()) {
       alternateOn: false,
       mouseAnyFlag: false,
       scrollRef: { current: null },
-      contentRef: { current: null },
+      contentRef: { current: overrides.contentEl ?? null },
       send,
       historySize: 0,
       paneHeight: 24,
@@ -64,6 +76,7 @@ function mount(send = vi.fn()) {
       phoneLayout: true,
       phoneZoomed: false,
       holdsKeyboard: false,
+      hasTextAt: overrides.hasTextAt,
     }),
   );
   const h = result.current;
@@ -72,19 +85,26 @@ function mount(send = vi.fn()) {
   return send;
 }
 
+function touch(
+  type: 'touchstart' | 'touchend',
+  el: Element,
+  x: number,
+  y: number,
+  timeStamp: number,
+) {
+  const at = { clientX: x, clientY: y };
+  const ev = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(ev, 'touches', { value: type === 'touchstart' ? [at] : [] });
+  if (type === 'touchend') Object.defineProperty(ev, 'changedTouches', { value: [at] });
+  Object.defineProperty(ev, 'timeStamp', { value: timeStamp });
+  el.dispatchEvent(ev);
+  return ev;
+}
+
 /** One finger down and up at the middle of `el`, as the browser delivers it. */
 function tap(el: Element, x = 20, y = 10) {
-  const at = { clientX: x, clientY: y };
-  const down = new Event('touchstart', { bubbles: true, cancelable: true });
-  Object.defineProperty(down, 'touches', { value: [at] });
-  Object.defineProperty(down, 'timeStamp', { value: stamp });
-  el.dispatchEvent(down);
-  const up = new Event('touchend', { bubbles: true, cancelable: true });
-  Object.defineProperty(up, 'touches', { value: [] });
-  Object.defineProperty(up, 'changedTouches', { value: [at] });
-  Object.defineProperty(up, 'timeStamp', { value: stamp + 80 });
-  el.dispatchEvent(up);
-  return up;
+  touch('touchstart', el, x, y, stamp);
+  return touch('touchend', el, x, y, stamp + 80);
 }
 
 describe('a tap in the phone layout', () => {
@@ -131,5 +151,94 @@ describe('a tap in the phone layout', () => {
     expect(send).toHaveBeenCalledWith({ type: 'SELECT_PANE', paneId: PANE });
     expect(focusMobileInput).toHaveBeenCalledWith(PANE);
     expect(clicks).not.toHaveBeenCalled();
+  });
+});
+
+describe('a long press in the phone layout', () => {
+  function mountGrid() {
+    const contentEl = wrapper.querySelector<HTMLDivElement>('.terminal')!;
+    contentEl.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width: 320,
+        height: 384,
+        right: 320,
+        bottom: 384,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    const rows = [cellLine('$ echo hi'), wireRow('cjk'), []];
+    const send = mount(vi.fn(), {
+      contentEl,
+      hasTextAt: (row, col) => hasTextAtCell(rows[row], col),
+    });
+    return { contentEl, send };
+  }
+
+  it('does not enter copy mode or trigger a tap when held on empty space', () => {
+    vi.useFakeTimers();
+    const { contentEl, send } = mountGrid();
+
+    // Row 2 is empty; col 1 on row 0 is the space after `$`; col 20 on row 0 is past text.
+    for (const [x, y] of [
+      [12, 2 * 16 + 4],
+      [1 * 8 + 2, 4],
+      [20 * 8 + 2, 4],
+    ]) {
+      touch('touchstart', contentEl, x, y, stamp);
+      vi.advanceTimersByTime(HOLD_MS);
+      touch('touchend', contentEl, x, y, stamp + HOLD_MS);
+      stamp += 10_000;
+    }
+
+    expect(send).not.toHaveBeenCalled();
+    expect(haptics.trigger).not.toHaveBeenCalled();
+    expect(focusMobileInput).not.toHaveBeenCalled();
+  });
+
+  it('enters copy mode and word-selects when held on text, including a wide character', () => {
+    vi.useFakeTimers();
+    const { contentEl, send } = mountGrid();
+
+    // Row 0, col 3 (`c` in `echo`)
+    touch('touchstart', contentEl, 3 * 8 + 2, 4, stamp);
+    vi.advanceTimersByTime(HOLD_MS);
+    touch('touchend', contentEl, 3 * 8 + 2, 4, stamp + HOLD_MS);
+
+    expect(send).toHaveBeenNthCalledWith(1, { type: 'ENTER_COPY_MODE', paneId: PANE });
+    expect(send).toHaveBeenNthCalledWith(2, {
+      type: 'COPY_MODE_WORD_SELECT',
+      paneId: PANE,
+      row: 0,
+      col: 3,
+    });
+
+    send.mockClear();
+    stamp += 10_000;
+
+    // Row 1, col 1 (second column of `日` in `日本語abc`)
+    touch('touchstart', contentEl, 1 * 8 + 2, 16 + 4, stamp);
+    vi.advanceTimersByTime(HOLD_MS);
+    touch('touchend', contentEl, 1 * 8 + 2, 16 + 4, stamp + HOLD_MS);
+
+    expect(send).toHaveBeenNthCalledWith(1, { type: 'ENTER_COPY_MODE', paneId: PANE });
+    expect(send).toHaveBeenNthCalledWith(2, {
+      type: 'COPY_MODE_WORD_SELECT',
+      paneId: PANE,
+      row: 1,
+      col: 1,
+    });
+  });
+
+  it('still treats a quick tap on empty space as a pane tap', () => {
+    vi.useFakeTimers();
+    const { contentEl, send } = mountGrid();
+
+    tap(contentEl, 12, 2 * 16 + 4);
+
+    expect(send).toHaveBeenCalledWith({ type: 'SELECT_PANE', paneId: PANE });
+    expect(focusMobileInput).toHaveBeenCalledWith(PANE);
   });
 });

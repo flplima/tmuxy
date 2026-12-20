@@ -82,6 +82,8 @@ interface UsePaneTouchOptions {
   holdsKeyboard: boolean;
   /** The phone's side pane: a tap brings the keyboard up for it, not just a focus. */
   tapRaisesKeyboard?: boolean;
+  /** Whether the visible `(row, col)` cell holds non-blank text (guards empty-space holds). */
+  hasTextAt?: (row: number, col: number) => boolean;
   forwardScrollToParent?: boolean;
 }
 
@@ -133,6 +135,7 @@ export function usePaneTouch(options: UsePaneTouchOptions) {
     phoneZoomed,
     holdsKeyboard,
     tapRaisesKeyboard = false,
+    hasTextAt,
     forwardScrollToParent,
   } = options;
 
@@ -144,6 +147,8 @@ export function usePaneTouch(options: UsePaneTouchOptions) {
   const lastTapRef = useRef<TouchPoint | null>(null);
   const lastTapToggledRef = useRef(false);
   const holdTimerRef = useRef<number | null>(null);
+  // A hold timer fired over empty space: lifting after it is not a tap.
+  const holdIgnoredRef = useRef(false);
   // Zoomed: which ends of its sideways scroll the view was at as the finger landed.
   const edgesRef = useRef<ScrollEdges>({ left: true, right: true });
   // The finger on the screen started a gesture this hook is following.
@@ -233,14 +238,17 @@ export function usePaneTouch(options: UsePaneTouchOptions) {
 
   const beginHold = useCallback(
     (start: TouchPoint) => {
+      const cell = pixelToCell(start);
+      if (cell.y < 0 || cell.y >= paneHeight || (hasTextAt && !hasTextAt(cell.y, cell.x))) {
+        holdIgnoredRef.current = true;
+        return;
+      }
       intentRef.current = 'hold';
       haptics.trigger(20);
-      const cell = pixelToCell(start);
-      const row = Math.max(0, Math.min(cell.y, paneHeight - 1));
       if (!copyModeActive) send({ type: 'ENTER_COPY_MODE', paneId });
-      send({ type: 'COPY_MODE_WORD_SELECT', paneId, row, col: cell.x });
+      send({ type: 'COPY_MODE_WORD_SELECT', paneId, row: cell.y, col: cell.x });
     },
-    [send, paneId, pixelToCell, paneHeight, copyModeActive],
+    [send, paneId, pixelToCell, paneHeight, copyModeActive, hasTextAt],
   );
 
   // The finger's gesture ends unfinished: the browser took the touch (a
@@ -250,6 +258,7 @@ export function usePaneTouch(options: UsePaneTouchOptions) {
     if (!gestureRef.current) return;
     gestureRef.current = false;
     cancelHold();
+    holdIgnoredRef.current = false;
     if (intentRef.current === 'swipe') send({ type: 'GESTURE_SWIPE_END', speed: 0 });
     intentRef.current = 'undecided';
     startRef.current = null;
@@ -267,6 +276,7 @@ export function usePaneTouch(options: UsePaneTouchOptions) {
 
       cancelMomentum();
       cancelHold();
+      holdIgnoredRef.current = false;
       gestureRef.current = true;
       intentRef.current = 'undecided';
       remainderRef.current = 0;
@@ -392,6 +402,8 @@ export function usePaneTouch(options: UsePaneTouchOptions) {
       cancelHold();
       const intent = intentRef.current;
       intentRef.current = 'undecided';
+      const holdIgnored = holdIgnoredRef.current;
+      holdIgnoredRef.current = false;
       const start = startRef.current;
       startRef.current = null;
 
@@ -401,7 +413,7 @@ export function usePaneTouch(options: UsePaneTouchOptions) {
       }
       if (intent === 'hold') return;
 
-      if (intent === 'undecided' && start && e.changedTouches.length === 1) {
+      if (intent === 'undecided' && !holdIgnored && start && e.changedTouches.length === 1) {
         const tap = point(e.changedTouches[0], e.timeStamp);
         if (isTap(start, tap)) {
           // Suppresses the browser's synthetic mousedown/mouseup/click: that

@@ -17,8 +17,13 @@ import {
   type ReportPosition,
   type UsePaneMouseOptions,
 } from './paneMouseHelpers';
-import { dot, PANE_HEADER } from '../../infra/dom/terminalDom';
+import { dot, OWN_TOUCH, PANE_HEADER } from '../../infra/dom/terminalDom';
 import { wholeCells } from '../../domain/cellGeometry';
+
+/** Pane header controls and in-pane overlays (`data-own-touch`: Copy/Cancel, ask, offer) own their clicks. */
+const isPaneControl = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  Boolean(target.closest(dot(PANE_HEADER)) || target.closest(OWN_TOUCH));
 
 export function usePaneMouse(send: (event: AppMachineEvent) => void, options: UsePaneMouseOptions) {
   const {
@@ -247,8 +252,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.closest(dot(PANE_HEADER))) return;
+      if (isPaneControl(e.target)) return;
 
       // A program that tracks the mouse gets every press, the third of a
       // fast run too; only where none does is a triple-click the app's.
@@ -337,8 +341,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
       }
 
       if (!isDraggingForSelectionRef.current && copyModeActive && e.button === 0) {
-        const target = e.target as HTMLElement;
-        if (!target.closest(dot(PANE_HEADER))) {
+        if (!isPaneControl(e.target)) {
           const cell = pixelToCell(e);
           send({ type: 'COPY_MODE_SELECTION_CLEAR', paneId });
           send({
@@ -360,9 +363,9 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
     (e: React.MouseEvent) => {
       if (mouseButtonRef.current === null) {
         // Any-motion tracking: the program hears the pointer with no button
-        // held too, though not over the pane's header.
+        // held too, though not over the pane's header or overlays.
         if (!mouseAnyFlag || !mouseAllFlag) return;
-        if ((e.target as HTMLElement).closest(dot(PANE_HEADER))) return;
+        if (isPaneControl(e.target)) return;
         const at = mouseAt(e);
         if (mousePixelsFlag) sendPixelMotion(HOVER_BUTTON, at);
         else if (!samePosition(lastReportAtRef.current, at)) sendReport(HOVER_BUTTON, at, false);
@@ -514,8 +517,7 @@ export function usePaneMouse(send: (event: AppMachineEvent) => void, options: Us
 
   const handleDoubleClick = useCallback(
     (e: React.MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.closest(dot(PANE_HEADER))) return;
+      if (isPaneControl(e.target)) return;
       if (mouseAnyFlag) return;
       // A triple-click is handleMouseDown's.
       if (e.detail >= 3) return;

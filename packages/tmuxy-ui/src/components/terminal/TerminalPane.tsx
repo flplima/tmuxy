@@ -31,7 +31,7 @@ import { AskOverlay } from '../AskOverlay';
 import { OfferBanner } from '../OfferBanner';
 import { paneOverlayAskFor } from '../../domain/paneAsk';
 import { selectPaneCollapsed } from '../../machines/selectors/panesAndSidebars';
-import { extractSelectedText } from '../../domain/copyMode';
+import { extractSelectedText, hasTextAtCell } from '../../domain/copyMode';
 import { ScrollPositionIndicator } from './TerminalPaneScroll';
 import { usePaneNativeListeners, useTerminalPaneScroll } from './terminalPaneScrollHooks';
 import type { PaneId } from '../../domain/ids';
@@ -132,6 +132,14 @@ export function TerminalPane({ paneId, chrome = 'header', isActive, cellSize }: 
     forwardScrollToParent,
   });
 
+  const hasTextAt = useCallback(
+    (row: number, col: number) => {
+      const line = copyState ? copyState.lines.get(copyState.scrollTop + row) : shown.content[row];
+      return hasTextAtCell(line, col);
+    },
+    [copyState, shown.content],
+  );
+
   // The phone's taps, holds and slides are for a tiled pane. The dock (chrome
   // none) is drawn by the phone too, but a slide on it is not a slide between
   // tabs, and a tap on it brings the keyboard up for it.
@@ -155,6 +163,7 @@ export function TerminalPane({ paneId, chrome = 'header', isActive, cellSize }: 
     phoneZoomed: phoneGestures && phoneZoomed,
     holdsKeyboard,
     tapRaisesKeyboard: phoneLayout && chrome === 'none',
+    hasTextAt,
     forwardScrollToParent,
   });
 
