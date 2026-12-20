@@ -350,6 +350,10 @@
   line-height: var(--phone-status);
 }
 
+.uim-phone-status .uim-status-right {
+  gap: var(--spacing-md);
+}
+
 .uim-phone-status :is(.uim-host, .uim-session) {
   padding: 0 var(--spacing-md);
   line-height: var(--phone-status);

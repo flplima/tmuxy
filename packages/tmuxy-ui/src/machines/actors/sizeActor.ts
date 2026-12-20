@@ -7,9 +7,8 @@ import { fromCallback, type AnyActorRef } from 'xstate';
 import { calculateTargetSize } from '../../infra/dom/targetSize';
 import type { CellMetrics } from '../../infra/dom/cellMetrics';
 import {
-  PHONE_COLS,
-  PHONE_ROWS,
   phoneCell,
+  phoneGridSize,
   phoneLandscapeCell,
   phoneMediaQuery,
   rootFontPx,
@@ -125,20 +124,22 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     // Measure the cell and send immediately. The snapped width is the grid's
     // charWidth; the gap is the letter-spacing that makes text advance by it.
     // On a phone the measurement is the root font's (the container carries the
-    // shrunken one), read as an advance per pixel of font size.
+    // fitted one), read as an advance per pixel of font size.
     const measure = () => measureFn(phone ? undefined : measureHost);
     let metrics = measureFn();
-    let rowHeight = rowHeightAt(rootFontPx());
+    let fontPx = rootFontPx();
+    let rowHeight = rowHeightAt(fontPx);
     let room = { width: 0, height: 0 };
     let sentCell = '';
     const sendCharSize = () => {
-      const advance = metrics.advance / rootFontPx();
+      const advance = metrics.advance / fontPx;
+      const grid = phoneGridSize(fontPx);
       const cell = !phone
         ? null
         : landscape
-          ? phoneLandscapeCell(screenWidth, screenHeight, advance, keyRow, room)
+          ? phoneLandscapeCell(screenWidth, screenHeight, advance, keyRow, room, grid)
           : containerWidth
-            ? phoneCell(containerWidth - room.width, advance)
+            ? phoneCell(containerWidth - room.width, advance, grid.cols)
             : null;
       const event = cell
         ? {
@@ -164,10 +165,12 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
 
     const remeasure = () => {
       const next = measure();
-      const nextRow = rowHeightAt(rootFontPx());
+      const nextFontPx = rootFontPx();
+      const nextRow = rowHeightAt(nextFontPx);
       const sameWidth = next.cellWidth === metrics.cellWidth && next.cellGap === metrics.cellGap;
-      if (sameWidth && nextRow === rowHeight) return;
+      if (sameWidth && nextRow === rowHeight && nextFontPx === fontPx) return;
       metrics = next;
+      fontPx = nextFontPx;
       rowHeight = nextRow;
       sendCharSize();
       lastCols = 0;
@@ -230,7 +233,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     const updateTargetSize = (resend = false) => {
       if (held) return;
       const { cols, rows } = phone
-        ? { cols: PHONE_COLS, rows: PHONE_ROWS }
+        ? phoneGridSize(fontPx)
         : calculateTargetSize(metrics.cellWidth, rowHeight, containerWidth, containerHeight);
       if (resend || cols !== lastCols || rows !== lastRows) {
         lastCols = cols;
@@ -269,7 +272,8 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
       phone = e.matches;
       sendLayout();
       metrics = measure();
-      rowHeight = rowHeightAt(rootFontPx());
+      fontPx = rootFontPx();
+      rowHeight = rowHeightAt(fontPx);
       sendCharSize();
       lastCols = 0;
       lastRows = 0;

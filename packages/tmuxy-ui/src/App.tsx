@@ -29,6 +29,7 @@ import {
   selectCellMetrics,
   selectPhoneLayout,
   selectPhoneLandscape,
+  selectPhoneGridSize,
   selectGridType,
   selectPhoneZoom,
   selectPhoneZoomed,
@@ -62,9 +63,7 @@ import {
   useVisualViewport,
 } from './components/phone/usePhoneViewport';
 import {
-  PHONE_COLS,
   PHONE_LANDSCAPE_KEYS,
-  PHONE_ROWS,
   PHONE_STATUS_HEIGHT,
   phoneStatusHeight,
 } from './infra/dom/phoneLayout';
@@ -77,8 +76,7 @@ import { PhoneLeftSide } from './components/phone/PhoneLeftSide';
 import { PhoneTabStrip } from './components/phone/PhoneTabStrip';
 
 /** The phone layout's geometry, for styles/phone.css. */
-const PHONE_GRID_STYLE = {
-  '--phone-rows': PHONE_ROWS,
+const PHONE_GRID_BASE_STYLE = {
   '--phone-container-padding': `${PHONE_CONTAINER_PADDING}px`,
   '--phone-landscape-keys': `${PHONE_LANDSCAPE_KEYS}px`,
 } as CSSProperties;
@@ -100,6 +98,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
   const sidebarPeek = useAppSelector((ctx) => ctx.sidebarPeek !== null);
   const phone = useAppSelector(selectPhoneLayout);
   const landscape = useAppSelector(selectPhoneLandscape);
+  const phoneGrid = useAppSelector(selectPhoneGridSize);
   const gridType = useAppSelector(selectGridType);
   const charWidth = useAppSelector((ctx) => ctx.charWidth);
   // A theme's inner pane padding on a phone: the grid is that much past its
@@ -226,7 +225,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
           '--phone-zoom': phoneZoom,
           '--phone-grid-room-y': `${gridRoom.height}px`,
           ...(landscape
-            ? { width: PHONE_COLS * charWidth + 2 * PHONE_CONTAINER_PADDING + gridRoom.width }
+            ? { width: phoneGrid.cols * charWidth + 2 * PHONE_CONTAINER_PADDING + gridRoom.width }
             : {}),
         } as CSSProperties
       }
@@ -271,7 +270,11 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
       {isTauri() && <NativeMenuBar />}
       <div
         className={`app-body${phone ? ' app-body-phone' : ''}${landscape ? ' is-landscape' : ''}${dockTyping ? ' is-dock-typing' : ''}${phoneCollapsed && !landscape ? ' is-collapsed' : ''}`}
-        style={phone ? PHONE_GRID_STYLE : undefined}
+        style={
+          phone
+            ? ({ ...PHONE_GRID_BASE_STYLE, '--phone-rows': phoneGrid.rows } as CSSProperties)
+            : undefined
+        }
       >
         {/* Flex siblings of the pane container: an open sidebar shrinks it, so
             tmux re-tiles the panes into what is left, never under a sidebar. */}

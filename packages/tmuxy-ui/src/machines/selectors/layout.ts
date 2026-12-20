@@ -5,6 +5,7 @@ import {
   type GridType,
 } from '../../infra/fontSizeManager';
 import { sidebarCellMetrics } from '../../infra/dom/cellMetrics';
+import { phoneGridSize } from '../../infra/dom/phoneLayout';
 import { CHAR_HEIGHT } from '../../constants/layout';
 import type { AppMachineContext } from '../types/context';
 import { phoneBottomViews, shownPhoneView, type PhoneView } from '../../domain/ui/phoneAreas';
@@ -381,6 +382,16 @@ export function selectPhoneLayout(context: AppMachineContext): boolean {
 export function selectPhoneLandscape(context: AppMachineContext): boolean {
   return context.phoneLandscape;
 }
+
+/**
+ * The phone's grid size (cols and rows): 80 x 24 at the default text size,
+ * fitting fewer cells as the terminal text size grows.
+ */
+export const selectPhoneGridSize = createMemoizedSelector(
+  (context: AppMachineContext) => [context.baseFontSize, context.terminalFontOffset] as const,
+  (context: AppMachineContext) =>
+    phoneGridSize(terminalFontSize(context.baseFontSize, context.terminalFontOffset)),
+);
 
 /**
  * The pane grid's own type when it is not the root's: on a phone, the font

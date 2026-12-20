@@ -99,12 +99,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  flex-shrink: 0;
+  flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
 
 .tmux-statusline-center {
-  flex: 1;
+  flex: 1 1 0;
   overflow: hidden;
   min-width: 0;
   display: flex;
@@ -123,7 +124,9 @@
   align-items: center;
   gap: 12px;
   white-space: nowrap;
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .tmux-statusline-right[hidden] {
@@ -151,6 +154,8 @@
   font-family: var(--font-mono);
   white-space: pre;
   overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
   padding: 0 1ch;
   /* Keys are read glyph by glyph: FiraCode would draw `-|` as one arrow. */
   font-variant-ligatures: none;
@@ -210,8 +215,16 @@
   outline-offset: -1px;
 }
 
+.statusline-host {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: clip;
+  text-overflow: ellipsis;
+}
+
 .statusline-session {
   font-weight: bold;
+  flex-shrink: 0;
 }
 
 .statusline-clickable {
@@ -236,6 +249,8 @@
 
 .statusline-inbox {
   display: flex;
+  align-items: center;
+  flex-shrink: 0;
   gap: 1ch;
   appearance: none;
   background: none;

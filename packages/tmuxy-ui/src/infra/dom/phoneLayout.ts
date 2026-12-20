@@ -53,12 +53,30 @@ export function phoneStatusHeight(fontSize: number): number {
   return Math.max(PHONE_STATUS_HEIGHT, rowHeightAt(fontSize * PHONE_STATUS_TYPE));
 }
 
-/** The window a phone asks for; tmux's status line is drawn as a 25th row. */
+/** The default window a phone asks for; tmux's status line is drawn as a 25th row. */
 export const PHONE_COLS = 80;
 export const PHONE_ROWS = 24;
 
+const MIN_PHONE_COLS = 40;
+const MAX_PHONE_COLS = 160;
+const MIN_PHONE_ROWS = 12;
+const MAX_PHONE_ROWS = 48;
+
+/**
+ * The grid a phone asks tmux for at terminal text size `fontPx`: 80 x 24 at
+ * `DEFAULT_FONT_SIZE`, scaling inversely with `fontPx` so making text bigger
+ * fits fewer columns and rows and enlarges the terminal glyphs.
+ */
+export function phoneGridSize(fontPx = DEFAULT_FONT_SIZE): { cols: number; rows: number } {
+  const scale = (fontPx > 0 ? fontPx : DEFAULT_FONT_SIZE) / DEFAULT_FONT_SIZE;
+  return {
+    cols: Math.min(MAX_PHONE_COLS, Math.max(MIN_PHONE_COLS, Math.round(PHONE_COLS / scale))),
+    rows: Math.min(MAX_PHONE_ROWS, Math.max(MIN_PHONE_ROWS, Math.round(PHONE_ROWS / scale))),
+  };
+}
+
 export interface PhoneCell {
-  /** Cell width in CSS px: the 80th part of the width, exactly. */
+  /** Cell width in CSS px: `containerWidth / cols`, exactly. */
   cellWidth: number;
   /** letter-spacing that brings the font's advance up to `cellWidth`. */
   cellGap: number;
@@ -69,7 +87,7 @@ export interface PhoneCell {
 }
 
 /**
- * The cell that fits 80 columns into `containerWidth`, exactly: the grid
+ * The cell that fits `cols` columns into `containerWidth`, exactly: the grid
  * spans the screen edge to edge.
  *
  * `advancePerPx` is the terminal font's advance per pixel of font size (about
@@ -78,8 +96,12 @@ export interface PhoneCell {
  * left up to a pixel per column unused, which on a 3x phone was a 26px band
  * of nothing beside the grid.
  */
-export function phoneCell(containerWidth: number, advancePerPx: number): PhoneCell {
-  const cellWidth = containerWidth / PHONE_COLS;
+export function phoneCell(
+  containerWidth: number,
+  advancePerPx: number,
+  cols = PHONE_COLS,
+): PhoneCell {
+  const cellWidth = containerWidth / cols;
   const fontSize = Math.floor((cellWidth / advancePerPx) * 10) / 10;
   return {
     cellWidth,
@@ -90,12 +112,12 @@ export function phoneCell(containerWidth: number, advancePerPx: number): PhoneCe
 }
 
 /**
- * The cell for a phone held sideways: 24 rows of grid, the status line, the
- * container's padding, the room a theme's inner pane padding takes (`room`)
- * and the keys' row (when there is one) fill `height`, and the 80 columns
- * that gives are as wide as they come — unless that would leave either column
- * beside them narrower than [`PHONE_SIDE_MIN`], when the cell is the one that
- * fits the width left.
+ * The cell for a phone held sideways: `grid.rows` rows of grid, the status
+ * line, the container's padding, the room a theme's inner pane padding takes
+ * (`room`) and the keys' row (when there is one) fill `height`, and the
+ * `grid.cols` columns that gives are as wide as they come, unless that would
+ * leave either column beside them narrower than [`PHONE_SIDE_MIN`], when the
+ * cell is the one that fits the width left.
  *
  * `height` is the app body's, under the tab strip, with no keyboard up: the
  * keyboard scrolls the terminal (App's cursor follow), it does not shrink
@@ -107,8 +129,9 @@ export function phoneLandscapeCell(
   advancePerPx: number,
   keyRow = true,
   room: { width: number; height: number } = { width: 0, height: 0 },
+  grid: { cols: number; rows: number } = { cols: PHONE_COLS, rows: PHONE_ROWS },
 ): PhoneCell {
-  const rows = PHONE_ROWS;
+  const { cols, rows } = grid;
   const keys = keyRow ? PHONE_LANDSCAPE_KEYS : 0;
   const chrome = PHONE_CONTAINER_PADDING + keys + room.height;
   const picture = (font: number) => rowHeightAt(font) * rows + phoneStatusHeight(font);
@@ -118,8 +141,8 @@ export function phoneLandscapeCell(
   }
   const byHeight = fontSize * advancePerPx;
   const gridWidth = width - 2 * PHONE_SIDE_MIN - 2 * PHONE_CONTAINER_PADDING - room.width;
-  const byWidth = Math.max(0, gridWidth) / PHONE_COLS;
-  if (byWidth < byHeight) return phoneCell(gridWidth, advancePerPx);
+  const byWidth = Math.max(0, gridWidth) / cols;
+  if (byWidth < byHeight) return phoneCell(gridWidth, advancePerPx, cols);
   return {
     cellWidth: byHeight,
     cellGap: 0,

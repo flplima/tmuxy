@@ -3,7 +3,12 @@ import { createActor, type AnyActorRef } from 'xstate';
 import { createSizeActor } from '../sizeActor';
 import { applyFontSize } from '../../../infra/fontSizeManager';
 import { STYLESHEET_LOADED_EVENT, applyTheme } from '../../../infra/themeManager';
-import { PHONE_LANDSCAPE_KEYS, PHONE_STATUS_HEIGHT } from '../../../infra/dom/phoneLayout';
+import {
+  PHONE_LANDSCAPE_KEYS,
+  PHONE_STATUS_HEIGHT,
+  phoneGridSize,
+  rootFontPx,
+} from '../../../infra/dom/phoneLayout';
 
 class RecordingObserver {
   static live = new Set<RecordingObserver>();
@@ -85,6 +90,64 @@ describe('sizeActor', () => {
       rows: 24,
     });
     actor.stop();
+  });
+
+  it('on a phone shrinks cols/rows and enlarges the cell when text or terminal text grows', () => {
+    vi.stubGlobal('ResizeObserver', RecordingObserver);
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: new Promise(() => {}) },
+    });
+    const body = document.createElement('div');
+    body.className = 'app-body';
+    const container = document.createElement('div');
+    body.appendChild(container);
+
+    const sent: Array<Record<string, unknown>> = [];
+    const parent = { send: (e: Record<string, unknown>) => sent.push(e) } as unknown as AnyActorRef;
+    const sizeActor = createSizeActor(
+      () => {
+        const advance = 0.6 * rootFontPx();
+        return { advance, cellWidth: advance, cellGap: 0 };
+      },
+      { phoneLayout: true, phoneLandscape: false },
+    );
+    const actor = createActor(sizeActor, { input: { parent } }).start();
+    actor.send({ type: 'OBSERVE_CONTAINER', element: container });
+    const [containerObserver] = RecordingObserver.live;
+    containerObserver.report(382, 300);
+
+    const lastOf = (type: string) => sent.filter((e) => e.type === type).slice(-1)[0];
+    const normalCell = lastOf('SET_CHAR_SIZE');
+    expect(lastOf('SET_TARGET_SIZE')).toMatchObject({ cols: 80, rows: 24 });
+
+    // Make Text Bigger (baseFontSize 15 -> 20)
+    applyFontSize(20, 0);
+    actor.send({ type: 'REMEASURE' });
+    const biggerCell = lastOf('SET_CHAR_SIZE');
+    const biggerGrid = phoneGridSize(20);
+    expect(lastOf('SET_TARGET_SIZE')).toMatchObject(biggerGrid);
+    expect(biggerGrid.cols).toBeLessThan(80);
+    expect(biggerCell.gridFontSize as number).toBeGreaterThan(normalCell.gridFontSize as number);
+    expect(biggerCell.charWidth as number).toBeGreaterThan(normalCell.charWidth as number);
+    expect((biggerCell.charWidth as number) * biggerGrid.cols).toBeCloseTo(382, 6);
+
+    // Make Terminal Text Bigger only (baseFontSize 15, offset +4 -> 19px terminal)
+    applyFontSize(15, 4);
+    actor.send({ type: 'REMEASURE' });
+    const termOnlyCell = lastOf('SET_CHAR_SIZE');
+    const termOnlyGrid = phoneGridSize(19);
+    expect(lastOf('SET_TARGET_SIZE')).toMatchObject(termOnlyGrid);
+    expect(termOnlyCell.gridFontSize as number).toBeGreaterThan(normalCell.gridFontSize as number);
+
+    // Reset back to normal
+    applyFontSize(15, 0);
+    actor.send({ type: 'REMEASURE' });
+    expect(lastOf('SET_TARGET_SIZE')).toMatchObject({ cols: 80, rows: 24 });
+    expect(lastOf('SET_CHAR_SIZE')).toEqual(normalCell);
+
+    actor.stop();
+    document.documentElement.removeAttribute('style');
   });
 
   /**
