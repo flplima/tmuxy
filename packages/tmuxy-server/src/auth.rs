@@ -1,14 +1,17 @@
-//! Every HTTP route, the embedded frontend included, is gated. Only the
-//! password is checked; any username is accepted, so the browser's native
-//! prompt just needs the shared password. The browser caches the credentials
-//! for the origin after the first `WWW-Authenticate` challenge, and sends
-//! them on every later request, `EventSource` included. The desktop app talks
-//! over local IPC, not HTTP, so it is unaffected.
+//! Every HTTP route, the embedded frontend included, is gated — except
+//! `GET`/`HEAD` for the static PWA manifest and icon files in
+//! [`PUBLIC_PWA_PATHS`], which browsers and mobile OSes fetch without Basic
+//! credentials (such as `<link rel="manifest">` and iOS "Add to Home Screen").
+//! Only the password is checked; any username is accepted, so the browser's
+//! native prompt just needs the shared password. The browser caches the
+//! credentials for the origin after the first `WWW-Authenticate` challenge,
+//! and sends them on every later request, `EventSource` included. The desktop
+//! app talks over local IPC, not HTTP, so it is unaffected.
 
 use axum::{
     body::Body,
     extract::{ConnectInfo, State},
-    http::{header, Request, StatusCode},
+    http::{header, Method, Request, StatusCode},
     middleware::Next,
     response::{IntoResponse, Response},
 };
@@ -20,6 +23,36 @@ use std::time::{Duration, Instant};
 use tracing::warn;
 
 const REALM: &str = "tmuxy";
+
+/// Static PWA manifest and icon paths browsers and mobile OSes fetch without
+/// HTTP Basic credentials (for example `<link rel="manifest">` defaults to
+/// credential-less fetches and iOS fetches the home-screen icon out of band).
+/// Matched by exact path so path traversal or missing names never bypass auth.
+pub const PUBLIC_PWA_PATHS: &[&str] = &[
+    "/manifest.webmanifest",
+    "/apple-touch-icon.png",
+    "/favicon.ico",
+    "/favicon.svg",
+    "/icon-192.png",
+    "/icon-512.png",
+    "/icon-maskable-192.png",
+    "/icon-maskable-512.png",
+];
+
+/// Whether `method` and `path` name one of the static PWA manifest or icon
+/// files served without Basic credentials.
+pub fn is_public_pwa_asset(method: &Method, path: &str) -> bool {
+    matches!(*method, Method::GET | Method::HEAD) && PUBLIC_PWA_PATHS.contains(&path)
+}
+
+/// Whether a bundle filename (without a leading `/`) is a public PWA asset.
+/// Used by the static file handler so a missing file returns 404 rather than
+/// falling back to `index.html`.
+pub fn is_public_pwa_asset_name(name: &str) -> bool {
+    PUBLIC_PWA_PATHS
+        .iter()
+        .any(|p| p.strip_prefix('/') == Some(name))
+}
 
 /// Wrong passwords a peer may try before its next attempt is delayed.
 ///
@@ -164,6 +197,10 @@ pub async fn require_basic_auth(
             warn!(target: "tmuxy_server::auth", path = %req.uri().path(), reason, "refused request");
             return (StatusCode::FORBIDDEN, format!("forbidden: {reason}\n")).into_response();
         }
+    }
+
+    if is_public_pwa_asset(req.method(), req.uri().path()) {
+        return next.run(req).await;
     }
 
     let attempted_auth = req.headers().contains_key(header::AUTHORIZATION);
@@ -352,5 +389,58 @@ mod tests {
         assert!(!constant_time_eq(b"", b"abc"));
         assert!(!constant_time_eq(b"abc", b""));
         assert!(constant_time_eq(b"", b""));
+    }
+
+    #[test]
+    fn public_pwa_asset_allowlist_is_exact_and_read_only() {
+        for path in PUBLIC_PWA_PATHS {
+            assert!(is_public_pwa_asset(&Method::GET, path), "GET {path}");
+            assert!(is_public_pwa_asset(&Method::HEAD, path), "HEAD {path}");
+            for method in [Method::POST, Method::PUT, Method::DELETE, Method::PATCH] {
+                assert!(!is_public_pwa_asset(&method, path), "{method} {path}");
+            }
+            let name = path.strip_prefix('/').unwrap();
+            assert!(is_public_pwa_asset_name(name), "{name}");
+        }
+
+        for rejected in [
+            "/",
+            "/index.html",
+            "/sw.js",
+            "/kindle-redirect.js",
+            "/themes/default.css",
+            "/custom.css",
+            "/api/images/1/0",
+            "/events",
+            "/commands",
+            "/mcp",
+            "/icon-../etc/passwd",
+            "/icon-%2e%2e/etc/passwd",
+            "/icon-999.png",
+            "/icon-192.png/extra",
+            "//manifest.webmanifest",
+            "/manifest.webmanifest/",
+            "/apple-touch-icon.png.bak",
+        ] {
+            assert!(!is_public_pwa_asset(&Method::GET, rejected), "{rejected}");
+        }
+    }
+
+    #[test]
+    fn every_manifest_icon_is_in_the_public_pwa_allowlist() {
+        let manifest_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../tmuxy-ui/public/manifest.webmanifest");
+        let raw = std::fs::read_to_string(&manifest_path).expect("read manifest.webmanifest");
+        let manifest: serde_json::Value =
+            serde_json::from_str(&raw).expect("parse manifest.webmanifest");
+        let icons = manifest["icons"].as_array().expect("manifest icons array");
+        assert!(!icons.is_empty());
+        for icon in icons {
+            let src = icon["src"].as_str().expect("icon src");
+            assert!(
+                PUBLIC_PWA_PATHS.contains(&src),
+                "manifest icon {src:?} missing from PUBLIC_PWA_PATHS"
+            );
+        }
     }
 }
