@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   PHONE_COLS,
   PHONE_LANDSCAPE_KEYS,
+  PHONE_ROWS,
   PHONE_SIDE_MIN,
   PHONE_STATUS_HEIGHT,
   phoneCell,
+  phoneGridSize,
   phoneLandscapeCell,
   phoneStatusHeight,
 } from '../phoneLayout';
@@ -12,6 +14,59 @@ import { PHONE_CONTAINER_PADDING } from '../../../constants/layout';
 
 /** Under the grid sideways: the status line, the container's padding and the keys' row. */
 const CHROME = PHONE_STATUS_HEIGHT + PHONE_CONTAINER_PADDING + PHONE_LANDSCAPE_KEYS;
+
+describe('phoneGridSize', () => {
+  it('returns 80 x 24 at the default text size', () => {
+    expect(phoneGridSize(15)).toEqual({ cols: PHONE_COLS, rows: PHONE_ROWS });
+  });
+
+  it('fits fewer columns and rows as text size grows, enlarging the terminal cell', () => {
+    const atDefault = phoneGridSize(15);
+    const atLarger = phoneGridSize(18);
+    const atMax = phoneGridSize(21);
+    expect(atLarger.cols).toBeLessThan(atDefault.cols);
+    expect(atMax.cols).toBeLessThan(atLarger.cols);
+    expect(atLarger.rows).toBeLessThan(atDefault.rows);
+    expect(atMax.rows).toBeLessThan(atLarger.rows);
+
+    const cellDefault = phoneCell(382, 0.6, atDefault.cols);
+    const cellLarger = phoneCell(382, 0.6, atLarger.cols);
+    const cellMax = phoneCell(382, 0.6, atMax.cols);
+    expect(cellLarger.fontSize).toBeGreaterThan(cellDefault.fontSize);
+    expect(cellMax.fontSize).toBeGreaterThan(cellLarger.fontSize);
+    expect(cellMax.cellWidth * atMax.cols).toBeCloseTo(382, 6);
+  });
+
+  it('clamps to readable bounds at extreme sizes', () => {
+    expect(phoneGridSize(100)).toEqual({ cols: 40, rows: 12 });
+    expect(phoneGridSize(1)).toEqual({ cols: 160, rows: 48 });
+  });
+
+  it('enlarges the landscape cell when the grid shrinks for bigger text', () => {
+    const normal = phoneLandscapeCell(
+      844,
+      354,
+      0.6,
+      true,
+      { width: 0, height: 0 },
+      phoneGridSize(15),
+    );
+    const bigger = phoneLandscapeCell(
+      844,
+      354,
+      0.6,
+      true,
+      { width: 0, height: 0 },
+      phoneGridSize(20),
+    );
+    expect(bigger.fontSize).toBeGreaterThan(normal.fontSize);
+    expect(bigger.rowHeight).toBeGreaterThan(normal.rowHeight);
+    const grid = phoneGridSize(20);
+    const chrome =
+      PHONE_CONTAINER_PADDING + PHONE_LANDSCAPE_KEYS + phoneStatusHeight(bigger.fontSize);
+    expect(bigger.rowHeight * grid.rows + chrome).toBeLessThanOrEqual(354);
+  });
+});
 
 describe('phoneCell', () => {
   it('fits 80 columns across a 390px phone, edge to edge', () => {

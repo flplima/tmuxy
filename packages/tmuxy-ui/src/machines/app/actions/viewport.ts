@@ -1,6 +1,7 @@
 import { assign, raise, sendTo } from 'xstate';
 import { act, assignCtx, type Ctx, type EnqueueAction } from '../actionTypes';
-import { PHONE_COLS, PHONE_ROWS } from '../../../infra/dom/phoneLayout';
+import { phoneGridSize } from '../../../infra/dom/phoneLayout';
+import { terminalFontSize } from '../../../infra/fontSizeManager';
 import { fittedGridCell } from '../helpers';
 import { gridExtent } from '../../../domain/paneGeometry';
 import { paddingRoom, slackCells } from '../../../domain/paneSlack';
@@ -126,10 +127,12 @@ export function fetchState(
  * domain/gridFit.ts); else the `measured` one.
  */
 function askedSize(
-  context: Pick<Ctx, 'phoneLayout' | 'sizePolicy'>,
+  context: Pick<Ctx, 'phoneLayout' | 'sizePolicy' | 'baseFontSize' | 'terminalFontOffset'>,
   measured: { cols: number; rows: number },
 ): { cols: number; rows: number } {
-  if (context.phoneLayout) return { cols: PHONE_COLS, rows: PHONE_ROWS };
+  if (context.phoneLayout) {
+    return phoneGridSize(terminalFontSize(context.baseFontSize, context.terminalFontOffset));
+  }
   return fixedGridSize(context.sizePolicy) ?? { cols: measured.cols, rows: measured.rows };
 }
 

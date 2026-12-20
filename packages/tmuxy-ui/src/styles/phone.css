@@ -326,10 +326,17 @@
 /* The line hides the hints on a touch screen only at the chrome's size,
    too wide for them. */
 .phone-pty .statusline-hints {
-  display: inline;
+  display: block;
   line-height: var(--phone-status-row);
 }
 
+.phone-pty .tmux-statusline-left,
+.phone-pty .tmux-statusline-center,
+.phone-pty .tmux-statusline-right {
+  gap: var(--spacing-md);
+}
+
+.phone-pty .statusline-inbox,
 .phone-pty .statusline-host,
 .phone-pty .statusline-session {
   padding: 0 var(--spacing-md);

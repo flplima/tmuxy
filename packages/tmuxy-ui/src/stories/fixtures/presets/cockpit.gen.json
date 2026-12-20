@@ -729,12 +729,10 @@
       "title": "Pane Zoom"
     },
     "core.terminal-font.bigger": {
-      "kind": "action",
-      "when": "!phone"
+      "kind": "action"
     },
     "core.terminal-font.smaller": {
-      "kind": "action",
-      "when": "!phone"
+      "kind": "action"
     },
     "core.theme.list": {
       "kind": "builtin",
