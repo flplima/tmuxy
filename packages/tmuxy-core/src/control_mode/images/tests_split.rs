@@ -360,3 +360,108 @@ proptest::proptest! {
         proptest::prop_assert_eq!(read_in(&[&bytes]), read_in(&bytewise));
     }
 }
+
+/// Valid PNG header (100x100 RGB) padded to `payload_bytes` so `inspect`
+/// accepts it and base64 spans dozens of `%output` chunks.
+fn png_of_size(payload_bytes: usize) -> Vec<u8> {
+    let mut png = Vec::with_capacity(payload_bytes + 64);
+    png.extend_from_slice(b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR");
+    png.extend_from_slice(&100u32.to_be_bytes());
+    png.extend_from_slice(&100u32.to_be_bytes());
+    png.extend_from_slice(&[8, 2, 0, 0, 0, 0, 0, 0, 0]);
+    png.extend_from_slice(&(payload_bytes as u32).to_be_bytes());
+    png.extend_from_slice(b"tEXt");
+    png.resize(png.len() + payload_bytes, b'x');
+    png.extend_from_slice(&[0, 0, 0, 0, 0, 0, 0, 0]);
+    png.extend_from_slice(b"IEND\0\0\0\0");
+    png
+}
+
+/// A 35 KB bare iTerm2 OSC 1337 PNG split across realistic ~1 KB `%output`
+/// chunks decodes cleanly with both BEL and ST terminators, identically to
+/// the same image wrapped in tmux DCS passthrough.
+#[test]
+fn a_35kb_bare_iterm2_image_decodes_across_chunks_like_passthrough() {
+    use base64::Engine;
+    let png = png_of_size(35 * 1024);
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&png);
+    let bare_bel = format!("\x1b]1337;File=inline=1;width=10;height=5:{b64}\x07");
+    let bare_st = format!("\x1b]1337;File=inline=1;width=10;height=5:{b64}\x1b\\");
+    let wrapped_bel = format!("\x1bPtmux;{}\x1b\\", bare_bel.replace('\x1b', "\x1b\x1b"));
+    let wrapped_st = format!("\x1bPtmux;{}\x1b\\", bare_st.replace('\x1b', "\x1b\x1b"));
+
+    let decode_chunked = |input: &str, chunk_size: usize| {
+        let mut parser = ImageParser::new();
+        let mut clean = Vec::new();
+        let mut images = Vec::new();
+        for chunk in input.as_bytes().chunks(chunk_size) {
+            let res = parser.process(chunk);
+            clean.extend(res.clean_bytes);
+            images.extend(res.new_images);
+        }
+        (clean, images, parser.placements, parser.full_scans)
+    };
+
+    let expected_placement = ImagePlacement {
+        id: 0,
+        row: 0,
+        col: 0,
+        width_cells: 10,
+        height_cells: 5,
+        protocol: ImageProtocol::ITerm2,
+        stretch: false,
+    };
+
+    for (label, input) in [
+        ("bare BEL", &bare_bel),
+        ("bare ST", &bare_st),
+        ("wrapped BEL", &wrapped_bel),
+        ("wrapped ST", &wrapped_st),
+    ] {
+        let (clean, images, placements, scans) = decode_chunked(input, 1024);
+        assert_eq!(clean, STRIPPED_ESCAPE, "{label}");
+        assert_eq!(placements, vec![expected_placement.clone()], "{label}");
+        assert_eq!(images.len(), 1, "{label}");
+        assert_eq!(images[0].1.mime_type, "image/png", "{label}");
+        assert_eq!(images[0].1.data, png, "{label}");
+        assert!(scans <= 3, "{label}: {scans} full scans over ~47 chunks");
+    }
+
+    // Bare ST cut right between ESC and `\`.
+    let bytes = bare_st.as_bytes();
+    let mut parser = ImageParser::new();
+    let first = parser.process(&bytes[..bytes.len() - 1]);
+    assert!(first.clean_bytes.is_empty() && first.new_images.is_empty());
+    let second = parser.process(&bytes[bytes.len() - 1..]);
+    assert_eq!(second.clean_bytes, STRIPPED_ESCAPE);
+    assert_eq!(second.new_images.len(), 1);
+    assert_eq!(second.new_images[0].1.data, png);
+}
+
+/// Chunked bare and passthrough-wrapped escapes append interior chunks in
+/// linear time without rescanning `pending` on every `%output` line.
+#[test]
+fn a_large_chunked_escape_does_not_rescan_quadratically() {
+    use base64::Engine;
+    let png = png_of_size(256 * 1024);
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&png);
+    let bare = format!("\x1b]1337;File=inline=1;width=10;height=5:{b64}\x07");
+    let wrapped = format!("\x1bPtmux;{}\x1b\\", bare.replace('\x1b', "\x1b\x1b"));
+
+    for (label, input) in [("bare", bare.as_bytes()), ("wrapped", wrapped.as_bytes())] {
+        let mut parser = ImageParser::new();
+        let mut images = Vec::new();
+        let chunks = input.chunks(64).count();
+        assert!(chunks > 5_000);
+        for chunk in input.chunks(64) {
+            images.extend(parser.process(chunk).new_images);
+        }
+        assert_eq!(images.len(), 1, "{label}");
+        assert_eq!(images[0].1.data, png, "{label}");
+        assert!(
+            parser.full_scans <= 3,
+            "{label}: {} full scans across {chunks} chunks (expected O(1) scans)",
+            parser.full_scans
+        );
+    }
+}

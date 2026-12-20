@@ -239,6 +239,7 @@ impl ImageParser {
             .unwrap_whole(before)
             .unwrap_or_else(|| (before.to_vec(), 0));
         self.pending.extend_from_slice(tail);
+        self.pending_unterminated = false;
         Some(unwrapped)
     }
 
@@ -263,6 +264,7 @@ impl ImageParser {
                         let tail = &content[i..];
                         if tail.len() <= MAX_PENDING_IMAGE {
                             self.pending.extend_from_slice(tail);
+                            self.pending_unterminated = true;
                         } else {
                             out.extend_from_slice(tail);
                             payload_end = out.len();

@@ -24,7 +24,7 @@ mod sixel_and_iterm;
 mod sixel_plan;
 mod stream;
 
-use escape_string::{ends_pending_escape, find_osc_end, string_end, Ends};
+use escape_string::{find_osc_end, string_end, Ends};
 use escape_string::{StringEnd, StringKind};
 use kitty::rgba_to_png;
 use serde::{Deserialize, Serialize};
@@ -127,6 +127,10 @@ pub struct ImageParser {
     /// it to the chunks that can change a placement.
     #[cfg(test)]
     pub(crate) placeholder_scans: usize,
+    /// Full buffer scans in `process_with` (past `extend_unterminated`), so a
+    /// test holds multi-chunk escapes to linear work.
+    #[cfg(test)]
+    pub(crate) full_scans: usize,
     /// A tmux passthrough wrapper split across `%output` chunks, as it came:
     /// unwrapped once the rest arrives.
     pending: Vec<u8>,
@@ -137,10 +141,9 @@ pub struct ImageParser {
     /// unwrapped payload can itself look like a wrapper. In the stream it
     /// comes before whatever `pending` holds.
     held: Vec<u8>,
-    /// `held` is one escape whose terminator has been looked for and not
-    /// found, and `pending` is empty, so a chunk that brings no terminator
-    /// either is appended without rescanning the buffer: over an 8 MiB image
-    /// in 4 KiB chunks, rescanning is gigabytes.
+    /// The buffer holds one unterminated escape (in `held` and/or `pending`),
+    /// so a chunk bringing no terminator is appended without rescanning: over
+    /// an 8 MiB image in 4 KiB chunks, rescanning is gigabytes.
     pending_unterminated: bool,
     /// The main screen's pictures, set aside while an application runs on the
     /// alternate screen (`Some` exactly while it does), and put back when it
@@ -325,20 +328,16 @@ impl ImageParser {
             parser.note_clean(bytes);
             on_terminal(bytes, parser);
         };
-        // Prepend any incomplete image escape carried over from the last chunk.
-        // When this chunk cannot end it, it only grows the buffer.
-        // A chunk that cannot end it holds no escape at all, and so no
-        // wrapper either: appended as it is. One that ends on an ESC could
-        // be starting a wrapper, which only the raw path can see whole.
-        if self.pending_unterminated
-            && self.held.len() + content.len() <= MAX_PENDING_IMAGE
-            && content.last() != Some(&0x1B)
-            && !ends_pending_escape(&self.held, content)
-        {
-            self.held.extend_from_slice(content);
+        // Append chunks that cannot end a buffered incomplete escape without
+        // rescanning what was already held.
+        if self.extend_unterminated(content) {
             return Vec::new();
         }
         self.pending_unterminated = false;
+        #[cfg(test)]
+        {
+            self.full_scans += 1;
+        }
         let buffered;
         let content: &[u8] = if self.pending.is_empty() {
             content
