@@ -91,7 +91,7 @@ function runReaper({ ps = '', recorded = {}, args = ['--dry-run'], env = {}, rec
         '  self=$up',
         'done',
         'ancestor=$(/bin/ps -o ppid= -p "$self" | tr -d " ")',
-        `sed -e "s/SELF/$self/g" -e "s/ANCESTOR/$ancestor/g" "${dir}/table"`,
+        'sed -e "s/SELF/$self/g" -e "s/ANCESTOR/$ancestor/g" "$(dirname "$0")/table"',
         '',
       ].join('\n'),
       { mode: 0o755 },
@@ -109,15 +109,20 @@ function runReaper({ ps = '', recorded = {}, args = ['--dry-run'], env = {}, rec
     let result;
     if (recordSelf === 'self' || recordSelf === 'ancestor') {
       fs.mkdirSync(path.dirname(targetLedger), { recursive: true });
-      const invoke = recordSelf === 'self' ? 'exec bash "$@"' : 'bash "$@"';
-      result = spawnSync(
-        'bash',
-        ['-c', `printf '%s\\n' "$$" >> "$1"; shift; ${invoke}`, '_', targetLedger, REAPER, ...args],
-        {
-          encoding: 'utf-8',
-          env: runEnv,
-        },
+      const invoke =
+        recordSelf === 'self' ? 'exec bash "$TMUXY_REAPER" "$@"' : 'bash "$TMUXY_REAPER" "$@"';
+      const wrapper = path.join(dir, 'run-reaper.sh');
+      fs.writeFileSync(
+        wrapper,
+        ['#!/usr/bin/env bash', 'printf "%s\\n" "$$" >> "$TMUXY_SELF_LEDGER"', invoke, ''].join(
+          '\n',
+        ),
+        { mode: 0o755 },
       );
+      result = spawnSync('bash', [wrapper, ...args], {
+        encoding: 'utf-8',
+        env: { ...runEnv, TMUXY_SELF_LEDGER: targetLedger, TMUXY_REAPER: REAPER },
+      });
     } else {
       result = spawnSync('bash', [REAPER, ...args], {
         encoding: 'utf-8',

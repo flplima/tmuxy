@@ -47,12 +47,17 @@ function startPreview(home, file, pane) {
   // between two looks at the file. Python's `pty` gives it one the same way
   // on Linux and macOS, whatever this process has for a stdin (`script`
   // would, but the BSD one refuses a stdin that is a socket).
-  const inTerminal = ['-c', 'import pty, sys; pty.spawn(sys.argv[1:])', CLI_PATH, 'open', file];
+  const inTerminal = [
+    '-c',
+    'import os, pty; pty.spawn([os.environ["PREVIEW_CLI"], "open", os.environ["PREVIEW_FILE"]])',
+  ];
   const { child, stop } = startTree(
     'python3',
     inTerminal,
     scriptEnv(home, {
       PATH: `${shims}:${MOCKS_DIR}:${process.env.PATH}`,
+      PREVIEW_CLI: CLI_PATH,
+      PREVIEW_FILE: file,
       PREVIEW_READS: reads,
       TMUXY_STATE_DIR: path.join(home, 'state'),
       MOCK_TMUX_PANE_PID: String(process.pid),
