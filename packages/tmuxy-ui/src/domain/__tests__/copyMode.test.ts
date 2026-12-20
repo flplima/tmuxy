@@ -51,6 +51,10 @@ describe('isWrappedRow', () => {
     expect(isWrappedRow(undefined, WIDTH)).toBe(false);
   });
 
+  it('is false when width is 0 (transiently empty/parked pane)', () => {
+    expect(isWrappedRow([], 0)).toBe(false);
+  });
+
   it('takes the mark the server put on a full row over its length', () => {
     // `wrap_rows.json`: a rule as wide as the pane, then a path that ran on.
     const [rule, , path] = wireWrapRows();

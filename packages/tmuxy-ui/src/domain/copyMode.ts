@@ -167,7 +167,7 @@ export function clampColToLine(state: CopyModeState, row: number, col: number): 
  * that says nothing is taken as wrapped.
  */
 export function isWrappedRow(line: CellLine | undefined, width: number): boolean {
-  return !!line && line.length >= width && line[line.length - 1].w !== false;
+  return !!line && width > 0 && line.length >= width && line[line.length - 1]?.w !== false;
 }
 
 export interface CellPos {

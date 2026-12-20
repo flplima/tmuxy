@@ -86,4 +86,18 @@ describe('PaneHeader drag on a float', () => {
 
     expect(sent.some((e) => e.type === 'DRAG_START' && e.paneId === TILED)).toBe(true);
   });
+
+  it('ignores drag and double-click on elements nested inside header buttons', () => {
+    const { header, sent } = mountHeader(TILED, false);
+    const icon = header.querySelector('.pane-header-icon-menu .pane-tab-icon') as HTMLElement;
+    expect(icon).not.toBeNull();
+
+    fireEvent.mouseDown(icon, { button: 0, clientX: 12, clientY: 12 });
+    fireEvent.mouseMove(icon, { clientX: 12 + DRAG_THRESHOLD_PX + 20, clientY: 12 });
+    fireEvent.mouseUp(icon);
+    fireEvent.doubleClick(icon);
+
+    expect(sent.some((e) => e.type === 'DRAG_START')).toBe(false);
+    expect(sent.some((e) => e.type === 'ZOOM_PANE')).toBe(false);
+  });
 });
