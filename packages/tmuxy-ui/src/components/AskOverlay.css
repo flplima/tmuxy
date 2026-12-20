@@ -64,23 +64,83 @@
   color: var(--text-dimmed);
 }
 
-/* A long send is shown whole, never cut: the block scrolls and is the first to
-   give up height in a small pane, so the question and answers never move. */
+/* A long send is shown whole, never cut: lines wrap inside a framed block that
+   scrolls vertically and gives up height first in a small pane, so the question
+   and answers never move. */
+.ask-overlay-command-wrap {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background-color: color-mix(in srgb, var(--term-background) 70%, transparent);
+  overflow: hidden;
+}
+
+.ask-overlay-command-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.ask-overlay-command-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ask-overlay-copy {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ask-overlay-copy:hover,
+.ask-overlay-copy:focus-visible {
+  border-color: var(--theme-accent);
+  color: var(--theme-accent);
+  outline: none;
+}
+
+.ask-overlay-copy-done {
+  border-color: var(--theme-accent);
+  color: var(--theme-accent);
+}
+
 .ask-overlay-command-block {
   flex: 0 1 auto;
   min-height: 0;
-  max-height: 128px;
+  max-height: 160px;
   margin: 0;
-  padding: 0 0 0 2ch;
-  overflow: auto;
-  border-left: 1px solid var(--border-light);
+  padding: 6px 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
   color: var(--text-dimmed);
   font-family: inherit;
   font-size: 13px;
   line-height: 1.5;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   scrollbar-width: thin;
   scrollbar-color: var(--border-light) transparent;
+}
+
+.ask-overlay-command-wrap[data-more-below='true'] .ask-overlay-command-block {
+  box-shadow: inset 0 -10px 10px -10px var(--term-black);
 }
 
 .ask-overlay-command-block::-webkit-scrollbar {
@@ -204,4 +264,9 @@
 .app-body-phone .ask-overlay-dismiss {
   min-height: 40px;
   align-items: center;
+}
+
+.app-body-phone .ask-overlay-copy {
+  min-height: 32px;
+  padding: 4px 10px;
 }

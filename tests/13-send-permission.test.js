@@ -201,9 +201,9 @@ describeE2E('Scenario: tmuxy pane send asks before typing into another pane', {}
     await waitForTerminalText(page, 'nothing sent', 15000, { scope: `[data-pane-id="${here}"]` });
     expect(await screenOf(page, there)).not.toContain('send-declined');
 
-    // 3. A long, multi-line send: its own block, scrolling, with the question
-    //    and the answers still inside the pane. Each line is twice the
-    //    70ch the text is capped at, so it scrolls sideways at any window size.
+    // 3. A long, multi-line send: its own block, wrapping long lines without
+    //    horizontal overflow and scrolling vertically, with the question and
+    //    the answers still inside the pane.
     await typeCommand(
       page,
       here,
@@ -222,7 +222,7 @@ describeE2E('Scenario: tmuxy pane send asks before typing into another pane', {}
     }, there);
     expect(scroll.text).toContain('line-12-of-a-long-send');
     expect(scroll.down).toBe(true);
-    expect(scroll.across).toBe(true);
+    expect(scroll.across).toBe(false);
     for (const part of [overlay.text, overlay.answers]) {
       expect(part.top).toBeGreaterThanOrEqual(overlay.pane.top);
       expect(part.bottom).toBeLessThanOrEqual(overlay.pane.bottom);

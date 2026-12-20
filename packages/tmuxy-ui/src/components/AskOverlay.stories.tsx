@@ -11,10 +11,11 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { TmuxyApp } from '../lib';
 import { FixtureApp, FixtureProvider } from '../stories/FixtureHarness';
-import { asFixture, adapterHolder } from '../stories/fixtures/FixtureAdapter';
+import { asFixture, adapterHolder, type Fixture } from '../stories/fixtures/FixtureAdapter';
 import ask from '../stories/fixtures/gen/ask-and-offer.json';
 import question from '../stories/fixtures/gen/pane-question.json';
-import { decodeBase64Text } from '../domain/base64';
+import { decodeBase64Text, encodeBase64Text } from '../domain/base64';
+import { sentText } from '../domain/paneAsk';
 
 const held = adapterHolder();
 
@@ -259,6 +260,85 @@ export const QuestionWithATextField: Story = {
     await user.keyboard('{Escape}');
     await waitForNoOverlay('%0');
     expect(lastAnswer()).toBe('tok-t:no');
+    expect(sentKeys()).toEqual([]);
+  },
+};
+
+const LONG_SEND_KEYS = [
+  'curl -sS https://releases.example.com/builds/2026/04/tmuxy-release-artifact-with-a-very-long-unbroken-filename-segment-0123456789abcdef.tar.gz | tar -xz',
+  'Enter',
+  ...Array.from({ length: 12 }, (_, i) => [
+    `echo "step ${i + 1}: verifying checksum and preparing deployment package"`,
+    'Enter',
+  ]).flat(),
+];
+const LONG_SEND_TEXT = sentText(LONG_SEND_KEYS);
+
+function withPaneAsk(fixture: Fixture, state: string, payload: object): Fixture {
+  const source = fixture.states[state];
+  const paneAsk = encodeBase64Text(JSON.stringify(payload));
+  return {
+    ...fixture,
+    states: {
+      ...fixture.states,
+      [state]: {
+        ...source,
+        panes: source.panes.map((p) => (p.tmux_id === '%0' ? { ...p, pane_ask: paneAsk } : p)),
+      },
+    },
+  };
+}
+
+export const LongMultilineSendWrapsScrollsAndCopies: Story = {
+  args: {
+    fixture: withPaneAsk(asFixture(ask), 'asked', {
+      token: 'tok-long',
+      caller: 'claude',
+      keys: LONG_SEND_KEYS,
+    }),
+    start: 'asked',
+    transitions: answered('answered'),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A long multi-line send wraps inside a framed block without overflowing horizontally, scrolls vertically with j/k, PageUp/PageDown and arrows, and copies the exact command text.',
+      },
+    },
+  },
+  play: async () => {
+    const overlay = await waitForOverlay('%0');
+    const block = overlay.querySelector<HTMLElement>('.ask-overlay-command-block')!;
+    const copyButton = overlay.querySelector<HTMLButtonElement>('[data-ask-copy]')!;
+    const answers = [...overlay.querySelectorAll('[data-ask-choice]')];
+    insidePane([block, copyButton, ...answers]);
+    expect(block.textContent).toBe(LONG_SEND_TEXT);
+    expect(block.scrollWidth).toBeLessThanOrEqual(block.clientWidth + 1);
+    expect(block.scrollHeight).toBeGreaterThan(block.clientHeight);
+
+    const user = userEvent.setup({ delay: 5 });
+    expect(block.scrollTop).toBe(0);
+    await user.keyboard('j');
+    await waitFor(() => expect(block.scrollTop).toBeGreaterThan(0));
+    const afterJ = block.scrollTop;
+    expect(selected()).toBe('yes');
+
+    await user.keyboard('{PageDown}');
+    await waitFor(() => expect(block.scrollTop).toBeGreaterThan(afterJ));
+    await user.keyboard('k');
+    await waitFor(() => expect(block.scrollTop).toBeLessThanOrEqual(afterJ + 120));
+    await user.keyboard('{PageUp}{PageUp}');
+    await waitFor(() => expect(block.scrollTop).toBe(0));
+
+    await user.click(copyButton);
+    const copied = (globalThis as unknown as { __tmuxyLastClipboard?: { text: string } })
+      .__tmuxyLastClipboard;
+    expect(copied?.text).toBe(LONG_SEND_TEXT);
+
+    await user.keyboard('{Escape}');
+    await waitForNoOverlay('%0');
+    expect(lastAnswer()).toBe('tok-long:no');
     expect(sentKeys()).toEqual([]);
   },
 };
