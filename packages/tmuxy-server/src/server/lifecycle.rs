@@ -90,7 +90,7 @@ fn is_api_path(path: &str) -> bool {
         || path.starts_with("/trace/")
 }
 
-fn api_not_found(path: &str) -> Option<Response> {
+pub(super) fn api_not_found(path: &str) -> Option<Response> {
     is_api_path(path).then(|| {
         (
             StatusCode::NOT_FOUND,
@@ -159,7 +159,7 @@ fn embedded_file(path: &str, request: &axum::http::HeaderMap) -> Response {
 
 /// `path` from the frontend build that `get` reads, or the app's page for a
 /// route of its own.
-fn bundle_file(
+pub(super) fn bundle_file(
     path: &str,
     request: &axum::http::HeaderMap,
     get: impl Fn(&str) -> Option<Vec<u8>>,
@@ -167,10 +167,10 @@ fn bundle_file(
     // Anything that is not a file of the bundle is a route of the app's own.
     let file = (path != "index.html").then(|| get(path)).flatten();
     match (file, get("index.html")) {
-        // A build's file that is not in this build (a page left open across
-        // an update asking for a chunk it was built with): a 404 the page's
-        // loader can tell from a file, never the page itself as text/html.
-        (None, _) if path.starts_with("assets/") => StatusCode::NOT_FOUND.into_response(),
+        // A missing build chunk or public PWA asset returns 404, never HTML.
+        (None, _) if path.starts_with("assets/") || crate::auth::is_public_pwa_asset_name(path) => {
+            StatusCode::NOT_FOUND.into_response()
+        }
         (Some(file), _) => delivery::cached(
             path,
             tmuxy_core::mime::content_type_for_path(path),

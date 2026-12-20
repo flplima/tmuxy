@@ -17,6 +17,8 @@ use lifecycle::*;
 use pidfile::*;
 
 #[cfg(test)]
+mod pwa_auth_tests;
+#[cfg(test)]
 mod tests;
 
 #[derive(Args)]
