@@ -209,6 +209,25 @@ pub fn tmux_command() -> Command {
     cmd
 }
 
+/// The argv to run a fixed command on the remote machine over an ssh target
+/// (no remote tty, no tmux server required).
+pub fn ssh_remote_argv(ssh: &[String], remote_args: &[&str]) -> Vec<String> {
+    let mut argv = Vec::with_capacity(1 + ssh.len() + remote_args.len());
+    argv.push("ssh".to_string());
+    argv.extend(ssh.iter().cloned());
+    argv.extend(remote_args.iter().map(|s| (*s).to_string()));
+    argv
+}
+
+/// An ssh `Command` for one-off remote reads that do not depend on a running
+/// tmux server (for example `uname -n`). Callers pass fixed arguments only.
+pub fn ssh_command(ssh: &[String], remote_args: &[&str]) -> Command {
+    let argv = ssh_remote_argv(ssh, remote_args);
+    let mut cmd = crate::process::command(&argv[0]);
+    cmd.args(&argv[1..]);
+    cmd
+}
+
 /// Run one tmux invocation for a command-line verb and return what it printed.
 ///
 /// Safe where those verbs run: reads anywhere, and mutations only from inside

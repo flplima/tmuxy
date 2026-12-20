@@ -147,9 +147,11 @@ pub fn host_name() -> String {
 
 /// The name of the machine tmux runs on, for the status line, the page title
 /// and push notifications: this machine's, unless tmux is reached over ssh,
-/// where it is the remote's own (tmux's `#{host}`), which an ssh window or
-/// `tmuxy connect` showed as this machine's name. Read once per ssh target,
-/// over the connection the target already rides; empty when it cannot be read.
+/// where it is the remote's own (`uname -n`, identical to `gethostname()` /
+/// tmux `#{host}` without depending on the remote tmux server already having
+/// started when the client greeting races `new-session -A`). Read once per
+/// ssh target, over the connection the target already rides; empty when it
+/// cannot be read.
 pub fn server_host_name() -> String {
     let Some(ssh) = crate::session::ssh_target() else {
         return host_name();
@@ -159,10 +161,7 @@ pub fn server_host_name() -> String {
     if let Some((_, name)) = known.iter().find(|(target, _)| *target == ssh) {
         return name.clone();
     }
-    // Over ssh the arguments reach the remote shell as text, where an
-    // unquoted `#` starts a comment: the format goes quoted for it.
-    let name = crate::session::tmux_command()
-        .args(["display-message", "-p", "'#{host}'"])
+    let name = crate::session::ssh_command(&ssh, &["uname", "-n"])
         .output()
         .ok()
         .filter(|out| out.status.success())
@@ -206,6 +205,26 @@ mod tests {
     fn with_no_home_the_cwd_is_what_is_left() {
         let dir = session_start_dir_from(None, None, Some(PathBuf::from("/")));
         assert_eq!(dir, PathBuf::from("/"));
+    }
+
+    #[test]
+    fn remote_host_name_reads_uname_over_ssh_without_requiring_tmux_server() {
+        let ssh = vec![
+            "-F".to_string(),
+            "/tmp/tmuxy-ssh/win2.conf".to_string(),
+            "127.0.0.1".to_string(),
+        ];
+        assert_eq!(
+            crate::session::ssh_remote_argv(&ssh, &["uname", "-n"]),
+            vec![
+                "ssh",
+                "-F",
+                "/tmp/tmuxy-ssh/win2.conf",
+                "127.0.0.1",
+                "uname",
+                "-n"
+            ]
+        );
     }
 
     /// What `create_session_via` asks the client it goes through, answered.
