@@ -327,12 +327,12 @@ export const TERMINAL_DEMOS: DemoEntry[] = [
             <div className="uim-compose-bar">
               <div className="uim-compose-handle" />
               <div className="uim-compose-head">
-                <span>Send to pane %2 - bash</span>
                 <span className="uim-compose-x">×</span>
+                <span className="uim-compose-title">Send to pane %2 - bash</span>
+                <span className="uim-compose-send">Send</span>
               </div>
             </div>
             <div className="uim-compose-text">git commit -m</div>
-            <span className="uim-compose-send">Send</span>
           </div>
         </div>
       ),

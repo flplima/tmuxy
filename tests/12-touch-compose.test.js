@@ -91,15 +91,18 @@ describeE2E(
       expect(
         await ctx.page.evaluate(() => document.getElementById('compose-sheet-title').textContent),
       ).toBe(`Send to pane ${paneId} - ${program}`);
-      // × at the bar's right end, Send at the bottom right.
+      // × at the bar's left end, Send at the bar's right end (above the textarea).
       const close = await boxOf('.compose-sheet-close');
       expectOnScreen(close, 'the sheet’s ×');
-      expect(close.right).toBeGreaterThan(PHONE.width - 60);
+      expect(close.left).toBeLessThan(60);
       expect(close.top).toBeLessThan(shown.top + 60);
       const sendBox = await boxOf('.compose-sheet-send');
       expectOnScreen(sendBox, 'Send');
       expect(sendBox.right).toBeGreaterThan(PHONE.width - 40);
-      expect(sendBox.bottom).toBeGreaterThan(shown.bottom - 40);
+      expect(sendBox.top).toBeLessThan(shown.top + 60);
+      const areaBox = await boxOf('.compose-sheet-input');
+      expect(sendBox.bottom).toBeLessThan(areaBox.top + 2);
+      expect(close.right).toBeLessThan(sendBox.left);
       await writing();
       expect(
         await ctx.page.evaluate(() => {

@@ -63,7 +63,7 @@ export function useSheetDrag(onClose: () => void) {
 
   const barHandlers = {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
-      // A press on × is a press, not the start of a drag.
+      // A press on a header button (× or Send) is a press, not the start of a drag.
       if ((e.target as HTMLElement).closest('button')) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       pull.begin(e.pointerId, e.clientY, e.timeStamp);

@@ -5,18 +5,20 @@
  * real textarea, a form control, which the keyboard actor leaves alone.
  *
  * Holding ⌨ on the key row opens it (KeyRow.tsx), titled with the pane it
- * sends to and the program running there. Send, at the bottom right, pastes
- * everything written into the pane at once (`TmuxOp.PasteText`, a bracketed
- * paste where the program asked for one, so a shell takes the lines as one
- * paste and runs none of them by itself) and closes the sheet. Dragging its
- * top bar down, or the text box while its text is at the top, past a
- * quarter of its height or with a flick (`useSheetDrag.ts`), closes it
- * without sending, as do × and Escape; what was written then stays as the
- * draft for the next time, until it is sent.
+ * sends to and the program running there. Send, at the right end of the top
+ * header bar (opposite × on the left, so a bottom keyboard bar like iOS's
+ * hardware-keyboard shortcut bar can never cover it), pastes everything
+ * written into the pane at once (`TmuxOp.PasteText`, a bracketed paste where
+ * the program asked for one, so a shell takes the lines as one paste and runs
+ * none of them by itself) and closes the sheet. Dragging its top bar down, or
+ * the text box while its text is at the top, past a quarter of its height or
+ * with a flick (`useSheetDrag.ts`), closes it without sending, as do × and
+ * Escape; what was written then stays as the draft for the next time, until
+ * it is sent.
  * The text box scrolls only when the text outgrows it (`useSheetScroll.ts`).
  *
  * It fills what the phone keyboard leaves of the screen (`--app-top` and
- * `--app-height`, usePhoneViewport.ts), so Send stays in view above it.
+ * `--app-height`, usePhoneViewport.ts).
  */
 
 import { useState, type KeyboardEvent, type RefObject } from 'react';
@@ -77,9 +79,6 @@ export function ComposeSheet({ title, inputRef, onSend, onClose }: ComposeSheetP
         <div className="compose-sheet-bar" data-testid="compose-sheet-bar" {...barHandlers}>
           <div className="compose-sheet-handle" aria-hidden="true" />
           <div className="compose-sheet-header">
-            <h2 id="compose-sheet-title" className="compose-sheet-title">
-              {title}
-            </h2>
             <button
               type="button"
               className="compose-sheet-close"
@@ -87,6 +86,12 @@ export function ComposeSheet({ title, inputRef, onSend, onClose }: ComposeSheetP
               onClick={onClose}
             >
               ×
+            </button>
+            <h2 id="compose-sheet-title" className="compose-sheet-title">
+              {title}
+            </h2>
+            <button type="button" className="compose-sheet-send" disabled={!text} onClick={sendAll}>
+              Send
             </button>
           </div>
         </div>
@@ -105,9 +110,6 @@ export function ComposeSheet({ title, inputRef, onSend, onClose }: ComposeSheetP
             spellCheck
             enterKeyHint="enter"
           />
-          <button type="button" className="compose-sheet-send" disabled={!text} onClick={sendAll}>
-            Send
-          </button>
         </div>
       </div>
     </div>,

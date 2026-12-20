@@ -1,8 +1,9 @@
 /* The compose sheet (ComposeSheet.tsx): over everything, the height the
    phone keyboard leaves (--app-top and --app-height, usePhoneViewport.ts),
    a card risen from the bottom with its bar on top: a handle to drag down,
-   where it sends, ×. Send sits at the bottom right, over the writing, just
-   above the keyboard. The writing is in a size a phone does not zoom into on
+   × on the left, where it sends in the middle, and Send on the right so a
+   bottom keyboard bar (such as iOS's hardware-keyboard shortcut bar) can
+   never cover it. The writing is in a size a phone does not zoom into on
    focus (16px or more). Nothing on the sheet scrolls but the text box, and
    that only when the text outgrows it (useSheetScroll.ts). */
 
@@ -65,11 +66,11 @@
 .compose-sheet-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 
 .compose-sheet-title {
+  flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   overflow: hidden;
@@ -97,24 +98,14 @@
   touch-action: manipulation;
 }
 
-.compose-sheet-body {
-  position: relative;
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-}
-
 /* Send is the key row's pressed pair: the accent, with the dark as its text. */
 .compose-sheet-send {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  min-width: 88px;
-  min-height: 44px;
-  padding: 0 18px;
+  flex: none;
+  min-width: 72px;
+  min-height: 36px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 22px;
+  border-radius: 18px;
   background-color: var(--theme-accent);
   color: var(--term-background);
   font: inherit;
@@ -129,12 +120,18 @@
   cursor: default;
 }
 
-/* The chrome turns text selection off; here it is writing, so it is on. Room
-   under the last line for Send, so it never covers what was just written. */
+.compose-sheet-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The chrome turns text selection off; here it is writing, so it is on. */
 .compose-sheet-input {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 12px 14px 72px;
+  padding: 12px 14px;
   border: 0;
   outline: none;
   resize: none;
