@@ -20,7 +20,15 @@
  * as text, never as markup.
  */
 
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useAppSend, useAppSelector, usePane } from '../machines/appHooks';
 import {
   askAnswerCount,
@@ -35,6 +43,8 @@ import {
 } from '../domain/paneAsk';
 import { QUESTION_LIMITS } from '../domain/tmuxyConstants.gen';
 import { selectPaneHoldsKeyboard } from '../machines/selectors/keyboard';
+import { isRealFormControl } from '../machines/actors/keyboard/keyFormatting';
+import { copyAndSay } from '../infra/clipboard';
 import { focusKeyboardInput, touchIsPrimary } from '../infra/dom/mobileKeyboard';
 import './AskOverlay.css';
 import type { PaneId } from '../domain/ids';
@@ -121,6 +131,181 @@ function AskChoices({ paneId, labels, ids, selected, focusable, onPick }: Choice
 }
 
 const SEND_LABELS = ['Yes', 'No'];
+const COMMAND_LINE_SCROLL_PX = 40;
+const COPIED_FEEDBACK_MS = 1500;
+
+function commandMetaText(text: string, overflows: boolean): string {
+  const lines = text.split('\n').length;
+  const chars = [...text].length;
+  const parts: string[] = [];
+  if (lines > 1) parts.push(`${lines} lines`);
+  parts.push(`${chars} ${chars === 1 ? 'char' : 'chars'}`);
+  if (overflows) parts.push('j/k scroll');
+  return parts.join(' · ');
+}
+
+function shouldIgnoreScrollEvent(event: KeyboardEvent): boolean {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return true;
+  const target = event.target as HTMLElement | null;
+  return isRealFormControl(target) || Boolean(target?.isContentEditable);
+}
+
+function commandScrollDelta(
+  key: string,
+  clientHeight: number,
+  scrollTop: number,
+  maxScroll: number,
+  selected: number,
+): number | null {
+  const pageStep = Math.max(COMMAND_LINE_SCROLL_PX, clientHeight - 20);
+  switch (key) {
+    case 'j':
+      return COMMAND_LINE_SCROLL_PX;
+    case 'k':
+      return -COMMAND_LINE_SCROLL_PX;
+    case 'PageDown':
+      return pageStep;
+    case 'PageUp':
+      return -pageStep;
+    case 'ArrowDown':
+      return scrollTop < maxScroll - 1 ? COMMAND_LINE_SCROLL_PX : null;
+    case 'ArrowUp':
+      return selected === 0 && scrollTop > 0 ? -COMMAND_LINE_SCROLL_PX : null;
+    default:
+      return null;
+  }
+}
+
+function useCommandBlockScroll(
+  blockRef: RefObject<HTMLPreElement | null>,
+  paneId: PaneId,
+  text: string,
+  selected: number,
+  syncScroll: () => void,
+) {
+  const holds = useAppSelector((context) => selectPaneHoldsKeyboard(context, paneId));
+  const modalOpen = useAppSelector(
+    (context) => context.palette !== null || context.pendingClose !== null || context.keysViewOpen,
+  );
+
+  useEffect(() => {
+    const el = blockRef.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    syncScroll();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(syncScroll);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [blockRef, text, syncScroll]);
+
+  useEffect(() => {
+    if (!holds || modalOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (shouldIgnoreScrollEvent(event)) return;
+      const el = blockRef.current;
+      if (!el) return;
+      const maxScroll = el.scrollHeight - el.clientHeight;
+      if (maxScroll <= 1) return;
+      const delta = commandScrollDelta(
+        event.key,
+        el.clientHeight,
+        el.scrollTop,
+        maxScroll,
+        selected,
+      );
+      if (delta === null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      el.scrollTop = Math.min(maxScroll, Math.max(0, el.scrollTop + delta));
+      syncScroll();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [blockRef, holds, modalOpen, selected, syncScroll]);
+}
+
+function SendCommandBlock({
+  paneId,
+  text,
+  selected,
+}: {
+  paneId: PaneId;
+  text: string;
+  selected: number;
+}) {
+  const send = useAppSend();
+  const blockRef = useRef<HTMLPreElement>(null);
+  const copiedTimer = useRef<number | null>(null);
+  const mounted = useRef(true);
+  const [copiedText, setCopiedText] = useState<string | null>(null);
+  const [scrollState, setScrollState] = useState({ overflows: false, moreBelow: false });
+  const copied = copiedText === text;
+
+  const syncScroll = useCallback(() => {
+    const el = blockRef.current;
+    if (!el) return;
+    const overflows = el.scrollHeight > el.clientHeight + 1;
+    const moreBelow = overflows && el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+    setScrollState((prev) =>
+      prev.overflows === overflows && prev.moreBelow === moreBelow
+        ? prev
+        : { overflows, moreBelow },
+    );
+  }, []);
+
+  useCommandBlockScroll(blockRef, paneId, text, selected, syncScroll);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (copiedTimer.current !== null) {
+        window.clearTimeout(copiedTimer.current);
+        copiedTimer.current = null;
+      }
+    };
+  }, []);
+
+  const handleCopy = () => {
+    void copyAndSay(text, paneId, (notice) => send({ type: 'NOTIFY', ...notice })).then((ok) => {
+      if (!ok || !mounted.current) return;
+      setCopiedText(text);
+      if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
+      copiedTimer.current = window.setTimeout(() => {
+        copiedTimer.current = null;
+        if (mounted.current) setCopiedText(null);
+      }, COPIED_FEEDBACK_MS);
+    });
+  };
+
+  return (
+    <div
+      className="ask-overlay-command-wrap"
+      data-scrollable={scrollState.overflows ? 'true' : undefined}
+      data-more-below={scrollState.moreBelow ? 'true' : undefined}
+    >
+      <div className="ask-overlay-command-bar">
+        <span className="ask-overlay-command-meta">
+          {commandMetaText(text, scrollState.overflows)}
+        </span>
+        <button
+          type="button"
+          className={`ask-overlay-copy ${copied ? 'ask-overlay-copy-done' : ''}`}
+          data-ask-copy
+          aria-label="Copy command"
+          tabIndex={-1}
+          onClick={handleCopy}
+        >
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <pre ref={blockRef} className="ask-overlay-command-block" onScroll={syncScroll}>
+        {text}
+      </pre>
+    </div>
+  );
+}
 
 function SendQuestion({
   paneId,
@@ -143,7 +328,7 @@ function SendQuestion({
       {sentTextIsLong(text) ? (
         <>
           <p className="ask-overlay-question">{caller} wants to send:</p>
-          <pre className="ask-overlay-command-block">{text}</pre>
+          <SendCommandBlock paneId={paneId} text={text} selected={selected} />
           <p className="ask-overlay-question">Allow?</p>
         </>
       ) : (
