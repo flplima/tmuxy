@@ -540,20 +540,16 @@
   background-color: var(--pane-header-bg-active);
 }
 
-/* No line over a group's header: the pane's edge (`::before`) drops its top, its
-   side beside the header stays only by the member shown (pane-group-edge.css,
-   with its half-pixel slack); the line under the header is the pane's edge,
-   under every member; the member shown is boxed in the pane's edge all
-   round, inside its own share, over that line. */
+/* No line over a group's header: the pane's edge (`::before`) stays below the
+   header, while the tabs draw the header's top and outer side edges
+   (pane-group-edge.css); the line under the header is the pane's edge under
+   every member; the member shown is boxed in the pane's edge all round,
+   inside its own share, over that line. */
 .uim .uim-pane:has(> .uim-group-head) {
   --pane-edge-quiet: var(--pane-header-border);
   --pane-edge: var(--pane-edge-quiet);
-  --group-cut-top: calc(var(--pane-inset) + var(--pane-head-cut));
   --group-cut-bottom: calc(var(--pane-header-height) - var(--pane-edge-width));
-  --group-side-left: -0.5px;
-  --group-side-right: -0.5px;
-  --group-strip: calc(var(--pane-outline-width) + 0.5px);
-  --group-box-top: calc(var(--pane-head-cut) - var(--pane-outline-width));
+  --group-box-top: calc(-1 * var(--pane-outline-width));
   overflow: visible;
   outline-style: none;
   clip-path: inset(calc(var(--pane-inset) + var(--group-box-top)) -100vmax -100vmax);
@@ -566,28 +562,7 @@
   border-radius: inherit;
   outline: var(--pane-outline-width) solid;
   outline-color: inherit;
-  clip-path: polygon(
-    calc(-1 * var(--group-side-left)) var(--group-cut-top),
-    calc(100% + var(--group-side-right)) var(--group-cut-top),
-    calc(100% + var(--group-side-right)) var(--group-cut-bottom),
-    calc(100% + var(--group-strip)) var(--group-cut-bottom),
-    calc(100% + var(--group-strip)) var(--group-cut-top),
-    calc(100% + 100vmax) var(--group-cut-top),
-    calc(100% + 100vmax) calc(100% + 100vmax),
-    -100vmax calc(100% + 100vmax),
-    -100vmax var(--group-cut-top),
-    calc(-1 * var(--group-strip)) var(--group-cut-top),
-    calc(-1 * var(--group-strip)) var(--group-cut-bottom),
-    calc(-1 * var(--group-side-left)) var(--group-cut-bottom)
-  );
-}
-
-.uim .uim-pane:has(> .uim-group-head > .uim-share-on:first-child) {
-  --group-side-left: var(--group-strip);
-}
-
-.uim .uim-pane:has(> .uim-group-head > .uim-share-on:last-child) {
-  --group-side-right: var(--group-strip);
+  clip-path: inset(var(--group-cut-bottom) -100vmax -100vmax);
 }
 
 .uim .uim-pane-on:has(> .uim-group-head) {
@@ -614,17 +589,19 @@
 
 .uim .uim-share-on:first-child::before {
   left: calc(-1 * var(--pane-outline-width));
+  border-top-left-radius: var(--pane-radius);
 }
 
 .uim .uim-share-on:last-child::before {
   right: calc(-1 * var(--pane-outline-width));
+  border-top-right-radius: var(--pane-radius);
 }
 
 /* A parked member's top, and its side at either end, in the quiet edge. */
 .uim .uim-share:not(.uim-share-on)::before {
   content: '';
   position: absolute;
-  inset: var(--group-box-top) 0 0;
+  inset: var(--group-box-top) 0 var(--pane-edge-width);
   border-top: var(--pane-edge-width) solid var(--pane-edge-quiet);
   pointer-events: none;
 }
@@ -632,9 +609,11 @@
 .uim .uim-share:not(.uim-share-on):first-child::before {
   left: calc(-1 * var(--pane-outline-width));
   border-left: var(--pane-edge-width) solid var(--pane-edge-quiet);
+  border-top-left-radius: var(--pane-radius);
 }
 
 .uim .uim-share:not(.uim-share-on):last-child::before {
   right: calc(-1 * var(--pane-outline-width));
   border-right: var(--pane-edge-width) solid var(--pane-edge-quiet);
+  border-top-right-radius: var(--pane-radius);
 }

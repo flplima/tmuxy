@@ -15,10 +15,9 @@
    neighbour takes a pixel of it: its right side lies on the member's own
    divider, and the divider before it is cleared. A side on the pane's own
    edge is drawn over that edge, and in a tiled pane its top lies where the
-   pane's own would, in line with the panes beside it. A theme that draws its card's edge with a
-   shadow (an outline of 0) draws it 2px wide under the header, and may draw
-   it again in the header (lisa): the header's top 2px are cut, and the box
-   starts below them. */
+   pane's own would, in line with the panes beside it. A theme that draws its
+   card's edge with an inset shadow (an outline of 0) draws its group edges
+   2px wide at the top of the card, level with a plain pane's top edge. */
 .pane-header:has(> .pane-tabs-group) {
   --pane-edge-quiet: var(--pane-header-border);
   --pane-edge: var(--pane-edge-quiet);
@@ -43,7 +42,7 @@
   content: '';
   position: absolute;
   z-index: 1;
-  inset: var(--group-box-top, var(--pane-head-cut)) calc(-1 * var(--pane-line)) 0 0;
+  inset: var(--group-box-top, 0px) calc(-1 * var(--pane-line)) 0 0;
   border: var(--pane-edge-width) solid var(--pane-edge);
   pointer-events: none;
 }
@@ -101,26 +100,19 @@
   border-top-right-radius: var(--group-edge-radius, 0px);
 }
 
-/* A pane group's card has no top edge: its outline is drawn by `::before`, cut
-   above the header, staying on the bottom, and on the sides below the header's
-   top line. Beside the header a side stays only by the member shown, whose box
-   takes it over: by a parked member at either end it is cut, so no part of the
-   pane's edge lies on a parked member's tab. The header's line and the box
-   around the member shown take the top's place (above): the card lets that
-   box out over its top by the outline's width, and the wrapper clips the rest
-   of the content as the card would. The outline is painted on whole device
-   pixels and the clip is not, so the cut strip reaches half a pixel past it
-   each way, or a hairline of it stays on a fractional edge. On a theme whose
-   edge is an inset shadow the card is cut under the 2px it draws at the top.
-   Whatever the card draws outside its outline (a shadow) is kept at the sides
-   and below. A marked pane's outline lies inside its box, and stays whole. */
+/* A pane group's card has no top edge: its outline is drawn by `::before`
+   below the header, staying on the bottom and sides below the header's bottom
+   line. Above that line the tabs draw their own top and outer side edges
+   (focus colour on the member shown, quiet edge on parked members), reaching
+   out over the card's top by the outline's width so the group's top line sits
+   level with a plain pane beside it on outline and inset-shadow themes alike.
+   The wrapper clips the header and body to the card's radius; whatever the
+   card draws outside its outline (a shadow) is kept at the sides and below.
+   A marked pane's outline lies inside its box, and stays whole. */
 .pane-layout-item:has(.pane-tabs-group) {
-  --group-box-top: calc(var(--pane-head-cut) - var(--pane-outline-width));
-  --group-cut-top: calc(var(--pane-inset) + var(--pane-head-cut));
+  --group-box-top: calc(-1 * var(--pane-outline-width));
+  --group-edge-radius: var(--pane-radius);
   --group-cut-bottom: calc(var(--pane-header-height) - var(--pane-edge-width));
-  --group-side-left: -0.5px;
-  --group-side-right: -0.5px;
-  --group-strip: calc(var(--pane-outline-width) + 0.5px);
   overflow: visible;
   clip-path: inset(calc(var(--pane-inset) + var(--group-box-top)) -100vmax -100vmax);
 }
@@ -153,26 +145,5 @@
 }
 
 .pane-layout-item:has(.pane-tabs-group)::before {
-  clip-path: polygon(
-    calc(-1 * var(--group-side-left)) var(--group-cut-top),
-    calc(100% + var(--group-side-right)) var(--group-cut-top),
-    calc(100% + var(--group-side-right)) var(--group-cut-bottom),
-    calc(100% + var(--group-strip)) var(--group-cut-bottom),
-    calc(100% + var(--group-strip)) var(--group-cut-top),
-    calc(100% + 100vmax) var(--group-cut-top),
-    calc(100% + 100vmax) calc(100% + 100vmax),
-    -100vmax calc(100% + 100vmax),
-    -100vmax var(--group-cut-top),
-    calc(-1 * var(--group-strip)) var(--group-cut-top),
-    calc(-1 * var(--group-strip)) var(--group-cut-bottom),
-    calc(-1 * var(--group-side-left)) var(--group-cut-bottom)
-  );
-}
-
-.pane-layout-item:has(.pane-tabs-group > .pane-tab-selected:first-child) {
-  --group-side-left: var(--group-strip);
-}
-
-.pane-layout-item:has(.pane-tabs-group > .pane-tab-selected:last-child) {
-  --group-side-right: var(--group-strip);
+  clip-path: inset(var(--group-cut-bottom) -100vmax -100vmax);
 }
