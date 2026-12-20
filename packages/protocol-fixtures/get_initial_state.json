@@ -33,7 +33,10 @@
                 },
                 "inverse": true,
                 "italic": true,
+                "strikethrough": true,
                 "underline": true,
+                "underline_color": 1,
+                "underline_style": "curly",
                 "url": "https://example.com"
               },
               "w": true

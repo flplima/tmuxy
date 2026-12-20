@@ -85,5 +85,15 @@ describe('sameCellStyle', () => {
     expect(sameCellStyle({ fg: 2 }, { fg: 2, bold: true })).toBe(false);
     expect(sameCellStyle({ bg: { r: 0, g: 0, b: 0 } }, { bg: { r: 0, g: 0, b: 1 } })).toBe(false);
     expect(sameCellStyle({ url: 'https://a' }, { url: 'https://b' })).toBe(false);
+    expect(sameCellStyle({ strikethrough: true }, { strikethrough: false })).toBe(false);
+    expect(sameCellStyle({ underline: true }, { underline: true, underline_style: 'curly' })).toBe(
+      false,
+    );
+    expect(
+      sameCellStyle(
+        { underline: true, underline_color: 1 },
+        { underline: true, underline_color: 2 },
+      ),
+    ).toBe(false);
   });
 });

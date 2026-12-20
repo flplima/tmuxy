@@ -17,11 +17,30 @@ const TEXT_MODE_INTENSITY: u8 = 0b0000_0011;
 const TEXT_MODE_BOLD: u8 = 0b0000_0001;
 const TEXT_MODE_DIM: u8 = 0b0000_0010;
 const TEXT_MODE_ITALIC: u8 = 0b0000_0100;
-const TEXT_MODE_UNDERLINE: u8 = 0b0000_1000;
+const TEXT_MODE_STRIKETHROUGH: u8 = 0b0000_1000;
 const TEXT_MODE_INVERSE: u8 = 0b0001_0000;
 const TEXT_MODE_SIZE: u8 = 0b0110_0000;
 const TEXT_MODE_SIZE_DOUBLE_WIDTH: u8 = 0b0010_0000;
 const TEXT_MODE_SIZE_DOUBLE_HEIGHT: u8 = 0b0100_0000;
+
+/// The underline style set by `SGR 4` / `4:0`–`4:5` / `21`.
+#[repr(u8)]
+#[derive(Copy, Clone, Debug, Default, Eq, PartialEq)]
+pub enum UnderlineStyle {
+    /// No underline (`SGR 4:0` or `SGR 24`).
+    #[default]
+    None,
+    /// Straight single underline (`SGR 4` or `SGR 4:1`).
+    Single,
+    /// Double underline (`SGR 4:2` or `SGR 21`).
+    Double,
+    /// Curly/wavy underline (`SGR 4:3`).
+    Curly,
+    /// Dotted underline (`SGR 4:4`).
+    Dotted,
+    /// Dashed underline (`SGR 4:5`).
+    Dashed,
+}
 
 /// The size a cell's text was drawn at with the kitty text sizing protocol
 /// (`OSC 66`), as opposed to a whole row's DEC line size (`LineSize`).
@@ -60,7 +79,9 @@ impl LinkId {
 pub struct Attrs {
     pub fgcolor: Color,
     pub bgcolor: Color,
+    pub ulcolor: Color,
     pub mode: u8,
+    pub underline: UnderlineStyle,
     /// The hyperlink the text was written under. Only a drawn character (and
     /// the continuation half of a wide one) carries one: the screen's
     /// current SGR attributes never do, so an erase never paints a link.
@@ -103,14 +124,26 @@ impl Attrs {
     }
 
     pub fn underline(&self) -> bool {
-        self.mode & TEXT_MODE_UNDERLINE != 0
+        self.underline != UnderlineStyle::None
     }
 
-    pub fn set_underline(&mut self, underline: bool) {
-        if underline {
-            self.mode |= TEXT_MODE_UNDERLINE;
+    pub fn underline_style(&self) -> UnderlineStyle {
+        self.underline
+    }
+
+    pub fn set_underline_style(&mut self, style: UnderlineStyle) {
+        self.underline = style;
+    }
+
+    pub fn strikethrough(&self) -> bool {
+        self.mode & TEXT_MODE_STRIKETHROUGH != 0
+    }
+
+    pub fn set_strikethrough(&mut self, strikethrough: bool) {
+        if strikethrough {
+            self.mode |= TEXT_MODE_STRIKETHROUGH;
         } else {
-            self.mode &= !TEXT_MODE_UNDERLINE;
+            self.mode &= !TEXT_MODE_STRIKETHROUGH;
         }
     }
 

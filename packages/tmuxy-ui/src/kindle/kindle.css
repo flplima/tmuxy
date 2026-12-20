@@ -85,6 +85,14 @@ button {
   text-decoration: underline;
 }
 
+.kindle-screen .s {
+  text-decoration: line-through;
+}
+
+.kindle-screen .u.s {
+  text-decoration: underline line-through;
+}
+
 .kindle-screen .i {
   background: #000;
   color: #fff;

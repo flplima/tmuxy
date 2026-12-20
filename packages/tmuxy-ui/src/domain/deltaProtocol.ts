@@ -7,7 +7,7 @@ import type {
   WirePane,
   WireWindow,
 } from './wire';
-import type { CellLine, PaneContent, SparseContent } from './wireCells';
+import type { CellColor, CellLine, CellStyle, PaneContent, SparseContent } from './wireCells';
 
 /**
  * A kill+recreate: tmux assigns new window IDs to a new session even when its
@@ -165,6 +165,32 @@ export function applyDelta(state: ServerState, delta: ServerDelta): ServerState 
   };
 }
 
+function cellColorEq(a: CellColor | undefined, b: CellColor | undefined): boolean {
+  if (a === b) return true;
+  return (
+    typeof a === 'object' && typeof b === 'object' && a.r === b.r && a.g === b.g && a.b === b.b
+  );
+}
+
+function cellStyleEq(a: CellStyle | undefined, b: CellStyle | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    cellColorEq(a.fg, b.fg) &&
+    cellColorEq(a.bg, b.bg) &&
+    cellColorEq(a.underline_color, b.underline_color) &&
+    (a.bold ?? false) === (b.bold ?? false) &&
+    (a.dim ?? false) === (b.dim ?? false) &&
+    (a.italic ?? false) === (b.italic ?? false) &&
+    (a.underline ?? false) === (b.underline ?? false) &&
+    a.underline_style === b.underline_style &&
+    (a.strikethrough ?? false) === (b.strikethrough ?? false) &&
+    (a.inverse ?? false) === (b.inverse ?? false) &&
+    a.url === b.url &&
+    a.size === b.size
+  );
+}
+
 /**
  * THE line comparator, with wire-shape normalization: `null`/`undefined` styles
  * are both "no style", and absent boolean flags equal `false`.
@@ -176,26 +202,7 @@ export function cellLinesEqual(a: CellLine, b: CellLine): boolean {
     const ca = a[i],
       cb = b[i];
     if (ca.c !== cb.c || ca.w !== cb.w) return false;
-    if (ca.s === cb.s) continue;
-    if (!ca.s && !cb.s) continue;
-    if (!ca.s || !cb.s) return false;
-    if (typeof ca.s.fg === 'object' && typeof cb.s.fg === 'object') {
-      if (ca.s.fg.r !== cb.s.fg.r || ca.s.fg.g !== cb.s.fg.g || ca.s.fg.b !== cb.s.fg.b)
-        return false;
-    } else if (ca.s.fg !== cb.s.fg) return false;
-    if (typeof ca.s.bg === 'object' && typeof cb.s.bg === 'object') {
-      if (ca.s.bg.r !== cb.s.bg.r || ca.s.bg.g !== cb.s.bg.g || ca.s.bg.b !== cb.s.bg.b)
-        return false;
-    } else if (ca.s.bg !== cb.s.bg) return false;
-    if (
-      (ca.s.bold ?? false) !== (cb.s.bold ?? false) ||
-      (ca.s.dim ?? false) !== (cb.s.dim ?? false) ||
-      (ca.s.italic ?? false) !== (cb.s.italic ?? false) ||
-      (ca.s.underline ?? false) !== (cb.s.underline ?? false) ||
-      (ca.s.inverse ?? false) !== (cb.s.inverse ?? false) ||
-      ca.s.url !== cb.s.url
-    )
-      return false;
+    if (!cellStyleEq(ca.s, cb.s)) return false;
   }
   return true;
 }

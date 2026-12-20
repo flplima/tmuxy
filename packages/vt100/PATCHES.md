@@ -168,3 +168,20 @@ about 1,300 lines no caller reached. `Screen::contents`, `rows`,
 - `Cell::can_append` makes the fixed content buffer's capacity check exact (the
   character's UTF-8 length, not a constant margin) and is shared with
   `combine`; `set_wide` is `pub(crate)` so the widen path can use it.
+
+## Strikethrough, underline styles and underline colour (`SGR 9`, `4:0`–`4:5`, `21`, `58`/`59`)
+
+Upstream ignores `SGR 9`/`29` (strikethrough), `SGR 4:n` / `21` underline
+variants (double, curly/undercurl, dotted, dashed), and `SGR 58`/`59`
+underline colour. Neovim diagnostics and markdown/diff views emit these
+through tmux's `%output` and `capture-pane -e`.
+
+- **`attrs.rs` / `cell.rs` / `lib.rs`**: adds `UnderlineStyle` (`None`,
+  `Single`, `Double`, `Curly`, `Dotted`, `Dashed`), `Attrs::ulcolor`, and the
+  strikethrough bit in `Attrs::mode` (`Cell` grows from 36 to 41 bytes, still
+  byte-aligned). Exposed as `Cell::underline_style`, `Cell::strikethrough`,
+  and `Cell::ulcolor`; `Cell::underline` remains `true` for any non-`None`
+  style.
+- **`screen.rs`**: `sgr` handles `4:0`–`4:5`, `21`, `9`/`29`, and `58`/`59`
+  (colon-separated with or without a colourspace id, and semicolon-separated
+  as tmux's `capture-pane -e` emits them).

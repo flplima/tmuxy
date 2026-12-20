@@ -18,6 +18,10 @@ export type CellColor = Schema.Schema.Type<typeof CellColor>;
 export const CellSize = Schema.Literal('dwl', 'dhl-top', 'dhl-bottom');
 export type CellSize = Schema.Schema.Type<typeof CellSize>;
 
+/** Non-default underline variant (`SGR 4:2`–`4:5`, `SGR 21`); absent for plain single underline. */
+export const UnderlineStyle = Schema.Literal('double', 'curly', 'dotted', 'dashed');
+export type UnderlineStyle = Schema.Schema.Type<typeof UnderlineStyle>;
+
 export const CellStyle = Schema.mutable(
   Schema.Struct({
     fg: Schema.optional(CellColor),
@@ -27,6 +31,11 @@ export const CellStyle = Schema.mutable(
     dim: Schema.optional(Schema.Boolean),
     italic: Schema.optional(Schema.Boolean),
     underline: Schema.optional(Schema.Boolean),
+    underline_style: Schema.optional(UnderlineStyle),
+    /** SGR 58 underline colour. */
+    underline_color: Schema.optional(CellColor),
+    /** SGR 9 strikethrough. */
+    strikethrough: Schema.optional(Schema.Boolean),
     inverse: Schema.optional(Schema.Boolean),
     /** OSC 8 hyperlink. */
     url: Schema.optional(Schema.String),

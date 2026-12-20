@@ -126,6 +126,7 @@ describe('kindle HTML escaping', () => {
       text: payload,
       bold: true,
       underline: false,
+      strikethrough: false,
       inverse: false,
       dim: false,
     });

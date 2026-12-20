@@ -123,3 +123,96 @@ describe('a wide character’s second column', () => {
     }
   });
 });
+
+describe('strikethrough and underline styles', () => {
+  it('paints strikethrough, curly/double/dotted/dashed underlines, and underline colour in both renderers', () => {
+    const styledLine: CellLine = [
+      ...[...'STRIKE'].map((c) => ({ c, s: { strikethrough: true } })),
+      ...[...'CURL'].map((c) => ({
+        c,
+        s: { underline: true, underline_style: 'curly' as const, underline_color: 1 },
+      })),
+      ...[...'DBL'].map((c) => ({
+        c,
+        s: { underline: true, underline_style: 'double' as const },
+      })),
+      ...[...'DOT'].map((c) => ({
+        c,
+        s: { underline: true, underline_style: 'dotted' as const },
+      })),
+      ...[...'DSH'].map((c) => ({
+        c,
+        s: { underline: true, underline_style: 'dashed' as const },
+      })),
+      ...[...'BOTH'].map((c) => ({
+        c,
+        s: {
+          underline: true,
+          underline_style: 'curly' as const,
+          underline_color: { r: 255, g: 0, b: 0 },
+          strikethrough: true,
+        },
+      })),
+    ];
+
+    const liveRoot = render(<TerminalLine line={styledLine} />).container.firstElementChild!;
+    const scrollRoot = document.createElement('div');
+    renderLineToDOM(scrollRoot, styledLine, null);
+
+    for (const root of [liveRoot, scrollRoot]) {
+      const spans = [...root.children] as HTMLElement[];
+      expect(spans.map((s) => s.textContent)).toEqual([
+        'STRIKE',
+        'CURL',
+        'DBL',
+        'DOT',
+        'DSH',
+        'BOTH',
+      ]);
+
+      expect(spans[0].style.textDecorationLine).toBe('line-through');
+      expect(spans[0].style.textDecorationStyle).toBe('');
+
+      expect(spans[1].style.textDecorationLine).toBe('underline');
+      expect(spans[1].style.textDecorationStyle).toBe('wavy');
+      expect(spans[1].style.textDecorationColor).toBe('var(--term-red)');
+
+      expect(spans[2].style.textDecorationLine).toBe('underline');
+      expect(spans[2].style.textDecorationStyle).toBe('double');
+
+      expect(spans[3].style.textDecorationLine).toBe('underline');
+      expect(spans[3].style.textDecorationStyle).toBe('dotted');
+
+      expect(spans[4].style.textDecorationLine).toBe('underline');
+      expect(spans[4].style.textDecorationStyle).toBe('dashed');
+
+      expect(spans[5].style.textDecorationLine).toBe('underline line-through');
+      expect(spans[5].style.textDecorationStyle).toBe('wavy');
+      expect(spans[5].style.textDecorationColor).toContain('rgb(255, 0, 0)');
+    }
+  });
+
+  it('keeps decoration line and style on a selected cell while dropping its custom decoration colour', () => {
+    const selectedLine: CellLine = [...'ERR'].map((c) => ({
+      c,
+      s: {
+        underline: true,
+        underline_style: 'curly' as const,
+        underline_color: 1,
+        strikethrough: true,
+      },
+    }));
+    const sel = { startCol: 0, endCol: 2 };
+    const liveRoot = render(<TerminalLine line={selectedLine} selectionRange={sel} />).container
+      .firstElementChild!;
+    const scrollRoot = document.createElement('div');
+    renderLineToDOM(scrollRoot, selectedLine, sel);
+
+    for (const root of [liveRoot, scrollRoot]) {
+      const span = root.children[0] as HTMLElement;
+      expect(span.style.textDecorationLine).toBe('underline line-through');
+      expect(span.style.textDecorationStyle).toBe('wavy');
+      expect(span.style.textDecorationColor).toBe('');
+    }
+  });
+});

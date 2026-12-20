@@ -211,13 +211,25 @@ function MockGroupHead({ members, shown }: { members: string[]; shown: number })
   );
 }
 
-const runStyle = (run: MockRun): CSSProperties => ({
-  color: run.color,
-  backgroundColor: run.background,
-  fontWeight: run.bold ? 'bold' : undefined,
-  fontStyle: run.italic ? 'italic' : undefined,
-  textDecorationLine: run.underline ? 'underline' : undefined,
-});
+const runStyle = (run: MockRun): CSSProperties => {
+  const hasUnderline = Boolean(run.underline || run.underlineStyle);
+  return {
+    color: run.color,
+    backgroundColor: run.background,
+    fontWeight: run.bold ? 'bold' : undefined,
+    fontStyle: run.italic ? 'italic' : undefined,
+    textDecorationLine:
+      hasUnderline && run.strikethrough
+        ? 'underline line-through'
+        : hasUnderline
+          ? 'underline'
+          : run.strikethrough
+            ? 'line-through'
+            : undefined,
+    textDecorationStyle: run.underlineStyle === 'curly' ? 'wavy' : run.underlineStyle,
+    textDecorationColor: hasUnderline ? run.underlineColor : undefined,
+  };
+};
 
 /** The pane's rows, each run a span. */
 function MockText({ pane }: { pane: MockPaneSpec }) {
