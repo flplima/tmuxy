@@ -9,7 +9,7 @@ import type { CopyModeState } from '../../domain/copyMode';
 import type { KeyBindings } from '../../domain/wire';
 import { realId, type PaneId } from '../../domain/ids';
 import { pinPrefix } from '../../domain/commandHelpers';
-import { paneAskFor, paneSendFor, type PaneAsk } from '../../domain/paneAsk';
+import { paneAskFor, paneOverlayAskFor, paneSendFor, type PaneAsk } from '../../domain/paneAsk';
 import { mirrorSourceOf, throughMirror } from '../../domain/paneMirror';
 import { visibleFloats } from './panesAndSidebars';
 
@@ -121,6 +121,32 @@ export function selectVisibleSendAsks(context: AppMachineContext): PaneId[] {
   return context.panes
     .filter((pane) => onScreen.has(pane.tmuxId) && paneSendFor(pane) !== null)
     .map((pane) => pane.tmuxId);
+}
+
+/**
+ * The pane whose pending question should render inside the portrait phone
+ * bottom sheet (`PhoneBottomView`) instead of cramped over the shrunk 80-col
+ * terminal. Returns null on desktop and in landscape phone layout (where the
+ * bottom sheet is absent) so in-pane `AskOverlay` handles it there.
+ */
+export function selectPhoneBottomAskPaneId(context: AppMachineContext): PaneId | null {
+  if (!context.phoneLayout || context.phoneLandscape) return null;
+  const focusId = selectKeyFocusPane(context);
+  if (focusId) {
+    const focusPane = context.panes.find((p) => p.tmuxId === focusId);
+    if (paneOverlayAskFor(focusPane)) return focusId;
+  }
+  const activePane = context.activePaneId
+    ? context.panes.find((p) => p.tmuxId === context.activePaneId)
+    : context.panes.find((p) => p.active && p.windowId === context.activeWindowId);
+  if (
+    activePane &&
+    activePane.windowId === context.activeWindowId &&
+    paneOverlayAskFor(activePane)
+  ) {
+    return activePane.tmuxId;
+  }
+  return null;
 }
 
 /**

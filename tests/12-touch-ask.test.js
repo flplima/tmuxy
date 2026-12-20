@@ -1,13 +1,11 @@
 /**
- * A question over a pane (components/AskOverlay.tsx), answered on a phone.
+ * A pane question (`tmuxy pane ask`), answered on a phone.
  *
- * The pane under the question claims every finger on it
- * (components/terminal/usePaneTouch.ts): a tap there focuses the pane and
- * puts the keyboard up or away, and the browser's own click is suppressed so
- * the pane cannot take the focus from the hidden input. A tap on one of the
- * question's buttons is the button's, and the answer reaches the script that
- * asked. The question itself is put up the way a script puts it up: `tmuxy
- * pane ask`, typed into the pane's shell.
+ * In portrait phone layout the active pane's question moves into the bottom
+ * sheet (components/phone/PhoneAskSheet.tsx) with thumb-sized buttons under
+ * the terminal instead of cramped inside the shrunk 80-col pane. A tap on a
+ * choice answers it, and typing a digit + Enter on the phone keyboard also
+ * answers without leaking input to the shell underneath.
  *
  * As in the other touch suites, every assertion is about what is on screen.
  */
@@ -28,12 +26,12 @@ const {
   waitForCondition,
 } = require('./helpers');
 
-/** The question's buttons over the active pane, with their boxes, once they are on screen. */
+/** The question's buttons in the phone bottom sheet, with their boxes, once visible. */
 const seenChoices = (page) =>
   page.evaluate(() => {
-    const overlay = document.querySelector('.pane-active [data-pane-ask]');
-    if (!overlay) return null;
-    return [...overlay.querySelectorAll('[data-ask-choice]')].map((b) => {
+    const sheet = document.querySelector('[data-testid="phone-bottom"] [data-pane-ask]');
+    if (!sheet) return null;
+    return [...sheet.querySelectorAll('[data-ask-choice]')].map((b) => {
       const r = b.getBoundingClientRect();
       return {
         text: b.textContent,
@@ -46,10 +44,15 @@ const seenChoices = (page) =>
   });
 
 const questionGone = (page) =>
-  page.evaluate(() => !document.querySelector('.pane-active [data-pane-ask]'));
+  page.evaluate(() => {
+    const bottom = document.querySelector('[data-testid="phone-bottom"]');
+    return (
+      !document.querySelector('[data-pane-ask]') && bottom?.getAttribute('data-view') !== 'ask'
+    );
+  });
 
 describeE2E(
-  'Phone width (390px) with a touchscreen: a question over a pane',
+  'Phone width (390px) with a touchscreen: a question in the bottom sheet',
   { context: phoneContext(PHONE) },
   (ctx) => {
     /** Ask "Deploy?" in the active pane's shell, and wait for its buttons on screen. */
@@ -69,37 +72,42 @@ describeE2E(
         ctx.page,
         async () => {
           const choices = await seenChoices(ctx.page);
-          return choices?.length === 2 && choices.every((c) => c.width > 20 && c.height > 10)
+          return choices?.length === 2 && choices.every((c) => c.width > 20 && c.height >= 44)
             ? choices
             : null;
         },
         20000,
         async () =>
-          `the question and its two choices on screen (the pane shows ${JSON.stringify(
+          `the question and its two thumb-sized choices in the bottom sheet (the pane shows ${JSON.stringify(
             (await getTerminalText(ctx.page)).slice(-400),
           )})`,
       );
     };
 
-    test('a tap on a choice answers the question, and the script that asked prints it', async () => {
+    test('a tap on a choice in the bottom sheet answers the question, and the script prints it', async () => {
       await ctx.setupPage();
       await waitForPhoneGrid(ctx.page);
 
       const choices = await ask('tapped');
       expect(choices.map((c) => c.text)).toEqual(['1.yes', '2.no']);
-      const pane = await boxOf(ctx.page, '.pane-active [role="log"]');
+      const bottom = await boxOf(ctx.page, '[data-testid="phone-bottom"]');
+      const inPane = await ctx.page.evaluate(
+        () => !!document.querySelector('.pane-active [data-pane-ask]'),
+      );
+      expect(inPane).toBe(false);
       for (const c of choices) {
-        expect(c.y).toBeGreaterThan(pane.top);
-        expect(c.y).toBeLessThan(pane.bottom);
+        expect(c.y).toBeGreaterThan(bottom.top);
+        expect(c.y).toBeLessThan(bottom.bottom);
+        expect(c.height).toBeGreaterThanOrEqual(44);
       }
 
-      // A finger on "2. no": the button's tap, not the pane's.
+      // A finger on "2. no" in the bottom sheet answers the question.
       await ctx.page.touchscreen.tap(choices[1].x, choices[1].y);
       await waitForCondition(
         ctx.page,
         () => questionGone(ctx.page),
         10000,
-        'the tapped question to leave the screen',
+        'the tapped question to leave the bottom sheet',
       );
       await waitForTerminalText(ctx.page, 'tapped=[no]', 20000, { notOnLineWith: 'echo' });
     }, 120000);
@@ -113,9 +121,11 @@ describeE2E(
       await ask('typed');
       const selected = () =>
         ctx.page.evaluate(() =>
-          [...document.querySelectorAll('.pane-active .ask-overlay-choice-selected')].map(
-            (b) => b.textContent,
-          ),
+          [
+            ...document.querySelectorAll(
+              '[data-testid="phone-bottom"] .ask-overlay-choice-selected',
+            ),
+          ].map((b) => b.textContent),
         );
       expect(await selected()).toEqual(['1.yes']);
 

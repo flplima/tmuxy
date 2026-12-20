@@ -16,9 +16,11 @@ import { SidebarList } from '../SidebarList';
 import { MenuIcon } from '../menus/MenuIcons';
 import { PhoneMenu } from './PhoneMenu';
 import { PhoneDock } from './PhoneDock';
+import { PhoneAskSheet } from './PhoneAskSheet';
 import { LinkLatencyBadge } from '../LinkLatencyBadge';
 import { useAppSelector, useAppSend } from '../../machines/appHooks';
 import { selectPhoneBottomView, selectPhoneBottomViews } from '../../machines/selectors/layout';
+import { selectPhoneBottomAskPaneId } from '../../machines/selectors/keyboard';
 import type { PhoneView, PhoneViewKind } from '../../domain/ui/phoneAreas';
 import { SWIPE_EASING } from '../../machines/gestures/gestures';
 import { prefersReducedMotion } from '../../infra/dom/reducedMotion';
@@ -36,12 +38,8 @@ const SPEED_SAMPLES = 4;
 
 const AREA = 'phone.bottom';
 
-export const PhoneBottomView = memo(function PhoneBottomView() {
+function useBottomSlide(ids: readonly string[], view: string, disabled: boolean) {
   const send = useAppSend();
-  const views = useAppSelector(selectPhoneBottomViews);
-  const shown = useAppSelector(selectPhoneBottomView);
-  const view = shown?.id ?? '';
-  const ids = useMemo(() => views.map((v) => v.id), [views]);
   const trackRef = useRef<HTMLDivElement>(null);
   const startRef = useRef<TouchPoint | null>(null);
   const intentRef = useRef<TouchIntent>('undecided');
@@ -60,6 +58,17 @@ export const PhoneBottomView = memo(function PhoneBottomView() {
     track.style.transform = dx === 0 ? '' : `translateX(${dx}px)`;
   };
 
+  useEffect(() => {
+    if (!disabled) return;
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+    startRef.current = null;
+    setNeighbor(null);
+    setSettling(false);
+  }, [disabled]);
+
   useEffect(
     () => () => {
       if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
@@ -74,7 +83,7 @@ export const PhoneBottomView = memo(function PhoneBottomView() {
     (e: React.TouchEvent) => {
       const t = e.touches[0];
       const onTabs = (e.target as Element | null)?.closest?.('.phone-tabs');
-      if (!t || e.touches.length !== 1 || settling || onTabs) {
+      if (disabled || !t || e.touches.length !== 1 || settling || onTabs) {
         // A second finger makes it the browser's pinch: a slide begun goes back.
         if (startRef.current && intentRef.current === 'swipe') {
           moveTrack(0, 'none');
@@ -90,7 +99,7 @@ export const PhoneBottomView = memo(function PhoneBottomView() {
       dxRef.current = 0;
       samplesRef.current = [start];
     },
-    [settling],
+    [disabled, settling],
   );
 
   const onTouchMove = useCallback(
@@ -140,22 +149,33 @@ export const PhoneBottomView = memo(function PhoneBottomView() {
     [send, ids, view],
   );
 
+  const touchHandlers = disabled
+    ? {}
+    : { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd };
+  const sliding = !disabled && neighbor ? (settling ? 'settling' : 'tracking') : undefined;
+  return { trackRef, neighbor, sliding, touchHandlers };
+}
+
+function PhoneBottomStage({
+  views,
+  shown,
+  view,
+  ids,
+  trackRef,
+  neighbor,
+}: {
+  views: readonly PhoneView[];
+  shown: PhoneView | null;
+  view: string;
+  ids: readonly string[];
+  trackRef: React.RefObject<HTMLDivElement | null>;
+  neighbor: NeighborSide | null;
+}) {
+  const send = useAppSend();
   const besideId = neighbor ? neighborView(ids, view, neighbor) : null;
   const beside = views.find((v) => v.id === besideId) ?? null;
-
   return (
-    <div
-      className={`phone-bottom${shown ? ` phone-bottom-${shown.kind}` : ''}`}
-      data-testid="phone-bottom"
-      data-view={shown?.kind}
-      data-item={shown?.id}
-      data-area={AREA}
-      data-sliding={neighbor ? (settling ? 'settling' : 'tracking') : undefined}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      onTouchCancel={onTouchEnd}
-    >
+    <>
       <PhoneTabs
         views={views}
         view={view}
@@ -175,6 +195,41 @@ export const PhoneBottomView = memo(function PhoneBottomView() {
           )}
         </div>
       </div>
+    </>
+  );
+}
+
+export const PhoneBottomView = memo(function PhoneBottomView() {
+  const askPaneId = useAppSelector(selectPhoneBottomAskPaneId);
+  const views = useAppSelector(selectPhoneBottomViews);
+  const shown = useAppSelector(selectPhoneBottomView);
+  const view = shown?.id ?? '';
+  const ids = useMemo(() => views.map((v) => v.id), [views]);
+  const slide = useBottomSlide(ids, view, askPaneId !== null);
+  const viewKind = askPaneId ? 'ask' : shown?.kind;
+
+  return (
+    <div
+      className={`phone-bottom${viewKind ? ` phone-bottom-${viewKind}` : ''}`}
+      data-testid="phone-bottom"
+      data-view={viewKind}
+      data-item={askPaneId ? undefined : shown?.id}
+      data-area={AREA}
+      data-sliding={slide.sliding}
+      {...slide.touchHandlers}
+    >
+      {askPaneId ? (
+        <PhoneAskSheet paneId={askPaneId} />
+      ) : (
+        <PhoneBottomStage
+          views={views}
+          shown={shown}
+          view={view}
+          ids={ids}
+          trackRef={slide.trackRef}
+          neighbor={slide.neighbor}
+        />
+      )}
     </div>
   );
 });

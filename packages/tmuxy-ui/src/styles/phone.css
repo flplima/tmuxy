@@ -425,9 +425,13 @@
 }
 
 /* The phone's keyboard up (components/phone/usePhoneViewport.ts marks the
-   root) while the side pane has it: the terminal above folds away and the
-   keys stay, so the side pane gets the room above the keyboard. */
-html.tmuxy-keyboard-up .app-body-phone.is-dock-typing:not(.is-landscape) .phone-pty {
+   root) while the side pane or a bottom-sheet ask text field has focus: the
+   terminal above folds away and the keys stay, so the sheet gets the room
+   above the keyboard. */
+html.tmuxy-keyboard-up .app-body-phone.is-dock-typing:not(.is-landscape) .phone-pty,
+html.tmuxy-keyboard-up
+  .app-body-phone:not(.is-landscape):has(.phone-ask .ask-overlay-input:focus)
+  .phone-pty {
   flex: 0 0 0;
 }
 
