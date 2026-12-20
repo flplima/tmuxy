@@ -20,14 +20,6 @@
   align-content: start;
 }
 
-@media (max-width: 600px) {
-  .tab-overview-grid {
-    grid-template-columns: repeat(var(--tab-overview-cols-narrow, 2), minmax(0, 1fr));
-    gap: var(--spacing-lg);
-    padding: var(--spacing-lg);
-  }
-}
-
 .tab-overview-slot {
   display: flex;
   flex-direction: column;
@@ -70,6 +62,7 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
+  min-width: 0;
   height: var(--line-height-terminal);
   padding: 0 var(--spacing-md) 0 var(--spacing-lg);
   font-family: var(--font-mono);
@@ -298,4 +291,57 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: pre;
+}
+
+/* On a phone, .phone-pty shrinks --tmuxy-font-size and --line-height-terminal
+   to fit 80 columns across the screen. Card captions and pane labels are chrome
+   and keep readable mobile sizes instead of inheriting the shrunken cell. */
+.app-body-phone .tab-overview-grid {
+  grid-template-columns: repeat(var(--tab-overview-cols-narrow, 2), minmax(0, 1fr));
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+}
+
+.app-body-phone .tab-overview-slot-header {
+  height: 32px;
+  padding: 0 var(--spacing-md) 0 var(--spacing-lg);
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.app-body-phone .tab-overview-slot-close {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+
+.app-body-phone .tab-overview-box-label {
+  font-size: 11px;
+  line-height: 14px;
+}
+
+@media (max-width: 600px) {
+  .tab-overview-grid {
+    grid-template-columns: repeat(var(--tab-overview-cols-narrow, 2), minmax(0, 1fr));
+    gap: var(--spacing-lg);
+    padding: var(--spacing-lg);
+  }
+
+  .tab-overview-slot-header {
+    height: 32px;
+    padding: 0 var(--spacing-md) 0 var(--spacing-lg);
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .tab-overview-slot-close {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  .tab-overview-box-label {
+    font-size: 11px;
+    line-height: 14px;
+  }
 }
