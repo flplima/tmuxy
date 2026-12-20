@@ -173,7 +173,7 @@ export function PaneHeader({
 
   const handleDoubleClick = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
-    if (target.tagName === 'BUTTON') return;
+    if (target.closest('button')) return;
 
     e.preventDefault();
     e.stopPropagation();
@@ -199,7 +199,7 @@ export function PaneHeader({
   const handleHeaderMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
     const target = e.target as HTMLElement;
-    if (target.tagName === 'BUTTON') return;
+    if (target.closest('button')) return;
 
     // Pressing a pane's title bar takes the pane, as pressing its body does, so
     // moving or renaming it needs no click inside. A group's tabs keep their own handler.
@@ -257,7 +257,7 @@ export function PaneHeader({
   const handleHeaderTouchStart = (e: React.TouchEvent) => {
     if (isFloat) return;
     const target = e.target as HTMLElement;
-    if (target.tagName === 'BUTTON') return;
+    if (target.closest('button')) return;
 
     const touch = e.touches[0];
     const startX = touch.clientX;

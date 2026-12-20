@@ -234,7 +234,21 @@
   background: var(--bg-highlight);
 }
 
-/* The crash screen (AppErrorBoundary) reuses the status screen's .error/.fatal. */
+/* The crash screen (AppErrorBoundary): readable on both light and dark faces. */
+.error.fatal {
+  padding: var(--spacing-3xl);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.error.fatal .status-message {
+  color: var(--error-color);
+}
+
+.error.fatal .status-hint {
+  color: var(--text-muted);
+}
+
 .ui-crash-reload {
   margin-top: var(--spacing-xl);
   padding: var(--spacing-md) var(--spacing-2xl);
