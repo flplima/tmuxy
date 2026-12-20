@@ -122,20 +122,20 @@ pub(crate) fn new_tab(
     if let Some(pane) = &caller {
         read.extend(["-t".to_string(), pane.clone()]);
     }
-    read.push("#{pane_id} #{session_id}".to_string());
-    let out = match tmuxy_core::session::tmux_output(&read) {
-        Ok(out) => out,
+    read.push("#{session_id}".to_string());
+    let session = match tmuxy_core::session::tmux_output(&read) {
+        Ok(out) => out.trim().to_string(),
         Err(e) if tmuxy_core::session::is_no_server(&e.to_string()) => {
             fail_to_run(answer, RunShellError::NoServer(e.to_string()))
         }
         Err(e) => answer.exit(EXIT_FAILED, &e.to_string()),
     };
-    let mut fields = out.split_whitespace();
-    let resolved_pane = fields.next().map(str::to_string);
-    let session = fields.next().unwrap_or_default().to_string();
-    let anchor = caller.as_deref().or(resolved_pane.as_deref());
+    // Only resolve the anchor pane's cwd when called from inside a pane;
+    // outside tmux (no TMUX_PANE), leave cwd unset so tmux inherits the
+    // caller's working directory (including an AppImage's restored $OWD).
     let folder = if cwd.is_none() {
-        anchor
+        caller
+            .as_deref()
             .and_then(tmuxy_core::session::pane_cwd)
             .filter(|p| !p.is_empty())
             .map(|p| tmuxy_core::argv::start_dir(&p))

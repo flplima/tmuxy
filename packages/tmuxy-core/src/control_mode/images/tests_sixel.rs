@@ -297,12 +297,15 @@ fn picture_as_sent(input: &[u8]) -> Option<Vec<u8>> {
 }
 
 /// The picture the parser should make of `input`, whose Sixel payload is
-/// `payload`: the one icy_sixel makes of it as sent, unless its canvas can
-/// be sized up front only by changing it and growing it would copy too much.
+/// `payload`: the one icy_sixel makes of it as sent, unless its decoded
+/// extent exceeds `MAX_DECODED_IMAGE_BYTES` or its canvas can be sized up
+/// front only by changing it and growing it would copy too much.
 fn picture_expected(input: &[u8], payload: &[u8]) -> Option<Vec<u8>> {
     let plan = sixel_plan::sixel_plan(payload);
-    let dropped =
-        plan.size_at.is_none() && plan.growth_bytes > sixel_and_iterm::MAX_SIXEL_GROWTH_BYTES;
+    let (max_width, max_height) = plan.extent();
+    let too_big = max_width.saturating_mul(max_height).saturating_mul(4) > MAX_DECODED_IMAGE_BYTES;
+    let dropped = too_big
+        || (plan.size_at.is_none() && plan.growth_bytes > sixel_and_iterm::MAX_SIXEL_GROWTH_BYTES);
     (!dropped).then(|| picture_as_sent(input)).flatten()
 }
 
@@ -361,6 +364,17 @@ proptest! {
             String::from_utf8_lossy(&input)
         );
     }
+}
+
+/// Regression: concatenated raster digits producing an extent past
+/// `MAX_DECODED_IMAGE_BYTES` are dropped by both `try_parse_sixel` and
+/// `picture_expected` without decoding a 64+ MiB canvas.
+#[test]
+fn oversize_raster_attributes_are_dropped_fast() {
+    let payload = b"\"0;0;0;0\"0;0;82;204777";
+    let input = escape(0, 0, payload);
+    assert_eq!(picture_parsed(&input), None);
+    assert_eq!(picture_expected(&input, payload), None);
 }
 
 /// A payload that sets its background colour again between growths cannot
