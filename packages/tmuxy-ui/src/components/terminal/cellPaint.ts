@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { CellLine, CellStyle } from '../../domain/wireCells';
+import type { CellColor, CellLine, CellStyle } from '../../domain/wireCells';
 import { cellColorToCss, isWideChar, sanitizeTerminalCell } from './terminalShared';
 import { cellsToCss } from '../../infra/dom/cellMetrics';
 import { glyphFit, tilesInRuns } from './glyphFit';
@@ -24,36 +24,39 @@ export interface CellRun {
   fit: number | null;
 }
 
+const UNDERLINE_STYLE_HASH = { double: 1024, curly: 2048, dotted: 3072, dashed: 4096 } as const;
+const CELL_SIZE_HASH = { dwl: 32, 'dhl-top': 64, 'dhl-bottom': 96 } as const;
+
+function hashColor(
+  h: number,
+  color: CellColor | undefined,
+  idxOff: number,
+  rgbOff: number,
+): number {
+  if (color === undefined) return h;
+  if (typeof color === 'number') return (h ^ (color + idxOff)) * 0x01000193;
+  h = (h ^ (color.r + rgbOff)) * 0x01000193;
+  h = (h ^ (color.g + rgbOff + 256)) * 0x01000193;
+  return (h ^ (color.b + rgbOff + 512)) * 0x01000193;
+}
+
 /** FNV-1a-style hash of a style (FNV offset basis and prime). */
 function styleKey(s: CellStyle | undefined): number {
   if (!s) return 0;
   let h = 0x811c9dc5;
-  if (s.fg !== undefined) {
-    if (typeof s.fg === 'number') {
-      h = (h ^ (s.fg + 256)) * 0x01000193;
-    } else {
-      h = (h ^ (s.fg.r + 65536)) * 0x01000193;
-      h = (h ^ (s.fg.g + 65792)) * 0x01000193;
-      h = (h ^ (s.fg.b + 66048)) * 0x01000193;
-    }
-  }
-  if (s.bg !== undefined) {
-    if (typeof s.bg === 'number') {
-      h = (h ^ (s.bg + 512)) * 0x01000193;
-    } else {
-      h = (h ^ (s.bg.r + 66304)) * 0x01000193;
-      h = (h ^ (s.bg.g + 66560)) * 0x01000193;
-      h = (h ^ (s.bg.b + 66816)) * 0x01000193;
-    }
-  }
-  if (s.bold) h = (h ^ 1) * 0x01000193;
-  if (s.italic) h = (h ^ 2) * 0x01000193;
-  if (s.underline) h = (h ^ 4) * 0x01000193;
-  if (s.inverse) h = (h ^ 8) * 0x01000193;
-  if (s.dim) h = (h ^ 16) * 0x01000193;
-  if (s.size === 'dwl') h = (h ^ 32) * 0x01000193;
-  else if (s.size === 'dhl-top') h = (h ^ 64) * 0x01000193;
-  else if (s.size === 'dhl-bottom') h = (h ^ 96) * 0x01000193;
+  h = hashColor(h, s.fg, 256, 65536);
+  h = hashColor(h, s.bg, 512, 66304);
+  h = hashColor(h, s.underline_color, 768, 67072);
+  const flags =
+    (s.bold ? 1 : 0) |
+    (s.italic ? 2 : 0) |
+    (s.underline ? 4 : 0) |
+    (s.inverse ? 8 : 0) |
+    (s.dim ? 16 : 0) |
+    (s.strikethrough ? 128 : 0);
+  if (flags !== 0) h = (h ^ flags) * 0x01000193;
+  if (s.underline_style) h = (h ^ UNDERLINE_STYLE_HASH[s.underline_style]) * 0x01000193;
+  if (s.size) h = (h ^ CELL_SIZE_HASH[s.size]) * 0x01000193;
   if (s.url) {
     for (let i = 0; i < s.url.length; i++) {
       h = (h ^ s.url.charCodeAt(i)) * 0x01000193;
@@ -159,12 +162,29 @@ export function selectionPad(line: CellLine, selection: SelectionCols | null | u
   return Math.max(0, selection.endCol - Math.max(selection.startCol, line.length) + 1);
 }
 
-/** A selected cell keeps its weight, slant and underline but takes the selection's colours. */
+function applyTextDecoration(css: CSSProperties, style: CellStyle, selected: boolean): void {
+  const hasUnderline = Boolean(style.underline || style.underline_style);
+  if (hasUnderline && style.strikethrough) {
+    css.textDecorationLine = 'underline line-through';
+  } else if (hasUnderline) {
+    css.textDecorationLine = 'underline';
+  } else if (style.strikethrough) {
+    css.textDecorationLine = 'line-through';
+  }
+  if (style.underline_style) {
+    css.textDecorationStyle = style.underline_style === 'curly' ? 'wavy' : style.underline_style;
+  }
+  if (!selected && hasUnderline && style.underline_color !== undefined) {
+    css.textDecorationColor = cellColorToCss(style.underline_color);
+  }
+}
+
+/** A selected cell keeps its weight, slant and decorations but takes the selection's colours. */
 function cellCss(style: CellStyle, selected: boolean): CSSProperties {
   const css: CSSProperties = {};
   if (style.bold) css.fontWeight = 'bold';
   if (style.italic) css.fontStyle = 'italic';
-  if (style.underline) css.textDecorationLine = 'underline';
+  applyTextDecoration(css, style, selected);
   if (selected) return css;
   if (style.fg !== undefined) css.color = cellColorToCss(style.fg);
   if (style.bg !== undefined) css.backgroundColor = cellColorToCss(style.bg);

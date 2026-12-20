@@ -132,10 +132,13 @@ export function sameCellStyle(a: CellStyle | undefined, b: CellStyle | undefined
       !!b &&
       sameCellColor(a.fg, b.fg) &&
       sameCellColor(a.bg, b.bg) &&
+      sameCellColor(a.underline_color, b.underline_color) &&
       !a.bold === !b.bold &&
       !a.dim === !b.dim &&
       !a.italic === !b.italic &&
       !a.underline === !b.underline &&
+      a.underline_style === b.underline_style &&
+      !a.strikethrough === !b.strikethrough &&
       !a.inverse === !b.inverse &&
       a.url === b.url &&
       a.size === b.size)

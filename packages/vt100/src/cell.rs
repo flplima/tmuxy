@@ -15,7 +15,7 @@ pub struct Cell {
     len: u8,
     attrs: crate::attrs::Attrs,
 }
-const _: () = assert!(std::mem::size_of::<Cell>() == 36);
+const _: () = assert!(std::mem::size_of::<Cell>() == 41);
 
 impl PartialEq<Self> for Cell {
     fn eq(&self, other: &Self) -> bool {
@@ -163,6 +163,12 @@ impl Cell {
         self.attrs.bgcolor
     }
 
+    /// Returns the underline color of the cell (`SGR 58`).
+    #[must_use]
+    pub fn ulcolor(&self) -> crate::Color {
+        self.attrs.ulcolor
+    }
+
     /// Returns whether the cell should be rendered with the bold text
     /// attribute.
     #[must_use]
@@ -189,6 +195,19 @@ impl Cell {
     #[must_use]
     pub fn underline(&self) -> bool {
         self.attrs.underline()
+    }
+
+    /// Returns the underline style of the cell (`SGR 4` / `4:0`–`4:5` / `21`).
+    #[must_use]
+    pub fn underline_style(&self) -> crate::UnderlineStyle {
+        self.attrs.underline_style()
+    }
+
+    /// Returns whether the cell should be rendered with the strikethrough text
+    /// attribute (`SGR 9`).
+    #[must_use]
+    pub fn strikethrough(&self) -> bool {
+        self.attrs.strikethrough()
     }
 
     /// Returns whether the cell should be rendered with the inverse text

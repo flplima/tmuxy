@@ -19,6 +19,7 @@ export interface Run {
   readonly text: string;
   readonly bold: boolean;
   readonly underline: boolean;
+  readonly strikethrough: boolean;
   readonly inverse: boolean;
   readonly dim: boolean;
 }
@@ -50,18 +51,27 @@ interface Cell {
   c: string;
   bold: boolean;
   underline: boolean;
+  strikethrough: boolean;
   inverse: boolean;
   dim: boolean;
 }
 
-const blank = (): Cell => ({ c: ' ', bold: false, underline: false, inverse: false, dim: false });
+const blank = (): Cell => ({
+  c: ' ',
+  bold: false,
+  underline: false,
+  strikethrough: false,
+  inverse: false,
+  dim: false,
+});
 
 function styled(cell: TerminalCell): Cell {
   const s = cell.s;
   return {
     c: cell.c === '' ? ' ' : cell.c,
     bold: s?.bold === true,
-    underline: s?.underline === true,
+    underline: s?.underline === true || s?.underline_style !== undefined,
+    strikethrough: s?.strikethrough === true,
     inverse: s?.inverse === true,
     dim: s?.dim === true,
   };
@@ -123,6 +133,7 @@ function toRuns(row: readonly Cell[]): Run[] {
       current &&
       current.bold === cell.bold &&
       current.underline === cell.underline &&
+      current.strikethrough === cell.strikethrough &&
       current.inverse === cell.inverse &&
       current.dim === cell.dim
     ) {
@@ -132,6 +143,7 @@ function toRuns(row: readonly Cell[]): Run[] {
         text: cell.c,
         bold: cell.bold,
         underline: cell.underline,
+        strikethrough: cell.strikethrough,
         inverse: cell.inverse,
         dim: cell.dim,
       };
@@ -180,6 +192,7 @@ export function runHtml(run: Run): string {
   const classes = [
     run.bold ? 'b' : '',
     run.underline ? 'u' : '',
+    run.strikethrough ? 's' : '',
     run.inverse ? 'i' : '',
     run.dim ? 'd' : '',
   ].filter(Boolean);

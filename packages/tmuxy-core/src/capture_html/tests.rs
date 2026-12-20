@@ -61,6 +61,12 @@ fn each_attribute_is_a_class_and_its_sgr_off_ends_it() {
         row("\x1b[7;4;1;31mall\x1b[0m"),
         "<span class=\"bold underline inverse fg-1\">all</span>"
     );
+    assert_eq!(
+        row("\x1b[9mstrike\x1b[29m \x1b[4:3;58;2;255;0;0mcurl\x1b[24m \x1b[4:2;58;5;1mdbl\x1b[0m"),
+        "<span class=\"strikethrough\">strike</span> \
+         <span class=\"underline underline-curly\" style=\"text-decoration-color:rgb(255,0,0);\">curl</span> \
+         <span class=\"underline underline-double ul-1\">dbl</span>"
+    );
 }
 
 #[test]

@@ -7,7 +7,7 @@
  * its colour mixed toward the theme by `--term-extended-colors`.
  */
 
-import type { CellColor, CellStyle } from '../../domain/wireCells';
+import type { CellColor, CellStyle, UnderlineStyle } from '../../domain/wireCells';
 
 export interface MockRun {
   text: string;
@@ -16,6 +16,9 @@ export interface MockRun {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  underlineStyle?: UnderlineStyle;
+  underlineColor?: string;
+  strikethrough?: boolean;
 }
 
 const ANSI = [
@@ -69,7 +72,18 @@ function paint(s: CellStyle): Omit<MockRun, 'text'> {
     ];
   }
   if (s.dim) color = `color-mix(in srgb, ${color ?? 'var(--term-foreground)'} 50%, transparent)`;
-  return { color, background, bold: s.bold, italic: s.italic, underline: s.underline };
+  const underlineColor =
+    s.underline_color === undefined ? undefined : cellColour(s.underline_color);
+  return {
+    color,
+    background,
+    bold: s.bold,
+    italic: s.italic,
+    underline: s.underline,
+    underlineStyle: s.underline_style,
+    underlineColor,
+    strikethrough: s.strikethrough,
+  };
 }
 
 const sameStyle = (a: CellStyle | undefined, b: CellStyle | undefined) =>

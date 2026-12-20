@@ -156,6 +156,128 @@ mod vt100_capture_test {
         assert!(!is_dim(11), "'P' after SGR 0 should not be dim");
     }
 
+    #[test]
+    fn test_sgr_strikethrough_propagates_to_cell_style() {
+        let bytes = b"\x1b[9mstrike\x1b[29m plain\x1b[9mS\x1b[0mP";
+        let mut terminal = vt100::Parser::new(1, 32, 0);
+        terminal.process(bytes);
+
+        let cells = crate::extract_cells_from_screen(terminal.screen());
+        let row = &cells[0];
+
+        let is_strike = |col: usize| {
+            row.get(col)
+                .expect("cell present")
+                .style
+                .as_ref()
+                .is_some_and(|s| s.strikethrough)
+        };
+
+        for col in 0..6 {
+            assert!(is_strike(col), "col {col} in 'strike' should be struck");
+        }
+        assert!(!is_strike(7), "'p' after SGR 29 should not be struck");
+        assert!(
+            is_strike(12),
+            "'S' after re-enabling SGR 9 should be struck"
+        );
+        assert!(!is_strike(13), "'P' after SGR 0 should not be struck");
+    }
+
+    #[test]
+    fn test_sgr_underline_styles_and_colors_propagate_to_cell_style() {
+        use crate::{CellColor, UnderlineStyle};
+
+        let bytes = concat!(
+            "\x1b[4m1",
+            "\x1b[4:2m2",
+            "\x1b[21mD",
+            "\x1b[4:3mC",
+            "\x1b[4:4m.",
+            "\x1b[4:5m-",
+            "\x1b[4:0m0",
+            "\x1b[4:3;58:2::255:10:20mR",
+            "\x1b[58;5;196mI",
+            "\x1b[59mN",
+            "\x1b[24mX",
+            "\x1b[4:3;9;58:2:1:2:3mB",
+            "\x1b[0mP",
+        )
+        .as_bytes();
+        let mut terminal = vt100::Parser::new(1, 32, 0);
+        terminal.process(bytes);
+
+        let cells = crate::extract_cells_from_screen(terminal.screen());
+        let row = &cells[0];
+        let style_at = |col: usize| row[col].style.as_ref();
+
+        // Plain single underline omits underline_style on the wire.
+        assert_eq!(
+            style_at(0).map(|s| (s.underline, s.underline_style)),
+            Some((true, None))
+        );
+        assert_eq!(
+            style_at(1).map(|s| (s.underline, s.underline_style)),
+            Some((true, Some(UnderlineStyle::Double)))
+        );
+        assert_eq!(
+            style_at(2).map(|s| (s.underline, s.underline_style)),
+            Some((true, Some(UnderlineStyle::Double)))
+        );
+        assert_eq!(
+            style_at(3).map(|s| (s.underline, s.underline_style)),
+            Some((true, Some(UnderlineStyle::Curly)))
+        );
+        assert_eq!(
+            style_at(4).map(|s| (s.underline, s.underline_style)),
+            Some((true, Some(UnderlineStyle::Dotted)))
+        );
+        assert_eq!(
+            style_at(5).map(|s| (s.underline, s.underline_style)),
+            Some((true, Some(UnderlineStyle::Dashed)))
+        );
+        assert_eq!(style_at(6), None, "SGR 4:0 turns underline off");
+
+        // Curly underline with ITU T.416 colon RGB colour (58:2::r:g:b).
+        let red_curl = style_at(7).expect("styled");
+        assert!(red_curl.underline);
+        assert_eq!(red_curl.underline_style, Some(UnderlineStyle::Curly));
+        assert_eq!(
+            red_curl.underline_color,
+            Some(CellColor::Rgb {
+                r: 255,
+                g: 10,
+                b: 20
+            })
+        );
+
+        // Semicolon indexed underline colour (58;5;196, as tmux capture-pane emits).
+        assert_eq!(
+            style_at(8).and_then(|s| s.underline_color.clone()),
+            Some(CellColor::Indexed(196))
+        );
+        // SGR 59 resets underline colour while keeping the curly underline.
+        let reset_col = style_at(9).expect("styled");
+        assert_eq!(reset_col.underline_style, Some(UnderlineStyle::Curly));
+        assert_eq!(reset_col.underline_color, None);
+
+        // SGR 24 clears underline (and omits underline_color).
+        assert_eq!(style_at(10), None);
+
+        // Combined curly underline + strikethrough + 5-param colon RGB (58:2:r:g:b).
+        let both = style_at(11).expect("styled");
+        assert!(both.underline);
+        assert!(both.strikethrough);
+        assert_eq!(both.underline_style, Some(UnderlineStyle::Curly));
+        assert_eq!(
+            both.underline_color,
+            Some(CellColor::Rgb { r: 1, g: 2, b: 3 })
+        );
+
+        // SGR 0 resets everything.
+        assert_eq!(style_at(12), None);
+    }
+
     /// Feed `text` to a fresh 1×20 emulator and return the cursor column plus
     /// the non-empty cell contents in order — the shape tmux's grid would have
     /// (`screen_write_combine`), which is the oracle for these cases: tmux

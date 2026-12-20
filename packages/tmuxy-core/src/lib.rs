@@ -158,6 +158,17 @@ pub enum CellSize {
     DoubleHeightBottom,
 }
 
+/// Non-default underline style (`SGR 4:2`–`4:5`, `SGR 21`). Plain single
+/// underline (`SGR 4` / `4:1`) leaves `CellStyle::underline_style` as `None`.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum UnderlineStyle {
+    Double,
+    Curly,
+    Dotted,
+    Dashed,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
 pub struct CellStyle {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -177,6 +188,18 @@ pub struct CellStyle {
     #[serde(skip_serializing_if = "is_false")]
     #[serde(default)]
     pub underline: bool,
+    /// SGR 4:2–4:5 / 21 underline style (omitted for plain single underline).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
+    pub underline_style: Option<UnderlineStyle>,
+    /// SGR 58 underline colour (populated only while underlined).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
+    pub underline_color: Option<CellColor>,
+    /// SGR 9 (strikethrough).
+    #[serde(skip_serializing_if = "is_false")]
+    #[serde(default)]
+    pub strikethrough: bool,
     #[serde(skip_serializing_if = "is_false")]
     #[serde(default)]
     pub inverse: bool,
@@ -202,13 +225,28 @@ impl CellStyle {
     /// What SGR set on a vt100 cell: its colours and attributes, with no
     /// hyperlink or size, which the screen and its rows hold.
     pub(crate) fn of_sgr(cell: &vt100::Cell) -> Self {
+        let underline = cell.underline();
+        let underline_style = match cell.underline_style() {
+            vt100::UnderlineStyle::None | vt100::UnderlineStyle::Single => None,
+            vt100::UnderlineStyle::Double => Some(UnderlineStyle::Double),
+            vt100::UnderlineStyle::Curly => Some(UnderlineStyle::Curly),
+            vt100::UnderlineStyle::Dotted => Some(UnderlineStyle::Dotted),
+            vt100::UnderlineStyle::Dashed => Some(UnderlineStyle::Dashed),
+        };
         Self {
             fg: CellColor::of(cell.fgcolor()),
             bg: CellColor::of(cell.bgcolor()),
             bold: cell.bold(),
             dim: cell.dim(),
             italic: cell.italic(),
-            underline: cell.underline(),
+            underline,
+            underline_style,
+            underline_color: if underline {
+                CellColor::of(cell.ulcolor())
+            } else {
+                None
+            },
+            strikethrough: cell.strikethrough(),
             inverse: cell.inverse(),
             url: None,
             size: None,
@@ -337,15 +375,10 @@ pub fn extract_cells_from_screen(screen: &vt100::Screen) -> PaneContent {
         let wrapped = screen.row_wrapped(row);
         while let Some(last) = line.last().filter(|_| !wrapped) {
             let unstyled_or_line_size_only = last.style.as_ref().is_none_or(|s| {
-                s.fg.is_none()
-                    && s.bg.is_none()
-                    && !s.bold
-                    && !s.dim
-                    && !s.italic
-                    && !s.underline
-                    && !s.inverse
-                    && s.url.is_none()
-                    && s.size == row_line_size
+                *s == CellStyle {
+                    size: row_line_size,
+                    ..CellStyle::default()
+                }
             });
             if last.char.trim().is_empty() && unstyled_or_line_size_only {
                 line.pop();
