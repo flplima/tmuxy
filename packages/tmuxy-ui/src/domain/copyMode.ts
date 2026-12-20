@@ -142,6 +142,13 @@ export function charStart(line: CellLine | undefined, col: number): number {
   return col > 0 && line?.[col]?.c === '' ? col - 1 : col;
 }
 
+/** Whether `(line, col)` holds a non-blank character (a wide character's second column counts as its first). */
+export function hasTextAtCell(line: CellLine | undefined, col: number): boolean {
+  if (!line || col < 0 || col >= line.length) return false;
+  const cell = line[charStart(line, col)]?.c;
+  return cell !== undefined && cell.trim() !== '';
+}
+
 /** How many columns a row's text covers, its trailing blanks left out. */
 export function textWidth(line: CellLine | undefined): number {
   const cells = rowCells(line);
