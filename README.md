@@ -11,6 +11,9 @@ You need **tmux 3.2 or newer** (3.3+ recommended).
 ```bash
 brew install --cask flplima/tap/tmuxy   # macOS
 brew install flplima/tap/tmuxy          # Linux
+
+# optional: hooks and a skill for Claude Code, Codex and others
+tmuxy agent install
 ```
 
 Other options are on the [Releases page](https://github.com/flplima/tmuxy/releases).
@@ -41,17 +44,6 @@ tmux is the best tool for agent-driven development, but it lacks a good UX.
 </tr>
 </table>
 
-## start
-
-```bash
-tmuxy                 # the desktop app
-tmuxy server          # the web app, on http://localhost:9000
-tmuxy agent install   # hooks and a skill for Claude Code, Codex and others
-```
-
-> [!WARNING]
-> Whoever reaches the web app gets a shell as you. Read [Remote Access](https://github.com/flplima/tmuxy/wiki/Remote-Access) before you open it to another device.
-
 ## go deeper
 
 - New here? Start with the [Quick Start](https://github.com/flplima/tmuxy/wiki/Quick-Start).
@@ -60,7 +52,7 @@ tmuxy agent install   # hooks and a skill for Claude Code, Codex and others
 - Use it from [another machine](https://github.com/flplima/tmuxy/wiki/Remote-Access) or [your phone](https://github.com/flplima/tmuxy/wiki/Phone-and-Tablet).
 - Every [key](https://github.com/flplima/tmuxy/wiki/Keybindings) and every [command](docs/CLI.md).
 - Make it yours with [themes and options](https://github.com/flplima/tmuxy/wiki/Configuration) or [your own layout](docs/CUSTOMIZATION.md).
-- Under the hood: [architecture](docs/ARCHITECTURE.md), [security](docs/SECURITY.md) and [telemetry](docs/TELEMETRY.md) (there is none).
+- Under the hood: [architecture](docs/ARCHITECTURE.md) and [telemetry](docs/TELEMETRY.md) (there is none).
 
 Any contribution is welcome! Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -68,4 +60,5 @@ Any contribution is welcome! Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 [MIT](LICENSE)
 
-<sub>⚠️ This is an experimental project, use at your own risk.</sub>
+> [!WARNING]
+> This is an experimental project, use at your own risk. Whoever reaches the web app (`tmuxy server`) gets a shell as you. Read [docs/SECURITY.md](docs/SECURITY.md) before you open it to another device.
