@@ -507,7 +507,7 @@
 }
 
 /* The compose sheet (phone/ComposeSheet.css): over the whole screen, a card
-   risen from the bottom, its bar on top, Send at the bottom right. */
+   risen from the bottom, its bar on top with ×, the target and Send. */
 .uim-compose {
   inset: 0;
   display: flex;
@@ -539,11 +539,19 @@
 .uim-compose-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+}
+
+.uim-compose-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .uim-compose-x {
+  flex: none;
   width: 36px;
   color: var(--text-quiet);
   font-size: 24px;
@@ -558,17 +566,15 @@
 }
 
 .uim-compose-send {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  min-width: 88px;
-  padding: 0 18px;
-  border-radius: 22px;
+  flex: none;
+  min-width: 72px;
+  padding: 0 16px;
+  border-radius: 18px;
   background: var(--theme-accent);
   color: var(--term-background);
   font-size: 15px;
   font-weight: 700;
-  line-height: 44px;
+  line-height: 36px;
   text-align: center;
 }
 

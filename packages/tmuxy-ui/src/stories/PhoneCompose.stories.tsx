@@ -91,7 +91,7 @@ export const HoldKeyboardToCompose: Story = {
       story: { inline: false, iframeHeight: 844 },
       description: {
         story:
-          'Holding ⌨ on the key row opens the compose sheet over the whole screen, titled with the pane and the program running there: a text box in a size a phone does not zoom into, with the keyboard’s own autocorrect and suggestions on, that scrolls only once the text outgrows it, × to close, and Send at the bottom right, which pastes everything written into the active pane at once. Dragged down by its bar, or by the text box while its text is at the top, the sheet closes without sending, and the text is still there the next time.',
+          'Holding ⌨ on the key row opens the compose sheet over the whole screen, titled with the pane and the program running there: a text box in a size a phone does not zoom into, with the keyboard’s own autocorrect and suggestions on, that scrolls only once the text outgrows it, × at the bar’s left end, and Send at the bar’s right end, which pastes everything written into the active pane at once. Dragged down by its bar, or by the text box while its text is at the top, the sheet closes without sending, and the text is still there the next time.',
       },
     },
   },
@@ -126,15 +126,22 @@ export const HoldKeyboardToCompose: Story = {
     expect(area.getAttribute('autocorrect')).toBe('on');
     expect(area.getAttribute('spellcheck')).toBe('true');
     expect(parseFloat(getComputedStyle(area).fontSize)).toBeGreaterThanOrEqual(16);
-    // × at the bar's right end; Send at the sheet's bottom right, disabled
-    // until something is written.
+    // × at the bar's left end, title in the middle, Send at the bar's right
+    // end (above the textarea so iOS's bottom keyboard bar never hides it),
+    // disabled until something is written.
     const close = within(dialog).getByRole('button', { name: 'Close' });
-    expect(box(close).right).toBeGreaterThan(shown.right - 60);
+    const heading = within(dialog).getByRole('heading', {
+      name: `Send to pane ${pane} - ${program}`,
+    });
+    expect(box(close).left).toBeLessThan(shown.left + 60);
     expect(box(close).top).toBeLessThan(shown.top + 60);
     expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull();
     const send = within(dialog).getByRole('button', { name: 'Send' });
     expect(box(send).right).toBeGreaterThan(shown.right - 40);
-    expect(box(send).bottom).toBeGreaterThan(shown.bottom - 40);
+    expect(box(send).top).toBeLessThan(shown.top + 60);
+    expect(box(send).bottom).toBeLessThan(box(area).top + 2);
+    expect(box(close).right).toBeLessThanOrEqual(box(heading).left);
+    expect(box(heading).right).toBeLessThanOrEqual(box(send).left);
     expect(send).toBeDisabled();
 
     // 2. The text box scrolls only once the text outgrows it, and a slide on
