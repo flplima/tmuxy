@@ -70,6 +70,7 @@
         "nativeMenus": true,
         "notify": true,
         "opacity": 1.0,
+        "optionAsMeta": false,
         "sendAsk": true,
         "size": {
           "cols": 120,

@@ -84,6 +84,7 @@ Set these in `tmuxy.conf` with `set -g`. Switches take `on` or `off`. Opacities 
 | `@tmuxy-animations`             | `on`       | Pane morphs, swaps, resizes and float animations                                                            |
 | `@tmuxy-cursor-blink`           | `on`       | A blinking cursor. A program asking for a steady one still gets it                                          |
 | `@tmuxy-smooth-cursor`          | `on`       | The cursor glides to its next place. Off, it jumps there. _On main, not in a release yet._                  |
+| `@tmuxy-option-as-meta`         | `off`      | On macOS, Option sends Meta (`M-<key>`) for every key instead of Mac characters. _On main, not in a release yet._ |
 | `@tmuxy-send-ask`               | `on`       | `tmuxy pane send` into another pane asks first                                                              |
 | `@tmuxy-send-allow`             | unset      | Callers (`claude,codex`) and panes (`%3,%5`) that never ask                                                 |
 | `@tmuxy-send-allow-into`        | unset      | Programs (`claude,agy`) whose panes a send never asks about                                                 |
@@ -102,7 +103,7 @@ Turning a gesture off hands it back to the browser or webview. The three gesture
 
 ## Menu choices and pinned options
 
-The menus change six options: `@tmuxy-theme`, `@tmuxy-theme-mode`, `@tmuxy-transparency`, `@tmuxy-cursor-blink`, `@tmuxy-smooth-cursor` and `@tmuxy-send-ask`. tmuxy remembers each choice and puts it back on every start.
+The menus change seven options: `@tmuxy-theme`, `@tmuxy-theme-mode`, `@tmuxy-transparency`, `@tmuxy-cursor-blink`, `@tmuxy-smooth-cursor`, `@tmuxy-option-as-meta` and `@tmuxy-send-ask`. tmuxy remembers each choice and puts it back on every start.
 
 An option your `tmuxy.conf` sets is **pinned**. The menu shows it greyed out and says "set in tmuxy.conf", and the remembered choice is not put back over it.
 

@@ -402,6 +402,13 @@
       "menu": "view-smooth-cursor"
     },
     {
+      "id": "core.option-as-meta.toggle",
+      "title": "Option as Meta",
+      "scope": "none",
+      "menu": "view-option-as-meta",
+      "when": "platform == macos"
+    },
+    {
       "id": "core.send-ask.toggle",
       "title": "Ask Before Sending Keys",
       "scope": "none",

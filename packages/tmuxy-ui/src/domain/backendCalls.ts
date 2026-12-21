@@ -93,6 +93,7 @@ export const BACKEND_COMMANDS = {
   delete_profile: command(Schema.Struct({ name: Schema.String }), ProfilesInfo),
   set_cursor_blink: command(Flag, Done),
   set_smooth_cursor: command(Flag, Done),
+  set_option_as_meta: command(Flag, Done),
   set_send_ask: command(Flag, Done),
   set_transparency: command(Flag, Done),
   /** The layout's state layer, as `tmuxy ui hide`, `unhide`, `move` and `reset` change it; the host pushes the result. */

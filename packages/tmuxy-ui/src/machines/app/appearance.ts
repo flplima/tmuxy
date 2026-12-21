@@ -14,6 +14,7 @@ export type AppearancePrefs = Pick<
   | 'animationsAllowed'
   | 'cursorBlink'
   | 'smoothCursor'
+  | 'optionAsMeta'
   | 'sendAsk'
   | 'confirmClose'
   | 'notifyAllowed'
@@ -28,6 +29,7 @@ export function appearancePrefs(appearance: Appearance | undefined): AppearanceP
     animationsAllowed: appearance?.animations ?? D.animations,
     cursorBlink: appearance?.cursorBlink ?? D.cursorBlink,
     smoothCursor: appearance?.smoothCursor ?? D.smoothCursor,
+    optionAsMeta: appearance?.optionAsMeta ?? D.optionAsMeta,
     sendAsk: appearance?.sendAsk ?? D.sendAsk,
     confirmClose: appearance?.confirmClose ?? D.confirmClose,
     notifyAllowed: appearance?.notify ?? D.notify,

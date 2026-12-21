@@ -153,6 +153,7 @@ export const FIELD_OWNERS = {
   animationsAllowed: 'uiPrefs',
   cursorBlink: 'uiPrefs',
   smoothCursor: 'uiPrefs',
+  optionAsMeta: 'uiPrefs',
   sendAsk: 'uiPrefs',
   confirmClose: 'uiPrefs',
   notifyAllowed: 'uiPrefs',

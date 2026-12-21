@@ -72,6 +72,31 @@ const US_PUNCTUATION: Record<string, string> = {
   Slash: '/',
 };
 
+/** What each digit or punctuation key types with Shift on a US layout, by its `code`. */
+const US_SHIFTED: Record<string, string> = {
+  Digit1: '!',
+  Digit2: '@',
+  Digit3: '#',
+  Digit4: '$',
+  Digit5: '%',
+  Digit6: '^',
+  Digit7: '&',
+  Digit8: '*',
+  Digit9: '(',
+  Digit0: ')',
+  Minus: '_',
+  Equal: '+',
+  BracketLeft: '{',
+  BracketRight: '}',
+  Backslash: '|',
+  Semicolon: ':',
+  Quote: '"',
+  Backquote: '~',
+  Comma: '<',
+  Period: '>',
+  Slash: '?',
+};
+
 /**
  * Physical keys that exist only on ISO and JIS keyboards and have no US ANSI
  * equivalent. On a Mac, Option on these keys produces a layout character
@@ -87,6 +112,33 @@ function usCharOf(code: string): string | undefined {
 }
 
 /**
+ * The base character a physical key represents when macOS Option is treated
+ * as Meta (`@tmuxy-option-as-meta on`): letters, digits, punctuation (with
+ * Shift applied) and Space (Option+Space produces U+00A0 on macOS).
+ */
+function macOptionAsMetaKey(event: KeyboardEvent): string | undefined {
+  if (event.code === 'Space') return ' ';
+  const letter = /^Key([A-Z])$/.exec(event.code);
+  if (letter) return event.shiftKey ? letter[1] : letter[1].toLowerCase();
+  const digit = /^Digit([0-9])$/.exec(event.code);
+  if (digit) return event.shiftKey ? US_SHIFTED[event.code] : digit[1];
+  if (Object.prototype.hasOwnProperty.call(US_PUNCTUATION, event.code)) {
+    return event.shiftKey ? US_SHIFTED[event.code] : US_PUNCTUATION[event.code];
+  }
+  return undefined;
+}
+
+/**
+ * True when this keydown on macOS is an Option-as-Meta chord (`optionAsMeta`
+ * enabled, Option held without Cmd, and a physical letter/digit/punctuation/
+ * Space key — including macOS Option dead keys such as Option+e/u/n/i/`).
+ */
+export function isOptionAsMetaChord(event: KeyboardEvent, optionAsMeta = false): boolean {
+  if (!optionAsMeta || !event.altKey || event.metaKey || !isMacPlatform()) return false;
+  return macOptionAsMetaKey(event) !== undefined;
+}
+
+/**
  * Whether a Mac's Option typed this character. Option is a level of the
  * layout there: Option+Q is `@` on Turkish-Q, Option+7 is `|` on German, and
  * the keydown carries that character with altKey set, the flags of an Alt
@@ -95,7 +147,8 @@ function usCharOf(code: string): string | undefined {
  * key types on the user's layout, so the key's own character is the one a
  * US layout has in its place. Off a Mac, Alt+Shift+2 is `@` and M-@.
  */
-function isMacOptionText(event: KeyboardEvent): boolean {
+function isMacOptionText(event: KeyboardEvent, optionAsMeta = false): boolean {
+  if (optionAsMeta) return false;
   if (!event.altKey || event.ctrlKey || event.metaKey || !isMacPlatform()) return false;
   if (charCount(event.key) !== 1 || MACOS_OPTION_KEY_MAP[event.key]) return false;
   if (event.key.codePointAt(0)! > 0x7f) return true;
@@ -108,12 +161,13 @@ function isMacOptionText(event: KeyboardEvent): boolean {
  * True when the keydown carries literal text the user typed, rather than a
  * chord to be forwarded as a tmux key name.
  */
-export function isTextKey(event: KeyboardEvent): boolean {
+export function isTextKey(event: KeyboardEvent, optionAsMeta = false): boolean {
+  if (isOptionAsMetaChord(event, optionAsMeta)) return false;
   if (charCount(event.key) !== 1) return false;
   if (MACOS_OPTION_KEY_MAP[event.key]) return false;
   if (event.getModifierState?.('AltGraph')) return true;
   if (event.ctrlKey || event.metaKey) return false;
-  if (event.altKey) return event.key.codePointAt(0)! > 0x7f || isMacOptionText(event);
+  if (event.altKey) return event.key.codePointAt(0)! > 0x7f || isMacOptionText(event, optionAsMeta);
   return true;
 }
 
@@ -136,11 +190,22 @@ export function withKeyName(event: KeyboardEvent): KeyboardEvent {
   });
 }
 
-export function formatTmuxKey(event: KeyboardEvent): string {
+export function formatTmuxKey(event: KeyboardEvent, optionAsMeta = false): string {
   // The bindings see what Option or AltGr typed as that character, as tmux
   // does in a native terminal: `@`, not M-@ or C-M-@.
-  if (isMacOptionText(event)) return event.key;
+  if (isMacOptionText(event, optionAsMeta)) return event.key;
   if (event.getModifierState?.('AltGraph') && charCount(event.key) === 1) return event.key;
+  if (isOptionAsMetaChord(event, optionAsMeta)) {
+    const base = macOptionAsMetaKey(event)!;
+    const optionModifiers = event.ctrlKey ? ['C', 'M'] : ['M'];
+    const mapped = KEY_MAP[base];
+    if (mapped) {
+      return `${optionModifiers.join('-')}-${mapped}`;
+    }
+    const named = event.ctrlKey ? base.toLowerCase() : base;
+    return `${optionModifiers.join('-')}-${named}`;
+  }
+
   const modifiers: string[] = [];
   if (event.ctrlKey) modifiers.push('C');
   if (event.altKey || event.metaKey) modifiers.push('M');

@@ -41,6 +41,7 @@ fn settings_are_read_in_one_query_and_unset_options_take_the_defaults() {
         (tmux_options::OPACITY, "0.5"),
         (tmux_options::BLUR, "off"),
         (tmux_options::TRANSPARENCY, "off"),
+        (tmux_options::OPTION_AS_META, "on"),
         (tmux_options::TAB_OVERVIEW_COLS, "40"),
         (tmux_options::SIZE, "80x25"),
     ]));
@@ -49,6 +50,7 @@ fn settings_are_read_in_one_query_and_unset_options_take_the_defaults() {
     assert_eq!(settings["appearance"]["opacity"], 0.5);
     assert_eq!(settings["appearance"]["blur"], false);
     assert_eq!(settings["appearance"]["transparency"], false);
+    assert_eq!(settings["appearance"]["optionAsMeta"], true);
     assert_eq!(
         settings["appearance"]["tabOverviewCols"],
         MAX_TAB_OVERVIEW_COLS

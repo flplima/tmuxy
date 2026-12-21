@@ -42,7 +42,7 @@ describe('the bug report snippet', () => {
     expect(text).toContain('- Linux');
     expect(text).toContain('- theme: nord (dark)');
     expect(text).toContain(
-      'cursor blink on, smooth cursor on, ask before sending keys off, transparency on',
+      'cursor blink on, smooth cursor on, option as meta off, ask before sending keys off, transparency on',
     );
     expect(text).toContain('- traces: on, shape');
     expect(text).toContain('- 2 tab(s), 2 pane(s)');

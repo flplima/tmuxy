@@ -88,6 +88,7 @@ export const MANAGED_OPTIONS = {
   themeMode: '@tmuxy-theme-mode',
   cursorBlink: '@tmuxy-cursor-blink',
   smoothCursor: '@tmuxy-smooth-cursor',
+  optionAsMeta: '@tmuxy-option-as-meta',
   sendAsk: '@tmuxy-send-ask',
   transparency: '@tmuxy-transparency',
 } as const;
@@ -198,6 +199,7 @@ export const DEFAULT_APPEARANCE = {
   nativeMenus: true,
   notify: true,
   opacity: 1,
+  optionAsMeta: false,
   sendAsk: true,
   size: { mode: 'smallest' },
   smoothCursor: true,

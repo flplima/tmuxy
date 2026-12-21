@@ -109,6 +109,12 @@
   },
   {
     "args": {
+      "enabled": true
+    },
+    "cmd": "set_option_as_meta"
+  },
+  {
+    "args": {
       "enabled": false
     },
     "cmd": "set_send_ask"

@@ -246,6 +246,9 @@ pub const CURSOR_BLINK: &str = "@tmuxy-cursor-blink";
 /// `on`/`off`: whether the cursor glides to its next place. Off, or with
 /// `ANIMATIONS` off, it is drawn there at once.
 pub const SMOOTH_CURSOR: &str = "@tmuxy-smooth-cursor";
+/// `on`/`off`: on macOS, Option sends Meta (`M-<key>`) for every key instead
+/// of typing macOS alternate characters. Ignored on other platforms.
+pub const OPTION_AS_META: &str = "@tmuxy-option-as-meta";
 /// `on`/`off`: whether `tmuxy pane send` into a pane the caller does
 /// not own asks the user there first (`crate::ask`).
 pub const SEND_ASK: &str = "@tmuxy-send-ask";

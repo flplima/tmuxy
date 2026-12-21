@@ -199,6 +199,11 @@ export class GuestTmuxAdapter implements TransportDriver {
           `set -g ${MANAGED_OPTIONS.smoothCursor} ${call.args.enabled ? 'on' : 'off'}`,
         );
         return null;
+      case 'set_option_as_meta':
+        this.engine.send(
+          `set -g ${MANAGED_OPTIONS.optionAsMeta} ${call.args.enabled ? 'on' : 'off'}`,
+        );
+        return null;
       case 'set_send_ask':
         this.engine.send(`set -g ${MANAGED_OPTIONS.sendAsk} ${call.args.enabled ? 'on' : 'off'}`);
         return null;

@@ -42,7 +42,7 @@ const pinnable = (
   id: CoreActionId,
   label: string,
   option: string,
-  on: 'cursorBlink' | 'smoothCursor' | 'sendAsk' | 'transparency',
+  on: 'cursorBlink' | 'smoothCursor' | 'optionAsMeta' | 'sendAsk' | 'transparency',
 ) =>
   withCtx((ctx) => {
     const pinned = ctx.pinnedOptions.includes(option);
@@ -139,6 +139,15 @@ const VIEW: Record<string, MenuEntry> = {
     PINNABLE.smoothCursor,
     'smoothCursor',
   ),
+  // Option types Mac characters only on macOS; elsewhere Alt already sends Meta.
+  'core.option-as-meta.toggle': (scope, item) =>
+    scope.env.isMac &&
+    pinnable(
+      'core.option-as-meta.toggle',
+      'Option as Meta',
+      PINNABLE.optionAsMeta,
+      'optionAsMeta',
+    )(scope, item),
   'core.send-ask.toggle': pinnable(
     'core.send-ask.toggle',
     'Ask Before Sending Keys',

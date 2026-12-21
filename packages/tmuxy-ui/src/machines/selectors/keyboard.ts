@@ -206,6 +206,8 @@ export interface KeyContext {
   readonly refusesPaste: (paneId: PaneId) => boolean;
   /** Some pane on screen has a send waiting for an answer (Cmd+Enter allows them all). */
   readonly sendPendingOnScreen: boolean;
+  /** On macOS, Option sends Meta (`M-<key>`) for every key instead of typing Mac characters. */
+  readonly optionAsMeta: boolean;
 }
 
 /**
@@ -255,6 +257,7 @@ export function selectKeyContext(context: AppMachineContext): KeyContext {
       context.copyModeStates[paneId]?.mode === 'copy' ||
       paneAskFor(context.panes.find((p) => p.tmuxId === paneId)) !== null,
     sendPendingOnScreen: selectVisibleSendAsks(context).length > 0,
+    optionAsMeta: context.optionAsMeta,
   };
 }
 

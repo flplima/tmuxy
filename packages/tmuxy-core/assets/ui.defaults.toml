@@ -239,6 +239,7 @@ items = [
   "core.sep.view-5",
   "core.cursor-blink.toggle",
   "core.smooth-cursor.toggle",
+  "core.option-as-meta.toggle",
   "core.send-ask.toggle",
   "core.notify.toggle",
   "core.transparency.toggle",
@@ -620,6 +621,9 @@ kind = "action"
 kind = "action"
 
 [items."core.smooth-cursor.toggle"]
+kind = "action"
+
+[items."core.option-as-meta.toggle"]
 kind = "action"
 
 [items."core.send-ask.toggle"]

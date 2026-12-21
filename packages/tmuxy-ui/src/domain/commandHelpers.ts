@@ -191,9 +191,13 @@ export function customizeTab(splitFrom: PaneId | null): string {
   return `if-shell -F '${NO_CUSTOMIZE_PANE}' { ${make.join(' ; ')} }`;
 }
 
+/** Quote a key name that contains tmux parser syntax (`M-;`, `M-'`, `M-\`, `M-{`). */
+const safeKeyName = (name: string): string => (/['"\\;{}]/.test(name) ? quote(name) : name);
+
 /** Keys typed into `to`; one tmux sends only in an extended key mode goes by the pane's (`keyModes.ts`). */
 export function typedKeys(to: string, keys: string): string {
-  const send = (names: string) => `send-keys -t ${to} ${names}`;
+  const send = (names: string) =>
+    `send-keys -t ${to} ${names.startsWith('-') ? names : names.split(' ').map(safeKeyName).join(' ')}`;
   const runs = keyRuns(keys).map(({ keys: names, standard }) =>
     standard === null
       ? send(names)

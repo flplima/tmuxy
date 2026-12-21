@@ -170,6 +170,11 @@ pub async fn handle(cmd: ClientCommand, ctx: &impl HostCtx) -> Result<Value, Com
         ClientCommand::SetSmoothCursor { enabled } => {
             set_flag(runtime, ManagedOption::SmoothCursor, enabled).await
         }
+        ClientCommand::SetOptionAsMeta { enabled } => {
+            set_flag(runtime, ManagedOption::OptionAsMeta, enabled).await?;
+            runtime.push_theme_settings().await;
+            Ok(Value::Null)
+        }
         ClientCommand::SetSendAsk { enabled } => {
             set_flag(runtime, ManagedOption::SendAsk, enabled).await
         }
@@ -343,9 +348,10 @@ async fn set_flag(
     option: ManagedOption,
     enabled: bool,
 ) -> Result<Value, CommandError> {
-    // Asking before a send guards access: a profile never holds it.
+    // Asking before a send guards access, and Option-as-Meta is a keyboard
+    // preference rather than look-and-feel: neither lives in a visual profile.
     let value = if enabled { "on" } else { "off" };
-    if !matches!(option, ManagedOption::SendAsk)
+    if !matches!(option, ManagedOption::SendAsk | ManagedOption::OptionAsMeta)
         && profiles::into_profile(runtime, &[(option.name(), value)]).await?
     {
         return Ok(Value::Null);

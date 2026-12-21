@@ -223,6 +223,8 @@ export interface AppMachineContext {
   cursorBlink: boolean;
   /** The config's `@tmuxy-smooth-cursor` switch, flipped and kept like `cursorBlink`: whether the cursor glides. */
   smoothCursor: boolean;
+  /** The config's `@tmuxy-option-as-meta` switch: on macOS, Option sends Meta for every key instead of Mac characters. */
+  optionAsMeta: boolean;
   /**
    * The config's `@tmuxy-send-ask` switch, flipped from the View menu and
    * written back to `tmuxy.state.json`: whether `tmuxy pane send` into a
@@ -249,7 +251,7 @@ export interface AppMachineContext {
   /**
    * The menu-managed options (`@tmuxy-theme`, `@tmuxy-theme-mode`,
    * `@tmuxy-transparency`, `@tmuxy-cursor-blink`, `@tmuxy-smooth-cursor`,
-   * `@tmuxy-send-ask`) the user's `tmuxy.conf` sets. Config beats menu state: the menus show each as
+   * `@tmuxy-option-as-meta`, `@tmuxy-send-ask`) the user's `tmuxy.conf` sets. Config beats menu state: the menus show each as
    * "set in tmuxy.conf" and leave it alone, and a pinned theme wins over the
    * one this client last picked.
    */
