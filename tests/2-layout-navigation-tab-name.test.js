@@ -1,21 +1,28 @@
 /**
- * A tab is named for its pane's directory, or for its program when tmux cannot
- * read the directory (a root process such as `top` or `sudo` on macOS). The strip hides a tab named "", so a tab whose directory
- * cannot be read must still be in it, with a name. A name the user gives it
- * from the shell is the name, a leading dash and all.
+ * A tab is named for its running program when it is not a shell (`top`, `nvim`,
+ * `claude`), and for its pane's directory while at a shell (falling back so
+ * `/` or an unreadable cwd never produces ""). The strip hides a tab named "",
+ * so a tab running a root process such as `top` on macOS must still stay in the
+ * strip, named `top`. A name the user gives it from the shell is the name, a
+ * leading dash and all.
  */
 
 const { describeE2E, typeInTerminal, pressEnter, waitForCondition } = require('./helpers');
 const { TMUXY_CLI } = require('./helpers/cli');
 
 describeE2E(
-  'Scenario: a tab whose directory cannot be read keeps its place in the strip',
+  'Scenario: a tab is named for its running program and returns to its folder at a shell',
   {},
   (ctx) => {
-    test('a pane running top (a root process on macOS) leaves its tab in the strip, named', async () => {
+    test('a pane running top names its tab top in the strip, and quitting top returns to the directory name', async () => {
       await ctx.setupPage();
       const page = ctx.page;
       const tabs = async () => page.$$eval('.tab-name[data-window-id]', (els) => els.length);
+      const visibleTabLabel = () =>
+        page.$eval('.tab-name[data-window-id] .tab-name-label', (el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 ? el.textContent.trim() : null;
+        });
       const before = await tabs();
       expect(before).toBeGreaterThan(0);
 
@@ -28,18 +35,13 @@ describeE2E(
         'top to be the pane command',
       );
 
-      // tmux names the window after the directory or, where it cannot read
-      // one, after the program: never "".
+      // A non-shell program names the tab after itself (never "") and stays visible in the strip.
       await waitForCondition(
         page,
-        async () => {
-          const [window] = await ctx.session.getWindowInfo();
-          const [pane] = await ctx.session.getPaneInfo();
-          const cwdName = pane.cwd ? pane.cwd.split('/').pop() : null;
-          return window.name === (cwdName || pane.command);
-        },
+        async () => (await visibleTabLabel()) === 'top',
         15000,
-        'tmux to name the window for its directory or its program',
+        async () =>
+          `the tab label to show "top" (shows ${JSON.stringify(await visibleTabLabel())})`,
       );
       await waitForCondition(
         page,
@@ -50,7 +52,22 @@ describeE2E(
       const label = await page.$eval('.tab-name[data-window-id]', (el) =>
         el.getAttribute('aria-label'),
       );
-      expect(label).toMatch(/^Tab 1: \S/);
+      expect(label).toMatch(/^Tab 1: top\b/);
+
+      // Quitting top returns to the shell, so the tab returns to the directory name.
+      await page.keyboard.press('q');
+      await waitForCondition(
+        page,
+        async () => {
+          const [pane] = await ctx.session.getPaneInfo();
+          if (!pane || pane.command === 'top') return false;
+          const cwdName = pane.cwd ? pane.cwd.split('/').pop() || pane.cwd : pane.command;
+          return (await visibleTabLabel()) === cwdName;
+        },
+        15000,
+        async () =>
+          `the tab label to return to its folder name (shows ${JSON.stringify(await visibleTabLabel())})`,
+      );
     }, 90000);
   },
 );

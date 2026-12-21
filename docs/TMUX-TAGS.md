@@ -8,7 +8,7 @@ tmuxy marks the windows and panes it manages with tmux user-options under the `@
 
 ### Filtering rule
 
-**Tabs carry no marker.** Any window in the attached session that is _not_ tagged `float`, `sidebar-left`, `sidebar-right` or `hidden` is a tab — including foreign windows a user creates with a raw `tmux neww`, which simply appear as tabs. Only the non-tab chrome windows are tagged, and only those are filtered out of the tab strip. Window names are purely cosmetic and never used to infer type.
+**Tabs carry no marker.** Any window in the attached session that is _not_ tagged `float`, `sidebar-left`, `sidebar-right` or `hidden` is a tab — including foreign windows a user creates with a raw `tmux neww`, which simply appear as tabs. Only the non-tab chrome windows are tagged, and only those are filtered out of the tab strip. Window names are purely cosmetic and never used to infer type. By default (`automatic-rename-format` in `tmuxy-core/assets/tmuxy.defaults.conf`), a tab running a non-shell program is named after that program (`claude` for a dotted version number, matching `tmuxy-core/src/program.rs`), and a tab at a shell is named after its pane's directory (falling back to the full path for `/`, the command, or `shell`, so the name is never empty).
 
 So the attached session's window list maps 1:1 to the tab strip (minus any open floats), and a native `tmux attach` and tmuxy agree on what the tabs are. Hidden pane-group members live in a separate stash session, so they are not windows in the attached session at all.
 
