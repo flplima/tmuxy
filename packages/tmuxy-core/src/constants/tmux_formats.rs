@@ -209,6 +209,8 @@ row_table! {
         Zoomed => Field::Var("window_zoomed_flag"),
         SidebarRows => Field::Text(tmux_options::SIDEBAR_ROWS),
         SidebarPanel => Field::Text(tmux_options::SIDEBAR_PANEL),
+        // Full of commas. A zoomed window's is the one it unzooms to.
+        Layout => Field::Text("window_layout"),
         Name => Field::Text("window_name"),
     }
 }

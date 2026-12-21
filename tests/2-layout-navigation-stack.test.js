@@ -11,6 +11,8 @@ const {
 } = require('./helpers/layout-helpers');
 const { getCellSize } = require('./helpers/cell-grid');
 const { tmuxyCli } = require('./helpers/cli');
+const { openSession } = require('./helpers/e2e-context');
+const { waitForMonitorGone } = require('./helpers/monitor');
 
 // ==================== Scenario 4h: A stack's fold area ====================
 
@@ -392,3 +394,73 @@ describeE2E(
     }, 150000);
   },
 );
+
+// ==================== Scenario 4l: A stack met on connecting ====================
+
+describeE2E('Scenario 4l: A stack the server meets when it connects', {}, (ctx) => {
+  // tmux tells of a layout only when it changes. With one folded row the
+  // window needs no extra rows, and a monitor attaching resizes only the
+  // current tab, so a stack on another tab is met already its size and
+  // shape: the window list is all the server hears of it.
+  test('two rows stacked → another tab current → the page left until the server lets go of tmux → back, the stacked tab picked: the card over the open row → a click on it opens it', async () => {
+    await ctx.setupPage();
+    const page = ctx.page;
+    const session = ctx.session.name;
+    await sendPrefixCommand(page, 'p');
+    await page.keyboard.press('s');
+    await waitForPaneCount(page, 2);
+    // The panes on screen: whether each is a card, and its height.
+    const drawn = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.pane-layout-item[data-pane-id]')]
+          .filter((el) => el.getBoundingClientRect().height > 0)
+          .map((el) => ({
+            id: el.dataset.paneId,
+            card: el.classList.contains('pane-stack-card'),
+            active: el.classList.contains('pane-active'),
+            height: el.getBoundingClientRect().height,
+          })),
+      );
+    const stackedAround = async (openId) => {
+      const panes = await drawn();
+      const open = panes.find((p) => !p.card);
+      return (
+        panes.length === 2 &&
+        panes.some((p) => p.card) &&
+        open.active &&
+        (openId === undefined || open.id === openId) &&
+        panes.every((p) => p === open || open.height > 4 * p.height)
+      );
+    };
+    const stacked = (openId, what) =>
+      waitForCondition(
+        page,
+        () => stackedAround(openId),
+        15000,
+        async () => `${what} (${JSON.stringify(await drawn())})`,
+      );
+    await stacked(undefined, 'a card over the open pane');
+
+    // Another tab current: a monitor attaching resizes the current tab only.
+    const { activeTabId: stackTab, activePaneId: here } = await page.evaluate(() =>
+      window.app.view(),
+    );
+    tmuxyCli(['tab', 'create'], { TMUX_PANE: here });
+    await waitForCondition(
+      page,
+      () => page.evaluate((tab) => window.app.view().activeTabId !== tab, stackTab),
+      15000,
+      'the new tab current',
+    );
+    await page.goto('about:blank');
+    await waitForMonitorGone(session, 30000);
+    await openSession(page, session);
+    tmuxyCli(['tab', 'select', stackTab], { TMUX_PANE: here });
+    await stacked(undefined, 'the same stack after connecting again');
+
+    await waitForLayoutSettled(page);
+    const card = (await drawn()).find((p) => p.card).id;
+    await page.locator(`.pane-layout-item[data-pane-id="${card}"] .pane-header`).click();
+    await stacked(card, `the clicked card ${card} to open`);
+  }, 120000);
+});

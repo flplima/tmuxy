@@ -218,6 +218,15 @@ impl StateAggregator {
         }
         window.collapsible = collapsible;
 
+        // tmux reports a layout only when it changes, so a connection made to
+        // a window already in its shape learns it here. A window a stack verb
+        // is reshaping keeps the verb's (`state/stack_ops.rs`).
+        if let Some(layout) = row.option(WindowColumn::Layout) {
+            if !self.shifting.contains_key(&window_id) {
+                self.layout_set(&window_id, &layout);
+            }
+        }
+
         if active {
             self.active_window_id = Some(window_id.clone());
         }
