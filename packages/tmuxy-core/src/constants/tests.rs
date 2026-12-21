@@ -143,3 +143,45 @@ fn every_tmuxy_option_column_is_printed_comma_escaped() {
     check::<WindowColumn>();
     check::<StashColumn>();
 }
+
+/// The shipped `automatic-rename-format` in `tmuxy.defaults.conf` matches
+/// every shell in [`SHELLS`] (with optional leading `-` for login shells), so
+/// the config and `constants::SHELLS` stay in sync.
+#[test]
+fn automatic_rename_format_covers_every_shell() {
+    let conf = include_str!("../../assets/tmuxy.defaults.conf");
+    let line = conf
+        .lines()
+        .find(|line| {
+            line.trim_start()
+                .starts_with("setw -g automatic-rename-format ")
+        })
+        .expect("automatic-rename-format in tmuxy.defaults.conf");
+    let format = line
+        .split_once("automatic-rename-format '")
+        .and_then(|(_, rest)| rest.strip_suffix('\''))
+        .expect("single-quoted automatic-rename-format");
+
+    let expected_regex = format!("^-?({})$", SHELLS.join("|"));
+    assert!(
+        format.contains(&format!(
+            "#{{m/r:{expected_regex},#{{pane_current_command}}}}"
+        )),
+        "expected shell regex {expected_regex} in {format}"
+    );
+    assert!(
+        format.starts_with("#{") && format.ends_with('}'),
+        "must be one top-level format so CUSTOMIZE_TAB_FORMAT can embed it: {format}"
+    );
+    let mut depth = 0i32;
+    for ch in format.chars() {
+        match ch {
+            '{' => depth += 1,
+            '}' => depth -= 1,
+            _ => {}
+        }
+        assert!(depth >= 0, "unbalanced braces in {format}");
+    }
+    assert_eq!(depth, 0, "unbalanced braces in {format}");
+    assert!(!format.contains('\''), "unescaped single quote in {format}");
+}
