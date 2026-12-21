@@ -1,6 +1,3 @@
-> [!WARNING]
-> _This project is under active development. Not ready for production. See [docs/SECURITY.md](docs/SECURITY.md)._
-
 # tmuxy
 
 The missing tmux GUI you didn't know you needed.
@@ -13,7 +10,7 @@ The missing tmux GUI you didn't know you needed.
 
 - **Agent-friendly**: AI agents already love tmux. tmuxy shows which one needs you, and one click takes you there.
 - **Beginner-friendly**: Do you know what `<prefix> %` does? Me neither! tmuxy won't judge you for using the mouse and the menus.
-- **Mobile-friendly (Experimental)**: Start something on your laptop, pick it up from your phone's browser. No app required.
+- **Mobile-friendly**: Start something on your laptop, pick it up from your phone's browser. No app required.
 - **Web-friendly**: Pane groups, floating panes, images and live markdown previews.
 - **Still tmux**: Every pane is a real tmux pane. Quit tmuxy, run `tmux -L tmuxy attach`, and everything is still there.
 
@@ -30,14 +27,16 @@ The missing tmux GUI you didn't know you needed.
 
 ## install
 
-You need **tmux 3.2 or newer** (3.3+ recommended). Homebrew installs it for you.
+You need **tmux 3.2 or newer** (3.3+ recommended).
 
 ```bash
 brew install --cask flplima/tap/tmuxy   # macOS
 brew install flplima/tap/tmuxy          # Linux
 ```
 
-Or get a DMG, `.deb` or AppImage from the [Releases page](https://github.com/flplima/tmuxy/releases). The Linux AppImage needs FUSE, see [Installation](https://github.com/flplima/tmuxy/wiki/Installation).
+Other options are on the [Releases page](https://github.com/flplima/tmuxy/releases).
+
+On Windows? There is no build yet, and I'd love some help with it: [Build tmuxy for Windows](https://github.com/flplima/tmuxy/issues/155).
 
 ## start
 
@@ -47,24 +46,23 @@ tmuxy server          # the web app, on http://localhost:9000
 tmuxy agent install   # hooks and a skill for Claude Code, Codex and others
 ```
 
-Whoever reaches the web app gets a shell as you. Read [Remote Access](https://github.com/flplima/tmuxy/wiki/Remote-Access) before you open it to another device.
+> [!WARNING]
+> Whoever reaches the web app gets a shell as you. Read [Remote Access](https://github.com/flplima/tmuxy/wiki/Remote-Access) before you open it to another device.
 
 ## go deeper
 
-| I want to...                          | Read                                                                                                                 |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Learn the basics                      | [Quick Start](https://github.com/flplima/tmuxy/wiki/Quick-Start)                                                     |
-| Find the tmux sessions I already have | [Coming from tmux](https://github.com/flplima/tmuxy/wiki/Coming-from-tmux)                                           |
-| Work with coding agents               | [AI Agents](https://github.com/flplima/tmuxy/wiki/AI-Agents), [MCP](docs/MCP.md), [permissions](docs/PERMISSIONS.md) |
-| Open a remote box over SSH            | [Remote Access](https://github.com/flplima/tmuxy/wiki/Remote-Access)                                                 |
-| Use it on my phone                    | [Phone and Tablet](https://github.com/flplima/tmuxy/wiki/Phone-and-Tablet)                                           |
-| See every key and command             | [Keybindings](https://github.com/flplima/tmuxy/wiki/Keybindings), [CLI](docs/CLI.md)                                 |
-| Make it mine                          | [Configuration](https://github.com/flplima/tmuxy/wiki/Configuration), [Customization](docs/CUSTOMIZATION.md)         |
-| Know how it works                     | [Architecture](docs/ARCHITECTURE.md)                                                                                 |
-| Know what it sends over the network   | [Telemetry](docs/TELEMETRY.md) (there is none)                                                                       |
+- New here? Start with the [Quick Start](https://github.com/flplima/tmuxy/wiki/Quick-Start).
+- Already have tmux sessions? See [Coming from tmux](https://github.com/flplima/tmuxy/wiki/Coming-from-tmux).
+- Running coding agents? Read [AI Agents](https://github.com/flplima/tmuxy/wiki/AI-Agents), [MCP](docs/MCP.md) and [permissions](docs/PERMISSIONS.md).
+- Use it from [another machine](https://github.com/flplima/tmuxy/wiki/Remote-Access) or [your phone](https://github.com/flplima/tmuxy/wiki/Phone-and-Tablet).
+- Every [key](https://github.com/flplima/tmuxy/wiki/Keybindings) and every [command](docs/CLI.md).
+- Make it yours with [themes and options](https://github.com/flplima/tmuxy/wiki/Configuration) or [your own layout](docs/CUSTOMIZATION.md).
+- Under the hood: [architecture](docs/ARCHITECTURE.md), [security](docs/SECURITY.md) and [telemetry](docs/TELEMETRY.md) (there is none).
 
 Any contribution is welcome! Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## license
 
 [MIT](LICENSE)
+
+<sub>⚠️ This is an experimental project, use at your own risk.</sub>
