@@ -36,6 +36,8 @@ import path from 'node:path';
 const PROSE = [/^docs\//, /\.md$/, /^\.agents\//];
 const TOOLING = [
   /^bin\/.*\.mjs$/,
+  // The clips and the video: run by hand, shipped nowhere.
+  /^marketing\//,
   /^(\.prettierignore|eslint\.config\.mjs|\.gitignore)$/,
   // Another workflow, or a dependabot/issue/PR template; this workflow and
   // the composite actions it calls are NOT here, since they shape the jobs.

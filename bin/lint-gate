@@ -46,6 +46,7 @@ PRETTIER_SCOPE=(
   vitest.config.mjs
   'packages/tmuxy-demo/{app,components,lib,scripts}/**/*.{ts,tsx,mjs,css}'
   'packages/tmuxy-demo/*.{ts,mjs}'
+  'marketing/**/*.{mjs,js}'
 )
 
 # What the root ESLint config (eslint.config.mjs) lints: the E2E suites, the
@@ -59,6 +60,7 @@ ESLINT_ROOT_SCOPE=(
   vitest.config.mjs
   packages/tmuxy-demo/scripts
   packages/tmuxy-demo/postcss.config.mjs
+  marketing
 )
 
 step() { printf '\n== %s ==\n' "$1"; }
