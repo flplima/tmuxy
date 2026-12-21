@@ -36,10 +36,15 @@ describe('the size measured while connecting', () => {
     ]);
   });
 
-  it("is a phone's fixed grid on a phone, whatever the container measures", () => {
+  it('fixes columns on an upright phone while keeping portrait rows, and fixes both sideways', () => {
     const { actor, reports } = connectingApp();
     actor.send({ type: 'SET_PHONE_LAYOUT', phone: true, landscape: false });
+    actor.send({ type: 'SET_TARGET_SIZE', cols: 43, rows: 40 });
+    actor.send({ type: 'SET_PHONE_LAYOUT', phone: true, landscape: true });
     actor.send({ type: 'SET_TARGET_SIZE', cols: 43, rows: 50 });
-    expect(reports()).toEqual([[PHONE_COLS, PHONE_ROWS]]);
+    expect(reports()).toEqual([
+      [PHONE_COLS, 40],
+      [PHONE_COLS, PHONE_ROWS],
+    ]);
   });
 });

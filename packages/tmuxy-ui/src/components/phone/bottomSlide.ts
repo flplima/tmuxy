@@ -60,3 +60,32 @@ export function releaseBottomSlide(
   const target = flips ? Math.sign(dx) * width : 0;
   return { target, next: flips ? next : null, settleMs: swipeSettleMs(target - moved, speed) };
 }
+
+/**
+ * A touch gesture's follow-up events fire only on its original `touchstart`
+ * target; if that node is unmounted mid-swipe (e.g. a dock terminal row
+ * shrinking after the keyboard hides), `touchmove`/`touchend` stop bubbling to
+ * `.phone-bottom`. Listening directly on the target while disconnected keeps
+ * the slide tracking and settling instead of sticking in `tracking`.
+ */
+export function watchDetachedTouch(
+  target: EventTarget | null,
+  onMove: (e: TouchEvent) => void,
+  onEnd: (e: TouchEvent) => void,
+): () => void {
+  if (!(target instanceof Node)) return () => {};
+  const move = (e: Event) => {
+    if (!target.isConnected) onMove(e as TouchEvent);
+  };
+  const end = (e: Event) => {
+    if (!target.isConnected) onEnd(e as TouchEvent);
+  };
+  target.addEventListener('touchmove', move, { passive: true });
+  target.addEventListener('touchend', end);
+  target.addEventListener('touchcancel', end);
+  return () => {
+    target.removeEventListener('touchmove', move);
+    target.removeEventListener('touchend', end);
+    target.removeEventListener('touchcancel', end);
+  };
+}

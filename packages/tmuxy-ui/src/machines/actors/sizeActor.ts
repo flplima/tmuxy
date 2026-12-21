@@ -11,7 +11,9 @@ import {
   phoneGridSize,
   phoneLandscapeCell,
   phoneMediaQuery,
+  phonePortraitRows,
   rootFontPx,
+  type PhoneCell,
 } from '../../infra/dom/phoneLayout';
 import { rowHeightAt } from '../../infra/fontSizeManager';
 import { cancelScheduled, scheduleOnce } from '../../infra/generation';
@@ -131,16 +133,30 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     let rowHeight = rowHeightAt(fontPx);
     let room = { width: 0, height: 0 };
     let sentCell = '';
-    const sendCharSize = () => {
+    const currentPhoneCell = (): PhoneCell | null => {
+      if (!phone) return null;
       const advance = metrics.advance / fontPx;
       const grid = phoneGridSize(fontPx);
-      const cell = !phone
-        ? null
-        : landscape
-          ? phoneLandscapeCell(screenWidth, screenHeight, advance, keyRow, room, grid)
-          : containerWidth
-            ? phoneCell(containerWidth - room.width, advance, grid.cols)
-            : null;
+      return landscape
+        ? phoneLandscapeCell(screenWidth, screenHeight, advance, keyRow, room, grid)
+        : containerWidth
+          ? phoneCell(containerWidth - room.width, advance, grid.cols)
+          : null;
+    };
+
+    const phoneTargetSize = (): { cols: number; rows: number } => {
+      const grid = phoneGridSize(fontPx);
+      if (landscape) return grid;
+      const cell = currentPhoneCell();
+      if (!cell) return grid;
+      return {
+        cols: grid.cols,
+        rows: phonePortraitRows(screenHeight, cell, keyRow, room.height),
+      };
+    };
+
+    const sendCharSize = () => {
+      const cell = currentPhoneCell();
       const event = cell
         ? {
             type: 'SET_CHAR_SIZE' as const,
@@ -233,7 +249,7 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     const updateTargetSize = (resend = false) => {
       if (held) return;
       const { cols, rows } = phone
-        ? phoneGridSize(fontPx)
+        ? phoneTargetSize()
         : calculateTargetSize(metrics.cellWidth, rowHeight, containerWidth, containerHeight);
       if (resend || cols !== lastCols || rows !== lastRows) {
         lastCols = cols;
@@ -252,14 +268,22 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     updateTargetSize();
 
     // The screen changed size: turning the phone is the other layout and a
-    // cell cut the other way; a landscape cell follows the height it records.
+    // cell cut the other way; upright rows and a landscape cell follow the
+    // keyboard-free height it records.
     const screenChanged = (width: number, height: number, fresh = false) => {
+      const prevHeight = screenHeight;
+      const prevLandscape = landscape;
       trackScreen(width, height, fresh);
       if (sideways() !== landscape) {
         landscape = sideways();
         sendLayout();
       }
-      if (phone) sendCharSize();
+      if (phone) {
+        sendCharSize();
+        if (fresh || landscape !== prevLandscape || screenHeight !== prevHeight) {
+          updateTargetSize();
+        }
+      }
     };
 
     const handleResize = () => {
@@ -281,62 +305,74 @@ export function createSizeActor(measureFn: MeasureFn, options: SizeActorOptions 
     };
     query?.addEventListener('change', handlePhoneChange);
 
-    receive((event) => {
-      if (event.type === 'SET_GRID_ROOM') {
-        if (event.width === room.width && event.height === room.height) return;
-        room = { width: event.width, height: event.height };
-        if (phone) sendCharSize();
-        return;
-      }
-      if (event.type === 'OBSERVE_CONTAINER') {
-        // Measured beside the container, not in it: the container carries
-        // the grid's own font when it is fitted to the window (App.tsx), and
-        // a cell measured in that font would be fitted again on every pass.
-        measureHost = event.element.parentElement ?? event.element;
-        remeasure();
-        containerObserver?.disconnect();
-        containerObserver = new ResizeObserver((entries) => {
-          const entry = entries[0];
-          if (entry) {
-            // The container's first measurement is the size the state is
-            // fetched at; every later one is a container on the move.
-            const first = containerWidth === undefined;
-            containerWidth = entry.contentRect.width;
-            containerHeight = entry.contentRect.height;
-            input.parent.send({
-              type: 'SET_CONTAINER_SIZE',
-              width: containerWidth,
-              height: containerHeight,
-            });
-            // On a phone the width is what the cell is cut from.
-            if (phone) sendCharSize();
-            if (first) updateTargetSize();
-            else updateTargetSizeOnceStill();
-          }
-        });
-        containerObserver.observe(event.element);
+    const refreshPhoneSize = () => {
+      if (!phone) return;
+      sendCharSize();
+      if (!landscape) updateTargetSize();
+    };
 
-        bodyObserver?.disconnect();
-        const body = event.element.closest('.app-body') ?? event.element.parentElement;
-        if (body) {
-          bodyObserver = new ResizeObserver((entries) => {
-            const entry = entries[0];
-            if (!entry) return;
-            const first = !bodyObserved;
-            bodyObserved = true;
-            screenChanged(entry.contentRect.width, entry.contentRect.height, first);
-            input.parent.send({ type: 'SET_BODY_SIZE', width: entry.contentRect.width });
-          });
-          bodyObserver.observe(body);
-        }
-      }
-      if (event.type === 'RESEND_SIZE') updateTargetSize(true);
-      if (event.type === 'SET_KEY_ROW') {
-        keyRow = event.shown;
+    const observeContainer = (element: HTMLElement) => {
+      // Measured beside the container, not in it: the container carries
+      // the grid's own font when it is fitted to the window (App.tsx), and
+      // a cell measured in that font would be fitted again on every pass.
+      measureHost = element.parentElement ?? element;
+      remeasure();
+      containerObserver?.disconnect();
+      containerObserver = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        // The container's first measurement is the size the state is
+        // fetched at; every later one is a container on the move.
+        const first = containerWidth === undefined;
+        containerWidth = entry.contentRect.width;
+        containerHeight = entry.contentRect.height;
+        input.parent.send({
+          type: 'SET_CONTAINER_SIZE',
+          width: containerWidth,
+          height: containerHeight,
+        });
+        // On a phone the width is what the cell is cut from.
         if (phone) sendCharSize();
-      }
-      if (event.type === 'REMEASURE') {
-        remeasure();
+        if (first) updateTargetSize();
+        else updateTargetSizeOnceStill();
+      });
+      containerObserver.observe(element);
+
+      bodyObserver?.disconnect();
+      const body = element.closest('.app-body') ?? element.parentElement;
+      if (!body) return;
+      bodyObserver = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const first = !bodyObserved;
+        bodyObserved = true;
+        screenChanged(entry.contentRect.width, entry.contentRect.height, first);
+        input.parent.send({ type: 'SET_BODY_SIZE', width: entry.contentRect.width });
+      });
+      bodyObserver.observe(body);
+    };
+
+    receive((event) => {
+      switch (event.type) {
+        case 'SET_GRID_ROOM':
+          if (event.width === room.width && event.height === room.height) return;
+          room = { width: event.width, height: event.height };
+          refreshPhoneSize();
+          return;
+        case 'OBSERVE_CONTAINER':
+          observeContainer(event.element);
+          return;
+        case 'RESEND_SIZE':
+          updateTargetSize(true);
+          return;
+        case 'SET_KEY_ROW':
+          if (keyRow === event.shown) return;
+          keyRow = event.shown;
+          refreshPhoneSize();
+          return;
+        case 'REMEASURE':
+          remeasure();
+          return;
       }
     });
 

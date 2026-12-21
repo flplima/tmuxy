@@ -186,17 +186,23 @@ async function waitForPhoneGrid(page) {
     async () => {
       const sample = await page.evaluate(() => {
         const pane = document.querySelector('.pane-active [role="log"]');
+        const body = document.querySelector('.app-body-phone');
         const tab = window.app?.view().activeTabId;
-        if (!pane || !tab) return null;
+        if (!pane || !body || !tab) return null;
         return {
           ok: document.querySelector('.phone-pty') !== null && document.fonts.status === 'loaded',
           charWidth: parseFloat(getComputedStyle(pane).getPropertyValue('--cell-w')),
+          rows: parseInt(getComputedStyle(body).getPropertyValue('--phone-rows'), 10),
           tab,
         };
       });
-      // tmux has sized the tab to the phone's 80 columns.
-      if (sample?.ok) sample.ok = tmuxWindow(sample.tab).width === 80;
-      const settled = sample?.ok && previous?.charWidth === sample.charWidth;
+      // tmux has sized the tab to the phone's 80 columns and target rows.
+      if (sample?.ok) {
+        const win = tmuxWindow(sample.tab);
+        sample.ok = win.width === 80 && win.height === sample.rows;
+      }
+      const settled =
+        sample?.ok && previous?.charWidth === sample.charWidth && previous?.rows === sample.rows;
       previous = sample;
       return settled;
     },
@@ -211,6 +217,7 @@ async function tapText(page, selector, text) {
     ({ s, t }) => {
       const el = [...document.querySelectorAll(s)].find((e) => e.textContent.trim() === t);
       if (!el) return null;
+      el.scrollIntoView({ block: 'center', inline: 'nearest' });
       const r = el.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     },

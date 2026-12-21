@@ -99,6 +99,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
   const phone = useAppSelector(selectPhoneLayout);
   const landscape = useAppSelector(selectPhoneLandscape);
   const phoneGrid = useAppSelector(selectPhoneGridSize);
+  const targetRows = useAppSelector((ctx) => ctx.targetRows);
   const gridType = useAppSelector(selectGridType);
   const charWidth = useAppSelector((ctx) => ctx.charWidth);
   // A theme's inner pane padding on a phone: the grid is that much past its
@@ -272,7 +273,10 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
         className={`app-body${phone ? ' app-body-phone' : ''}${landscape ? ' is-landscape' : ''}${dockTyping ? ' is-dock-typing' : ''}${phoneCollapsed && !landscape ? ' is-collapsed' : ''}`}
         style={
           phone
-            ? ({ ...PHONE_GRID_BASE_STYLE, '--phone-rows': phoneGrid.rows } as CSSProperties)
+            ? ({
+                ...PHONE_GRID_BASE_STYLE,
+                '--phone-rows': !landscape && targetRows > 0 ? targetRows : phoneGrid.rows,
+              } as CSSProperties)
             : undefined
         }
       >

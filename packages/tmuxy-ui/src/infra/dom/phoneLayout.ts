@@ -1,18 +1,21 @@
 /**
  * The phone layout: on a narrow window or a coarse pointer the app is the
- * desktop's tab strip, the whole 80 × 25 terminal under it, a key row under
- * that and, under a bar a finger drags, the bottom view (the menu, the tree,
- * the side pane), with no bottom bar of its own. Held sideways (landscape),
- * under the same strip, the terminal takes the middle of the screen at the
- * height that fits its 25 rows over the keys' one row, the tree on its left
+ * desktop's tab strip, the terminal under it, a key row under that and, under
+ * a bar a finger drags, the bottom view (the menu, the tree, the side pane),
+ * with no bottom bar of its own. Held sideways (landscape), under the same
+ * strip, the terminal takes the middle of the screen at the height that fits
+ * its 25 rows (24 + status line) over the keys' one row, the tree on its left
  * and the side pane on its right.
  *
- * The pty is never sized to the phone. The client asks for the classic 80 × 24
- * window and shrinks the cell until 80 columns span the screen, a few pixels
- * of padding each side and the room a theme's inner pane padding takes
- * (sizeActor's `SET_GRID_ROOM`), keeping the terminal's row ratio so a pinch zoom
- * reads true. The status line under it and the rest of the chrome keep their
- * own size.
+ * The client keeps 80 columns across the screen (scaling inversely with
+ * terminal text size) and shrinks the cell until those columns span the pane
+ * container, less a few pixels of padding each side and the room a theme's
+ * inner pane padding takes (sizeActor's `SET_GRID_ROOM`), keeping the
+ * terminal's row ratio so a pinch zoom reads true. Held sideways the height is
+ * fixed at 24 rows; upright, `phonePortraitRows` fits as many rows as the
+ * keyboard-free app body holds above the keys and a compact resting bottom
+ * sheet. The status line under it and the rest of the chrome keep their own
+ * size.
  *
  * What a finger does on the terminal is components/terminal/usePaneTouch.ts;
  * the key row, the zoom, the bar and the bottom view are App.tsx and the
@@ -33,6 +36,19 @@ export const PHONE_SIDE_MIN = 160;
 
 /** The keys' one row under a landscape terminal, its top edge included (App.tsx hands it to the styles). */
 export const PHONE_LANDSCAPE_KEYS = 27;
+
+/** The keys' two rows under an upright terminal (KeyRow.css: two rows of 32px). */
+export const PHONE_PORTRAIT_KEYS = 64;
+
+/**
+ * The resting bottom sheet's target share of the keyboard-free app-body height
+ * upright, clamped to [`PHONE_BOTTOM_MIN`, `PHONE_BOTTOM_MAX`]: enough for the
+ * handle, tab bar and several rows of the tree, menu, dock or ask sheet while
+ * giving the terminal the majority of the screen.
+ */
+export const PHONE_BOTTOM_FRACTION = 0.28;
+export const PHONE_BOTTOM_MIN = 180;
+export const PHONE_BOTTOM_MAX = 260;
 
 /**
  * tmux's status line under the grid: the desktop's line in its small type,
@@ -61,6 +77,12 @@ const MIN_PHONE_COLS = 40;
 const MAX_PHONE_COLS = 160;
 const MIN_PHONE_ROWS = 12;
 const MAX_PHONE_ROWS = 48;
+const MAX_PHONE_PORTRAIT_ROWS = 64;
+
+/** Clamp an upright portrait row count to readable bounds. */
+export function clampPhonePortraitRows(rows: number): number {
+  return Math.min(MAX_PHONE_PORTRAIT_ROWS, Math.max(MIN_PHONE_ROWS, Math.round(rows)));
+}
 
 /**
  * The grid a phone asks tmux for at terminal text size `fontPx`: 80 x 24 at
@@ -149,6 +171,33 @@ export function phoneLandscapeCell(
     fontSize,
     rowHeight: rowHeightAt(fontSize),
   };
+}
+
+/**
+ * How many terminal rows fit upright on a phone whose keyboard-free app body is
+ * `screenHeight` px tall, with cells of `cell.rowHeight` px and status line
+ * sized to `cell.fontSize`, leaving a compact resting bottom sheet.
+ *
+ * `screenHeight` is the keyboard-free app-body height tracked by sizeActor, so
+ * raising the virtual keyboard never shrinks the requested rows or triggers
+ * tmux reflow.
+ */
+export function phonePortraitRows(
+  screenHeight: number,
+  cell: Pick<PhoneCell, 'fontSize' | 'rowHeight'>,
+  keyRow = true,
+  roomHeight = 0,
+): number {
+  if (screenHeight <= 0 || cell.rowHeight <= 0) return PHONE_ROWS;
+  const bottomReserve = Math.min(
+    PHONE_BOTTOM_MAX,
+    Math.max(PHONE_BOTTOM_MIN, Math.round(screenHeight * PHONE_BOTTOM_FRACTION)),
+  );
+  const keys = keyRow ? PHONE_PORTRAIT_KEYS : 0;
+  const chrome =
+    PHONE_CONTAINER_PADDING + phoneStatusHeight(cell.fontSize) + keys + roomHeight + bottomReserve;
+  const rows = Math.floor((screenHeight - chrome) / cell.rowHeight);
+  return clampPhonePortraitRows(rows);
 }
 
 /** The root's terminal font size in px: what a measurement on the body used. */

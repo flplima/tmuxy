@@ -201,10 +201,19 @@ describeE2E(
       // A tap on it again puts the keyboard away, and the terminal is back.
       await tapDock();
       await hideKeyboard(ctx.page);
-      await untilOver((o) => !o.inputFocused && o.pty.height > 200, 'the keyboard away');
+      await untilOver(
+        (o) =>
+          !o.inputFocused &&
+          o.pty.height > 200 &&
+          o.dock &&
+          o.dock.height > 50 &&
+          o.dock.bottom >= PHONE.height - 2,
+        'the keyboard away',
+      );
 
       // Back to the tree, and the terminal holds the keyboard again.
-      await swipeSideways(ctx.page, y, 60, 330);
+      const dockY = over.dock.top + over.dock.height / 2;
+      await swipeSideways(ctx.page, dockY, 60, 330);
       await waitForCondition(
         ctx.page,
         async () =>

@@ -93,7 +93,7 @@ export const DragTheBarToZoomOrFold: Story = {
       // 1. Down: the picture grows by the height dragged, the status line
       //    under the grid at the same scale, from the top-left corner.
       await dragBar(bar, 150);
-      await waitFor(() => expect(ctx().phoneZoom).toBeGreaterThan(1.3));
+      await waitFor(() => expect(ctx().phoneZoom).toBeGreaterThan(1.2));
       const zoom = ctx().phoneZoom;
       await waitFor(() => {
         expect(box(bar).top).toBeCloseTo(barTop + 150, -1);

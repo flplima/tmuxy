@@ -81,12 +81,23 @@ describeE2E('Phone width (390px) with a touchscreen', { context: phoneContext(PH
               containerWidth:
                 container.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight),
               phoneLayout: document.querySelector('.phone-pty') !== null,
+              phoneRows: parseInt(
+                getComputedStyle(document.querySelector('.app-body-phone')).getPropertyValue(
+                  '--phone-rows',
+                ),
+                10,
+              ),
             },
+          lower: box(document.querySelector('.phone-lower')),
           tab: window.app?.view().activeTabId ?? null,
         };
       });
-      // What tmux sized the tab to: the columns the client asked for, once it has.
-      if (seen.grid && seen.tab) seen.grid.totalWidth = tmuxWindow(seen.tab).width;
+      // What tmux sized the tab to: the columns and rows the client asked for, once it has.
+      if (seen.grid && seen.tab) {
+        const win = tmuxWindow(seen.tab);
+        seen.grid.totalWidth = win.width;
+        seen.grid.totalHeight = win.height;
+      }
       return seen;
     };
     // Following the viewport is a round trip, not a reflow: the client asks
@@ -103,9 +114,11 @@ describeE2E('Phone width (390px) with a touchscreen', { context: phoneContext(PH
       l.pane &&
       l.grid &&
       l.fontsLoaded &&
-      // The cell has stopped changing size: two samples agree.
+      // The cell and row count have stopped changing: two samples agree.
       previous?.grid?.charWidth === l.grid.charWidth &&
+      previous?.grid?.phoneRows === l.grid.phoneRows &&
       l.grid.totalWidth === 80 &&
+      l.grid.totalHeight === l.grid.phoneRows &&
       l.pane.right <= PHONE.width + 1 &&
       l.docScrollWidth <= PHONE.width + 1;
     await waitForCondition(
@@ -158,8 +171,12 @@ describeE2E('Phone width (390px) with a touchscreen', { context: phoneContext(PH
     expect(layout.tabs.top).toBeCloseTo(layout.bar.top + layout.bar.height, 0);
     expect(layout.tree.top).toBeGreaterThanOrEqual(layout.tabs.top + layout.tabs.height - 1);
     expect(layout.tree.top + layout.tree.height).toBeCloseTo(PHONE.height, 0);
-    // A terminal squeezed to nothing is "on screen" too; it has to be usable.
-    expect(layout.pane.height).toBeGreaterThan(200);
+    // Upright, the terminal takes the majority of the screen while the bottom
+    // sheet stays compact and usable.
+    expect(layout.grid.totalHeight).toBeGreaterThan(30);
+    expect(layout.pane.height).toBeGreaterThan(PHONE.height * 0.5);
+    expect(layout.lower.height).toBeLessThan(PHONE.height * 0.35);
+    expect(layout.lower.height).toBeGreaterThanOrEqual(180);
 
     // 2. The virtual keyboard. A tap on the terminal — the pane in front —
     //    opens it, as the key row's ⌨ key does: the hidden input is only
