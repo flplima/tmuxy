@@ -326,7 +326,12 @@ check_sha() {
   for dep in node_modules packages/tmuxy-ui/node_modules packages/tmuxy-demo/node_modules; do
     if [ -d "$ROOT/$dep" ]; then ln -s "$ROOT/$dep" "$tmp/tree/$dep"; fi
   done
-  CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}" "$tmp/tree/bin/lint-gate" check || status=$?
+  # A hook's GIT_DIR would point the check's own git calls at this checkout.
+  (
+    # shellcheck disable=SC2046
+    unset $(git rev-parse --local-env-vars)
+    CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}" "$tmp/tree/bin/lint-gate" check
+  ) || status=$?
   git worktree remove --force "$tmp/tree"
   rm -rf "$tmp"
   return "$status"
