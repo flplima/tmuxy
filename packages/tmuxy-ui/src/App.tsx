@@ -30,6 +30,7 @@ import {
   selectPhoneLayout,
   selectPhoneLandscape,
   selectPhoneGridSize,
+  selectPhoneRows,
   selectGridType,
   selectPhoneZoom,
   selectPhoneZoomed,
@@ -99,7 +100,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
   const phone = useAppSelector(selectPhoneLayout);
   const landscape = useAppSelector(selectPhoneLandscape);
   const phoneGrid = useAppSelector(selectPhoneGridSize);
-  const targetRows = useAppSelector((ctx) => ctx.targetRows);
+  const phoneRows = useAppSelector(selectPhoneRows);
   const gridType = useAppSelector(selectGridType);
   const charWidth = useAppSelector((ctx) => ctx.charWidth);
   // A theme's inner pane padding on a phone: the grid is that much past its
@@ -275,7 +276,7 @@ function App({ renderTabline }: { renderTabline?: RenderTabline } = {}) {
           phone
             ? ({
                 ...PHONE_GRID_BASE_STYLE,
-                '--phone-rows': !landscape && targetRows > 0 ? targetRows : phoneGrid.rows,
+                '--phone-rows': phoneRows,
               } as CSSProperties)
             : undefined
         }

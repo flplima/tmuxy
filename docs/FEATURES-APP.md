@@ -30,7 +30,7 @@ On macOS, use the usual Cmd+V to paste images.
 | D3 | Transparency, blur and dimming | — | `view-transparency` | — | — | no: the app's own windows and screen | `@tmuxy-transparency` `@tmuxy-blur` `@tmuxy-opacity` `@tmuxy-active-pane-opacity` `@tmuxy-inactive-pane-opacity` `@tmuxy-active-text-opacity` `@tmuxy-inactive-text-opacity` | `tests/16-personalization.test.js` |
 | D4 | Native menus | — | `menu-app` `menu-edit` | — | — | no: the app's own windows and screen | `@tmuxy-native-menus` | `tests/tauri/tauri-app.test.js` |
 | D5 | Restart or quit the app | — | `restart-app` `quit` | — | — | no: quits the person's app | — | `tests/tauri/tauri-app.test.js` |
-| D6 | The phone layout: tab strip, 80×25, key row, divider, bottom view | tap, double-tap, hold, slide | — | — | — | no: the app's own windows and screen | — | `tests/12-touch.test.js` |
+| D6 | The phone layout: tab strip, 80×25, key row, divider, bottom view | tap, double-tap, hold, slide | — | — | — | no: the app's own windows and screen | `@tmuxy-size` | `tests/12-touch.test.js`, `tests/12-touch-fixed-size.test.js` |
 | D7 | The e-ink page | — | — | — | — | no: the app's own windows and screen | — | `tests/23-kindle.test.js` |
 | D8 | Push notifications when a pane needs you | — | `view-notify` | — | — | no: notifications to the person's devices | `@tmuxy-notify` | `tests/20-push.test.js` |
 | D9 | Trackpad gestures | slide, pinch | — | — | — | no: the app's own windows and screen | `@tmuxy-gesture-swipe-tabs` | `packages/tmuxy-ui/src/stories/TrackpadGestures.stories.tsx` |

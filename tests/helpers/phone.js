@@ -187,19 +187,22 @@ async function waitForPhoneGrid(page) {
       const sample = await page.evaluate(() => {
         const pane = document.querySelector('.pane-active [role="log"]');
         const body = document.querySelector('.app-body-phone');
-        const tab = window.app?.view().activeTabId;
+        const view = window.app?.view();
+        const tab = view?.activeTabId;
         if (!pane || !body || !tab) return null;
         return {
           ok: document.querySelector('.phone-pty') !== null && document.fonts.status === 'loaded',
           charWidth: parseFloat(getComputedStyle(pane).getPropertyValue('--cell-w')),
           rows: parseInt(getComputedStyle(body).getPropertyValue('--phone-rows'), 10),
+          asked: view.askedRows,
           tab,
         };
       });
-      // tmux has sized the tab to the phone's 80 columns and target rows.
+      // tmux has sized the tab to the 80 columns and rows the phone asked for,
+      // and the terminal is drawn that tall.
       if (sample?.ok) {
         const win = tmuxWindow(sample.tab);
-        sample.ok = win.width === 80 && win.height === sample.rows;
+        sample.ok = win.width === 80 && win.height === sample.asked && sample.rows === sample.asked;
       }
       const settled =
         sample?.ok && previous?.charWidth === sample.charWidth && previous?.rows === sample.rows;
