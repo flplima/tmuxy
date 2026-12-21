@@ -217,3 +217,134 @@ fn missing_public_pwa_asset_returns_404_instead_of_index_html() {
         );
     }
 }
+
+/// Loopback with `--allowed-host box.tailnet.ts.net` (the Tailscale Serve
+/// setup) starts with no password or `--no-auth`, accepts same-origin API
+/// requests for that host, rejects unknown hosts and cross-origin callers,
+/// and still supports optional Basic auth without breaking PWA manifest loads.
+#[tokio::test]
+async fn tailscale_serve_loopback_with_allowed_host_routes_api_and_optional_auth() {
+    use base64::Engine as _;
+
+    let listen =
+        resolve_listen("127.0.0.1", false, false, vec!["box.tailnet.ts.net".into()]).unwrap();
+    assert!(listen.ip.is_loopback());
+    assert_eq!(
+        listen.policy,
+        HostPolicy::Loopback {
+            allowed: vec!["box.tailnet.ts.net".into()],
+        }
+    );
+
+    let make_app = |password: Option<&str>| {
+        let app = crate::state::api_routes(listen.policy.clone())
+            .fallback(serve_embedded)
+            .with_state(Arc::new(AppState::default()));
+        delivery::compressed(with_optional_auth(
+            app,
+            password.map(str::to_string),
+            listen.policy.clone(),
+        ))
+    };
+
+    let with_peer = |mut req: axum::http::Request<axum::body::Body>| {
+        req.extensions_mut()
+            .insert(axum::extract::ConnectInfo(std::net::SocketAddr::from((
+                [127, 0, 0, 1],
+                55555,
+            ))));
+        req
+    };
+
+    // Without a password on loopback: same-origin POST /commands gets past the
+    // request guard (400 on empty JSON body, not 403).
+    let no_auth = make_app(None);
+    let ok_cmd = axum::http::Request::post("/commands")
+        .header("host", "box.tailnet.ts.net")
+        .header("origin", "https://box.tailnet.ts.net")
+        .header("sec-fetch-site", "same-origin")
+        .header("content-type", "application/json")
+        .body(axum::body::Body::empty())
+        .unwrap();
+    assert_eq!(
+        no_auth.clone().oneshot(ok_cmd).await.unwrap().status(),
+        StatusCode::BAD_REQUEST
+    );
+
+    let unknown_host = axum::http::Request::post("/commands")
+        .header("host", "other.tailnet.ts.net")
+        .header("origin", "https://other.tailnet.ts.net")
+        .header("sec-fetch-site", "same-origin")
+        .header("content-type", "application/json")
+        .body(axum::body::Body::empty())
+        .unwrap();
+    assert_eq!(
+        no_auth
+            .clone()
+            .oneshot(unknown_host)
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::FORBIDDEN
+    );
+
+    let cross_origin = axum::http::Request::post("/commands")
+        .header("host", "box.tailnet.ts.net")
+        .header("origin", "https://evil.example")
+        .header("sec-fetch-site", "cross-site")
+        .header("content-type", "application/json")
+        .body(axum::body::Body::empty())
+        .unwrap();
+    assert_eq!(
+        no_auth.oneshot(cross_origin).await.unwrap().status(),
+        StatusCode::FORBIDDEN
+    );
+
+    // With optional Basic auth on loopback (e.g. a shared tailnet): the app
+    // challenges anonymous loads, lets the PWA manifest through, and accepts
+    // authenticated same-origin commands on the allowed host.
+    let authed = make_app(Some("s3cret"));
+    let anon_index = with_peer(
+        axum::http::Request::get("/")
+            .header("host", "box.tailnet.ts.net")
+            .header("sec-fetch-site", "none")
+            .header("sec-fetch-mode", "navigate")
+            .header("sec-fetch-dest", "document")
+            .body(axum::body::Body::empty())
+            .unwrap(),
+    );
+    assert_eq!(
+        authed.clone().oneshot(anon_index).await.unwrap().status(),
+        StatusCode::UNAUTHORIZED
+    );
+
+    let pwa_manifest = with_peer(
+        axum::http::Request::get("/manifest.webmanifest")
+            .header("host", "box.tailnet.ts.net")
+            .header("sec-fetch-site", "same-origin")
+            .body(axum::body::Body::empty())
+            .unwrap(),
+    );
+    let manifest_status = authed.clone().oneshot(pwa_manifest).await.unwrap().status();
+    assert_ne!(manifest_status, StatusCode::UNAUTHORIZED);
+    assert_ne!(manifest_status, StatusCode::FORBIDDEN);
+
+    let basic = format!(
+        "Basic {}",
+        base64::engine::general_purpose::STANDARD.encode("you:s3cret")
+    );
+    let authed_cmd = with_peer(
+        axum::http::Request::post("/commands")
+            .header("host", "box.tailnet.ts.net")
+            .header("origin", "https://box.tailnet.ts.net")
+            .header("sec-fetch-site", "same-origin")
+            .header("content-type", "application/json")
+            .header(axum::http::header::AUTHORIZATION, basic)
+            .body(axum::body::Body::empty())
+            .unwrap(),
+    );
+    assert_eq!(
+        authed.oneshot(authed_cmd).await.unwrap().status(),
+        StatusCode::BAD_REQUEST
+    );
+}
