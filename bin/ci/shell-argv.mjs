@@ -68,8 +68,9 @@ export function shellWords(text) {
   return words;
 }
 
-/** An unquoted variable that holds options: `$flags`, `$args`, `${PANE:+-t …}`. */
-const OPTIONS_VARIABLE = /^\$(\{\w+:\+|\{?\w*(flag|arg|opt)s?\w*(\[@\])?\}?$)/;
+/** An unquoted variable that holds options: `$flags`, `$args`, `${PANE:+-t …}`, `${target_args[@]+"${target_args[@]}"}`. */
+const OPTIONS_VARIABLE =
+  /^\$(\{\w+:\+|\{\w*(?:flag|arg|opt)s?\w*\[@\]:?\+|\{?\w*(?:flag|arg|opt)s?\w*(?:\[@\])?\}?$)/;
 
 /** A variable in capitals, which the scripts keep for what they set themselves (`$OPT_*`). */
 const SCRIPT_CONSTANT = /^"\$\{?[A-Z][A-Z0-9_]*\}?"$/;

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 # shellcheck source=_lib
 source "${0%/*}/_lib"
@@ -66,9 +66,10 @@ fi
 
 # This pane's session, and its group: a desktop window's client is attached
 # to a session grouped with the others, all holding the same panes.
-IFS='|' read -r own_session own_group < <(
-  _tmux display-message -p ${TMUX_PANE:+-t "$TMUX_PANE"} '#{session_name}|#{session_group}'
-)
+target_args=()
+[ -z "${TMUX_PANE:-}" ] || target_args=(-t "$TMUX_PANE")
+own_info=$(_tmux display-message -p ${target_args[@]+"${target_args[@]}"} '#{session_name}|#{session_group}')
+IFS='|' read -r own_session own_group <<< "$own_info"
 
 client="" latest=-1
 while IFS='|' read -r control activity session group name; do

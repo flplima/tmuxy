@@ -157,7 +157,8 @@ cmd_pane() {
       done
       # The caller's tab, not the active one: a target-less `list-panes`
       # from the CLI's client lists the session's current window.
-      local scope=(${TMUX_PANE:+-t "$TMUX_PANE"})
+      local scope=()
+      [ -z "${TMUX_PANE:-}" ] || scope=(-t "$TMUX_PANE")
       if $all; then scope=(-s); fi
       if [ "$JSON_OUT" = true ]; then
         local rows

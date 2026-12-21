@@ -41,8 +41,9 @@ _tab_id_for_json() {
   case "$TAB_ID" in
     @[0-9]*) return 0 ;;
   esac
-  local target="${TAB_ID:-${TMUX_PANE:-}}" resolved="" rc=0
-  resolved="$(_tmux_read display-message -p ${target:+-t "$target"} '#{window_id}' 2>/dev/null)" || rc=$?
+  local target="${TAB_ID:-${TMUX_PANE:-}}" target_args=() resolved="" rc=0
+  [ -z "$target" ] || target_args=(-t "$target")
+  resolved="$(_tmux_read display-message -p ${target_args[@]+"${target_args[@]}"} '#{window_id}' 2>/dev/null)" || rc=$?
   _exit_if_no_server "$rc"
   case "$resolved" in
     @[0-9]*) TAB_ID="$resolved" ;;
@@ -335,8 +336,9 @@ cmd_session_rename() {
   esac
   _check_session_name "$new"
   if [ -z "$old" ]; then
-    local rc=0
-    old="$(_tmux_read display-message -p ${TMUX_PANE:+-t "$TMUX_PANE"} '#{session_name}')" || rc=$?
+    local rc=0 target_args=()
+    [ -z "${TMUX_PANE:-}" ] || target_args=(-t "$TMUX_PANE")
+    old="$(_tmux_read display-message -p ${target_args[@]+"${target_args[@]}"} '#{session_name}')" || rc=$?
     _exit_if_no_server "$rc"
     [ -n "$old" ] || _fail "$EXIT_FAILED" "run this inside a tmuxy pane, or name the session"
   else
@@ -529,6 +531,8 @@ cmd_connect() {
     "") session_connect ;;
   esac
   find_server_cmd || exit "$EXIT_FAILED"
+  local session_args=()
+  [ -z "${2:-}" ] || session_args=(--session "$2")
   # shellcheck disable=SC2154 # server_json is set by tmuxy-cli, which sources this file
-  exec "${SERVER_CMD[@]}" connect ${server_json[@]+"${server_json[@]}"} --socket "$1" ${2:+--session "$2"}
+  exec "${SERVER_CMD[@]}" connect ${server_json[@]+"${server_json[@]}"} --socket "$1" ${session_args[@]+"${session_args[@]}"}
 }

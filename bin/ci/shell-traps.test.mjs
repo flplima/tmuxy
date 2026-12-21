@@ -112,6 +112,36 @@ describe('grep -q at the end of a pipe, under pipefail', () => {
   });
 });
 
+describe('prefix IFS= on a command with < <(...)', () => {
+  it('flags simple commands whose prefix IFS= leaks into < <(...) on bash 3.2', () => {
+    expect(
+      traps(
+        "IFS='|' read -r a b < <(cmd arg)",
+        'IFS= read -r line < <(',
+        '  cmd arg',
+        ')',
+        "LC_ALL=C IFS='|' read -r a b \\",
+        '  < <(cmd)',
+        "while IFS='|' read -r a b < <(cmd); do :; done",
+      ),
+    ).toEqual(['x:1', 'x:2', 'x:5', 'x:7']);
+  });
+
+  it('passes captured here-strings and while-done loops with < <(...)', () => {
+    expect(
+      traps(
+        'out=$(cmd)',
+        'IFS=\'|\' read -r a b <<<"$out"',
+        'while IFS= read -r line; do echo "$line"; done < <(cmd)',
+        "while IFS='|' read -r a b; do",
+        '  echo "$a"',
+        'done < <(cmd)',
+        'echo "IFS=| read -r a < <(cmd)"',
+      ),
+    ).toEqual([]);
+  });
+});
+
 describe('the mask', () => {
   it('says when it misread a script, and the check fails there', () => {
     expect(maskShell('echo "never closed').balanced).toBe(false);
