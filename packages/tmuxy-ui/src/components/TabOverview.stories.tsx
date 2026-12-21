@@ -8,11 +8,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { appContext, storyApp } from '../stories/storyApp';
 import { stripTabs } from '../domain/windows';
 import { expect, within, userEvent, waitFor } from 'storybook/test';
-import { FixtureApp } from '../stories/FixtureHarness';
+import { TmuxyApp } from '../lib';
+import { FixtureApp, FixtureProvider } from '../stories/FixtureHarness';
 import { asFixture } from '../stories/fixtures/FixtureAdapter';
 import { APPEARANCE } from '../stories/animationStoryHelpers';
+import { box, ctx, phoneGridSettled } from '../stories/phoneStoryHelpers';
 import tabsFixture from '../stories/fixtures/gen/tabs.json';
 import manyTabs from '../stories/fixtures/gen/many-tabs.json';
+import phoneTwoTabs from '../stories/fixtures/gen/phone-two-tabs.json';
 
 const meta: Meta<typeof FixtureApp> = {
   title: 'Mocked App/Tab Overview',
@@ -194,5 +197,112 @@ export const OpensOutOfTheSlotYouClicked: Story = {
     expect(full).toBeGreaterThan(otherBox.width * 2);
     const between = boxes.filter((b) => b.width > otherBox.width + 8 && b.width < full - 8);
     expect(between.length).toBeGreaterThan(0);
+  },
+};
+
+const basePhone = asFixture(phoneTwoTabs);
+const phoneMain = basePhone.states['main-active'];
+const phoneOverviewFixture = {
+  ...basePhone,
+  states: {
+    'main-active': {
+      ...phoneMain,
+      windows: phoneMain.windows.map((w, i) =>
+        i === 1 ? { ...w, name: 'very-long-workspace-tab-name-that-must-truncate' } : w,
+      ),
+    },
+  },
+};
+
+function assertPhoneSlotHeader(slot: HTMLElement, gridRect: DOMRect) {
+  const card = box(slot);
+  expect(card.width).toBeGreaterThan(0);
+  expect(card.height).toBeGreaterThan(0);
+  expect(card.left).toBeGreaterThanOrEqual(gridRect.left - 1);
+  expect(card.right).toBeLessThanOrEqual(gridRect.right + 1);
+
+  const header = slot.querySelector<HTMLElement>('.tab-overview-slot-header')!;
+  const label = slot.querySelector<HTMLElement>('.tab-overview-slot-label')!;
+  const headerRect = box(header);
+  const labelRect = box(label);
+
+  expect(parseFloat(getComputedStyle(header).fontSize)).toBeGreaterThanOrEqual(12);
+  expect(parseFloat(getComputedStyle(label).fontSize)).toBeGreaterThanOrEqual(12);
+  expect(headerRect.height).toBeGreaterThanOrEqual(28);
+  expect(labelRect.width).toBeGreaterThan(0);
+  expect(labelRect.height).toBeGreaterThan(0);
+  expect(labelRect.left).toBeGreaterThanOrEqual(headerRect.left - 1);
+  expect(labelRect.right).toBeLessThanOrEqual(headerRect.right + 1);
+  expect(labelRect.top).toBeGreaterThanOrEqual(headerRect.top - 1);
+  expect(labelRect.bottom).toBeLessThanOrEqual(headerRect.bottom + 1);
+
+  const close = slot.querySelector<HTMLElement>('.tab-overview-slot-close');
+  if (close) {
+    const closeRect = box(close);
+    expect(closeRect.width).toBeGreaterThanOrEqual(24);
+    expect(closeRect.height).toBeGreaterThanOrEqual(24);
+    expect(closeRect.left).toBeGreaterThanOrEqual(labelRect.right - 1);
+    expect(closeRect.right).toBeLessThanOrEqual(headerRect.right + 1);
+  }
+}
+
+export const PhoneLegibleLabels: Story = {
+  args: {
+    fixture: phoneOverviewFixture,
+    start: 'main-active',
+    config: { phoneLayout: true },
+  },
+  render: ({ fixture, start, config }) => (
+    <FixtureProvider fixture={fixture} start={start} config={config} width={390} height={844}>
+      <TmuxyApp />
+    </FixtureProvider>
+  ),
+  parameters: {
+    docs: {
+      story: { inline: false, iframeHeight: 844 },
+      description: {
+        story:
+          'On a 390px phone, the terminal shrinks its font to fit 80 columns, but Tab Overview card captions keep a readable mobile font size and close button tap target, with long tab names truncating cleanly inside their card.',
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(
+      () => {
+        expect(ctx().phoneLayout).toBe(true);
+        expect(ctx().targetCols).toBe(80);
+        expect(canvasElement.querySelector('.pane-layout-item')).not.toBeNull();
+      },
+      { timeout: 8000 },
+    );
+    await phoneGridSettled(canvasElement);
+
+    const ptyFont = parseFloat(
+      getComputedStyle(canvasElement.querySelector('.phone-pty')!).getPropertyValue(
+        '--tmuxy-font-size',
+      ),
+    );
+    expect(ptyFont).toBeLessThan(10);
+
+    const user = userEvent.setup({ delay: 5 });
+    const toggle = canvasElement.querySelector<HTMLElement>('[data-testid="tab-overview-toggle"]')!;
+    await user.click(toggle);
+    const overview = (await waitForOverview(true)) as HTMLElement;
+    const grid = overview.querySelector<HTMLElement>('.tab-overview-grid')!;
+    const gridRect = box(grid);
+
+    await waitFor(() => expect(firstRowCount(grid)).toBe(2));
+    expect(grid.scrollWidth).toBeLessThanOrEqual(grid.clientWidth + 1);
+
+    const allSlots = cards(grid);
+    expect(allSlots.length).toBeGreaterThanOrEqual(3);
+    for (const slot of allSlots) assertPhoneSlotHeader(slot, gridRect);
+
+    const longLabel = allSlots[1].querySelector<HTMLElement>('.tab-overview-slot-label')!;
+    expect(getComputedStyle(longLabel).textOverflow).toBe('ellipsis');
+    expect(longLabel.scrollWidth).toBeGreaterThan(longLabel.clientWidth);
+
+    await user.keyboard('{Escape}');
+    await waitForOverview(false);
   },
 };
