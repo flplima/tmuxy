@@ -1,18 +1,23 @@
 /**
- * One link, several anchors: a URL that wraps is drawn as one `<a>` per row,
- * and `:hover` lights only the row under the pointer. Hovering any fragment
- * marks every anchor in the same grid that opens the same URL, so the whole
- * address reads as one link.
+ * Terminal pointer handler for link hover state: translates mouseover/mouseout
+ * targets inside `.terminal-content` into link-instance highlight updates.
  */
 
-import { dot, TERMINAL_CONTENT, TERMINAL_LINK_HOT } from '../../infra/dom/terminalDom';
+import { clearHotLinks, markLinkHot } from '../../infra/dom/linkHover';
+import { dot, TERMINAL_CONTENT } from '../../infra/dom/terminalDom';
 
 export function setLinkHot(target: EventTarget | null, hot: boolean): void {
-  const anchor = target instanceof Element ? target.closest('a[href]') : null;
-  const grid = anchor?.closest(dot(TERMINAL_CONTENT));
-  if (!anchor || !grid) return;
-  const href = anchor.getAttribute('href');
-  for (const a of grid.querySelectorAll('a[href]')) {
-    if (a.getAttribute('href') === href) a.classList.toggle(TERMINAL_LINK_HOT, hot);
+  const el = target instanceof Element ? target : null;
+  const grid = el?.closest(dot(TERMINAL_CONTENT)) ?? null;
+  if (!grid) return;
+
+  const anchor = el?.closest<HTMLAnchorElement>('a[href]') ?? null;
+  if (!anchor) {
+    // Entering non-link text inside the grid clears any link whose mouseout
+    // was skipped (e.g. after pressing the modifier without moving the pointer).
+    if (hot) clearHotLinks();
+    return;
   }
+
+  markLinkHot(anchor, grid, hot);
 }

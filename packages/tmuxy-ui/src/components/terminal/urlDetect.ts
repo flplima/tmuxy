@@ -5,6 +5,12 @@ export interface DetectedUrl {
   start: number;
   end: number; // exclusive
   url: string;
+  /**
+   * Stable identifier shared by every row fragment of one detected URL
+   * occurrence (soft-wrapped or program-wrapped). Absent for single-row
+   * `detectUrls` calls.
+   */
+  group?: string;
 }
 
 /**
@@ -175,7 +181,11 @@ export function continuesInto(
  * back into per-row ranges, every range carrying the whole URL. Offsets are
  * UTF-16 offsets into each row's own text.
  */
-export function detectUrlsAcrossRows(rows: readonly CellLine[], width: number): DetectedUrl[][] {
+export function detectUrlsAcrossRows(
+  rows: readonly CellLine[],
+  width: number,
+  firstRow = 0,
+): DetectedUrl[][] {
   const perRow: DetectedUrl[][] = rows.map(() => []);
   let i = 0;
   while (i < rows.length) {
@@ -201,6 +211,7 @@ export function detectUrlsAcrossRows(rows: readonly CellLine[], width: number): 
           start: piece.from + Math.max(m.start - base, 0),
           end: piece.from + Math.min(m.end - base, length),
           url: m.url,
+          group: `${firstRow + i}:${m.start}`,
         });
       }
       base += length;
@@ -213,5 +224,8 @@ export function detectUrlsAcrossRows(rows: readonly CellLine[], width: number): 
 export function sameUrls(a: readonly DetectedUrl[], b: readonly DetectedUrl[]): boolean {
   if (a === b) return true;
   if (a.length !== b.length) return false;
-  return a.every((u, k) => u.start === b[k].start && u.end === b[k].end && u.url === b[k].url);
+  return a.every(
+    (u, k) =>
+      u.start === b[k].start && u.end === b[k].end && u.url === b[k].url && u.group === b[k].group,
+  );
 }

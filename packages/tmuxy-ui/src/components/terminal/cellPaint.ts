@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { CellColor, CellLine, CellStyle } from '../../domain/wireCells';
 import { cellColorToCss, isWideChar, sanitizeTerminalCell } from './terminalShared';
 import { cellsToCss } from '../../infra/dom/cellMetrics';
+import { TERMINAL_AUTOLINK, TERMINAL_HYPERLINK } from '../../infra/dom/terminalDom';
 import { glyphFit, tilesInRuns } from './glyphFit';
 import { isBlockGlyph, blockGlyphStyle } from './blockGlyphs';
 import { detectUrls, type DetectedUrl } from './urlDetect';
@@ -18,7 +19,7 @@ export interface CellRun {
   style: CellStyle | undefined;
   selected: boolean;
   /** `osc`: an OSC 8 hyperlink rather than a URL detected in the text. */
-  link: { url: string; osc: boolean } | null;
+  link: { url: string; osc: boolean; group?: string } | null;
   wide: boolean;
   blockCh: string | null;
   fit: number | null;
@@ -141,7 +142,7 @@ export function cellRuns(
       link: osc
         ? { url: osc, osc: true }
         : urlIdx >= 0
-          ? { url: urls[urlIdx].url, osc: false }
+          ? { url: urls[urlIdx].url, osc: false, group: urls[urlIdx].group }
           : null,
       wide,
       continuation,
@@ -223,7 +224,7 @@ export function runPaint(
     if (painted) style = { ...style, ...painted, color: 'transparent' };
   }
   const classes = [
-    run.link && links ? (run.link.osc ? 'terminal-hyperlink' : 'terminal-autolink') : undefined,
+    run.link && links ? (run.link.osc ? TERMINAL_HYPERLINK : TERMINAL_AUTOLINK) : undefined,
     run.selected ? 'terminal-selected' : undefined,
     run.fit !== null ? 'terminal-fit' : undefined,
     // A wide glyph paints past its 1-cell box into the next cell; lifting

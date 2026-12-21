@@ -34,7 +34,7 @@ function detectLineBg(line: CellLine): string | null {
 function runNode(run: CellRun): HTMLElement {
   let node: HTMLElement;
   if (run.link) {
-    const { url } = run.link;
+    const { url, group } = run.link;
     const a = document.createElement('a');
     // Raw DOM: React's own blocking of a `javascript:` href does not apply,
     // so the allowlist is the only guard.
@@ -43,6 +43,7 @@ function runNode(run: CellRun): HTMLElement {
       a.href = href;
       a.title = href;
     }
+    if (group) a.dataset.linkGroup = group;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     a.draggable = false;
