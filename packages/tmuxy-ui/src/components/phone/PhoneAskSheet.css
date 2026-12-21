@@ -1,0 +1,148 @@
+/* Thumb-friendly pane question view inside the portrait phone bottom sheet
+   (PhoneAskSheet.tsx). Inherits the shared ask markup from AskParts.tsx and
+   sizes prompts, command blocks, text fields, and choice buttons for one-hand
+   mobile use under the thumb. */
+
+.phone-ask {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px 16px 16px;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.phone-ask .ask-overlay-question {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.phone-ask .ask-overlay-command {
+  padding: 1px 6px;
+  border-radius: var(--radius-md);
+  background-color: color-mix(in srgb, var(--bg-medium) 80%, transparent);
+  color: var(--term-bright-white);
+}
+
+.phone-ask .ask-overlay-prompt {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 38%;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y pinch-zoom;
+}
+
+.phone-ask .ask-overlay-command-wrap {
+  flex: 0 1 auto;
+  min-height: 60px;
+}
+
+.phone-ask .ask-overlay-command-bar {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.phone-ask .ask-overlay-copy {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 12px;
+  touch-action: manipulation;
+}
+
+.phone-ask .ask-overlay-command-block {
+  flex: 1 1 auto;
+  max-height: none;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y pinch-zoom;
+}
+
+.phone-ask .ask-overlay-choices {
+  flex: 0 1 auto;
+  min-height: 0;
+  gap: 8px;
+  margin-top: 2px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y pinch-zoom;
+}
+
+.phone-ask-send .ask-overlay-choices {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.phone-ask .ask-overlay-choice {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border-medium);
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--bg-medium) 65%, transparent);
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.35;
+  touch-action: manipulation;
+}
+
+.phone-ask .ask-overlay-choice-selected,
+.phone-ask .ask-overlay-choice-selected .ask-overlay-choice-number {
+  border-color: var(--theme-accent);
+  background-color: var(--theme-accent);
+  color: var(--term-black);
+  font-weight: 700;
+}
+
+.phone-ask .ask-overlay-choice:active {
+  opacity: 0.85;
+}
+
+.phone-ask .ask-overlay-form {
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.phone-ask .ask-overlay-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.phone-ask .ask-overlay-submit {
+  justify-content: center;
+  border-color: var(--theme-accent);
+  background-color: var(--theme-accent);
+  color: var(--term-black);
+  font-weight: 700;
+}
+
+.phone-ask .ask-overlay-dismiss {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: 14px;
+  touch-action: manipulation;
+}

@@ -157,18 +157,23 @@ export const RestoreOfferIsABannerAnyKeyDismisses: Story = {
   },
 };
 
-/** Every one of `elements` lies inside pane %0's terminal area, with room to read and press. */
-function insidePane(elements: Element[]) {
-  const pane = document.querySelector('[data-pane-id="%0"] .pane-content')!.getBoundingClientRect();
+/** Every one of `elements` lies inside `container`, with room to read and press. */
+function insideBox(container: DOMRect, elements: Element[]) {
   for (const el of elements) {
     const box = el.getBoundingClientRect();
     expect(box.width).toBeGreaterThan(20);
     expect(box.height).toBeGreaterThan(10);
-    expect(box.left).toBeGreaterThanOrEqual(pane.left - 1);
-    expect(box.right).toBeLessThanOrEqual(pane.right + 1);
-    expect(box.top).toBeGreaterThanOrEqual(pane.top - 1);
-    expect(box.bottom).toBeLessThanOrEqual(pane.bottom + 1);
+    expect(box.left).toBeGreaterThanOrEqual(container.left - 1);
+    expect(box.right).toBeLessThanOrEqual(container.right + 1);
+    expect(box.top).toBeGreaterThanOrEqual(container.top - 1);
+    expect(box.bottom).toBeLessThanOrEqual(container.bottom + 1);
   }
+}
+
+/** Every one of `elements` lies inside pane %0's terminal area, with room to read and press. */
+function insidePane(elements: Element[]) {
+  const pane = document.querySelector('[data-pane-id="%0"] .pane-content')!.getBoundingClientRect();
+  insideBox(pane, elements);
 }
 
 const sentKeys = () => held.adapter!.commands.filter((c) => c.startsWith('send-keys'));
@@ -368,21 +373,37 @@ export const QuestionOnAPhone: Story = {
       story: { inline: false, iframeHeight: 844 },
       description: {
         story:
-          'The same question at a 390 × 844 phone’s width: the question, a row a finger can hit for each choice, and a dismiss in place of the Escape a phone has no key for.',
+          'At a 390 x 844 phone width, the active pane question moves into the bottom sheet under the thumb with full-width buttons, readable text, and a dismiss button, leaving the shrunk terminal unobstructed; answering restores the previous bottom-sheet tab.',
       },
     },
   },
   play: async () => {
     const overlay = await waitForOverlay('%0');
+    const bottom = document.querySelector('[data-testid="phone-bottom"]') as HTMLElement;
+    expect(bottom.getAttribute('data-view')).toBe('ask');
+    expect(bottom.contains(overlay)).toBe(true);
+    expect(document.querySelector('[data-pane-id="%0"] [data-pane-ask="%0"]')).toBeNull();
+
+    const prompt = overlay.querySelector('.ask-overlay-prompt') as HTMLElement;
+    expect(parseFloat(getComputedStyle(prompt).fontSize)).toBeGreaterThanOrEqual(14);
     const answers = [...overlay.querySelectorAll('[data-ask-choice]')];
     const dismiss = overlay.querySelector('[data-ask-dismiss]')!;
-    insidePane([overlay.querySelector('.ask-overlay-prompt')!, ...answers, dismiss]);
+    insideBox(bottom.getBoundingClientRect(), [prompt, ...answers, dismiss]);
     for (const target of [...answers, dismiss]) {
-      expect(target.getBoundingClientRect().height).toBeGreaterThanOrEqual(40);
+      expect(target.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }
+
     const user = userEvent.setup({ delay: 5 });
-    await user.click(dismiss);
+    await user.click(answers[1]);
+    await waitForNoOverlay('%0');
+    expect(lastAnswer()).toBe('tok-q:choice:1');
+    await waitFor(() => expect(bottom.getAttribute('data-view')).toBe('tree'), { timeout: 8000 });
+
+    held.adapter!.goTo('question-choices');
+    const reopened = await waitForOverlay('%0');
+    await user.click(reopened.querySelector('[data-ask-dismiss]')!);
     await waitForNoOverlay('%0');
     expect(lastAnswer()).toBe('tok-q:no');
+    await waitFor(() => expect(bottom.getAttribute('data-view')).toBe('tree'), { timeout: 8000 });
   },
 };

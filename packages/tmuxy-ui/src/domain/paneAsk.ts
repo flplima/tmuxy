@@ -247,3 +247,16 @@ const INLINE_MAX_CHARS = 48;
 export function sentTextIsLong(text: string): boolean {
   return text.includes('\n') || text.length > INLINE_MAX_CHARS;
 }
+
+/** Accessible dialog label for a pane question (`AskOverlay` and `PhoneAskSheet`). */
+export function askDialogLabel(ask: SendAsk | QuestionAsk): string {
+  return ask.kind === 'send'
+    ? `${ask.caller} wants to send ${sentText(ask.keys)}. Allow?`
+    : `${ask.caller} asks: ${ask.question}`;
+}
+
+/** Value for `data-ask-selected`: the highlighted answer id, or empty for text questions. */
+export function askSelectedAttr(ask: SendAsk | QuestionAsk, selected: number): string {
+  if (ask.kind === 'send') return SEND_ANSWERS[selected];
+  return ask.text ? '' : String(selected);
+}
