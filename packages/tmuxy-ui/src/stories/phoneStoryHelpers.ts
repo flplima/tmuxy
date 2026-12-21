@@ -75,13 +75,16 @@ export async function phoneGridSettled(root: Element) {
   await waitFor(
     () => {
       const pty = root.querySelector('.phone-pty');
+      const body = root.querySelector('.app-body-phone');
       expect(document.fonts.status).toBe('loaded');
       expect(pty).not.toBeNull();
       const row = getComputedStyle(pty!).getPropertyValue('--line-height-terminal').trim();
+      const rows = body ? getComputedStyle(body).getPropertyValue('--phone-rows').trim() : '';
+      const sample = `${row}x${rows}`;
       const before = seen;
-      seen = row;
+      seen = sample;
       expect(row).not.toBe('');
-      expect(row).toBe(before);
+      expect(sample).toBe(before);
     },
     { timeout: 8000, interval: 100 },
   );

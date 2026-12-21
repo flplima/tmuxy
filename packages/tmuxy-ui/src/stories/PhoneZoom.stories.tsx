@@ -11,7 +11,7 @@ import { TmuxyApp } from '../lib';
 import { FixtureApp, FixtureProvider } from './FixtureHarness';
 import { asFixture } from './fixtures/FixtureAdapter';
 import phoneTwoTabs from './fixtures/gen/phone-two-tabs.json';
-import { box, ctx, doubleTapTerminal, phoneGridSettled } from './phoneStoryHelpers';
+import { box, ctx, doubleTapTerminal, phoneGridSettled, tapAt } from './phoneStoryHelpers';
 import { mockKeyboard } from './keyboardMock';
 import { PHONE_STATUS_HEIGHT } from '../infra/dom/phoneLayout';
 
@@ -61,7 +61,7 @@ export const ZoomShowsEveryRow: Story = {
       story: { inline: false, iframeHeight: 844 },
       description: {
         story:
-          'A double tap zooms the terminal to twice its size, its status line with it, and the bar under the keys moves down to match: the bottom view gives up the room, so every row is on screen at once and the view scrolls sideways only; the key row stays under it. A keyboard coming up cuts the terminal short and it scrolls to keep the cursor’s row in view above the keyboard.',
+          'A double tap zooms the terminal to twice its size, its status line with it, and the bottom sheet gives up its room to match while the key row stays at the bottom; when the doubled picture is taller than the screen, the terminal box scrolls vertically as well as sideways. A keyboard coming up cuts the terminal shorter still and keeps the cursor’s row in view above the keyboard.',
       },
     },
   },
@@ -76,6 +76,8 @@ export const ZoomShowsEveryRow: Story = {
     await phoneGridSettled(canvasElement);
     const before = box(canvasElement.querySelector('.phone-pty .pane-container'));
     const barBefore = box(canvasElement.querySelector('[data-testid="phone-divider"]'));
+    const lowerBefore = box(canvasElement.querySelector('.phone-lower'));
+    const targetRows = ctx().targetRows;
     doubleTapTerminal(canvasElement);
 
     await waitFor(() => {
@@ -84,7 +86,7 @@ export const ZoomShowsEveryRow: Story = {
     });
     await waitFor(() => {
       const bar = box(canvasElement.querySelector('[data-testid="phone-divider"]'));
-      expect(bar.top).toBeGreaterThan(barBefore.top + before.height * 0.9);
+      expect(bar.top).toBeGreaterThanOrEqual(barBefore.top + lowerBefore.height - 1);
       // The status line is part of the picture: twice its size too.
       const line = box(canvasElement.querySelector('.phone-pty .tmux-status-bar'));
       expect(line.height).toBeCloseTo(2 * PHONE_STATUS_HEIGHT, 0);
@@ -92,23 +94,22 @@ export const ZoomShowsEveryRow: Story = {
     const viewport = canvasElement.querySelector('.phone-zoom-viewport') as HTMLElement;
     const term = canvasElement.querySelector('.phone-pty') as HTMLElement;
     await waitFor(() => {
-      // The window's 24 rows, less the pane's header.
       const lines = rows(canvasElement);
       expect(lines.length).toBeGreaterThanOrEqual(23);
       const first = box(lines[0]);
       const last = box(lines[lines.length - 1]);
       expect(last.height).toBeCloseTo(first.height, 0);
-      expect(first.height).toBeGreaterThan(before.height / 24 + 2);
+      expect(first.height).toBeGreaterThan(before.height / targetRows + 2);
       expect(first.top).toBeGreaterThanOrEqual(box(viewport).top - 0.5);
       expect(last.bottom).toBeLessThanOrEqual(box(viewport).bottom + 0.5);
-      expect(last.bottom).toBeLessThanOrEqual(box(canvasElement.querySelector('.key-row')).top);
     });
     expect(viewport.scrollWidth).toBeGreaterThan(viewport.clientWidth + 10);
     expect(viewport.scrollHeight).toBeLessThanOrEqual(viewport.clientHeight + 1);
-    expect(term.scrollHeight).toBeLessThanOrEqual(term.clientHeight + 1);
+    expect(term.scrollHeight).toBeGreaterThan(term.clientHeight + 10);
     expect(box(canvasElement.querySelector('.key-row')).top).toBeGreaterThanOrEqual(
       box(term).bottom - 0.5,
     );
+    expect(box(canvasElement.querySelector('.key-row')).bottom).toBeLessThanOrEqual(844.5);
 
     const putAway = mockKeyboard(canvasElement.querySelector('.app-container')!, KEYBOARD_UPRIGHT);
     try {
@@ -185,5 +186,55 @@ export const ZoomSidewaysWithTheKeyboard: Story = {
     } finally {
       putAway();
     }
+  },
+};
+
+export const DoubleTapZoomsTheTerminal: Story = {
+  parameters: {
+    docs: {
+      story: { inline: false, iframeHeight: 844 },
+      description: {
+        story:
+          'A double tap on the terminal draws it at twice its size in a viewport that scrolls, around the point tapped — the browser’s zoom, not tmux’s: the window keeps its grid and the cell measurement is untouched. A second double tap puts it back.',
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(
+      () => {
+        expect(ctx().phoneLayout).toBe(true);
+        expect(canvasElement.querySelector('.pane-active [role="log"]')).not.toBeNull();
+      },
+      { timeout: 8000 },
+    );
+    const log = canvasElement.querySelector('.pane-active [role="log"]')!;
+    const grid = box(canvasElement.querySelector('.phone-pty .pane-container'));
+    const viewport = canvasElement.querySelector('.phone-zoom-viewport') as HTMLElement;
+    const at = { x: grid.left + grid.width / 2, y: grid.top + grid.height / 2 };
+
+    tapAt(log, at.x, at.y);
+    tapAt(log, at.x + 2, at.y + 2);
+    await waitFor(() => {
+      expect(canvasElement.querySelector('.phone-pty.is-zoomed')).not.toBeNull();
+      expect(box(canvasElement.querySelector('.phone-pty .pane-container')).width).toBeCloseTo(
+        grid.width * 2,
+        0,
+      );
+      expect(viewport.scrollWidth).toBeGreaterThan(viewport.clientWidth + 10);
+      expect(viewport.scrollLeft).toBeGreaterThan(50);
+    });
+    expect(ctx().targetCols).toBe(80);
+    expect(box(viewport).width).toBeCloseTo(grid.width, 0);
+
+    tapAt(log, at.x, at.y);
+    tapAt(log, at.x + 2, at.y + 2);
+    await waitFor(() => {
+      expect(canvasElement.querySelector('.phone-pty.is-zoomed')).toBeNull();
+      expect(box(canvasElement.querySelector('.phone-pty .pane-container')).width).toBeCloseTo(
+        grid.width,
+        0,
+      );
+      expect(viewport.scrollLeft).toBe(0);
+    });
   },
 };

@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   EDGE_RESISTANCE,
   neighborSide,
   neighborView,
   releaseBottomSlide,
   trackOffset,
+  watchDetachedTouch,
 } from '../bottomSlide';
 import { SWIPE_SETTLE_MAX_MS, SWIPE_SETTLE_MIN_MS } from '../../../machines/gestures/gestures';
 
@@ -90,5 +91,35 @@ describe('releaseBottomSlide', () => {
     const far = releaseBottomSlide(VIEWS, 'tree', -120, -0.6, width).settleMs;
     const near = releaseBottomSlide(VIEWS, 'tree', -360, -0.6, width).settleMs;
     expect(near).toBeLessThan(far);
+  });
+});
+
+describe('watchDetachedTouch', () => {
+  it('forwards touchmove/touchend/touchcancel only after the target detaches, until stopped', () => {
+    const el = document.createElement('div');
+    document.body.appendChild(el);
+    const onMove = vi.fn();
+    const onEnd = vi.fn();
+    const stop = watchDetachedTouch(el, onMove, onEnd);
+
+    // While still connected, events bubble normally so the fallback stays quiet.
+    el.dispatchEvent(new Event('touchmove'));
+    el.dispatchEvent(new Event('touchend'));
+    expect(onMove).not.toHaveBeenCalled();
+    expect(onEnd).not.toHaveBeenCalled();
+
+    // Once detached (e.g. a dock terminal row removed mid-swipe), follow-ups still deliver.
+    el.remove();
+    el.dispatchEvent(new Event('touchmove'));
+    el.dispatchEvent(new Event('touchend'));
+    el.dispatchEvent(new Event('touchcancel'));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onEnd).toHaveBeenCalledTimes(2);
+
+    stop();
+    el.dispatchEvent(new Event('touchmove'));
+    el.dispatchEvent(new Event('touchend'));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onEnd).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,9 +1,10 @@
 /**
- * A theme that pads its panes, on a phone (390px): the window stays 80 × 24
- * and the cell is cut narrower for the padding, so the text keeps the theme's
- * room inside its card, as on a desktop; and the side pane's text keeps it
- * from the view's edges. With no padding there, charmmy's prompt sat on its
- * card's 2px ring, and the side pane's first row on the tab bar's line.
+ * A theme that pads its panes, on a phone (390px): the window keeps its 80
+ * columns (and portrait row count) and the cell is cut narrower for the
+ * padding, so the text keeps the theme's room inside its card, as on a
+ * desktop; and the side pane's text keeps it from the view's edges. With no
+ * padding there, charmmy's prompt sat on its card's 2px ring, and the side
+ * pane's first row on the tab bar's line.
  */
 
 const { PHONE, phoneContext, boxOf, waitForPhoneGrid, tapText } = require('./helpers/phone');
@@ -91,13 +92,13 @@ describeE2E(
       if (ctx.page) await pickThemeOnPhone(ctx.page, 'Default', 'default');
     }, ctx.hookTimeout);
 
-    test('in charmmy the pane keeps its 80 × 24 and its text the theme room inside the card, and the side pane its text off the view edges', async () => {
+    test('in charmmy the pane keeps its 80 columns and its text the theme room inside the card, and the side pane its text off the view edges', async () => {
       await ctx.setupPage();
       await waitForPhoneGrid(ctx.page);
       const tab = await ctx.page.evaluate(() => window.app.view().activeTabId);
       await pickThemeOnPhone(ctx.page, 'Charmmy', 'charmmy');
       // 1. The card's text: 8px and more from the card on every side, the
-      //    grid on screen, and tmux's window the phone's 80 × 24 still.
+      //    grid on screen, and tmux's window at 80 columns still.
       const card = await waitForCondition(
         ctx.page,
         async () => {
@@ -123,7 +124,8 @@ describeE2E(
       );
       expect(Math.abs(card.left - card.right)).toBeLessThanOrEqual(1);
       const win = tmuxWindow(tab);
-      expect([win.width, win.height]).toEqual([80, 24]);
+      expect(win.width).toBe(80);
+      expect(win.height).toBeGreaterThan(30);
 
       // 2. The side pane: its text 8px in from the view's edges.
       await tapText(ctx.page, '.phone-tab', 'Side pane');

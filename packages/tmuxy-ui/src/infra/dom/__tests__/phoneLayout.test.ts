@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PHONE_BOTTOM_FRACTION,
+  PHONE_BOTTOM_MAX,
+  PHONE_BOTTOM_MIN,
   PHONE_COLS,
   PHONE_LANDSCAPE_KEYS,
+  PHONE_PORTRAIT_KEYS,
   PHONE_ROWS,
   PHONE_SIDE_MIN,
   PHONE_STATUS_HEIGHT,
   phoneCell,
   phoneGridSize,
   phoneLandscapeCell,
+  phonePortraitRows,
   phoneStatusHeight,
 } from '../phoneLayout';
 import { PHONE_CONTAINER_PADDING } from '../../../constants/layout';
@@ -153,5 +158,89 @@ describe('phoneStatusHeight', () => {
       PHONE_CONTAINER_PADDING + PHONE_LANDSCAPE_KEYS + phoneStatusHeight(cell.fontSize);
     expect(cell.cellGap).toBe(0);
     expect(cell.rowHeight * 24 + chrome).toBeLessThanOrEqual(790);
+  });
+});
+
+describe('phonePortraitRows', () => {
+  const STRIP = 30;
+  const geometry = (width: number, height: number, fontPx = 15, keyRow = true, roomHeight = 0) => {
+    const bodyHeight = height - STRIP;
+    const grid = phoneGridSize(fontPx);
+    const cell = phoneCell(width - 2 * PHONE_CONTAINER_PADDING, 0.6, grid.cols);
+    const rows = phonePortraitRows(bodyHeight, cell, keyRow, roomHeight);
+    const status = phoneStatusHeight(cell.fontSize);
+    const ptyHeight = rows * cell.rowHeight + PHONE_CONTAINER_PADDING + roomHeight + status;
+    const keys = keyRow ? PHONE_PORTRAIT_KEYS : 0;
+    const lowerHeight = bodyHeight - ptyHeight - keys;
+    return { grid, cell, rows, ptyHeight, lowerHeight, bodyHeight };
+  };
+
+  it('gives a 390x844 phone most of the screen while keeping a compact bottom sheet', () => {
+    const g = geometry(390, 844);
+    expect(g.rows).toBeGreaterThanOrEqual(38);
+    expect(g.rows).toBeLessThanOrEqual(44);
+    expect(g.ptyHeight / 844).toBeGreaterThan(0.55);
+    expect(g.lowerHeight).toBeGreaterThanOrEqual(PHONE_BOTTOM_MIN);
+    expect(g.lowerHeight / 844).toBeLessThan(0.32);
+    expect(g.cell.cellWidth * g.grid.cols).toBeCloseTo(390 - 2 * PHONE_CONTAINER_PADDING, 6);
+  });
+
+  it('keeps the bottom sheet at least PHONE_BOTTOM_MIN on a shorter 375x667 phone', () => {
+    const g = geometry(375, 667);
+    expect(g.rows).toBeGreaterThanOrEqual(30);
+    expect(g.ptyHeight / 667).toBeGreaterThan(0.55);
+    expect(g.lowerHeight).toBeGreaterThanOrEqual(PHONE_BOTTOM_MIN);
+    expect(g.lowerHeight).toBeLessThan(PHONE_BOTTOM_MIN + g.cell.rowHeight);
+  });
+
+  it('scales cleanly on a taller 430x932 phone', () => {
+    const g = geometry(430, 932);
+    const reserve = Math.round(g.bodyHeight * PHONE_BOTTOM_FRACTION);
+    expect(g.rows).toBeGreaterThanOrEqual(38);
+    expect(g.ptyHeight / 932).toBeGreaterThan(0.58);
+    expect(g.lowerHeight).toBeGreaterThanOrEqual(reserve);
+    expect(g.lowerHeight).toBeLessThan(reserve + g.cell.rowHeight);
+  });
+
+  it('caps the bottom sheet reserve at PHONE_BOTTOM_MAX on an 820x1180 tablet upright', () => {
+    const g = geometry(820, 1180);
+    expect(g.rows).toBeGreaterThanOrEqual(28);
+    expect(g.ptyHeight / 1180).toBeGreaterThan(0.65);
+    expect(g.lowerHeight).toBeGreaterThanOrEqual(PHONE_BOTTOM_MAX);
+    expect(g.lowerHeight).toBeLessThan(PHONE_BOTTOM_MAX + g.cell.rowHeight);
+  });
+
+  it('clamps rows on very short or very tall screens', () => {
+    const cell = phoneCell(382, 0.6);
+    expect(phonePortraitRows(300, cell)).toBe(12);
+    expect(phonePortraitRows(2000, { fontSize: 6, rowHeight: 10 })).toBe(64);
+    expect(phonePortraitRows(0, cell)).toBe(PHONE_ROWS);
+    expect(phonePortraitRows(814, { fontSize: 8, rowHeight: 0 })).toBe(PHONE_ROWS);
+  });
+
+  it('fits fewer rows as terminal text grows, preserving the bottom sheet height', () => {
+    const normal = geometry(390, 844, 15);
+    const bigger = geometry(390, 844, 20);
+    expect(bigger.rows).toBeLessThan(normal.rows);
+    expect(bigger.cell.rowHeight).toBeGreaterThan(normal.cell.rowHeight);
+    expect(bigger.lowerHeight).toBeGreaterThanOrEqual(
+      Math.round(bigger.bodyHeight * PHONE_BOTTOM_FRACTION),
+    );
+  });
+
+  it('gives the key row height to the terminal when the key row is empty', () => {
+    const withKeys = geometry(390, 844, 15, true);
+    const withoutKeys = geometry(390, 844, 15, false);
+    expect(withoutKeys.rows).toBeGreaterThan(withKeys.rows);
+    expect(withoutKeys.lowerHeight).toBeGreaterThanOrEqual(PHONE_BOTTOM_MIN);
+  });
+
+  it('accounts for vertical theme padding room', () => {
+    const plain = geometry(390, 844, 15, true, 0);
+    const padded = geometry(390, 844, 15, true, 32);
+    expect(padded.rows).toBeLessThan(plain.rows);
+    expect(padded.lowerHeight).toBeGreaterThanOrEqual(
+      Math.round(padded.bodyHeight * PHONE_BOTTOM_FRACTION),
+    );
   });
 });

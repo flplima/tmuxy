@@ -29,6 +29,7 @@ import {
   neighborView,
   releaseBottomSlide,
   trackOffset,
+  watchDetachedTouch,
   type NeighborSide,
 } from './bottomSlide';
 import { decideIntent, releaseSpeed, type TouchIntent, type TouchPoint } from './touchGesture';
@@ -47,9 +48,15 @@ function useBottomSlide(ids: readonly string[], view: string, disabled: boolean)
   const dxRef = useRef(0);
   const samplesRef = useRef<TouchPoint[]>([]);
   const settleTimerRef = useRef<number | null>(null);
+  const stopTargetWatchRef = useRef<(() => void) | null>(null);
   // The neighbour is mounted only while a slide lasts.
   const [neighbor, setNeighbor] = useState<NeighborSide | null>(null);
   const [settling, setSettling] = useState(false);
+
+  const stopTargetWatch = useCallback(() => {
+    stopTargetWatchRef.current?.();
+    stopTargetWatchRef.current = null;
+  }, []);
 
   const moveTrack = (dx: number, transition: string) => {
     const track = trackRef.current;
@@ -64,50 +71,25 @@ function useBottomSlide(ids: readonly string[], view: string, disabled: boolean)
       window.clearTimeout(settleTimerRef.current);
       settleTimerRef.current = null;
     }
+    stopTargetWatch();
     startRef.current = null;
     setNeighbor(null);
     setSettling(false);
-  }, [disabled]);
+  }, [disabled, stopTargetWatch]);
 
   useEffect(
     () => () => {
+      stopTargetWatch();
       if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
     },
-    [],
+    [stopTargetWatch],
   );
 
-  // Travel that is not mostly sideways is left to the view's scroll or the
-  // pane's own gestures. A finger that lands while a release is still
-  // settling starts nothing: the settle is short.
-  const onTouchStart = useCallback(
-    (e: React.TouchEvent) => {
-      const t = e.touches[0];
-      const onTabs = (e.target as Element | null)?.closest?.('.phone-tabs');
-      if (disabled || !t || e.touches.length !== 1 || settling || onTabs) {
-        // A second finger makes it the browser's pinch: a slide begun goes back.
-        if (startRef.current && intentRef.current === 'swipe') {
-          moveTrack(0, 'none');
-          setNeighbor(null);
-        }
-        startRef.current = null;
-        return;
-      }
-      const start = { x: t.clientX, y: t.clientY, t: e.timeStamp };
-      startRef.current = start;
-      intentRef.current = 'undecided';
-      widthRef.current = e.currentTarget.getBoundingClientRect().width;
-      dxRef.current = 0;
-      samplesRef.current = [start];
-    },
-    [disabled, settling],
-  );
-
-  const onTouchMove = useCallback(
-    (e: React.TouchEvent) => {
+  const handleMove = useCallback(
+    (t: { clientX: number; clientY: number } | undefined, timeStamp: number) => {
       const start = startRef.current;
-      const t = e.touches[0];
       if (!start || !t) return;
-      const now = { x: t.clientX, y: t.clientY, t: e.timeStamp };
+      const now = { x: t.clientX, y: t.clientY, t: timeStamp };
       if (intentRef.current === 'undecided') intentRef.current = decideIntent(start, now, true);
       if (intentRef.current !== 'swipe') return;
       const dx = now.x - start.x;
@@ -121,12 +103,12 @@ function useBottomSlide(ids: readonly string[], view: string, disabled: boolean)
     [ids, view],
   );
 
-  const onTouchEnd = useCallback(
-    (e: React.TouchEvent) => {
+  const handleEnd = useCallback(
+    (t: { clientX: number } | undefined) => {
+      stopTargetWatch();
       const start = startRef.current;
       startRef.current = null;
       if (!start || intentRef.current !== 'swipe') return;
-      const t = e.changedTouches[0];
       const dx = t ? t.clientX - start.x : dxRef.current;
       const { target, next, settleMs } = releaseBottomSlide(
         ids,
@@ -146,7 +128,55 @@ function useBottomSlide(ids: readonly string[], view: string, disabled: boolean)
         setSettling(false);
       }, settleMs);
     },
-    [send, ids, view],
+    [send, ids, view, stopTargetWatch],
+  );
+
+  const moveRef = useRef(handleMove);
+  moveRef.current = handleMove;
+  const endRef = useRef(handleEnd);
+  endRef.current = handleEnd;
+
+  // Travel that is not mostly sideways is left to the view's scroll or the
+  // pane's own gestures. A finger that lands while a release is still
+  // settling starts nothing: the settle is short.
+  const onTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      const t = e.touches[0];
+      const onTabs = (e.target as Element | null)?.closest?.('.phone-tabs');
+      if (disabled || !t || e.touches.length !== 1 || settling || onTabs) {
+        // A second finger makes it the browser's pinch: a slide begun goes back.
+        if (startRef.current && intentRef.current === 'swipe') {
+          moveTrack(0, 'none');
+          setNeighbor(null);
+        }
+        stopTargetWatch();
+        startRef.current = null;
+        return;
+      }
+      const start = { x: t.clientX, y: t.clientY, t: e.timeStamp };
+      startRef.current = start;
+      intentRef.current = 'undecided';
+      widthRef.current = e.currentTarget.getBoundingClientRect().width;
+      dxRef.current = 0;
+      samplesRef.current = [start];
+      stopTargetWatch();
+      stopTargetWatchRef.current = watchDetachedTouch(
+        e.target,
+        (ev) => moveRef.current(ev.touches[0], ev.timeStamp),
+        (ev) => endRef.current(ev.changedTouches[0]),
+      );
+    },
+    [disabled, settling, stopTargetWatch],
+  );
+
+  const onTouchMove = useCallback(
+    (e: React.TouchEvent) => handleMove(e.touches[0], e.timeStamp),
+    [handleMove],
+  );
+
+  const onTouchEnd = useCallback(
+    (e: React.TouchEvent) => handleEnd(e.changedTouches[0]),
+    [handleEnd],
   );
 
   const touchHandlers = disabled

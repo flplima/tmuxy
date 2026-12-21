@@ -384,8 +384,9 @@ export function selectPhoneLandscape(context: AppMachineContext): boolean {
 }
 
 /**
- * The phone's grid size (cols and rows): 80 x 24 at the default text size,
- * fitting fewer cells as the terminal text size grows.
+ * The phone's grid size (cols and rows): 80 x 24 at the default text size
+ * (landscape, and the fallback before portrait rows are measured), fitting
+ * fewer cells as the terminal text size grows.
  */
 export const selectPhoneGridSize = createMemoizedSelector(
   (context: AppMachineContext) => [context.baseFontSize, context.terminalFontOffset] as const,

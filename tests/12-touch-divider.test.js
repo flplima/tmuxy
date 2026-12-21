@@ -144,7 +144,7 @@ describeE2E(
       //    top-left corner, tmux's line at the grid's scale; the keys under it,
       //    the bottom view 150px shorter.
       await dragBar(150);
-      await until((s) => zoomOf(s) > 1.3 && s.bar.top > rest.bar.top + 140, 'the drag to zoom');
+      await until((s) => zoomOf(s) > 1.2 && s.bar.top > rest.bar.top + 140, 'the drag to zoom');
       const zoomed = state;
       const zoom = zoomOf(zoomed);
       expect(zoomed.grid.left).toBeCloseTo(rest.grid.left, 0);

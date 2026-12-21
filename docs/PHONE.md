@@ -10,12 +10,12 @@ E2E suites are `tests/12-touch*.test.js` ([TESTS-E2E.md](TESTS-E2E.md)).
 +--------------------------+     +-----------------------------------+
 | tabs           + [all]   |     | tabs                     + [all]  |
 +--------------------------+     +--------+----------------+--------+
-| panes (80 x 24)          |     | menu   | panes (80 x 24)| side   |
+| panes (80 x N)           |     | menu   | panes (80 x 24)| side   |
 | tmux status line         |     | tree   | status line    | pane   |
 | keys 6 x 2               |     |        |                |        |
 +--------------------------+     +--------+----------------+--------+
 /          ====            \     | keys 12 x 1                       |
-| sheet, handle on top     |     +-----------------------------------+
+| compact sheet (~28%)     |     +-----------------------------------+
 | Menu | Tree | Side pane  |
 | the view in front        |
 +--------------------------+
@@ -23,7 +23,7 @@ E2E suites are `tests/12-touch*.test.js` ([TESTS-E2E.md](TESTS-E2E.md)).
 
 ## Layout
 
-On a phone (`(pointer: coarse), (max-width: 600px)`, or the `phoneLayout` config override a story uses) the size actor sends `SET_PHONE_LAYOUT` and the machine fixes every `SET_TARGET_SIZE` at 80 × 24: the window is never sized to the screen. Instead the cell shrinks until 80 columns span the pane container exactly (`infra/dom/phoneLayout.ts`), which on a phone has 4px of padding each side so the grid's outer borders stay on screen; `SET_CHAR_SIZE` carries the grid's own font size, which `App.tsx` scopes to the terminal so the chrome keeps its size. The layout is then the desktop's tab strip along the top, the terminal under it with tmux's line in the chrome's type (the host at the left edge, the session at the right, a mode's chip alone in a mode), and under that, in order, the key row and the bottom view as a sheet with its handle — a section each below.
+On a phone (`(pointer: coarse), (max-width: 600px)`, or the `phoneLayout` config override a story uses) the size actor sends `SET_PHONE_LAYOUT` and fixes columns at 80 (scaling inversely with terminal text size, `phoneGridSize` in `infra/dom/phoneLayout.ts`), shrinking the cell until those columns span the pane container exactly — which on a phone has 4px of padding each side so the grid's outer borders stay on screen; `SET_CHAR_SIZE` carries the grid's own font size, which `App.tsx` scopes to the terminal so the chrome keeps its size. Held sideways, rows are fixed at 24 (the classic 80 × 24 grid) and the cell is cut from the app body's height. Upright, `phonePortraitRows` computes how many terminal rows fit in the keyboard-free app-body height above the key row (two rows of 32px, or zero when `phone.keys` is empty), the status line, any theme padding room, and a compact resting bottom sheet targeting 28% of the app-body height clamped to 180–260px (clamped to 12–64 rows). Because it reads the keyboard-free height tracked by `sizeActor`, raising the virtual keyboard never shrinks `targetRows` or triggers a tmux reflow. On a 390 × 844 phone this gives the terminal roughly 38–42 rows (~58–61% of the screen) and rests the bottom sheet around 228–240px (~27–28%). The layout is then the desktop's tab strip along the top, the terminal under it with tmux's line in the chrome's type (the host at the left edge, the session at the right, a mode's chip alone in a mode), and under that, in order, the key row and the bottom view as a sheet with its handle — a section each below.
 
 ### The tab strip
 
@@ -63,4 +63,4 @@ The status line under the terminal is the desktop's — the hints at the left, t
 
 ## The keyboard
 
-A phone's keyboard covers the page rather than resizing it, so the app follows the visual viewport (`components/phone/usePhoneViewport.ts`): the bottom view gives way first (while the dock has the keyboard, the terminal folds away instead, the keys staying), then the terminal is cut short and scrolled to keep the cursor's row in view; the type never shrinks for a keyboard. A phone on a session shared with a desktop client shrinks that client's window to 80 × 24 too, as any smaller client does.
+A phone's keyboard covers the page rather than resizing it, so the app follows the visual viewport (`components/phone/usePhoneViewport.ts`): the bottom view gives way first (while the dock has the keyboard, the terminal folds away instead, the keys staying), then the terminal is cut short and scrolled to keep the cursor's row in view; neither the type nor the requested row count shrinks for a keyboard. A phone on a session shared with a desktop client shrinks that client's window to the phone's grid too, as any smaller client does.

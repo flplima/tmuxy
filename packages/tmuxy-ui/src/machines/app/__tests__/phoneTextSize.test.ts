@@ -4,7 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { recorder, startApp } from '../../../test/app';
 import { createSizeActor } from '../../actors/sizeActor';
-import { phoneGridSize, rootFontPx } from '../../../infra/dom/phoneLayout';
+import {
+  phoneCell,
+  phoneGridSize,
+  phonePortraitRows,
+  rootFontPx,
+} from '../../../infra/dom/phoneLayout';
 import { selectPhoneGridSize } from '../../selectors/layout';
 import { modelPane, modelWindow } from '../../../test/model';
 import { pid, wid } from '../../../test/wire';
@@ -68,7 +73,8 @@ function mountPhoneApp() {
     actors: { tmuxActor: tmux.logic, sizeActor },
   });
   actor.send({ type: 'OBSERVE_CONTAINER', element: container });
-  const [containerObserver] = RecordingObserver.live;
+  const [containerObserver, bodyObserver] = [...RecordingObserver.live];
+  bodyObserver.report(390, 814);
   containerObserver.report(382, 300);
 
   const clientSizes = () =>
@@ -82,39 +88,48 @@ function mountPhoneApp() {
 describe('phone terminal text size', () => {
   it('enlarges terminal cells and shrinks tmux columns for both Make Text Bigger and Make Terminal Text Bigger', () => {
     const { actor, clientSizes } = mountPhoneApp();
+    const expectedPortrait = (fontPx: number) => {
+      const cols = phoneGridSize(fontPx).cols;
+      return { cols, rows: phonePortraitRows(814, phoneCell(382, 0.6, cols)) };
+    };
+    const normal = expectedPortrait(15);
     const initial = actor.getSnapshot().context;
-    expect(initial.targetCols).toBe(80);
-    expect(initial.targetRows).toBe(24);
+    expect(initial.targetCols).toBe(normal.cols);
+    expect(initial.targetRows).toBe(normal.rows);
     expect(selectPhoneGridSize(initial)).toEqual({ cols: 80, rows: 24 });
     const initialFont = initial.gridFontSize!;
     const initialCellWidth = initial.charWidth;
 
     for (let i = 0; i < 5; i++) actor.send({ type: 'INCREASE_FONT_SIZE' });
     const bigger = actor.getSnapshot().context;
+    const biggerTarget = expectedPortrait(20);
     expect(bigger.baseFontSize).toBe(20);
-    expect(bigger.targetCols).toBe(phoneGridSize(20).cols);
+    expect(bigger.targetCols).toBe(biggerTarget.cols);
     expect(bigger.targetCols).toBeLessThan(80);
-    expect(bigger.targetRows).toBe(phoneGridSize(20).rows);
+    expect(bigger.targetRows).toBe(biggerTarget.rows);
+    expect(bigger.targetRows).toBeLessThan(normal.rows);
     expect(selectPhoneGridSize(bigger)).toEqual(phoneGridSize(20));
     expect(bigger.gridFontSize!).toBeGreaterThan(initialFont);
     expect(bigger.charWidth).toBeGreaterThan(initialCellWidth);
-    expect(clientSizes().slice(-1)[0]).toEqual(phoneGridSize(20));
+    expect(clientSizes().slice(-1)[0]).toEqual(biggerTarget);
 
     actor.send({ type: 'RESET_FONT_SIZE' });
     const reset = actor.getSnapshot().context;
-    expect(reset.targetCols).toBe(80);
-    expect(reset.targetRows).toBe(24);
+    expect(reset.targetCols).toBe(normal.cols);
+    expect(reset.targetRows).toBe(normal.rows);
     expect(reset.gridFontSize).toBe(initialFont);
 
     for (let i = 0; i < 4; i++) actor.send({ type: 'INCREASE_TERMINAL_FONT_SIZE' });
     const termBigger = actor.getSnapshot().context;
+    const termBiggerTarget = expectedPortrait(19);
     expect(termBigger.baseFontSize).toBe(15);
     expect(termBigger.terminalFontOffset).toBe(4);
-    expect(termBigger.targetCols).toBe(phoneGridSize(19).cols);
+    expect(termBigger.targetCols).toBe(termBiggerTarget.cols);
     expect(termBigger.targetCols).toBeLessThan(80);
+    expect(termBigger.targetRows).toBe(termBiggerTarget.rows);
     expect(termBigger.gridFontSize!).toBeGreaterThan(initialFont);
     expect(termBigger.charWidth).toBeGreaterThan(initialCellWidth);
-    expect(clientSizes().slice(-1)[0]).toEqual(phoneGridSize(19));
+    expect(clientSizes().slice(-1)[0]).toEqual(termBiggerTarget);
 
     actor.stop();
   });

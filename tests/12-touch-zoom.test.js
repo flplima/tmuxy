@@ -90,6 +90,15 @@ describeE2E(
       await waitForPhoneGrid(ctx.page);
       const before = await boxOf(ctx.page, '.phone-pty .pane-container');
       const barBefore = await boxOf(ctx.page, '[data-testid="phone-divider"]');
+      const lowerBefore = await boxOf(ctx.page, '.phone-lower');
+      const targetRows = await ctx.page.evaluate(() =>
+        parseInt(
+          getComputedStyle(document.querySelector('.app-body-phone')).getPropertyValue(
+            '--phone-rows',
+          ),
+          10,
+        ),
+      );
 
       await toggleZoom(ctx.page, true);
       const zoomed = await ctx.page.evaluate(() => {
@@ -109,17 +118,17 @@ describeE2E(
           termUpright: term.scrollHeight - term.clientHeight,
         };
       });
-      // The bar follows the zoom: down by the room the terminal took.
-      expect(zoomed.bar.top).toBeGreaterThan(barBefore.top + before.height * 0.9);
+      // The bar follows the zoom: the bottom view gives up its room and the
+      // doubled terminal scrolls both ways when it outgrows the screen.
+      expect(zoomed.bar.top).toBeGreaterThanOrEqual(barBefore.top + lowerBefore.height - 1);
       expect(zoomed.bar.top).toBeGreaterThanOrEqual(zoomed.keys.bottom - 0.5);
-      expect(zoomed.lines).toBeGreaterThanOrEqual(23);
-      expect(zoomed.first.height).toBeGreaterThan(before.height / 24 + 2);
+      expect(zoomed.lines).toBeGreaterThanOrEqual(targetRows - 1);
+      expect(zoomed.first.height).toBeGreaterThan(before.height / targetRows + 2);
       expect(zoomed.last.bottom).toBeLessThanOrEqual(zoomed.viewport.bottom + 0.5);
-      expect(zoomed.last.bottom).toBeLessThanOrEqual(zoomed.keys.top + 0.5);
       expect(zoomed.keys.bottom).toBeLessThanOrEqual(PHONE.height + 0.5);
       expect(zoomed.sideways).toBeGreaterThan(10);
       expect(zoomed.upright).toBeLessThanOrEqual(1);
-      expect(zoomed.termUpright).toBeLessThanOrEqual(1);
+      expect(zoomed.termUpright).toBeGreaterThan(10);
 
       // The keyboard comes up: a few lines typed, and the row being typed on
       // stays in view above it, the keys too.

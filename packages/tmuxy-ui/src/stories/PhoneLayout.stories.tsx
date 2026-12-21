@@ -13,8 +13,8 @@ import { TmuxyApp } from '../lib';
 import { FixtureApp, FixtureProvider } from './FixtureHarness';
 import { asFixture } from './fixtures/FixtureAdapter';
 import phoneTwoTabs from './fixtures/gen/phone-two-tabs.json';
-import { box, ctx, expectHairlines, tapAt } from './phoneStoryHelpers';
-import { PHONE_LANDSCAPE_KEYS, PHONE_SIDE_MIN } from '../infra/dom/phoneLayout';
+import { box, ctx, expectHairlines } from './phoneStoryHelpers';
+import { PHONE_BOTTOM_MIN, PHONE_LANDSCAPE_KEYS, PHONE_SIDE_MIN } from '../infra/dom/phoneLayout';
 
 const meta: Meta<typeof FixtureApp> = {
   title: 'Mocked App/Phone Layout',
@@ -53,7 +53,7 @@ export const PhoneKeyboardDown: Story = {
       story: { inline: false, iframeHeight: 844 },
       description: {
         story:
-          'The desktop’s tab strip along the top, both tabs on it, with + and the all-tabs button but no sidebar toggles, app menu or latency badge; the terminal right under it, and the tree under the keys lists the same tabs. The terminal is asked for at 80 × 24 and drawn at the cell that fits 80 columns across the screen, edge to edge; tmux’s line sits under it as row 25, as wide. ctrl latches on one tap, locks on a second and lets go on a third; the tree lists both tabs below the keys.',
+          'The desktop’s tab strip along the top, both tabs on it, with + and the all-tabs button but no sidebar toggles, app menu or latency badge; the terminal right under it, and the tree under the keys lists the same tabs. Upright, the terminal keeps 80 columns edge to edge and asks for as many rows as fill most of the screen while keeping the resting bottom sheet compact; tmux’s line sits right under it, as wide. ctrl latches on one tap, locks on a second and lets go on a third; the tree lists both tabs below the keys.',
       },
     },
   },
@@ -97,12 +97,18 @@ export const PhoneKeyboardDown: Story = {
     }
 
     // 80 columns span the screen less 4px of padding each side (the grid's
-    // outer borders).
+    // outer borders), and upright rows fill most of the screen while keeping
+    // the resting bottom sheet compact.
     await waitFor(
       () => {
         expect(ctx().targetCols).toBe(80);
-        expect(ctx().targetRows).toBe(24);
+        expect(ctx().targetRows).toBeGreaterThan(30);
         const screen = box(canvasElement.querySelector('.app-container'));
+        const pty = box(canvasElement.querySelector('.phone-pty'));
+        const lower = box(canvasElement.querySelector('.phone-lower'));
+        expect(pty.height / screen.height).toBeGreaterThan(0.5);
+        expect(lower.height / screen.height).toBeLessThan(0.35);
+        expect(lower.height).toBeGreaterThanOrEqual(PHONE_BOTTOM_MIN);
         const layout = box(canvasElement.querySelector('.phone-pty .pane-layout'));
         expect(80 * ctx().charWidth).toBeCloseTo(screen.width - 8, 1);
         expect(layout.left).toBeCloseTo(screen.left + 4, 1);
@@ -305,56 +311,6 @@ export const LandscapeAndTheKeyboard: Story = {
     expect(box(canvasElement.querySelector('.key-row')).bottom).toBeLessThanOrEqual(
       box(frame).bottom + 0.5,
     );
-  },
-};
-
-export const DoubleTapZoomsTheTerminal: Story = {
-  parameters: {
-    docs: {
-      story: { inline: false, iframeHeight: 844 },
-      description: {
-        story:
-          'A double tap on the terminal draws it at twice its size in a viewport that scrolls, around the point tapped — the browser’s zoom, not tmux’s: the window stays 80 × 24 and the cell measurement is untouched. A second double tap puts it back.',
-      },
-    },
-  },
-  play: async ({ canvasElement }) => {
-    await waitFor(
-      () => {
-        expect(ctx().phoneLayout).toBe(true);
-        expect(canvasElement.querySelector('.pane-active [role="log"]')).not.toBeNull();
-      },
-      { timeout: 8000 },
-    );
-    const log = canvasElement.querySelector('.pane-active [role="log"]')!;
-    const grid = box(canvasElement.querySelector('.phone-pty .pane-container'));
-    const viewport = canvasElement.querySelector('.phone-zoom-viewport') as HTMLElement;
-    const at = { x: grid.left + grid.width / 2, y: grid.top + grid.height / 2 };
-
-    tapAt(log, at.x, at.y);
-    tapAt(log, at.x + 2, at.y + 2);
-    await waitFor(() => {
-      expect(canvasElement.querySelector('.phone-pty.is-zoomed')).not.toBeNull();
-      expect(box(canvasElement.querySelector('.phone-pty .pane-container')).width).toBeCloseTo(
-        grid.width * 2,
-        0,
-      );
-      expect(viewport.scrollWidth).toBeGreaterThan(viewport.clientWidth + 10);
-      expect(viewport.scrollLeft).toBeGreaterThan(50);
-    });
-    expect(ctx().targetCols).toBe(80);
-    expect(box(viewport).width).toBeCloseTo(grid.width, 0);
-
-    tapAt(log, at.x, at.y);
-    tapAt(log, at.x + 2, at.y + 2);
-    await waitFor(() => {
-      expect(canvasElement.querySelector('.phone-pty.is-zoomed')).toBeNull();
-      expect(box(canvasElement.querySelector('.phone-pty .pane-container')).width).toBeCloseTo(
-        grid.width,
-        0,
-      );
-      expect(viewport.scrollLeft).toBe(0);
-    });
   },
 };
 

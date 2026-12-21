@@ -1,6 +1,6 @@
 import { assign, raise, sendTo } from 'xstate';
 import { act, assignCtx, type Ctx, type EnqueueAction } from '../actionTypes';
-import { phoneGridSize } from '../../../infra/dom/phoneLayout';
+import { clampPhonePortraitRows, phoneGridSize } from '../../../infra/dom/phoneLayout';
 import { terminalFontSize } from '../../../infra/fontSizeManager';
 import { fittedGridCell, releaseKeyboard } from '../helpers';
 import { selectSidebarFocusable } from '../../selectors/panesAndSidebars';
@@ -128,11 +128,19 @@ export function fetchState(
  * domain/gridFit.ts); else the `measured` one.
  */
 function askedSize(
-  context: Pick<Ctx, 'phoneLayout' | 'sizePolicy' | 'baseFontSize' | 'terminalFontOffset'>,
+  context: Pick<
+    Ctx,
+    'phoneLayout' | 'phoneLandscape' | 'sizePolicy' | 'baseFontSize' | 'terminalFontOffset'
+  >,
   measured: { cols: number; rows: number },
 ): { cols: number; rows: number } {
   if (context.phoneLayout) {
-    return phoneGridSize(terminalFontSize(context.baseFontSize, context.terminalFontOffset));
+    const grid = phoneGridSize(terminalFontSize(context.baseFontSize, context.terminalFontOffset));
+    if (context.phoneLandscape) return grid;
+    return {
+      cols: grid.cols,
+      rows: clampPhonePortraitRows(measured.rows > 0 ? measured.rows : grid.rows),
+    };
   }
   return fixedGridSize(context.sizePolicy) ?? { cols: measured.cols, rows: measured.rows };
 }

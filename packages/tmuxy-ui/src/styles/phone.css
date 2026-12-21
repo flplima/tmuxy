@@ -229,8 +229,10 @@
 }
 
 /* The terminal at the phone's cell (App.tsx scopes the type to it): one
-   picture of 24 rows of grid and tmux's status line under them. The 80
-   columns are cut from the screen's width less 4px of padding each side —
+   picture of `--phone-rows` rows of grid and tmux's status line under them
+   (24 rows held sideways; upright, as many rows as fit above the keys and a
+   compact resting bottom sheet). The 80 columns are cut from the screen's
+   width less 4px of padding each side —
    the grid's outer borders are drawn half a cell outside the panes, and with
    no padding they were off the screen (the same 4px below), and less the
    room a theme's inner pane padding takes (--phone-grid-room-y below, and
