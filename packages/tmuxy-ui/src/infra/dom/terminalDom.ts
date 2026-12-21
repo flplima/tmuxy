@@ -14,7 +14,11 @@ export const TERMINAL_CONTENT = 'terminal-content';
 export const TERMINAL_SELECTABLE = 'terminal-selectable';
 /** A row the browser's selection runs past. */
 export const TERMINAL_LINE_SELECTED = 'terminal-line-selected-on';
-/** Every anchor of a URL while one of its fragments is hovered. */
+/** An OSC 8 hyperlink anchor (always live). */
+export const TERMINAL_HYPERLINK = 'terminal-hyperlink';
+/** An auto-detected URL anchor (armed only while the link modifier is held). */
+export const TERMINAL_AUTOLINK = 'terminal-autolink';
+/** Every anchor of a link instance while one of its fragments is hovered. */
 export const TERMINAL_LINK_HOT = 'terminal-link-hot';
 /** The cursor's anchor cell; the cursor itself is drawn over it. */
 export const TERMINAL_CURSOR = 'terminal-cursor';

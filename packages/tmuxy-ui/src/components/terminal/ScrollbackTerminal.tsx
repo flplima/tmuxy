@@ -179,10 +179,10 @@ export function ScrollbackTerminal({
       while (first > 0 && runsOn(first - 1)) first--;
       let last = row;
       while (last < totalLines - 1 && runsOn(last)) last++;
-      if (first === last) return detectUrlsAcrossRows([line], width)[0];
+      if (first === last) return detectUrlsAcrossRows([line], width, first)[0];
       const group: CellLine[] = [];
       for (let r = first; r <= last; r++) group.push(lineFor(r, lines, loadedRanges));
-      return detectUrlsAcrossRows(group, width)[row - first];
+      return detectUrlsAcrossRows(group, width, first)[row - first];
     };
 
     const ensure = (row: number) => {

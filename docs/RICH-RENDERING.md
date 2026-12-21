@@ -45,8 +45,9 @@ as one link covering most of the line. Detection runs over a _logical_ line:
 rows that only soft-wrapped (the wrap mark the copy path reads,
 `isWrappedRow`) are joined first, so a URL longer than the pane is one link on
 every row it covers, each opening the whole address. OSC 8 links already arrive
-whole on every row from the server. Either kind is one `<a>` per row, so
-hovering any row marks every anchor with the same target (`components/terminal/linkHover.ts`).
+whole on every row from the server. Either kind is one `<a>` per row, and
+hovering a fragment marks only that link instance (`infra/dom/linkHover.ts`),
+never other copies of the same URL.
 
 The images are parsed in `tmuxy-core/src/control_mode/images.rs`, the other sequences by the vendored vt100, whose title and clipboard callbacks are `tmuxy-core/src/control_mode/osc.rs`; the clipboard write reaches `navigator.clipboard.writeText` through the host's `clipboard` event and the `TMUX_CLIPBOARD` machine event. On the frontend, `components/terminal/Terminal.tsx` renders image placements and `components/terminal/TerminalLine.tsx` renders hyperlink cells.
 

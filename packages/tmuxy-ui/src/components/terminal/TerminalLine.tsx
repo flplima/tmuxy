@@ -65,13 +65,14 @@ export const TerminalLine = memo(
             </span>
           );
         }
-        const { url } = run.link;
+        const { url, group } = run.link;
         const href = safeHref(url);
         return (
           <a
             key={key}
             href={href}
             title={href}
+            data-link-group={group}
             target="_blank"
             rel="noopener noreferrer"
             draggable={false}

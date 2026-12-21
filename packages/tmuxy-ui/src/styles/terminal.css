@@ -310,8 +310,8 @@
   cursor: pointer;
 }
 
-/* `terminal-link-hot` is set on every anchor of the hovered URL (a wrapped
-   link is one anchor per row; see components/terminal/linkHover.ts). */
+/* `terminal-link-hot` is set on every anchor of the hovered link instance (a
+   wrapped link is one anchor per row; see infra/dom/linkHover.ts). */
 .terminal-hyperlink:hover,
 .terminal-hyperlink.terminal-link-hot {
   color: var(--link-hover);
@@ -326,7 +326,8 @@
    until the platform link modifier is held (Cmd on macOS, Ctrl elsewhere;
    `link-modifier-held` is set on <body> by linkModifierActor): no underline,
    and `pointer-events: none` so dragging a selection across one behaves
-   exactly like dragging across plain text. */
+   exactly like dragging across plain text. Holding the modifier arms pointer
+   interaction; only the hovered link instance gets underlined and highlighted. */
 .terminal-autolink {
   text-decoration: none;
   color: inherit;
@@ -335,14 +336,13 @@
 }
 
 .link-modifier-held .terminal-autolink {
-  text-decoration: underline;
-  text-decoration-color: var(--link-color);
   cursor: pointer;
   pointer-events: auto;
 }
 
 .link-modifier-held .terminal-autolink:hover,
 .link-modifier-held .terminal-autolink.terminal-link-hot {
+  text-decoration: underline;
   color: var(--link-hover);
   text-decoration-color: var(--link-hover);
 }

@@ -81,15 +81,15 @@ describe('detectUrlsAcrossRows', () => {
     // Row 0 fills the width, so it wrapped into row 1.
     const perRow = detectUrlsAcrossRows(rows('see https:', '//ex.test/a and'), width);
     expect(perRow).toEqual([
-      [{ start: 4, end: 10, url: 'https://ex.test/a' }],
-      [{ start: 0, end: 11, url: 'https://ex.test/a' }],
+      [{ start: 4, end: 10, url: 'https://ex.test/a', group: '0:4' }],
+      [{ start: 0, end: 11, url: 'https://ex.test/a', group: '0:4' }],
     ]);
   });
 
   it('strips sentence punctuation from the whole URL, not from a row at the wrap', () => {
     const perRow = detectUrlsAcrossRows(rows('https://a.', 'test/x. ok'), width);
-    expect(perRow[0]).toEqual([{ start: 0, end: 10, url: 'https://a.test/x' }]);
-    expect(perRow[1]).toEqual([{ start: 0, end: 6, url: 'https://a.test/x' }]);
+    expect(perRow[0]).toEqual([{ start: 0, end: 10, url: 'https://a.test/x', group: '0:0' }]);
+    expect(perRow[1]).toEqual([{ start: 0, end: 6, url: 'https://a.test/x', group: '0:0' }]);
   });
 
   it('a row that did not fill the width ends its line: the next row is its own', () => {
@@ -145,8 +145,8 @@ describe('detectUrlsAcrossRows', () => {
         '  com/flplima/tmuxy/actions/runs/43722362807',
       );
       const perRow = detectUrlsAcrossRows(agyRows, 80);
-      expect(perRow[0]).toEqual([{ start: 21, end: 36, url: full }]);
-      expect(perRow[1]).toEqual([{ start: 2, end: 44, url: full }]);
+      expect(perRow[0]).toEqual([{ start: 21, end: 36, url: full, group: '0:21' }]);
+      expect(perRow[1]).toEqual([{ start: 2, end: 44, url: full, group: '0:21' }]);
 
       // Across three rows, with a hyphen break on row 0 and a slash break on row 1.
       const threeRowUrl =
@@ -220,8 +220,29 @@ describe('detectUrlsAcrossRows', () => {
 
   it('rows outside a wrapped line are detected on their own', () => {
     const perRow = detectUrlsAcrossRows(rows('x https://a', 'b.test/1 y', 'https://c.t'), width);
-    expect(perRow[0]).toEqual([{ start: 2, end: 11, url: 'https://ab.test/1' }]);
-    expect(perRow[1]).toEqual([{ start: 0, end: 8, url: 'https://ab.test/1' }]);
-    expect(perRow[2]).toEqual([{ start: 0, end: 11, url: 'https://c.t' }]);
+    expect(perRow[0]).toEqual([{ start: 2, end: 11, url: 'https://ab.test/1', group: '0:2' }]);
+    expect(perRow[1]).toEqual([{ start: 0, end: 8, url: 'https://ab.test/1', group: '0:2' }]);
+    expect(perRow[2]).toEqual([{ start: 0, end: 11, url: 'https://c.t', group: '0:21' }]);
+  });
+
+  it('assigns distinct groups to repeated occurrences of the same URL while sharing one group across wrapped fragments', () => {
+    const sameRow = detectUrlsAcrossRows(rows('https://a.t https://a.t'), 40);
+    expect(sameRow[0]).toHaveLength(2);
+    expect(sameRow[0][0].group).toBeDefined();
+    expect(sameRow[0][1].group).toBeDefined();
+    expect(sameRow[0][0].group).not.toBe(sameRow[0][1].group);
+
+    const twoWrapped = detectUrlsAcrossRows(
+      rows('https://ab', 'cd.test/1', 'https://ab', 'cd.test/1'),
+      10,
+    );
+    expect(twoWrapped[0][0].group).toBe(twoWrapped[1][0].group);
+    expect(twoWrapped[2][0].group).toBe(twoWrapped[3][0].group);
+    expect(twoWrapped[0][0].group).not.toBe(twoWrapped[2][0].group);
+
+    // Passing `firstRow` keeps scrollback logical-line groups globally distinct.
+    const line10 = detectUrlsAcrossRows(rows('https://a.t'), 40, 10);
+    const line20 = detectUrlsAcrossRows(rows('https://a.t'), 40, 20);
+    expect(line10[0][0].group).not.toBe(line20[0][0].group);
   });
 });
