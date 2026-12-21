@@ -1,127 +1,116 @@
-// The film, as data: what each screen shows and when, the captions, and where
-// the camera and the devices are. Times are in seconds.
+// The film, as data. Times are in seconds.
+//
+// What is on the screens leads: the camera frames a part of a screen, and the
+// devices only snap in and out between scenes.
 
-export const DURATION = 40;
+export const DURATION = 20.8;
 
-/** Each entry holds until the next one. `null` is a dark screen. */
-export const LAPTOP_SCREEN = [
-  [0, 'agent-typing'],
-  [2.2, 'agent-working'],
-  [5, 'agent-asks'],
-  [8.6, 'agent-approved'],
-  [9.8, 'agent-done'],
-  [11, 'plan-open'],
-  [13.2, 'plan-asks'],
-  [14.6, 'plan-updated'],
-  [27, 'quit-running'],
-  [28.6, 'quit-menu'],
-  [29.8, 'quit-gone'],
-  [30.6, 'quit-typed'],
-  [31.8, 'quit-attached'],
+/** [from, clip, where in the clip it starts, speed]. Holds until the next. */
+export const LAPTOP_CLIPS = [
+  [0, 'fix', 1.5, 1.45],
+  [5.3, 'plan', 1.7, 1.45],
+  [13.3, 'quit', 0, 1.25],
+  [15.7, 'quit', 4.7, 1.6],
 ];
+export const PHONE_CLIPS = [[8.8, 'phone', 2.44, 1.15]];
 
-export const PHONE_SCREEN = [
-  [0, null],
-  [18.6, 'phone-work'],
-  [20.6, 'phone-asks'],
-  [24.2, 'phone-answered'],
-  [27.4, null],
-];
-
+/** [from, to, words, where] */
 export const CAPTIONS = [
-  [0.4, 3.8, 'Your agents, in your tmux.'],
-  [4.4, 10.6, 'See which one needs you.'],
-  [11.4, 16.6, 'Plans, images and pages beside the shell.'],
-  [18.4, 26.4, 'Leave the desk. Answer from your phone.'],
-  [27.6, 34.6, "Close it. It's still your tmux."],
+  [0.3, 2.9, 'Your agents, in your tmux.'],
+  [3.1, 5.1, 'See when one needs you.'],
+  [5.5, 8.8, 'Watch the plan change, live.'],
+  [9.4, 13.4, 'Answer from\nyour phone.', 'left'],
+  [13.7, 15.5, 'Close it.'],
+  [15.7, 18.1, "It's still your tmux."],
 ];
 
 export const TITLE = {
-  from: 35.8,
+  from: 18.4,
   name: 'tmuxy',
   tagline: "The missing tmux GUI you didn't know you needed",
   link: 'tmuxy.sh',
 };
 
-/** Keyframes: [time, value]. Between two, the value eases in and out. */
-export const TRACKS = {
-  camera: [
-    [0, [1.5, 2.2, 7.2]],
-    [4, [0.7, 1.7, 5.0]],
-    [5.6, [-0.3, 1.3, 2.75]],
-    [10.6, [-0.2, 1.28, 2.6]],
-    [12.2, [0.75, 1.4, 2.7]],
-    [16.6, [0.65, 1.38, 2.6]],
-    [19, [1.0, 1.5, 5.4]],
-    [21, [1.1, 1.2, 4.35]],
-    [26.4, [1.1, 1.17, 4.2]],
-    [28.4, [0.1, 1.4, 3.65]],
-    [34.6, [0.0, 1.38, 3.5]],
-    [37, [0.7, 1.9, 7.4]],
-    [40, [0.5, 1.9, 7.2]],
-  ],
-  target: [
-    [0, [0, 0.95, 0]],
-    [4, [0, 1.0, 0]],
-    [5.6, [-0.12, 1.02, -0.75]],
-    [10.6, [-0.12, 1.02, -0.75]],
-    [12.2, [0.16, 1.04, -0.75]],
-    [16.6, [0.16, 1.04, -0.75]],
-    [19, [0.9, 0.95, 0]],
-    [21, [1.2, 0.82, 0.9]],
-    [26.4, [1.2, 0.82, 0.9]],
-    [28.4, [0, 0.98, -0.75]],
-    [34.6, [0, 0.98, -0.75]],
-    [37, [0.45, 1.55, 0]],
-    [40, [0.45, 1.55, 0]],
-  ],
-  /** Degrees the lid is open: 0 is shut. */
-  lid: [
-    [0, 80],
-    [1.8, 106],
-    [17, 106],
-    [19, 42],
-    [26.2, 42],
-    [27.6, 106],
-    [40, 106],
-  ],
-  phone: [
-    [0, [1.95, -2.2, 1.0]],
-    [17.4, [1.95, -2.2, 1.0]],
-    [19.6, [1.55, 1.05, 1.0]],
-    [26.4, [1.55, 1.05, 1.0]],
-    [28.2, [2.75, 0.9, 0.2]],
-    [34.8, [2.75, 0.9, 0.2]],
-    [37, [2.45, 0.92, 0.5]],
-    [40, [2.45, 0.92, 0.5]],
-  ],
-  /** Degrees the phone is turned around its upright axis. */
-  phoneTurn: [
-    [0, -70],
-    [17.4, -70],
-    [19.8, -8],
-    [26.4, -3],
-    [28.2, -24],
-    [40, -20],
-  ],
-};
+/** Clicks and taps: [time, device, across, down], the last two from 0 to 1. */
+export const TAPS = [
+  [4.05, 'laptop', 0.25, 0.517],
+  [11.65, 'phone', 0.5, 0.853],
+  [13.88, 'laptop', 0.019, 0.023],
+  [15.28, 'laptop', 0.048, 0.294],
+];
 
-const ease = (x) => x * x * x * (x * (6 * x - 15) + 10);
+// A cue is [time, value, seconds]: at `time`, start going to `value`.
 
-/** The value of a track at `t`: a number, or an array of them. */
-export function at(track, t) {
-  const next = track.findIndex(([time]) => time > t);
-  if (next === 0) return track[0][1];
-  if (next === -1) return track[track.length - 1][1];
-  const [t0, a] = track[next - 1];
-  const [t1, b] = track[next];
-  const k = ease((t - t0) / (t1 - t0));
-  return Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : a + (b - a) * k;
+/**
+ * Where the camera looks: a point on a device's screen, how many screen widths
+ * fit in the frame, and from how far to the side and above, in degrees.
+ */
+export const CAMERA = [
+  [0, { on: 'laptop', x: 0.5, y: 0.52, wide: 1.5, side: 14, above: 6 }],
+  [0.1, { on: 'laptop', x: 0.5, y: 0.55, wide: 1.32, side: 3, above: 0 }, 0.8],
+  [1.2, { on: 'laptop', x: 0.27, y: 0.34, wide: 0.66, side: -5, above: 1 }, 0.55],
+  [3.0, { on: 'laptop', x: 0.25, y: 0.46, wide: 0.52, side: 4, above: 0 }, 0.4],
+  [5.1, { on: 'laptop', x: 0.5, y: 0.55, wide: 1.32, side: -3, above: 0 }, 0.45],
+  [6.0, { on: 'laptop', x: 0.27, y: 0.3, wide: 0.62, side: -5, above: 1 }, 0.45],
+  [7.2, { on: 'laptop', x: 0.745, y: 0.62, wide: 0.84, side: 5, above: 0 }, 0.45],
+  [8.95, { on: 'phone', x: 0.1, y: 0.5, wide: 4.3, side: -6, above: 0 }, 0.5],
+  [10.4, { on: 'phone', x: 0.08, y: 0.8, wide: 2.4, side: 5, above: 0 }, 0.4],
+  [12.0, { on: 'phone', x: 0.08, y: 0.25, wide: 2.4, side: -5, above: 0 }, 0.45],
+  [13.45, { on: 'laptop', x: 0.5, y: 0.55, wide: 1.32, side: 3, above: 0 }, 0.5],
+  [13.9, { on: 'laptop', x: 0.27, y: 0.26, wide: 0.6, side: -3, above: 0 }, 0.4],
+  [15.55, { on: 'laptop', x: 0.32, y: 0.24, wide: 0.66, side: 3, above: 0 }, 0.4],
+  [17.0, { on: 'laptop', x: 0.5, y: 0.56, wide: 1.32, side: 0, above: 0 }, 0.45],
+  [18.25, { on: 'laptop', x: 0.5, y: 0.48, wide: 4.1, side: 10, above: 4 }, 0.6],
+];
+
+/** Degrees the lid is open. */
+export const LID = [
+  [0, 20],
+  [0, 106, 0.6],
+  [9.0, 4, 0.35],
+  [13.4, 106, 0.5],
+];
+
+/** How far the laptop has dropped out of the frame, and the phone risen in. */
+export const LAPTOP_DROP = [
+  [0, 0.7],
+  [0, 0, 0.5],
+  [9.0, 3.4, 0.5],
+  [13.4, 0, 0.45],
+];
+export const PHONE_RISE = [
+  [0, 0],
+  [8.85, 1, 0.45],
+  [13.45, 0, 0.35],
+];
+
+const smooth = (x) => 1 - (1 - x) ** 4;
+/** Goes a little past the end and comes back, as a thing with weight does. */
+const spring = (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+
+/** The cue playing at `t`, the value before it, and how far along it is. */
+export function cueAt(cues, t) {
+  const last = cues.findLastIndex(([time]) => time <= t);
+  const [time, value, seconds] = cues[Math.max(last, 0)];
+  const before = cues[Math.max(last - 1, 0)][1];
+  const x = seconds ? Math.min(1, (t - time) / seconds) : 1;
+  return { before, value, x, held: t - time };
 }
 
-/** What a screen shows at `t`. */
-export const screenAt = (list, t) =>
-  list.reduce((now, [time, name]) => (time <= t ? name : now), null);
+/** The value of a number track at `t`. */
+export function numberAt(cues, t) {
+  const { before, value, x } = cueAt(cues, t);
+  return before + (value - before) * spring(x);
+}
 
-/** Every still the film uses. */
-export const STILLS = [...LAPTOP_SCREEN, ...PHONE_SCREEN].map(([, name]) => name).filter(Boolean);
+export { smooth };
+
+/** The clip a screen plays at `t` and the second it is at, or null. */
+export function clipAt(clips, t) {
+  const playing = clips.findLast(([from]) => from <= t);
+  if (!playing) return null;
+  const [from, name, start, speed] = playing;
+  return { name, second: start + (t - from) * speed };
+}
+
+export const CLIPS = [...new Set([...LAPTOP_CLIPS, ...PHONE_CLIPS].map(([, name]) => name))];

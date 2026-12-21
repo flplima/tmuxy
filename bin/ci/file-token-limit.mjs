@@ -26,7 +26,7 @@ const TOKEN_LIMIT_IGNORE = [
   /(?:^|\/)pkg\//,
   /^packages\/vt100\//,
   /^\.github\/workflows\//,
-  /\.(?:woff2?|ttf|otf|png|jpg|jpeg|gif|ico|icns|webp|pdf|wasm|svg)$/i,
+  /\.(?:woff2?|ttf|otf|png|jpg|jpeg|gif|mp4|ico|icns|webp|pdf|wasm|svg)$/i,
 ];
 
 function splitGuidanceFor(relPath) {

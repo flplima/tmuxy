@@ -32,7 +32,7 @@ test_plain_client() { t list-clients -F '#{client_control_mode}' | grep -x 0 >/d
 
 rm -f /out/marks.txt
 mkdir -p ~/todo-api ~/.config/tmuxy
-cp /proof/project/* ~/todo-api/
+cp /take/project/* ~/todo-api/
 # tmux starts login shells, xterm does not: both read the same few lines.
 printf "PS1='\$ '\nunset HISTFILE\ncd ~/todo-api\nclear\n" | tee ~/.bashrc >~/.bash_profile
 # The defaults print user@host on the right.
