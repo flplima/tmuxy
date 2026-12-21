@@ -3,7 +3,18 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { at, LAPTOP_SCREEN, PHONE_SCREEN, screenAt, STILLS, TRACKS } from './timeline.js';
+import {
+  CAMERA,
+  clipAt,
+  cueAt,
+  LAPTOP_CLIPS,
+  LAPTOP_DROP,
+  LID,
+  numberAt,
+  PHONE_CLIPS,
+  PHONE_RISE,
+  smooth,
+} from './timeline.js';
 
 const SCREEN = { w: 3.04, h: 1.9 };
 const PHONE = { w: 0.78, h: 1.69 };
@@ -87,17 +98,62 @@ function buildPhone() {
   return { phone, screen };
 }
 
-async function loadStills(renderer) {
-  const loader = new THREE.TextureLoader();
-  const entries = await Promise.all(
-    STILLS.map(async (name) => {
-      const texture = await loader.loadAsync(`/screens/${name}.png`);
+/** The clips' frames as textures: /frames/index.json says how many each has. */
+async function clipPlayer(renderer) {
+  const { fps, counts } = await (await fetch('/frames/index.json')).json();
+  const loader = new THREE.ImageLoader();
+  const textures = new Map();
+  const shown = new Map();
+
+  return async function show(mesh, clip) {
+    if (!clip) return mesh.material.color.set(0x050506);
+    const { name, second } = clip;
+    const index = Math.min(counts[name], Math.max(1, Math.round(second * fps) + 1));
+    if (!textures.has(name)) {
+      const texture = new THREE.Texture();
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      return [name, texture];
-    }),
+      textures.set(name, texture);
+    }
+    const texture = textures.get(name);
+    if (shown.get(name) !== index) {
+      texture.image = await loader.loadAsync(`/frames/${name}/${index}.jpg`);
+      texture.needsUpdate = true;
+      shown.set(name, index);
+    }
+    if (mesh.material.map !== texture) {
+      mesh.material.map = texture;
+      mesh.material.needsUpdate = true;
+    }
+    mesh.material.color.set(0xffffff);
+  };
+}
+
+const FOV = 30;
+const REST_LID = 106;
+const PHONE_AT = new THREE.Vector3(0, 1.3, 1.2);
+const rad = THREE.MathUtils.degToRad;
+
+/** Where a point of a screen is, and which way the screen faces, at rest. */
+function screenPoint(on, x, y) {
+  if (on === 'phone') {
+    const point = new THREE.Vector3((x - 0.5) * PHONE.w, (0.5 - y) * PHONE.h, 0.05).add(PHONE_AT);
+    return { point, tilt: 0, width: PHONE.w };
+  }
+  const tilt = rad(REST_LID - 90);
+  const point = new THREE.Vector3((x - 0.5) * SCREEN.w, 1.1 + (0.5 - y) * SCREEN.h, 0.032)
+    .applyAxisAngle(new THREE.Vector3(1, 0, 0), -tilt)
+    .add(new THREE.Vector3(0, 0.1, -1.06));
+  return { point, tilt, width: SCREEN.w };
+}
+
+function cameraPose({ on, x, y, wide, side, above }, aspect, push) {
+  const { point, tilt, width } = screenPoint(on, x, y);
+  const distance = (wide * width * push) / (2 * Math.tan(rad(FOV / 2)) * aspect);
+  const away = new THREE.Vector3(0, 0, distance).applyEuler(
+    new THREE.Euler(-tilt - rad(above), rad(side), 0, 'YXZ'),
   );
-  return new Map(entries);
+  return { position: away.add(point), target: point };
 }
 
 export async function buildScene(canvas, width, height) {
@@ -112,7 +168,7 @@ export async function buildScene(canvas, width, height) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x08090a);
-  scene.fog = new THREE.Fog(0x08090a, 8, 17);
+  scene.fog = new THREE.Fog(0x08090a, 9, 18);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.35;
@@ -127,13 +183,6 @@ export async function buildScene(canvas, width, height) {
   accent.position.set(-2.8, 1.7, -2.6);
   scene.add(lamp, accent);
 
-  const desk = new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 60),
-    new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.3, roughness: 0.55 }),
-  );
-  desk.rotation.x = -Math.PI / 2;
-  scene.add(desk);
-
   const { laptop, hinge, screen: laptopScreen } = buildLaptop();
   const { phone, screen: phoneScreen } = buildPhone();
   scene.add(laptop, phone);
@@ -141,23 +190,44 @@ export async function buildScene(canvas, width, height) {
     if (o.isMesh) o.castShadow = o.receiveShadow = o.material.isMeshStandardMaterial === true;
   });
 
-  const stills = await loadStills(renderer);
-  const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 60);
-  const show = (mesh, name) => {
-    mesh.material.map = name ? stills.get(name) : null;
-    mesh.material.color.set(name ? 0xffffff : 0x050506);
-    mesh.material.needsUpdate = true;
-  };
+  const show = await clipPlayer(renderer);
+  const aspect = width / height;
+  const camera = new THREE.PerspectiveCamera(FOV, aspect, 0.05, 60);
 
-  return function draw(t) {
-    camera.position.set(...at(TRACKS.camera, t));
-    camera.lookAt(...at(TRACKS.target, t));
-    hinge.rotation.x = THREE.MathUtils.degToRad(90 - at(TRACKS.lid, t));
-    phone.position.set(...at(TRACKS.phone, t));
-    phone.rotation.y = THREE.MathUtils.degToRad(at(TRACKS.phoneTurn, t));
-    phone.visible = phone.position.y > -1.2;
-    show(laptopScreen, screenAt(LAPTOP_SCREEN, t));
-    show(phoneScreen, screenAt(PHONE_SCREEN, t));
+  function aim(t) {
+    const { before, value, x, held } = cueAt(CAMERA, t);
+    // It never quite stops: a slow push in while a view is held.
+    const from = cameraPose(before, aspect, 1);
+    const to = cameraPose(value, aspect, 1 - 0.012 * held);
+    const k = smooth(x);
+    camera.position.lerpVectors(from.position, to.position, k);
+    camera.lookAt(from.target.lerp(to.target, k));
+  }
+
+  /** Draw the scene at `t`. */
+  async function draw(t) {
+    aim(t);
+    hinge.rotation.x = rad(90 - numberAt(LID, t));
+    const drop = numberAt(LAPTOP_DROP, t);
+    laptop.position.y = -drop;
+    laptop.rotation.y = drop * 0.12;
+    laptop.visible = drop < 3.3;
+    const rise = numberAt(PHONE_RISE, t);
+    phone.position.copy(PHONE_AT).add(new THREE.Vector3(1.6 * (1 - rise), -2.6 * (1 - rise), 0));
+    phone.rotation.set(0, rad(-75) * (1 - rise), rad(-14) * (1 - rise));
+    phone.visible = rise > 0.01;
+    await Promise.all([
+      show(laptopScreen, clipAt(LAPTOP_CLIPS, t)),
+      show(phoneScreen, clipAt(PHONE_CLIPS, t)),
+    ]);
     renderer.render(scene, camera);
-  };
+  }
+
+  /** Where a point of a screen is in the last drawn frame, in pixels. */
+  function project(on, x, y) {
+    const { point } = screenPoint(on, x, y);
+    point.project(camera);
+    return [((point.x + 1) / 2) * width, ((1 - point.y) / 2) * height];
+  }
+  return { draw, project };
 }

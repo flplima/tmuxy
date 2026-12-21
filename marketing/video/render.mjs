@@ -3,13 +3,13 @@
  * Render the film to an mp4, frame by frame, so every run gives the same
  * video however slow the machine is.
  *
- *   node render.mjs [--out film.mp4] [--size 1280x720] [--fps 30]
+ *   node render.mjs [--out film.mp4] [--size 1280x720] [--fps 60]
  *   node render.mjs --at 6,14,23 --out stills    # single frames, as jpgs
  *   node render.mjs --serve                      # play it in your browser
  *
  * Needs ffmpeg and a Chrome (PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH).
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -17,22 +17,50 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
-import { DURATION } from './src/timeline.js';
+import { CLIPS, DURATION } from './src/timeline.js';
 
 const { values: opt } = parseArgs({
   options: {
     out: { type: 'string', default: 'film.mp4' },
     size: { type: 'string', default: '1280x720' },
-    fps: { type: 'string', default: '30' },
+    fps: { type: 'string', default: '60' },
     at: { type: 'string' },
     serve: { type: 'boolean', default: false },
   },
 });
 const [width, height] = opt.size.split('x').map(Number);
 const fps = Number(opt.fps);
+const CLIP_FPS = 30;
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png' };
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.jpg': 'image/jpeg',
+  '.json': 'application/json',
+};
+
+/** Unpack the clips into frames/, so any moment of one can be asked for. */
+function unpackClips() {
+  const frames = path.join(ROOT, 'frames');
+  const counts = {};
+  fs.rmSync(frames, { recursive: true, force: true });
+  for (const name of CLIPS) {
+    const dir = path.join(frames, name);
+    fs.mkdirSync(dir, { recursive: true });
+    const clip = path.join(ROOT, 'clips', `${name}.mp4`);
+    const { status } = spawnSync(
+      'ffmpeg',
+      ['-v', 'error', '-i', clip, '-vf', `fps=${CLIP_FPS}`, '-q:v', '2', path.join(dir, '%d.jpg')],
+      { stdio: 'inherit' },
+    );
+    if (status !== 0) throw new Error(`could not read ${clip}`);
+    counts[name] = fs.readdirSync(dir).length;
+  }
+  fs.writeFileSync(path.join(frames, 'index.json'), JSON.stringify({ fps: CLIP_FPS, counts }));
+}
+unpackClips();
+
 const server = http.createServer((req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
   const file = path.join(ROOT, pathname === '/' ? 'index.html' : path.normalize(pathname));
