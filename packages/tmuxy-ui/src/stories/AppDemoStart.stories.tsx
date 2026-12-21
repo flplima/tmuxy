@@ -34,10 +34,19 @@ const panes = (root: HTMLElement) =>
     .filter(shown)
     .map((p) => p.getBoundingClientRect());
 
+/** Error shown in place of the preview (a failed read, or the chunk failing to load). */
+const previewError = (root: HTMLElement): string | null => {
+  const failed = root.querySelector('[data-widget-load-failed]');
+  if (failed) return failed.textContent?.trim() || 'widget failed to load';
+  const msg = [...root.querySelectorAll('.widget-message')].find(
+    (m) => m.textContent?.trim() !== 'Loading...',
+  );
+  return msg ? msg.textContent?.trim() || 'preview error' : null;
+};
+
 /** Whether the preview pane's read has ended: a document shown, or its error. */
 const previewSettled = (root: HTMLElement) =>
-  !!root.querySelector('.preview[data-preview-kind]') ||
-  [...root.querySelectorAll('.preview-message')].some((m) => m.textContent !== 'Loading...');
+  !!root.querySelector('.preview[data-preview-kind]') || previewError(root) !== null;
 
 /**
  * The demo site's start: the state it restores was saved after its showcase
@@ -84,6 +93,7 @@ export const OpensOnTheBakedShowcase: Story = {
       timeout: 200000,
       interval: 250,
     });
+    expect(previewError(canvasElement)).toBeNull();
 
     await waitFor(
       () => {
