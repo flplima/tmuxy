@@ -25,7 +25,15 @@ function detectOs(): Os {
   return /mac|iphone|ipad/i.test(platform) ? 'mac' : 'linux';
 }
 
-export function CopyButton({ os }: { os: Os }) {
+export function CopyTextButton({
+  text,
+  ariaLabel,
+  onCopy,
+}: {
+  text: string;
+  ariaLabel: string;
+  onCopy?: () => void;
+}) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -34,11 +42,9 @@ export function CopyButton({ os }: { os: Os }) {
     return () => clearTimeout(timer);
   }, [copied]);
 
-  const { label, command } = COMMANDS[os];
-
   const copy = () => {
-    void navigator.clipboard.writeText(command).then(() => setCopied(true));
-    trackEvent({ name: 'install_copy', params: { os } });
+    void navigator.clipboard.writeText(text).then(() => setCopied(true));
+    onCopy?.();
   };
 
   return (
@@ -46,7 +52,7 @@ export function CopyButton({ os }: { os: Os }) {
       type="button"
       onClick={copy}
       className="shrink-0"
-      aria-label={copied ? 'Copied' : `Copy the ${label} install command`}
+      aria-label={copied ? 'Copied' : ariaLabel}
       title={copied ? 'Copied' : 'Copy'}
       style={{
         color: copied ? 'var(--accent-green)' : 'var(--text-muted)',
@@ -55,6 +61,18 @@ export function CopyButton({ os }: { os: Os }) {
     >
       {copied ? '' : ''}
     </button>
+  );
+}
+
+export function CopyButton({ os }: { os: Os }) {
+  const { label, command } = COMMANDS[os];
+
+  return (
+    <CopyTextButton
+      text={command}
+      ariaLabel={`Copy the ${label} install command`}
+      onCopy={() => trackEvent({ name: 'install_copy', params: { os } })}
+    />
   );
 }
 

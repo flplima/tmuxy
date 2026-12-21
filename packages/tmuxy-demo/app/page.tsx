@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AgentsSection } from '@/components/AgentsSection';
 import { MacWindow } from '@/components/MacWindow';
 import { TmuxyDemo } from '@/components/TmuxyDemo';
 import {
@@ -129,6 +130,8 @@ export default function Home() {
           rendering, pane groups and floating panes, while under the hood{' '}
           <strong>it&apos;s still tmux</strong>.
         </p>
+
+        <AgentsSection />
 
         <h2 className="text-2xl font-bold mb-4 mt-8" style={{ color: 'var(--accent-green)' }}>
           ok, I got you. where&apos;s the download button?

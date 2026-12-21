@@ -32,6 +32,35 @@ tmux is the best tool for agent-driven development, but it lacks a good UX.
 </tr>
 </table>
 
+## agents
+
+tmuxy gives your coding agent eyes and hands in your session, without stealing focus.
+
+| You ask | Your agent does |
+| --- | --- |
+| "Open the dev server beside me" | Starts it in a labelled pane you can scroll and type into (`tmuxy pane run --split right --label dev -- npm run dev`). |
+| "Run the tests and tell me when they finish" | Runs them in a visible pane and waits for the exit code (`tmuxy pane run --wait -- npm test`). |
+| "Ask me before typing into my shell" | Shows an approval prompt on that pane first (`tmuxy pane send -t`). Add `permissions.json` to block commands like `Send(rm *)` without asking. |
+| "Check with me before deploying" | Pops a question over the pane on desktop, browser and phone (`tmuxy pane ask`). |
+| "Show me the plan as you write it" | Opens a live markdown or mermaid preview that follows edits (`tmuxy open plan.md`). |
+| "Spin up a helper to fix the tests" | Starts another agent in its own pane, waits for it, and reads back its report (`tmuxy agent start`, `agent wait`, `pane report`). |
+| "Ping me when an agent needs me" | Lights up the pane, tab, status line and inbox (`prefix A`). `prefix U` jumps straight there, and `tmuxy server` can push a notice to your phone. |
+
+One command sets up hooks and the tmuxy skill for Claude Code, Codex and Antigravity (plus the skill for OpenCode, Pi and Crush):
+
+```bash
+tmuxy agent install
+```
+
+For any other MCP client (Cursor, Zed, or anything that speaks Streamable HTTP), run `tmuxy server` and point it at `/mcp`:
+
+```bash
+tmuxy mcp              # prints http://127.0.0.1:9000/mcp
+tmuxy mcp --read-only  # eyes, no hands
+```
+
+More in [docs/MCP.md](docs/MCP.md) and [docs/PERMISSIONS.md](docs/PERMISSIONS.md).
+
 ## how it works
 
 A Rust backend connects to tmux via [control mode](https://github.com/tmux/tmux/wiki/Control-Mode) and streams the terminal state to the frontend.
