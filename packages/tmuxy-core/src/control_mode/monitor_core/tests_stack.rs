@@ -30,13 +30,17 @@ fn rows_at(rows: u32) -> Vec<(u32, u32, u32)> {
     out
 }
 
-fn layout_at(rows: u32) -> ControlModeEvent {
+fn layout_text(rows: u32) -> String {
     let cells: Vec<String> = rows_at(rows)
         .into_iter()
         .map(|(k, y, h)| format!("80x{h},0,{y},{k}"))
         .collect();
     let body = format!("80x{rows},0,0[{}]", cells.join(","));
-    let layout = format!("{:04x},{body}", crate::layout::checksum(&body));
+    format!("{:04x},{body}", crate::layout::checksum(&body))
+}
+
+fn layout_at(rows: u32) -> ControlModeEvent {
+    let layout = layout_text(rows);
     ControlModeEvent::LayoutChange {
         window_id: WindowId::from_number(0),
         layout: layout.clone(),
@@ -78,7 +82,15 @@ fn panes_at(core: &Core, rows: u32) -> [ControlModeEvent; 3] {
 }
 
 fn windows(core: &Core, collapsible: bool, zoomed: bool) -> [ControlModeEvent; 3] {
-    let row = RowBuilder::<WindowColumn>::new()
+    list(
+        core,
+        TmuxList::Windows,
+        window_row(collapsible, zoomed).build(),
+    )
+}
+
+fn window_row(collapsible: bool, zoomed: bool) -> RowBuilder<WindowColumn> {
+    RowBuilder::<WindowColumn>::new()
         .set(WindowColumn::WindowId, "@0")
         .set(WindowColumn::Index, 0)
         .set(WindowColumn::Active, 1)
@@ -89,8 +101,6 @@ fn windows(core: &Core, collapsible: bool, zoomed: bool) -> [ControlModeEvent; 3
             if collapsible { "1" } else { "" },
         )
         .set(WindowColumn::Name, "stack")
-        .build();
-    list(core, TmuxList::Windows, row)
 }
 
 fn steps(
@@ -168,6 +178,34 @@ fn a_stacked_tab_is_made_taller_and_given_back_its_size_when_zoomed_or_unstacked
             .all(|l| heights(l) != Some(vec![2, 1, 1, 1, 1, 37])),
         "{lines:?}"
     );
+}
+
+/// A connection made to a stack already in its shape hears no
+/// `%layout-change`: the window list alone tells the client which panes stack,
+/// and a folded pane picked then opens.
+#[test]
+fn a_stack_met_on_connecting_is_known_from_the_window_list_and_opens_the_pane_picked() {
+    let (mut core, now) = core("app");
+    let row = window_row(true, false).set(WindowColumn::Layout, layout_text(48));
+    let events = [
+        panes_at(&core, 48),
+        list(&core, TmuxList::Windows, row.build()),
+    ]
+    .concat();
+    steps(&mut core, events, now);
+    let state = core.aggregator.to_tmux_state();
+    assert_eq!(
+        state.windows[0].pane_tree,
+        crate::layout::parse(&layout_text(48)).map(|root| root.pane_tree())
+    );
+
+    let picked = ControlModeEvent::WindowPaneChanged {
+        window_id: WindowId::from_number(0),
+        pane_id: crate::PaneId::from_number(2),
+    };
+    let lines = steps(&mut core, [picked], now);
+    let fold = lines.iter().find_map(|line| heights(line));
+    assert_eq!(fold, Some(vec![2, 1, 37, 1, 1, 1]), "{lines:?}");
 }
 
 /// A client moves a folded row (`tmuxy-stack-move <pane> <slot>`): the
