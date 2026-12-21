@@ -63,11 +63,29 @@ async function answer(ask: Ask, command: string): Promise<Reply> {
   }
 }
 
-/** A run-shell's output; its failure rejects the read. */
+/**
+ * A run-shell's output; its failure rejects the read.
+ *
+ * When a run-shell times out, tmux does not cancel it: it is still running in
+ * the control client's FIFO queue. Sending another run-shell at once queues a
+ * second fork behind it and burns the retry's reply window waiting on the
+ * first, turning a transient burst into a cascade of timeouts. Waiting for a
+ * cheap `display-message` barrier lets the timed-out run-shell finish first,
+ * so the retry starts into an empty queue with a full reply window.
+ */
 async function shell(ask: Ask, command: string): Promise<string> {
-  const reply = await answer(ask, runShell(command));
-  if (reply.error !== null) throw { error: reply.error, kind: 'tmux' } satisfies CommandFailure;
-  return reply.output;
+  const cmd = runShell(command);
+  for (;;) {
+    const reply = await ask(cmd);
+    if (reply.error === null) return reply.output;
+    if (reply.error !== REPLY_TIMED_OUT) {
+      throw { error: reply.error, kind: 'tmux' } satisfies CommandFailure;
+    }
+    const drained = await answer(ask, 'display-message -p synced');
+    if (drained.error !== null) {
+      throw { error: drained.error, kind: 'tmux' } satisfies CommandFailure;
+    }
+  }
 }
 
 /** POSIX `sh -c` single-quoting, distinct from tmux command-line quoting. */

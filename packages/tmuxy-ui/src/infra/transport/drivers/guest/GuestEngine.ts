@@ -1,15 +1,11 @@
 /**
  * A tmux control-mode client running against real tmux in an in-browser
- * guest machine, with tmuxy-core (compiled to wasm) reconstructing the state
- * from the stream — the same code the native server runs.
+ * guest, with tmuxy-core (wasm) reconstructing state — the same core the
+ * native server runs.
  *
- * This class is everything that does not depend on the machine: the wasm
- * core (which does what the native monitor does — attach settings, routing,
- * replies, re-list timers, window sizing, `%exit`), the timer that drives it,
- * the attach-and-sync loop, and a serialized lifecycle.
- * A subclass supplies the machine — how it boots or resets, and how bytes
- * reach the guest (`send`) and come back (`receive`), and when the guest is
- * idle (`guestIdle`): `V86Engine` over an emulated UART.
+ * Machine-independent parts live here: the wasm core, its tick timer, the
+ * attach-and-sync loop, and a serialized lifecycle. Subclasses (`V86Engine`)
+ * supply boot/reset, serial I/O (`send`/`receive`), and `guestIdle`.
  */
 import type { ServerStateEncoded } from '../../../../domain/wire';
 import type { PaneContent } from '../../../../domain/wireCells';
@@ -496,7 +492,9 @@ export abstract class GuestEngine {
     if (out.ended) {
       this.attached = false;
       const reason = out.ended.reason ? ` (${out.ended.reason})` : '';
-      this.sink?.onFatal(`tmux control-mode connection ended${reason}`);
+      const message = `tmux control-mode connection ended${reason}`;
+      this.failInFlight(message);
+      this.sink?.onFatal(message);
       return;
     }
     if (!out.changed) return;

@@ -13,6 +13,8 @@ const core = vi.hoisted(() => ({
   ran: [] as { command: string; replyId?: number }[],
   /** The reply the core hands back with its next feed. */
   answer: null as { id: number; output: string } | null,
+  /** When set, the next feed ends the control-mode stream (`%exit`). */
+  ended: null as { reason: string | null } | null,
 }));
 
 vi.mock('../../guest/controlMode', async (importOriginal) => {
@@ -36,7 +38,8 @@ vi.mock('../../guest/controlMode', async (importOriginal) => {
     feed(text: string) {
       core.fed.push(text);
       this.fedAny = true;
-      const feed = { ...quiet(), changed: true };
+      const feed = { ...quiet(), changed: true, ended: core.ended };
+      core.ended = null;
       if (core.answer) feed.replies.push({ ...core.answer, error: null });
       core.answer = null;
       return feed;
@@ -158,18 +161,39 @@ describe('the v86 engine over its machine', () => {
     expect(spawned[1].machine.restore).not.toHaveBeenCalled();
   });
 
-  it("tells the app when a running machine's worker fails", async () => {
+  it("tells the app and fails pending replies when a running machine's worker fails", async () => {
     const { spawn, last } = machines();
     const engine = new Engine(spawn);
     const sink = { onFatal: vi.fn() } as unknown as EngineSink;
     await engine.boot(GENERIC, []);
     engine.setSink(sink);
+    const pending = engine.ask('display-message -p x');
     last().handlers.fatal('memory access out of bounds');
     expect(sink.onFatal).toHaveBeenCalledWith(
       'the guest machine stopped: memory access out of bounds',
     );
+    await expect(pending).resolves.toEqual({
+      output: '',
+      error: 'the guest machine stopped: memory access out of bounds',
+    });
     expect(last().machine.destroy).toHaveBeenCalled();
     expect(engine.isBooted()).toBe(false);
+  });
+
+  it('fails pending replies when tmux ends the control-mode connection', async () => {
+    const { spawn } = machines();
+    const engine = new Engine(spawn);
+    const sink = { onFatal: vi.fn() } as unknown as EngineSink;
+    await engine.boot(GENERIC, []);
+    engine.setSink(sink);
+    const pending = engine.ask('display-message -p x');
+    core.ended = { reason: 'server exited' };
+    engine.hear('%exit server exited\n');
+    expect(sink.onFatal).toHaveBeenCalledWith('tmux control-mode connection ended (server exited)');
+    await expect(pending).resolves.toEqual({
+      output: '',
+      error: 'tmux control-mode connection ended (server exited)',
+    });
   });
 
   it('has the machine read its console only while someone watches it', async () => {

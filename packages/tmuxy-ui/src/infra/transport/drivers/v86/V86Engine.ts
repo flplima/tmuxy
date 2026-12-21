@@ -61,8 +61,9 @@ export class V86Engine extends GuestEngine {
       },
       fatal: (message) => {
         if (this.machine !== machine) return;
-        this.dropMachine();
-        this.sink?.onFatal(`the guest machine stopped: ${message}`);
+        const reason = `the guest machine stopped: ${message}`;
+        this.dropMachine(reason);
+        this.sink?.onFatal(reason);
       },
     });
     this.machine = machine;
@@ -114,11 +115,12 @@ export class V86Engine extends GuestEngine {
     this.machine?.resume();
   }
 
-  private dropMachine(): void {
+  private dropMachine(reason = 'the guest machine stopped'): void {
     this.machine?.destroy();
     this.machine = null;
     this.booted = false;
     this.attached = false;
+    this.failInFlight(reason);
     this.guestIdle('gone');
   }
 

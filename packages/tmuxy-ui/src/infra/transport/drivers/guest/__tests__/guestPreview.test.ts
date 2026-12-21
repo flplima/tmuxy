@@ -105,6 +105,64 @@ describe('readGuestPreview', () => {
     expect(asked.filter((c) => c.startsWith('run-shell'))).toHaveLength(2);
   });
 
+  it('drains a timed-out run-shell with a barrier before retrying, avoiding a timeout cascade', async () => {
+    // Models a FIFO tmux queue on a loaded guest: REPLY_TIMEOUT is 5000 ms, a
+    // 3000 ms burst sits ahead of the first run-shell, and each run-shell takes
+    // 4500 ms while a display-message barrier takes 20 ms. Re-sending run-shell
+    // immediately at 5000 ms would queue behind the unfinished first one (which
+    // finishes at 7500 ms) and time out again at 10000 ms, cascading for 6+ runs;
+    // draining with display-message lets the retry start into an empty queue.
+    const REPLY_TIMEOUT_MS = 5000;
+    let now = 0;
+    let queueFreeAt = 0;
+    const asked: string[] = [];
+    const query = async (command: string) => {
+      asked.push(command);
+      const isRunShell = command.startsWith('run-shell');
+      const isTags = command.includes('@tmuxy-pane-widget');
+      // A burst (e.g. a large terminal image on tab switch) arrives right after
+      // the tags read and sits ahead of the first run-shell.
+      if (isRunShell && asked.filter((c) => c.startsWith('run-shell')).length === 1) {
+        queueFreeAt = now + 3000;
+      }
+      const duration = isRunShell ? 4500 : 20;
+      const start = Math.max(now, queueFreeAt);
+      const finish = start + duration;
+      queueFreeAt = finish;
+      if (finish - now >= REPLY_TIMEOUT_MS) {
+        now += REPLY_TIMEOUT_MS;
+        return { output: '', error: REPLY_TIMED_OUT };
+      }
+      now = finish;
+      if (isTags) return ok('preview\n/root/notes/a.md\n');
+      if (isRunShell) return ok('# Title');
+      return ok('synced');
+    };
+
+    await expect(readGuestPreview(query, '%3', undefined)).resolves.toMatchObject({
+      kind: 'markdown',
+      text: '# Title',
+    });
+    expect(asked.map((c) => c.split(' ')[0])).toEqual([
+      'display-message',
+      'run-shell',
+      'display-message',
+      'run-shell',
+    ]);
+  });
+
+  it('fails when the queue drain after a timed-out run-shell fails', async () => {
+    const query = async (command: string) => {
+      if (command.includes('@tmuxy-pane-widget')) return ok('preview\n/root/notes/a.md\n');
+      if (command.startsWith('run-shell')) return { output: '', error: REPLY_TIMED_OUT };
+      return { output: '', error: 'engine reset' };
+    };
+    await expect(readGuestPreview(query, '%3', undefined)).rejects.toMatchObject({
+      kind: 'tmux',
+      error: 'engine reset',
+    });
+  });
+
   it('fails the read when tmux refuses the run-shell', async () => {
     const query = async (command: string) =>
       command.startsWith('display-message')
