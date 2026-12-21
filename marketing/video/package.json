@@ -1,0 +1,12 @@
+{
+  "name": "tmuxy-video",
+  "private": true,
+  "type": "module",
+  "description": "The 3D product video: a laptop and a phone, drawn with three.js",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  }
+}

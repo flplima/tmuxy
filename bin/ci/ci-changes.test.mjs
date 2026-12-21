@@ -32,6 +32,13 @@ describe('which CI jobs a push can skip', () => {
     });
   });
 
+  it('the marketing clips and video run no gated job', () => {
+    expect(decide(['marketing/video/src/scene.js', 'marketing/proof/take.sh'])).toMatchObject({
+      desktop: false,
+      v86: false,
+    });
+  });
+
   it('a web E2E suite or helper adds the nightly tier; app code, the CLI and desktop suites do not', () => {
     for (const file of [
       'tests/4-session-connectivity-multi.test.js',
