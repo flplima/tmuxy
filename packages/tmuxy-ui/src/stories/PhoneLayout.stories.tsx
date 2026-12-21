@@ -1,6 +1,7 @@
 /**
  * The phone layout, at a 390 × 844 phone's width, over a recording of real
- * tmux at the 80 × 24 grid the layout asks for: upright, the tab strip, the
+ * tmux at the grid the layout asks for (80 × 42 upright, 80 × 24 sideways):
+ * upright, the tab strip, the
  * terminal and the keys over a bar a finger drags and the bottom view under
  * its tab bar; held sideways, under the same strip, the tree, the terminal
  * and the side pane side by side over one row of keys. The frame is not the viewport the media query reads, so
@@ -13,6 +14,7 @@ import { TmuxyApp } from '../lib';
 import { FixtureApp, FixtureProvider } from './FixtureHarness';
 import { asFixture } from './fixtures/FixtureAdapter';
 import phoneTwoTabs from './fixtures/gen/phone-two-tabs.json';
+import phoneUpright from './fixtures/gen/phone-upright.json';
 import { box, ctx, expectHairlines } from './phoneStoryHelpers';
 import { PHONE_BOTTOM_MIN, PHONE_LANDSCAPE_KEYS, PHONE_SIDE_MIN } from '../infra/dom/phoneLayout';
 
@@ -48,6 +50,7 @@ function terminalGround(root: Element): string {
 }
 
 export const PhoneKeyboardDown: Story = {
+  args: { fixture: asFixture(phoneUpright) },
   parameters: {
     docs: {
       story: { inline: false, iframeHeight: 844 },

@@ -16,6 +16,7 @@ import type { GroupDrop } from '../drag/groupDrop';
 import { liftedPanes, type StackSlot } from '../drag/stackDrop';
 import type { StackShift } from '../drag/stackShift';
 import type { PaneId } from '../../domain/ids';
+import { gridExtent } from '../../domain/paneGeometry';
 import type { Side } from '../../domain/paneGeometry';
 import { dragCells, resizedBand } from '../resize/limits';
 import { DEFAULT_CHAR_WIDTH } from '../constants';
@@ -393,6 +394,22 @@ export const selectPhoneGridSize = createMemoizedSelector(
   (context: AppMachineContext) =>
     phoneGridSize(terminalFontSize(context.baseFontSize, context.terminalFontOffset)),
 );
+
+/**
+ * The rows the phone draws its terminal box at. Held sideways, the grid the
+ * cell is cut for. Upright, the rows tmux gave the tab, which a fixed
+ * `@tmuxy-size` or a smaller client can hold under the ones asked for: the
+ * status line and the keys then follow the last row and the bottom sheet takes
+ * the rest. Never more than asked for, so the sheet keeps its room.
+ */
+export function selectPhoneRows(context: AppMachineContext): number {
+  if (context.phoneLandscape) return selectPhoneGridSize(context).rows;
+  const { rows } = gridExtent(context.panes, context.activeWindowId, {
+    cols: context.totalWidth,
+    rows: context.totalHeight,
+  });
+  return rows > 0 ? Math.min(rows, context.targetRows) : context.targetRows;
+}
 
 /**
  * The pane grid's own type when it is not the root's: on a phone, the font

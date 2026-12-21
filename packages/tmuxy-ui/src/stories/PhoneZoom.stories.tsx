@@ -11,6 +11,7 @@ import { TmuxyApp } from '../lib';
 import { FixtureApp, FixtureProvider } from './FixtureHarness';
 import { asFixture } from './fixtures/FixtureAdapter';
 import phoneTwoTabs from './fixtures/gen/phone-two-tabs.json';
+import phoneUpright from './fixtures/gen/phone-upright.json';
 import { box, ctx, doubleTapTerminal, phoneGridSettled, tapAt } from './phoneStoryHelpers';
 import { mockKeyboard } from './keyboardMock';
 import { PHONE_STATUS_HEIGHT } from '../infra/dom/phoneLayout';
@@ -56,6 +57,7 @@ async function expectCursorInView(root: Element) {
 }
 
 export const ZoomShowsEveryRow: Story = {
+  args: { fixture: asFixture(phoneUpright) },
   parameters: {
     docs: {
       story: { inline: false, iframeHeight: 844 },

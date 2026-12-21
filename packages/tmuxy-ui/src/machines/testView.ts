@@ -56,6 +56,8 @@ export interface AppTestView {
   windows: { id: WindowId; kind: WindowType | null }[];
   /** The cell size programs in panes were told (`@tmuxy-cell-px`); `''` before one is. */
   cellPx: string;
+  /** The rows this client asked tmux for, which tmux may not give (`@tmuxy-size`, a smaller client). */
+  askedRows: number;
 }
 
 /** `window.app`: the app's actor, and what a test asks of it. */
@@ -101,5 +103,6 @@ export function selectTestView(context: AppMachineContext): AppTestView {
     windows: context.windows.map((w) => ({ id: w.id, kind: w.windowType })),
     pluginActions: context.plugins.flatMap((p) => p.actions.map((a) => `${p.name}:${a.id}`)),
     cellPx: context.cellPx,
+    askedRows: context.targetRows,
   };
 }

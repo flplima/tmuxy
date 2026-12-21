@@ -87,6 +87,7 @@ describeE2E('Phone width (390px) with a touchscreen', { context: phoneContext(PH
                 ),
                 10,
               ),
+              askedRows: window.app?.view().askedRows,
             },
           lower: box(document.querySelector('.phone-lower')),
           tab: window.app?.view().activeTabId ?? null,
@@ -118,7 +119,8 @@ describeE2E('Phone width (390px) with a touchscreen', { context: phoneContext(PH
       previous?.grid?.charWidth === l.grid.charWidth &&
       previous?.grid?.phoneRows === l.grid.phoneRows &&
       l.grid.totalWidth === 80 &&
-      l.grid.totalHeight === l.grid.phoneRows &&
+      l.grid.totalHeight === l.grid.askedRows &&
+      l.grid.phoneRows === l.grid.askedRows &&
       l.pane.right <= PHONE.width + 1 &&
       l.docScrollWidth <= PHONE.width + 1;
     await waitForCondition(
