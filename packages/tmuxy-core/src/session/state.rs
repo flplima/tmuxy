@@ -26,6 +26,10 @@ pub struct ManagedState {
     /// chosen through the app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub smooth_cursor: Option<bool>,
+    /// Whether Option sends Meta on macOS (`@tmuxy-option-as-meta`), when the
+    /// user has chosen through the app.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub option_as_meta: Option<bool>,
     /// Whether a send into another pane asks first (`@tmuxy-send-ask`),
     /// when the user has chosen through the app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -65,16 +69,18 @@ pub enum ManagedOption {
     ThemeMode,
     CursorBlink,
     SmoothCursor,
+    OptionAsMeta,
     SendAsk,
     Transparency,
 }
 
 impl ManagedOption {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Theme,
         Self::ThemeMode,
         Self::CursorBlink,
         Self::SmoothCursor,
+        Self::OptionAsMeta,
         Self::SendAsk,
         Self::Transparency,
     ];
@@ -85,6 +91,7 @@ impl ManagedOption {
             Self::ThemeMode => tmux_options::THEME_MODE,
             Self::CursorBlink => tmux_options::CURSOR_BLINK,
             Self::SmoothCursor => tmux_options::SMOOTH_CURSOR,
+            Self::OptionAsMeta => tmux_options::OPTION_AS_META,
             Self::SendAsk => tmux_options::SEND_ASK,
             Self::Transparency => tmux_options::TRANSPARENCY,
         }
@@ -95,6 +102,7 @@ impl ManagedOption {
             Self::Theme | Self::ThemeMode => None,
             Self::CursorBlink => Some(&mut state.cursor_blink),
             Self::SmoothCursor => Some(&mut state.smooth_cursor),
+            Self::OptionAsMeta => Some(&mut state.option_as_meta),
             Self::SendAsk => Some(&mut state.send_ask),
             Self::Transparency => Some(&mut state.transparency),
         }

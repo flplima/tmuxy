@@ -91,6 +91,7 @@ describe('actionContext', () => {
         themeName: 'dracula',
         cursorBlink: false,
         smoothCursor: true,
+        optionAsMeta: true,
       },
       LINUX_DESKTOP,
       {},
@@ -103,6 +104,7 @@ describe('actionContext', () => {
       'option.theme': 'dracula',
       'option.cursor-blink': 'off',
       'option.smooth-cursor': 'on',
+      'option.option-as-meta': 'on',
       selection: 'true',
     });
     expect(keys['plugin.other']).toBeUndefined();

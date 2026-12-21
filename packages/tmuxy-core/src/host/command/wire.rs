@@ -106,6 +106,9 @@ pub enum ClientCommand {
     SetSmoothCursor {
         enabled: bool,
     },
+    SetOptionAsMeta {
+        enabled: bool,
+    },
     SetSendAsk {
         enabled: bool,
     },

@@ -433,6 +433,12 @@ export const CORE_ACTIONS = {
     scope: 'none',
     menu: 'view-smooth-cursor',
   },
+  'core.option-as-meta.toggle': {
+    title: 'Option as Meta',
+    scope: 'none',
+    when: 'platform == macos',
+    menu: 'view-option-as-meta',
+  },
   'core.send-ask.toggle': {
     title: 'Ask Before Sending Keys',
     scope: 'none',

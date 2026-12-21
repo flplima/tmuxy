@@ -17,6 +17,7 @@ import {
   bindingKeyOf,
   formatTmuxKey,
   isModifierOnlyKey,
+  isOptionAsMetaChord,
   isPaletteChord,
   isRealFormControl,
   isTextKey,
@@ -197,7 +198,9 @@ export function createKeyboardActor(
       const ctx = keys.get();
       if (!ctx.enabled) return;
       if (isRealFormControl(event.target)) return;
-      const selected = !isModifierOnlyKey(event.key) && terminalSelection() !== null;
+      const selected =
+        (!isModifierOnlyKey(event.key) || isOptionAsMetaChord(event, ctx.optionAsMeta)) &&
+        terminalSelection() !== null;
       try {
         routeKeyDown(event, ctx);
       } finally {
@@ -220,10 +223,13 @@ export function createKeyboardActor(
       }
       if (activatesChromeButton(event)) return;
 
-      if (imeClipboard.isComposing() || event.isComposing) return;
-      if (event.keyCode === 229 && !isTextKey(event)) return;
+      const optionAsMetaChord = isOptionAsMetaChord(event, ctx.optionAsMeta);
 
-      if (isModifierOnlyKey(event.key)) return;
+      if (imeClipboard.isComposing() || event.isComposing) return;
+      if (event.keyCode === 229 && !isTextKey(event, ctx.optionAsMeta) && !optionAsMetaChord)
+        return;
+
+      if (isModifierOnlyKey(event.key) && !optionAsMetaChord) return;
       // Paste keys are the browser's: its paste event types the clipboard.
       if ((event.ctrlKey || event.metaKey) && chordKey(event) === 'v') return;
       if (windowShortcut(event) && event.code === 'KeyV') return;
@@ -287,7 +293,8 @@ export function createKeyboardActor(
         return table;
       };
 
-      const hiddenInputText = event.target === getMobileInput() && isTextKey(event);
+      const hiddenInputText =
+        event.target === getMobileInput() && isTextKey(event, ctx.optionAsMeta);
       if (!hiddenInputText) event.preventDefault();
 
       if (
@@ -308,7 +315,7 @@ export function createKeyboardActor(
         ctx.keybindings,
       );
 
-      const formattedKey = formatTmuxKey(event);
+      const formattedKey = formatTmuxKey(event, ctx.optionAsMeta);
 
       if (prefixMode.active && prefixMode.repeatOnly) {
         if (!prefixMode.repeatOnly.has(bindingKeyOf(event))) prefixMode.exit();
@@ -429,7 +436,7 @@ export function createKeyboardActor(
 
       const { target } = ctx;
       let op: TmuxOp;
-      if (isTextKey(event)) {
+      if (isTextKey(event, ctx.optionAsMeta)) {
         op = TmuxOp.SendText({ target, text: event.key });
       } else if (formattedKey) {
         op = TmuxOp.SendKeys({ target, keys: formattedKey });

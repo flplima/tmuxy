@@ -302,6 +302,7 @@
         "core.sep.view-5",
         "core.cursor-blink.toggle",
         "core.smooth-cursor.toggle",
+        "core.option-as-meta.toggle",
         "core.send-ask.toggle",
         "core.notify.toggle",
         "core.transparency.toggle",
@@ -315,6 +316,9 @@
       "title": "Window"
     },
     "core.notify.toggle": {
+      "kind": "action"
+    },
+    "core.option-as-meta.toggle": {
       "kind": "action"
     },
     "core.overview.close": {

@@ -44,6 +44,9 @@ pub struct Appearance {
     pub cursor_blink: bool,
     /// Whether the cursor glides to its next place (`@tmuxy-smooth-cursor`).
     pub smooth_cursor: bool,
+    /// On macOS, Option sends Meta for every key instead of typing macOS
+    /// alternate characters (`@tmuxy-option-as-meta`).
+    pub option_as_meta: bool,
     /// Whether a send into another pane asks first (`@tmuxy-send-ask`).
     pub send_ask: bool,
     /// Whether closing a pane or tab whose program says it is busy asks
@@ -84,6 +87,7 @@ impl Default for Appearance {
             animations: true,
             cursor_blink: true,
             smooth_cursor: true,
+            option_as_meta: false,
             send_ask: true,
             confirm_close: true,
             notify: true,
@@ -129,7 +133,7 @@ pub fn parse_count(value: &str, default: u32, max: u32) -> u32 {
         .map_or(default, |v| v.min(max))
 }
 
-const SETTINGS_OPTIONS: [&str; 21] = [
+const SETTINGS_OPTIONS: [&str; 22] = [
     tmux_options::THEME,
     tmux_options::THEME_MODE,
     tmux_options::OPACITY,
@@ -142,6 +146,7 @@ const SETTINGS_OPTIONS: [&str; 21] = [
     tmux_options::ANIMATIONS,
     tmux_options::CURSOR_BLINK,
     tmux_options::SMOOTH_CURSOR,
+    tmux_options::OPTION_AS_META,
     tmux_options::SEND_ASK,
     tmux_options::CONFIRM_CLOSE,
     tmux_options::NOTIFY,
@@ -222,6 +227,7 @@ fn parse_settings(output: &str) -> ThemeSettings {
         animations: parse_flag(value(tmux_options::ANIMATIONS), defaults.animations),
         cursor_blink: parse_flag(value(tmux_options::CURSOR_BLINK), defaults.cursor_blink),
         smooth_cursor: parse_flag(value(tmux_options::SMOOTH_CURSOR), defaults.smooth_cursor),
+        option_as_meta: parse_flag(value(tmux_options::OPTION_AS_META), defaults.option_as_meta),
         send_ask: parse_flag(value(tmux_options::SEND_ASK), defaults.send_ask),
         confirm_close: parse_flag(value(tmux_options::CONFIRM_CLOSE), defaults.confirm_close),
         notify: parse_flag(value(tmux_options::NOTIFY), defaults.notify),

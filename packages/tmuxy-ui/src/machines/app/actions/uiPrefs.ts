@@ -159,6 +159,14 @@ export const uiPrefsActions = {
     enqueue(sendTo('tmux', invokeEvent({ cmd: 'set_smooth_cursor', args: { enabled } })));
   }),
 
+  uiPrefs_toggleOptionAsMeta: act(({ event, context, enqueue }) => {
+    if (event.type !== 'TOGGLE_OPTION_AS_META') return;
+    if (context.pinnedOptions.includes(PINNABLE.optionAsMeta)) return;
+    const enabled = !context.optionAsMeta;
+    enqueue(assign({ optionAsMeta: enabled }));
+    enqueue(sendTo('tmux', invokeEvent({ cmd: 'set_option_as_meta', args: { enabled } })));
+  }),
+
   uiPrefs_toggleSendAsk: act(({ event, context, enqueue }) => {
     if (event.type !== 'TOGGLE_SEND_ASK') return;
     if (context.pinnedOptions.includes(PINNABLE.sendAsk)) return;
