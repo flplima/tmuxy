@@ -84,14 +84,16 @@ record_reap_pids() {
 }
 
 _record_pane_reap_pid() {
-  local target="${1:-${TMUX_PANE:-}}" pids
-  pids="$(_tmux display-message -p ${target:+-t "$target"} '#{pane_pid}' 2>/dev/null || true)"
+  local target="${1:-${TMUX_PANE:-}}" target_args=() pids
+  [ -z "$target" ] || target_args=(-t "$target")
+  pids="$(_tmux display-message -p ${target_args[@]+"${target_args[@]}"} '#{pane_pid}' 2>/dev/null || true)"
   [ -z "$pids" ] || record_reap_pids "$pids"
 }
 
 _record_window_reap_pids() {
-  local target="${1:-}" pids
-  pids="$(_tmux list-panes ${target:+-t "$target"} -F '#{pane_pid}' 2>/dev/null || true)"
+  local target="${1:-}" target_args=() pids
+  [ -z "$target" ] || target_args=(-t "$target")
+  pids="$(_tmux list-panes ${target_args[@]+"${target_args[@]}"} -F '#{pane_pid}' 2>/dev/null || true)"
   [ -z "$pids" ] || record_reap_pids "$pids"
 }
 

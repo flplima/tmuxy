@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Two things shellcheck passes that have broken a release or a Mac:
+ * Three things shellcheck passes that have broken a release or a Mac:
  *
  * - under `set -u`, `"${list[@]}"` of an empty array is an unbound variable to
  *   the bash 3.2 macOS ships (and to nothing CI's bash 5 runs), so an array
@@ -9,7 +9,12 @@
  *   needs no guard;
  * - under `pipefail`, `writer | grep -q` fails on a match: grep leaves as soon
  *   as it has one, and the writer dies of SIGPIPE. Give grep the text
- *   (`<<<"$text"`, a file) or let it read to the end (`| grep … >/dev/null`).
+ *   (`<<<"$text"`, a file) or let it read to the end (`| grep … >/dev/null`);
+ * - on macOS's bash 3.2, a prefix `IFS=…` on a simple command with `< <(…)`
+ *   applies inside the process substitution too (so `IFS='|' read … < <(cmd)`
+ *   breaks word-splitting inside `cmd`). Capture the output first and split
+ *   with a here-string (`out=$(cmd); IFS='|' read … <<<"$out"`), or attach
+ *   `< <(…)` to a `while … done` loop.
  *
  * A sourced file runs under the options of whatever sources it. The workflows'
  * `run:` blocks are held to the second rule.
@@ -30,6 +35,8 @@ const BUILTIN = new Set(['BASH_SOURCE', 'BASH_REMATCH', 'BASH_VERSINFO', 'FUNCNA
 const PIPED_GREP =
   /(?<![|>])\|(?!\|)&?(?:\s|\\\n)*(?:\w+=\S*\s+)*(?:command\s+)?[ef]?grep(?![\w-])((?:\\\n|[^|;&\n)])*)/g;
 const QUIET = /(?:^|\s)(?:-[A-Za-z]*q[A-Za-z]*|--quiet|--silent)(?=\s|$)/;
+const IFS_PROC_SUB =
+  /(?:^|[;&|(\n]|\b(?:while|until|if|then|elif|else|do)\b)[ \t]*(?:\w+=\S*[ \t]+)*IFS=\S*[ \t]+(?:\\\n|[^;\n|&])+<\s*<\(/g;
 
 const lineAt = (text, index) => text.slice(0, index).split('\n').length;
 
@@ -49,6 +56,13 @@ export function quietGreps(code) {
   return [...code.matchAll(PIPED_GREP)]
     .filter((match) => QUIET.test(match[1]))
     .map((match) => lineAt(code, match.index));
+}
+
+/** The lines of `code` where a prefix `IFS=…` leaks into `< <(…)` on bash 3.2. */
+export function ifsProcessSubs(code) {
+  return [...code.matchAll(IFS_PROC_SUB)].map((match) =>
+    lineAt(code, match.index + match[0].indexOf('IFS=')),
+  );
 }
 
 /** The elements of the array literal opening at `start`, as the source has them. */
@@ -156,12 +170,17 @@ export function shellTraps(files) {
         problems.push([script.file, line, GREP_PROBLEM]);
       }
     }
+    for (const line of ifsProcessSubs(script.code)) {
+      problems.push([script.file, line, IFS_PROC_SUB_PROBLEM]);
+    }
   }
   return problems;
 }
 
 const GREP_PROBLEM =
   '| grep -q under pipefail fails on SIGPIPE: use <<<"$text", a file, or grep … >/dev/null';
+const IFS_PROC_SUB_PROBLEM =
+  'IFS=… on a command with < <(…) leaks IFS into the process substitution on bash 3.2: capture output first and use <<<"$out"';
 
 /** `{ line, script }` for each `run:` of a workflow, `line` where its text starts. */
 export function runBlocks(content) {

@@ -104,6 +104,14 @@ display_answer() {
       printf '%s\t%s\t%s\n' "${MOCK_TMUX_PANE_DEAD:-0}" "${MOCK_TMUX_PANE_DEAD_STATUS-0}" "${MOCK_TMUX_PANE_DEAD_SIGNAL:-}"
       ;;
     *'#{pane_dead}'*) printf '%s\t%s\n' "${MOCK_TMUX_PANE_DEAD:-0}" "${MOCK_TMUX_PANE_DEAD_STATUS-0}" ;;
+    *'#{version}'*) echo "${MOCK_TMUX_VERSION:-3.5a}" ;;
+    *'#{session_name}|#{session_group}'*)
+      if [ "${bad_target:-0}" = 1 ]; then
+        printf '|\n'
+      else
+        printf '%s|%s\n' "${MOCK_TMUX_SESSION:-}" "${MOCK_TMUX_SESSION_GROUP:-}"
+      fi
+      ;;
     *'#{session_name}'*) echo "${MOCK_TMUX_SESSION:-}" ;;
     # `nav`: pane id, window type, group id and edge flag on separate lines.
     *'#{@tmuxy-window-type}'*'#{@tmuxy-group-id}'*'#{pane_at_'*)
@@ -155,6 +163,11 @@ case "${1:-}" in
       printf '%%1\t@0\t120\t40\tvim\t0\n'
     fi
     ;;
+  list-clients)
+    if [ -n "${MOCK_TMUX_LIST_CLIENTS:-}" ]; then
+      printf '%b\n' "$MOCK_TMUX_LIST_CLIENTS"
+    fi
+    ;;
   list-sessions)
     if [ -n "${MOCK_TMUX_LIST_SESSIONS:-}" ]; then
       printf '%b\n' "$MOCK_TMUX_LIST_SESSIONS"
@@ -191,8 +204,11 @@ case "${1:-}" in
     ;;
   display-message)
     fmt="${*: -1}"
-    target="" prev=""
+    target="" prev="" bad_target=0
     for arg in "$@"; do
+      case "$arg" in
+        '-t '*) bad_target=1 ;;
+      esac
       [ "$prev" = -t ] && target=$arg
       prev=$arg
     done

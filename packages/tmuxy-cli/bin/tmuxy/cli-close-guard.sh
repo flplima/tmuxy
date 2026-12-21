@@ -20,7 +20,8 @@ _guard_close() {
   # `|`, not a tab: `read` merges runs of a whitespace IFS, so an empty state
   # would shift every column after it. No field but the last can hold a `|`
   # (an id, a flag, a state word, base64), and the last keeps the rest.
-  local busy=() closing="" id active state ask command sep='|'
+  local busy=() closing="" id active state ask command sep='|' target_args=()
+  [ -z "$target" ] || target_args=(-t "$target")
   while IFS="$sep" read -r id active state ask command; do
     [ -n "$id" ] || continue
     case "$only" in
@@ -37,7 +38,7 @@ _guard_close() {
     if [ -n "$ask" ] && ! printf '%s' "$ask" | base64 -d 2>/dev/null | grep '"kind": *"offer"' >/dev/null; then
       busy+=("$id ($command, a question pending)")
     fi
-  done < <(_tmux list-panes ${target:+-t "$target"} \
+  done < <(_tmux list-panes ${target_args[@]+"${target_args[@]}"} \
     -F "#{pane_id}$sep#{pane_active}$sep#{$OPT_PANE_STATE}$sep#{$OPT_ASK}$sep#{pane_current_command}" 2>/dev/null)
   local event=tab.close objections=() line
   if [ -n "$only" ]; then

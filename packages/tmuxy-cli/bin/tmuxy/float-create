@@ -49,7 +49,8 @@ CALLER_TARGET=()
 CURRENT_WIN=$(_or_refused _tmux_read display-message -p ${CALLER_TARGET[@]+"${CALLER_TARGET[@]}"} '#{window_id}') || exit $?
 CURRENT_TYPE=$(window_type "$CURRENT_WIN")
 
-FLOAT_ARGS=(float ${TMUX_PANE:+--pane "$TMUX_PANE"})
+FLOAT_ARGS=(float)
+[ -z "${TMUX_PANE:-}" ] || FLOAT_ARGS+=(--pane "$TMUX_PANE")
 [ -n "$DRAWER" ] && FLOAT_ARGS+=(--drawer "$DRAWER")
 [ -n "$WIDTH" ] && FLOAT_ARGS+=(--width "$WIDTH")
 [ -n "$HEIGHT" ] && FLOAT_ARGS+=(--height "$HEIGHT")
@@ -59,10 +60,11 @@ FLOAT_ARGS=(float ${TMUX_PANE:+--pane "$TMUX_PANE"})
 # The float verb's answer in FLOAT_ANSWER, and the ids it names; a failure is
 # the verb's answer, as the CLI's.
 create_float() {
-  local status=0 json=()
+  local status=0 json=() cmd_args=()
   [ "$JSON_OUT" != true ] || json=(--json)
+  [ -z "${1:-}" ] || cmd_args=(--command "$1")
   find_server_cmd || exit 1
-  FLOAT_ANSWER=$("${SERVER_CMD[@]}" "${FLOAT_ARGS[@]}" ${json[@]+"${json[@]}"} ${1:+--command "$1"}) || status=$?
+  FLOAT_ANSWER=$("${SERVER_CMD[@]}" "${FLOAT_ARGS[@]}" ${json[@]+"${json[@]}"} ${cmd_args[@]+"${cmd_args[@]}"}) || status=$?
   if [ "$status" -ne 0 ]; then
     [ -z "$FLOAT_ANSWER" ] || printf '%s\n' "$FLOAT_ANSWER"
     exit "$status"

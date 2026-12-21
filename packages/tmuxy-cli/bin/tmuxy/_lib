@@ -174,9 +174,10 @@ _tmux() {
 # tab grouped a pane in the tab in front. The caller's pane is the target
 # whenever one is known (TMUX_PANE, resolved by packages/tmuxy-cli/bin/tmuxy-cli).
 _run_shell() {
-  local dir status=0
+  local dir status=0 target_args=()
+  [ -z "${TMUX_PANE:-}" ] || target_args=(-t "$TMUX_PANE")
   dir=$(mktemp -d)
-  _tmux run-shell ${TMUX_PANE:+-t "$TMUX_PANE"} "{ $1 ; } >$(shquote "$dir/out") 2>$(shquote "$dir/err"); echo \$? >$(shquote "$dir/status")" 2>"$dir/client-err" || status=$?
+  _tmux run-shell ${target_args[@]+"${target_args[@]}"} "{ $1 ; } >$(shquote "$dir/out") 2>$(shquote "$dir/err"); echo \$? >$(shquote "$dir/status")" 2>"$dir/client-err" || status=$?
   # No status file means run-shell never ran the command; its own status
   # stands — unless there was no server to run it, which is exit 4.
   if [ -f "$dir/status" ]; then

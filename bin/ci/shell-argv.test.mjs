@@ -22,6 +22,14 @@ describe('the CLI shell argv check', () => {
       '$(shquote "$new")',
     );
     expect(unguardedOperand(['display-message', '-p', '"$fmt"'])).toBe('"$fmt"');
+    expect(
+      unguardedOperand([
+        'display-message',
+        '-p',
+        '${target_args[@]+"${target_args[@]}"}',
+        '"$fmt"',
+      ]),
+    ).toBe('"$fmt"');
     expect(unguardedOperand(['rename-session', '-t', 'x', '$(operand "$new")'])).toBeNull();
     expect(unguardedOperand(['display-message', '-p', '--', '"$fmt"'])).toBeNull();
     // A flag's own argument, a variable of options, a constant, a literal first.
