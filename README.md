@@ -124,6 +124,20 @@ Launch `tmuxy` from your applications menu or terminal. macOS and Linux only.
 
 A few things exist only here, because a browser tab is not given them: trackpad gestures (two-finger slide between tabs, pinch to zoom), several windows on one session, window styles and the native menu bar, other servers in the session menu. The full list, with the reason for each, is [docs/DESKTOP.md](docs/DESKTOP.md).
 
+### remote box over ssh
+
+You do not need tmuxy on a remote machine. Any host with SSH and **tmux 3.2 or newer** (`tmux -V`) works out of the box from the desktop app.
+
+1. Open the desktop app.
+2. Open the session menu and pick **Connect over SSH…**, or run this in a pane:
+
+```bash
+tmuxy session connect user@host
+# pass --socket default to attach to your existing tmux server there
+```
+
+It checks SSH and `tmux -V`, saves the server under _Servers_ in the session menu, and attaches. Want a separate OS window for that host instead? Open a new window (`Cmd+N` on macOS, `Ctrl+Shift+N` on Linux) and fill in **Another machine over SSH**.
+
 ### Web App (Headless / Remote)
 
 Start the server on loopback (`127.0.0.1:9000` by default):
@@ -134,7 +148,11 @@ tmuxy server status         # view status and port
 tmuxy server stop           # stop the running server
 ```
 
-Open `http://localhost:9000` in any browser. For remote machines, access over an SSH tunnel (`ssh -NL 9000:localhost:9000 user@host`) or set a password with `TMUXY_PASSWORD=... tmuxy server --host 0.0.0.0` (see [docs/SECURITY.md](docs/SECURITY.md)).
+Open `http://localhost:9000` in any browser. Need a remote box from a browser or your phone? Run `tmuxy server` there behind an SSH tunnel (`ssh -NL 9000:localhost:9000 user@host`) or set a password with `TMUXY_PASSWORD=... tmuxy server --host 0.0.0.0` (see [docs/SECURITY.md](docs/SECURITY.md)).
+
+### what restarts when you upgrade
+
+Nothing on the tmux side. tmux stays up in its own process, so your running programs keep going. Upgrading the desktop app or restarting `tmuxy server` only restarts tmuxy, and it reattaches to the same sessions.
 
 ### Where are my existing tmux sessions?
 

@@ -1,8 +1,24 @@
 **The tmuxy server gives whoever reaches it a shell as you, so never put it on a routable address without authentication and encryption.**
 
-This page shows four ways to reach tmuxy from another device, safest first. Pick the first one that fits.
+If you use the desktop app on macOS or Linux, you do not need `tmuxy` on the remote box at all: it drives bare `tmux` over SSH. To reach a machine from a browser or your phone instead, run `tmuxy server` using one of the four ways below, safest first.
+
+## Desktop app over SSH (no remote install)
+
+The remote host only needs SSH and **tmux 3.2 or newer** (`tmux -V`). Nothing else goes on the server.
+
+1. Open the tmuxy desktop app on your laptop or desktop.
+2. Open the session menu and pick **Connect over SSH…**, or run this in a pane:
+
+   ```sh
+   tmuxy session connect user@host
+   # add --socket default to attach to your existing tmux server there
+   ```
+
+It checks SSH and `tmux -V`, saves the server under _Servers_ in the session menu, and attaches. To keep that host in its own OS window, open a new window (`Cmd+N` on macOS, `Ctrl+Shift+N` on Linux) and use **Another machine over SSH**.
 
 ## The default: this machine only
+
+The rest of this page is about `tmuxy server`, which serves the web UI over HTTP. The desktop app serves no HTTP at all.
 
 `tmuxy server` listens on `127.0.0.1:9000`. Only programs on the same machine reach it, and an SSH tunnel can bring the port to you. No password is needed there.
 
@@ -16,8 +32,6 @@ Any other `--host` puts a shell on the network. The server refuses to start on o
 | `TMUXY_PASSWORD`        | Same as `--password`, but the secret stays out of `ps`                                                                |
 | `--no-auth`             | Serve a routable address with no password. Only where everyone who can reach the port may already run commands as you |
 | `--allowed-host <name>` | A hostname requests may use besides loopback ones. Repeatable. Also `TMUXY_ALLOWED_HOSTS`, comma-separated            |
-
-The desktop app serves no HTTP at all. This page is about `tmuxy server`.
 
 ## 1. SSH tunnel (safest)
 
@@ -212,6 +226,14 @@ tmuxy server status
 ```
 
 A line with `0.0.0.0:9000` or `*:9000` means every interface can reach it. Make sure that is on purpose, and that a password or a firewall is in front.
+
+## What restarts when you upgrade
+
+Upgrading tmuxy never restarts your tmux server. tmux runs in its own process, so every shell and running program keeps going.
+
+- **Desktop app:** close and reopen tmuxy after the upgrade. It reattaches to the same local or remote sessions.
+- **Web server:** restart `tmuxy server` (or re-run `tmuxy server install`). Open browser tabs reconnect to the same tmux sessions.
+- **tmux itself:** upgrading tmux is a normal tmux restart. If a session is gone, `tmuxy session restore <name>` rebuilds its layout from the autosave.
 
 ## See also
 

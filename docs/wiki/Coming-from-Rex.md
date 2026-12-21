@@ -44,6 +44,7 @@ On macOS, `Cmd+K` in tmuxy opens the command palette instead. _The palette is on
 ## What you gain
 
 - **MIT licensed, with tmux underneath.** Your sessions and `~/.tmux.conf` still work.
+- **Nothing to install on remote boxes.** The desktop app connects to bare tmux (3.2+) over SSH, so remote hosts need no tmuxy binary.
 - **Linux desktop.** tmuxy has a Linux app. Rex's Linux support today is the server, and its Linux client is not in public testing.
 - **A web app.** Any browser reaches a tmuxy server, with a password off loopback.
 - **Pane groups and floats** in the tab and pane model.
@@ -58,6 +59,10 @@ On macOS, `Cmd+K` in tmuxy opens the command palette instead. _The palette is on
 
 Rex is new and moving fast. Its docs already cover remote hosts, a server API and an agent skill.
 
+## What restarts when you upgrade
+
+Because tmux holds your sessions in its own process, upgrading tmuxy never restarts your tmux server. Restart the desktop app or `tmuxy server`, and it reattaches while your running programs keep going.
+
 ## Run both
 
 A tmuxy pane is a real terminal, so you can use the `rex` CLI from one if a Rex server runs on that machine. A Rex pane can run `tmuxy` commands the same way.
@@ -69,3 +74,4 @@ Both keep sessions on a server. Keep one tool per project, so one server owns ea
 - [[AI Agents]]
 - [[Coming from tmux]]
 - [[Desktop or Web]]
+- [[Remote Access]]

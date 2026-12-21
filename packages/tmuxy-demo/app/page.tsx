@@ -46,7 +46,7 @@ export default function Home() {
             {'\uF08E'}
           </a>
         </div>
-        {/* Mobile: centered group — tmuxy | slogan/link */}
+        {/* Mobile: centered group: tmuxy | slogan/link */}
         <div className="flex sm:hidden items-center justify-center gap-8">
           <h1
             className="text-4xl font-bold tracking-tight"
@@ -106,13 +106,19 @@ export default function Home() {
           <strong>tmuxy is a GUI for tmux.</strong>
         </p>
         <p className="mb-3" style={{ lineHeight: '1.7' }}>
-          The <b>desktop app</b> attaches to your local tmux server — or to a remote one via SSH.
+          The <b>desktop app</b> attaches to your local tmux server, or to a remote one over SSH.
           It&apos;s like attaching to tmux from a normal terminal emulator, but now we are wrapping
           tmux itself instead: every UI pane is an actual tmux pane.
         </p>
         <p className="mb-3" style={{ lineHeight: '1.7' }}>
+          A remote box needs only SSH and tmux 3.2 or newer. Nothing to install there. Open the
+          desktop app, pick <b>Connect over SSH</b> in the session menu (or run{' '}
+          <code>tmuxy session connect user@host</code>), and you&apos;re in. When you upgrade tmuxy,
+          the tmux server stays up and your running programs keep going: tmuxy just reattaches.
+        </p>
+        <p className="mb-3" style={{ lineHeight: '1.7' }}>
           The <b>web server mode</b> exposes the same UI as a web app, so you can access it from
-          anywhere — including your mobile phone browser. No additional app needed.
+          anywhere, including your mobile phone browser. No additional app needed.
         </p>
         <p className="mb-3" style={{ lineHeight: '1.7' }}>
           Here&apos;s how it works: A Rust backend connects to tmux through{' '}
