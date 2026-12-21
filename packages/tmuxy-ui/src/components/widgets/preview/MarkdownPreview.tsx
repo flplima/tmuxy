@@ -196,8 +196,9 @@ function renderInputControl(
         {...rest}
         type={kind}
         disabled
-        defaultValue={isToggle ? undefined : value}
-        defaultChecked={isToggle ? Boolean(checked) : undefined}
+        readOnly
+        value={isToggle ? undefined : (value ?? '')}
+        checked={isToggle ? Boolean(checked) : undefined}
       />
     );
   }

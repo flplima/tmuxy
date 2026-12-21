@@ -27,17 +27,19 @@ const stubTheme: PreviewTheme = {
   fontSize: '15px',
 };
 
-function renderMarkdown(markdown: string, net = false, onLine?: (json: string) => void) {
-  return render(
+function preview(markdown: string, net = false, onLine?: (json: string) => void) {
+  return (
     <MarkdownPreview
       doc={{ name: 'doc.md', kind: 'markdown', text: markdown, net }}
       theme={stubTheme}
       source={stubSource}
       active={true}
       onLine={onLine}
-    />,
+    />
   );
 }
+
+const renderMarkdown = (...args: Parameters<typeof preview>) => render(preview(...args));
 
 describe('MarkdownPreview HTML tags and interactive inputs', () => {
   it('renders common safe HTML tags alongside GFM markdown', () => {
@@ -241,6 +243,19 @@ describe('MarkdownPreview HTML tags and interactive inputs', () => {
       { input: 'mode', type: 'select', value: 'compact' },
       { input: 'notes', type: 'textarea', value: 'New notes' },
     ]);
+  });
+
+  it('ticks and unticks a task when the file changes under the preview', () => {
+    const { container, rerender } = renderMarkdown('- [x] one\n- [ ] two');
+    const ticks = () =>
+      Array.from(container.querySelectorAll<HTMLInputElement>('input'), (box) => box.checked);
+    expect(ticks()).toEqual([true, false]);
+
+    rerender(preview('- [x] one\n- [x] two'));
+    expect(ticks()).toEqual([true, true]);
+
+    rerender(preview('- [ ] one\n- [x] two'));
+    expect(ticks()).toEqual([false, true]);
   });
 
   it('caps markdown control emits at 16 KiB and enforces the emit rate budget', () => {
