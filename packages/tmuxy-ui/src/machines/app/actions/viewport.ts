@@ -2,7 +2,8 @@ import { assign, raise, sendTo } from 'xstate';
 import { act, assignCtx, type Ctx, type EnqueueAction } from '../actionTypes';
 import { phoneGridSize } from '../../../infra/dom/phoneLayout';
 import { terminalFontSize } from '../../../infra/fontSizeManager';
-import { fittedGridCell } from '../helpers';
+import { fittedGridCell, releaseKeyboard } from '../helpers';
+import { selectSidebarFocusable } from '../../selectors/panesAndSidebars';
 import { gridExtent } from '../../../domain/paneGeometry';
 import { paddingRoom, slackCells } from '../../../domain/paneSlack';
 import { selectPanePadding, selectPaddingTakesCells } from '../../selectors/layout';
@@ -179,11 +180,19 @@ export const viewportActions = {
   /** The grid's cell, fitted again: the size policy or the window's size changed. */
   viewport_refitGrid: assignCtx(({ context }) => fittedGridCell(context)),
 
-  viewport_setPhoneLayout: assignCtx(({ event }) =>
-    event.type === 'SET_PHONE_LAYOUT'
-      ? { phoneLayout: event.phone, phoneLandscape: event.phone && event.landscape }
-      : {},
-  ),
+  viewport_setPhoneLayout: act(({ context, event, enqueue }) => {
+    if (event.type !== 'SET_PHONE_LAYOUT') return;
+    const phoneLayout = event.phone;
+    const phoneLandscape = event.phone && event.landscape;
+    enqueue(assign({ phoneLayout, phoneLandscape }));
+    const owner = context.keyboardOwner.kind;
+    if (
+      (owner === 'left' || owner === 'right') &&
+      !selectSidebarFocusable({ ...context, phoneLayout, phoneLandscape }, owner)
+    ) {
+      releaseKeyboard(enqueue, owner);
+    }
+  }),
 
   viewport_setTargetSize: act(({ event, context, enqueue }) => {
     if (event.type !== 'SET_TARGET_SIZE') return;

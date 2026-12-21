@@ -6,6 +6,7 @@ import { act, type Ctx, type Enqueue } from '../actionTypes';
 import { TmuxOp } from '../../../domain/commands';
 import {
   selectSettledPaneWidth,
+  selectSidebarFocusable,
   selectSidebarHidden,
   selectSidebarLayout,
   selectSidebarPane,
@@ -350,7 +351,7 @@ export function reconcileSidebars(
 
   if (!focusRequest) return;
   if (focusRequest === 'left' || focusRequest === 'right') {
-    if (prev.sidebars[focusRequest].open) {
+    if (selectSidebarFocusable(next, focusRequest)) {
       enqueue.raise({ type: 'FOCUS_SIDEBAR' as const, side: focusRequest });
     }
   } else if (focusRequest === 'panes') {
