@@ -2,16 +2,28 @@ Open your tmux session in a phone or tablet browser, type into it, and get a not
 
 ## Reach it from your phone
 
-The phone talks to `tmuxy server`, not to the desktop app. Start the server, then pick a way to reach it.
+The phone talks to `tmuxy server`, not to the desktop app. The server listens on `127.0.0.1:9000` by default, so the phone cannot reach it on its own.
 
-```sh
-# on the machine that runs tmux
-tmuxy server
-```
+The best setup for a phone is Tailscale Serve. You get a real HTTPS address inside your tailnet, while `tmuxy server` stays on `127.0.0.1`. HTTPS also unlocks home-screen install (PWA), push notifications, and the mic key on iOS and Android.
 
-The server listens on loopback only, so the phone cannot see it yet. [[Remote Access]] has the safe ways to fix that. A VPN is the easiest from a phone: install it on both ends, bind tmuxy to the VPN address, and open `http://<vpn address>:9000`.
+1. Turn on MagicDNS and HTTPS certificates in your Tailscale admin console.
+2. Start `tmuxy server` on loopback and allow your machine's Tailscale hostname:
 
-Do not put the server on a public address without a password and TLS.
+   ```sh
+   tmuxy server --port 9000 --allowed-host mybox.tail1234.ts.net
+   ```
+
+3. Proxy HTTPS to it with Tailscale Serve:
+
+   ```sh
+   tailscale serve --bg --https=443 http://127.0.0.1:9000
+   ```
+
+4. Open `https://mybox.tail1234.ts.net` on your phone.
+
+Because `tmuxy server` stays on loopback, it does not need a password or `--no-auth`. Any device on your tailnet that can reach this machine can open it though. If other people share your tailnet, set `TMUXY_PASSWORD` too.
+
+See [[Remote Access]] for turning Tailscale Serve off, keeping the server running after reboot, and other setups (WireGuard, Caddy, nginx, SSH tunnels). Do not put the server on a public address without a password and TLS.
 
 ## The phone layout
 
@@ -41,7 +53,7 @@ On a session shared with a desktop, a phone shrinks that desktop's window to 80 
 | `enter`       | Send enter                                                                          |
 | mic           | Listens until you pause, then types what it heard. Tap again to stop early          |
 
-The mic uses your browser's speech recognition. If the browser has none, or the site may not use the microphone, a notice says so.
+The mic uses your browser's speech recognition, which only runs on HTTPS (like Tailscale Serve). If the browser has none, or the site may not use the microphone, a notice says so.
 
 ### The bar and the bottom view
 
@@ -82,7 +94,7 @@ Add the page to your home screen and it opens full screen, without browser bars.
 
 ## Notifications when a pane needs you
 
-tmuxy can push a notice to your phone when a pane needs you. That is handy when an agent stops to ask.
+tmuxy can push a notice to your phone when a pane needs you. That is handy when an agent stops to ask. Push notifications need HTTPS (like Tailscale Serve), and on iPhone you must install the app to your home screen first.
 
 1. Open the app menu, then View.
 2. Tick **Notify When a Pane Needs You**.

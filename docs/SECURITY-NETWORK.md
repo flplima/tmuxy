@@ -90,7 +90,24 @@ Developer → SSH tunnel → localhost:9000 → tmuxy server → tmux
 
 SSH provides authentication, encryption, and access control. This is the recommended approach for single-user remote access.
 
-### Remote Access via VPN (Recommended for Mobile)
+### Remote Access via Tailscale Serve (Recommended for Mobile)
+
+```
+Mobile/Laptop → HTTPS (Tailscale Serve) → 127.0.0.1:9000 → tmuxy server → tmux
+```
+
+1. Enable MagicDNS and HTTPS certificates in your Tailscale admin console.
+2. Start the server on loopback with your machine's tailnet name:
+   `tmuxy server --port 9000 --allowed-host mybox.tail1234.ts.net`
+3. Proxy HTTPS from Tailscale to loopback:
+   `tailscale serve --bg --https=443 http://127.0.0.1:9000`
+4. Open `https://mybox.tail1234.ts.net` on your phone. Turn it off with `tailscale serve --https=443 off` or `tailscale serve reset`.
+
+The server never leaves `127.0.0.1`, Tailscale Serve keeps traffic inside your tailnet and handles real TLS certificates, and HTTPS enables PWA install, Web Push and browser dictation on iOS and Android. Tailscale Serve forwards the `*.ts.net` `Host` header, which `--allowed-host` authorizes in `request_guard.rs` while unknown hosts and cross-origin requests remain refused.
+
+On loopback, `tmuxy server` requires neither a password nor `--no-auth`. Tailscale Serve adds no login prompt of its own, so any device on the tailnet that can reach this node (per your Tailscale ACLs) gets a shell as you. On a personal tailnet that is usually fine; if anyone else shares the tailnet, set `TMUXY_PASSWORD` (Basic auth works on loopback too, encrypted by TLS, with the shared-proxy throttle caveat above). Never use `tailscale funnel` for tmuxy, since Funnel exposes the port to the public internet.
+
+### Remote Access via VPN (WireGuard or Plain HTTP)
 
 ```
 Mobile/Laptop → VPN (WireGuard/Tailscale) → tmuxy server → tmux
@@ -100,7 +117,7 @@ Mobile/Laptop → VPN (WireGuard/Tailscale) → tmuxy server → tmux
 2. Run `TMUXY_PASSWORD=… tmuxy server --host <vpn address>` on the remote machine
 3. Access via the VPN IP address
 
-This is the recommended approach for mobile access where SSH tunnels are impractical.
+Works where Tailscale Serve is not used, though over plain HTTP a phone browser withholds secure-context features (Web Push, dictation, full PWA install).
 
 ### Remote Access via Reverse Proxy (Alternative)
 

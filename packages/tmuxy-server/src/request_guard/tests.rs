@@ -298,3 +298,112 @@ fn a_routable_bind_with_allowed_hosts_still_answers_loopback_and_checks_h2_autho
         .unwrap();
     assert!(check_request(&nav_post, &loopback()).is_err());
 }
+
+/// Tailscale Serve terminates TLS on the tailnet hostname and proxies to
+/// `tmuxy server` on loopback (`127.0.0.1:9000`), forwarding the public
+/// `Host` and `X-Forwarded-*` headers. With `--allowed-host box.tailnet.ts.net`,
+/// same-origin API, SSE and Web Push requests are accepted while unknown hosts
+/// and cross-origin callers are rejected.
+#[test]
+fn tailscale_serve_reverse_proxied_tls_flow_accepts_allowed_host_and_rejects_others() {
+    let policy = HostPolicy::Loopback {
+        allowed: vec!["box.tailnet.ts.net".into()],
+    };
+
+    let commands_post = Request::post("/commands")
+        .header("host", "box.tailnet.ts.net")
+        .header("origin", "https://box.tailnet.ts.net")
+        .header("sec-fetch-site", "same-origin")
+        .header("sec-fetch-mode", "cors")
+        .header("sec-fetch-dest", "empty")
+        .header("x-forwarded-proto", "https")
+        .header("x-forwarded-host", "box.tailnet.ts.net")
+        .header("x-forwarded-for", "192.0.2.2")
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(check_request(&commands_post, &policy), Ok(()));
+
+    // SSE stream opened by EventSource over the proxied HTTPS origin.
+    let sse_get = Request::get("/events")
+        .header("host", "box.tailnet.ts.net")
+        .header("sec-fetch-site", "same-origin")
+        .header("sec-fetch-mode", "cors")
+        .header("sec-fetch-dest", "empty")
+        .header("x-forwarded-proto", "https")
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(check_request(&sse_get, &policy), Ok(()));
+
+    // Web Push subscription over the proxied HTTPS origin.
+    let push_post = Request::post("/api/push/subscription")
+        .header("host", "box.tailnet.ts.net")
+        .header("origin", "https://box.tailnet.ts.net")
+        .header("sec-fetch-site", "same-origin")
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(check_request(&push_post, &policy), Ok(()));
+
+    // Explicit default HTTPS port on Host matches Origin without `:443`, and
+    // a custom Tailscale Serve HTTPS port matches when both carry it.
+    let default_port = Request::post("/commands")
+        .header("host", "box.tailnet.ts.net:443")
+        .header("origin", "https://box.tailnet.ts.net")
+        .header("sec-fetch-site", "same-origin")
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(check_request(&default_port, &policy), Ok(()));
+
+    let custom_port = Request::post("/commands")
+        .header("host", "box.tailnet.ts.net:8443")
+        .header("origin", "https://box.tailnet.ts.net:8443")
+        .header("sec-fetch-site", "same-origin")
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(check_request(&custom_port, &policy), Ok(()));
+
+    // Unknown Host (another tailnet node or a rebound name) is rejected even
+    // when its own Origin and Sec-Fetch-Site look same-origin.
+    let unknown_host = Request::post("/commands")
+        .header("host", "other.tailnet.ts.net")
+        .header("origin", "https://other.tailnet.ts.net")
+        .header("sec-fetch-site", "same-origin")
+        .body(Body::empty())
+        .unwrap();
+    assert!(check_request(&unknown_host, &policy).is_err());
+
+    // Cross-origin page targeting the allowed host is rejected, with or
+    // without Fetch Metadata.
+    let cross_origin = Request::post("/commands")
+        .header("host", "box.tailnet.ts.net")
+        .header("origin", "https://evil.example")
+        .header("sec-fetch-site", "cross-site")
+        .body(Body::empty())
+        .unwrap();
+    assert!(check_request(&cross_origin, &policy).is_err());
+
+    let cross_origin_no_fetch_meta = Request::post("/commands")
+        .header("host", "box.tailnet.ts.net")
+        .header("origin", "https://evil.example")
+        .body(Body::empty())
+        .unwrap();
+    assert!(check_request(&cross_origin_no_fetch_meta, &policy).is_err());
+
+    // Another machine on the same tailnet is `same-site` under `ts.net`, not
+    // `same-origin`, and must be rejected.
+    let sibling_tailnet = Request::post("/commands")
+        .header("host", "box.tailnet.ts.net")
+        .header("origin", "https://other.tailnet.ts.net")
+        .header("sec-fetch-site", "same-site")
+        .body(Body::empty())
+        .unwrap();
+    assert!(check_request(&sibling_tailnet, &policy).is_err());
+
+    // Plain HTTP Origin against an HTTPS `:443` Host is rejected.
+    let scheme_mismatch = Request::post("/commands")
+        .header("host", "box.tailnet.ts.net:443")
+        .header("origin", "http://box.tailnet.ts.net")
+        .header("sec-fetch-site", "same-origin")
+        .body(Body::empty())
+        .unwrap();
+    assert!(check_request(&scheme_mismatch, &policy).is_err());
+}
