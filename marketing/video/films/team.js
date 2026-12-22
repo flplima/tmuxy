@@ -12,8 +12,6 @@ export const LAPTOP_CLIPS = [
   [3.4, 'team', 18.0, 3.0],
 ];
 
-export const CAPTIONS = [[0.3, 7.3, 'Agent teams, a pane each.']];
-
 export const CAMERA = [
   [0, { on: 'laptop', x: 0.5, y: 0.5, wide: 1.32, side: 3, above: 0 }],
   [0.1, { on: 'laptop', x: 0.36, y: 0.3, wide: 0.75, side: -4, above: 0 }, 0.5],

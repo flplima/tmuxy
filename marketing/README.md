@@ -23,9 +23,10 @@ node render.mjs --serve                                  # play the 21 second fi
 node render.mjs --film mouse --at 1,3 --out /tmp/stills  # a few frames of one film
 node render.mjs --out /tmp/film.mp4 --size 1920x1080     # the 21 second film
 node render.mjs --film mouse --fps 30 --out /tmp/mouse.mp4 --gif /tmp/mouse.gif
+node render.mjs --film mouse --flat --gif-width 800 --out /tmp/m.mp4 --gif /tmp/mouse.gif  # the plain screencast, no 3D
 ```
 
-- `marketing/video/films/`: one file per film, its storyboard as data. Clips, captions, clicks, camera and devices, all as cues with a time. `film.js` is the 21 second one; the others are the feature GIFs. Start here to change one.
+- `marketing/video/films/`: one file per film, its storyboard as data. Clips, captions, clicks, camera and devices, all as cues with a time. `film.js` is the 21 second one, `hero.js` the README's 3D hero; the others are the README's feature GIFs, rendered `--flat` (their laptop clips, cut at the film's times and speeds). Start here to change one.
 - `marketing/video/src/scene.js`: the laptop, the phone, the light and the camera. `marketing/video/src/timeline.js` reads the cues.
 - `marketing/video/clips/`: what plays on the screens. The app and the agent are real: Claude Code, in tmuxy.
 
