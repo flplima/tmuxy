@@ -15,20 +15,20 @@ The real desktop app and an xterm run in a `bwrap` box with its own home, user a
 
 ## video/
 
-A 21 second film of tmuxy at work, drawn with three.js. The screens lead: the camera frames the part that matters, and a laptop and a phone only snap in and out between scenes.
+Films of tmuxy at work, drawn with three.js: a 21 second one, and a short looping GIF for each feature. The screens lead: the camera frames the part that matters, and a laptop and a phone only snap in and out between scenes.
 
 ```bash
 cd marketing/video && npm ci
-node render.mjs --serve                          # play it in your browser
-node render.mjs --at 3.5,11.2 --out /tmp/stills  # a few frames
-node render.mjs --out /tmp/film.mp4              # the whole film, 720p at 60 fps
-node render.mjs --out /tmp/film.mp4 --size 1920x1080
+node render.mjs --serve                                  # play the 21 second film in your browser
+node render.mjs --film mouse --at 1,3 --out /tmp/stills  # a few frames of one film
+node render.mjs --out /tmp/film.mp4 --size 1920x1080     # the 21 second film
+node render.mjs --film mouse --fps 30 --out /tmp/mouse.mp4 --gif /tmp/mouse.gif
 ```
 
-- `marketing/video/src/timeline.js`: the storyboard. Clips, captions, clicks, camera and devices, all as cues with a time. Start here to change the film.
-- `marketing/video/src/scene.js`: the laptop, the phone, the light and the camera.
-- `clips/`: what plays on the screens. The app is real. The agent is a stand-in, `marketing/video/record/agent.py`: its run is scripted, but it reports its state and asks its questions through the same `tmuxy pane` commands a real agent uses.
+- `marketing/video/films/`: one file per film, its storyboard as data. Clips, captions, clicks, camera and devices, all as cues with a time. `film.js` is the 21 second one; the others are the feature GIFs. Start here to change one.
+- `marketing/video/src/scene.js`: the laptop, the phone, the light and the camera. `marketing/video/src/timeline.js` reads the cues.
+- `marketing/video/clips/`: what plays on the screens. The app and the agent are real: Claude Code, in tmuxy.
 
-`marketing/video/record/record.sh` records the clips again. A new take has new timings, so check the cues after it. The quit clip is cut from the proof take.
+`marketing/video/record/record.sh [scene...]` records the clips again, one `bwrap` box per scene, with Claude Code signed in as you (`CLAUDE=1` in `marketing/box.sh`). Each take waits on Claude's state (`tmuxy agent wait`), so a slow answer only makes the take longer. A new take has new timings, so check the film's cues after it. The quit clip is cut from the proof take.
 
 Both need ffmpeg, and Chrome through `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Both record inside `marketing/box.sh`, the `bwrap` box.

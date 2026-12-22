@@ -3,18 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import {
-  CAMERA,
-  clipAt,
-  cueAt,
-  LAPTOP_CLIPS,
-  LAPTOP_DROP,
-  LID,
-  numberAt,
-  PHONE_CLIPS,
-  PHONE_RISE,
-  smooth,
-} from './timeline.js';
+import { clipAt, cueAt, numberAt, smooth } from './timeline.js';
 
 const SCREEN = { w: 3.04, h: 1.9 };
 const PHONE = { w: 0.78, h: 1.69 };
@@ -156,7 +145,9 @@ function cameraPose({ on, x, y, wide, side, above }, aspect, push) {
   return { position: away.add(point), target: point };
 }
 
-export async function buildScene(canvas, width, height) {
+/** The scene for `film`, the tracks of one of films/, drawn into `canvas`. */
+export async function buildScene(canvas, width, height, film) {
+  const { CAMERA, LAPTOP_CLIPS, LAPTOP_DROP, LID, PHONE_CLIPS, PHONE_RISE } = film;
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,

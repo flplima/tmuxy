@@ -1,19 +1,21 @@
 // Draws one frame of the film: the 3D scene, then captions and the title over
 // it. render.mjs asks for frames one by one; opened in a browser, it plays.
 import { buildScene } from './scene.js';
-import { CAPTIONS, DURATION, TAPS, TITLE } from './timeline.js';
+import { loadFilm } from './timeline.js';
 
 const query = new URLSearchParams(location.search);
 const width = Number(query.get('w') ?? 1280);
 const height = Number(query.get('h') ?? 720);
+const film = await loadFilm(query.get('film') ?? 'film');
+const { CAPTIONS, DURATION, TAPS, TITLE } = film;
 const GREEN = '#00cd00';
 
-const film = document.querySelector('canvas');
-film.width = width;
-film.height = height;
-const ctx = film.getContext('2d');
+const canvas = document.querySelector('canvas');
+canvas.width = width;
+canvas.height = height;
+const ctx = canvas.getContext('2d');
 const gl = document.createElement('canvas');
-const { draw, project } = await buildScene(gl, width, height);
+const { draw, project } = await buildScene(gl, width, height, film);
 
 const unit = height / 720;
 const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -62,6 +64,7 @@ function drawCaption(t) {
 }
 
 function drawTitle(t) {
+  if (!TITLE) return;
   const into = settle((t - TITLE.from) / 0.5);
   if (into === 0) return;
   ctx.globalAlpha = into;
@@ -85,7 +88,7 @@ await Promise.all([600, 700].map((w) => document.fonts.load(`${w} 30px "JetBrain
 
 window.frame = async (t) => {
   await drawFrame(t);
-  return film.toDataURL('image/jpeg', 0.95).split(',')[1];
+  return canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
 };
 window.ready = true;
 
