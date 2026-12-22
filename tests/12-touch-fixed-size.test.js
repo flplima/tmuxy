@@ -94,8 +94,13 @@ describeE2E(
       expect(seen.sheet.height).toBeGreaterThan(own.sheet.height);
 
       fs.writeFileSync(confFile(), conf);
-      await stacked((s) => s.rows === own.rows, "the phone's own rows again, closely stacked");
-      expect(seen.pane.height).toBeCloseTo(own.pane.height, 0);
+      // The rows come back before the pane's height settles: wait for both.
+      const sameHeight = (s) => Math.abs(s.pane.height - own.pane.height) < 1;
+      await stacked(
+        (s) => s.rows === own.rows && sameHeight(s),
+        "the phone's own rows and height again, closely stacked",
+      );
+      expect(sameHeight(seen)).toBe(true);
     }, 120000);
   },
 );
