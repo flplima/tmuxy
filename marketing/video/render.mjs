@@ -5,6 +5,7 @@
  *
  *   node render.mjs [--film film] [--out film.mp4] [--size 1280x720] [--fps 60]
  *   node render.mjs --film mouse --gif mouse.gif   # the mp4, then a GIF of it
+ *   node render.mjs --film mouse --flat --gif m.gif # the laptop's clips, no 3D
  *   node render.mjs --at 6,14,23 --out stills      # single frames, as jpgs
  *   node render.mjs --serve                        # play it in your browser
  *
@@ -30,6 +31,7 @@ const { values: opt } = parseArgs({
     fps: { type: 'string', default: '60' },
     at: { type: 'string' },
     serve: { type: 'boolean', default: false },
+    flat: { type: 'boolean', default: false },
   },
 });
 const film = await loadFilm(opt.film);
@@ -65,7 +67,35 @@ function unpackClips() {
   }
   fs.writeFileSync(path.join(frames, 'index.json'), JSON.stringify({ fps: CLIP_FPS, counts }));
 }
-unpackClips();
+if (!opt.flat) unpackClips();
+
+/**
+ * The film's laptop clips cut straight from the recordings, at the film's
+ * times and speeds: the plain screencast, with no 3D and no captions.
+ */
+function flat() {
+  const cuts = film.LAPTOP_CLIPS;
+  const inputs = [];
+  const parts = cuts.map(([from, clip, start, speed], i) => {
+    const length = ((cuts[i + 1]?.[0] ?? film.DURATION) - from) * speed;
+    inputs.push('-i', path.join(ROOT, 'clips', `${clip}.mp4`));
+    return (
+      `[${i}]tpad=stop_mode=clone:stop_duration=${length},` +
+      `trim=start=${start}:duration=${length},setpts=(PTS-STARTPTS)/${speed},` +
+      `fps=${CLIP_FPS},scale=1280:800:flags=lanczos,setsar=1[p${i}]`
+    );
+  });
+  const joined = cuts.map((_, i) => `[p${i}]`).join('');
+  ffmpeg([
+    ...inputs,
+    '-filter_complex',
+    `${parts.join(';')};${joined}concat=n=${cuts.length}:v=1`,
+    ...'-c:v libx264 -crf 18 -pix_fmt yuv420p'.split(' '),
+    film.LOOP ? `${out}.once.mp4` : out,
+  ]);
+  if (film.LOOP) loop(`${out}.once.mp4`, out);
+  if (opt.gif) gif(out, opt.gif);
+}
 
 const server = http.createServer((req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
@@ -158,5 +188,8 @@ async function render() {
   server.close();
 }
 
-if (opt.serve) console.log(`playing at ${base}`);
+if (opt.flat) {
+  flat();
+  server.close();
+} else if (opt.serve) console.log(`playing at ${base}`);
 else await render();

@@ -11,8 +11,6 @@ export const LAPTOP_CLIPS = [
   [5.1, 'needs-you', 21.6, 1.2],
 ];
 
-export const CAPTIONS = [[0.3, 6.7, 'See which agent needs you.']];
-
 export const TAPS = [[3.68, 'laptop', 0.128, 0.018]];
 
 export const CAMERA = [

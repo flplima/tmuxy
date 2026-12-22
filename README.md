@@ -2,7 +2,7 @@
 
 The missing tmux GUI you didn't know you needed.
 
-![A laptop runs tmuxy. Claude Code works in one tab while you watch another. When it asks to edit a file, a warning lights up on its tab and on the status line. One click on the tab goes there, the edit is approved, and the test passes.](https://raw.githubusercontent.com/flplima/tmuxy/c8b7a94ab3ff09034b1ba94df32e8ebb9fb4bcd8/needs-you.gif)
+![Claude Code gets a task on a laptop running tmuxy. The laptop closes, a phone shows the same session, and Claude asks to run a command. A tap on the Enter key approves it, and Claude reports the task done.](https://raw.githubusercontent.com/flplima/tmuxy/10aef89b68325e30748d17c326382f5e3794d771/hero.gif)
 
 ## install
 
@@ -35,16 +35,16 @@ tmux is the best tool for agent-driven development, but it lacks a good UX.
 
 <table>
 <tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/c8b7a94ab3ff09034b1ba94df32e8ebb9fb4bcd8/phone.gif" alt="Claude Code is asked for a feature on a laptop. The laptop closes, a phone shows the same tmuxy session with the warning, and a tap on its Enter key approves the change."><br><b>Laptop to phone</b>: an agent asks on the laptop, you answer from the phone.</td>
-<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/c8b7a94ab3ff09034b1ba94df32e8ebb9fb4bcd8/preview.gif" alt="Claude Code adds a step to plan.md. Beside it, the markdown preview follows, and the mermaid diagram grows a new branch."><br><b>Live previews</b>: markdown and mermaid, updating while the agent writes.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/10aef89b68325e30748d17c326382f5e3794d771/needs-you.gif" alt="Claude Code works in one tab while you watch another. When it asks to edit a file, a warning lights up on its tab and on the status line. One click on the tab goes there, and the edit is approved."><br><b>See who needs you</b>: a warning on the tab of the agent that asks, one click away.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/10aef89b68325e30748d17c326382f5e3794d771/preview.gif" alt="Claude Code adds a step to plan.md. Beside it, the markdown preview follows, and the mermaid diagram grows a new branch."><br><b>Live previews</b>: markdown and mermaid, updating while the agent writes.</td>
 </tr>
 <tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/c8b7a94ab3ff09034b1ba94df32e8ebb9fb4bcd8/team.gif" alt="Claude Code is asked for an agent team of two. Its tmux teammate mode splits two panes, and each teammate works in its own."><br><b>Claude Code teammates</b>: its tmux teammate mode splits real panes, and tmuxy draws them.</td>
-<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/c8b7a94ab3ff09034b1ba94df32e8ebb9fb4bcd8/mouse.gif" alt="Right-click a pane and pick Split Pane Right, drag the divider, split again from the menu, then open the tab overview."><br><b>No <code>&lt;prefix&gt; %</code> needed</b>: split, resize and look over your tabs with the mouse.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/10aef89b68325e30748d17c326382f5e3794d771/team.gif" alt="Claude Code is asked for an agent team of two. Its tmux teammate mode splits two panes, and each teammate works in its own."><br><b>Claude Code teammates</b>: its tmux teammate mode splits real panes, and tmuxy draws them.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/10aef89b68325e30748d17c326382f5e3794d771/mouse.gif" alt="Right-click a pane and pick Split Pane Right, drag the divider, split again from the menu, then open the tab overview."><br><b>No <code>&lt;prefix&gt; %</code> needed</b>: split, resize and look over your tabs with the mouse.</td>
 </tr>
 <tr>
-<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/c8b7a94ab3ff09034b1ba94df32e8ebb9fb4bcd8/float.gif" alt="An animated picture draws in a pane. Then a floating pane opens over the layout, runs the tests and closes."><br><b>More than text</b>: pictures in a pane, and floating panes on top.</td>
-<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/c8b7a94ab3ff09034b1ba94df32e8ebb9fb4bcd8/still-tmux.gif" alt="tmuxy is quit from its menu. In a plain terminal, tmux -L tmuxy attach shows the same panes, still running."><br><b>Still tmux</b>: quit tmuxy, attach with plain tmux, and every pane is still running.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/10aef89b68325e30748d17c326382f5e3794d771/float.gif" alt="An animated picture draws in a pane. Then a floating pane opens over the layout, runs the tests and closes."><br><b>More than text</b>: pictures in a pane, and floating panes on top.</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/flplima/tmuxy/10aef89b68325e30748d17c326382f5e3794d771/still-tmux.gif" alt="tmuxy is quit from its menu. In a plain terminal, tmux -L tmuxy attach shows the same panes, still running."><br><b>Still tmux</b>: quit tmuxy, attach with plain tmux, and every pane is still running.</td>
 </tr>
 </table>
 

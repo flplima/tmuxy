@@ -9,8 +9,6 @@ export const LAPTOP_CLIPS = [
   [1.5, 'preview', 6.6, 1.25],
 ];
 
-export const CAPTIONS = [[0.3, 6.9, 'Watch the plan change, live.']];
-
 export const CAMERA = [
   [0, { on: 'laptop', x: 0.5, y: 0.5, wide: 1.32, side: 3, above: 0 }],
   [0.1, { on: 'laptop', x: 0.27, y: 0.45, wide: 0.7, side: -4, above: 0 }, 0.5],

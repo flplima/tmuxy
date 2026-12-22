@@ -9,11 +9,6 @@ export const LAPTOP_CLIPS = [
   [2.35, 'quit', 4.7, 1.6],
 ];
 
-export const CAPTIONS = [
-  [0.25, 2.2, 'Quit tmuxy.'],
-  [2.6, 7.0, 'Your panes are still there.'],
-];
-
 export const TAPS = [
   [0.58, 'laptop', 0.019, 0.023],
   [1.98, 'laptop', 0.048, 0.294],

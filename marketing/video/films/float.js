@@ -9,8 +9,6 @@ export const LAPTOP_CLIPS = [
   [4.2, 'float', 8.1, 1.6],
 ];
 
-export const CAPTIONS = [[0.3, 6.6, 'Pictures and floats, in your panes.']];
-
 export const CAMERA = [
   [0, { on: 'laptop', x: 0.5, y: 0.5, wide: 1.32, side: 3, above: 0 }],
   [0.1, { on: 'laptop', x: 0.74, y: 0.32, wide: 0.7, side: -4, above: 0 }, 0.5],
