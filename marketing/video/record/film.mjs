@@ -217,7 +217,9 @@ const SCENES = {
       done = finished('%0');
       await say(laptop, 'add an optional due date to TodoList.add');
       mark('asked');
-      await sleep(1200);
+      await claudeIs('%0', 'needs-input', true);
+      mark('needs you');
+      await sleep(2000);
     });
     // Only now: tmux sizes a window to its smallest client.
     const phone = await open(PHONE);

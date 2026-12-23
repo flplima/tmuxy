@@ -2,7 +2,7 @@
 
 The missing tmux GUI you didn't know you needed.
 
-![Claude Code gets a task on a laptop running tmuxy. The laptop closes, a phone shows the same session, and Claude asks to run a command. A tap on the Enter key approves it, and Claude reports the task done.](https://raw.githubusercontent.com/flplima/tmuxy/10aef89b68325e30748d17c326382f5e3794d771/hero.gif)
+![Claude Code gets a task on a laptop running tmuxy and asks to edit a file. The laptop closes, and a phone shows the same session with the same question. A tap on the Enter key approves the edit, and Claude reports the task done.](https://raw.githubusercontent.com/flplima/tmuxy/f0bd91d8950a248fb4a1975c85269510098c9def/hero.gif)
 
 ## install
 
