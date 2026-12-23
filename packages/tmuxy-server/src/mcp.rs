@@ -229,6 +229,11 @@ pub async fn mcp_handler(
     }
 }
 
+/// Every tool, as an unrestricted `tools/list` answers it.
+pub(crate) fn listed_tools() -> Vec<Value> {
+    tools::listed(false)
+}
+
 /// The handshake: the protocol revision both sides speak, what the server
 /// offers, and a session id carrying the client's name for later requests.
 fn initialize(state: &AppState, params: &Value) -> (Value, String) {

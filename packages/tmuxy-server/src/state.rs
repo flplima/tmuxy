@@ -409,6 +409,7 @@ fn api_route_table() -> Vec<(&'static str, MethodRouter<Arc<AppState>>)> {
         ("/api/images/{pane_id}/{image_id}", get(image_handler)),
         ("/trace", post(crate::sse::trace_handler)),
         ("/mcp", post(crate::mcp::mcp_handler)),
+        ("/llms.txt", get(crate::llms::llms_handler)),
         ("/api/push", get(crate::push::key_handler)),
         (
             "/api/push/subscription",
