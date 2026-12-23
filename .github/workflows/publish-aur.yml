@@ -1,0 +1,94 @@
+name: publish aur
+
+# The AUR package `tmuxy-bin`: the release's .deb, unpacked for Arch. Runs when
+# a pre-release is promoted, as publish-brew.yml does, or by hand for a release
+# that is already out. The package files come from bin/ci/aur-package.mjs.
+#
+# AUR_SSH_KEY is the private half of a key on the AUR account that maintains
+# the package. Without it the run says so and publishes nothing.
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'a promoted release, e.g. v1.2.3'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# Two runs pushing to the package's one branch would race.
+concurrency:
+  group: publish-aur
+  cancel-in-progress: false
+
+jobs:
+  bump-aur:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # The hashes GitHub took of the published bytes, read without a download:
+      # one here would count as a user's. The LICENSE is the tag's own, which is
+      # the file the PKGBUILD fetches.
+      - name: Write the package files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          RELEASE=$(gh api "repos/$REPO/releases/tags/$TAG")
+          [ "$(jq -r .prerelease <<< "$RELEASE")" = false ] \
+            || { echo "::error::$TAG is a pre-release: promote it first"; exit 1; }
+          asset_sha() {
+            jq -er --arg end "$1" '
+              [.assets[] | select(.name | endswith($end))]
+              | if length == 1 then .[0].digest | ltrimstr("sha256:")
+                else error("want one asset ending in \($end), found \(length)") end' <<< "$RELEASE"
+          }
+          AMD64=$(asset_sha _amd64.deb)
+          ARM64=$(asset_sha _arm64.deb)
+          gh api "repos/$REPO/contents/LICENSE?ref=$TAG" \
+            -H 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/LICENSE"
+          mkdir "$RUNNER_TEMP/package"
+          node bin/ci/aur-package.mjs "${TAG#v}" "$AMD64" "$ARM64" \
+            "$RUNNER_TEMP/LICENSE" "$RUNNER_TEMP/package"
+          cat "$RUNNER_TEMP/package/.SRCINFO"
+
+      # The host key is the one https://aur.archlinux.org/ prints, pinned so
+      # the push cannot be answered by another host.
+      - name: Push to the AUR
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+          AUR_HOST_KEY: aur.archlinux.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuBKrPzbawxA/k2g6NcyV5jmqwJ2s+zpgZGZ7tpLIcN
+        run: |
+          set -euo pipefail
+          if [ -z "$AUR_SSH_KEY" ]; then
+            echo '::notice::no AUR_SSH_KEY secret: nothing was published to the AUR'
+            exit 0
+          fi
+          umask 077
+          printf '%s\n' "$AUR_SSH_KEY" > "$RUNNER_TEMP/aur_key"
+          trap 'rm -f "$RUNNER_TEMP/aur_key"' EXIT
+          echo "$AUR_HOST_KEY" > "$RUNNER_TEMP/aur_hosts"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/aur_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/aur_hosts -o StrictHostKeyChecking=yes"
+          # The AUR creates the package on its first push, so this may be empty.
+          git clone ssh://aur@aur.archlinux.org/tmuxy-bin.git "$RUNNER_TEMP/aur"
+          cd "$RUNNER_TEMP/aur"
+          cp "$RUNNER_TEMP/package/PKGBUILD" "$RUNNER_TEMP/package/.SRCINFO" .
+          git add PKGBUILD .SRCINFO
+          if git diff --staged --quiet; then
+            echo "tmuxy-bin is already at $TAG; nothing to push."
+            exit 0
+          fi
+          git -c user.name='tmuxy-aur-bumper[bot]' \
+            -c user.email='tmuxy-aur-bumper@users.noreply.github.com' \
+            commit -m "tmuxy ${TAG#v}"
+          git push origin HEAD:master
