@@ -30,6 +30,6 @@ node render.mjs --film mouse --flat --gif-width 800 --out /tmp/m.mp4 --gif /tmp/
 - `marketing/video/src/scene.js`: the laptop, the phone, the light and the camera. `marketing/video/src/timeline.js` reads the cues.
 - `marketing/video/clips/`: what plays on the screens. The app and the agent are real: Claude Code, in tmuxy.
 
-`marketing/video/record/record.sh [scene...]` records the clips again, one `bwrap` box per scene, with Claude Code signed in as you (`CLAUDE=1` in `marketing/box.sh`). Each take waits on Claude's state (`tmuxy agent wait`), so a slow answer only makes the take longer. A new take has new timings, so check the film's cues after it. The quit clip is cut from the proof take.
+`marketing/video/record/record.sh [scene...]` records the clips again, one `bwrap` box per scene, with Claude Code signed in as you (`CLAUDE=1` in `marketing/box.sh`). Each take waits on Claude's state (`tmuxy agent wait`), so a slow answer only makes the take longer. A new take has new timings, so check the cues of every film that uses its clip. Record with a build of today's `main` (`TMUXY_APP`), or the clip shows an old app. The quit clip is cut from the proof take.
 
 Both need ffmpeg, and Chrome through `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Both record inside `marketing/box.sh`, the `bwrap` box.

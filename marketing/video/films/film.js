@@ -15,8 +15,8 @@ export const LAPTOP_CLIPS = [
   [15.7, 'quit', 4.7, 1.6],
 ];
 export const PHONE_CLIPS = [
-  [8.8, 'phone', 1.0, 1.3],
-  [11.2, 'phone', 4.1, 1.4],
+  [8.8, 'phone', 0, 0.8],
+  [11.2, 'phone', 11.8, 1.6],
 ];
 
 /** [from, to, words, where] */
