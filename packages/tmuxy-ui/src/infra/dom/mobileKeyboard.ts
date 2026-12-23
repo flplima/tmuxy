@@ -1,4 +1,5 @@
 import type { PaneId } from '../../domain/ids';
+import { cancelScheduled, scheduleOnce } from '../generation';
 import { setImeComposition } from './imeComposition';
 import { PANE_SURFACE, TERMINAL_CURSOR, dot } from './terminalDom';
 /**
@@ -21,6 +22,9 @@ import { PANE_SURFACE, TERMINAL_CURSOR, dot } from './terminalDom';
  *    which gives a question over the pane its say first, as a keydown would
  *    (`claimTypedText`, machines/actors/keyboard/modalAndCopyKeys.ts).
  *  - keyboardActor skips printable keydowns from this input so text is sent once.
+ *  - Text already sent stays in the field until typing pauses. iOS queues fast
+ *    keystrokes, and writing `value` between two of them drops the rest of the
+ *    queue: their keydowns arrive, their `input` events never do.
  */
 
 let input: HTMLInputElement | null = null;
@@ -32,15 +36,77 @@ let compositionPaneId: PaneId | null = null;
 let suppressCommittedText: string | null = null;
 let clearSuppressionTimer: number | null = null;
 let keyboardTarget = '';
+/** What the field still holds of text that has gone to the pane. */
+let sentText = '';
+
+const FIELD_CLEAR = {};
+/** Longer than the gap between queued keystrokes, shorter than one between typed keys. */
+const FIELD_CLEAR_MS = 100;
+
+function clearField(): void {
+  cancelScheduled(FIELD_CLEAR);
+  sentText = '';
+  if (input) input.value = '';
+}
+
+/** Clear the field once no key has come for a moment and nothing is being composed. */
+function clearFieldWhenIdle(): void {
+  scheduleOnce(FIELD_CLEAR, FIELD_CLEAR_MS, () => {
+    if (!isComposing) clearField();
+  });
+}
+
+/** Where the text not yet sent starts in the field. */
+function unsentStart(field: HTMLInputElement): number {
+  return field.value.startsWith(sentText) ? sentText.length : 0;
+}
 
 function previewSelection(field: HTMLInputElement) {
   if (!isComposing || !compositionPaneId || document.activeElement !== field) return;
-  const text = field.value;
-  const offset =
-    field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd;
-  setImeComposition(
-    text ? { paneId: compositionPaneId, text, offset: offset ?? text.length } : null,
-  );
+  const start = unsentStart(field);
+  const text = field.value.slice(start);
+  const caret = field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd;
+  const offset = caret === null ? text.length : Math.max(0, caret - start);
+  setImeComposition(text ? { paneId: compositionPaneId, text, offset } : null);
+}
+
+function stopSuppressing(): void {
+  suppressCommittedText = null;
+  if (clearSuppressionTimer === null) return;
+  window.clearTimeout(clearSuppressionTimer);
+  clearSuppressionTimer = null;
+}
+
+function commitComposition(field: HTMLInputElement, event: CompositionEvent): void {
+  setImeComposition(null);
+  isComposing = false;
+  const targetPaneId = compositionPaneId ?? activePaneId;
+  compositionPaneId = null;
+  if (event.data && onText) {
+    onText(event.data, targetPaneId);
+    suppressCommittedText = event.data;
+    clearSuppressionTimer = window.setTimeout(() => {
+      suppressCommittedText = null;
+      clearSuppressionTimer = null;
+    }, 0);
+  }
+  sentText = field.value;
+  clearFieldWhenIdle();
+}
+
+function forwardInput(field: HTMLInputElement, event: InputEvent): void {
+  if (event.isComposing || isComposing) {
+    previewSelection(field);
+    return;
+  }
+  const { inputType } = event;
+  const text = event.data ?? field.value.slice(unsentStart(field));
+  if ((inputType === 'insertText' || inputType === 'insertReplacementText') && text && onText) {
+    if (text === suppressCommittedText) stopSuppressing();
+    else onText(text, activePaneId);
+  }
+  sentText = field.value;
+  clearFieldWhenIdle();
 }
 
 function inputAriaLabel(paneId: PaneId | null): string {
@@ -78,56 +144,19 @@ function ensureInput(): HTMLInputElement {
     input.addEventListener('compositionstart', () => {
       isComposing = true;
       compositionPaneId = activePaneId;
-      suppressCommittedText = null;
-      if (clearSuppressionTimer !== null) {
-        window.clearTimeout(clearSuppressionTimer);
-        clearSuppressionTimer = null;
-      }
+      stopSuppressing();
     });
 
     const field = input;
+    field.addEventListener('keydown', () => {
+      if (sentText) clearFieldWhenIdle();
+    });
     const followSelection = () => previewSelection(field);
     field.addEventListener('selectionchange', followSelection);
     field.addEventListener('blur', () => setImeComposition(null));
 
-    input.addEventListener('compositionend', (event) => {
-      setImeComposition(null);
-      isComposing = false;
-      const targetPaneId = compositionPaneId ?? activePaneId;
-      compositionPaneId = null;
-      if (event.data && onText) {
-        onText(event.data, targetPaneId);
-        suppressCommittedText = event.data;
-        clearSuppressionTimer = window.setTimeout(() => {
-          suppressCommittedText = null;
-          clearSuppressionTimer = null;
-        }, 0);
-      }
-      if (input) input.value = '';
-    });
-
-    input.addEventListener('input', (event) => {
-      const inputEvent = event as InputEvent;
-      if (inputEvent.isComposing || isComposing) {
-        followSelection();
-        return;
-      }
-
-      const { inputType } = inputEvent;
-      const text = inputEvent.data ?? input?.value;
-      if ((inputType === 'insertText' || inputType === 'insertReplacementText') && text && onText) {
-        if (text === suppressCommittedText) {
-          suppressCommittedText = null;
-          if (clearSuppressionTimer !== null) {
-            window.clearTimeout(clearSuppressionTimer);
-            clearSuppressionTimer = null;
-          }
-        } else {
-          onText(text, activePaneId);
-        }
-      }
-      if (input) input.value = '';
-    });
+    field.addEventListener('compositionend', (event) => commitComposition(field, event));
+    field.addEventListener('input', (event) => forwardInput(field, event as InputEvent));
 
     document.body.appendChild(input);
   }
@@ -165,13 +194,9 @@ export function setupMobileKeyboard(
     activePaneId = null;
     isComposing = false;
     compositionPaneId = null;
-    suppressCommittedText = null;
-    if (clearSuppressionTimer !== null) {
-      window.clearTimeout(clearSuppressionTimer);
-      clearSuppressionTimer = null;
-    }
+    stopSuppressing();
+    clearField();
     if (input) {
-      input.value = '';
       input.setAttribute('aria-label', inputAriaLabel(null));
       input.blur();
     }
@@ -217,7 +242,7 @@ function focusInput(paneId: PaneId): void {
   setKeyboardInputTarget(paneId);
   const inp = ensureInput();
   if (document.activeElement !== inp) {
-    inp.value = '';
+    clearField();
     const pane = Array.from(document.querySelectorAll<HTMLElement>(PANE_SURFACE)).find(
       (el) => el.dataset.paneId === paneId,
     );
