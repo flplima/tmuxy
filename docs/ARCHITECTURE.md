@@ -84,7 +84,7 @@ Process icons follow the same rule: `@tmuxy-icon-<process>` gives a process one 
 
 ## Multi-Client Viewport Sizing
 
-Each client reports the viewport its pane container holds, in cells of the font it measures. The server sizes the session from those reports by the config's `@tmuxy-size` and sends the resize through the monitor's control-mode connection (external `tmux resize-window` commands are ignored while a control-mode client is attached). The policy is parsed in `tmuxy-core/src/client_size.rs`, read with the appearance options, and applied in `tmuxy-server/src/sse/clients.rs`.
+Each client reports the viewport its pane container holds, in cells of the font it measures. The server sizes the session from those reports by the config's `@tmuxy-size` and sends the resize through the monitor's control-mode connection (external `tmux resize-window` commands are ignored while a control-mode client is attached). The policy is parsed in `tmuxy-core/src/client_size.rs`, read before the first client's size goes to tmux and again with the appearance options, and applied in `tmuxy-core/src/host/runtime/sizing.rs`.
 
 | `@tmuxy-size` | the session is | clients draw it |
 | --- | --- | --- |

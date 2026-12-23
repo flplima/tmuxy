@@ -158,13 +158,25 @@ const SETTINGS_OPTIONS: [&str; 22] = [
     tmux_options::SIZE,
 ];
 
+fn option_query(option: &str) -> String {
+    format!("display-message -p '{option}=#{{{option}}}'")
+}
+
+/// `@tmuxy-size` alone, for sizing a session before the rest is read.
+pub(crate) async fn read_size_policy(
+    tx: &MonitorCommandSender,
+) -> Result<SizePolicy, CommandError> {
+    let output = query(tx, &option_query(tmux_options::SIZE)).await?;
+    Ok(parse_settings(&output).appearance.size)
+}
+
 /// Each option prints as `name=value`, not positionally: an unset option
 /// prints an empty value, and a blank line does not survive the control-mode
 /// reply, so positional lines shift.
 fn settings_query() -> String {
     SETTINGS_OPTIONS
         .iter()
-        .map(|option| format!("display-message -p '{option}=#{{{option}}}'"))
+        .map(|option| option_query(option))
         .chain(std::iter::once("show-options -g".to_string()))
         .collect::<Vec<_>>()
         .join(" ; ")

@@ -32,7 +32,7 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | S6 | Save, list, restore and forget snapshots | — | `restore:*` | — | `tmuxy session save` `tmuxy session snapshots` `tmuxy session restore` `tmuxy session forget` | — | — | `tests/15-session-snapshot.test.js` |
 | S7 | Attach to another tmux server, over SSH too | the splash's form | `session-connect` `server:*` | — | `tmuxy session connect` `tmuxy connect` | — | — | `tests/tauri/tauri-app-ssh.test.js` |
 | S8 | The session menu | — | `menu-session` | — | — | no: a menu on screen | — | — |
-| S9 | Size shared by several clients | — | — | — | — | no: the client's own connection | `@tmuxy-size` | `tests/4-session-connectivity.test.js` |
+| S9 | Size shared by several clients | — | — | — | — | no: the client's own connection | `@tmuxy-size` | `tests/4-session-connectivity.test.js`, `tests/4-session-connectivity-fixed-size.test.js` |
 | S10 | Reconnect after a dropped connection | the overlay | — | — | — | no: the client's own connection | — | `tests/4-session-connectivity.test.js` |
 | S11 | The activity inbox: every pane that needs you, across sessions, and the jump to the most urgent | — | `view-activity` `view-activity-most-urgent` | — | — | — | — | `tests/4-session-connectivity-activity.test.js` |
 | S12 | The inbox's counts on the status line: a warning triangle counts the panes that need you, a circled x the panes that failed; one goes to its pane, more open the inbox | the status line's counts | — | — | — | no: status line display | — | `tests/4-session-connectivity-activity.test.js` |

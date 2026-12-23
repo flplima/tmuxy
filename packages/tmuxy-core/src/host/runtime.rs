@@ -4,7 +4,6 @@
 //! one per window. A host supplies only a [`Sink`], where an event goes, and
 //! the [`super::Host`] policy the monitor loop runs under.
 
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
@@ -12,7 +11,6 @@ use tokio::sync::watch;
 
 use super::bindings::{self, ConfigChange, ImageStore, KeyBindings};
 use super::event::{ConnectionInfo, HostEvent};
-use crate::client_size::SizePolicy;
 use crate::control_mode::{MonitorCommand, MonitorCommandSender, StoredImage};
 use crate::preview::PreviewPages;
 use crate::session_snapshot::{self as snapshot, SnapshotKeeper};
@@ -49,28 +47,6 @@ enum Link {
     Down,
 }
 
-#[derive(Default)]
-struct Sizes {
-    clients: HashMap<ClientId, (u32, u32)>,
-    /// The client used last (a command or a new size): whose viewport a
-    /// `latest` session takes.
-    latest: Option<ClientId>,
-    /// `@tmuxy-size`, as the config last said it.
-    policy: SizePolicy,
-    /// The size last delivered to the monitor, so the same size is not asked
-    /// for twice — which stops a feedback loop between clients of different
-    /// sizes. Cleared when the connection ends: the next attach starts at the
-    /// control-mode PTY's size.
-    sent: Option<(u32, u32)>,
-}
-
-impl Sizes {
-    fn size(&self) -> Option<(u32, u32)> {
-        let latest = self.latest.and_then(|id| self.clients.get(&id).copied());
-        self.policy.resolve(self.clients.values().copied(), latest)
-    }
-}
-
 pub struct RuntimeConfig {
     pub session: String,
     /// The host's staged preview pages, and the scope this session's are
@@ -94,7 +70,7 @@ pub struct SessionRuntime {
     /// file that stops parsing leaves in place, and what a new client is
     /// greeted with.
     ui_layout: Mutex<Option<UiLayoutPayload>>,
-    sizes: Mutex<Sizes>,
+    sizes: Mutex<sizing::Sizes>,
     preview: Arc<PreviewPages>,
     preview_scope: String,
     restore: bool,
@@ -113,7 +89,7 @@ impl SessionRuntime {
             images: RwLock::new(ImageStore::default()),
             bindings: Mutex::new(None),
             ui_layout: Mutex::new(None),
-            sizes: Mutex::new(Sizes::default()),
+            sizes: Mutex::new(sizing::Sizes::default()),
             preview: config.preview,
             preview_scope: config.preview_scope,
             restore: config.restore && !snapshot::restore_disabled(),
@@ -163,7 +139,9 @@ impl SessionRuntime {
     /// The connection is up: commands go to `tx` from now on, and the
     /// session is sized to its clients — queued behind the attach's own
     /// resize to the control-mode PTY, so on a reconnect this is what brings
-    /// a surviving session back to the viewport it was at.
+    /// a surviving session back to the viewport it was at. On the first
+    /// connection the size waits for the policy, which only a running
+    /// monitor can read (`learn_size_policy`).
     pub async fn connected(&self, tx: MonitorCommandSender) {
         self.link.send_replace(Link::Up(tx));
         self.apply_size().await;
@@ -209,119 +187,6 @@ impl SessionRuntime {
         if let Some(tx) = self.tx_now() {
             if tx.send(MonitorCommand::Shutdown).await.is_err() {
                 tracing::debug!(session = %self.session(), "the monitor was already gone");
-            }
-        }
-    }
-
-    fn lock_sizes(&self) -> std::sync::MutexGuard<'_, Sizes> {
-        self.sizes.lock().unwrap_or_else(|e| e.into_inner())
-    }
-
-    /// The size the session should be, by its `@tmuxy-size` over every
-    /// client's viewport; `None` while none has reported and the size is not
-    /// fixed. What a freshly created window is sized to, too.
-    pub fn size(&self) -> Option<(u32, u32)> {
-        self.lock_sizes().size()
-    }
-
-    /// The size last delivered to tmux, which a client's first state waits
-    /// to agree with (`initial_state_for_size`).
-    pub fn sent_size(&self) -> Option<(u32, u32)> {
-        self.lock_sizes().sent
-    }
-
-    /// A client's viewport. A size smaller than the floor is taken at the
-    /// floor (`clamp_client_size`); a zero is no report at all. Only a new
-    /// size is a use of the client: one whose grid is not its own size
-    /// reports the same one again on every update, and counting that made
-    /// two clients take a `latest` session from each other on every frame.
-    pub async fn set_client_size(&self, client: ClientId, cols: u32, rows: u32) {
-        if cols == 0 || rows == 0 {
-            return;
-        }
-        let size = crate::client_size::clamp_client_size(cols, rows);
-        {
-            let mut sizes = self.lock_sizes();
-            if sizes.clients.insert(client, size) != Some(size) {
-                sizes.latest = Some(client);
-            }
-        }
-        self.apply_size().await;
-    }
-
-    /// A client sent a command: it is the one used last. Under `latest` that
-    /// moves the session to its viewport.
-    pub async fn note_activity(&self, client: ClientId) {
-        let follow = {
-            let mut sizes = self.lock_sizes();
-            if sizes.latest == Some(client) || !sizes.clients.contains_key(&client) {
-                return;
-            }
-            sizes.latest = Some(client);
-            sizes.policy == SizePolicy::Latest
-        };
-        if follow {
-            self.apply_size().await;
-        }
-    }
-
-    /// The client used last (a command or a new size), while it is still
-    /// connected: the one a pane's request to open a URL goes to.
-    pub fn latest_client(&self) -> Option<ClientId> {
-        self.lock_sizes().latest
-    }
-
-    /// Whether any client has said its size and not left: the layout's
-    /// `exec` items run only then.
-    pub fn has_clients(&self) -> bool {
-        !self.lock_sizes().clients.is_empty()
-    }
-
-    pub async fn client_left(&self, client: ClientId) {
-        let had_size = {
-            let mut sizes = self.lock_sizes();
-            if sizes.latest == Some(client) {
-                sizes.latest = None;
-            }
-            sizes.clients.remove(&client).is_some()
-        };
-        if had_size {
-            self.apply_size().await;
-        }
-    }
-
-    async fn set_size_policy(&self, policy: SizePolicy) {
-        let changed = {
-            let mut sizes = self.lock_sizes();
-            std::mem::replace(&mut sizes.policy, policy) != policy
-        };
-        if changed {
-            tracing::debug!(session = %self.session(), ?policy, "size policy changed");
-            self.apply_size().await;
-        }
-    }
-
-    /// Resize tmux to the size the policy picks, unless that is what was
-    /// delivered last. A size is recorded as delivered only once the monitor
-    /// took it: with no monitor yet the next report must be able to try
-    /// again, or the client's size never arrives and the window stays at the
-    /// control-mode PTY's 200x50 while the client draws 41 columns.
-    async fn apply_size(&self) {
-        let Some(size) = ({
-            let sizes = self.lock_sizes();
-            sizes.size().filter(|size| sizes.sent != Some(*size))
-        }) else {
-            return;
-        };
-        let Some(tx) = self.tx_now() else {
-            tracing::debug!(session = %self.session(), "no monitor yet, the size waits for the next report");
-            return;
-        };
-        let (cols, rows) = size;
-        match tx.send(MonitorCommand::ResizeWindow { cols, rows }).await {
-            Ok(()) => self.lock_sizes().sent = Some(size),
-            Err(e) => {
-                tracing::warn!(session = %self.session(), error = %e, "monitor channel closed, resize not sent")
             }
         }
     }
@@ -455,9 +320,11 @@ impl SessionRuntime {
         }
     }
 
-    /// What follows the monitor's own config sync: the plugin keys first, so
-    /// the bindings read next include them, then everything a config sets.
+    /// What follows the monitor's own config sync: the session's size, which
+    /// a client may be waiting on; the plugin keys, so the bindings read next
+    /// include them; then everything a config sets.
     async fn after_initial_sync(&self) {
+        self.learn_size_policy().await;
         if let Some(tx) = self.tx_now() {
             if let Err(e) = super::plugins::apply_plugin_keys(&tx).await {
                 tracing::warn!(error = %e, "could not bind the plugin keys");
@@ -495,6 +362,7 @@ async fn clean_appimage_env(tx: &MonitorCommandSender) -> Result<(), crate::Comm
 }
 
 mod emitter;
+mod sizing;
 mod ui_layout;
 
 #[cfg(test)]
