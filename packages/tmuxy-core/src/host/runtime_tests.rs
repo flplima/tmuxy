@@ -1,6 +1,6 @@
 use super::*;
 use crate::client_size::{SizePolicy, MIN_CLIENT_COLS, MIN_CLIENT_ROWS};
-use crate::control_mode::{StateEmitter, MAX_CLIPBOARD_BYTES};
+use crate::control_mode::{CommandReply, StateEmitter, MAX_CLIPBOARD_BYTES};
 
 #[derive(Default)]
 struct Recorded(Mutex<Vec<HostEvent>>);
@@ -29,14 +29,30 @@ fn runtime() -> (Arc<SessionRuntime>, Arc<Recorded>) {
 
 type Resizes = Arc<Mutex<Vec<(u32, u32)>>>;
 
+/// A monitor under a config that leaves `@tmuxy-size` unset.
 fn resizing_monitor() -> (MonitorCommandSender, Resizes) {
+    resizing_monitor_with("")
+}
+
+/// A monitor that records the resizes it is sent, and answers a read with
+/// `@tmuxy-size` as `size`.
+fn resizing_monitor_with(size: &'static str) -> (MonitorCommandSender, Resizes) {
     let (tx, mut rx) = tokio::sync::mpsc::channel(16);
     let resizes = Arc::new(Mutex::new(Vec::new()));
     let seen = Arc::clone(&resizes);
     tokio::spawn(async move {
         while let Some(cmd) = rx.recv().await {
-            if let MonitorCommand::ResizeWindow { cols, rows } = cmd {
-                seen.lock().unwrap().push((cols, rows));
+            match cmd {
+                MonitorCommand::ResizeWindow { cols, rows } => {
+                    seen.lock().unwrap().push((cols, rows));
+                }
+                MonitorCommand::RunCommandWithReply { reply, .. } => {
+                    let _ = reply.send(CommandReply {
+                        output: format!("@tmuxy-size={size}"),
+                        error: None,
+                    });
+                }
+                _ => {}
             }
         }
     });
@@ -81,6 +97,47 @@ async fn a_viewport_below_the_floor_is_raised_to_it() {
     );
 }
 
+/// The first client's size once went to tmux before the config was read, as
+/// `smallest` would have it: every tab was resized to that client's grid and
+/// then to the fixed one, on each page load that found the session unwatched,
+/// and every program in them drew itself twice.
+#[tokio::test]
+async fn a_fixed_size_is_the_first_size_tmux_is_asked_for() {
+    let (runtime, _) = runtime();
+    let (tx, resizes) = resizing_monitor_with("80x24");
+    runtime.connected(tx).await;
+    // The first client and the monitor's initial sync, whichever is first.
+    tokio::join!(
+        runtime.set_client_size(1, 139, 27),
+        runtime.learn_size_policy()
+    );
+    assert_eq!(runtime.sent_size(), Some((80, 24)));
+    runtime.set_client_size(1, 140, 30).await;
+    // A size sent after them all: what came before it is all there was.
+    runtime.set_size_policy(SizePolicy::Smallest).await;
+    assert_eq!(resizes_seen(&resizes, 2).await, vec![(80, 24), (140, 30)]);
+}
+
+/// A connection lost before it said the policy leaves it unread: the next
+/// one asks again, rather than sizing by a guess.
+#[tokio::test]
+async fn a_policy_the_connection_was_lost_before_saying_is_read_on_the_next() {
+    let (runtime, _) = runtime();
+    let (silent, mut unanswered) = tokio::sync::mpsc::channel(16);
+    runtime.connected(silent).await;
+    tokio::join!(runtime.set_client_size(1, 139, 27), async {
+        let asked = unanswered.recv().await;
+        runtime.disconnected();
+        drop(asked);
+    });
+    assert_eq!(runtime.size(), None);
+
+    let (tx, resizes) = resizing_monitor_with("80x24");
+    runtime.connected(tx).await;
+    runtime.learn_size_policy().await;
+    assert_eq!(resizes_seen(&resizes, 1).await, vec![(80, 24)]);
+}
+
 /// The size last sent records a size that REACHED tmux. It was once written
 /// before anything was sent, so a monitor that had not registered its command
 /// channel yet dropped the resize while the size was remembered as applied;
@@ -99,6 +156,7 @@ async fn a_size_that_reached_no_monitor_is_asked_for_again() {
 
     let (tx, resizes) = resizing_monitor();
     runtime.connected(tx).await;
+    runtime.learn_size_policy().await;
     assert_eq!(resizes_seen(&resizes, 1).await, vec![(41, 29)]);
     assert_eq!(runtime.sent_size(), Some((41, 29)));
 
