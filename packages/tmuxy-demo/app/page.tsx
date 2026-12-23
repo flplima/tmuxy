@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AgentsSection } from '@/components/AgentsSection';
 import { MacWindow } from '@/components/MacWindow';
+import { Screencasts } from '@/components/Screencasts';
 import { TmuxyDemo } from '@/components/TmuxyDemo';
 import {
   COMMANDS,
@@ -136,6 +137,8 @@ export default function Home() {
           rendering, pane groups and floating panes, while under the hood{' '}
           <strong>it&apos;s still tmux</strong>.
         </p>
+
+        <Screencasts />
 
         <AgentsSection />
 

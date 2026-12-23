@@ -32,4 +32,6 @@ node render.mjs --film mouse --flat --gif-width 800 --out /tmp/m.mp4 --gif /tmp/
 
 `marketing/video/record/record.sh [scene...]` records the clips again, one `bwrap` box per scene, with Claude Code signed in as you (`CLAUDE=1` in `marketing/box.sh`). Each take waits on Claude's state (`tmuxy agent wait`), so a slow answer only makes the take longer. A new take has new timings, so check the cues of every film that uses its clip. Record with a build of today's `main` (`TMUXY_APP`), or the clip shows an old app. The quit clip is cut from the proof take.
 
+The same feature films play on tmuxy.sh, from `packages/tmuxy-demo/public/screencasts/`: the `--flat` mp4s, scaled to 960 px wide with `-crf 27` (about 200 KB each). After a film changes, encode its file there again.
+
 Both need ffmpeg, and Chrome through `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Both record inside `marketing/box.sh`, the `bwrap` box.
