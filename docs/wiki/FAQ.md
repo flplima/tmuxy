@@ -40,6 +40,10 @@ A find box in the page could only search the history the page holds, and it hold
 
 ## Your tmux
 
+### what happens to my sessions if I uninstall tmuxy?
+
+They stay in tmux. Quit tmuxy, run `tmux -L tmuxy attach` in any terminal, and your panes are there. [[What tmuxy Leaves in tmux]] shows what else stays behind and how to clean it up.
+
 ### where are my tmux sessions?
 
 Still there. tmuxy runs on a socket of its own (`tmuxy`), not the one your bare `tmux` uses. The desktop app lists **my tmux** in the session menu. For the web server, start it with `TMUX_SOCKET=default tmuxy server`. See [[Quick Start]].
