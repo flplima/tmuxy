@@ -1,13 +1,15 @@
-// The docs for agents, built from docs/ into two static files the site
-// serves: /llms-full.txt, every doc in one file, each under a header naming
-// its canonical URL; and /search.json, one entry per section, for an agent
-// to fetch and filter itself (a static export cannot answer a query). Run
-// before `next dev` and `next build`; neither file is in git.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+// The docs for agents, built from docs/ into static files the site serves:
+// /llms.txt, a small index with one line per user guide and per doc;
+// /docs/<NAME>.md, each doc on its own; /llms-full.txt, every doc in one file,
+// each under a header naming its canonical URL; and /search.json, one entry
+// per section, for an agent to fetch and filter itself (a static export cannot
+// answer a query). Run before `next dev` and `next build`; none is in git.
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const BLOB_BASE = 'https://github.com/flplima/tmuxy/blob/main/';
+const WIKI_BASE = 'https://github.com/flplima/tmuxy/wiki/';
 const SITE = 'https://tmuxy.sh';
 
 export const canonicalUrl = (repoPath) => BLOB_BASE + repoPath;
@@ -68,6 +70,25 @@ export function splitSections(markdown) {
   return sections.map(({ lines, ...section }) => ({ ...section, text: lines.join('\n').trim() }));
 }
 
+/** What a doc is about, in one line: the first sentence of its first
+ *  paragraph of prose, as plain text. Empty when it has none. */
+export function summarize(markdown) {
+  const prose = markdown
+    .replace(/^(`{3,}|~{3,})[\s\S]*?^\1/gm, '')
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .find((block) => block && !/^(#|>|_|\||[-*] |\d+\. |!\[|<)/.test(block));
+  if (!prose) return '';
+  const text = prose
+    .replace(/\s+/g, ' ')
+    .replace(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*|`/g, '');
+  return text.match(/^.*?[.!?:](?= [A-Z]|$)/)?.[0] ?? text;
+}
+
+const titleOf = (markdown, fallback) => markdown.match(/^# (.+)$/m)?.[1].trim() ?? fallback;
+
 const INTRO = `# tmuxy
 
 > A web and desktop interface for tmux: a React frontend and a Rust backend
@@ -101,6 +122,48 @@ export function readDocs(docsDir) {
   }));
 }
 
+/** The user guides: the pages of docs/wiki/, which the GitHub wiki serves.
+ *  Its `_Sidebar` and `_Footer` are furniture, not pages. */
+export function readWiki(wikiDir) {
+  return readdirSync(wikiDir)
+    .filter((name) => name.endsWith('.md') && !name.startsWith('_'))
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => ({
+      page: name.slice(0, -'.md'.length),
+      markdown: readFileSync(join(wikiDir, name), 'utf8'),
+    }));
+}
+
+const indexLine = (title, url, markdown) => {
+  const summary = summarize(markdown);
+  return `- [${title}](${url})${summary ? `: ${summary}` : ''}`;
+};
+
+/** /llms.txt, in the shape llmstxt.org describes: what tmuxy is, then a link
+ *  and a line for each page. */
+export function buildLlmsIndex(docs, wiki) {
+  return [
+    '# tmuxy',
+    '',
+    '> A GUI for tmux, in the browser and as a desktop app for macOS and Linux. It drives a real tmux server over control mode, so every pane stays a plain tmux pane.',
+    '',
+    `Every doc below in one file: ${SITE}/llms-full.txt. One entry per section, as JSON: ${SITE}/search.json. Source: https://github.com/flplima/tmuxy`,
+    '',
+    '## Using tmuxy',
+    '',
+    ...wiki.map(({ page, markdown }) =>
+      indexLine(page.replace(/-/g, ' '), WIKI_BASE + page, markdown),
+    ),
+    '',
+    '## How tmuxy works',
+    '',
+    ...docs.map(({ path, markdown }) =>
+      indexLine(titleOf(markdown, path), `${SITE}/${path}`, markdown),
+    ),
+    '',
+  ].join('\n');
+}
+
 export function buildLlmsFull(docs) {
   const parts = docs.map(({ path, markdown }) =>
     [RULE, path, canonicalUrl(path), RULE, '', absolutizeLinks(markdown, path).trim(), ''].join(
@@ -127,7 +190,14 @@ export function buildSearchIndex(docs) {
 
 export function writeAgentDocs(docsDir, publicDir) {
   const docs = readDocs(docsDir);
-  mkdirSync(publicDir, { recursive: true });
+  const pages = join(publicDir, 'docs');
+  // A doc renamed or removed since the last build leaves no copy behind.
+  rmSync(pages, { recursive: true, force: true });
+  mkdirSync(pages, { recursive: true });
+  for (const { path, markdown } of docs) {
+    writeFileSync(join(publicDir, path), absolutizeLinks(markdown, path));
+  }
+  writeFileSync(join(publicDir, 'llms.txt'), buildLlmsIndex(docs, readWiki(join(docsDir, 'wiki'))));
   writeFileSync(join(publicDir, 'llms-full.txt'), buildLlmsFull(docs));
   writeFileSync(join(publicDir, 'search.json'), JSON.stringify(buildSearchIndex(docs)));
   return docs.length;
@@ -136,5 +206,7 @@ export function writeAgentDocs(docsDir, publicDir) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const here = dirname(fileURLToPath(import.meta.url));
   const count = writeAgentDocs(join(here, '..', '..', '..', 'docs'), join(here, '..', 'public'));
-  console.log(`agent docs: ${count} docs into public/llms-full.txt and public/search.json`);
+  console.log(
+    `agent docs: ${count} docs into public/llms.txt, docs/, llms-full.txt and search.json`,
+  );
 }
