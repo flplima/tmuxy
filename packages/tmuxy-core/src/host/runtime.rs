@@ -191,6 +191,13 @@ impl SessionRuntime {
         }
     }
 
+    /// Until the live connection has ended (`disconnected`, `set_down`):
+    /// what a quit waits on after `shut_down_connection`.
+    pub async fn connection_ended(&self) {
+        let mut rx = self.link.subscribe();
+        let _ = rx.wait_for(|link| !matches!(link, Link::Up(_))).await;
+    }
+
     /// The bindings the monitor last read, which a new client is greeted
     /// with at no tmux round trip.
     pub fn bindings(&self) -> Option<KeyBindings> {

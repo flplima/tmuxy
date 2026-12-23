@@ -334,6 +334,12 @@ impl StateAggregator {
         }
     }
 
+    /// The id (`$3`) of the session the client is on, from its latest
+    /// `%session-changed`; `None` before the first.
+    pub fn session_id(&self) -> Option<&str> {
+        self.session_id.as_deref()
+    }
+
     /// An aggregator for the session `session_name`: session events about
     /// any other are not its own (`names_our_session`).
     pub fn with_session_name(session_name: &str) -> Self {
@@ -408,6 +414,7 @@ mod parsing;
 mod stack_ops;
 mod stash_and_helpers;
 mod step_and_output;
+mod window_release;
 mod window_state;
 
 use command_response::ReplyInFlight;

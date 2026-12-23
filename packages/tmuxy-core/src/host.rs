@@ -44,7 +44,10 @@ pub use requests::{
     TraceShare,
 };
 pub use runtime::{ClientId, RuntimeConfig, SessionRuntime, Sink, MONITOR_READY_TIMEOUT};
-pub use start::{save_final_snapshots, start, Sessions, Started, FINAL_SNAPSHOT_TIMEOUT};
+pub use start::{
+    let_go_of_sessions, save_final_snapshots, start, Sessions, Started, FINAL_SNAPSHOT_TIMEOUT,
+    LET_GO_TIMEOUT,
+};
 pub use supervise::*;
 
 use crate::control_mode::MonitorConfig;

@@ -64,3 +64,30 @@ pub async fn save_final_snapshots<S: Sessions>(sessions: &S) {
         runtime.save_snapshot_now(FINAL_SNAPSHOT_TIMEOUT).await;
     }
 }
+
+/// How long quitting waits for every monitor to give its windows back and
+/// detach (`let_go_of_sessions`): each one's wait for the attach lock, its
+/// release and its detach are bounded on their own, and this bounds them all.
+pub const LET_GO_TIMEOUT: Duration = Duration::from_secs(8);
+
+/// Every session's monitor told to end its connection, and waited for: each
+/// gives its windows back to tmux before it detaches, when no other tmuxy
+/// shows them (M19), so a plain `tmux attach` after the quit sizes them to
+/// its terminal. The host stops reconnecting first (its shutdown flag).
+/// Without this, the process exit drops the control-mode PTY and tmux
+/// detaches the client with the windows still sized by tmuxy, as a crash
+/// still does.
+pub async fn let_go_of_sessions<S: Sessions>(sessions: &S) {
+    let runtimes = sessions.runtimes().await;
+    for runtime in &runtimes {
+        runtime.shut_down_connection().await;
+    }
+    let ended = async {
+        for runtime in &runtimes {
+            runtime.connection_ended().await;
+        }
+    };
+    if tokio::time::timeout(LET_GO_TIMEOUT, ended).await.is_err() {
+        tracing::warn!("a monitor did not let go in time; quitting anyway");
+    }
+}

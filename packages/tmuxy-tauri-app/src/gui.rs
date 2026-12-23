@@ -190,7 +190,8 @@ pub fn run() {
         }
     };
     // Quitting, from any menu: the last snapshot of every window's session
-    // first (`host::save_final_snapshots`), then the exit asked for.
+    // first (`host::save_final_snapshots`), then every window's windows given
+    // back to tmux (`Windows::close_all`), then the exit asked for.
     let saved = std::sync::atomic::AtomicBool::new(false);
     app.run(move |handle, event| {
         if let tauri::RunEvent::ExitRequested { code, api, .. } = event {
@@ -201,6 +202,7 @@ pub fn run() {
             let handle = handle.clone();
             tauri::async_runtime::spawn(async move {
                 tmuxy_core::host::save_final_snapshots(&monitor::Windows(handle.clone())).await;
+                monitor::Windows(handle.clone()).close_all().await;
                 let links = handle.clone();
                 let _ = tauri::async_runtime::spawn_blocking(move || {
                     crate::windows::close_ssh_links(&links)

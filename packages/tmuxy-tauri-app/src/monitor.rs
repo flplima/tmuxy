@@ -291,6 +291,34 @@ impl Host for DesktopHost {
 /// `host::save_final_snapshots`.
 pub struct Windows(pub AppHandle);
 
+impl Windows {
+    /// Quitting: every window's monitor closed for good and waited for, so
+    /// each gives its session's windows back to tmux before the app exits
+    /// (M19). Closed rather than shut down (`host::let_go_of_sessions`, the
+    /// web server's), or the loop would take the end for a flap and attach
+    /// again.
+    pub async fn close_all(&self) {
+        let monitors: Vec<Monitor> = crate::windows::list_all(&self.0)
+            .into_iter()
+            .filter_map(|window| window.monitor)
+            .collect();
+        for monitor in &monitors {
+            monitor.close().await;
+        }
+        let ended = async {
+            for monitor in &monitors {
+                monitor.runtime.connection_ended().await;
+            }
+        };
+        if tokio::time::timeout(host::LET_GO_TIMEOUT, ended)
+            .await
+            .is_err()
+        {
+            tracing::warn!("a window's monitor did not let go in time; quitting anyway");
+        }
+    }
+}
+
 impl host::Sessions for Windows {
     async fn runtimes(&self) -> Vec<Arc<SessionRuntime>> {
         crate::windows::list_all(&self.0)

@@ -397,7 +397,9 @@ pub(super) async fn shutdown_signal(state: Arc<AppState>, vite: Option<dev::Vite
     // Before anything is torn down.
     tmuxy_core::host::save_final_snapshots(&*state).await;
 
+    // Cancelled first, so a monitor that lets go is not connected again.
     state.shutdown.cancel();
+    tmuxy_core::host::let_go_of_sessions(&*state).await;
     let mut join_set = state.join_set.lock().await;
     let mut drained = 0usize;
     // Bounded: a task that misses the cancellation must not keep the process
