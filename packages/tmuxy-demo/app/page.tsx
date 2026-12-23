@@ -230,6 +230,18 @@ export default function Home() {
           .
         </p>
         <p className="mt-2 text-sm" style={{ color: 'var(--text-muted)', lineHeight: '1.7' }}>
+          How tmuxy compares to tmux, cmux, herdr, zellij and Rex, and when to pick one of them
+          instead:{' '}
+          <a
+            href="/compare"
+            className="landing-github-link"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <span style={{ textDecoration: 'underline' }}>/compare</span>
+          </a>
+          .
+        </p>
+        <p className="mt-2 text-sm" style={{ color: 'var(--text-muted)', lineHeight: '1.7' }}>
           For coding agents: every doc in one file at{' '}
           <a
             href="/llms-full.txt"

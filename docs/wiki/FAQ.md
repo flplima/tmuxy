@@ -14,6 +14,10 @@ No. You can split, resize, drag and switch with the mouse and the menus, and lea
 
 No. tmuxy is under active development and has not had a security audit. It is built for one user on a trusted network. Breaking changes happen. See [[Security]].
 
+### how does it compare to other tools?
+
+[tmuxy.sh/compare](https://tmuxy.sh/compare) puts tmuxy next to tmux, cmux, herdr, zellij and Rex, with links to their docs, and says when one of them is the better pick.
+
 ### does it work with zellij or screen?
 
 No. tmuxy drives tmux through its control mode and nothing else. If you are moving from zellij, [[Coming from zellij]] maps the ideas across.
