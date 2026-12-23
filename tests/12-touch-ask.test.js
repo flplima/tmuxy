@@ -25,6 +25,10 @@ const {
   waitForTerminalText,
   waitForCondition,
 } = require('./helpers');
+const { showKeyboard, hideKeyboard } = require('./helpers/keyboard-mock');
+
+/** About an iPhone keyboard's height, with its suggestions bar. */
+const KEYBOARD_PX = 380;
 
 /** The question's buttons in the phone bottom sheet, with their boxes, once visible. */
 const seenChoices = (page) =>
@@ -55,8 +59,8 @@ describeE2E(
   'Phone width (390px) with a touchscreen: a question in the bottom sheet',
   { context: phoneContext(PHONE) },
   (ctx) => {
-    /** Ask "Deploy?" in the active pane's shell, and wait for its buttons on screen. */
-    const ask = async (tag) => {
+    /** Ask `question` in the active pane's shell, and wait for its buttons on screen. */
+    const ask = async (tag, question = 'Deploy?') => {
       const keyboardKey = await keyRowCentre(ctx.page, '⌨');
       const keyboardUp = () => ctx.page.evaluate(() => document.activeElement?.tagName === 'INPUT');
       if (!(await keyboardUp())) {
@@ -65,7 +69,7 @@ describeE2E(
       }
       await typeOnVirtualKeyboard(
         ctx.page,
-        `a=$(${TMUXY_CLI} pane ask "Deploy?" --choice yes --choice no); echo "${tag}=[$a]"`,
+        `a=$(${TMUXY_CLI} pane ask "${question}" --choice yes --choice no); echo "${tag}=[$a]"`,
       );
       await ctx.page.keyboard.press('Enter');
       return waitForCondition(
@@ -110,6 +114,60 @@ describeE2E(
         'the tapped question to leave the bottom sheet',
       );
       await waitForTerminalText(ctx.page, 'tapped=[no]', 20000, { notOnLineWith: 'echo' });
+    }, 120000);
+
+    // Enter on the phone keyboard answers the question, so with the keyboard
+    // over the page the question and both its buttons are still in view.
+    test('with the keyboard up, a question and its buttons are on screen above it, and Enter takes the one shown', async () => {
+      await ctx.setupPage();
+      await waitForPhoneGrid(ctx.page);
+      const asked = 'a question that is long enough to wrap onto a second line of the phone';
+      await ask('covered', asked);
+      try {
+        await showKeyboard(ctx.page, KEYBOARD_PX);
+        const visibleBottom = PHONE.height - KEYBOARD_PX;
+        /** What of the question is cut off, by the keyboard, the keys or its own sheet. */
+        const hidden = () =>
+          ctx.page.evaluate((bottom) => {
+            const sheet = document.querySelector('[data-testid="phone-bottom"] [data-pane-ask]');
+            if (!sheet) return ['the question'];
+            const parts = {
+              prompt: sheet.querySelector('.ask-overlay-prompt'),
+              yes: sheet.querySelector('[data-ask-choice="0"]'),
+              no: sheet.querySelector('[data-ask-choice="1"]'),
+            };
+            return Object.keys(parts).filter((name) => {
+              const r = parts[name].getBoundingClientRect();
+              if (r.height < 20 || r.bottom > bottom) return true;
+              return [r.top + 2, r.bottom - 2].some((y) => {
+                const top = document.elementFromPoint(r.left + r.width / 2, y);
+                return !parts[name].contains(top);
+              });
+            });
+          }, visibleBottom);
+        await waitForCondition(
+          ctx.page,
+          async () => (await hidden()).length === 0,
+          5000,
+          async () => `the question above the keyboard (cut off: ${await hidden()})`,
+        );
+        const keys = await keyRowCentre(ctx.page, '⏎');
+        expect(keys.y).toBeLessThan(visibleBottom);
+
+        await ctx.page.keyboard.press('Enter');
+        await waitForCondition(
+          ctx.page,
+          () => questionGone(ctx.page),
+          10000,
+          'the answered question to leave the screen',
+        );
+        // The terminal is back above the keys, with the answer in it.
+        await waitForTerminalText(ctx.page, 'covered=[yes]', 20000, { notOnLineWith: 'echo' });
+        const terminal = await boxOf(ctx.page, '.phone-pty');
+        expect(terminal.bottom - terminal.top).toBeGreaterThan(100);
+      } finally {
+        await hideKeyboard(ctx.page);
+      }
     }, 120000);
 
     // A phone's keyboard types into the hidden input, and its letters arrive

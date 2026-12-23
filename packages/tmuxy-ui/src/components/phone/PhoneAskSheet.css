@@ -146,3 +146,17 @@
   font-size: 14px;
   touch-action: manipulation;
 }
+
+/* Above the phone's keyboard the room is short: Yes and No share a row, and
+   the command between them and the question gives way first. */
+html.tmuxy-keyboard-up .phone-ask-send .ask-overlay-choices {
+  flex-direction: row;
+}
+
+html.tmuxy-keyboard-up .phone-ask-send .ask-overlay-choice {
+  flex: 1 1 0;
+}
+
+html.tmuxy-keyboard-up .phone-ask-send .ask-overlay-command-wrap {
+  min-height: 40px;
+}
