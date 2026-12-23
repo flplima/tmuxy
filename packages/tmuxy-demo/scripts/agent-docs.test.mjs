@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   absolutizeLinks,
   buildLlmsFull,
+  buildLlmsIndex,
   buildSearchIndex,
   readDocs,
+  readWiki,
   slugify,
   splitSections,
+  summarize,
   writeAgentDocs,
 } from './agent-docs.mjs';
 
@@ -59,6 +62,17 @@ describe('absolutizeLinks', () => {
   });
 });
 
+describe('summarize', () => {
+  it('is the first sentence of the first prose, without its markup', () => {
+    expect(
+      summarize(
+        '# T\n\n> a callout\n\n```sh\nx\n\ny\n```\n\nThe **one** [link](a.md)\nto `v1.2`. More.',
+      ),
+    ).toBe('The one link to v1.2.');
+    expect(summarize('# Only a title\n\n- a list')).toBe('');
+  });
+});
+
 describe('the generated files', () => {
   it('put every doc under its canonical URL, and index every section with a working anchor', () => {
     const dir = mkdtempSync(join(tmpdir(), 'agent-docs-'));
@@ -66,7 +80,12 @@ describe('the generated files', () => {
       writeFileSync(join(dir, 'ZED.md'), '# Zed\n\nSee [Alpha](ALPHA.md#part-two).\n');
       writeFileSync(join(dir, 'ALPHA.md'), '# Alpha\n\none\n\n## Part two\n\ntwo\n');
       writeFileSync(join(dir, 'README.md'), '# Guide\n\nstart here\n');
+      mkdirSync(join(dir, 'wiki'));
+      writeFileSync(join(dir, 'wiki', 'Quick-Start.md'), 'Install it. Then run it.\n');
+      writeFileSync(join(dir, 'wiki', '_Sidebar.md'), 'furniture\n');
       const out = join(dir, 'public');
+      mkdirSync(join(out, 'docs'), { recursive: true });
+      writeFileSync(join(out, 'docs', 'GONE.md'), 'a doc since removed');
       expect(writeAgentDocs(dir, out)).toBe(3);
 
       const text = readFileSync(join(out, 'llms-full.txt'), 'utf8');
@@ -76,6 +95,17 @@ describe('the generated files', () => {
       expect(order.every((at) => at > 0)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       expect(text).toContain(`See [Alpha](${BLOB}docs/ALPHA.md#part-two).`);
+
+      const llms = readFileSync(join(out, 'llms.txt'), 'utf8');
+      expect(llms).toContain(
+        '- [Quick Start](https://github.com/flplima/tmuxy/wiki/Quick-Start): Install it.\n',
+      );
+      expect(llms).toContain('- [Alpha](https://tmuxy.sh/docs/ALPHA.md): one\n');
+      expect(llms).not.toContain('Sidebar');
+      expect(readdirSync(join(out, 'docs')).sort()).toEqual(['ALPHA.md', 'README.md', 'ZED.md']);
+      expect(readFileSync(join(out, 'docs', 'ZED.md'), 'utf8')).toContain(
+        `(${BLOB}docs/ALPHA.md#part-two)`,
+      );
 
       const index = JSON.parse(readFileSync(join(out, 'search.json'), 'utf8'));
       expect(index.sections).toContainEqual({
@@ -88,6 +118,13 @@ describe('the generated files', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('say something about every page in the index, and stay small enough to read whole', () => {
+    const llms = buildLlmsIndex(readDocs(DOCS), readWiki(join(DOCS, 'wiki')));
+    const bare = llms.split('\n').filter((line) => /^- \[.*\)$/.test(line));
+    expect(bare).toEqual([]);
+    expect(llms.length).toBeLessThan(40_000);
   });
 
   it('cover every file in docs/, and every link between docs names a section that exists', () => {

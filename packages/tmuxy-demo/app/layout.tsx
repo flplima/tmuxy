@@ -6,7 +6,7 @@ import './globals.css';
 const SITE_URL = 'https://tmuxy.sh';
 const TITLE = 'tmuxy – The missing tmux GUI';
 const DESCRIPTION =
-  'A modern web interface for tmux. Watch AI agents work in real-time, manage sessions from anywhere, and get a smoother terminal UX — without leaving tmux.';
+  'A GUI for the tmux you already run, in the browser and on macOS and Linux. See which coding agent needs you, use the mouse, and pick a session up from your phone.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -14,7 +14,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   // The docs for agents, built from docs/ by scripts/agent-docs.mjs.
   alternates: {
-    types: { 'text/plain': '/llms-full.txt', 'application/json': '/search.json' },
+    // Resolved against each page's own path.
+    canonical: './',
+    types: {
+      'text/plain': [
+        { url: '/llms.txt', title: 'Index of the docs' },
+        { url: '/llms-full.txt', title: 'Every doc in one file' },
+      ],
+      'application/json': '/search.json',
+    },
   },
   openGraph: {
     type: 'website',
@@ -27,7 +35,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'tmuxy – A modern web interface for tmux',
+        alt: 'tmuxy, a GUI for tmux',
       },
     ],
   },

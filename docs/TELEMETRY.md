@@ -52,7 +52,7 @@ virtual machine inside your browser tab; that machine has no network.
 | The page and its files | When you open the site | GitHub Pages, which hosts it | Ordinary page requests (IP address, user agent), logged under GitHub's own privacy terms | Do not open the site |
 | Google Analytics | On each visit, when the site was built with an analytics id, as the published site is | Google (`googletagmanager.com`, `google-analytics.com`) | A page view, and these events: using the demo, switching its tab (with the tab's name when it is one of the demo's own, `welcome` or `features`, and `custom` otherwise), clicking a pane group in it, copying an install command (with the OS it was for), and clicking the GitHub, releases, DeepWiki or share links | A content blocker, your browser's tracking protection, or Google's opt-out add-on; the demo works the same without it |
 
-The site also serves `/llms-full.txt` and `/search.json`, the docs for
+The site also serves `/llms.txt`, `/docs/*.md`, `/llms-full.txt` and `/search.json`, the docs for
 agents: static files from the same host, fetched only by whoever asks for them.
 
 ## Related
