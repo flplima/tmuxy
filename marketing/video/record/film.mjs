@@ -55,10 +55,10 @@ async function open(view) {
 }
 
 /**
- * Record `page` while `act` runs, into /out/<name>.mp4 in real time. Chrome
- * sends a frame each time it paints, with the time it painted it.
+ * Keep every frame of `page` until `save`, which writes /out/<name>.mp4 in real
+ * time. Chrome sends a frame each time it paints, with the time it painted it.
  */
-async function record(page, name, act) {
+async function capture(page, name) {
   const dir = `/out/${name}`;
   fs.mkdirSync(dir, { recursive: true });
   const shots = [];
@@ -76,12 +76,11 @@ async function record(page, name, act) {
     maxWidth: width * 2,
     maxHeight: height * 2,
   });
-  const started = Date.now() / 1000;
-  const mark = (label) =>
-    console.log(`${name} ${label} ${(Date.now() / 1000 - started).toFixed(2)}`);
-  await act(mark);
-  await cdp.send('Page.stopScreencast');
-  const end = Date.now() / 1000;
+  const stop = () => cdp.send('Page.stopScreencast');
+  return { stop, save: (started, end) => encode(name, dir, shots, started, end) };
+}
+
+async function encode(name, dir, shots, started, end) {
   // A steady 30 frames a second, each the last one Chrome painted by then.
   const ffmpeg = spawn(
     'ffmpeg',
@@ -99,8 +98,26 @@ async function record(page, name, act) {
   const [code] = await once(ffmpeg, 'close');
   if (code !== 0) throw new Error(`could not encode ${name}`);
   fs.rmSync(dir, { recursive: true });
-  mark(`end, ${shots.length} frames, first at ${(shots[0].at - started).toFixed(2)}`);
+  const [length, first] = [end - started, shots[0].at - started].map((s) => s.toFixed(2));
+  console.log(`${name} end ${length}, ${shots.length} frames, first at ${first}`);
 }
+
+/**
+ * Record while `act` runs. `views` names the page of each clip: with more than
+ * one, they share a clock, so the same second of each is the same moment.
+ */
+async function recordAll(views, act) {
+  const names = Object.keys(views);
+  const captures = await Promise.all(names.map((name) => capture(views[name], name)));
+  const started = Date.now() / 1000;
+  await act((label) =>
+    console.log(`${names[0]} ${label} ${(Date.now() / 1000 - started).toFixed(2)}`),
+  );
+  const end = Date.now() / 1000;
+  await Promise.all(captures.map(({ stop }) => stop()));
+  for (const { save } of captures) await save(started, end);
+}
+const record = (page, name, act) => recordAll({ [name]: page }, act);
 
 const run = async (page, command) => {
   await page.keyboard.type(command);
@@ -235,6 +252,49 @@ const SCENES = {
       }
       mark('done');
       await sleep(2500);
+    });
+  },
+
+  /** One session on a laptop and a phone at once, each driving the other. */
+  async sync() {
+    const laptop = await open(LAPTOP);
+    await run(laptop, "sed -i 's/items\\[number\\]/items[number - 1]/' todo.py");
+    // An edit then asks as a diff, not as a shell line.
+    await startClaude(laptop, '--append-system-prompt "Read and edit files with your file tools."');
+    // Its banner scrolls away under the code.
+    await run(laptop, '!cat todo.py');
+    await sleep(6000);
+    await prefix(laptop, 'c');
+    await run(laptop, 'todo-api');
+    await prefix(laptop, '\\');
+    await run(laptop, 'clear; python3 -m unittest 2>&1 | tail -4');
+    await laptop.keyboard.press('Control+1');
+    const phone = await open(PHONE);
+    await sleep(1000);
+    await recordAll({ 'sync-laptop': laptop, 'sync-phone': phone }, async (mark) => {
+      await sleep(500);
+      const over = finished('%0').then(() => false);
+      await say(laptop, 'add an optional due date to TodoList.add');
+      mark('asked');
+      // Answered on the phone, then on the laptop, in turns.
+      let onPhone = true;
+      while (await Promise.race([claudeIs('%0', 'needs-input', true).then(() => true), over])) {
+        mark('needs you');
+        await sleep(2000);
+        if (onPhone) await phone.getByRole('button', { name: 'Enter', exact: true }).tap();
+        else await laptop.keyboard.press('Enter');
+        mark(`answered on the ${onPhone ? 'phone' : 'laptop'}`);
+        onPhone = !onPhone;
+        await sleep(2000);
+      }
+      mark('done');
+      await sleep(2500);
+      await phone.getByRole('tab', { name: /^Tab 2/ }).tap();
+      mark('tab 2 on the phone');
+      await sleep(3000);
+      await laptop.keyboard.press('Control+1');
+      mark('tab 1 on the laptop');
+      await sleep(2000);
     });
   },
 

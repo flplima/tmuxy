@@ -9,7 +9,7 @@ const SCREEN = { w: 3.04, h: 1.9 };
 const PHONE = { w: 0.78, h: 1.69 };
 
 const metal = new THREE.MeshStandardMaterial({ color: 0x3a3d42, metalness: 0.85, roughness: 0.38 });
-const glass = new THREE.MeshStandardMaterial({ color: 0x050506, metalness: 0.2, roughness: 0.25 });
+const glass = new THREE.MeshStandardMaterial({ color: 0x050506, metalness: 0, roughness: 0.9 });
 const keycap = new THREE.MeshStandardMaterial({ color: 0x111214, metalness: 0.1, roughness: 0.7 });
 
 const box = (w, h, d, r, material) =>
@@ -120,13 +120,14 @@ async function clipPlayer(renderer) {
 
 const FOV = 30;
 const REST_LID = 106;
-const PHONE_AT = new THREE.Vector3(0, 1.3, 1.2);
 const rad = THREE.MathUtils.degToRad;
 
 /** Where a point of a screen is, and which way the screen faces, at rest. */
-function screenPoint(on, x, y) {
+function screenPoint(on, x, y, stand) {
   if (on === 'phone') {
-    const point = new THREE.Vector3((x - 0.5) * PHONE.w, (0.5 - y) * PHONE.h, 0.05).add(PHONE_AT);
+    const point = new THREE.Vector3((x - 0.5) * PHONE.w, (0.5 - y) * PHONE.h, 0.05)
+      .applyEuler(new THREE.Euler(rad(-stand.lean), rad(stand.turn), 0))
+      .add(new THREE.Vector3(...stand.at));
     return { point, tilt: 0, width: PHONE.w };
   }
   const tilt = rad(REST_LID - 90);
@@ -136,8 +137,8 @@ function screenPoint(on, x, y) {
   return { point, tilt, width: SCREEN.w };
 }
 
-function cameraPose({ on, x, y, wide, side, above }, aspect, push) {
-  const { point, tilt, width } = screenPoint(on, x, y);
+function cameraPose({ on, x, y, wide, side, above }, stand, aspect, push) {
+  const { point, tilt, width } = screenPoint(on, x, y, stand);
   const distance = (wide * width * push) / (2 * Math.tan(rad(FOV / 2)) * aspect);
   const away = new THREE.Vector3(0, 0, distance).applyEuler(
     new THREE.Euler(-tilt - rad(above), rad(side), 0, 'YXZ'),
@@ -147,7 +148,7 @@ function cameraPose({ on, x, y, wide, side, above }, aspect, push) {
 
 /** The scene for `film`, the tracks of one of films/, drawn into `canvas`. */
 export async function buildScene(canvas, width, height, film) {
-  const { CAMERA, LAPTOP_CLIPS, LAPTOP_DROP, LID, PHONE_CLIPS, PHONE_RISE } = film;
+  const { CAMERA, LAPTOP_CLIPS, LAPTOP_DROP, LID, PHONE_CLIPS, PHONE_RISE, PHONE_STAND } = film;
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
@@ -187,9 +188,10 @@ export async function buildScene(canvas, width, height, film) {
 
   function aim(t) {
     const { before, value, x, held } = cueAt(CAMERA, t);
-    // It never quite stops: a slow push in while a view is held.
-    const from = cameraPose(before, aspect, 1);
-    const to = cameraPose(value, aspect, 1 - 0.012 * held);
+    // A slow push in while a view is held, unless it is the film's only one.
+    const push = CAMERA.length > 1 ? 1 - 0.012 * held : 1;
+    const from = cameraPose(before, PHONE_STAND, aspect, 1);
+    const to = cameraPose(value, PHONE_STAND, aspect, push);
     const k = smooth(x);
     camera.position.lerpVectors(from.position, to.position, k);
     camera.lookAt(from.target.lerp(to.target, k));
@@ -204,8 +206,14 @@ export async function buildScene(canvas, width, height, film) {
     laptop.rotation.y = drop * 0.12;
     laptop.visible = drop < 3.3;
     const rise = numberAt(PHONE_RISE, t);
-    phone.position.copy(PHONE_AT).add(new THREE.Vector3(1.6 * (1 - rise), -2.6 * (1 - rise), 0));
-    phone.rotation.set(0, rad(-75) * (1 - rise), rad(-14) * (1 - rise));
+    phone.position
+      .set(...PHONE_STAND.at)
+      .add(new THREE.Vector3(1.6 * (1 - rise), -2.6 * (1 - rise), 0));
+    phone.rotation.set(
+      rad(-PHONE_STAND.lean),
+      rad(PHONE_STAND.turn - 75 * (1 - rise)),
+      rad(-14) * (1 - rise),
+    );
     phone.visible = rise > 0.01;
     await Promise.all([
       show(laptopScreen, clipAt(LAPTOP_CLIPS, t)),
@@ -216,7 +224,7 @@ export async function buildScene(canvas, width, height, film) {
 
   /** Where a point of a screen is in the last drawn frame, in pixels. */
   function project(on, x, y) {
-    const { point } = screenPoint(on, x, y);
+    const { point } = screenPoint(on, x, y, PHONE_STAND);
     point.project(camera);
     return [((point.x + 1) / 2) * width, ((1 - point.y) / 2) * height];
   }

@@ -10,6 +10,8 @@ const DEFAULTS = {
   LID: [[0, 106]],
   LAPTOP_DROP: [[0, 0]],
   PHONE_RISE: [[0, 0]],
+  // Where the phone stands once it is up, and its lean back and turn in degrees.
+  PHONE_STAND: { at: [0, 1.3, 1.2], lean: 0, turn: 0 },
   // Seconds the end takes to dissolve into the start, so a GIF loops with no
   // jump. 0 plays it once.
   LOOP: 0,
