@@ -1,6 +1,6 @@
 _Checked against herdr 0.9.5 (the version in its docs selector when I wrote this). Tell me if it has moved on._
 
-herdr and tmuxy both want to be the place where you watch AI agents work. herdr is a multiplexer you run in your terminal, built around agents and the mouse. tmuxy is a GUI on top of tmux, so agents there are programs in ordinary tmux panes.
+herdr and tmuxy both want to be the place where you watch AI agents work. herdr started as a multiplexer you run in your terminal, built around agents and the mouse. It now also has a desktop app and phone apps, a separate program that doesn't share agents with the terminal one. This page is about the terminal one, Herdr TUI. tmuxy is a GUI on top of tmux, so agents there are programs in ordinary tmux panes.
 
 herdr's own docs: [herdr.dev/tui/docs](https://herdr.dev/tui/docs/), source at [github.com/herdrdev/herdr](https://github.com/herdrdev/herdr).
 
@@ -60,8 +60,8 @@ Both use the mouse a lot. In tmuxy you can drag dividers, drag panes between tab
 
 - **Agent detection out of the box.** herdr watches every pane. tmuxy wants a hook (`tmuxy agent install`), a program that reports its state, or a screen rule. See [[AI Agents]].
 - **herdr's shape.** Workspaces, its configuration in TOML and its marketplace are herdr's own. tmuxy configures through tmux options and `tmuxy.conf`.
-- **A terminal UI.** herdr runs inside your terminal. tmuxy is an app or a browser tab.
-- **Windows.** tmuxy has no build for it.
+- **A terminal UI.** Herdr TUI runs inside your terminal. tmuxy is an app or a browser tab.
+- **Windows, and native phone apps.** herdr has both. tmuxy has no Windows build, and reaches a phone through the browser.
 
 herdr is built for this job. Detach and reattach, per-agent states and a socket API are all in its docs.
 
