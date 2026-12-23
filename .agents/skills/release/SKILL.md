@@ -108,11 +108,13 @@ tag-and-push <version> --allow-red   # override, deliberately
 
 Pushing the tag triggers a **second** `build app` run (this one with `github.ref = refs/tags/v...`). It executes `build` → `release`; `bump-cask` and `bump-formula` are `publish brew`'s (`.github/workflows/publish-brew.yml`), run on promotion:
 
-- **`release`** downloads the build artifacts and creates a GitHub Release with both Linux architectures — `tmuxy_<version>_amd64.AppImage`, `tmuxy_<version>_aarch64.AppImage`, `tmuxy_<version>_amd64.deb`, `tmuxy_<version>_arm64.deb` — plus `tmuxy_<version>_universal.dmg`. The `build` matrix produces the two Linux arches on the `ubuntu-22.04` (amd64) and `ubuntu-22.04-arm` (arm64) runners.
-- **`bump-cask`** downloads the `.dmg`, computes sha256, and pushes an updated `Casks/tmuxy.rb` to `flplima/homebrew-tap` (macOS install).
-- **`bump-formula`** downloads **both** Linux AppImages, computes a sha256 for each, and pushes an updated `Formula/tmuxy.rb` (with `on_arm`/`on_intel` url+sha256 blocks) to the same tap (Linux install). It runs **after** `bump-cask` — sequential, not parallel — so the two jobs don't race pushing to the same repo.
+- **`release`** downloads the build artifacts and creates a GitHub Release with both Linux architectures — `tmuxy_<version>_amd64.AppImage`, `tmuxy_<version>_aarch64.AppImage`, `tmuxy_<version>_amd64.deb`, `tmuxy_<version>_arm64.deb` — plus `tmuxy_<version>_universal.dmg`. The two Linux arches build on `ubuntu-22.04` and `ubuntu-22.04-arm`.
+- **`bump-cask`** reads the `.dmg`'s published sha256 and pushes an updated `Casks/tmuxy.rb` to `flplima/homebrew-tap` (macOS install).
+- **`bump-formula`** does the same for **both** Linux AppImages and pushes an updated `Formula/tmuxy.rb` (with `on_arm`/`on_intel` url+sha256 blocks) to the same tap (Linux install). It runs **after** `bump-cask`, so the two don't race on the same repo.
 
 **This run publishes the assets as a PRE-release and stops.** `bump-cask` and `bump-formula` are gated on `release: released` and do not run here — brew still points at the previous tag, deliberately, until you promote (§Release-candidate soak step 4). Promotion runs those two jobs plus `verify-brew-cask`, and that is what makes `brew install --cask flplima/tap/tmuxy` (macOS) and `brew install flplima/tap/tmuxy` (Linux) pick up the new version.
+
+Promotion also runs `.github/workflows/publish-aur.yml`, which pushes the AUR package `tmuxy-bin`. Without the `AUR_SSH_KEY` secret it publishes nothing. By hand: `gh workflow run publish-aur.yml -f tag=v<version>`.
 
 ## 7. Write the notes, use the build, then promote it
 

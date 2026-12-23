@@ -46,7 +46,7 @@ The criterion benchmark `packages/tmuxy-core/benches/core_pipeline.rs` (see [PER
 | `.github/workflows/nightly-v86.yml` | nightly cron, manual | the full v86 story sweep and the deterministic `nightly` tier; a failure is re-run on a fresh runner, and the issue is opened only for a defect ([TESTS-STORYBOOK.md](TESTS-STORYBOOK.md#when-the-nightly-reports)) | `ubuntu-26.04` |
 | `.github/workflows/nightly-tmux-matrix.yml` | nightly cron, manual | the tmux-facing suites on each supported tmux; releases gate, `HEAD` reports only; a failure is run again, and only a defect reported ([NIGHTLY-SWEEP.md](NIGHTLY-SWEEP.md#when-the-nightly-matrix-reports)). `-f version=3.4` runs one | `ubuntu-26.04` |
 | `.github/workflows/build-app.yml` | `v*` tags, daily cron, manual | `build` (Tauri build + smoke tests) + `upgrade-path`, then on tags `release` (a pre-release) | `ubuntu-22.04` (amd64), `ubuntu-22.04-arm`, `macos-26` |
-| `.github/workflows/publish-brew.yml` | a release promoted (`release: released`) | `bump-cask`, `bump-formula`, `verify-brew-cask` | `ubuntu-26.04`, `macos-26` |
+| `.github/workflows/publish-brew.yml`, `publish-aur.yml` | a release promoted (`release: released`) | `bump-cask`, `bump-formula`, `verify-brew-cask`, `bump-aur` | `ubuntu-26.04`, `macos-26` |
 | `.github/workflows/nightly-perf.yml` | nightly cron, manual | `interaction-latency`, `interaction-latency-desktop` and `core-bench` (their ratio budgets fail the run), `soak` (reports only), plus on dispatch an interaction-baseline refresh | `ubuntu-26.04` |
 | `.github/workflows/deploy-demo.yml` | push to `main` touching the demo or UI source, manual | demo build + Pages deploy (no tests) | `ubuntu-26.04` |
 
