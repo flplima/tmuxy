@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pid } from '../../../test/wire';
+import { getImeComposition } from '../imeComposition';
 import {
   focusKeyboardInput,
   getMobileInput,
@@ -133,5 +134,70 @@ describe('the hidden input', () => {
     setKeyboardInputTarget(pid('%7'));
     cleanup();
     expect(input.getAttribute('aria-label')).toBe('Terminal input');
+  });
+});
+
+describe('fast typing on iOS', () => {
+  let input: HTMLInputElement;
+  let sent: string[];
+  let cleanup: () => void;
+
+  /** One key as the browser types it: the text goes after what the field holds. */
+  function typeKey(key: string, data: string | null = key) {
+    input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    input.value += key;
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, data, inputType: 'insertText' }));
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    sent = [];
+    cleanup = setupMobileKeyboard((text) => sent.push(text));
+    focusKeyboardInput(pid('%3'));
+    input = getMobileInput()!;
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('leaves the field alone between keys, and clears it when typing pauses', () => {
+    for (const key of 'abc') {
+      typeKey(key);
+      vi.advanceTimersByTime(60);
+    }
+    expect(input.value).toBe('abc');
+    expect(sent).toEqual(['a', 'b', 'c']);
+    vi.advanceTimersByTime(100);
+    expect(input.value).toBe('');
+  });
+
+  it('sends only the new text when the event carries none', () => {
+    typeKey('a');
+    typeKey('b', null);
+    expect(sent).toEqual(['a', 'b']);
+  });
+
+  it('previews and keeps a composition started right after a typed key', () => {
+    typeKey('a');
+    input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    input.value = 'aに';
+    input.setSelectionRange(2, 2);
+    input.dispatchEvent(
+      new InputEvent('input', {
+        bubbles: true,
+        data: 'に',
+        inputType: 'insertCompositionText',
+        isComposing: true,
+      }),
+    );
+    expect(getImeComposition()).toMatchObject({ text: 'に', offset: 1 });
+    vi.advanceTimersByTime(500);
+    expect(input.value).toBe('aに');
+    input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: 'に' }));
+    expect(sent).toEqual(['a', 'に']);
+    vi.advanceTimersByTime(100);
+    expect(input.value).toBe('');
   });
 });

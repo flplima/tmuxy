@@ -153,10 +153,11 @@ describeE2E('Terminal composition', {}, (ctx) => {
     await ctx.setupPage();
     const { page } = ctx;
     await focusTerminal(page);
+    const paletteKeys = process.platform === 'darwin' ? 'Meta+k' : 'Control+Shift+K';
     const overlays = [
       {
         name: 'palette',
-        open: () => page.keyboard.press('Control+Shift+K'),
+        open: () => page.keyboard.press(paletteKeys),
         shown: '.command-palette-input',
       },
       {

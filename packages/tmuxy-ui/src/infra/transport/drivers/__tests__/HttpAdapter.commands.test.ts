@@ -12,6 +12,9 @@ describe('HttpAdapter commands and recovery', () => {
 
   beforeEach(() => {
     restoreEventSource = installMockEventSource();
+    // A refused stream is probed over fetch: whatever serves this machine's
+    // port 3000 must not answer it.
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('no server')));
   });
 
   afterEach(() => {
