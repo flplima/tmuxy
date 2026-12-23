@@ -13,12 +13,16 @@ printf '#!/bin/bash\nexec -a todo-api /usr/bin/python3 -u ~/todo-api/server.py\n
 chmod +x ~/bin/todo-api
 printf "PS1='\$ '\nunset HISTFILE\nPATH=\$HOME/bin:\$PATH\ncd ~/todo-api\nclear\n" | tee ~/.bashrc >~/.bash_profile
 echo "set -g status-right ''" >~/.config/tmuxy/tmuxy.conf
+# Two screens on one session: the same grid on both, scaled to fit each.
+if [ "${1:-}" = sync ]; then
+  echo "set -g @tmuxy-size 88x19" >>~/.config/tmuxy/tmuxy.conf
+fi
 export PATH="$HOME/bin:$PATH" TMUXY_NO_TRACE=1 TMUXY_START_DIR="$HOME/todo-api"
 
 if [ "${CLAUDE:-}" = 1 ]; then
   # Agent teams are still behind a flag. No MCP servers: your account's
   # connectors stay out of the takes.
-  printf '#!/bin/bash\nexport CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1\nexec -a claude /opt/claude/claude --model sonnet --strict-mcp-config "$@"\n' >~/bin/claude
+  printf '#!/bin/bash\nexport CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 DISABLE_AUTOUPDATER=1\nexec -a claude /opt/claude/claude --model sonnet --strict-mcp-config "$@"\n' >~/bin/claude
   chmod +x ~/bin/claude
   # A first run with nothing to ask: no theme picker, the folder trusted, and
   # the notices you have seen already seen here too.
