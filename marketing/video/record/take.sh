@@ -5,7 +5,7 @@ set -euo pipefail
 
 mkdir -p ~/bin ~/todo-api ~/.config/tmuxy
 ln -s /opt/tmuxy ~/bin/tmuxy
-cp -r /take/project/. ~/todo-api/
+cp -R /take/project/. ~/todo-api/
 cp /repo/marketing/proof/project/server.py ~/todo-api/
 cp /repo/packages/tmuxy-ui/scripts/demo-showcase/{icat,nyan-cat.gif} ~/todo-api/
 # argv[0] is the name a pane shows.
