@@ -39,6 +39,7 @@ describeE2E('Scenario 4e: Tab Overview and ctrl+N by position', {}, (ctx) => {
           const r = el.getBoundingClientRect();
           return {
             id: el.dataset.windowId,
+            name: el.querySelector('.tab-name-label')?.textContent,
             active: el.getAttribute('aria-selected') === 'true',
             x: r.x,
             y: r.y,
@@ -48,15 +49,22 @@ describeE2E('Scenario 4e: Tab Overview and ctrl+N by position', {}, (ctx) => {
         }),
       );
     // A new tab holds a placeholder id until tmux names it, and the swap
-    // remounts the tab: a drag begun before it would lose its lift.
+    // remounts the tab: a drag begun before it would lose its lift. It is
+    // named after its program until its shell reports the folder, and the
+    // longer name widens it, moving every tab after it away from where it was
+    // measured: all three shells are in one folder, so the names end up equal.
     await waitForCondition(
       page,
       async () => {
-        const ids = (await strip()).map((t) => t.id);
-        return ids.length === 3 && ids.every((id) => /^@\d+$/.test(id));
+        const tabs = await strip();
+        return (
+          tabs.length === 3 &&
+          tabs.every((t) => /^@\d+$/.test(t.id) && t.name && t.name === tabs[0].name)
+        );
       },
       10000,
-      'the three tabs to carry the ids tmux gave them',
+      async () =>
+        `the three tabs to carry tmux's ids and their folder's name (${JSON.stringify(await strip())})`,
     );
     const before = await strip();
     expect(before).toHaveLength(3);
