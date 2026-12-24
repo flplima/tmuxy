@@ -1,6 +1,5 @@
 import { fromCallback, type AnyActorRef } from 'xstate';
 import { Effect, Exit, Fiber, Stream } from 'effect';
-import type { ThemeSettings } from '../../domain/wire';
 import { formatAdapterError, type AdapterError } from '../../infra/transport/AdapterError';
 import { tracer } from '../../infra/tracer';
 import { failureText } from './failureText';
@@ -10,7 +9,7 @@ import type { AppRuntime } from '../../infra/runtime';
 import { TmuxTransport } from '../../infra/transport/TmuxTransport';
 import { withTransport } from './withTransport';
 import { TransportEvent } from '../../infra/transport/events';
-import { parseThemeMode, type TraceLevel } from '../../domain/wireSettings';
+import type { TraceLevel } from '../../domain/wireSettings';
 import type { PlainCall, ProfileCall } from '../../domain/backendCalls';
 import { profileCall } from './profileCall';
 import {
@@ -28,6 +27,7 @@ import {
 import { LIST_ACTIVITY_COMMAND, parseActivity, type ActivityTarget } from '../../domain/activity';
 import { openPaneUrl, trackUserActivation } from '../../infra/paneUrls';
 import { isReadEvent, runRead, type ReadEvent } from './reads';
+import { themeSettingsFeed } from './themeSettings';
 
 export type TmuxActorEvent =
   /**
@@ -151,16 +151,7 @@ export function createTmuxActor(runtime: AppRuntime) {
      */
     const scrollbackFibers = new Map<PaneId, Fiber.RuntimeFiber<unknown>>();
 
-    const themeSettingsReceived = (settings: ThemeSettings) =>
-      parent.send({
-        type: 'THEME_SETTINGS_RECEIVED',
-        theme: settings.theme || 'default',
-        mode: parseThemeMode(settings.mode),
-        appearance: settings.appearance,
-        cssVars: settings.cssVars,
-        icons: settings.icons,
-        pinned: settings.pinned,
-      });
+    const themeSettings = themeSettingsFeed(promptRunners);
 
     /** Each pushed event as the parent's event. */
     const forward = TransportEvent.$match({
@@ -181,7 +172,7 @@ export function createTmuxActor(runtime: AppRuntime) {
       Reconnection: ({ reconnecting }) =>
         parent.send({ type: reconnecting ? 'TMUX_RECONNECTING' : 'TMUX_RECONNECTED' }),
       KeyBindings: ({ keybindings }) => parent.send({ type: 'KEYBINDINGS_RECEIVED', keybindings }),
-      ThemeSettings: ({ settings }) => themeSettingsReceived(settings),
+      ThemeSettings: ({ settings }) => themeSettings.pushed(settings),
       CssChanged: () => parent.send({ type: 'CSS_CHANGED' }),
       UiLayout: ({ layout }) => parent.send({ type: 'UI_LAYOUT_RECEIVED', layout }),
       UiValues: ({ values }) => parent.send({ type: 'UI_VALUES_RECEIVED', values }),
@@ -233,7 +224,7 @@ export function createTmuxActor(runtime: AppRuntime) {
         logCommand(`${event.cmd} ${JSON.stringify(event.args)}`);
         run(
           withTransport((t) => t.send(event)),
-          { logPrefix: event.cmd },
+          { logPrefix: event.cmd, ...themeSettings.sending(event) },
         );
       } else if (event.type === 'SET_CLIENT_SIZE') {
         run(
@@ -417,14 +408,7 @@ export function createTmuxActor(runtime: AppRuntime) {
           { logPrefix: 'open_trace_file' },
         );
       } else if (event.type === 'FETCH_THEME_SETTINGS') {
-        run(
-          withTransport((t) => t.call('get_theme_settings', {})),
-          {
-            onSuccess: themeSettingsReceived,
-            logPrefix: 'get_theme_settings',
-            silentFail: true,
-          },
-        );
+        themeSettings.read();
       } else if (event.type === 'FETCH_THEMES_LIST') {
         run(
           withTransport((t) => t.call('get_themes_list', {})),
