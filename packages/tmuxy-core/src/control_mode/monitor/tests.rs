@@ -6,6 +6,8 @@ use crate::control_mode::state::{
 };
 use crate::PaneId;
 
+mod shutdown;
+
 /// One log of everything that leaves the monitor, in the order it left:
 /// the commands the link sends and what the emitter is handed, so an
 /// effect that reaches the UI can be placed against one that reaches
@@ -138,7 +140,9 @@ impl ControlLink for Scripted {
         self.sent.lock().unwrap().push("<step>".to_string());
         self.events.pop_front()
     }
-    async fn graceful_close(&mut self) {}
+    async fn graceful_close(&mut self) {
+        self.sent.lock().unwrap().push("<close>".to_string());
+    }
 }
 
 /// Where a log entry sits in the effect order of A1: window tags, then

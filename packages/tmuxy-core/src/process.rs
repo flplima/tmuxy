@@ -39,7 +39,7 @@ pub fn async_command(program: impl AsRef<OsStr>) -> tokio::process::Command {
 /// [`command`] for a program on a pty. Given no `working_dir`, one started
 /// from an AppImage starts outside the bundle.
 #[cfg(feature = "native")]
-pub(crate) fn pty_command(
+pub fn pty_command(
     program: impl AsRef<OsStr>,
     working_dir: Option<&std::path::Path>,
 ) -> pty_process::Command {

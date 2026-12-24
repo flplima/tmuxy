@@ -20,6 +20,7 @@
 mod attach;
 mod current_window;
 mod reads;
+mod release;
 mod replies;
 pub(crate) mod run_shell;
 mod sizing;
@@ -34,6 +35,7 @@ use tracing::debug;
 
 pub use attach::AttachConfig;
 pub use reads::ReadPacing;
+pub use release::CLIENTS_QUERY;
 pub use replies::command_reports_failure;
 
 /// How often the client polls a pane in copy mode: its cursor needs
