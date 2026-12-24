@@ -4,7 +4,7 @@ The Tauri transport, real-world deployment scenarios and the extra HTTP endpoint
 
 ## A refused stream is not a dropped one
 
-`EventSource` reports every failure as the same bare error, with no status: a server that is restarting and a server that refuses the request look identical, and retrying the second never ends. So when a stream fails before it ever opened, the adapter asks the same URL with a plain `fetch` and reads the status. A 403 is the request guard's verdict on this page's `Host` or origin (see [SECURITY.md](SECURITY.md)) — the retry loop stops and the reason in the response body is shown as the fatal error. No answer, a 5xx, or a stream that does open are outages, and the supervised retry carries on.
+`EventSource` reports every failure as the same bare error, with no status: a restarting server and a refusing one look identical, and retrying the second never ends. So when a stream fails before it ever opened, the adapter asks the same URL with a plain `fetch` and reads the status. A 403 is the request guard's verdict on this page's `Host` or origin (see [SECURITY.md](SECURITY.md)): the retry loop stops and the reason in the response body is shown as the fatal error. No answer, a 5xx, or a stream that does open are outages, and the supervised retry carries on.
 
 ## Transport: Tauri IPC (Desktop Version)
 
@@ -80,6 +80,7 @@ Beyond the core protocol, the web server exposes:
 | `/commands` | POST | tmux commands |
 | `/api/paste-image` | POST | One PNG, JPEG, WebP or GIF (10 MiB, 40 MP, header check; a paste or drop sends up to 8) to a private temp dir (newest 32, 8 h); answers `path`; desktop: `paste_image` |
 | `/mcp` | POST | The MCP endpoint, one JSON-RPC message per request ([MCP.md](MCP.md)) |
+| `/llms.txt` | GET | An agent's guide to this version ([MCP.md](MCP.md)) |
 | `/trace` | POST | A browser client's trace events, appended to the server's trace file ([TRACING.md](TRACING.md)) |
 | `/api/images/{pane_id}/{image_id}` | GET | A decoded inline-image blob |
 | `/api/preview/{pane_id}` | GET, POST | A preview pane's composed page: POST stages it, GET serves it under its own policy header ([ARCHITECTURE-WIDGETS.md](ARCHITECTURE-WIDGETS.md)) |
@@ -89,8 +90,8 @@ Beyond the core protocol, the web server exposes:
 
 The API routes (`tmuxy-server/src/state.rs`, `api_routes`) share one set of origin rules (`request_guard.rs`); the rest falls through to the embedded frontend (in dev mode, the Vite proxy).
 
-In both builds `tmuxy_core::session::resolve_user_css` answers the stylesheet routes: the web server serves them at the app's origin (ahead of the embedded bundle, and ahead of the Vite proxy in dev mode), the desktop app over its `tmuxycss:` scheme, and `tmuxy-ui/src/infra/themeManager.ts` picks between the two. Both hosts poll the config dir once a second (`tmuxy_core::host::start`, the start-up both run): a saved stylesheet becomes a `css-changed` push, a saved `tmuxy.conf` sources the config chain (`tmuxy.entry.conf`) on the control-mode connection, puts back the menu choices the file does not pin, and is followed by the `keybindings` and `theme-settings` pushes a client's own `source-file` gets. `tmuxy config reload` is that second path — it touches a marker in the state dir that the same poll watches, and nothing more, so it writes nothing into the config dir and works without a `tmuxy.conf`. See [ARCHITECTURE.md](ARCHITECTURE.md) for what each directory holds.
+In both builds `tmuxy_core::session::resolve_user_css` answers the stylesheet routes: the web server serves them at the app's origin (ahead of the embedded bundle, and ahead of the Vite proxy in dev mode), the desktop app over its `tmuxycss:` scheme, and `tmuxy-ui/src/infra/themeManager.ts` picks between the two. Both hosts poll the config dir once a second (`tmuxy_core::host::start`): a saved stylesheet becomes a `css-changed` push, a saved `tmuxy.conf` sources the config chain (`tmuxy.entry.conf`) on the control-mode connection, puts back the menu choices the file does not pin, and is followed by the `keybindings` and `theme-settings` pushes a client's own `source-file` gets. `tmuxy config reload` is that second path: it touches a marker in the state dir that the same poll watches, so it writes nothing into the config dir and works without a `tmuxy.conf`. See [ARCHITECTURE.md](ARCHITECTURE.md) for what each directory holds.
 
 The server's answers are shaped for a remote reader (`tmuxy-server/src/server/delivery.rs`). They are gzip or brotli compressed when the browser takes it, except the event stream and what is compressed already (pictures, fonts). A file Vite named after its content (`assets/index-<hash>.js`) is kept by the browser for a year; every other file of the bundle carries an `ETag` and is answered `304` while it stands, so a slow-link reload moves a few hundred bytes. Connections are accepted with `TCP_NODELAY`, so a small delta does not wait for the last one's acknowledgement.
 
-Every route is gated by the optional `--password` Basic auth. See [SECURITY.md](SECURITY.md).
+Every route is gated by the optional `--password` Basic auth ([SECURITY.md](SECURITY.md)).

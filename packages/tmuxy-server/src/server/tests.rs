@@ -194,6 +194,7 @@ const AUTHED_TARGETS: &[&str] = &[
     "/commands",
     "/trace",
     "/api/images/1/0",
+    "/llms.txt",
     "/",
     "/index.html",
 ];

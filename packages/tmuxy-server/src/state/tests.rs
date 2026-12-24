@@ -196,6 +196,7 @@ const COVERED_ROUTES: &[(&str, &str)] = &[
     ("/api/images/{pane_id}/{image_id}", "/api/images/1/0"),
     ("/api/preview/{pane_id}", "/api/preview/1"),
     ("/mcp", "/mcp"),
+    ("/llms.txt", "/llms.txt"),
     ("/api/push", "/api/push"),
     ("/api/push/subscription", "/api/push/subscription"),
 ];

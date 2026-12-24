@@ -56,6 +56,10 @@ One per CLI command, each the same operation (`packages/tmuxy-server/src/mcp/too
 - **Typing into a pane asks first.** `pane_send_keys` puts the same question on the target pane that `tmuxy pane send -t` does (the `@tmuxy-ask` protocol, `tmuxy-core/src/ask.rs`), naming the client, and blocks until the user answers there: the keys go on yes, nothing goes on no or on a timeout, and a client that hangs up takes its question down. `@tmuxy-send-ask off` skips the question, and so does an `@tmuxy-send-allow` entry naming the client as it introduced itself (`claude-code`), the pane, or `mcp` for every MCP client, or an `@tmuxy-send-allow-into` entry naming the program in the target pane (`claude,agy`: an agent's prompt). An agent cannot change either option through the endpoint.
 - **HTTP, behind the server's own guard.** `/mcp` is an API route like `/commands`: the same Basic auth when the server has a password, and the same `request_guard`, so a page on another origin cannot drive it with the user's browser. See [SECURITY.md](SECURITY.md).
 
+## llms.txt
+
+`GET /llms.txt` answers, as `text/plain` in the [llmstxt.org](https://llmstxt.org) shape, how an agent that reached the server uses this version of it: the version, this endpoint and its queries, one line per tool (the list `tools/list` answers, read-only ones marked), one line per `tmuxy` command (the top-level `Commands:` block of [CLI.md](CLI.md), built into the binary), the rules above in short, and a link to the website's docs index, which follows `main` and can be newer. It is an API route like `/mcp`, behind the same auth and guard, and names nothing about the machine (`tmuxy-server/src/llms.rs`).
+
 ## Related
 
 - [SECURITY.md](SECURITY.md) — what an agent with the write tools can do

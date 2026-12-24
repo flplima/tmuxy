@@ -8,6 +8,7 @@
 
 mod auth;
 mod dev;
+mod llms;
 mod mcp;
 mod paste_image;
 mod push;
