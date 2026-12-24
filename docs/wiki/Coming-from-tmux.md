@@ -25,6 +25,9 @@ Attaching to your own server applies only what tmuxy cannot work without. Your p
 - It sets eight options: `escape-time`, `history-limit`, `default-terminal`, `terminal-overrides`, `destroy-unattached`, `exit-empty`, `focus-events` and `set-clipboard`.
 - It turns `mouse` and `set-titles` on for the session it shows.
 - It adds its command aliases.
+- It sizes the windows it shows, and gives them back when it quits.
+
+[[What tmuxy Leaves in tmux]] has the whole list, and how to clean it up.
 
 ## Use your own `~/.tmux.conf`
 

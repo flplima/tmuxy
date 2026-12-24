@@ -11,6 +11,7 @@
 
 - [[Panes, groups and floats|Panes Groups and Floats]]
 - [[Tabs and sessions|Tabs and Sessions]]
+- [[What tmuxy leaves in tmux|What tmuxy Leaves in tmux]]
 - [[Sidebars, palette and inbox|Sidebars Palette and Inbox]]
 - [[Copy mode and scrollback|Copy Mode and Scrollback]]
 - [[Rich rendering and previews|Rich Rendering and Previews]]
