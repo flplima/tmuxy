@@ -66,6 +66,7 @@ const SRC = {
   rexRemote: 'https://www.superlogical.com/rex/docs/linux/remote-access',
   rexConfig: 'https://www.superlogical.com/rex/docs/customize/config',
   rexStatus: 'https://www.superlogical.com/rex/docs/build/program-status',
+  rexChangelog: 'https://www.superlogical.com/rex/changelog',
   tmuxyRemote: `${WIKI}/Remote-Access`,
   tmuxyDesktop: `${WIKI}/Desktop-or-Web`,
   tmuxyAgents: `${WIKI}/AI-Agents`,
@@ -150,7 +151,7 @@ const ROWS: { label: string; cells: Cell[] }[] = [
         src: SRC.zellijInstall,
       },
       {
-        text: 'Mac and iOS apps, a Windows app in alpha. Servers on Linux, FreeBSD and Windows. No Linux app yet.',
+        text: 'Mac and iOS apps, a Windows app in beta. Servers on Linux, FreeBSD and Windows. No Linux app yet.',
         src: SRC.rexInstall,
       },
     ],
@@ -235,7 +236,10 @@ const ROWS: { label: string; cells: Cell[] }[] = [
         text: 'Plugin panes, written in anything that compiles to WebAssembly.',
         src: SRC.zellijReadme,
       },
-      { text: 'Not documented.' },
+      {
+        text: 'In the 1.1 preview: a file browser, a file viewer and custom blocks, drawn as terminal text.',
+        src: SRC.rexChangelog,
+      },
     ],
   },
   {
