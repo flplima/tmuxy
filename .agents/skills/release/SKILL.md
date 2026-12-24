@@ -148,6 +148,12 @@ line to the old release's notes too.
 gh release edit v<new-version> --notes-file <notes.md>
 ```
 
+### The updates page
+
+Add `packages/tmuxy-demo/updates/<new-version>.md`, shaped like the ones beside
+it, for tmuxy.sh/updates and its RSS feed. Merge its PR **after** the promotion:
+the page announces a version brew must already have.
+
 ### Use it, then promote
 
 The tag build published a pre-release; the tap still points at the last
@@ -204,8 +210,6 @@ Once it is in homebrew-cask, the `livecheck` block is what lets Homebrew's autob
 5. **A fix before promotion replaces the RC.** The bug fix becomes the next RC and is used in turn. Do not promote the broken one "since the fix is coming anyway"; nothing is lost by leaving it un-promoted, because users are still on the last good build.
 
 **Forgetting to promote is the safe failure.** Users stay on a build that works; the cost is that they are behind, not broken. That asymmetry is the whole design — prefer it to shipping on a timer.
-
-An earlier version of this policy asked for a full working day and claimed the `--prerelease` flag held `brew upgrade` back. Neither was true: the tap bumps ignored the flag entirely and ran on every tag, and a day-long soak is incompatible with a cadence of 22 tags in two months — so the rule was skipped, which is worse than a smaller rule that is kept.
 
 ## Workflow-side changes this skill assumes
 

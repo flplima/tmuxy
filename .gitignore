@@ -48,6 +48,8 @@ packages/tmuxy-demo/public/llms.txt
 packages/tmuxy-demo/public/llms-full.txt
 packages/tmuxy-demo/public/docs/
 packages/tmuxy-demo/public/search.json
+# The RSS feed of the updates page (packages/tmuxy-demo/scripts/updates-feed.mjs)
+packages/tmuxy-demo/public/updates.xml
 
 # Core dumps (e.g., zsh crashes during dev)
 core

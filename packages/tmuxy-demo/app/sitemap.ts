@@ -8,5 +8,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: 'https://tmuxy.sh/' },
     { url: 'https://tmuxy.sh/plugins' },
     { url: 'https://tmuxy.sh/compare' },
+    { url: 'https://tmuxy.sh/updates' },
   ];
 }

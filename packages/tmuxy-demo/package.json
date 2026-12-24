@@ -9,9 +9,9 @@
   },
   "homepage": "https://tmuxy.sh/",
   "scripts": {
-    "predev": "node scripts/agent-docs.mjs && node scripts/stage-guest-assets.mjs",
+    "predev": "node scripts/agent-docs.mjs && node scripts/updates-feed.mjs && node scripts/stage-guest-assets.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/agent-docs.mjs && node scripts/stage-guest-assets.mjs",
+    "prebuild": "node scripts/agent-docs.mjs && node scripts/updates-feed.mjs && node scripts/stage-guest-assets.mjs",
     "build": "next build"
   },
   "dependencies": {
@@ -19,6 +19,7 @@
     "next": "^15.5.28",
     "react": "^19",
     "react-dom": "^19",
+    "react-markdown": "^10.1.0",
     "tmuxy-ui": "*",
     "v86": "^0.5.476"
   },

@@ -43,3 +43,32 @@ body {
     transform: translateY(0);
   }
 }
+
+/* An entry of /updates, rendered from markdown */
+.update-body > * + * {
+  margin-top: 0.75rem;
+}
+.update-body h3 {
+  color: var(--text-primary, #e5e5e5);
+  font-weight: 700;
+  margin-top: 1.5rem;
+}
+.update-body ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.update-body strong {
+  color: var(--text-primary, #e5e5e5);
+}
+.update-body a {
+  text-decoration: underline;
+}
+.update-body code {
+  background: var(--bg-black, #000);
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+  padding: 0.1em 0.35em;
+}
