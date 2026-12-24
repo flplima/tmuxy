@@ -77,7 +77,6 @@ Remove tmuxy the way you installed it. Three things it may have set up are yours
 
 ```bash
 # Stop the web server and remove its service file, if you ran `tmuxy server install`
-# (on main, not in a release yet)
 tmuxy server uninstall
 
 # Take tmuxy out of your coding agents' config, if you ran `tmuxy agent install`

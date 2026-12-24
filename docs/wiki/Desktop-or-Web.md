@@ -61,7 +61,7 @@ TMUXY_PASSWORD='pick-something-long' tmuxy server --host 0.0.0.0
 tmuxy server install
 ```
 
-_On main, not in a release yet._ A non-loopback `--host` needs the password in a `server.env` file in the config folder (`tmuxy config paths` shows where), as a line `TMUXY_PASSWORD=<secret>` with mode `0600`. Add `--dry-run` to see what it would write. `tmuxy server uninstall` undoes it.
+A non-loopback `--host` needs the password in a `server.env` file in the config folder (`tmuxy config paths` shows where), as a line `TMUXY_PASSWORD=<secret>` with mode `0600`. Add `--dry-run` to see what it would write. `tmuxy server uninstall` undoes it.
 
 ## What only the desktop app has
 

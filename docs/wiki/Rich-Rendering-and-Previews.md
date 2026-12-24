@@ -113,7 +113,7 @@ Only a pane that asked to be a preview draws one. A program that prints the mark
 
 ### Pages that talk back
 
-A page can send a line to the pane it is shown in, and a plugin can read it with `tmuxy pane listen`. _On main, not in a release yet._
+A page can send a line to the pane it is shown in, and a plugin can read it with `tmuxy pane listen`.
 
 - A page calls `tmuxy.emit(value)`.
 - Form controls in a markdown preview (`<input>`, `<select>`, `<textarea>`) send a JSON line as you change them.

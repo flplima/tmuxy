@@ -39,11 +39,9 @@ Press `prefix [` to enter. The keys are vi style, because the default config set
 | `n` / `N`                           | Next match / the other way                           |
 | `q` or `Escape`                     | Leave                                                |
 
-`[` and `]` are on main, not in a release yet.
-
 ## Search
 
-Copy mode searches the whole scrollback. _On main, not in a release yet._
+Copy mode searches the whole scrollback.
 
 1. Press `prefix [`.
 2. Press `/` to search down (towards newer lines) or `?` to search up.
@@ -107,7 +105,7 @@ The status line says "Copied…" once the browser accepts it. Firefox and Safari
 
 ## Jump between prompts and copy the last output
 
-If your shell marks its prompts (OSC 133), tmuxy shows a bar beside each prompt in the scrollback. _On main, not in a release yet._
+If your shell marks its prompts (OSC 133), tmuxy shows a bar beside each prompt in the scrollback.
 
 | What                          | Where                                             |
 | ----------------------------- | ------------------------------------------------- |

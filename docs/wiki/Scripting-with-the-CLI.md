@@ -10,7 +10,7 @@ Commands are noun then verb: `tmuxy pane split`, `tmuxy tab create`, `tmuxy sess
 | --------- | ------------------------------------------------------------------- |
 | `pane`    | `list`, `split`, `run`, `wait`, `capture`, `send`, `float`, `kill`  |
 | `tab`     | `list`, `create`, `select`, `rename`, `layout`, `kill`              |
-| `session` | `save`, `restore`, `snapshots`, `forget`, and on main `new`, `kill` |
+| `session` | `save`, `restore`, `snapshots`, `forget`, `new`, `rename`, `kill` |
 | top level | `run`, `open`, `info`, `config`, `skill`                            |
 
 ## Targets
@@ -37,7 +37,6 @@ tmuxy pane list --all --json | jq -r '.[] | select(.state == "needs-input") | .i
 tmuxy pane run --json --label logs -- tail -f app.log
 # {"ok":true,"paneId":"%7"}
 
-# (session new is on main, not in a release yet)
 tmuxy session new --json
 # {"ok":true,"session":"quiet-meadow"}
 ```
@@ -70,7 +69,7 @@ tmuxy pane wait logs --for 10m
 
 `--for` takes `30s`, `10m` or `2h` and gives up with exit 1. `pane wait` keeps the pane open so it can read the status. Close it with `tmuxy pane kill`.
 
-`pane send --wait` _(on main, not in a release yet)_ types into an agent's pane, then waits for the agent to take it up and finish. It needs the hooks from `tmuxy agent install`. It exits 5 if the agent never starts working (`--stall-after`, 5 seconds), stops at a prompt, errors or is replaced. Only an exit 1 is safe to retry. See [[AI Agents]].
+`pane send --wait` types into an agent's pane, then waits for the agent to take it up and finish. It needs the hooks from `tmuxy agent install`. It exits 5 if the agent never starts working (`--stall-after`, 5 seconds), stops at a prompt, errors or is replaced. Only an exit 1 is safe to retry. See [[AI Agents]].
 
 The one thing worth polling is a server's ready line, with a time limit.
 
@@ -171,8 +170,6 @@ tmuxy session restore work
 tmuxy saves a session's shape on every change, so `save` is for taking a snapshot now. A restore brings back programs typed at the prompt, not run. Add `--run` to run them. `tmuxy session forget work` deletes the snapshots.
 
 ## Ask a person
-
-_On main, not in a release yet._
 
 A script can stop and ask you. The question shows on every app connected to the session.
 

@@ -1,7 +1,5 @@
 Small recipes for the things you will not find by clicking around. Each one is a line or a gesture.
 
-Recipes marked _On main, not in a release yet_ need a build newer than `v0.1.6`.
-
 ## Layout
 
 ### Run a command in a float that closes with it
@@ -41,8 +39,6 @@ Press `Ctrl+0` (or `prefix w`). Click a tab to go there. The grid has 3 columns 
 
 ### Jump anywhere, or make a session from a new name
 
-_On main, not in a release yet._
-
 Press `prefix g` and type a few letters of a session, tab or pane. Type `>` to bring the actions back. A name no session has can become a new session from the same box.
 
 ## Agents
@@ -75,8 +71,6 @@ This adds hooks for Claude Code, Codex and Antigravity. Their rows in the tree t
 
 ### Let a script ask you a question
 
-_On main, not in a release yet._
-
 ```sh
 tmuxy pane ask "Deploy to production?" --choice deploy --choice cancel
 ```
@@ -84,8 +78,6 @@ tmuxy pane ask "Deploy to production?" --choice deploy --choice cancel
 The question shows on every client you have open. The first answer wins and prints on stdout.
 
 ### Start an agent and wait for it
-
-_On main, not in a release yet._
 
 ```sh
 tmuxy agent spawn --label review --prompt "Review the last commit"
@@ -147,7 +139,7 @@ The preview follows the file as it changes. With no argument, it opens `index.ht
 tmuxy keymap --table prefix t
 ```
 
-_On main, not in a release yet._ It prints the binding and the file and line that set it. `tmuxy keymap` alone lists them all, including keys from plugins.
+It prints the binding and the file and line that set it. `tmuxy keymap` alone lists them all, including keys from plugins.
 
 ### Fix a config that stops loading
 
@@ -168,11 +160,9 @@ By default tmuxy does not read `~/.tmux.conf`. With this on, your prefix, status
 
 ### Copy what the last command printed
 
-_On main, not in a release yet._ Open the pane menu and pick **Copy Last Output**. It needs a shell that marks its prompts (OSC 133) and tmux 3.4 or newer.
+Open the pane menu and pick **Copy Last Output**. It needs a shell that marks its prompts (OSC 133) and tmux 3.4 or newer.
 
 ### Search the scrollback
-
-_On main, not in a release yet: the search over the whole history._
 
 Enter copy mode (`prefix [`), then press `/` to search down or `?` to search up. `n` and `N` jump between matches. tmuxy has no Cmd+F find, on purpose. See [[Copy Mode and Scrollback]].
 

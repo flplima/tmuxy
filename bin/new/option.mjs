@@ -3,6 +3,7 @@
 // shipped default, its test and its row in the configuration docs and the catalog.
 
 import { addFeatureRow, main, mcpCell, oneLine, ScaffoldError, workspace } from './lib.mjs';
+import { neededVersion } from '../ci/unreleased-notes.mjs';
 import { optionTest, optionTestTitle } from './option-test.mjs';
 
 const CONSTANTS = 'packages/tmuxy-core/src/constants/tmux_options.rs';
@@ -30,6 +31,7 @@ export function newOption(root, [raw, ...extra], flags) {
     throw new ScaffoldError(`${option} (or ${constant}) already exists`);
   const test = `tests/cli/cli-option-${name}.test.js`;
   if (files.exists(test)) throw new ScaffoldError(`${test} already exists`);
+  const { version } = JSON.parse(files.read('package.json'));
   const mcp = mcpCell(files, flags.mcp ?? "no: the person's settings");
 
   files.write(
@@ -45,7 +47,7 @@ export function newOption(root, [raw, ...extra], flags) {
   files.insertBefore(
     DOC,
     /^\| `@tmuxy-css-<variable>`/m,
-    `| \`${option}\` | \`${value}\` | ${title}. _On main, not in a release yet._ |\n`,
+    `| \`${option}\` | \`${value}\` | ${title}. _${neededVersion(version)}_ |\n`,
   );
   files.write(test, optionTest(option, value, { defaults: DEFAULTS, doc: DOC }));
   const id = addFeatureRow(files, FEATURES, 'K', {

@@ -57,7 +57,7 @@ set -g @tmuxy-smooth-cursor off
 | Command                                | What it does                                                                                                                                                                               |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `tmuxy config reload`                  | Re-source the whole chain and re-read every `@tmuxy-*` option. Refused (exit 1) when `config check` finds errors in your config or `ui.toml`, keeping the running one                      |
-| `tmuxy config check [file] [--json]`   | What is wrong, with file and line, without applying it: a line tmux cannot parse, an unknown option, a `source-file` with no file. Exit 1 if anything is. _On main, not in a release yet._ |
+| `tmuxy config check [file] [--json]`   | What is wrong, with file and line, without applying it: a line tmux cannot parse, an unknown option, a `source-file` with no file. Exit 1 if anything is. |
 | `tmuxy config doctor [--fix] [--json]` | Lists `source-file` lines whose file is missing and exits 1. With `--fix`, comments each out and keeps a dated backup                                                                      |
 | `tmuxy config use-tmux-conf [on\|off]` | Use your own `~/.tmux.conf` (below). With no value, prints the setting                                                                                                                     |
 | `tmuxy config init`                    | Write the starter `tmuxy.conf`                                                                                                                                                             |
@@ -83,12 +83,12 @@ Set these in `tmuxy.conf` with `set -g`. Switches take `on` or `off`. Opacities 
 | `@tmuxy-transparency`           | `on`       | Off gives an opaque window and no blur                                                                      |
 | `@tmuxy-animations`             | `on`       | Pane morphs, swaps, resizes and float animations                                                            |
 | `@tmuxy-cursor-blink`           | `on`       | A blinking cursor. A program asking for a steady one still gets it                                          |
-| `@tmuxy-smooth-cursor`          | `on`       | The cursor glides to its next place. Off, it jumps there. _On main, not in a release yet._                  |
-| `@tmuxy-option-as-meta`         | `off`      | On macOS, Option sends Meta (`M-<key>`) for every key instead of Mac characters. _On main, not in a release yet._ |
+| `@tmuxy-smooth-cursor`          | `on`       | The cursor glides to its next place. Off, it jumps there.                  |
+| `@tmuxy-option-as-meta`         | `off`      | On macOS, Option sends Meta (`M-<key>`) for every key instead of Mac characters. |
 | `@tmuxy-send-ask`               | `on`       | `tmuxy pane send` into another pane asks first                                                              |
 | `@tmuxy-send-allow`             | unset      | Callers (`claude,codex`) and panes (`%3,%5`) that never ask                                                 |
 | `@tmuxy-send-allow-into`        | unset      | Programs (`claude,agy`) whose panes a send never asks about                                                 |
-| `@tmuxy-confirm-close`          | `on`       | Closing a pane or tab asks first while a pane in it is working or waiting. _On main, not in a release yet._ |
+| `@tmuxy-confirm-close`          | `on`       | Closing a pane or tab asks first while a pane in it is working or waiting. |
 | `@tmuxy-notify`                 | `on`       | Push a notification when a pane needs you or errors, to devices that turned it on                           |
 | `@tmuxy-tab-overview-cols`      | `3`        | Cards per row in the tab overview, 1 to 12                                                                  |
 | `@tmuxy-gesture-swipe-tabs`     | `on`       | Two-finger slide switches tabs                                                                              |
@@ -141,7 +141,7 @@ The essentials fix settings that tmuxy needs, such as `destroy-unattached off`, 
 
 ## Profiles
 
-A profile is a named set of look-and-feel settings: the theme, its mode, the blinking and the smooth cursor, and transparency. Each session can use one. _On main, not in a release yet._
+A profile is a named set of look-and-feel settings: the theme, its mode, the blinking and the smooth cursor, and transparency. Each session can use one.
 
 View ▸ Profiles lists them, with the session's checked. Pick one and the session switches at once. Other sessions keep their settings.
 

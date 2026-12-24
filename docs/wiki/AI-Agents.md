@@ -100,8 +100,6 @@ A program can also declare its own state in its output, with the OSC 7501 escape
 
 ## Agents without hooks
 
-_On main, not in a release yet._
-
 Gemini CLI, Aider, Cursor's agent, Amp, OpenCode, Pi and Crush have no hooks that tmuxy installs. tmuxy reads their screens instead. The pane's command must be one of `gemini`, `aider`, `cursor-agent`, `amp`, `opencode`, `pi` or `crush`. An agent started through `node` or `python3` is found by its script name.
 
 | On screen                                                              | State         |
@@ -129,8 +127,6 @@ A state set by a hook, by `tmuxy pane state`, by the program or by a send's ques
 
 ## Find the pane that needs you
 
-_On main, not in a release yet._
-
 | Key        | Menu                                | What it does                                                                                   |
 | ---------- | ----------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `prefix A` | View, Activity                      | Open the activity inbox: every pane that declared a state, in every session, most urgent first |
@@ -147,7 +143,7 @@ These are in the skill. Hold your agent to them.
 3. Never use `new-window` or `neww`. Use `tmuxy tab create`.
 4. Run anything long (a dev server, a watcher, a test suite) in a labelled pane, not a hidden background job: `tmuxy pane run --label dev -- npm run dev`.
 5. Wait, don't poll: `tmuxy pane run --wait -- npm test`. See [[Scripting with the CLI]].
-6. _(On main, not in a release yet.)_ Before something costly or irreversible, ask: `tmuxy pane ask "Deploy to prod?" --choice deploy --choice wait`.
+6. Before something costly or irreversible, ask: `tmuxy pane ask "Deploy to prod?" --choice deploy --choice wait`.
 7. Close only panes you opened.
 
 ## Tell your agent

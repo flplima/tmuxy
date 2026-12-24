@@ -470,8 +470,8 @@ export default function Compare() {
           <li>There is no Windows build.</li>
           <li>
             Agent states need setup: <Code>tmuxy agent install</Code> for Claude Code, Codex and
-            Antigravity, or a program that reports OSC 7501. Screen rules for agents without hooks
-            are on main, not in a release yet.
+            Antigravity, or a program that reports OSC 7501. For agents without hooks, tmuxy reads
+            the screen and can guess wrong.
           </li>
           <li>
             A reboot ends your running programs. tmuxy brings back the shape of each session (tabs,

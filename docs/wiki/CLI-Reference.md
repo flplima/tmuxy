@@ -1,6 +1,6 @@
 Every `tmuxy` command and flag, in the order `tmuxy --help` lists them. Run `tmuxy <command> --help` for the live text.
 
-Commands and flags marked **(main)** are on `main` and not in a release yet. `[x]` is optional, `<x>` is required, `a|b` is a choice.
+`[x]` is optional, `<x>` is required, `a|b` is a choice.
 
 ## Common to every command
 
@@ -71,9 +71,9 @@ A session's shape (tabs, splits, floats, sidebars, groups, each pane's folder an
 
 | Command                                                               | What it does                                                                                      |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `tmuxy session new [name] [--cwd DIR] [-- command...]` **(main)**     | Create a detached session. With no name it gets one like `quiet-meadow`. An existing name exits 1 |
-| `tmuxy session rename [session] <new-name>` **(main)**                | Rename a session. With one argument, the one you are in                                           |
-| `tmuxy session kill <session>` **(main)**                             | Kill a session and every pane in it. The name is required. Its snapshot stays                     |
+| `tmuxy session new [name] [--cwd DIR] [-- command...]`     | Create a detached session. With no name it gets one like `quiet-meadow`. An existing name exits 1 |
+| `tmuxy session rename [session] <new-name>`                | Rename a session. With one argument, the one you are in                                           |
+| `tmuxy session kill <session>`                             | Kill a session and every pane in it. The name is required. Its snapshot stays                     |
 | `tmuxy session switch`                                                | Interactive session switcher                                                                      |
 | `tmuxy session connect [<dest>] [--socket <name>] [--session <name>]` | Connect to a server on `[user@]host` (or `localhost`) and attach. Default socket: `tmuxy`         |
 | `tmuxy session save [name] [--scrollback N]`                          | Snapshot a running session now. `--scrollback N` also keeps the last N lines of every pane        |
@@ -182,7 +182,7 @@ Run the web server, and install it as a service. See [[CLI Reference agent plugi
 | `--github`            | With the health check: print findings as GitHub Actions annotations                             |
 | `--window <MARK>`     | Read only the events from the latest such marker to the next                                    |
 | `--last <N>`          | Read only the last N actions, printed as NDJSON                                                 |
-| `--redact` **(main)** | Replace session names, paths, error text, command arguments and marker labels with placeholders |
+| `--redact` | Replace session names, paths, error text, command arguments and marker labels with placeholders |
 | `--json`              | `{"ok":true,"output":…}`                                                                        |
 
 ## config
@@ -192,18 +192,18 @@ Run the web server, and install it as a service. See [[CLI Reference agent plugi
 | Setting                                                                | What it does                                                                                                                     |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `reload`                                                               | Re-apply the config to the running app. Refused while tmux cannot parse your config                                              |
-| `check [file] [--json]` **(main)**                                     | What is wrong with your config, with file and line, without applying it. Exit 1 when there is anything                           |
+| `check [file] [--json]`                                     | What is wrong with your config, with file and line, without applying it. Exit 1 when there is anything                           |
 | `use-tmux-conf [on\|off]`                                              | Source your own `~/.tmux.conf` on tmuxy's socket. With no value, prints the current setting                                      |
 | `init`                                                                 | Write the starter `tmuxy.conf` into the config folder. Refuses to overwrite one                                                  |
 | `paths [--json]`                                                       | Every file tmuxy reads or writes: its owner, where it is, and whether it is safe to edit or symlink                              |
 | `doctor [--fix] [--json]`                                              | List the `source-file` lines whose file is missing, exit 1. `--fix` comments each out and keeps a timestamped backup             |
-| `permissions [--caller NAME] [--into PROGRAM] [-- KEYS...]` **(main)** | What `permissions.json` says. With keys, what typing them into another pane would get: allow, ask, deny or none. Nothing is sent |
+| `permissions [--caller NAME] [--into PROGRAM] [-- KEYS...]` | What `permissions.json` says. With keys, what typing them into another pane would get: allow, ask, deny or none. Nothing is sent |
 
 Your files live in the config folder (`~/.config/tmuxy`), which tmuxy never writes after the first run. With `use-tmux-conf on`, your config is sourced after tmuxy's defaults and before your `tmuxy.conf`. It takes effect the next time tmuxy connects. See [[Configuration]].
 
 ## keymap
 
-`tmuxy keymap [--table <TABLE>] [KEY] [--json]` **(main)**
+`tmuxy keymap [--table <TABLE>] [KEY] [--json]`
 
 Every key binding, and the file and line it comes from, including your own plugin's actions and verbs.
 

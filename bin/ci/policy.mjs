@@ -19,6 +19,7 @@ import { checkLockfileVersion } from './lockfile-version.mjs';
 import { checkShellArgv } from './shell-argv.mjs';
 import { checkTmuxLiteral } from './tmux-literal.mjs';
 import { checkDuplication } from './duplication.mjs';
+import { checkUnreleasedNotes } from './unreleased-notes.mjs';
 import { checkWorkflowPins } from './workflow-pins.mjs';
 import { checkSkillRecipes } from './skill-recipes.mjs';
 
@@ -205,6 +206,7 @@ checkBareTimers(root, addError);
 checkVersionSkips(root, addError);
 checkWorkflowPins(root, addError);
 checkLockfileVersion(root, addError);
+checkUnreleasedNotes(root, addError);
 checkShellArgv(root, addError);
 checkTmuxLiteral(root, addError);
 checkCssTokens(root, addError);

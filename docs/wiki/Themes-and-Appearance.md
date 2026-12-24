@@ -123,7 +123,7 @@ Copy any built-in theme to see the whole list.
 
 The View menu has Make Text Bigger, Make Text Smaller and Make Text Normal Size. The height of a line follows the text.
 
-**Make Terminal Text Bigger** and **Make Terminal Text Smaller**, in the same menu, change the text in the panes only. The tabs, sidebars and status line keep their size; each pane header is one tmux row, so its height follows the terminal row height. Smaller text fits more columns and lines. Make Text Bigger and Smaller then move both, and Make Text Normal Size puts both back. Each browser or app remembers its own sizes. _On main, not in a release yet._
+**Make Terminal Text Bigger** and **Make Terminal Text Smaller**, in the same menu, change the text in the panes only. The tabs, sidebars and status line keep their size; each pane header is one tmux row, so its height follows the terminal row height. Smaller text fits more columns and lines. Make Text Bigger and Smaller then move both, and Make Text Normal Size puts both back. Each browser or app remembers its own sizes.
 
 ## Cursor and animations
 
@@ -136,7 +136,7 @@ set -g @tmuxy-smooth-cursor off
 set -g @tmuxy-animations off
 ```
 
-View ▸ Blinking Cursor and View ▸ Smooth Cursor do the first two from the menu, and the choice is remembered. Smooth Cursor is on main, not in a release yet. A program that asks for a steady cursor still gets one while blinking is on.
+View ▸ Blinking Cursor and View ▸ Smooth Cursor do the first two from the menu, and the choice is remembered. A program that asks for a steady cursor still gets one while blinking is on.
 
 ## Transparency, blur and dimming
 

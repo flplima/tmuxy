@@ -48,8 +48,6 @@ An agent cannot change these options through tmuxy.
 
 ## Your own rules: permissions.json
 
-_On main, not in a release yet._
-
 `~/.config/tmuxy/permissions.json` holds your rules for what a caller may type into another pane's shell. It does not exist until you write it. tmuxy never writes it.
 
 The file can only make sends stricter than they are without it. This is the first version, and it reads `Send(...)` rules only.
@@ -116,8 +114,6 @@ It prints allow, ask, deny or none. Nothing is sent. It exits 1 for a file that 
 Rules for everyone go under `*`. A named section holds only for a caller that gives that name, and a caller can name itself anything. `*` is the one section a caller cannot leave.
 
 ## The send queue
-
-_On main, not in a release yet._
 
 A busy pane can make a script wait. `--queue` puts the send in line while the pane is working or at a prompt, then sends it as any send does, question included.
 

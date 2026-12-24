@@ -60,7 +60,7 @@ Other ways: drag the pane onto the empty part of the tab strip, use Pane ▸ Mov
 | Close  | the header's ✕, or Pane ▸ Close Pane        | `prefix p`, then `x` | `tmuxy pane kill [target]` |
 | Rename | rename in the header, or Pane ▸ Rename Pane | `prefix p`, then `,` | none                       |
 
-Closing a pane asks first while a pane in it says it is working or waiting for you. Set `@tmuxy-confirm-close off` to close at once. _On main, not in a release yet._
+Closing a pane asks first while a pane in it says it is working or waiting for you. Set `@tmuxy-confirm-close off` to close at once.
 
 ## Stack panes
 
@@ -129,7 +129,7 @@ Floats belong to the tab they were opened from. Switch tabs and they stay behind
 
 ### Minimize a float
 
-A float's header has a minimize button. A minimized float becomes a pill at the right end of the tab's bottom edge. Its pane keeps running, so a dev server or a build carries on. Click the pill to bring the float back. _On main, not in a release yet._
+A float's header has a minimize button. A minimized float becomes a pill at the right end of the tab's bottom edge. Its pane keeps running, so a dev server or a build carries on. Click the pill to bring the float back.
 
 ## The pane menu
 
