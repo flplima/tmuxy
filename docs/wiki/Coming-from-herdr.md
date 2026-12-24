@@ -44,8 +44,6 @@ herdr's prefix is `ctrl+b`. Defaults below come from its docs. Press `prefix+?` 
 | Detach                  | `prefix+q`               | Session menu, Detach Session (desktop) |
 | Show all keys           | `prefix+?`               | `prefix ?`                             |
 
-_`prefix g` and `prefix A` are on main, not in a release yet._
-
 Both use the mouse a lot. In tmuxy you can drag dividers, drag panes between tabs and right-click for menus.
 
 ## What you gain

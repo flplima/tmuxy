@@ -19,16 +19,16 @@ Manage panes: split, kill, select, resize, group, float.
 | `tmuxy pane zoom`                                        | Toggle zoom                                                   |
 | `tmuxy pane break`                                       | Break the pane into its own tab                               |
 | `tmuxy pane capture [target] [flags]`                    | What a pane shows                                             |
-| `tmuxy pane listen [target] [flags]` **(main)**          | Print the lines a preview pane receives                       |
+| `tmuxy pane listen [target] [flags]`          | Print the lines a preview pane receives                       |
 | `tmuxy pane send [flags] <keys...>`                      | Type keys into a pane                                         |
-| `tmuxy pane ask <question> [flags]` **(main)**           | Ask the person a question                                     |
-| `tmuxy pane queue [-t target] [--retract id]` **(main)** | The sends waiting for a busy pane                             |
+| `tmuxy pane ask <question> [flags]`           | Ask the person a question                                     |
+| `tmuxy pane queue [-t target] [--retract id]` | The sends waiting for a busy pane                             |
 | `tmuxy pane state <state> [target]`                      | Declare what the pane is doing                                |
 | `tmuxy pane restore-cmd '<command>' [%id]`               | Say how to bring the pane back after a restore                |
 | `tmuxy pane paste [-t target] <text>`                    | Paste text into a pane                                        |
 | `tmuxy pane float [options] [cmd args...]`               | Create a float                                                |
 | `tmuxy pane group <command>`                             | Pane group operations                                         |
-| `tmuxy pane report <text\|->` **(main)**                 | Write this pane's report. `-t <target>` reads a pane's report |
+| `tmuxy pane report <text\|->`                 | Write this pane's report. `-t <target>` reads a pane's report |
 
 `pane list --json` gives one object per pane: `id`, `tab`, `width`, `height`, `command`, `active`, `title`, `label`, `state` (`""` when unset) and `cwd`.
 
@@ -64,7 +64,7 @@ Runs a command in a new pane, split from this one, and prints the pane's id. Wit
 
 ### pane listen
 
-`tmuxy pane listen [target] [--from-start] [--wait <duration>] [--json]` **(main)**
+`tmuxy pane listen [target] [--from-start] [--wait <duration>] [--json]`
 
 Prints the lines a preview (`tmuxy open`) receives, one JSON object per line: `{"emit":…}` from a page's `tmuxy.emit()` and `{"input":…}` from a markdown form control. It exits 0 when the preview ends.
 
@@ -85,11 +85,11 @@ Types keys into a pane, as `tmux send-keys` does. Each argument is literal text 
 | ---------------------- | ------------------------------------------------------------------------------------------------------- |
 | `-t <pane>`            | The pane to type into. Default: your own                                                                |
 | `--timeout <seconds>`  | Give up on an unanswered question after this long                                                       |
-| `--queue` **(main)**   | Wait in line while the pane is busy, then send. Prints the send's id                                    |
-| `--inbox` **(main)**   | Post the text to the agent's inbox instead of typing. A spike, off unless `set -g @tmuxy-send-inbox on` |
-| `--wait` **(main)**    | Then wait for the agent in the pane to take the keys up and finish. Needs `tmuxy agent install`         |
-| `--for <duration>`     | With `--wait` **(main)**: how long it may work. Default `30m`                                           |
-| `--stall-after <secs>` | With `--wait` **(main)**: default `5`                                                                   |
+| `--queue`   | Wait in line while the pane is busy, then send. Prints the send's id                                    |
+| `--inbox`   | Post the text to the agent's inbox instead of typing. A spike, off unless `set -g @tmuxy-send-inbox on` |
+| `--wait`    | Then wait for the agent in the pane to take the keys up and finish. Needs `tmuxy agent install`         |
+| `--for <duration>`     | With `--wait`: how long it may work. Default `30m`                                           |
+| `--stall-after <secs>` | With `--wait`: default `5`                                                                   |
 | `--`                   | Everything after it is keys, even one starting with `-`                                                 |
 
 Exit codes for `send`: `0` sent (and finished, with `--wait`). `1` nothing sent. `2` bad usage. `3` no such pane. `5` sent, but the wait ended badly. Only a `1` is safe to retry.
@@ -98,7 +98,7 @@ The question can be skipped with tmux options: `set -g @tmuxy-send-ask off`, `se
 
 ### pane ask
 
-`tmuxy pane ask <question> [--choice TEXT]... [--text] [-t <pane>] [--for <duration>] [--json]` **(main)**
+`tmuxy pane ask <question> [--choice TEXT]... [--text] [-t <pane>] [--for <duration>] [--json]`
 
 Asks the person a question over a pane and waits. Every connected app shows it, and the first answer ends it on all of them.
 
@@ -114,7 +114,7 @@ With neither `--choice` nor `--text`, the buttons are Yes and No. The question i
 
 ### pane state
 
-`tmuxy pane state <needs-input|error|unread|working|idle|clear> [target]`, or `tmuxy pane state explain [target] [--json]` **(main)**.
+`tmuxy pane state <needs-input|error|unread|working|idle|clear> [target]`, or `tmuxy pane state explain [target] [--json]`.
 
 ### pane restore-cmd
 

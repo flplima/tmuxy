@@ -29,7 +29,7 @@ tmuxy config paths       # every file tmuxy reads or writes, and where
 tmuxy keymap             # every binding, and the file and line it came from
 ```
 
-_On main, not in a release yet:_ `tmuxy config check` reports what tmux cannot parse, with the file and line, without applying anything. `tmuxy keymap` is also main only.
+`tmuxy config check` reports what tmux cannot parse, with the file and line, without applying anything.
 
 ## Free up stuck shells
 
@@ -62,7 +62,7 @@ A trace is a local file of what tmuxy did, in order. It is off by default and ne
    tmuxy trace --mark "the pane froze here"
    ```
 
-3. Take the last few actions. In the app (_on main, not in a release yet_), the **Debug** menu's **Copy Trace…** shows what it will copy. From a shell (also _on main_):
+3. Take the last few actions. In the app, the **Debug** menu's **Copy Trace…** shows what it will copy. From a shell:
 
    ```sh
    # --redact swaps names and paths for placeholders
@@ -105,7 +105,7 @@ Open an issue on the [tmuxy repository](https://github.com/flplima/tmuxy/issues)
 - how you run tmuxy: desktop (and how you installed it), web on the same machine, or web from another one
 - a trace slice, if you can
 
-_On main, not in a release yet:_ the **Debug** menu's **Copy Bug Report Snippet** puts the versions and settings on your clipboard as Markdown. It holds no names, commands, paths or hosts. Read it, then paste it.
+The **Debug** menu's **Copy Bug Report Snippet** puts the versions and settings on your clipboard as Markdown. It holds no names, commands, paths or hosts. Read it, then paste it.
 
 A security problem does not go in a public issue. See [[Contributing]] for where to send it.
 

@@ -1,5 +1,3 @@
-_On main, not in a release yet._
-
 Hand work to other agents from one agent or a script. Each helper runs in a pane of its own, and you wait on its state instead of reading its screen.
 
 It works the same for Claude Code, Codex or a shell script, because the commands are plain CLI.

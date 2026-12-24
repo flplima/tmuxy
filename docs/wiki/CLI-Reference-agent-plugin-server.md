@@ -11,11 +11,11 @@ Show what Claude Code, Codex and Antigravity are doing on their tree rows: worki
 | `tmuxy agent install [agents...]`                  | Add the hooks and the skill. Default: every agent found                      |
 | `tmuxy agent uninstall [agents...]`                | Remove them and leave everything else as it was                              |
 | `tmuxy agent status [agents...]`                   | Each item is current, outdated, missing, foreign, unreadable or unsupported  |
-| `tmuxy agent wait <pane>...` **(main)**            | Wait for agents in panes to stop                                             |
-| `tmuxy agent spawn [-- cmd...]` **(main)**         | Start an agent in a new pane of your own tab, with its task                  |
-| `tmuxy agent start <label> [-- cmd...]` **(main)** | Spawn an agent by name and return once it is ready                           |
-| `tmuxy agent revive <pane>` **(main)**             | Bring an exited agent back into the same conversation                        |
-| `tmuxy agent fork <pane>` **(main)**               | Carry a pane's agent conversation on in a new worktree and tab (Claude Code) |
+| `tmuxy agent wait <pane>...`            | Wait for agents in panes to stop                                             |
+| `tmuxy agent spawn [-- cmd...]`         | Start an agent in a new pane of your own tab, with its task                  |
+| `tmuxy agent start <label> [-- cmd...]` | Spawn an agent by name and return once it is ready                           |
+| `tmuxy agent revive <pane>`             | Bring an exited agent back into the same conversation                        |
+| `tmuxy agent fork <pane>`               | Carry a pane's agent conversation on in a new worktree and tab (Claude Code) |
 
 The agents are `claude`, `codex`, `agy`, `opencode`, `pi` and `crush`. OpenCode, Pi and Crush take the skill only.
 
@@ -95,8 +95,8 @@ A secret setting with no value is read from the terminal with echo off. Without 
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `tmuxy server stop`                 | Stop the running server                                                                               |
 | `tmuxy server status [--json]`      | Whether it runs, and whether the service is installed and active                                      |
-| `tmuxy server install` **(main)**   | Keep the server running at login (and at boot on Linux), as a systemd user service or a launchd agent |
-| `tmuxy server uninstall` **(main)** | Stop the service and remove the file `install` wrote                                                  |
+| `tmuxy server install`   | Keep the server running at login (and at boot on Linux), as a systemd user service or a launchd agent |
+| `tmuxy server uninstall` | Stop the service and remove the file `install` wrote                                                  |
 
 `server install` takes `--port <PORT>` (default `9000`), `--host <HOST>` (default `127.0.0.1`), `--allowed-host <HOST>`, `--no-linger` (on Linux, the service then runs only while you are logged in), `--dry-run` and `--json`. A non-loopback `--host` needs a line `TMUXY_PASSWORD=<secret>` in `server.env` in tmuxy's config folder, with mode `0600`. `tmuxy config paths` shows where. `server uninstall` takes `--dry-run` and `--json`.
 

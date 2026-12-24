@@ -23,8 +23,6 @@ Zellij's own docs: [zellij.dev/documentation](https://zellij.dev/documentation/)
 
 ## Keys: zellij to tmuxy
 
-_`prefix g`, `prefix A` and the command palette are on main, not in a release yet._
-
 Zellij's defaults use `Ctrl` to enter a mode and `Alt` for shortcuts. tmuxy uses one prefix, `Ctrl+a`. The zellij column below is what its docs state. Print the full list with `zellij setup --dump-keybinds default`.
 
 | Action              | zellij                               | tmuxy                                                       |

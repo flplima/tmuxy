@@ -8,7 +8,7 @@ You can quit tmuxy, or uninstall it, and your sessions stay in tmux. This page s
 
 Your panes are there, at your terminal's size, and the program is still running. `-L tmuxy` is there because tmuxy uses a tmux socket of its own. If you pointed tmuxy at your own server, it is a plain `tmux attach`.
 
-_The resizing is on main, not in a release yet. In 0.1.15 the windows keep the size tmuxy gave them, until you run `tmux -L tmuxy set-option -w window-size latest` in each one. The same goes for windows left by a tmuxy that crashed._
+_The resizing needs a version after 0.1.15. Before that, the windows keep the size tmuxy gave them, until you run `tmux -L tmuxy set-option -w window-size latest` in each one. The same goes for windows left by a tmuxy that crashed._
 
 The first line of each tab is blank. That is where tmuxy draws the pane header. To take it away, run `tmux -L tmuxy set-option -wu pane-border-status` in that window.
 

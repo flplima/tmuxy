@@ -16,7 +16,7 @@ tmuxy keymap --table prefix t
 tmuxy keymap --json
 ```
 
-`prefix ?` shows every key in the app, table by table. `tmuxy keymap` also lists the defaults your `tmuxy.conf` replaced, and the actions and verbs of your plugins. _`tmuxy keymap` is on main, not in a release yet._
+`prefix ?` shows every key in the app, table by table. `tmuxy keymap` also lists the defaults your `tmuxy.conf` replaced, and the actions and verbs of your plugins.
 
 ## No prefix (root keys)
 
@@ -67,8 +67,6 @@ These have no tmux command behind them.
 | `prefix g`         | Go to a session, tab or pane                              |
 | TAB mode `<` / `>` | Move the tab left / right                                 |
 | TAB mode `o`       | The tab overview                                          |
-
-`prefix A`, `U` and `P` are on main, not in a release yet.
 
 tmux 3.8 binds `g` for something else. The defaults unbind `g`, `s`, `S` and `T` so the app can use them. A binding you set on one of these in your own config wins.
 
@@ -125,8 +123,6 @@ Enter with `prefix [`. See [[Copy Mode and Scrollback]] for how to use it.
 | `n` / `N`                           | Next match / the other way    |
 | `q` or `Escape`                     | Leave                         |
 
-Search, and `[` and `]` for prompts, are on main, not in a release yet.
-
 ## App keys, and macOS equivalents
 
 On Linux an app key is `Ctrl+Shift` and a letter, as in other Linux terminals: a plain `Ctrl` key always goes to your program. On a Mac it is `Cmd` and the same letter. In a browser some of them belong to the browser (`Ctrl+Shift+T`, `Ctrl+Shift+W`, `Cmd+T`, `Cmd+W` and more): the browser keeps those, and the menus and the palette still have every action.
@@ -153,11 +149,11 @@ On Linux an app key is `Ctrl+Shift` and a letter, as in other Linux terminals: a
 | Focus window 1 to 9 (desktop)         | `Ctrl+Shift+1` to `9`                         | `Cmd+1` to `Cmd+9`            |
 | Allow every pending send in this tab  | `Ctrl+Enter`                                  | `Cmd+Enter`                   |
 
-A tmux binding of your own wins over an app key: `bind -n C-t …` in `tmuxy.conf` takes `Ctrl+Shift+T` as well (tmux sees the same `Ctrl+t`), and `bind -n M-t …` takes `Cmd+T`. A plugin's `[[keys]]` is a tmux binding too. `Cmd+Q`, `Cmd+H` and `Cmd+M` are macOS's own. The app keys from New tab to Customize, and Close the window, are on main, not in a release yet.
+A tmux binding of your own wins over an app key: `bind -n C-t …` in `tmuxy.conf` takes `Ctrl+Shift+T` as well (tmux sees the same `Ctrl+t`), and `bind -n M-t …` takes `Cmd+T`. A plugin's `[[keys]]` is a tmux binding too. `Cmd+Q`, `Cmd+H` and `Cmd+M` are macOS's own.
 
-On macOS, Option types Mac characters by default (with only `Option+h/j/k/l` sent as Meta). Turn on **View ▸ Option as Meta** (or `set -g @tmuxy-option-as-meta on` in `tmuxy.conf`) to make Option send Meta (`M-<key>`) for every key, while keeping `Cmd+Option` shortcuts untouched. _On main, not in a release yet._
+On macOS, Option types Mac characters by default (with only `Option+h/j/k/l` sent as Meta). Turn on **View ▸ Option as Meta** (or `set -g @tmuxy-option-as-meta on` in `tmuxy.conf`) to make Option send Meta (`M-<key>`) for every key, while keeping `Cmd+Option` shortcuts untouched.
 
-Plain `Ctrl+C` stays the interrupt. At an empty shell prompt it ends the shell, which closes the pane, or the tab when the pane is its only one. A program, a shell script that asks a question and a shell started inside the shell get the interrupt. The command palette keys and `Ctrl+C` closing a pane are on main, not in a release yet.
+Plain `Ctrl+C` stays the interrupt. At an empty shell prompt it ends the shell, which closes the pane, or the tab when the pane is its only one. A program, a shell script that asks a question and a shell started inside the shell get the interrupt.
 
 When a pane asks "Allow?" (see [[Send Permissions]]), `↑` `↓` or `1` `2` move, `Enter` answers and `Escape` declines.
 
@@ -195,7 +191,7 @@ set -g prefix C-Space
 bind C-Space send-prefix
 ```
 
-Check the result with `tmuxy keymap --table prefix`. If a key does nothing, `tmuxy config check` names the line tmux could not parse. _Both are on main, not in a release yet._
+Check the result with `tmuxy keymap --table prefix`. If a key does nothing, `tmuxy config check` names the line tmux could not parse.
 
 ## See also
 

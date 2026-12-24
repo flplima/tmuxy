@@ -41,7 +41,7 @@ Focus moves in and out of a sidebar with `Ctrl+h` and `Ctrl+l`, or a click on a 
 
 Press `prefix ?`. The keys view lists every key, table by table.
 
-For the file and line each key comes from, use the CLI (_on main, not in a release yet_). See [[Keybindings]].
+For the file and line each key comes from, use the CLI. See [[Keybindings]].
 
 ```bash
 # Where does prefix t come from?
@@ -58,8 +58,6 @@ The palette searches every menu item, plus every session, tab and pane.
 | macOS                                           | `Cmd+K`                 |
 | Any OS, for a browser that keeps `Ctrl+Shift+K` | `prefix P`              |
 | Menu                                            | View ▸ Command Palette… |
-
-_On main, not in a release yet._
 
 Type a few letters. Then:
 
@@ -79,7 +77,7 @@ tmux 3.8 binds `prefix g` to something else. The defaults unbind it so tmuxy can
 
 ## The activity inbox
 
-When agents work in several sessions, the question is "who needs me?". The inbox answers it for the whole server. _On main, not in a release yet._
+When agents work in several sessions, the question is "who needs me?". The inbox answers it for the whole server.
 
 | Key        | Menu                                 | Does                                  |
 | ---------- | ------------------------------------ | ------------------------------------- |

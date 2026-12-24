@@ -16,7 +16,7 @@ To look at your own tmux server instead:
 TMUX_SOCKET=default tmuxy server
 ```
 
-The first time tmuxy starts while your own server has sessions, it tells you once. _The notice is on main, not in a release yet._
+The first time tmuxy starts while your own server has sessions, it tells you once.
 
 ### What tmuxy changes on your server
 
@@ -55,7 +55,7 @@ Things to know once it is on:
 Check a file without applying it:
 
 ```bash
-tmuxy config check     # a line tmux cannot parse, an option it lacks, a missing source-file (on main, not in a release yet)
+tmuxy config check     # a line tmux cannot parse, an option it lacks, a missing source-file
 tmuxy config doctor    # source-file lines whose file is missing (--fix comments them out)
 ```
 

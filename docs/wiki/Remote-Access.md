@@ -243,8 +243,6 @@ Basic auth is not encryption. Over plain HTTP, the password travels as base64. A
 
 ## Keep it running after logout and reboot
 
-_On main, not in a release yet._
-
 ```sh
 # prints every file and command, changes nothing
 tmuxy server install --dry-run

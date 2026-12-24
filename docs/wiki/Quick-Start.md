@@ -23,7 +23,7 @@ The prefix key is `Ctrl+a`. On a Mac, `Cmd` replaces `Ctrl` in the shortcuts tha
 
 6. **See every tab at once.** Press `Ctrl+0`.
 
-7. **Find any command.** Press `Ctrl+Shift+K` (`Cmd+K` on a Mac). Type a few letters, use the arrow keys, press `Enter`. If your browser keeps `Ctrl+Shift+K` for itself, use `Ctrl+a` then `P`. _On main, not in a release yet._
+7. **Find any command.** Press `Ctrl+Shift+K` (`Cmd+K` on a Mac). Type a few letters, use the arrow keys, press `Enter`. If your browser keeps `Ctrl+Shift+K` for itself, use `Ctrl+a` then `P`.
 
 8. **See all the keys.** Press `Ctrl+a` then `?` for every key, table by table.
 
