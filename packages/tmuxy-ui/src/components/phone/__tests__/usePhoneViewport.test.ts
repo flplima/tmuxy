@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import {
   isPinchZoomed,
+  keyboardGap,
   pinViewport,
   standaloneShortfall,
   useCursorInView,
@@ -58,10 +59,45 @@ describe('useVisualViewport', () => {
     expect(root.classList.contains('tmuxy-keyboard-up')).toBe(false);
   });
 
+  it('gives the root the gap above the keyboard, in an iPhone tab, while it is up', () => {
+    const viewport = new FakeViewport();
+    vi.stubGlobal('visualViewport', viewport);
+    vi.stubGlobal('innerWidth', 402);
+    vi.stubGlobal('innerHeight', 714);
+    vi.stubGlobal('navigator', { standalone: false });
+    const gap = () => document.documentElement.style.getPropertyValue('--keyboard-gap');
+    const { unmount } = renderHook(() => useVisualViewport(true));
+    viewport.resize(404);
+    expect(gap()).toBe('18px');
+    viewport.resize(714);
+    expect(gap()).toBe('0px');
+    unmount();
+    expect(gap()).toBe('');
+  });
+
   it('does nothing off a phone', () => {
     vi.stubGlobal('visualViewport', new FakeViewport());
     renderHook(() => useVisualViewport(false));
     expect(document.documentElement.classList.contains('tmuxy-phone')).toBe(false);
+  });
+});
+
+describe('keyboardGap', () => {
+  // An iPhone 17's Safari tab, upright, with the keyboard up.
+  const tab = { keyboard: true, standalone: false, width: 402, height: 714 };
+
+  it('keeps the keys off the strip above the keyboard where Safari takes the touches', () => {
+    expect(keyboardGap(tab)).toBe(18);
+  });
+
+  it('takes no room where every touch reaches the page', () => {
+    expect(keyboardGap({ ...tab, keyboard: false })).toBe(0);
+    // Installed on the home screen, there is no address to float.
+    expect(keyboardGap({ ...tab, standalone: true })).toBe(0);
+    // Android has no `navigator.standalone`.
+    expect(keyboardGap({ ...tab, standalone: undefined })).toBe(0);
+    // Held sideways, the page's last row hears its touches.
+    expect(keyboardGap({ ...tab, width: 874, height: 338 })).toBe(0);
   });
 });
 

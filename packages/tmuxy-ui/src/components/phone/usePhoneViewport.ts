@@ -22,6 +22,26 @@ const PHONE_CLASS = 'tmuxy-phone';
 /** On the root while a keyboard covers the page's bottom (the styles make way). */
 const KEYBOARD_CLASS = 'tmuxy-keyboard-up';
 
+/**
+ * Upright with the keyboard up, Safari's address shrinks to a pill floating
+ * between the page and the keyboard, and the pill takes every touch in the
+ * page's last 18px too, across the whole width: a tap there puts the keyboard
+ * away and the page never hears of it (measured on iOS 26.5).
+ */
+const SAFARI_PILL_REACH_PX = 18;
+
+/** What the page's bottom edge keeps clear of, in CSS px, above a keyboard. */
+export function keyboardGap(at: {
+  keyboard: boolean;
+  /** `navigator.standalone`: false in a tab on iOS, true installed, absent elsewhere. */
+  standalone: boolean | undefined;
+  width: number;
+  height: number;
+}): number {
+  const pill = at.keyboard && at.standalone === false && at.height > at.width;
+  return pill ? SAFARI_PILL_REACH_PX : 0;
+}
+
 /** What the page knows of its height in an installed app, in CSS px. */
 export interface StandaloneHeights {
   /** Running as an installed app (`display-mode: standalone`). */
@@ -138,6 +158,13 @@ export function useVisualViewport(enabled: boolean): void {
       // A keyboard shrinks the visual viewport and nothing else.
       root.classList.toggle(KEYBOARD_CLASS, pin.keyboard);
       root.style.setProperty('--app-top', `${pin.top}px`);
+      const gap = keyboardGap({
+        keyboard: pin.keyboard,
+        standalone: (navigator as Navigator & { standalone?: boolean }).standalone,
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+      root.style.setProperty('--keyboard-gap', `${gap}px`);
     };
     const rotated = () => {
       if (standalone) full = measureProbe();
@@ -154,6 +181,7 @@ export function useVisualViewport(enabled: boolean): void {
       root.classList.remove(PHONE_CLASS, KEYBOARD_CLASS);
       root.style.removeProperty('--app-height');
       root.style.removeProperty('--app-top');
+      root.style.removeProperty('--keyboard-gap');
     };
   }, [enabled]);
 }

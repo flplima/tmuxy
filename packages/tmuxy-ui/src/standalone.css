@@ -73,9 +73,10 @@ html.tmuxy-phone #root {
 
 /* The keyboard covers the home indicator: while it is up
    (components/phone/usePhoneViewport.ts marks the root), the inset kept clear of it
-   would only be a gap above the keyboard. */
+   would only be a gap above the keyboard. In an iPhone's browser tab the last
+   of the page above the keyboard takes no touches, so nothing is put there. */
 html.tmuxy-phone.tmuxy-keyboard-up #root {
-  padding-bottom: 0;
+  padding-bottom: var(--keyboard-gap, 0px);
 }
 
 /* The installed app's edges (App.tsx). iOS 26 draws a "scroll edge" blur
