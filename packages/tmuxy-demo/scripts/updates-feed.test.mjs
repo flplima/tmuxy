@@ -23,9 +23,14 @@ describe('parseUpdate', () => {
   });
 
   it('refuses an entry the page could not show', () => {
-    expect(() => parseUpdate('1', 'no front matter')).toThrow('no front matter');
-    expect(() => parseUpdate('1', source(['title: a', 'date: 2027-01-02']))).toThrow('no summary');
-    expect(() => parseUpdate('1', source(['title: a', 'date: soon', 'summary: b']))).toThrow(
+    const front = ['title: a', 'date: 2027-01-02', 'summary: b'];
+    expect(() => parseUpdate('draft', source(front))).toThrow('not a version');
+    expect(() => parseUpdate('1.0.0"><script>', source(front))).toThrow('not a version');
+    expect(() => parseUpdate('1.0.0', 'no front matter')).toThrow('no front matter');
+    expect(() => parseUpdate('1.0.0', source(['title: a', 'date: 2027-01-02']))).toThrow(
+      'no summary',
+    );
+    expect(() => parseUpdate('1.0.0', source(['title: a', 'date: soon', 'summary: b']))).toThrow(
       'date is not',
     );
   });
