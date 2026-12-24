@@ -10,6 +10,7 @@ This wiki follows `main`, so a few things here are newer than the last release. 
 - [[Installation]]: macOS and Linux, about two minutes.
 - [[Quick Start]]: your first five minutes.
 - [[Desktop or Web]]: which one to run.
+- [[Bring Your Sessions]]: what moves from the tool you use now.
 - Coming from [[tmux|Coming from tmux]], [[zellij|Coming from zellij]], [[herdr|Coming from herdr]] or [[Rex|Coming from Rex]]?
 
 ## what people look for
