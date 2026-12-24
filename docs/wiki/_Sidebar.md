@@ -5,6 +5,7 @@
 - [[Installation]]
 - [[Quick Start]]
 - [[Desktop or Web]]
+- [[Bring your sessions|Bring Your Sessions]]
 - Coming from [[tmux|Coming from tmux]] · [[zellij|Coming from zellij]] · [[herdr|Coming from herdr]] · [[Rex|Coming from Rex]]
 
 **Using it**
