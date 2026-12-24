@@ -22,6 +22,7 @@ export const metadata: Metadata = {
         { url: '/llms-full.txt', title: 'Every doc in one file' },
       ],
       'application/json': '/search.json',
+      'application/rss+xml': [{ url: '/updates.xml', title: 'tmuxy updates' }],
     },
   },
   openGraph: {

@@ -242,6 +242,17 @@ export default function Home() {
           .
         </p>
         <p className="mt-2 text-sm" style={{ color: 'var(--text-muted)', lineHeight: '1.7' }}>
+          What&apos;s new in each release, with an RSS feed:{' '}
+          <a
+            href="/updates"
+            className="landing-github-link"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <span style={{ textDecoration: 'underline' }}>/updates</span>
+          </a>
+          .
+        </p>
+        <p className="mt-2 text-sm" style={{ color: 'var(--text-muted)', lineHeight: '1.7' }}>
           For coding agents: every doc in one file at{' '}
           <a
             href="/llms-full.txt"
