@@ -151,7 +151,7 @@ gh release edit v<new-version> --notes-file <notes.md>
 ### The updates page
 
 Add `packages/tmuxy-demo/updates/<new-version>.md`, shaped like the ones beside
-it, for tmuxy.sh/updates and its RSS feed. Merge its PR **after** the promotion:
+it, for tmuxy.sh/updates and its RSS feed. A GIF goes in `public/screencasts/`. Merge its PR **after** the promotion:
 the page announces a version brew must already have.
 
 ### Use it, then promote
