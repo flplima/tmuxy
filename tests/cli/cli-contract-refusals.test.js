@@ -10,7 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { runCLI } = require('./helpers/run-cli');
-const { scriptEnv, withScratchDir } = require('./helpers/env');
+const { MOCKS_DIR, scriptEnv, withScratchDir } = require('./helpers/env');
 const { startTree } = require('./helpers/process-tree');
 const { waitFor } = require('./helpers/wait');
 
@@ -234,6 +234,32 @@ describe('pane run cleanup and atomic status', () => {
       } finally {
         await tree.stop();
       }
+    });
+  });
+
+  // Whichever tool makes the directory interrupts the CLI as soon as it is there.
+  test('leaves no temp dir when interrupted the moment it is made', async () => {
+    await withScratchDir('tmuxy-run-int-', async (tmp) => {
+      const bin = path.join(tmp, 'bin');
+      const interrupted = path.join(tmp, 'interrupted');
+      fs.mkdirSync(bin);
+      for (const tool of ['mktemp', 'mkdir']) {
+        const stub = [
+          '#!/bin/bash',
+          `command -p ${tool} "$@" || exit`,
+          `for dir in "${tmp}"/tmuxy-run.*; do`,
+          `  [ ! -d "$dir" ] || { touch "${interrupted}"; kill -INT "$PPID"; }`,
+          'done',
+        ];
+        fs.writeFileSync(path.join(bin, tool), stub.join('\n'), { mode: 0o755 });
+      }
+      const { exitCode, stdout } = runCLI(['pane', 'run', '--wait', '--json', '--', 'cat'], {
+        env: { TMUX_PANE: '%1', TMPDIR: tmp, PATH: `${bin}:${MOCKS_DIR}:${process.env.PATH}` },
+      });
+      expect(fs.existsSync(interrupted)).toBe(true);
+      expect(exitCode).toBe(130);
+      expect(JSON.parse(stdout)).toEqual({ ok: false, error: 'interrupted', code: 130 });
+      expect(runDirs(tmp)).toEqual([]);
     });
   });
 

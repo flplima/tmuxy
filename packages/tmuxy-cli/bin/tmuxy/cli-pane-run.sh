@@ -109,11 +109,14 @@ cmd_pane_run() {
   # status — tmux's own `pane_dead_status` needs remain-on-exit set before
   # the program can exit, which a fast one does before any second command.
   local dir dir_q
-  dir=$(mktemp -d "${TMPDIR:-/tmp}/tmuxy-run.XXXXXX")
+  dir=$(mktemp -u "${TMPDIR:-/tmp}/tmuxy-run.XXXXXX")
   # Clean up on exit while this process owns the directory (before the pane
-  # starts, and while `--wait` runs without `--keep-open`).
+  # starts, and while `--wait` runs without `--keep-open`). Set before the
+  # directory is made, so a Ctrl+C at any moment after that removes it.
   _PANE_RUN_DIR="$dir"
   trap '[ -z "${_PANE_RUN_DIR:-}" ] || rm -rf -- "$_PANE_RUN_DIR"' EXIT
+  # `mkdir` refuses a name that is taken, which is then not ours to remove.
+  mkdir -m 700 "$dir" || { _PANE_RUN_DIR=""; exit "$EXIT_FAILED"; }
   dir_q="$(printf '%q' "$dir")"
   {
     echo '#!/bin/bash'
