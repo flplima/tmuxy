@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 
 const CHECKED_ON = '2026-12-23';
 const TMUXY_RELEASE = 'v0.1.16';
-const WIKI = 'https://github.com/flplima/tmuxy/wiki';
+const GUIDES = '/guides';
 const ISSUES = 'https://github.com/flplima/tmuxy/issues/new';
 
 const SRC = {
@@ -67,11 +67,11 @@ const SRC = {
   rexConfig: 'https://www.superlogical.com/rex/docs/customize/config',
   rexStatus: 'https://www.superlogical.com/rex/docs/build/program-status',
   rexChangelog: 'https://www.superlogical.com/rex/changelog',
-  tmuxyRemote: `${WIKI}/Remote-Access`,
-  tmuxyDesktop: `${WIKI}/Desktop-or-Web`,
-  tmuxyAgents: `${WIKI}/AI-Agents`,
-  tmuxyPreviews: `${WIKI}/Rich-Rendering-and-Previews`,
-  tmuxyFromTmux: `${WIKI}/Coming-from-tmux`,
+  tmuxyRemote: `${GUIDES}/remote-access`,
+  tmuxyDesktop: `${GUIDES}/desktop-or-web`,
+  tmuxyAgents: `${GUIDES}/ai-agents`,
+  tmuxyPreviews: `${GUIDES}/rich-rendering-and-previews`,
+  tmuxyFromTmux: `${GUIDES}/coming-from-tmux`,
   tmuxyLicense: 'https://github.com/flplima/tmuxy/blob/main/LICENSE',
 } as const;
 
@@ -287,10 +287,10 @@ const ALTERNATIVES: { tool: string; text: string; src: string }[] = [
 ];
 
 const COMING_FROM: { tool: string; page: string }[] = [
-  { tool: 'tmux', page: 'Coming-from-tmux' },
-  { tool: 'herdr', page: 'Coming-from-herdr' },
-  { tool: 'zellij', page: 'Coming-from-zellij' },
-  { tool: 'Rex', page: 'Coming-from-Rex' },
+  { tool: 'tmux', page: 'coming-from-tmux' },
+  { tool: 'herdr', page: 'coming-from-herdr' },
+  { tool: 'zellij', page: 'coming-from-zellij' },
+  { tool: 'Rex', page: 'coming-from-rex' },
 ];
 
 const muted = { color: 'var(--text-muted, #8a8a8a)' };
@@ -494,7 +494,7 @@ export default function Compare() {
           pages map the words and keys across:{' '}
           {COMING_FROM.map((c, i) => (
             <span key={c.page}>
-              <Ext href={`${WIKI}/${c.page}`}>{c.tool}</Ext>
+              <Ext href={`${GUIDES}/${c.page}`}>{c.tool}</Ext>
               {i < COMING_FROM.length - 1 ? ', ' : '.'}
             </span>
           ))}

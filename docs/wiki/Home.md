@@ -3,7 +3,7 @@
 
 **tmuxy** is a GUI for tmux, in a browser tab or a desktop app. Behind the scenes it's still tmux.
 
-This wiki follows `main`, so a few things here are newer than the last release. Those are marked.
+These guides follow `main`, so a few things here are newer than the last release. Those are marked.
 
 ## start here
 
