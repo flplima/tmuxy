@@ -60,6 +60,12 @@ body {
   list-style: disc;
   padding-left: 1.25rem;
 }
+.update-body img {
+  border: 1px solid var(--border-primary, #333);
+  border-radius: 8px;
+  max-height: 70vh;
+  max-width: 100%;
+}
 .update-body strong {
   color: var(--text-primary, #e5e5e5);
 }
