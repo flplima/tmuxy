@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 const CHECKED_ON = '2026-12-23';
-const TMUXY_RELEASE = 'v0.1.15';
+const TMUXY_RELEASE = 'v0.1.16';
 const WIKI = 'https://github.com/flplima/tmuxy/wiki';
 const ISSUES = 'https://github.com/flplima/tmuxy/issues/new';
 
