@@ -12,7 +12,8 @@
     "predev": "node scripts/agent-docs.mjs && node scripts/updates-feed.mjs && node scripts/stage-guest-assets.mjs",
     "dev": "next dev",
     "prebuild": "node scripts/agent-docs.mjs && node scripts/updates-feed.mjs && node scripts/stage-guest-assets.mjs",
-    "build": "next build"
+    "build": "next build",
+    "postbuild": "cp out/guides.html out/guides/index.html"
   },
   "dependencies": {
     "@next/third-parties": "^16.1.6",
@@ -20,6 +21,7 @@
     "react": "^19",
     "react-dom": "^19",
     "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "tmuxy-ui": "*",
     "v86": "^0.5.476"
   },

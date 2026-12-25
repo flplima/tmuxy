@@ -230,6 +230,17 @@ export default function Home() {
           .
         </p>
         <p className="mt-2 text-sm" style={{ color: 'var(--text-muted)', lineHeight: '1.7' }}>
+          How to use it, from the first five minutes to plugins:{' '}
+          <a
+            href="/guides"
+            className="landing-github-link"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <span style={{ textDecoration: 'underline' }}>/guides</span>
+          </a>
+          .
+        </p>
+        <p className="mt-2 text-sm" style={{ color: 'var(--text-muted)', lineHeight: '1.7' }}>
           How tmuxy compares to tmux, cmux, herdr, zellij and Rex, and when to pick one of them
           instead:{' '}
           <a

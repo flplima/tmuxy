@@ -22,10 +22,9 @@ on:
       - 'packages/tmuxy-cli/bin/tmuxy-cli'
       - 'packages/tmuxy-cli/bin/tmuxy/**'
       - 'packages/tmuxy-core/assets/tmuxy.defaults.conf'
-      # The docs for agents (/llms.txt, /search.json, …) are built from docs/.
+      # The docs for agents (/llms.txt, /search.json, …) and /guides are built
+      # from docs/.
       - 'docs/**'
-      # The user wiki is published by publish-wiki.yml, not with the demo.
-      - '!docs/wiki/**'
       - '.github/workflows/deploy-demo.yml'
   workflow_dispatch:
 

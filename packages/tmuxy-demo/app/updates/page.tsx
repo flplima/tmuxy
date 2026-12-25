@@ -83,7 +83,7 @@ export default function Updates() {
               {title}
             </a>
           </h2>
-          <div className="update-body">
+          <div className="prose-body">
             <ReactMarkdown>{body}</ReactMarkdown>
           </div>
           <p className="text-sm">

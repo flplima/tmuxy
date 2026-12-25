@@ -44,37 +44,79 @@ body {
   }
 }
 
-/* An entry of /updates, rendered from markdown */
-.update-body > * + * {
+/* Text rendered from markdown: an entry of /updates, a guide */
+.prose-body > * + * {
   margin-top: 0.75rem;
 }
-.update-body h3 {
+.prose-body h3 {
   color: var(--text-primary, #e5e5e5);
   font-weight: 700;
   margin-top: 1.5rem;
 }
-.update-body ul {
+.prose-body ul {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   list-style: disc;
   padding-left: 1.25rem;
 }
-.update-body img {
+.prose-body img {
   border: 1px solid var(--border-primary, #333);
   border-radius: 8px;
   max-height: 70vh;
   max-width: 100%;
 }
-.update-body strong {
+.prose-body strong {
   color: var(--text-primary, #e5e5e5);
 }
-.update-body a {
+.prose-body a {
   text-decoration: underline;
 }
-.update-body code {
+.prose-body code {
   background: var(--bg-black, #000);
   border-radius: 3px;
   overflow-wrap: anywhere;
   padding: 0.1em 0.35em;
+}
+.guide-body h2 {
+  color: var(--accent-green, #8ec07c);
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-top: 2.25rem;
+}
+.guide-body ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+.guide-body blockquote {
+  border-left: 3px solid var(--accent-green, #8ec07c);
+  padding-left: 1rem;
+}
+.guide-body pre {
+  background: var(--bg-black, #000);
+  border: 1px solid var(--border-primary, #333);
+  border-radius: 6px;
+  overflow-x: auto;
+  padding: 0.75rem 1rem;
+}
+.guide-body pre code {
+  overflow-wrap: normal;
+  padding: 0;
+}
+.guide-body table {
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
+.guide-body th,
+.guide-body td {
+  border: 1px solid var(--border-primary, #333);
+  padding: 0.35rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+.guide-nav ul {
+  gap: 0.15rem;
+  list-style: none;
+  padding-left: 0;
 }

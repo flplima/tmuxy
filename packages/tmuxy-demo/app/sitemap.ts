@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { guides } from '@/lib/guides';
 
 export const dynamic = 'force-static';
 
@@ -9,5 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: 'https://tmuxy.sh/plugins' },
     { url: 'https://tmuxy.sh/compare' },
     { url: 'https://tmuxy.sh/updates' },
+    ...guides.map(({ path }) => ({ url: `https://tmuxy.sh${path}` })),
   ];
 }
