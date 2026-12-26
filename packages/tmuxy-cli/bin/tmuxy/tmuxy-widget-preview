@@ -189,25 +189,71 @@ record() {
 }
 
 watch_file() {
-  local last="" now line max cols partial=""
+  local last="" now line room=0 partial="" drawing="" again=""
   local -a inputs=()
   # The log goes as soon as the widget does; the rest of the clean-up waits
   # for this script, which outlives the shell the widget hands the pane to.
   trap 'rm -f -- "$LOG" "$STAMP"' EXIT
-  redraw() {
-    # Each line cut to one row, so a long one cannot scroll the marker off
-    # the screen; the log has it whole.
-    cols="$(stty size 2>/dev/null)"
-    cols="${cols#* }"
+  # The marker lines, then the received lines the pane has rows left for,
+  # the newest last, in one write. The app draws the widget only while its
+  # marker is on the screen, and reads the file's revision off the same
+  # screen, so a frame never scrolls:
+  #  - a marker line wider than the pane wraps, and counts for the rows it
+  #    takes, by its bytes: a line never has fewer of those than columns;
+  #  - a received line is cut to one row, and what in it is not plain ASCII
+  #    is shown as `?`: a character cut in half is finished by the next
+  #    frame's first byte, ahead of the marker. The log has the line whole;
+  #  - the last line ends with no newline, which on the last row scrolls;
+  #  - the cursor is left on the last marker line. A pane made shorter
+  #    loses the rows under its cursor first, the received lines, and only
+  #    then the ones above it, which come back when it grows again: a
+  #    preview collapsed in a stack is one row tall for a while;
+  #  - a pane with no room for the marker lines is left as it is, for the
+  #    same reason: clearing it would lose what comes back.
+  draw() {
+    local LC_ALL=C
+    local size rows cols text frame="" used=0 first
+    local -a header=("${WIDGET_MARKER}preview")
+    [ -n "$THEME" ] || header+=("$PREVIEW_NO_THEME")
+    header+=("${PREVIEW_FILE}${NAME}" "${PREVIEW_REV}${last}")
+    size="$(stty size 2>/dev/null)" || size=""
+    rows="${size% *}"
+    cols="${size#* }"
+    [[ "$rows" =~ ^[1-9][0-9]*$ ]] || rows=24
     [[ "$cols" =~ ^[1-9][0-9]*$ ]] || cols=200
-    printf '\033[H\033[2J%s\n' "${WIDGET_MARKER}preview"
-    if [ -z "$THEME" ]; then echo "$PREVIEW_NO_THEME"; fi
-    echo "${PREVIEW_FILE}${NAME}"
-    echo "${PREVIEW_REV}${last}"
-    for line in ${inputs[@]+"${inputs[@]}"}; do
-      printf '%s\n' "${line:0:cols}"
+    for text in "${header[@]}"; do
+      frame+="${frame:+$'\n'}$text"
+      used=$((used + (${#text} + cols - 1) / cols))
     done
+    room=$((rows - used))
+    if [ "$room" -lt 0 ]; then
+      room=0
+      return
+    fi
+    first=$((${#inputs[@]} - room))
+    [ "$first" -gt 0 ] || first=0
+    while [ "$first" -lt "${#inputs[@]}" ]; do
+      text="${inputs[first]:0:cols}"
+      frame+=$'\n'"${text//[^ -~]/?}"
+      first=$((first + 1))
+    done
+    printf '\033[H\033[2J%s\033[%d;1H' "$frame" "$used"
   }
+  # A frame is drawn for the size the pane has, so a resize draws another:
+  # it runs this from its trap, in the middle of whatever the loop is doing.
+  # One that arrives while a frame is being drawn has that frame drawn again
+  # after it, since the frame was measured before.
+  redraw() {
+    again=1
+    [ -z "$drawing" ] || return 0
+    drawing=1
+    while [ -n "$again" ]; do
+      again=""
+      draw
+    done
+    drawing=""
+  }
+  trap redraw WINCH
   while :; do
     if may_have_changed; then
       now="$(fingerprint)"
@@ -225,11 +271,11 @@ watch_file() {
           \{*\})
             record "$line"
             inputs+=("$line")
-            max=$(( (${LINES:-24} > 12 ? ${LINES:-24} : 12) - 5 ))
-            if [ "${#inputs[@]}" -gt "$max" ]; then
+            redraw
+            # One in, one out, once the pane has no row for another.
+            if [ "${#inputs[@]}" -gt "$room" ]; then
               inputs=(${inputs[@]+"${inputs[@]:1}"})
             fi
-            redraw
             ;;
         esac
       else

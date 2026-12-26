@@ -277,10 +277,13 @@ async function pressEnter(page) {
 // ==================== Tmux Command Line ====================
 
 /**
- * Run a tmux command via the tmux command prompt (prefix+: then type command + Enter)
+ * Run a tmux command via the tmux command prompt (prefix+: then type command + Enter).
+ * `open` presses the prefix and `:`. The default clicks the active pane's
+ * terminal first; a widget pane has none, so its caller passes one that only
+ * presses the keys.
  */
-async function tmuxCommandKeyboard(page, cmd) {
-  await sendPrefixCommand(page, ':');
+async function tmuxCommandKeyboard(page, cmd, open = () => sendPrefixCommand(page, ':')) {
+  await open();
   // The prompt's input takes focus when it mounts; keys typed before then
   // would reach the pane instead.
   await waitForCondition(

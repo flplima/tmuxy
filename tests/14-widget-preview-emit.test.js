@@ -12,13 +12,21 @@ const {
   describeE2E,
   typeInTerminal,
   pressEnter,
+  splitPaneKeyboard,
+  tmuxCommandKeyboard,
   waitForShellPrompt,
   waitForCondition,
   waitForTerminalText,
 } = require('./helpers');
 const { tmuxExec } = require('./helpers/tmux-socket');
 const { tmuxyCliStream } = require('./helpers/cli');
-const { activePreview, openPreview, previewFrame } = require('./helpers/preview-widget');
+const {
+  activePreview,
+  openPreview,
+  pressPrefixed,
+  previewFrame,
+  watchDrawnText,
+} = require('./helpers/preview-widget');
 
 /**
  * The command the app sends for a line to a preview (`previewLine` in
@@ -52,6 +60,55 @@ function sendCommand(page, command) {
   }, command);
 }
 
+/** Wait for the active pane to show the page titled `title` in its frame; resolves with the preview. */
+async function waitForPage(ctx, title) {
+  let shown = null;
+  await waitForCondition(
+    ctx.page,
+    async () => {
+      shown = await activePreview(ctx.page);
+      return shown.frame?.box?.height > 0 && shown.frame.title === title;
+    },
+    30000,
+    () => `the page titled ${title} in its frame (${JSON.stringify(shown)})`,
+  );
+  return shown;
+}
+
+/** Click the element `id` of the page in the active pane's frame, where the user sees it. */
+async function clickInPage(ctx, id) {
+  const frameBox = await (await ctx.page.$('iframe.preview-frame')).boundingBox();
+  const target = await previewFrame(ctx.page).evaluate((elementId) => {
+    const r = document.getElementById(elementId).getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, height: r.height, bottom: r.bottom };
+  }, id);
+  // Drawn, and inside the frame's box: what a pane is too short to show is not there to click.
+  expect(target.height).toBeGreaterThan(0);
+  expect(target.bottom).toBeLessThanOrEqual(frameBox.height);
+  await ctx.page.mouse.click(frameBox.x + target.x, frameBox.y + target.y);
+}
+
+/**
+ * `resize-pane -y <rows>` at the tmux prompt, for the active pane, the prompt
+ * opened with the keys alone: a page pane has no terminal to click first.
+ * Resolves with the pane, once tmux has it that tall.
+ */
+async function makeActivePaneTall(ctx, rows) {
+  const paneId = await ctx.session.getActivePaneId();
+  await tmuxCommandKeyboard(ctx.page, `resize-pane -y ${rows}`, () => pressPrefixed(ctx.page, ':'));
+  let pane = null;
+  await waitForCondition(
+    ctx.page,
+    async () => {
+      pane = (await ctx.session.getPaneInfo()).find(({ id }) => id === paneId);
+      return pane?.height === rows;
+    },
+    10000,
+    () => `pane ${paneId} to be ${rows} rows tall (${JSON.stringify(pane)})`,
+  );
+  return paneId;
+}
+
 describeE2E('Scenario: a page shown with tmuxy open talks back', {}, (ctx) => {
   let dir;
   beforeEach(() => {
@@ -77,28 +134,12 @@ describeE2E('Scenario: a page shown with tmuxy open talks back', {}, (ctx) => {
 </body></html>\n`,
     );
     await openPreview(ctx, page);
-    let shown = null;
-    await waitForCondition(
-      ctx.page,
-      async () => {
-        shown = await activePreview(ctx.page);
-        return shown.frame?.box?.height > 0 && shown.frame.title === 'Review';
-      },
-      30000,
-      () => `the page in its frame (${JSON.stringify(shown)})`,
-    );
-    const paneId = shown.paneId;
+    const { paneId } = await waitForPage(ctx, 'Review');
 
     // A plugin's handler, reading what the preview receives until it ends.
     const listener = tmuxyCliStream(['pane', 'listen', paneId, '--from-start']);
 
-    const frameBox = await (await ctx.page.$('iframe.preview-frame')).boundingBox();
-    const button = await previewFrame(ctx.page).evaluate(() => {
-      const r = document.getElementById('approve').getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2, height: r.height };
-    });
-    expect(button.height).toBeGreaterThan(0);
-    await ctx.page.mouse.click(frameBox.x + button.x, frameBox.y + button.y);
+    await clickInPage(ctx, 'approve');
     await waitForCondition(
       ctx.page,
       async () => (await previewFrame(ctx.page).evaluate(() => window.sent)) === true,
@@ -141,5 +182,52 @@ describeE2E('Scenario: a page shown with tmuxy open talks back', {}, (ctx) => {
     await waitForTerminalText(ctx.page, 'ALIVE_42', 15000);
     expect(tmuxExec(`capture-pane -p -t '${paneId}'`)).not.toContain('"emit"');
     expect(fs.existsSync(marker)).toBe(false);
+  }, 120000);
+
+  /**
+   * What a page sends is printed in its pane, under the marker lines the app
+   * reads to draw the page and to learn its file changed, and a pane has
+   * only so many rows. The page stays the page all the same: after more
+   * lines than its pane has rows, and after the pane is made shorter still,
+   * it follows its file, and no frame shows those lines as terminal text.
+   */
+  test('a page in a short pane stays the page however much it says, and when its pane gets shorter', async () => {
+    await ctx.setupPage();
+    await waitForShellPrompt(ctx.page);
+    // A stacked pair: the lower pane is the active one.
+    await splitPaneKeyboard(ctx.page, 'horizontal');
+    await makeActivePaneTall(ctx, 8);
+
+    const page = path.join(dir, 'short.html');
+    const titled = (title) =>
+      `<!doctype html><html><head><title>${title}</title></head><body style="margin: 0">
+<button id="say" style="font-size: 16px; margin: 4px"
+  onclick='for (let line = 1; line <= 12; line++) window.sent = tmuxy.emit({ line })'>Say</button>
+</body></html>\n`;
+    fs.writeFileSync(page, titled('Short'));
+    await openPreview(ctx, page);
+    const { paneId } = await waitForPage(ctx, 'Short');
+
+    const stop = await watchDrawnText(ctx.page, ['__FILE__:', '"line"']);
+    await clickInPage(ctx, 'say');
+    const last = JSON.stringify({ emit: { line: 12 } });
+    await waitForCondition(
+      ctx.page,
+      async () => tmuxExec(`capture-pane -p -t '${paneId}'`).includes(last),
+      15000,
+      () => `the last line under the preview (${tmuxExec(`capture-pane -p -t '${paneId}'`)})`,
+    );
+    fs.writeFileSync(page, titled('Short, edited'));
+    await waitForPage(ctx, 'Short, edited');
+
+    // The pane made shorter is the page's own: it is still the active one.
+    const shortened = await makeActivePaneTall(ctx, 5);
+    expect(shortened).toBe(paneId);
+    fs.writeFileSync(page, titled('Short, edited twice'));
+    await waitForPage(ctx, 'Short, edited twice');
+
+    const { frames, seen } = await stop();
+    expect(frames).toBeGreaterThan(0);
+    expect(seen).toEqual({ '__FILE__:': [], '"line"': [] });
   }, 120000);
 });

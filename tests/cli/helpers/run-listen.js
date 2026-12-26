@@ -17,6 +17,18 @@ const CLI_PATH = path.resolve(__dirname, '../../../packages/tmuxy-cli/bin/tmuxy-
 /** The socket path the mock tmux answers with. */
 const SOCKET_PATH = '/tmp/tmux-1000/tmuxy%dev';
 
+/** The CLI's state directory (`TMUXY_STATE_DIR`), under the scratch directory. */
+const STATE_DIR = 'state';
+
+/**
+ * The file the preview in `pane` keeps the lines it receives in, when its
+ * state directory is `STATE_DIR` under `home` and its socket `SOCKET_PATH`.
+ */
+function previewLog(home, pane) {
+  const key = SOCKET_PATH.replace(/%/g, '%25').replace(/\//g, '%2F');
+  return path.join(home, STATE_DIR, 'preview-messages', `${key}.${pane.slice(1)}.log`);
+}
+
 /**
  * The preview in pane `pane`, as the listener sees it.
  *
@@ -24,11 +36,10 @@ const SOCKET_PATH = '/tmp/tmux-1000/tmuxy%dev';
  * @param {string} pane - The pane id (`%5`)
  */
 function fakePreview(home, pane) {
-  const stateDir = path.join(home, 'state');
+  const stateDir = path.join(home, STATE_DIR);
   const tagFile = path.join(home, 'widget-tag');
   const tmuxLog = path.join(home, 'tmux.log');
-  const key = SOCKET_PATH.replace(/%/g, '%25').replace(/\//g, '%2F');
-  const log = path.join(stateDir, 'preview-messages', `${key}.${pane.slice(1)}.log`);
+  const log = previewLog(home, pane);
   fs.writeFileSync(tagFile, '');
   return {
     log,
@@ -173,4 +184,4 @@ function vanishingLog(home, log) {
   };
 }
 
-module.exports = { fakePreview, vanishingLog, withListeners };
+module.exports = { SOCKET_PATH, STATE_DIR, fakePreview, previewLog, vanishingLog, withListeners };

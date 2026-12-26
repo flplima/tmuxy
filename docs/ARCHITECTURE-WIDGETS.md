@@ -23,7 +23,11 @@ about once a second, while the marker arrives at once; so the aggregator holds a
 whose screen starts to show a marker: it lists the panes again at once and sends the pane with the
 marker row and every row below it blank until tmux answers. The answer carries the tag the script
 set before printing, and the marker goes out with it, so no frame draws the marker lines as text
-(`control_mode/state/widget_hold.rs`, A22 in [INVARIANTS.md](INVARIANTS.md)). The process must stay
+(`control_mode/state/widget_hold.rs`, A22 in [INVARIANTS.md](INVARIANTS.md)). Keeping the marker on
+the screen while the widget runs is the script's half: one that prints more than once draws frames
+no taller than its pane, again when the pane is resized, and leaves the cursor on its last marker
+line, as the preview does (`draw` in `packages/tmuxy-cli/bin/tmuxy/tmuxy-widget-preview`). The
+process must stay
 alive; closing the pipe fires the wrapper's EXIT trap, which clears the marker and hands the pane
 back to a shell. That is what ctrl+c in a widget pane does.
 

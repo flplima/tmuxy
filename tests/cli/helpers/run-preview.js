@@ -1,18 +1,23 @@
 /**
  * Run `tmuxy open <file>` the way a pane runs it, and watch what it does
- * with the file: every revision line it prints, and every time it reads the
- * file (it reads through `cksum`, played here by a shim that counts the
- * call and then runs the real one). tmux is the mock.
+ * with the file: every frame it draws, and every time it reads the file (it
+ * reads through `cksum`, played here by a shim that counts the call and then
+ * runs the real one). tmux is the mock.
  */
 
 const fs = require('fs');
 const path = require('path');
 const { MOCKS_DIR, scriptEnv } = require('./env');
 const { startTree } = require('./process-tree');
+const { SOCKET_PATH, STATE_DIR, previewLog } = require('./run-listen');
 const { waitFor } = require('./wait');
 
 const CLI_PATH = path.resolve(__dirname, '../../../packages/tmuxy-cli/bin/tmuxy-cli');
 const REV = '__REV__:';
+/** How a frame starts: the screen cleared from its top. */
+const CLEAR = '\x1b[H\x1b[2J';
+/** How a frame ends: the cursor put on a row, at its first column. */
+const PARKED = /\x1b\[(\d+);1H$/;
 
 /** The first `name` on the test's own PATH, by its full path: what a shim of that name runs. */
 function theReal(name) {
@@ -32,9 +37,10 @@ function theReal(name) {
  * @param {string} home - The scratch directory the CLI takes as `HOME`
  * @param {string} file - The document to preview
  * @param {string} pane - The preview's own pane (`TMUX_PANE`)
- * @returns {{ reads: () => number, waitForRevisions: (count: number) => Promise<string[]>, waitUntilNotRead: (ms: number) => Promise<void>, stop: () => Promise<void> }}
+ * @param {{ rows: number, cols: number }} [size] - The pane's size, when the test is about one
+ * @returns {{ reads: () => number, type: (line: string) => void, frame: () => { lines: string[], cursorRow: number } | null, received: () => string[], said: () => string, waitForRevisions: (count: number) => Promise<string[]>, waitUntilNotRead: (ms: number) => Promise<void>, stop: () => Promise<void> }}
  */
-function startPreview(home, file, pane) {
+function startPreview(home, file, pane, size) {
   const shims = path.join(home, `shims-${pane.slice(1)}`);
   const reads = path.join(home, `reads-${pane.slice(1)}`);
   fs.mkdirSync(shims);
@@ -46,26 +52,28 @@ function startPreview(home, file, pane) {
   // In a terminal of its own, as in a pane: the preview reads the terminal
   // between two looks at the file. Python's `pty` gives it one the same way
   // on Linux and macOS, whatever this process has for a stdin (`script`
-  // would, but the BSD one refuses a stdin that is a socket).
-  const inTerminal = [
-    '-c',
-    'import os, pty; pty.spawn([os.environ["PREVIEW_CLI"], "open", os.environ["PREVIEW_FILE"]])',
-  ];
+  // would, but the BSD one refuses a stdin that is a socket), and hands on
+  // what this process writes to it, as a pane is typed into. The terminal is
+  // given the pane's size before the preview starts in it.
+  const inTerminal = ['-c', 'import os, pty; pty.spawn(["sh", "-c", os.environ["PREVIEW_RUN"]])'];
+  const sized = size ? `stty rows ${size.rows} cols ${size.cols}; ` : '';
   const { child, stop } = startTree(
     'python3',
     inTerminal,
     scriptEnv(home, {
       PATH: `${shims}:${MOCKS_DIR}:${process.env.PATH}`,
+      PREVIEW_RUN: `${sized}exec "$PREVIEW_CLI" open "$PREVIEW_FILE"`,
       PREVIEW_CLI: CLI_PATH,
       PREVIEW_FILE: file,
       PREVIEW_READS: reads,
-      TMUXY_STATE_DIR: path.join(home, 'state'),
+      TMUXY_STATE_DIR: path.join(home, STATE_DIR),
       MOCK_TMUX_PANE_PID: String(process.pid),
-      MOCK_TMUX_SOCKET_PATH: '/tmp/tmux-1000/tmuxy%dev',
+      MOCK_TMUX_SOCKET_PATH: SOCKET_PATH,
       TMUX_PANE: pane,
       // What the widget hands the pane to on its way out.
       SHELL: theReal('true'),
     }),
+    { stdin: 'pipe' },
   );
   let printed = '';
   let complained = '';
@@ -78,15 +86,41 @@ function startPreview(home, file, pane) {
   /** What the preview wrote, for a wait that gave up. */
   const said = () =>
     `it printed ${JSON.stringify(printed.slice(-400))}, and on stderr ${JSON.stringify(complained.slice(-400))}`;
-  const revisions = () =>
+  /**
+   * Every frame drawn in full: its lines, and the row its cursor is left on
+   * (from 1). One still being written is not one yet.
+   */
+  const frames = () =>
     printed
-      .split(/\r?\n/)
-      .filter((line) => line.startsWith(REV))
+      .replace(/\r/g, '')
+      .split(CLEAR)
+      .slice(1)
+      .map((frame) => ({ frame, parked: PARKED.exec(frame) }))
+      .filter(({ parked }) => parked)
+      .map(({ frame, parked }) => ({
+        lines: frame.slice(0, parked.index).split('\n'),
+        cursorRow: Number(parked[1]),
+      }));
+  const revisions = () =>
+    frames()
+      .map(({ lines }) => lines.find((line) => line.startsWith(REV)))
+      .filter(Boolean)
       .map((line) => line.slice(REV.length));
   const readCount = () => (fs.existsSync(reads) ? fs.readFileSync(reads, 'utf8').length : 0);
+  const log = previewLog(home, pane);
   return {
     /** How many times the file has been read. */
     reads: readCount,
+    /** Type `line` into the pane, as the app types what a page emits. */
+    type(line) {
+      child.stdin.write(`${line}\n`);
+    },
+    /** The last frame drawn: its lines and its cursor's row; null before the first. */
+    frame: () => frames().pop() ?? null,
+    /** The lines the preview has kept for `tmuxy pane listen`. */
+    received: () =>
+      fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').slice(0, -1) : [],
+    said,
     /** Resolves with the revisions once `count` were printed, one per change the preview saw. */
     async waitForRevisions(count) {
       await waitFor(`${count} revisions from the preview`, () => revisions().length >= count, {
