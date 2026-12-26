@@ -12,7 +12,12 @@ const {
   waitForPrefixConsumed,
 } = require('./keyboard');
 
-/** The active pane's preview, as the user sees it: the document or the page's frame. */
+/**
+ * The active pane's preview, as the user sees it: the document or the page's
+ * frame. `frames` counts the page frames in the pane: a page whose file
+ * changed loads in a second frame under the one on screen, and is the page
+ * the user sees, and the one that reads the keys, only once it is alone.
+ */
 function activePreview(page) {
   return page.evaluate(() => {
     const { activePaneId } = window.app.view();
@@ -40,6 +45,7 @@ function activePreview(page) {
       frame: frame
         ? { box: box(frame), title: frame.title, scrollY: Number(frame.dataset.scrollY ?? 0) }
         : null,
+      frames: pane?.querySelectorAll('iframe.preview-frame').length ?? 0,
       widget: !!pane?.querySelector('.preview'),
     };
   });
