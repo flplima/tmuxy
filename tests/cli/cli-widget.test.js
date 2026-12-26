@@ -5,6 +5,7 @@ const { runCLI } = require('./helpers/run-cli');
 const { runWidgetWithPaneGone } = require('./helpers/run-widget');
 const { startPreview } = require('./helpers/run-preview');
 const { withScratchDir } = require('./helpers/env');
+const { waitFor } = require('./helpers/wait');
 
 describe('CLI widget subcommands', () => {
   describe('widget unknown', () => {
@@ -125,6 +126,65 @@ describe('CLI widget subcommands', () => {
           }
         }),
       60000,
+    );
+
+    /**
+     * The app draws a preview only while the widget's marker is on the
+     * pane's screen, and reads the file's revision off that screen. A frame
+     * taller than its pane scrolls both away, and the pane turns back into
+     * terminal text. So a frame fits its pane, whatever the page sends: a
+     * pane too short for every line shows the newest, a line too long is cut
+     * to a row, and text a row cannot be sure to hold (two columns to a
+     * character) is shown as `?`. Rows are counted as the terminal lays the
+     * frame out: a line wider than the pane takes the rows it wraps onto.
+     * The cursor is left on the last marker line, so a pane made shorter
+     * loses the lines under it and keeps the marker. The listener's log has
+     * every line whole all the same.
+     */
+    test.each([
+      ['short', { rows: 6, cols: 60 }],
+      ['narrow', { rows: 9, cols: 14 }],
+      ['only as tall as the marker lines', { rows: 3, cols: 60 }],
+    ])(
+      'a preview in a pane that is %s draws a frame that fits it, however many lines it receives',
+      (_, size) =>
+        withScratchDir('tmuxy-preview-fits-', async (home) => {
+          const page = path.join(home, 'page.html');
+          fs.writeFileSync(page, '<!doctype html><title>Page</title>\n');
+          const sent = Array.from({ length: 12 }, (__, n) => {
+            const text = n % 3 === 1 ? '日本語のテキスト'.repeat(10) : 'plain '.repeat(n * 4);
+            return JSON.stringify({ n, text });
+          });
+          const asShown = (line) =>
+            Buffer.from(line)
+              .subarray(0, size.cols)
+              .toString('latin1')
+              .replace(/[^ -~]/g, '?');
+          const rowsOf = (lines) =>
+            lines.reduce((rows, line) => rows + Math.ceil(Buffer.byteLength(line) / size.cols), 0);
+
+          const preview = startPreview(home, page, '%5', size);
+          try {
+            const [rev] = await preview.waitForRevisions(1);
+            const header = ['__TMUXY_WIDGET__:preview', '__FILE__:page.html', `__REV__:${rev}`];
+            const room = Math.max(0, size.rows - rowsOf(header));
+            const newest = sent.slice(sent.length - room).map(asShown);
+            const fitted = { lines: [...header, ...newest], cursorRow: rowsOf(header) };
+            for (const line of sent) preview.type(line);
+            await waitFor(
+              'the frame that shows the last line received',
+              () =>
+                preview.received().length === sent.length &&
+                JSON.stringify(preview.frame()) === JSON.stringify(fitted),
+              { saw: () => `${JSON.stringify(preview.frame())}: ${preview.said()}` },
+            );
+            expect(rowsOf(fitted.lines)).toBe(size.rows);
+            expect(preview.received()).toEqual(sent);
+          } finally {
+            await preview.stop();
+          }
+        }),
+      30000,
     );
 
     test('refuses a spoofed TMUX_PANE whose process is not an ancestor of the caller', () => {
