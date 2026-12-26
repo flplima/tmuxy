@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkPluginApi, compare, docEntries, structFields, surface } from './plugin-api.mjs';
+import {
+  apiDocs,
+  checkPluginApi,
+  compare,
+  docEntries,
+  orphanDocs,
+  structFields,
+  surface,
+} from './plugin-api.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -80,5 +88,64 @@ describe('the plugin API snapshot', () => {
       'doc exit code 0: ok',
       'doc exit code 2: bad command line',
     ]);
+  });
+
+  it('still reads the pages that moved out of the API doc', () => {
+    expect(now.entries).toContain('doc Preview pages: tmuxy.emit(value)');
+    expect(now.entries.filter((e) => e.startsWith('doc Themes: ')).length).toBeGreaterThan(0);
+  });
+
+  describe('a row that moves between the API doc and its companions', () => {
+    const pages = 'docs/PLUGIN-API-PAGES.md';
+    const row = read(pages)
+      .split('\n')
+      .find((l) => l.startsWith('| `tmuxy.emit(value)`'));
+    const withPages = (edit) =>
+      surface((rel) => {
+        if (rel === pages) return read(rel).replace(`${row}\n`, '');
+        return edit(rel);
+      });
+
+    it('may move', () => {
+      const moved = withPages((rel) =>
+        rel === 'docs/PLUGIN-API.md'
+          ? `${read(rel)}\n## Preview pages\n\n| In the page | What it does |\n| --- | --- |\n${row}\n`
+          : read(rel),
+      );
+      const { breaking, added, removed } = compare(now, moved);
+      expect({ breaking, added, removed }).toEqual({ breaking: [], added: [], removed: [] });
+    });
+
+    it('may not go', () => {
+      expect(compare(now, withPages(read)).breaking).toEqual([
+        '- doc Preview pages: tmuxy.emit(value)',
+      ]);
+    });
+  });
+
+  it('finds the companions the API doc links, once each', () => {
+    const docs = {
+      'docs/PLUGIN-API.md': [
+        '[a](PLUGIN-API-PAGES.md#preview-pages) and [b](PLUGIN-API-THEMES.md)',
+        'again [c](PLUGIN-API-PAGES.md), and [d](PLUGINS-PAGES.md) and [e](PLUGINS.md#x)',
+      ].join('\n'),
+    };
+    expect(apiDocs((rel) => docs[rel])).toEqual([
+      'docs/PLUGIN-API.md',
+      'docs/PLUGIN-API-PAGES.md',
+      'docs/PLUGIN-API-THEMES.md',
+    ]);
+  });
+
+  it('names a PLUGIN-API-*.md the API doc does not link, and nothing else', () => {
+    const linked = ['docs/PLUGIN-API.md', 'docs/PLUGIN-API-PAGES.md'];
+    const names = [
+      'PLUGIN-API.md',
+      'PLUGIN-API-PAGES.md',
+      'PLUGIN-API-X.md',
+      'PLUGINS.md',
+      'README.md',
+    ];
+    expect(orphanDocs(names, linked)).toEqual(['PLUGIN-API-X.md']);
   });
 });
