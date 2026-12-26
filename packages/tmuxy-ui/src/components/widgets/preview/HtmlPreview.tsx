@@ -7,15 +7,17 @@
  * origin, cannot open windows, submit forms or navigate the app, and reaches
  * the app only through the bridge's messages (`previewBridge.ts`).
  *
- * Each composition is a new URL, so the frame loads it afresh — at the scroll
+ * Each composition is a new URL and a frame of its own, opened at the scroll
  * position the bridge last reported, so a change to the file redraws the page
- * where the reader was.
+ * where the reader was. A frame is blank from the moment it navigates until its
+ * page paints, so the new one loads under the old one, which goes once the new
+ * page is drawn: a page rewritten every second does not blink.
  *
  * What the page hands to `tmuxy.emit` goes to `onEmit`, at most as often as
  * `EMIT_RATE` allows: past that an emit is dropped, here as in the bridge.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { composePage } from './previewPage';
 import {
   EMIT_RATE,
@@ -90,6 +92,51 @@ function keyOf(value: object): number {
   return key;
 }
 
+/** A composed page: where its frame loads it from, and what its bridge signs with. */
+interface StagedPage {
+  url: string;
+  token: string;
+}
+
+/** How long a page may take to load before it is shown as far as it got. */
+const LOAD_DEADLINE_MS = 1000;
+
+/**
+ * The frames to draw for `latest`, the new page first: it lies under the page
+ * on screen until `onLoad` says it is loaded, or the deadline passes.
+ */
+function useFrameHandover(latest: StagedPage | null, frames: Map<string, HTMLIFrameElement>) {
+  const [shown, setShown] = useState<StagedPage | null>(null);
+  const latestRef = useRef(latest);
+  latestRef.current = latest;
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+
+  const show = useCallback(
+    (page: StagedPage) => {
+      if (latestRef.current !== page || shownRef.current === page) return;
+      // The keyboard stays in the page when the frame that had it goes.
+      const old = shownRef.current && frames.get(shownRef.current.token);
+      if (old && document.activeElement === old) frames.get(page.token)?.focus();
+      setShown(page);
+    },
+    [frames],
+  );
+  /** Two animation frames on, the loaded page has been painted. */
+  const onLoad = useCallback(
+    (page: StagedPage) => requestAnimationFrame(() => requestAnimationFrame(() => show(page))),
+    [show],
+  );
+  useEffect(() => {
+    if (!latest) return;
+    const timer = setTimeout(() => show(latest), LOAD_DEADLINE_MS);
+    return () => clearTimeout(timer);
+  }, [latest, show]);
+
+  const pages = latest && shown && shown !== latest ? [latest, shown] : latest ? [latest] : [];
+  return { pages, onLoad };
+}
+
 export function HtmlPreview({
   doc,
   theme,
@@ -103,11 +150,11 @@ export function HtmlPreview({
   /** A value the page emitted, as one line of JSON. */
   onEmit?: (json: string) => void;
 }) {
-  const frameRef = useRef<HTMLIFrameElement>(null);
+  /** The frames on the page, by their page's token. */
+  const framesRef = useRef(new Map<string, HTMLIFrameElement>());
   const onEmitRef = useRef(onEmit);
   onEmitRef.current = onEmit;
   const scrollRef = useRef({ x: 0, y: 0 });
-  const tokenRef = useRef<string | null>(null);
   const [title, setTitle] = useState('');
   const page = useKeyedRequest(`${keyOf(doc)}:${theme ? keyOf(theme) : 0}`, async () => {
     const channel = newBridgeChannel();
@@ -120,15 +167,16 @@ export function HtmlPreview({
     );
     return { url, token: channel.token };
   });
-  tokenRef.current = page.value?.token ?? null;
+  const { pages, onLoad } = useFrameHandover(page.value, framesRef.current);
 
   useEffect(() => {
     const takeEmit = emitBudget(EMIT_RATE.burst, EMIT_RATE.perSecond, () => performance.now());
     const onMessage = (e: MessageEvent) => {
-      const frame = frameRef.current;
-      const expectedToken = tokenRef.current;
-      if (!frame?.contentWindow || e.source !== frame.contentWindow || !expectedToken) return;
-      const message = readBridgeMessage(e.data, expectedToken);
+      if (!e.source) return;
+      const sender = [...framesRef.current].find(([, f]) => f.contentWindow === e.source);
+      if (!sender) return;
+      const [token, frame] = sender;
+      const message = readBridgeMessage(e.data, token);
       if (!message) return;
       switch (message.type) {
         case 'scroll':
@@ -156,14 +204,19 @@ export function HtmlPreview({
   if (!page.value) {
     return <WidgetMessage>{page.error ?? 'Loading...'}</WidgetMessage>;
   }
-  return (
+  return pages.map((staged) => (
     <iframe
-      ref={frameRef}
+      key={staged.token}
+      ref={(frame) => {
+        if (frame) framesRef.current.set(staged.token, frame);
+        else framesRef.current.delete(staged.token);
+      }}
       className="preview-frame"
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       title={title || doc.name}
-      src={page.value.url}
+      src={staged.url}
+      onLoad={() => onLoad(staged)}
     />
-  );
+  ));
 }
