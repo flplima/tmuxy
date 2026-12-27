@@ -46,7 +46,7 @@ async fn a_page_prints_its_file_as_written() {
     let dir = folder("text");
     let file = dir.join("report.md");
     std::fs::write(&file, "# Report\n<b>x</b>").unwrap();
-    let read = format!("preview\t{}\t\t/tmp/sock", file.display());
+    let read = format!("preview\t{}\t\t\t/tmp/sock", file.display());
     let out = capture(read, "%3", false).await.unwrap();
     assert_eq!((out.code, out.stdout.as_str()), (0, "# Report\n<b>x</b>"));
     std::fs::remove_dir_all(dir).unwrap();
@@ -59,7 +59,11 @@ async fn json_is_the_terminals_shape_and_the_pages_fields() {
     let data = dir.join("board.json");
     std::fs::write(&file, "<p>hi</p>").unwrap();
     std::fs::write(&data, r#"{"n":1}"#).unwrap();
-    let read = format!("preview\t{}\t{}\t/tmp/sock", file.display(), data.display());
+    let read = format!(
+        "preview\t{}\t{}\t\t/tmp/sock",
+        file.display(),
+        data.display()
+    );
     let out = capture(read, "%3", true).await.unwrap();
     let json: serde_json::Value = serde_json::from_str(&out.stdout).unwrap();
     assert_eq!(
@@ -79,13 +83,34 @@ async fn json_is_the_terminals_shape_and_the_pages_fields() {
 }
 
 #[tokio::test]
+async fn a_page_a_plugin_opened_a_file_in_names_the_file_as_source() {
+    let dir = folder("source");
+    let file = dir.join("table.html");
+    std::fs::write(&file, "<p>").unwrap();
+    let read = format!("preview\t{}\t\t/work/rows.csv\t/tmp/sock", file.display());
+    let out = capture(read, "%3", true).await.unwrap();
+    let json: serde_json::Value = serde_json::from_str(&out.stdout).unwrap();
+    assert_eq!(json["source"], "/work/rows.csv");
+
+    let relative = format!("preview\t{}\t\trows.csv\t/tmp/sock", file.display());
+    let out = capture(relative, "%3", true).await.unwrap();
+    let json: serde_json::Value = serde_json::from_str(&out.stdout).unwrap();
+    assert!(json.get("source").is_none(), "only an absolute path is one");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[tokio::test]
 async fn a_page_with_no_data_that_parses_leaves_data_out() {
     let dir = folder("nodata");
     let file = dir.join("a.html");
     let data = dir.join("a.json");
     std::fs::write(&file, "<p>").unwrap();
     std::fs::write(&data, "nope").unwrap();
-    let read = format!("preview\t{}\t{}\t/tmp/sock", file.display(), data.display());
+    let read = format!(
+        "preview\t{}\t{}\t\t/tmp/sock",
+        file.display(),
+        data.display()
+    );
     let out = capture(read, "%3", true).await.unwrap();
     let json: serde_json::Value = serde_json::from_str(&out.stdout).unwrap();
     assert_eq!(json["dataFile"], data.to_string_lossy().as_ref());
@@ -95,7 +120,7 @@ async fn a_page_with_no_data_that_parses_leaves_data_out() {
 
 #[tokio::test]
 async fn a_file_that_cannot_be_shown_fails_with_the_reason() {
-    let read = "preview\t/nonexistent/page.md\t\t/tmp/sock".to_string();
+    let read = "preview\t/nonexistent/page.md\t\t\t/tmp/sock".to_string();
     let (code, message) = capture(read, "%3", false).await.unwrap_err();
     assert_eq!(code, EXIT_FAILED);
     assert!(message.contains("/nonexistent/page.md"), "{message}");
@@ -103,7 +128,7 @@ async fn a_file_that_cannot_be_shown_fails_with_the_reason() {
 
 #[tokio::test]
 async fn a_pane_that_is_no_page_or_is_gone_is_refused() {
-    let (code, message) = capture("\t\t\t/tmp/sock".into(), "%3", false)
+    let (code, message) = capture("\t\t\t\t/tmp/sock".into(), "%3", false)
         .await
         .unwrap_err();
     assert_eq!((code, message.as_str()), (EXIT_FAILED, "%3 shows no page"));

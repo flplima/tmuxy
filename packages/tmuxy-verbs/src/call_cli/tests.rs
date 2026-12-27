@@ -129,7 +129,7 @@ struct Wrapper {
 }
 
 fn showing(setup: &Setup) -> Fake {
-    Fake::new(format!("preview\t{}\t\t/tmp/sock", setup.page))
+    Fake::new(format!("preview\t{}\t\t\t/tmp/sock", setup.page))
 }
 
 async fn go_with(fake: &Fake, setup: &Setup, a: CallArgs) -> Result<Rendered, (i32, String)> {
@@ -242,7 +242,7 @@ async fn a_refusal_is_exit_2_or_3_and_nothing_runs() {
         assert!(message.contains(says), "{message}");
         assert!(fake.typed().is_empty(), "{says}: a refusal types nothing");
     }
-    let shell = Fake::new("\t\t\t/tmp/sock");
+    let shell = Fake::new("\t\t\t\t/tmp/sock");
     let (code, message) = refused(go_with(&shell, &s, args("%3", Some("rename"), "{}", &[])).await);
     assert_eq!(code, 3, "{message}");
     assert!(message.contains("not showing a page"), "{message}");
@@ -283,7 +283,7 @@ async fn list_names_each_method_with_its_title_and_arguments() {
     );
     assert_eq!(value[1]["args"], serde_json::json!([]));
 
-    let shell = Fake::new("\t\t\t/tmp/sock");
+    let shell = Fake::new("\t\t\t\t/tmp/sock");
     let (code, _) = refused(go_with(&shell, &s, args("%3", None, "", &["--list"])).await);
     assert_eq!(code, 3);
 }
