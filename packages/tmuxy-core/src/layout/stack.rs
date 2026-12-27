@@ -10,7 +10,8 @@
 
 use super::{
     join_stack, leave_stack, move_first_level_row, parse, serialize, slot_target, Arrangement,
-    Node, Reshape, Scene, Side, StackShift, STACK_JOIN_VERB, STACK_LEAVE_VERB, STACK_MOVE_VERB,
+    Node, Reshape, Scene, Shape, Side, StackShift, STACK_JOIN_VERB, STACK_LEAVE_VERB,
+    STACK_MOVE_VERB,
 };
 use crate::PaneId;
 
@@ -22,8 +23,11 @@ impl Arrangement for Stack {
         fold_extra_rows(layout, active)
     }
 
-    fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<String> {
-        collapse_first_level_at(layout, active, size)
+    fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<Shape> {
+        collapse_first_level_at(layout, active, size).map(|layout| Shape {
+            layout,
+            order: None,
+        })
     }
 
     fn undo(&self, layout: &str) -> Option<String> {

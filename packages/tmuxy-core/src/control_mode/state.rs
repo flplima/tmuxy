@@ -314,6 +314,9 @@ pub struct StateAggregator {
     /// reply id the monitor sent it under (None until it is tagged): neither
     /// arranged again nor resized until that reply is in.
     shifting: HashMap<WindowId, Option<u64>>,
+    /// Lines that move an arranged window's panes, for the core to send
+    /// (`take_pane_moves`).
+    pane_moves: Vec<String>,
 }
 
 impl StateAggregator {
@@ -378,6 +381,7 @@ impl StateAggregator {
             settling_started: None,
             settling_awaiting_first_event: false,
             shifting: HashMap::new(),
+            pane_moves: Vec::new(),
         }
     }
 }

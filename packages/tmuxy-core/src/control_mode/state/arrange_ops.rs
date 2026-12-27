@@ -4,7 +4,7 @@
 //! is belongs to the arrangement (`layout/arrange.rs`).
 
 use super::*;
-use crate::layout::{Arrangement, Reshape, RowMove, Scene};
+use crate::layout::{Arrangement, Reshape, RowMove, Scene, Shape};
 use crate::{PaneId, WindowId, WindowType};
 
 impl StateAggregator {
@@ -24,13 +24,87 @@ impl StateAggregator {
                 cmds.push(format!("select-layout -t {wid} '{layout}'"));
             }
         }
+        let mut moved = Vec::new();
         for wid in self.windows.keys() {
             if only_window.is_some_and(|o| o != wid) || self.is_shifting(wid) {
                 continue;
             }
-            cmds.extend(self.arrange_command(wid, None));
+            match self.shape(wid, None) {
+                Some(Shape {
+                    layout,
+                    order: Some(order),
+                }) => moved.push((wid.clone(), RowMove { layout, order })),
+                Some(shape) => cmds.push(select_layout(wid, &shape)),
+                None => {}
+            }
+        }
+        for (wid, row_move) in moved {
+            self.move_panes(&wid, &row_move);
         }
         cmds
+    }
+
+    /// A shape that moves panes, left for the core to send as one line whose
+    /// reply it waits for ([`Self::take_pane_moves`]), the window held until
+    /// then as for a verb: a swap sent twice puts the panes back, and tmux
+    /// 3.8 reports the window halfway. Nothing is sent when the panes listed
+    /// are not yet the layout's; the list on its way asks again.
+    ///
+    /// The keyboard is given back only when a swap takes it: `swap-pane -d`
+    /// leaves it on its `-s` pane and on any pane it does not swap, and a
+    /// `select-pane` landing behind a newer focus would undo that one.
+    fn move_panes(&mut self, wid: &WindowId, row_move: &RowMove) {
+        let (listed, keyboard) = self.listed_and_keyboard(wid);
+        let swaps =
+            |keyboard| crate::layout::row_move_commands(wid.as_str(), row_move, &listed, keyboard);
+        let Some(mut commands) = swaps(None) else {
+            return;
+        };
+        if let Some(pane) = keyboard {
+            let taken = format!(" -t %{pane}");
+            if commands.iter().any(|c| c.ends_with(&taken)) {
+                commands = swaps(keyboard).unwrap_or(commands);
+            }
+        }
+        commands.push(format!("list-panes -t {wid} -F '{MOVED_FORMAT}'"));
+        self.landed(wid, row_move);
+        self.pane_moves.push(commands.join(" ; "));
+    }
+
+    /// The reply to `reply`'s pane moves: each window as tmux has it behind
+    /// the move, in [`MOVED_FORMAT`]. tmux answers a move before it reports
+    /// the layout the move made, and a report from before the move can come
+    /// in while the window is held, so judged by the last layout reported a
+    /// window already in shape was moved again, back to where it was. A move
+    /// tmux refused is not tried again until the window changes.
+    pub fn panes_moved(&mut self, reply: u64, output: &str, done: bool) {
+        if !done {
+            self.shifting.retain(|_, tag| *tag != Some(reply));
+            return;
+        }
+        for (index, row) in (0u32..).zip(output.lines()) {
+            let mut fields = row.splitn(4, ' ');
+            let mut field = || fields.next().unwrap_or_default();
+            let (wid, active, pane, layout) = (field(), field() == "1", field(), field());
+            let (Ok(wid), Ok(pane)) = (WindowId::parse(wid), PaneId::parse(pane)) else {
+                continue;
+            };
+            if let Some(p) = self.panes.get_mut(&pane) {
+                p.index = index;
+                p.active = active;
+            }
+            if active {
+                self.layout_set(&wid, layout);
+                if let Some(window) = self.windows.get_mut(&wid) {
+                    window.active_pane_id = Some(pane);
+                }
+            }
+        }
+    }
+
+    /// The lines that move panes since this was last asked, one per window.
+    pub fn take_pane_moves(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.pane_moves)
     }
 
     /// The arrangement keeping `wid` in shape now, and the pane it is
@@ -38,7 +112,7 @@ impl StateAggregator {
     /// is left alone until it unzooms). None for every other window.
     fn arranged(&self, wid: &WindowId) -> Option<(&'static dyn Arrangement, u32)> {
         let w = self.windows.get(wid)?;
-        let arrangement = w.arrangement()?;
+        let arrangement = w.arrangement?;
         if w.zoomed || w.window_type.is_some_and(|t| t != WindowType::Tab) {
             return None;
         }
@@ -60,14 +134,20 @@ impl StateAggregator {
         }
     }
 
-    /// The `select-layout` that arranges `wid`, when it is out of shape. With
-    /// `size`, the one a `resizew` is about to give it: sent right behind the
-    /// resize, in the same batch, so tmux never shows the new size with the
-    /// old shape.
-    pub fn arrange_command(&self, wid: &WindowId, size: Option<(u32, u32)>) -> Option<String> {
+    fn shape(&self, wid: &WindowId, size: Option<(u32, u32)>) -> Option<Shape> {
         let (arrangement, active) = self.arranged(wid)?;
-        let layout = arrangement.arrange(&self.windows.get(wid)?.layout, active, size)?;
-        Some(format!("select-layout -t {wid} '{layout}'"))
+        arrangement.arrange(&self.windows.get(wid)?.layout, active, size)
+    }
+
+    /// The `select-layout` that arranges `wid` at `size`, the one a `resizew`
+    /// is about to give it: sent right behind the resize, in the same batch,
+    /// so tmux never shows the new size with the old shape. None when the
+    /// shape moves panes, which the layout tmux reports for the resize asks
+    /// for on its own.
+    pub fn arrange_command(&self, wid: &WindowId, size: (u32, u32)) -> Option<String> {
+        self.shape(wid, Some(size))
+            .filter(|shape| shape.order.is_none())
+            .map(|shape| select_layout(wid, &shape))
     }
 
     /// The window's panes in the order tmux lists them, and the pane the
@@ -185,4 +265,12 @@ impl StateAggregator {
         commands.push(layout);
         Some(commands)
     }
+}
+
+/// A pane's window, whether it has the keyboard, its id, and the window's
+/// layout, last since tmux 3.8 prints one as JSON.
+const MOVED_FORMAT: &str = "#{window_id} #{pane_active} #{pane_id} #{window_layout}";
+
+fn select_layout(wid: &WindowId, shape: &Shape) -> String {
+    format!("select-layout -t {wid} '{}'", shape.layout)
 }

@@ -49,7 +49,7 @@ Window options are scoped per window (`set-option -w -t <window-id>`). The pane 
 | `@tmuxy-sidebar-hidden` | window | `1` \| unset | a sidebar column the user has closed; its pane stays alive, no client draws it |
 | `@tmuxy-sidebar-panel` | window | a `panel` item id \| unset | the panel a sidebar column shows (`sidebar.left` / `sidebar.right` in [CUSTOMIZATION.md](CUSTOMIZATION.md)); unset is the first panel of its area. Written by `core.sidebar.<side>.show-panel`, so every client shows the same panel |
 | `@tmuxy-panel` | pane | `<side>/<panel id>/<session>` \| unset | the sidebar panel a pane runs: `host` for the pane that holds a column while tmuxy draws its panel (the tree, a list). A `pane` or `page` panel that is not shown is parked in the stash session with this tag and swapped back in by it ([TMUX-SIDEBARS.md](TMUX-SIDEBARS.md)). Unset on a column's pane means the side's own default |
-| `@tmuxy-collapsible` | window | `1` \| unset | collapsible panes: only the first-level row holding the active pane is expanded (see below) |
+| `@tmuxy-collapsible` | window | `1` \| `main-column` \| unset | `1`: only the first-level row holding the active pane is expanded; `main-column`: the active pane beside a column of the others (see below) |
 | `@tmuxy-sidebar-rows` | window | integer (rows) \| unset | rows the dock's pane is sized to; the client sets it from its own (shorter, sidebar-font) row height, so the column holds more rows than the viewport |
 
 `@tmuxy-float-parent` is the **window id** of the window the float was launched from; focus returns there when the float closes. A float's backdrop is a style of the float (`@tmuxy-float-bg`), not a window of its own.

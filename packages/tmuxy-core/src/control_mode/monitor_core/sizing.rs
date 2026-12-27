@@ -124,7 +124,7 @@ impl<W> MonitorCore<W> {
             self.resize_given_up.remove(wid);
             commands.push(resize_command(wid, *size));
             // Arranged again at the new size, in the same batch.
-            commands.extend(self.aggregator.arrange_command(wid, Some(*size)));
+            commands.extend(self.aggregator.arrange_command(wid, *size));
             match self.resize_attempts.get_mut(wid) {
                 Some(entry) if entry.0 == *size => {
                     entry.1 = entry.1.saturating_add(1);
