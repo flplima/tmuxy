@@ -265,12 +265,14 @@ server they are on.
 ## Writing one
 
 ```sh
-tmuxy plugin new hello              # writes tmuxy-hello/: a manifest, bin/hello, a README
+tmuxy plugin new hello              # writes tmuxy-hello/: a manifest, bin/hello, test/run, a README, an MIT license
 tmuxy plugin install --path tmuxy-hello --yes   # a live link: edits apply without reinstalling
 tmuxy plugin action hello:hello     # or the pane menu's Plugins submenu
 tmuxy plugin log hello
 tmuxy plugin check tmuxy-hello
 ```
+
+Its README has the commands that publish it on GitHub.
 
 A linked plugin shows as `dev` in `tmuxy plugin list`; installing over it is
 refused until it is removed.

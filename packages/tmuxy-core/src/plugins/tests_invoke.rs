@@ -174,6 +174,18 @@ fn the_context_names_the_pane_and_the_selection_file() {
     std::fs::remove_dir_all(base).unwrap();
 }
 
+/// Run a scaffolded plugin's own `test/run`, away from any installed tmuxy.
+#[cfg(unix)]
+pub(super) fn assert_own_tests_pass(dir: &Path) {
+    let out = std::process::Command::new(dir.join("test/run"))
+        .env("PATH", "/usr/bin:/bin")
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{said}");
+    assert!(said.contains("all passed"), "{said}");
+}
+
 #[test]
 fn a_new_plugin_passes_its_own_check() {
     let base = scratch("new");
@@ -182,6 +194,10 @@ fn a_new_plugin_passes_its_own_check() {
     let m = manifest::Manifest::load(&dir).unwrap();
     assert_eq!(m.name, "hello-world");
     resolve_command(&dir, &m.actions[0].command).unwrap();
+    #[cfg(unix)]
+    assert_own_tests_pass(&dir);
+    let license = std::fs::read_to_string(dir.join("LICENSE")).unwrap();
+    assert!(license.contains("Copyright (c) the tmuxy-hello-world authors"));
     assert!(
         scaffold::create(&base, "hello-world", false).is_err(),
         "never over an existing dir"

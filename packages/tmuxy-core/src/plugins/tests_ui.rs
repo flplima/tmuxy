@@ -362,6 +362,8 @@ fn a_new_preset_plugin_passes_its_own_check() {
     let dir = super::scaffold::create(&base, "dusk", true).unwrap();
     let m = manifest::Manifest::load(&dir).unwrap();
     assert_eq!(m.presets[0].id, "dusk");
+    #[cfg(unix)]
+    super::tests_invoke::assert_own_tests_pass(&dir);
     assert_eq!(m.preset_theme(&m.presets[0]).as_deref(), Some("dusk__dusk"));
     for run in m.ui_runs() {
         super::registry::resolve_command(&dir, &run.argv).unwrap();

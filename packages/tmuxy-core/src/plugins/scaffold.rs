@@ -43,6 +43,79 @@ echo
 read -r -p "Press Enter to close. "
 "#;
 
+/// The start of `test/run`, for both kinds of plugin.
+const TEST_HEAD: &str = r#"#!/usr/bin/env bash
+# Plain bash tests: ./test/run. They run the plugin's commands directly, with
+# no tmux server, so they are safe anywhere.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit
+
+fails=0
+check() { # name, got, want (a part of it)
+  case "$2" in
+    *"$3"*) echo "ok   $1" ;;
+    *)
+      echo "FAIL $1"
+      echo "       got:  $2"
+      echo "       want: $3"
+      fails=$((fails + 1))
+      ;;
+  esac
+}
+
+"#;
+
+const TEST_HELLO: &str = r#"export TMUXY_PLUGIN_NAME=__NAME__ TMUXY_PLUGIN_DIR=$PWD TMUXY_PLUGIN_CONFIG_DIR=/tmp
+export TMUXY_TARGET_PANE=%1 TMUXY_PLUGIN_CONTEXT_JSON='{"pane":{"id":"%1"}}'
+out=$(echo | bin/hello 2>&1)
+check "hello exits 0" "exit $?" "exit 0"
+check "hello names the plugin" "$out" "Hello from __NAME__"
+check "hello gets the pane" "$out" "target pane:  %1"
+"#;
+
+const TEST_CLOCK: &str = r#"out=$(bin/clock 2>&1)
+check "the clock exits 0" "exit $?" "exit 0"
+check "the clock prints a time" "$out" ":"
+"#;
+
+const TEST_TAIL: &str = r#"
+if command -v tmuxy >/dev/null; then
+  out=$(tmuxy plugin check . 2>&1)
+  check "the manifest is valid" "exit $?" "exit 0"
+  [ "$fails" = 0 ] || echo "$out"
+fi
+
+[ "$fails" = 0 ] && echo "all passed"
+exit "$((fails > 0))"
+"#;
+
+fn license(name: &str) -> String {
+    format!(
+        r#"MIT License
+
+Copyright (c) the tmuxy-{name} authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"#
+    )
+}
+
 /// `try_it`: the line that runs what it scaffolded, with its comment.
 fn readme(name: &str, try_it: &str) -> String {
     format!(
@@ -57,12 +130,21 @@ tmuxy plugin install --path .      # a live link: edits apply without reinstalli
 {try_it}
 tmuxy plugin log {name}            # what ran, and how it exited
 tmuxy plugin check .               # validate the manifest
+./test/run                         # the tests
 ```
 
 ## Publish it
 
-Push it to GitHub and add the `tmuxy-plugin` topic to the repository. Anyone
-can then install it with:
+With the [GitHub CLI](https://cli.github.com), from this directory:
+
+```sh
+git init && git add . && git commit -m "tmuxy-{name}"
+gh repo create tmuxy-{name} --public --source . --push
+gh repo edit --add-topic tmuxy-plugin   # lists it in `tmuxy plugin search`
+```
+
+The search index picks it up within a few hours. Anyone can install it right
+away:
 
 ```sh
 tmuxy plugin install <owner>/tmuxy-{name}
@@ -77,6 +159,10 @@ small launcher that picks its binary by platform:
 #!/bin/sh
 exec "$(dirname "$0")/../dist/{name}-$(uname -s)-$(uname -m)" "$@"
 ```
+
+## License
+
+[MIT](LICENSE). Change it if you prefer another one.
 "#
     )
 }
@@ -160,17 +246,19 @@ pub fn create(parent: &Path, name: &str, preset: bool) -> Result<PathBuf> {
         crate::atomic_write::write_atomic(&path, text)
             .map_err(|e| PluginError::io(format!("writing {}", path.display()), e))
     };
-    let program = if preset {
+    let (program, test) = if preset {
         write(super::MANIFEST_FILE, &preset_manifest(name))?;
         write(&format!("presets/{name}.toml"), &preset_layout(name))?;
         write(&format!("themes/{name}.css"), THEME)?;
         write("bin/clock", CLOCK)?;
-        "bin/clock"
+        ("bin/clock", TEST_CLOCK.to_string())
     } else {
         write(super::MANIFEST_FILE, &manifest(name))?;
         write("bin/hello", HELLO)?;
-        "bin/hello"
+        ("bin/hello", TEST_HELLO.replace("__NAME__", name))
     };
+    write("test/run", &format!("{TEST_HEAD}{test}{TEST_TAIL}"))?;
+    write("LICENSE", &license(name))?;
     let try_it = match preset {
         true => format!(
             "tmuxy preset apply {name}:{name} # its layout and theme; `tmuxy ui reset` undoes it"
@@ -181,9 +269,11 @@ pub fn create(parent: &Path, name: &str, preset: bool) -> Result<PathBuf> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let program = dir.join(program);
-        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))
-            .map_err(|e| PluginError::io(format!("chmod {}", program.display()), e))?;
+        for script in [program, "test/run"] {
+            let script = dir.join(script);
+            std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755))
+                .map_err(|e| PluginError::io(format!("chmod {}", script.display()), e))?;
+        }
     }
     Ok(dir)
 }

@@ -211,7 +211,7 @@ To write one (or an action of the user's own, in `~/.config/tmuxy/tmuxy-plugin.t
 with `name = "user"`):
 
 ```sh
-tmuxy plugin new hello                          # tmuxy-hello/: manifest, bin/hello, README
+tmuxy plugin new hello                          # tmuxy-hello/: manifest, bin/hello, test/run, README, LICENSE
 tmuxy plugin install --path tmuxy-hello --yes   # a live link: edits apply at once
 tmuxy plugin action hello:hello --wait          # run it; exits with its status
 tmuxy plugin check tmuxy-hello                  # every manifest problem, with its line

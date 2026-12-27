@@ -111,7 +111,7 @@ tmuxy plugin log hello
 tmuxy plugin check tmuxy-hello               # reports every problem with its line
 ```
 
-`new` writes a manifest, `bin/hello` and a README. A complete minimal `tmuxy-plugin.toml`:
+`new` writes a manifest, `bin/hello`, a test (`./test/run`), an MIT license and a README with the commands that publish it. A complete minimal `tmuxy-plugin.toml`:
 
 ```toml
 [plugin]
