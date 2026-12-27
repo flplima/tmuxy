@@ -44,7 +44,8 @@ The panes of this tab (--all: of the session). With --json, one object a
 pane: id, tab, width, height, command, active, title, label, state (the
 pane's @tmuxy-pane-state word, "" when unset) and cwd (its folder). A pane that
 runs a widget also has widget (its tag), and one that shows a page (tmuxy open) has
-file too: the page's absolute path. A terminal has neither key.
+file too: the page's absolute path, and source when a plugin's opener opened
+a file in it. A terminal has none of the three keys.
 ```
 
 ### `tmuxy pane split`

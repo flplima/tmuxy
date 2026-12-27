@@ -31,6 +31,9 @@ pub struct PageCapture {
     /// The data file's value: absent while the file is missing, too large or
     /// not JSON, which fails nothing.
     pub data: Option<Value>,
+    /// The file a plugin's opener opened, which the page shows: the page's
+    /// own file is the plugin's. Absent for a page no opener opened.
+    pub source: Option<PathBuf>,
 }
 
 /// The document of a pane that is a page: its widget is `preview` and it
@@ -68,6 +71,7 @@ pub fn read_page(facts: &PaneFacts<'_>) -> Result<Option<PageCapture>, CommandEr
         text: document.text,
         data_file,
         data,
+        source: facts.source_file().map(Path::to_path_buf),
     }))
 }
 

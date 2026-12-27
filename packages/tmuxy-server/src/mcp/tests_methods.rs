@@ -31,6 +31,11 @@ command = ["bin/rename"]
 page = "pages/board.html"
 name = "fail"
 command = ["bin/fail"]
+
+[[methods]]
+page = "pages/board.html"
+name = "where"
+command = ["bin/where"]
 "#;
 
 struct Fixture {
@@ -56,6 +61,7 @@ impl Fixture {
         for (name, body) in [
             ("rename", "cat > \"$(dirname \"$0\")/../ran\"; echo done"),
             ("fail", "echo no >&2; exit 3"),
+            ("where", "echo \"source=${TMUXY_PAGE_SOURCE-unset}\""),
         ] {
             let path = dir.join("bin").join(name);
             std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
@@ -96,10 +102,21 @@ impl Drop for Fixture {
 /// A monitor with pane `%3` (labelled `board`) showing `page`, logging what
 /// reaches it.
 fn monitor(fixture: &Fixture, page: &str) -> (Tmux, Caller, Arc<Mutex<Vec<String>>>) {
+    monitor_opened(fixture, page, "")
+}
+
+/// [`monitor`], for a page a plugin's opener opened `source` in.
+fn monitor_opened(
+    fixture: &Fixture,
+    page: &str,
+    source: &str,
+) -> (Tmux, Caller, Arc<Mutex<Vec<String>>>) {
     let (tx, mut rx) = tokio::sync::mpsc::channel(32);
     let log = Arc::new(Mutex::new(Vec::new()));
     let seen = Arc::clone(&log);
-    let facts = format!("preview\t{page}\t\t/tmp/tmux-1000/mcp-test\n");
+    let facts = format!("preview\t{page}\t\t{source}\t/tmp/tmux-1000/mcp-test\n");
+    let row =
+        format!("%3\t@1\t80\t24\t1\t\t\tpreview\tboard\t\tpreview\t{page}\t{source}\t/work\n");
     tokio::spawn(async move {
         while let Some(cmd) = rx.recv().await {
             let MonitorCommand::RunCommandWithReply { command, reply } = cmd else {
@@ -107,7 +124,7 @@ fn monitor(fixture: &Fixture, page: &str) -> (Tmux, Caller, Arc<Mutex<Vec<String
             };
             seen.lock().unwrap().push(command.clone());
             let output = if command.starts_with("list-panes") {
-                "%3\t@1\t80\t24\t1\t\t\tpreview\tboard\t\t\t\t/work\n".to_string()
+                row.clone()
             } else if command.starts_with("display-message -p -t %3 \"#{@tmuxy-pane-widget}") {
                 facts.clone()
             } else {
@@ -180,6 +197,25 @@ async fn a_pages_methods_are_listed_by_label_and_a_plain_pane_has_none() {
         .await
         .unwrap();
     assert_eq!(none["methods"], json!([]));
+}
+
+#[tokio::test]
+async fn a_call_gets_the_file_an_opener_opened_and_a_listing_names_it() {
+    let fixture = Fixture::new();
+    let (tmux, caller, _) = monitor_opened(&fixture, &fixture.page, "/data/rows.csv");
+    let call = json!({ "pane": "%3", "method": "where" });
+    let answer = run(&tmux, &caller, "pane_call", call.clone())
+        .await
+        .unwrap();
+    assert_eq!(answer["output"], "source=/data/rows.csv\n");
+    let listed = run(&tmux, &caller, "pane_list", json!({})).await.unwrap();
+    assert_eq!(listed["panes"][0]["source"], "/data/rows.csv");
+
+    let (tmux, caller, _) = monitor(&fixture, &fixture.page);
+    let answer = run(&tmux, &caller, "pane_call", call).await.unwrap();
+    assert_eq!(answer["output"], "source=unset\n");
+    let listed = run(&tmux, &caller, "pane_list", json!({})).await.unwrap();
+    assert!(listed["panes"][0].get("source").is_none());
 }
 
 #[tokio::test]

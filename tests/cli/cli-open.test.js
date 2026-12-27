@@ -172,6 +172,13 @@ describe('tmuxy open, on a type a plugin opens', () => {
       ]);
       expect(fileLine(shown)).toBe('__FILE__:rows.csv');
       expect(fs.readFileSync(log(TABLES), 'utf8')).toContain('ok');
+      // The opened file is in the pane's options, set before the page is,
+      // so no reader finds a page without its source.
+      const source = optionValues(shown, '@tmuxy-pane-preview-source').find(Boolean);
+      expect(source).toBe(fs.realpathSync(csv));
+      const setAt = (name) =>
+        shown.tmuxCommands().findIndex((c) => new RegExp(`set-option -p -t \\S+ ${name} `).test(c));
+      expect(setAt('@tmuxy-pane-preview-source')).toBeLessThan(setAt('@tmuxy-pane-preview'));
 
       const before = shown.lineOf('__DATA__:');
       const rev = shown.lineOf('__REV__:');
@@ -196,6 +203,20 @@ describe('tmuxy open, on a type a plugin opens', () => {
     const data = dataOf(shown);
     expect(fs.existsSync(path.dirname(data))).toBe(false);
     expect(optionValues(shown, '@tmuxy-pane-preview-data').pop()).toBe(null);
+    expect(optionValues(shown, '@tmuxy-pane-preview-source').pop()).toBe(null);
+  }, 90000);
+
+  test('a markdown file has no source, and the option is unset where the others are', async () => {
+    const notes = path.join(machine.home, 'notes.md');
+    fs.writeFileSync(notes, '# Notes\n');
+    const shown = preview('%6', [], notes);
+    try {
+      await shown.waitForFrame('a frame with the file line', () => fileLine(shown));
+      expect(optionValues(shown, '@tmuxy-pane-preview-source').filter(Boolean)).toEqual([]);
+    } finally {
+      await shown.stop();
+    }
+    expect(optionValues(shown, '@tmuxy-pane-preview-source').pop()).toBe(null);
   }, 90000);
 
   test('--with picks the plugin this time, and a kept pick decides when nothing else does', async () => {

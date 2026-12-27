@@ -206,6 +206,11 @@ pub const PANE_PREVIEW_NET: &str = "@tmuxy-pane-preview-net";
 /// a page that gets none (`crate::preview`).
 pub const PANE_PREVIEW_DATA: &str = "@tmuxy-pane-preview-data";
 
+/// The file a plugin's opener opened (`tmuxy open x.csv`): an absolute path,
+/// set with [`PANE_PREVIEW`] and cleared with it, and unset for a page that
+/// is no opener's. A page's method gets it as `TMUXY_PAGE_SOURCE`.
+pub const PANE_PREVIEW_SOURCE: &str = "@tmuxy-pane-preview-source";
+
 /// Active CSS theme name: a file stem under `~/.config/tmuxy/themes/` (the
 /// user's) or a built-in one.
 pub const THEME: &str = "@tmuxy-theme";

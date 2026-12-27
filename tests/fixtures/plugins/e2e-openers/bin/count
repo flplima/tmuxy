@@ -1,0 +1,8 @@
+#!/bin/sh
+# The rows of the file the pane opened ($TMUXY_PAGE_SOURCE), counted into the
+# page's data ($TMUXY_PAGE_DATA) as {"file": name, "count": n, "rows": []}.
+[ -n "$TMUXY_PAGE_SOURCE" ] && [ -n "$TMUXY_PAGE_DATA" ] || { echo "no file or data" >&2; exit 2; }
+n="$(grep -c . "$TMUXY_PAGE_SOURCE")"
+tmp="$TMUXY_PAGE_DATA.tmp"
+printf '{"file":"%s","count":%s,"rows":[["rows counted","%s"]]}\n' "${TMUXY_PAGE_SOURCE##*/}" "$n" "$n" >"$tmp" && mv -- "$tmp" "$TMUXY_PAGE_DATA"
+echo "$n"

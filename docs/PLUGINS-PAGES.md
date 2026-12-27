@@ -45,7 +45,10 @@ and the command that does it (the keys are in
 program the plugin ships, like an action's, run once per call: it reads the
 arguments as one line of JSON on stdin, changes what it must (usually the
 page's data file, which `TMUXY_PAGE_DATA` names, so the page updates with no
-reload) and prints its answer on stdout.
+reload) and prints its answer on stdout. A page that shows a file a plugin
+opened holds at most 1 MiB of it as data; for a big file the method pages
+through it: it reads `TMUXY_PAGE_SOURCE`, the file, and writes the next rows
+into the data file.
 
 An agent, or a script, lists a pane's methods with `tmuxy pane call <pane>
 --list` and calls one with `tmuxy pane call <pane> <method> '<json>'`. The

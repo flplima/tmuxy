@@ -227,7 +227,7 @@ const ROWS: { label: string; cells: Cell[] }[] = [
     cells: [
       { text: 'None.' },
       {
-        text: 'Live previews of .md and .html files (`tmuxy open`). Inline images in terminal panes.',
+        text: 'Live previews of .md and .html files (`tmuxy open`), and plugins can open other types. Inline images in terminal panes.',
         src: SRC.tmuxyPreviews,
       },
       { text: 'A browser pane that agents can drive.', src: SRC.cmuxFaq },

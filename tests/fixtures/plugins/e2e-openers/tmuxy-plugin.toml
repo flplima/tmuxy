@@ -10,3 +10,11 @@ description = "Shows .csv files as a table"
 extensions = ["csv"]
 page = "pages/table.html"
 command = ["bin/rows"]
+
+# Writes how many rows the opened file has, in the page's data file: the page
+# redraws it with no reload (tmuxy pane call <pane> count).
+[[methods]]
+page = "pages/table.html"
+name = "count"
+title = "Count rows"
+command = ["bin/count"]

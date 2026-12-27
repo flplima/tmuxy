@@ -118,8 +118,12 @@ CALLER_T=""
 # Free-text tmux fields (window names, pane commands) can contain commas and
 # quotes, so the --json serializers use a tab separator and escape the values.
 # A pane's folder may hold a tab too, so it goes last, and the row printer
-# takes the rest of the row as it.
-LIST_PANES_JSON_FMT=$'#{pane_id}\t#{window_id}\t#{pane_width}\t#{pane_height}\t#{pane_current_command}\t#{pane_active}\t'"$APP_PANE_TITLE_FMT"$'\t'"#{$OPT_PANE_LABEL}"$'\t'"#{$OPT_PANE_STATE}"$'\t'"#{$OPT_PANE_WIDGET}"$'\t'"#{$OPT_PANE_PREVIEW}"$'\t''#{pane_current_path}'
+# takes the rest of the row as it. The page's file and the opened file go
+# before it, and a tab in any of the three is told from the next path by the
+# next field that starts with a "/". What that cannot tell apart: a tab
+# followed by "/" inside the opened file's path (the rest reads as the file's
+# tail), and an opened file's path that ends in a tab.
+LIST_PANES_JSON_FMT=$'#{pane_id}\t#{window_id}\t#{pane_width}\t#{pane_height}\t#{pane_current_command}\t#{pane_active}\t'"$APP_PANE_TITLE_FMT"$'\t'"#{$OPT_PANE_LABEL}"$'\t'"#{$OPT_PANE_STATE}"$'\t'"#{$OPT_PANE_WIDGET}"$'\t'"#{$OPT_PANE_PREVIEW}"$'\t'"#{$OPT_PANE_PREVIEW_SOURCE}"$'\t''#{pane_current_path}'
 LIST_WINDOWS_JSON_FMT=$'#{window_id}\t#{window_index}\t#{window_name}\t#{window_panes}\t#{window_active}\t'"#{$OPT_WINDOW_TYPE}"
 
 # --- Help ---

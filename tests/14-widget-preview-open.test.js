@@ -15,6 +15,7 @@ const {
   describeE2E,
   openSession,
   pressEnter,
+  splitPaneKeyboard,
   typeInTerminal,
   waitForShellPrompt,
   waitForTerminalText,
@@ -166,6 +167,47 @@ describeE2E('Scenario: tmuxy open on a type a plugin opens', {}, (ctx) => {
     await waitUntil(() => !fs.existsSync(data) && !fs.existsSync(path.dirname(data)), {
       what: 'the data file to be removed with the preview',
     });
+  }, 180000);
+
+  test('a method of the plugin reads the file the pane opened: tmuxy pane call, typed in another pane, changes what the page draws with no reload', async () => {
+    await start(TABLES);
+    const csv = path.join(dir, 'rows.csv');
+    fs.writeFileSync(csv, 'name,qty\napple,3\npear,5\n');
+    await open(csv);
+    const { paneId } = await waitForPage(ctx, 'Table');
+    expect(tmuxExec(`show-options -pqv -t '${paneId}' @tmuxy-pane-preview-source`).trim()).toBe(
+      fs.realpathSync(csv),
+    );
+
+    let cells = null;
+    const showsRows = (rows) =>
+      waitUntil(
+        async () => {
+          cells = await tableCells(ctx.page);
+          return (
+            cells !== null &&
+            cells.length === rows.length &&
+            cells.every((row, i) => row.every((c, j) => c.drawn && c.text === rows[i][j]))
+          );
+        },
+        { what: `the page to draw ${JSON.stringify(rows)}`, saw: () => JSON.stringify(cells) },
+      );
+    await showsRows([
+      ['name', 'qty'],
+      ['apple', '3'],
+      ['pear', '5'],
+    ]);
+    const marker = await previewFrame(ctx.page).evaluate(() => window.marker);
+
+    await splitPaneKeyboard(ctx.page, 'horizontal');
+    await waitForShellPrompt(ctx.page);
+    await typeInTerminal(ctx.page, `clear; ${TMUXY_CLI} pane call ${paneId} count`);
+    await pressEnter(ctx.page);
+    await showsRows([['rows counted', '3']]);
+    await waitUntil(
+      async () => (await previewFrame(ctx.page)?.evaluate(() => window.marker)) === marker,
+      { what: 'the page to keep the marker it set when it loaded' },
+    );
   }, 180000);
 
   test('two plugins open .csv: the pane asks, the answer is kept, and the next open asks nothing', async () => {

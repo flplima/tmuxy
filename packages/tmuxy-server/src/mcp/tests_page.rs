@@ -42,7 +42,12 @@ impl Drop for Folder {
 /// A monitor with pane `%3` whose widget, page and data file are as given
 /// (`widget` empty for a terminal showing `hello`).
 fn monitor(read_only: bool, widget: &str, page: &str, data: &str) -> (Tmux, Caller) {
-    monitor_rewriting(read_only, widget, page, data, None)
+    monitor_rewriting(read_only, widget, page, data, "", None)
+}
+
+/// [`monitor`], for a page a plugin's opener opened `source` in.
+fn monitor_opened(page: &str, data: &str, source: &str) -> (Tmux, Caller) {
+    monitor_rewriting(true, "preview", page, data, source, None)
 }
 
 /// [`monitor`], where `rewrite` (a file and its new text) is written when
@@ -53,10 +58,12 @@ fn monitor_rewriting(
     widget: &str,
     page: &str,
     data: &str,
+    source: &str,
     rewrite: Option<(String, String)>,
 ) -> (Tmux, Caller) {
     let (tx, mut rx) = tokio::sync::mpsc::channel(32);
     let (widget, page, data) = (widget.to_string(), page.to_string(), data.to_string());
+    let source = source.to_string();
     tokio::spawn(async move {
         let mut asked = 0;
         while let Some(cmd) = rx.recv().await {
@@ -64,13 +71,13 @@ fn monitor_rewriting(
                 continue;
             };
             let output = if command.starts_with("list-panes") {
-                format!("%3\t@1\t80\t24\t1\t\t\tzsh\tdoc\t\t{widget}\t{page}\t/work\n")
+                format!("%3\t@1\t80\t24\t1\t\t\tzsh\tdoc\t\t{widget}\t{page}\t{source}\t/work\n")
             } else if command.contains("#{@tmuxy-pane-widget}") {
                 asked += 1;
                 if let (2, Some((path, text))) = (asked, &rewrite) {
                     std::fs::write(path, text).unwrap();
                 }
-                format!("{widget}\t{page}\t{data}\t/tmp/tmux-1000/mcp-test\n")
+                format!("{widget}\t{page}\t{data}\t{source}\t/tmp/tmux-1000/mcp-test\n")
             } else if command.contains("capture-pane") {
                 "0 0 80 24\nhello from the terminal\n".to_string()
             } else {
@@ -100,13 +107,13 @@ async fn run(tmux: &Tmux, caller: &Caller, tool: &str, args: Value) -> Result<Va
 
 #[test]
 fn a_page_names_its_file_and_a_terminal_names_no_widget() {
-    let listing = "%1\t@1\t80\t24\t1\t\t\tzsh\t\tsh\t\t\t/work\n\
-                   %2\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tpreview\t/docs/a.md\t/work\n\
-                   %3\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tpreview\t/docs/a\tb.md\t/work\n\
-                   %4\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tpreview\t/docs/a.md\t/work/with\ta tab\n\
-                   %5\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tpreview\t/docs/a\tb.md\t/work/with\ta tab\n\
-                   %6\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tother\t\t/work\n\
-                   %7\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tpreview\t\t/work\n";
+    let listing = "%1\t@1\t80\t24\t1\t\t\tzsh\t\tsh\t\t\t\t/work\n\
+                   %2\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tpreview\t/docs/a.md\t\t/work\n\
+                   %3\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tpreview\t/docs/a\tb.md\t\t/work\n\
+                   %4\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tpreview\t/docs/a.md\t\t/work/with\ta tab\n\
+                   %5\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tpreview\t/docs/a\tb.md\t\t/work/with\ta tab\n\
+                   %6\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tother\t\t\t/work\n\
+                   %7\t@1\t80\t24\t0\t\t\tzsh\t\tdoc\tpreview\t\t\t/work\n";
     let panes = parse_panes(listing);
     let seen: Vec<(Option<&str>, Option<&str>, &str)> = panes
         .iter()
@@ -131,6 +138,67 @@ fn a_page_names_its_file_and_a_terminal_names_no_widget() {
         (&page["widget"], &page["file"]),
         (&json!("preview"), &json!("/docs/a.md"))
     );
+}
+
+/// A tab in the page's file, the opened file or the folder, alone and
+/// together, with and without a source, is told from the next path by the
+/// next field that starts with `/`. A tab followed by `/` inside the opened
+/// file's path, and an opened file's path ending in a tab, are not told.
+#[test]
+fn a_tab_in_any_of_the_three_paths_keeps_each_path_whole_but_one_case() {
+    let row = |file: &str, source: &str, cwd: &str| {
+        format!("%3\t@1\t80\t24\t1\t\t\tzsh\t\tdoc\tpreview\t{file}\t{source}\t{cwd}\n")
+    };
+    let read = |file: &str, source: &str, cwd: &str| {
+        let panes = parse_panes(&row(file, source, cwd));
+        let pane = &panes[0];
+        (
+            pane.file.clone().unwrap(),
+            pane.source.clone(),
+            pane.cwd.clone(),
+        )
+    };
+    let (p, t, w) = ("/p/page.html", "/s/rows.csv", "/work");
+    let (tp, tt, tw) = ("/p/a\tpage.html", "/s/a\trows.csv", "/work/a\tb");
+    let slash = "/p/a\t/b.html";
+    for (file, source, cwd) in [
+        (p, "", w),
+        (p, t, w),
+        (tp, "", w),
+        (tp, t, w),
+        (p, tt, w),
+        (p, "", tw),
+        (p, t, tw),
+        (tp, tt, w),
+        (tp, "", tw),
+        (tp, t, tw),
+        (p, tt, tw),
+        (tp, tt, tw),
+        (slash, "", w),
+        (slash, t, w),
+        (slash, tt, tw),
+    ] {
+        let want = (
+            file.to_string(),
+            (!source.is_empty()).then(|| source.to_string()),
+            cwd.to_string(),
+        );
+        assert_eq!(read(file, source, cwd), want, "{file:?} {source:?} {cwd:?}");
+    }
+    // The cases that cannot be told: the opened file's tab and `/` reads as
+    // the page's file's tail, and a trailing tab reads as no source.
+    assert_eq!(
+        read(p, "/s/a\t/b.csv", w),
+        ("/p/page.html\t/s/a".into(), Some("/b.csv".into()), w.into())
+    );
+    assert_eq!(
+        read(p, "/s/a\t", w),
+        ("/p/page.html\t/s/a".into(), None, w.into())
+    );
+    let page = serde_json::to_value(&parse_panes(&row(p, t, w))[0]).unwrap();
+    assert_eq!(page["source"], t);
+    let none = serde_json::to_value(&parse_panes(&row(p, "", w))[0]).unwrap();
+    assert!(none.get("source").is_none());
 }
 
 #[tokio::test]
@@ -176,6 +244,24 @@ async fn a_capture_of_a_page_is_its_file_and_its_data_in_read_only_mode_too() {
             "{tool}"
         );
     }
+}
+
+#[tokio::test]
+async fn a_capture_of_a_page_an_opener_opened_names_the_file_it_shows() {
+    let dir = Folder::new();
+    let file = dir.write("table.html", "<table></table>");
+    let (tmux, caller) = monitor_opened(&file, "", "/data/rows.csv");
+    let seen = run(&tmux, &caller, "pane_capture", json!({}))
+        .await
+        .unwrap();
+    assert_eq!(seen["file"], file.as_str());
+    assert_eq!(seen["source"], "/data/rows.csv");
+    assert_eq!(seen["text"], "<table></table>");
+    let (tmux, caller) = monitor_opened(&file, "", "rows.csv");
+    let seen = run(&tmux, &caller, "pane_capture", json!({}))
+        .await
+        .unwrap();
+    assert!(seen.get("source").is_none(), "a relative path is none");
 }
 
 #[tokio::test]
@@ -240,7 +326,7 @@ async fn a_wait_on_a_page_goes_on_while_its_file_is_away() {
     let dir = Folder::new();
     let file = dir.0.join("late.md").display().to_string();
     let rewrite = Some((file.clone(), "it is here\n".to_string()));
-    let (tmux, caller) = monitor_rewriting(true, "preview", &file, "", rewrite);
+    let (tmux, caller) = monitor_rewriting(true, "preview", &file, "", "", rewrite);
     let seen = run(
         &tmux,
         &caller,
@@ -271,7 +357,7 @@ async fn a_wait_on_a_page_sees_the_file_change() {
     let dir = Folder::new();
     let file = dir.write("status.md", "building");
     let rewrite = Some((file.clone(), "status: done\n".to_string()));
-    let (tmux, caller) = monitor_rewriting(true, "preview", &file, "", rewrite);
+    let (tmux, caller) = monitor_rewriting(true, "preview", &file, "", "", rewrite);
     let seen = run(
         &tmux,
         &caller,

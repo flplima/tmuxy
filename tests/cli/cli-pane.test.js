@@ -36,14 +36,15 @@ describe('CLI pane subcommands', () => {
      * in it.
      */
     test('lists each pane --json with its state and folder, a tab in the folder kept', () => {
-      const row = '%2\t@1\t80\t24\tclaude\t1\t\t\tneeds-input\t\t\t/tmp/a\tb\\c';
+      const row = '%2\t@1\t80\t24\tclaude\t1\t\t\tneeds-input\t\t\t\t/tmp/a\tb\\c';
       const { stdout, exitCode, tmuxCalls } = runCLI(['pane', 'list', '--json'], {
         env: { MOCK_TMUX_LIST_PANES: row },
       });
       expect(exitCode).toBe(0);
       const { args } = tmuxCalls[0];
-      expect(args[args.indexOf('-F') + 1].split('\t').slice(-2)).toEqual([
+      expect(args[args.indexOf('-F') + 1].split('\t').slice(-3)).toEqual([
         '#{@tmuxy-pane-preview}',
+        '#{@tmuxy-pane-preview-source}',
         '#{pane_current_path}',
       ]);
       expect(JSON.parse(stdout)).toEqual([

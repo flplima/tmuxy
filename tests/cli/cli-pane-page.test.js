@@ -55,8 +55,8 @@ describe('tmuxy pane list --json and pane capture, on a page', () => {
   }
 
   describe('pane list --json', () => {
-    const row = (id, widget, file, cwd) =>
-      [id, '@0', '80', '24', 'zsh', '1', '', '', '', widget, file, cwd].join('\t');
+    const row = (id, widget, file, cwd, source = '') =>
+      [id, '@0', '80', '24', 'zsh', '1', '', '', '', widget, file, source, cwd].join('\t');
 
     test('a page pane names its widget and file, a terminal neither, a plain widget only its tag', () => {
       const rows = [
@@ -70,9 +70,10 @@ describe('tmuxy pane list --json and pane capture, on a page', () => {
       });
       expect(exitCode).toBe(0);
       const { args } = tmuxCalls[0];
-      expect(args[args.indexOf('-F') + 1].split('\t').slice(-3)).toEqual([
+      expect(args[args.indexOf('-F') + 1].split('\t').slice(-4)).toEqual([
         '#{@tmuxy-pane-widget}',
         '#{@tmuxy-pane-preview}',
+        '#{@tmuxy-pane-preview-source}',
         '#{pane_current_path}',
       ]);
       const [terminal, page, widget, ended] = JSON.parse(stdout);
@@ -85,6 +86,7 @@ describe('tmuxy pane list --json and pane capture, on a page', () => {
         expect.objectContaining({ id: '%3', widget: 'timer', cwd: '/home/me' }),
       );
       expect('file' in widget).toBe(false);
+      expect('source' in page).toBe(false);
       expect(ended).toEqual(expect.objectContaining({ id: '%4', widget: 'preview' }));
       expect('file' in ended).toBe(false);
     });
@@ -106,10 +108,54 @@ describe('tmuxy pane list --json and pane capture, on a page', () => {
       ]);
     });
 
-    test('--help names the two keys', () => {
+    test('a page a plugin opened a file in names the file as source, between its file and its folder', () => {
+      const rows = [
+        row('%2', 'preview', board, '/home/me', '/data/rows.csv'),
+        row('%3', 'preview', board, '/home/me'),
+      ].join('\n');
+      const { stdout, exitCode } = pane(['list', '--json'], { MOCK_TMUX_LIST_PANES: rows });
+      expect(exitCode).toBe(0);
+      const [opened, plain] = JSON.parse(stdout);
+      expect(opened).toEqual(
+        expect.objectContaining({ file: board, source: '/data/rows.csv', cwd: '/home/me' }),
+      );
+      expect(Object.keys(opened).slice(-3)).toEqual(['file', 'source', 'cwd']);
+      expect('source' in plain).toBe(false);
+    });
+
+    test('a tab in the page, the opened file or the folder, alone or together, corrupts none of them', () => {
+      const paths = {
+        file: ['/p/page.html', '/p/a\tpage.html', '/p/a\t/page.html'],
+        source: ['', '/s/rows.csv', '/s/a\trows.csv'],
+        cwd: ['/work', '/work/a\tb'],
+      };
+      const cases = [];
+      for (const file of paths.file)
+        for (const source of paths.source)
+          for (const cwd of paths.cwd) cases.push({ file, source, cwd });
+      const rows = cases.map((c, i) => row(`%${i + 1}`, 'preview', c.file, c.cwd, c.source));
+      const { stdout, exitCode } = pane(['list', '--json'], {
+        MOCK_TMUX_LIST_PANES: rows.join('\n'),
+      });
+      expect(exitCode).toBe(0);
+      expect(
+        JSON.parse(stdout).map((p) => ({ file: p.file, source: p.source ?? '', cwd: p.cwd })),
+      ).toEqual(cases);
+    });
+
+    test('a tab followed by a slash in the opened file reads as the page file tail, the one case not told', () => {
+      const rows = row('%2', 'preview', '/p/page.html', '/work', '/s/a\t/b.csv');
+      const { stdout } = pane(['list', '--json'], { MOCK_TMUX_LIST_PANES: rows });
+      expect(JSON.parse(stdout)[0]).toEqual(
+        expect.objectContaining({ file: '/p/page.html\t/s/a', source: '/b.csv', cwd: '/work' }),
+      );
+    });
+
+    test('--help names the keys', () => {
       const { stdout } = pane(['list', '--help']);
       expect(stdout).toMatch(/widget/);
       expect(stdout).toMatch(/file/);
+      expect(stdout).toMatch(/source/);
     });
   });
 
@@ -151,6 +197,22 @@ describe('tmuxy pane list --json and pane capture, on a page', () => {
         dataFile: data,
         data: { cards: [1, 2] },
       });
+    });
+
+    test('a page a plugin opened a file in names it as source, and one that is not absolute is none', () => {
+      const opened = pane(['capture', '%5', '--json'], {
+        MOCK_TMUX_PANE_PREVIEW: board,
+        MOCK_TMUX_PANE_PREVIEW_SOURCE: '/data/rows.csv',
+      });
+      expect(opened.exitCode).toBe(0);
+      expect(JSON.parse(opened.stdout)).toEqual(
+        expect.objectContaining({ file: board, kind: 'html', source: '/data/rows.csv' }),
+      );
+      const relative = pane(['capture', '%5', '--json'], {
+        MOCK_TMUX_PANE_PREVIEW: board,
+        MOCK_TMUX_PANE_PREVIEW_SOURCE: 'rows.csv',
+      });
+      expect('source' in JSON.parse(relative.stdout)).toBe(false);
     });
 
     test('a data file that is not JSON is named and has no value', () => {

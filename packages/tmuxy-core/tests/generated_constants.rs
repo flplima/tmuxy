@@ -352,6 +352,7 @@ fn shell_tmux_names(out: &mut String) {
         ("PANE_PREVIEW", o::PANE_PREVIEW),
         ("PANE_PREVIEW_NET", o::PANE_PREVIEW_NET),
         ("PANE_PREVIEW_DATA", o::PANE_PREVIEW_DATA),
+        ("PANE_PREVIEW_SOURCE", o::PANE_PREVIEW_SOURCE),
         ("SEND_INBOX", o::SEND_INBOX),
         ("AGENT_INBOX", o::AGENT_INBOX),
         ("ASK", o::ASK),
