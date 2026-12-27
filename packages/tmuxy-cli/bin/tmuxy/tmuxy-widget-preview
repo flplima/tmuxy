@@ -277,6 +277,7 @@ cleanup() {
   _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW" || true
   _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW_NET" || true
   _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW_DATA" || true
+  _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW_SOURCE" || true
 }
 trap cleanup EXIT
 
@@ -285,6 +286,12 @@ trap cleanup EXIT
 # waits for the Enter, and a line may be 16 KiB.
 stty -echo -icanon min 1 time 0 2>/dev/null || true
 
+# The source goes first: the page is read once its own option is there.
+if [ -n "$SRC" ]; then
+  _run_safe "set-option -p -t $PANE $OPT_PANE_PREVIEW_SOURCE $(shquote "$SRC")"
+else
+  _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW_SOURCE"
+fi
 _run_safe "set-option -p -t $PANE $OPT_PANE_PREVIEW $(shquote "$ABS")"
 if [ -n "$NET" ]; then
   _run_safe "set-option -p -t $PANE $OPT_PANE_PREVIEW_NET 1"

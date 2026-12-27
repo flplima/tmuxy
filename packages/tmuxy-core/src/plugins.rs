@@ -50,6 +50,8 @@ mod tests_links;
 #[cfg(test)]
 mod tests_methods;
 #[cfg(test)]
+mod tests_methods_source;
+#[cfg(test)]
 mod tests_openers;
 #[cfg(test)]
 mod tests_ui;

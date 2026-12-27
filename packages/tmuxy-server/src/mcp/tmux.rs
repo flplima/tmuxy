@@ -7,7 +7,9 @@ use serde::Serialize;
 use std::sync::Arc;
 use tmuxy_core::command_router::Route;
 use tmuxy_core::constants::tmux_formats::APP_PANE_TITLE;
-use tmuxy_core::constants::tmux_options::{PANE_PREVIEW, PANE_STATE, PANE_WIDGET};
+use tmuxy_core::constants::tmux_options::{
+    PANE_PREVIEW, PANE_PREVIEW_SOURCE, PANE_STATE, PANE_WIDGET,
+};
 use tmuxy_core::control_mode::MonitorCommandSender;
 use tmuxy_core::float::Float;
 use tmuxy_core::paths::Layout;
@@ -206,6 +208,9 @@ pub(super) struct Pane {
     /// The absolute path of the page the pane shows; only a page has one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
+    /// The absolute path of the file a plugin's opener opened in the page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -220,51 +225,92 @@ pub(super) struct Tab {
 /// The fields `parse_panes` reads, tab-separated, as `tmuxy pane list --json`
 /// reads them. The folder goes last, so a tab in it stays in it: a client
 /// compares it with a path, where every character counts. The page's file
-/// comes before it, so a tab in either path is told apart by where the
-/// folder, an absolute path, starts.
+/// and the opened file come before it, so a tab in any of the three paths is
+/// told apart by where the next, an absolute path, starts (see [`split_row`]).
 fn pane_format() -> String {
     format!(
         "#{{pane_id}}\t#{{window_id}}\t#{{pane_width}}\t#{{pane_height}}\t\
          #{{&&:#{{pane_active}},#{{window_active}}}}\t#{{@tmuxy-window-type}}\t\
          #{{{PANE_STATE}}}\t#{{pane_current_command}}\t#{{@tmuxy-label}}\t{APP_PANE_TITLE}\t\
-         #{{{PANE_WIDGET}}}\t#{{{PANE_PREVIEW}}}\t#{{pane_current_path}}"
+         #{{{PANE_WIDGET}}}\t#{{{PANE_PREVIEW}}}\t#{{{PANE_PREVIEW_SOURCE}}}\t#{{pane_current_path}}"
     )
 }
 
 const TAB_FORMAT: &str = "#{window_id}\t#{window_index}\t#{window_active}\t#{window_panes}\t\
                           #{@tmuxy-window-type}\t#{window_name}";
 
-/// The fields of a row: the ones before the page's file, the file, and the
-/// folder. A row with more fields than the format has holds a tab in the file
-/// or the folder; the folder starts at the last field from there on that
-/// begins with `/`.
-fn split_row(line: &str) -> Option<(Vec<&str>, String, String)> {
+/// The fields of a row: the ones before the page's file, the file, the file
+/// a plugin's opener opened, and the folder. A row with more fields than the
+/// format has holds a tab in one of the three paths: the folder starts at the
+/// last field from there on that begins with `/`, an empty field right
+/// before it is a pane with no source, and otherwise the source starts at
+/// the last field before the folder that begins with `/`. What that cannot
+/// tell apart is a tab followed by `/` inside the opened file's path (the
+/// rest reads as the page's file) and an opened file's path ending in a tab.
+fn split_row(line: &str) -> Option<Row<'_>> {
     const FIXED: usize = 11;
     let f: Vec<&str> = line.split('\t').collect();
-    if f.len() <= FIXED + 1 {
+    if f.len() <= FIXED + 2 {
         return None;
     }
-    let cwd_at = (FIXED + 1..f.len())
+    let fixed = f[..FIXED].to_vec();
+    if f.len() == FIXED + 3 {
+        return Some(Row {
+            fixed,
+            file: f[FIXED].to_string(),
+            source: f[FIXED + 1].to_string(),
+            cwd: f[FIXED + 2].to_string(),
+        });
+    }
+    let cwd_at = (FIXED + 2..f.len())
         .rev()
         .find(|&i| f[i].starts_with('/'))
-        .unwrap_or(FIXED + 1);
-    Some((
-        f[..FIXED].to_vec(),
-        f[FIXED..cwd_at].join("\t"),
-        f[cwd_at..].join("\t"),
-    ))
+        .unwrap_or(FIXED + 2);
+    let (file_end, source) = if f[cwd_at - 1].is_empty() {
+        (cwd_at - 1, String::new())
+    } else {
+        match (FIXED + 1..cwd_at).rev().find(|&i| f[i].starts_with('/')) {
+            Some(at) => (at, f[at..cwd_at].join("\t")),
+            None => (cwd_at, String::new()),
+        }
+    };
+    Some(Row {
+        fixed,
+        file: f[FIXED..file_end].join("\t"),
+        source,
+        cwd: f[cwd_at..].join("\t"),
+    })
+}
+
+/// A listing row, taken apart by [`split_row`].
+struct Row<'a> {
+    fixed: Vec<&'a str>,
+    file: String,
+    source: String,
+    cwd: String,
+}
+
+/// The opened file a row names: only an absolute path is one.
+fn page_source(source: &str) -> Option<String> {
+    source.starts_with('/').then(|| source.to_string())
 }
 
 pub(super) fn parse_panes(listing: &str) -> Vec<Pane> {
     listing
         .lines()
         .filter_map(|line| {
-            let (f, preview, cwd) = split_row(line)?;
+            let Row {
+                fixed: f,
+                file: preview,
+                source,
+                cwd,
+            } = split_row(line)?;
             let [id, tab, width, height, active, window_type, state, command, label, title, widget] =
                 f[..]
             else {
                 return None;
             };
+            let page = tmuxy_core::preview::page_file(widget, &preview);
             Some(Pane {
                 id: PaneId::parse(id).ok()?,
                 tab: tab.to_string(),
@@ -278,8 +324,8 @@ pub(super) fn parse_panes(listing: &str) -> Vec<Pane> {
                 state: state.to_string(),
                 cwd,
                 widget: (!widget.is_empty()).then(|| widget.to_string()),
-                file: tmuxy_core::preview::page_file(widget, &preview)
-                    .map(|file| file.to_string_lossy().into_owned()),
+                source: page.as_ref().and(page_source(&source)),
+                file: page.map(|file| file.to_string_lossy().into_owned()),
             })
         })
         .collect()

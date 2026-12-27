@@ -14,7 +14,7 @@ Rex's own docs: [superlogical.com/rex/docs](https://www.superlogical.com/rex/doc
 | window (acts as a tab)               | tab                                     |
 | block (a terminal in a split)        | pane                                    |
 | `pane.float`                         | float                                   |
-| file viewer block (1.1 preview)      | `tmuxy open`, for markdown and HTML     |
+| file viewer block (1.1 preview)      | `tmuxy open`; a plugin adds types       |
 | session restore                      | snapshots, and `tmuxy session restore`  |
 | program status (OSC 7501)            | pane state, from the same protocol      |
 | `rex` CLI                            | `tmuxy` CLI                             |
@@ -52,13 +52,13 @@ Mind `cmd+k`. In Rex it changes session. In tmuxy on a Mac it opens the command 
 - **Linux desktop.** tmuxy has a Linux app. Rex's Linux client isn't out yet, so on Linux it is a server only.
 - **A web app.** Any browser reaches a tmuxy server, with a password off loopback.
 - **Pane groups.** Several panes share one spot, each with a tab in the header. See [[Panes Groups and Floats]].
-- **Web pages in a pane.** `tmuxy open` shows a markdown file or an HTML page, sandboxed and offline by default. Rex's file viewer draws terminal text. See [[Rich Rendering and Previews]].
+- **Web pages in a pane.** `tmuxy open` shows a markdown file or an HTML page, sandboxed and offline by default. A [[Plugins]] plugin can claim a file type, like `.csv`, and show it in a page of its own. Needs a version after 0.1.16. Rex's file viewer draws terminal text. See [[Rich Rendering and Previews]].
 - **Safe agent sends.** `tmuxy pane send` asks you first. See [[Send Permissions]].
 
 ## What you give up
 
 - **Rex's Lua scripting.** Rex has `rex.bind`, custom actions, event handlers and Lua scripts. tmuxy configures through tmux options, `tmuxy.conf` and [[Plugins]].
-- **Custom blocks.** In the 1.1 preview, a Rex pane can hold a file browser, a file viewer, or a block you write in Lua or as your own program. They draw terminal text, and they are not documented yet. tmuxy has no file browser.
+- **Custom blocks.** In the 1.1 preview, a Rex pane can hold a file browser, a file viewer, or a block you write in Lua or as your own program. They draw terminal text, and they are not documented yet. tmuxy has no file browser. A [[Plugins]] plugin can show a file type in a page of its own, not as terminal text.
 - **A macOS-first key map.** Rex binds `cmd` keys out of the box. tmuxy's defaults are tmux-style, and you add your own binds.
 - **Windows and FreeBSD.** Rex has a Windows app in beta, and servers for both. tmuxy builds for macOS and Linux.
 - **An iOS app.** Rex for iOS runs on iPhone and iPad. tmuxy reaches a phone through the browser, and that is experimental.

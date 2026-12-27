@@ -83,6 +83,7 @@ command runs in the plugin's directory with the environment of
 | stdin | The arguments as one line of JSON, then end of input. |
 | `TMUXY_TARGET_PANE` | The pane showing the page. |
 | `TMUXY_PAGE_DATA` | The pane's data file; not set when the page has none. |
+| `TMUXY_PAGE_SOURCE` | The file an [opener](#openers) opened in the pane, an absolute path; not set when the pane has none. |
 | context `trigger` | `method`, with `method` (its name) and `page` (its path as declared). |
 | stdout | The answer, at most 1 MiB; the rest is dropped and the caller told. |
 | stderr | Kept for the caller to show, at most 64 KiB. |
@@ -152,7 +153,10 @@ header and title show the file's name. The preview follows the file: when it
 changes the command runs again and the data file is replaced; a failure then
 keeps the last value and goes to the plugin's log, and the preview stays
 open. Closing the preview removes the data file. Each run is one line in the
-plugin's log.
+plugin's log. The pane remembers the file in `@tmuxy-pane-preview-source`, so
+a method of the page gets it as `TMUXY_PAGE_SOURCE` and can read past the
+1 MiB the data holds; `pane list --json` and `pane capture --json` name it as
+`source`. Where a tab is in the opened file's path the listing tells the three paths apart by where each starts, except when the tab is followed by `/`: that reads as part of the page's file.
 
 Which plugin opens a file, by its last extension lowercased; the first rule
 that applies wins:

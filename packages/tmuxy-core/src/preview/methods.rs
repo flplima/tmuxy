@@ -12,7 +12,9 @@ use std::time::Duration;
 use serde::Serialize;
 
 use crate::ask::Argv;
-use crate::constants::tmux_options::{PANE_PREVIEW, PANE_PREVIEW_DATA, PANE_WIDGET};
+use crate::constants::tmux_options::{
+    PANE_PREVIEW, PANE_PREVIEW_DATA, PANE_PREVIEW_SOURCE, PANE_WIDGET,
+};
 use crate::control_mode::{query, MonitorCommandSender};
 use crate::paths::Layout;
 use crate::plugins::manifest::Method;
@@ -31,13 +33,16 @@ pub const MAX_IN_FLIGHT: usize = 4;
 const STDERR_TAIL_BYTES: usize = 512;
 
 /// What every door asks tmux of a pane, on one line: its widget tag, its
-/// document, its data file and the server's socket, tab-separated. One line,
+/// document, its data file, the file its plugin's opener opened and the
+/// server's socket, tab-separated. One line,
 /// because an empty answer leaves no line behind in a reply
-/// (`control_mode/state/command_response.rs`): four reads would lose the
+/// (`control_mode/state/command_response.rs`): five reads would lose the
 /// place of a value tmux has not set, and a page with no data file would be
 /// given the socket's path as one.
 pub fn pane_facts_format() -> String {
-    format!("#{{{PANE_WIDGET}}}\t#{{{PANE_PREVIEW}}}\t#{{{PANE_PREVIEW_DATA}}}\t#{{socket_path}}")
+    format!(
+        "#{{{PANE_WIDGET}}}\t#{{{PANE_PREVIEW}}}\t#{{{PANE_PREVIEW_DATA}}}\t#{{{PANE_PREVIEW_SOURCE}}}\t#{{socket_path}}"
+    )
 }
 
 /// The in-band read of [`pane_facts_format`], as [`parse_facts`] reads it.
@@ -56,6 +61,7 @@ pub struct OwnedFacts {
     pub widget: String,
     pub preview: String,
     pub data: String,
+    pub source: String,
 }
 
 impl OwnedFacts {
@@ -66,17 +72,19 @@ impl OwnedFacts {
             widget: &self.widget,
             preview: &self.preview,
             data: &self.data,
+            source: &self.source,
         }
     }
 }
 
 /// Parse tmux's answer to [`pane_facts_format`]. A line that is not its
-/// four fields (a tab in a path) names no page: nothing is guessed.
+/// five fields (a tab in a path, or the four of an older shape) names no
+/// page: nothing is guessed.
 pub fn parse_facts(pane: &PaneId, answer: &str) -> OwnedFacts {
     let line = answer.lines().next().unwrap_or_default();
     let fields: Vec<&str> = line.split('\t').collect();
     let field = |at: usize| match fields.len() {
-        4 => fields[at].trim().to_string(),
+        5 => fields[at].trim().to_string(),
         _ => String::new(),
     };
     OwnedFacts {
@@ -84,7 +92,8 @@ pub fn parse_facts(pane: &PaneId, answer: &str) -> OwnedFacts {
         widget: field(0),
         preview: field(1),
         data: field(2),
-        socket: field(3),
+        source: field(3),
+        socket: field(4),
     }
 }
 

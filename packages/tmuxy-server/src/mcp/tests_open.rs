@@ -23,7 +23,7 @@ fn fake_monitor() -> (Tmux, Caller, Arc<Mutex<Vec<String>>>) {
             };
             seen.lock().unwrap().push(command.clone());
             let output = if command.starts_with("list-panes") {
-                "%2\t@4\t80\t24\t1\t\t\tbash\t\t\t\t\t/work\n"
+                "%2\t@4\t80\t24\t1\t\t\tbash\t\t\t\t\t\t/work\n"
             } else if command.starts_with("display-message") {
                 "%2 @4 $1 24\n"
             } else if command.starts_with("list-windows") {
@@ -136,8 +136,8 @@ fn fake_monitor_non_focused_anchor(
 #[tokio::test]
 async fn mcp_split_tab_and_float_use_non_focused_anchor_literal_start_dir() {
     // Focused pane %2 in /work/focused; non-focused anchor pane %5 in /work/an#Schor;.
-    let two_tabs = "%2\t@1\t80\t24\t1\t\t\tbash\t\t\t\t\t/work/focused\n\
-                    %5\t@2\t80\t24\t0\t\t\tbash\t\t\t\t\t/work/an#Schor;\n";
+    let two_tabs = "%2\t@1\t80\t24\t1\t\t\tbash\t\t\t\t\t\t/work/focused\n\
+                    %5\t@2\t80\t24\t0\t\t\tbash\t\t\t\t\t\t/work/an#Schor;\n";
     let (tmux, caller, log) = fake_monitor_non_focused_anchor(two_tabs);
     let split = tools::run("pane_split", &tmux, &caller, &json!({ "pane": "%5" }))
         .await
@@ -159,8 +159,8 @@ async fn mcp_split_tab_and_float_use_non_focused_anchor_literal_start_dir() {
     // Focused pane %2 is a float in /work/focused; anchor tab pane %5 is
     // non-focused in /work/an#Schor;. Both tab_create and pane_float must
     // anchor on %5 and pass its literal path.
-    let float_focused = "%2\t@9\t60\t15\t1\tfloat\t\tbash\t\t\t\t\t/work/focused\n\
-                         %5\t@2\t80\t24\t0\t\t\tbash\t\t\t\t\t/work/an#Schor;\n";
+    let float_focused = "%2\t@9\t60\t15\t1\tfloat\t\tbash\t\t\t\t\t\t/work/focused\n\
+                         %5\t@2\t80\t24\t0\t\t\tbash\t\t\t\t\t\t/work/an#Schor;\n";
     let (tmux, caller, log) = fake_monitor_non_focused_anchor(float_focused);
     let tab = tools::run("tab_create", &tmux, &caller, &json!({}))
         .await

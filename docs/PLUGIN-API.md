@@ -37,6 +37,7 @@ Every action command gets:
 | `TMUXY_TARGET_PANE` | The pane the action is about (`%N`), which is not the pane the command runs in. |
 | `TMUXY_PLUGIN_CONTEXT_JSON` | The context, below. |
 | `TMUXY_PAGE_DATA` | Only for a [page method](PLUGIN-API-PAGES.md#page-methods) whose page has a data file: that file. |
+| `TMUXY_PAGE_SOURCE` | Only for a page method whose page an [opener](PLUGIN-API-PAGES.md#openers) opened a file in: that file. |
 | `TMUXY_SELECTION_FILE` | Only for a selection action: a file (owner-only) holding the selected text, byte for byte; removed when the command exits. |
 
 A `[[cli]]` verb's command (`tmuxy plugin <verb>`) gets the same variables (no selection), runs in

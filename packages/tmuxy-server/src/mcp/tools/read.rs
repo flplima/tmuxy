@@ -138,6 +138,9 @@ pub(in crate::mcp) async fn pane_capture(
         if let Some(data) = page.data {
             answer["data"] = data;
         }
+        if let Some(source) = page.source {
+            answer["source"] = json!(source);
+        }
         return Ok(answer);
     }
     let screen = capture(tmux, &pane.id, args.scrollback).await?;

@@ -16,6 +16,7 @@ const { waitFor } = require('./helpers/wait');
 
 const FIXTURE = path.resolve(__dirname, '../fixtures/plugins/e2e-methods');
 const PLUGIN = 'e2e-methods';
+const OPENERS = path.resolve(__dirname, '../fixtures/plugins/e2e-openers');
 
 describe('tmuxy pane call', () => {
   let machine;
@@ -38,7 +39,13 @@ describe('tmuxy pane call', () => {
     fs.mkdirSync(dirs.config, { recursive: true });
     fs.writeFileSync(
       path.join(dirs.config, 'plugins.json'),
-      JSON.stringify({ version: 1, plugins: [{ name: PLUGIN, path: linked }] }),
+      JSON.stringify({
+        version: 1,
+        plugins: [
+          { name: PLUGIN, path: linked },
+          { name: 'e2e-openers', path: OPENERS },
+        ],
+      }),
     );
   }, 600_000);
 
@@ -116,6 +123,30 @@ describe('tmuxy pane call', () => {
       { name: 'Roadmap', color: 'red' },
       { name: 'Plan' },
     ]);
+  });
+
+  test('a method of a plugin that opened a file gets it as TMUXY_PAGE_SOURCE, and only then', () => {
+    const rows = path.join(machine.home, 'rows.csv');
+    const counted = path.join(machine.home, 'counted.json');
+    fs.writeFileSync(rows, 'a,b\n1,2\n3,4\n');
+    fs.rmSync(counted, { force: true });
+    const opened = {
+      MOCK_TMUX_PANE_PREVIEW: path.join(OPENERS, 'pages', 'table.html'),
+      MOCK_TMUX_PANE_PREVIEW_DATA: counted,
+    };
+    const ran = call(['%5', 'count'], { ...opened, MOCK_TMUX_PANE_PREVIEW_SOURCE: rows });
+    expect(ran.exitCode).toBe(0);
+    expect(ran.stdout).toBe('3\n');
+    expect(JSON.parse(fs.readFileSync(counted, 'utf8'))).toMatchObject({
+      file: 'rows.csv',
+      count: 3,
+    });
+
+    for (const source of ['', 'rows.csv']) {
+      const none = call(['%5', 'count'], { ...opened, MOCK_TMUX_PANE_PREVIEW_SOURCE: source });
+      expect(none.exitCode).toBe(1);
+      expect(none.stderr).toContain('no file or data');
+    }
   });
 
   test('a call that ran types the guarded Enter into its pane, whatever its status', () => {

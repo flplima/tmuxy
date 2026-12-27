@@ -75,6 +75,17 @@ pub struct PaneFacts<'a> {
     pub preview: &'a str,
     /// `@tmuxy-pane-preview-data`, empty for none.
     pub data: &'a str,
+    /// `@tmuxy-pane-preview-source`, empty for none.
+    pub source: &'a str,
+}
+
+impl PaneFacts<'_> {
+    /// The file a plugin's opener opened, when the pane names one: a value
+    /// that is not an absolute path names none.
+    pub fn source_file(&self) -> Option<&Path> {
+        let source = Path::new(self.source);
+        source.is_absolute().then_some(source)
+    }
 }
 
 /// The methods of the page a pane shows.
@@ -316,5 +327,9 @@ fn run(
     } else {
         cmd.env("TMUXY_PAGE_DATA", facts.data);
     }
+    match facts.source_file() {
+        Some(source) => cmd.env("TMUXY_PAGE_SOURCE", source),
+        None => cmd.env_remove("TMUXY_PAGE_SOURCE"),
+    };
     runner::run(cmd, Some(stdin), deadline, timeout).map_err(CallError::Failed)
 }

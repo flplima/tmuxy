@@ -73,6 +73,9 @@ fn render(json: bool, pane: &PaneId, page: PageCapture) -> String {
     if let Some(data) = page.data {
         out["data"] = data;
     }
+    if let Some(source) = page.source {
+        out["source"] = source.to_string_lossy().into_owned().into();
+    }
     format!("{out}\n")
 }
 

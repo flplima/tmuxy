@@ -81,9 +81,9 @@ display_answer() {
         printf 'tmuxy\t%%0\t@0\t120\t40\tzsh\t0\tmain\t2\n'
       fi
       ;;
-    # `pane call`: the pane's widget tag, page, data file and socket.
+    # `pane call`: the pane's widget tag, page, data file, opened file and socket.
     *'#{@tmuxy-pane-preview}'*'#{@tmuxy-pane-preview-data}'*)
-      printf '%s\t%s\t%s\t%s\n' "${MOCK_TMUX_PANE_WIDGET:-}" "${MOCK_TMUX_PANE_PREVIEW:-}" "${MOCK_TMUX_PANE_PREVIEW_DATA:-}" "${MOCK_TMUX_SOCKET_PATH:-}"
+      printf '%s\t%s\t%s\t%s\t%s\n' "${MOCK_TMUX_PANE_WIDGET:-}" "${MOCK_TMUX_PANE_PREVIEW:-}" "${MOCK_TMUX_PANE_PREVIEW_DATA:-}" "${MOCK_TMUX_PANE_PREVIEW_SOURCE:-}" "${MOCK_TMUX_SOCKET_PATH:-}"
       ;;
     # `pane capture`: the pane's widget tag, alone.
     '#{@tmuxy-pane-widget}') echo "${MOCK_TMUX_PANE_WIDGET:-}" ;;

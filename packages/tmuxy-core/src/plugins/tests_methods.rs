@@ -161,7 +161,7 @@ fn an_argument_problem_names_the_argument() {
 /// A plugin with the two methods of [`MANIFEST`], whose commands are the
 /// scripts given (`bin/<name>`), linked into a registry from `base/link`,
 /// a symlink to the folder.
-fn install(base: &Path, scripts: &[(&str, &str)]) -> (Layout, PathBuf) {
+pub(super) fn install(base: &Path, scripts: &[(&str, &str)]) -> (Layout, PathBuf) {
     let dir = base.join("plugin");
     std::fs::create_dir_all(dir.join("bin")).unwrap();
     std::fs::create_dir_all(dir.join("pages")).unwrap();
@@ -194,17 +194,18 @@ fn install(base: &Path, scripts: &[(&str, &str)]) -> (Layout, PathBuf) {
 
 const SOCKET: &str = "/tmp/tmux-1000/test-sock";
 
-fn facts<'a>(pane: &'a str, preview: &'a str, data: &'a str) -> PaneFacts<'a> {
+pub(super) fn facts<'a>(pane: &'a str, preview: &'a str, data: &'a str) -> PaneFacts<'a> {
     PaneFacts {
         pane,
         socket: SOCKET,
         widget: "preview",
         preview,
         data,
+        source: "",
     }
 }
 
-fn call<'a>(facts: PaneFacts<'a>, method: &'a str, args: &'a str) -> Call<'a> {
+pub(super) fn call<'a>(facts: PaneFacts<'a>, method: &'a str, args: &'a str) -> Call<'a> {
     Call {
         facts,
         method,
@@ -213,7 +214,7 @@ fn call<'a>(facts: PaneFacts<'a>, method: &'a str, args: &'a str) -> Call<'a> {
     }
 }
 
-fn page(link: &Path) -> String {
+pub(super) fn page(link: &Path) -> String {
     link.join("pages/board.html").display().to_string()
 }
 

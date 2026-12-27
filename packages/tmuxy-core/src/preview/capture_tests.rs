@@ -32,6 +32,7 @@ fn facts<'a>(widget: &'a str, preview: &'a str, data: &'a str) -> PaneFacts<'a> 
         widget,
         preview,
         data,
+        source: "",
     }
 }
 
@@ -66,6 +67,21 @@ fn an_html_page_has_its_data_files_value() {
         page.data,
         Some(serde_json::json!({"cards": [1, 2], "name": "Roadmap"}))
     );
+}
+
+#[test]
+fn a_page_an_opener_opened_names_the_file_it_shows() {
+    let dir = Folder::new("source");
+    let file = dir.write("viewer.html", b"<h1>viewer</h1>");
+    let shown = file.to_string_lossy();
+    let mut f = facts("preview", &shown, "");
+    f.source = "/x/rows.csv";
+    let page = read_page(&f).unwrap().unwrap();
+    assert_eq!(page.file, file);
+    assert_eq!(page.source, Some(PathBuf::from("/x/rows.csv")));
+    f.source = "rows.csv";
+    assert_eq!(read_page(&f).unwrap().unwrap().source, None);
+    assert_eq!(read("preview", &file, "").unwrap().unwrap().source, None);
 }
 
 #[test]
