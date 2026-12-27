@@ -11,6 +11,7 @@ import { MarkdownPreview } from './MarkdownPreview';
 import { usePreviewSource } from './previewSource';
 import { usePaneTheme, usePreviewTheme } from './previewTheme';
 import { useKeyedRequest } from './useKeyedRequest';
+import { usePreviewMethods } from './usePreviewMethods';
 import { usePreviewView } from './usePreviewView';
 import { useSwallowedTyping } from '../useSwallowedTyping';
 import { WidgetMessage } from '../WidgetFrame';
@@ -50,9 +51,18 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
     [send, paneId],
   );
   const onEmit = useCallback((json: string) => onLine(`{"emit":${json}}`), [onLine]);
+  // A method the page asks for runs on the host; the page gets no answer, and
+  // sees what the method changes through its data file.
+  const onCall = useCallback(
+    (method: string, json: string) =>
+      source.callMethod(method, json).catch((e: unknown) => logFailure('preview call', e)),
+    [source],
+  );
   // What the page keeps and where it was scrolled to, held by the app for this
   // pane and file: a page drawn again, or brought back, opens as it was.
   const view = usePreviewView(paneId, doc.value);
+  // The page's methods, for the pane's menu and the palette.
+  usePreviewMethods(paneId, source, doc.value);
 
   if (!doc.value) {
     return <WidgetMessage>{doc.error ?? 'Loading...'}</WidgetMessage>;
@@ -85,6 +95,7 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
           initial={view.initial}
           onEmit={onEmit}
           onKeep={view.onKeep}
+          onCall={onCall}
           onScroll={view.onScroll}
         />
       )}

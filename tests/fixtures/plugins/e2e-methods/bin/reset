@@ -1,0 +1,9 @@
+#!/bin/sh
+# Rewrites the page's data file with a count of the resets so far, and takes
+# no arguments. It keeps the count in the state dir.
+[ -n "${TMUXY_PAGE_DATA:-}" ] || { echo "the page has no data file" >&2; exit 1; }
+mkdir -p "${TMUXY_PAGE_DATA%/*}"
+count=$(($(cat "$TMUXY_PLUGIN_STATE_DIR/resets" 2>/dev/null || echo 0) + 1))
+echo "$count" >"$TMUXY_PLUGIN_STATE_DIR/resets"
+printf '{"reset":%s}\n' "$count" >"$TMUXY_PAGE_DATA.tmp"
+mv "$TMUXY_PAGE_DATA.tmp" "$TMUXY_PAGE_DATA"

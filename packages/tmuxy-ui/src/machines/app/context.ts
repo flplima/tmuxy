@@ -103,6 +103,7 @@ export const FIELD_OWNERS = {
 
   askSelections: 'ask',
   previewViews: 'previewViews',
+  previewMethods: 'previewViews',
 
   copyModeStates: 'copyMode',
   copyModeExitedAt: 'copyMode',
@@ -201,6 +202,7 @@ export function createInitialContext(): AppMachineContext {
     paneGroups: {},
     askSelections: {},
     previewViews: {},
+    previewMethods: {},
     targetCols: DEFAULT_COLS,
     targetRows: DEFAULT_ROWS,
     viewportMeasured: false,

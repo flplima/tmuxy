@@ -50,6 +50,7 @@ describe('a run request from `tmuxy ui run`', () => {
       'core.send-ask.toggle',
       'core.pane.paste',
       'core.pane.clear',
+      'core.preview.call',
       'core.preview.close',
     ]) {
       const parsed = parseRunRequest(request({ action, paneId: '%3' }));

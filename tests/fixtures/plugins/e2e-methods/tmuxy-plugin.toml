@@ -16,6 +16,12 @@ command = ["bin/rename"]
 
 [[methods]]
 page = "pages/board.html"
+name = "reset"
+title = "Reset board"
+command = ["bin/reset"]
+
+[[methods]]
+page = "pages/board.html"
 name = "fail"
 command = ["bin/fail"]
 

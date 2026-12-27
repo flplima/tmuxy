@@ -1,6 +1,10 @@
 <!doctype html>
 <title>Board</title>
+<script>window.loaded = Math.random();</script>
 <h1 id="mark">board-page-ok</h1>
+<button id="rename" style="font-size: 18px" onclick="tmuxy.call('rename', { name: 'from-button' })">
+  Rename
+</button>
 <p id="data"></p>
 <script>
   const show = (value) => {

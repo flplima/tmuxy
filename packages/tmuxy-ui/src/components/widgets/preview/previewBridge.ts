@@ -18,7 +18,9 @@
  *   JSON, which the app types into the preview's own pane (`{"emit":…}`).
  *
  * - **keep** — a value the page handed to `window.tmuxy.keep`, as one line of
- *   JSON, which the app holds for the pane (`previewViewBridge`).
+ *   JSON, which the app holds for the pane (`previewViewBridge`);
+ * - **call** — a method's name and arguments the page handed to
+ *   `window.tmuxy.call`, which the app has the host run (`previewCallBridge`).
  *
  * And two messages the other way, from the app into a page: the page's data
  * file, for `tmuxy.data` and `tmuxy.onData` (`previewDataBridge`), and the
@@ -32,6 +34,7 @@
 import { asciiJson } from '../../../domain/textEscapes';
 import { installData, scriptLiteral } from './previewDataBridge';
 import { installView, KEEP_MAX_BYTES, KEEP_RATE } from './previewViewBridge';
+import { CALL_MAX_BYTES, CALL_NAME_MAX, CALL_RATE, installCall } from './previewCallBridge';
 
 export type BridgeMessage =
   | { type: 'scroll'; x: number; y: number }
@@ -46,7 +49,8 @@ export type BridgeMessage =
     }
   | { type: 'open'; url: string }
   | { type: 'emit'; json: string }
-  | { type: 'keep'; json: string };
+  | { type: 'keep'; json: string }
+  | { type: 'call'; method: string; json: string };
 
 /** The longest line a `tmuxy.emit` value may travel as, in bytes (ASCII). */
 export const EMIT_MAX_BYTES = 16 * 1024;
@@ -114,6 +118,7 @@ interface PageHelpers {
   emitIn: typeof installEmit;
   dataIn: typeof installData;
   viewIn: typeof installView;
+  callIn: typeof installCall;
 }
 
 /** How long and how often an emit may be: `EMIT_MAX_BYTES`, `EMIT_RATE`. */
@@ -123,6 +128,8 @@ interface EmitLimits {
   perSecond: number;
   /** The same for `tmuxy.keep`, a budget of its own. */
   keep: { maxBytes: number; burst: number; perSecond: number };
+  /** The same for `tmuxy.call`, a budget of its own. */
+  call: { maxBytes: number; nameMax: number; burst: number; perSecond: number };
 }
 
 /**
@@ -228,7 +235,7 @@ function bridge(
   // replace the functions we post and listen with. `isTrusted` needs no
   // capture: it is an unforgeable own property of every event.
   document.currentScript?.remove();
-  const { chordOf, emitIn, dataIn, viewIn } = helpers;
+  const { chordOf, emitIn, dataIn, viewIn, callIn } = helpers;
   const { token, targetOrigin, dataToken } = channel;
   const postToParent = parent.postMessage.bind(parent);
   const addWin = window.addEventListener.bind(window);
@@ -242,7 +249,7 @@ function bridge(
   const post = (message: unknown) => postToParent({ tmuxyPreview: message, token }, targetOrigin);
   const tmuxyData = dataIn(data, dataToken, addWin);
   const tmuxyView = viewIn(view, dataToken, addWin, post, limits.keep, helpers, tmuxyData);
-  emitIn(post, limits, helpers, tmuxyView);
+  emitIn(post, limits, helpers, callIn(post, limits.call, helpers, tmuxyView));
   const restore = () => window.scrollTo(start.x, start.y);
   addDoc('DOMContentLoaded', restore);
   addWin('load', () => {
@@ -315,8 +322,9 @@ export function bridgeScript(
     maxBytes: EMIT_MAX_BYTES,
     ...EMIT_RATE,
     keep: { maxBytes: KEEP_MAX_BYTES, ...KEEP_RATE },
+    call: { maxBytes: CALL_MAX_BYTES, nameMax: CALL_NAME_MAX, ...CALL_RATE },
   };
-  const helpers = `{chordOf:${pageChord.toString()},lineOf:${emitLine.toString()},ascii:${asciiJson.toString()},budgetOf:${emitBudget.toString()},emitIn:${installEmit.toString()},dataIn:${installData.toString()},viewIn:${installView.toString()}}`;
+  const helpers = `{chordOf:${pageChord.toString()},lineOf:${emitLine.toString()},ascii:${asciiJson.toString()},budgetOf:${emitBudget.toString()},emitIn:${installEmit.toString()},dataIn:${installData.toString()},viewIn:${installView.toString()},callIn:${installCall.toString()}}`;
   return `(${bridge.toString()})(${JSON.stringify(start)},${JSON.stringify(channel)},${JSON.stringify(limits)},${helpers},${data === null ? 'null' : scriptLiteral(data)},${view === null ? 'null' : scriptLiteral(view)});`;
 }
 
@@ -353,30 +361,33 @@ export function readBridgeMessage(data: unknown, token: string): BridgeMessage |
     case 'open':
       return short(message.url, 4096) ? { type: 'open', url: message.url } : null;
     case 'emit':
-      return readLine('emit', message.json, EMIT_MAX_BYTES);
-    case 'keep':
-      return readLine('keep', message.json, KEEP_MAX_BYTES);
+    case 'keep': {
+      const json = readLine(
+        message.json,
+        message.type === 'emit' ? EMIT_MAX_BYTES : KEEP_MAX_BYTES,
+      );
+      return json === null ? null : { type: message.type, json };
+    }
+    case 'call': {
+      if (!short(message.method, CALL_NAME_MAX) || message.method.length < 1) return null;
+      const json = readLine(message.json, CALL_MAX_BYTES);
+      return json === null ? null : { type: 'call', method: message.method, json };
+    }
     default:
       return null;
   }
 }
 
 /**
- * A line the page emitted or kept, as the app will hold it, or null: what
- * arrives must parse as JSON, and is written out again here — one line of
- * printable ASCII, within the limit — whatever the page's realm did to the
- * bridge's copy.
+ * A line the page emitted, kept or called with, as the app will hold it, or
+ * null: what arrives must parse as JSON, and is written out again here — one
+ * line of printable ASCII, within the limit — whatever the page's realm did
+ * to the bridge's copy.
  */
-function readLine(type: 'emit' | 'keep', json: unknown, maxBytes: number): BridgeMessage | null {
+function readLine(json: unknown, maxBytes: number): string | null {
   if (!short(json, maxBytes)) return null;
-  let value: unknown;
   try {
-    value = JSON.parse(json);
-  } catch {
-    return null;
-  }
-  try {
-    return { type, json: emitLine(value, JSON.stringify, asciiJson, maxBytes) };
+    return emitLine(JSON.parse(json), JSON.stringify, asciiJson, maxBytes);
   } catch {
     return null;
   }

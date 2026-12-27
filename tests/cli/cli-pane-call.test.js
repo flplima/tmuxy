@@ -168,12 +168,13 @@ describe('tmuxy pane call', () => {
     expect(text.exitCode).toBe(0);
     expect(text.stdout.split('\n').filter(Boolean)).toEqual([
       'rename\tRename...\tcolor: string?, name: string',
+      'reset\tReset board\t',
       'fail\t\t',
       'hang\t\t',
     ]);
     const json = call(['%5', '--list', '--json']);
     const list = JSON.parse(json.stdout);
-    expect(list.map((m) => m.name)).toEqual(['rename', 'fail', 'hang']);
+    expect(list.map((m) => m.name)).toEqual(['rename', 'reset', 'fail', 'hang']);
     expect(list[0].title).toBe('Rename...');
     expect(list[0].args).toEqual([
       { name: 'color', type: 'string', optional: true },
@@ -208,7 +209,7 @@ describe('tmuxy pane call', () => {
       [['%5', 'rename', '["a"]'], 2, 'one JSON object'],
       [['%5', 'rename', 'nope'], 2, 'not JSON'],
       [['%5', 'rename', `{"name":"${'x'.repeat(70 * 1024)}"}`], 2, 'the limit is'],
-      [['%5', 'delete', '{}'], 2, 'it has rename, fail, hang'],
+      [['%5', 'delete', '{}'], 2, 'it has rename, reset, fail, hang'],
       [['%5', 'rename', '{"name":"a"}', '--for', 'soon'], 2, 'not a duration'],
       [['%5'], 2, 'a method (or --list) is required'],
       [['%5', 'rename', '{}', '{}', '{}'], 2, 'too many arguments'],

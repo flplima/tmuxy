@@ -145,6 +145,16 @@
       "menu": "pane-revive"
     },
     {
+      "id": "core.preview.call",
+      "title": "Call Page Method",
+      "scope": "pane",
+      "menu": "preview-call:*",
+      "args": {
+        "method": "string"
+      },
+      "input": true
+    },
+    {
       "id": "core.preview.close",
       "title": "Close Preview",
       "scope": "pane",

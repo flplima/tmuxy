@@ -68,6 +68,11 @@ const RUNS: Record<Exclude<CoreActionId, OpActionId>, RunBuilder> = {
   // survivor, which a raw kill-pane does not. With no pane named, the
   // machine closes the one the keyboard is in.
   'core.pane.close': event((t) => ({ type: 'CLOSE_PANE', paneId: t.paneId ?? null })),
+  'core.preview.call': event((t, a) => ({
+    type: 'CALL_PREVIEW_METHOD',
+    paneId: targetPane(t),
+    method: argString(a, 'method'),
+  })),
   'core.preview.close': event((t) => ({
     type: 'DISPATCH_OP',
     op: TmuxOp.SendKeys({ target: targetPane(t), keys: 'C-c' }),

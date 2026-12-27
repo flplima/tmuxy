@@ -29,6 +29,8 @@
  *
  * What the page hands to `tmuxy.emit` goes to `onEmit`, at most as often as
  * `EMIT_RATE` allows: past that an emit is dropped, here as in the bridge.
+ * A method the page asks for (`tmuxy.call`) goes to `onCall` the same way, on
+ * a budget of its own (`CALL_RATE`).
  */
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
@@ -41,6 +43,7 @@ import {
   type BridgeMessage,
 } from './previewBridge';
 import { dataMessage } from './previewDataBridge';
+import { CALL_RATE } from './previewCallBridge';
 import { KEEP_RATE, viewMessage } from './previewViewBridge';
 import { markReplayedPreviewKey } from '../../../infra/dom/replayedKeys';
 import { useKeyedRequest } from './useKeyedRequest';
@@ -94,6 +97,13 @@ function replayKey(frame: HTMLIFrameElement, key: Extract<BridgeMessage, { type:
       }),
     ),
   );
+}
+
+/** A ref that always holds `value` as of the last render. */
+function useLatest<T>(value: T) {
+  const ref = useRef(value);
+  ref.current = value;
+  return ref;
 }
 
 /** A stable key per object, for asking again when a new document arrives. */
@@ -156,6 +166,17 @@ function useFrameHandover(latest: StagedPage | null, frames: Map<string, HTMLIFr
   return { pages, onLoad };
 }
 
+/** `fn`, run only while a budget of `rate` (a burst, then so many a second) has one left. */
+function rationed<A extends unknown[]>(
+  rate: { burst: number; perSecond: number },
+  fn: (...args: A) => void,
+) {
+  const take = emitBudget(rate.burst, rate.perSecond, () => performance.now());
+  return (...args: A) => {
+    if (take()) fn(...args);
+  };
+}
+
 /**
  * Reads what the page's frames post: scroll positions, titles, links, keys
  * and emits, each signed with its frame's token.
@@ -166,10 +187,16 @@ function useBridgeMessages(
   setTitle: (title: string) => void,
   onEmitRef: RefObject<((json: string) => void) | undefined>,
   onKeepRef: RefObject<(json: string, from: string) => void>,
+  onCallRef: RefObject<((method: string, json: string) => void) | undefined>,
 ) {
   useEffect(() => {
-    const takeEmit = emitBudget(EMIT_RATE.burst, EMIT_RATE.perSecond, () => performance.now());
-    const takeKeep = emitBudget(KEEP_RATE.burst, KEEP_RATE.perSecond, () => performance.now());
+    const emits = rationed(EMIT_RATE, (json: string) => onEmitRef.current?.(json));
+    const keeps = rationed(KEEP_RATE, (json: string, from: string) =>
+      onKeepRef.current(json, from),
+    );
+    const calls = rationed(CALL_RATE, (method: string, json: string) =>
+      onCallRef.current?.(method, json),
+    );
     const onMessage = (e: MessageEvent) => {
       if (!e.source) return;
       const sender = [...framesRef.current].find(([, f]) => f.contentWindow === e.source);
@@ -192,16 +219,19 @@ function useBridgeMessages(
           replayKey(frame, message);
           return;
         case 'emit':
-          if (takeEmit()) onEmitRef.current?.(message.json);
+          emits(message.json);
           return;
         case 'keep':
-          if (takeKeep()) onKeepRef.current(message.json, token);
+          keeps(message.json, token);
+          return;
+        case 'call':
+          calls(message.method, message.json);
           return;
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [framesRef, scrollRef, setTitle, onEmitRef, onKeepRef]);
+  }, [framesRef, scrollRef, setTitle, onEmitRef, onKeepRef, onCallRef]);
 }
 
 /**
@@ -263,6 +293,7 @@ export function HtmlPreview({
   initial,
   onEmit,
   onKeep,
+  onCall,
   onScroll,
 }: {
   doc: PreviewDocument;
@@ -277,15 +308,16 @@ export function HtmlPreview({
   onEmit?: (json: string) => void;
   /** A value the page kept, as one line of JSON. */
   onKeep?: (json: string) => void;
+  /** A method the page asked for: its name and arguments (one line of JSON). */
+  onCall?: (method: string, json: string) => void;
   /** Where the page was scrolled to, when this instance goes. */
   onScroll?: (scroll: { x: number; y: number }) => void;
 }) {
   /** The frames on the page, by their page's token. */
   const framesRef = useRef(new Map<string, HTMLIFrameElement>());
-  const onEmitRef = useRef(onEmit);
-  onEmitRef.current = onEmit;
-  const dataRef = useRef(data);
-  dataRef.current = data;
+  const onEmitRef = useLatest(onEmit);
+  const onCallRef = useLatest(onCall);
+  const dataRef = useLatest(data);
   const { scrollRef, viewRef } = useHeldView(initial, onScroll);
   const [title, setTitle] = useState('');
   const page = useKeyedRequest(`${keyOf(doc)}:${theme ? keyOf(theme) : 0}`, async () => {
@@ -321,7 +353,7 @@ export function HtmlPreview({
 
   const { postView, onKeepRef } = useViewPosting(framesRef, pagesRef, viewRef, onKeep);
 
-  useBridgeMessages(framesRef, scrollRef, setTitle, onEmitRef, onKeepRef);
+  useBridgeMessages(framesRef, scrollRef, setTitle, onEmitRef, onKeepRef, onCallRef);
 
   if (!page.value) {
     return <WidgetMessage>{page.error ?? 'Loading...'}</WidgetMessage>;
