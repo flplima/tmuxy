@@ -48,7 +48,7 @@ export const PANE_FADE_IN: Timing = { duration: 90, ...CSS_EASE_OUT };
 export const PANE_SIZE: Timing = { duration: 150, ...PANE_CURVE };
 
 /**
- * `--transition-pane-size` on a stack's cards (styles/pane-stack.css): a row
+ * `--transition-pane-size` on a stack's cards (styles/pane-look.css): a row
  * moved among the cards slides to its new place, the cards between slide one
  * place to make room, each taking its new step back on the same clock.
  */

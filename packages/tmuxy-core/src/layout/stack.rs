@@ -9,10 +9,8 @@
 //! drag is `layout/row_move.rs`.
 
 use super::{
-    move_first_level_row, parse, serialize, slot_target, Arrangement, Node, RowMove, Scene, Shape,
-    STACK_MOVE_VERB,
+    move_first_level_row, parse, serialize, slot_target, Arrangement, Node, RowMove, Shape,
 };
-use crate::PaneId;
 
 #[derive(Debug)]
 pub struct Stack;
@@ -33,36 +31,22 @@ impl Arrangement for Stack {
         even_first_level(layout)
     }
 
-    fn verbs(&self) -> &'static [&'static str] {
-        &[STACK_MOVE_VERB]
-    }
-
-    fn act(&self, verb: &str, args: &[&str], scene: &Scene) -> Option<RowMove> {
-        let (STACK_MOVE_VERB, [pane, slot]) = (verb, args) else {
+    /// The row holding `pane` put before the row now at `place`. The window
+    /// keeps its size, since as many rows stay folded, and the keyboard its
+    /// pane.
+    fn land(&self, layout: &str, active: u32, pane: u32, place: usize) -> Option<RowMove> {
+        let Node::Split {
+            vertical: true,
+            children,
+            ..
+        } = parse(layout)?
+        else {
             return None;
         };
-        move_row(
-            scene,
-            PaneId::parse(pane).ok()?.number(),
-            slot.parse().ok()?,
-        )
+        let from = children.iter().position(|row| row.contains_pane(pane))?;
+        let to = slot_target(from, place.min(children.len()))?;
+        move_first_level_row(layout, from, to, Some(active))
     }
-}
-
-/// The row holding `pane` put before the row now at `slot`. The window keeps
-/// its size, since as many rows stay folded, and the keyboard its pane.
-fn move_row(scene: &Scene, pane: u32, slot: usize) -> Option<RowMove> {
-    let Node::Split {
-        vertical: true,
-        children,
-        ..
-    } = parse(scene.layout)?
-    else {
-        return None;
-    };
-    let from = children.iter().position(|row| row.contains_pane(pane))?;
-    let to = slot_target(from, slot.min(children.len()))?;
-    move_first_level_row(scene.layout, from, to, scene.active)
 }
 
 /// tmuxy runs with `pane-border-status top`, so every pane has a status line

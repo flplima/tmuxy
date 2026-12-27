@@ -13,7 +13,7 @@ import type { TmuxPane } from '../../domain/client';
 import { createMemoizedSelector } from './memoize';
 import type { TabDrop } from '../drag/tabStripDrop';
 import type { GroupDrop } from '../drag/groupDrop';
-import { liftedPanes, type StackSlot } from '../drag/stackDrop';
+import type { DrawnDrop } from '../drag/layoutDrop';
 import type { PaneId } from '../../domain/ids';
 import { gridExtent } from '../../domain/paneGeometry';
 import type { Side } from '../../domain/paneGeometry';
@@ -130,17 +130,13 @@ export function selectShiftDrag(context: AppMachineContext): boolean {
   return context.drag?.shift ?? false;
 }
 
-/** The panes a folded card's drag lifts, kept where they are and faint: its row's, both halves of a row side by side. */
-export const selectStackLifted = createMemoizedSelector(
-  (context: AppMachineContext) => ({ stack: context.drag?.stack }),
-  (context: AppMachineContext): readonly PaneId[] | null =>
-    context.drag?.stack ? liftedPanes(context.drag.stack) : null,
-);
+/** The panes a drag under a layout's rules lifts, kept where they are and faint. */
+export const selectLifted = (context: AppMachineContext): readonly PaneId[] | null =>
+  context.drag?.layout?.lifted ?? null;
 
-/** Where a folded card's drag would move its row, and the line that shows it. */
-export function selectStackSlot(context: AppMachineContext): StackSlot | null {
-  return context.drag?.stackSlot ?? null;
-}
+/** Where such a drag's release would put them, and the line that shows it. */
+export const selectLayoutDrop = (context: AppMachineContext): DrawnDrop | null =>
+  context.drag?.layoutDrop ?? null;
 
 /** The pane a Shift drag would join, which draws a ghost of the new tab in its header. */
 export function selectShiftJoinTarget(context: AppMachineContext): PaneId | null {

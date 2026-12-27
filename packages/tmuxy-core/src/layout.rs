@@ -13,11 +13,11 @@
 use crate::ids::PaneId;
 
 mod arrange;
-pub use arrange::{for_tag, for_verb, row_move_commands, Arrangement, RowMove, Scene, Shape};
+pub use arrange::{for_tag, row_move_commands, Arrangement, RowMove, Shape, LAYOUT_DROP_VERB};
 mod main_column;
 pub use main_column::{MainColumn, MAIN_COLUMN};
 mod row_move;
-pub use row_move::{move_first_level_row, slot_target, STACK_MOVE_VERB};
+pub use row_move::{move_first_level_row, slot_target};
 mod stack;
 pub use stack::{
     collapse_first_level, collapse_first_level_at, even_first_level, fold_extra_rows, Stack,

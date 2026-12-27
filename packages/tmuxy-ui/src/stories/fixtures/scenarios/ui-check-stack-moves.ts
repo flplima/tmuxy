@@ -4,7 +4,7 @@ import { PaneId } from '../../../domain/ids';
 
 /** The row holding `pane` moved before the row now at `slot`, as a card's drag releases it. */
 const move = (pane: string, slot: number) =>
-  toTmuxCommand(TmuxOp.StackMove({ paneId: PaneId.make(pane), slot }));
+  toTmuxCommand(TmuxOp.LayoutDrop({ paneId: PaneId.make(pane), place: slot }));
 
 /**
  * A stack's rows moved among its cards, at 80 x 24 for the UI checks: four

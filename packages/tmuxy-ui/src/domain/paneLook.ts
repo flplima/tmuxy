@@ -10,7 +10,6 @@
  */
 
 import type { PaneId } from './ids';
-import type { PaneTree } from './wire';
 
 /**
  * Where a pane is drawn, header row included, in cells of the grid on
@@ -52,13 +51,6 @@ export interface LookPane {
   y: number;
   width: number;
   height: number;
-}
-
-export interface LayoutView {
-  /** The looks of a window's panes; null when they are drawn as tmux has them. */
-  looks: (panes: readonly LookPane[], tree: PaneTree | null) => Map<PaneId, PaneLook> | null;
-  /** Left out, the panes move on the app's own clock. */
-  motion?: LayoutMotion;
 }
 
 /** A pane as the screen draws it. */

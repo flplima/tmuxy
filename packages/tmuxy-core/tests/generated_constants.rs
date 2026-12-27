@@ -169,9 +169,9 @@ fn typescript() -> String {
     );
     let _ = writeln!(
         out,
-        "\n/** What a client sends to move a stack's row; the monitor rewrites it (`layout::STACK_MOVE_VERB`). */\n\
-         export const STACK_MOVE_VERB = {};",
-        quoted(tmuxy_core::layout::STACK_MOVE_VERB)
+        "\n/** What a client sends to drop a pane where its tab's layout has a place for it; the monitor rewrites it (`layout::LAYOUT_DROP_VERB`). */\n\
+         export const LAYOUT_DROP_VERB = {};",
+        quoted(tmuxy_core::layout::LAYOUT_DROP_VERB)
     );
     let _ = writeln!(
         out,

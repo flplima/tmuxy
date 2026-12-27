@@ -3,18 +3,15 @@
 //! An [`Arrangement`] is pure: it is given a window's layout and answers with
 //! another one. The monitor decides when to ask (every focus, layout, tag and
 //! size change), sends the answer in the same batch as the `resizew`, and
-//! holds the window still while a verb's line reshapes it (M15).
+//! holds the window still while a drop's line reshapes it (M15).
 
 use super::{MainColumn, Node, Stack, MAIN_COLUMN};
 
-/// What an arrangement is told about a window when a verb acts on it.
-#[derive(Debug, Clone, Copy)]
-pub struct Scene<'a> {
-    pub layout: &'a str,
-    /// The pane the window is arranged around; None when it is not arranged
-    /// now (untagged, zoomed, not a tab).
-    pub active: Option<u32>,
-}
+/// What a client sends to drop a pane where its window's arrangement has a
+/// place for it: `tmuxy-layout-drop <pane> <place>`, `<place>` a number that
+/// means what the arrangement says. The monitor rewrites it into tmux's
+/// commands (`MonitorCore::command`); tmux has no such command.
+pub const LAYOUT_DROP_VERB: &str = "tmuxy-layout-drop";
 
 /// A window in shape.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,16 +51,11 @@ pub trait Arrangement: std::fmt::Debug + Sync {
         None
     }
 
-    /// The commands of its own a client may send, which tmux does not have.
-    /// The first argument of each is a pane of the window it acts on.
-    fn verbs(&self) -> &'static [&'static str] {
-        &[]
-    }
-
-    /// What `verb` does to the window, landed whole in one control-mode line;
-    /// None when it cannot be done, and tmux then refuses the verb as an
-    /// unknown command.
-    fn act(&self, _verb: &str, _args: &[&str], _scene: &Scene) -> Option<RowMove> {
+    /// The window with `pane` dropped at `place`, landed whole in one
+    /// control-mode line, `active` the pane it is arranged around. None when
+    /// that changes nothing or cannot be done, and tmux then refuses the
+    /// drop as an unknown command.
+    fn land(&self, _layout: &str, _active: u32, _pane: u32, _place: usize) -> Option<RowMove> {
         None
     }
 }
@@ -74,13 +66,6 @@ const ALL: [(&str, &dyn Arrangement); 2] = [("1", &Stack), (MAIN_COLUMN, &MainCo
 /// The arrangement a window's tag asks for.
 pub fn for_tag(value: &str) -> Option<&'static dyn Arrangement> {
     ALL.into_iter().find(|(tag, _)| *tag == value).map(|a| a.1)
-}
-
-/// The arrangement `verb` belongs to.
-pub fn for_verb(verb: &str) -> Option<&'static dyn Arrangement> {
-    ALL.into_iter()
-        .map(|(_, arrangement)| arrangement)
-        .find(|a| a.verbs().contains(&verb))
 }
 
 pub(super) fn leaves(node: &Node, out: &mut Vec<u32>) {

@@ -160,7 +160,7 @@ describeE2E("Scenario 4i: A stack's rows moved by dragging their cards", {}, (ct
     await page.mouse.move(head.x + head.width / 4, head.y + head.height / 2);
     await page.mouse.down();
     const shown = () =>
-      page.evaluate(() => document.querySelector('.pane-stack-slot')?.dataset.stackSlot ?? null);
+      page.evaluate(() => document.querySelector('.pane-drop-line')?.dataset.dropPlace ?? null);
     await waitForCondition(
       page,
       async () => {

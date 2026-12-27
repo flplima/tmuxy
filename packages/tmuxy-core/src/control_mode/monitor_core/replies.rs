@@ -106,9 +106,9 @@ impl<W> MonitorCore<W> {
         }
     }
 
-    /// A verb tmux does not have, one a layout arrangement answers to
-    /// (`Arrangement::verbs`), as the commands that do it, worked out from
-    /// the window's layout (`state/arrange_ops.rs`): one line, so tmux reports
+    /// A drop tmux has no command for, which the window's layout arrangement
+    /// answers (`Arrangement::land`), as the commands that do it, worked out
+    /// from the window's layout (`state/arrange_ops.rs`): one line, so tmux reports
     /// no layout until the panes have landed whole. None for any other
     /// command, and for a move this state cannot make, which tmux then
     /// refuses as an unknown command.

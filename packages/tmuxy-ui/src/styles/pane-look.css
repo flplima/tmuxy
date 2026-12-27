@@ -94,3 +94,29 @@
     --transition-pane-size: var(--layout-motion);
   }
 }
+
+/* A pane dragged under its layout's rules (machines/drag/layoutDrop.ts)
+   stays where it is, faint, on the cue's clock; a chip by the pointer
+   carries it. The pane's own box keeps its opacity. */
+.pane-layout-item.pane-lifted::before,
+.pane-layout-item.pane-lifted > .pane-wrapper {
+  opacity: calc(var(--look-opacity, 1) * var(--group-ghost-opacity));
+  transition:
+    inset var(--transition-pane-size),
+    margin var(--transition-pane-size),
+    opacity var(--transition-group-cue);
+}
+
+/* A pane making room for a moved one hides its title until it lands. */
+.pane-layout-item.pane-making-room .pane-header {
+  visibility: hidden;
+}
+
+/* Where the dragged pane would go: a 3px accent line. */
+.pane-drop-line {
+  z-index: var(--z-pane-chrome);
+  border-radius: 2px;
+  background: var(--theme-accent);
+  pointer-events: none;
+  animation: group-cue-in var(--transition-group-cue);
+}

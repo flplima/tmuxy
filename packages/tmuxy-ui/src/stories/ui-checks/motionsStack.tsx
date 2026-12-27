@@ -95,7 +95,7 @@ const AREA = 'Pane stacks';
 const STACK_SOURCE =
   'bin/tmuxy/stack (tmuxy-cli); collapsible_layout_commands (tmuxy-core layout/stack.rs); .pane-layout-item (styles/pane-layout.css)';
 const MOVE_SOURCE =
-  'machines/drag/stackDrop.ts (the slot, tmuxy-stack-move); layout::row_move (tmuxy-core); .pane-stack-card (styles/pane-stack.css)';
+  'domain/stackDrag.ts (the slot); machines/drag/layoutDrop.ts (the line, tmuxy-layout-drop); layout::row_move (tmuxy-core); .pane-stack-card (styles/pane-look.css)';
 
 const ADD: MotionEntry = {
   id: 'stack-add',

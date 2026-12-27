@@ -73,7 +73,7 @@ const dragOnto = (id: string, above: string) =>
       const edge = onBox(above, 0, 0, 1);
       return { x: edge.x + 40, y: edge.y };
     },
-    '.pane-stack-slot',
+    '.pane-drop-line',
   );
 
 /** The cards of `ids` slide from where they were to where the move puts them; the mock moves them back. */
@@ -98,5 +98,5 @@ export const ROW_MOVE = slide('move the row', ['%1', '%4', '%2'], dragOnto('%4',
 
 /** What a check's stack move sends, as the recording made it. */
 export const moveTo = (to: string, pane: string, slot: number) => [
-  { match: new RegExp(`tmuxy-stack-move ${pane} ${slot}$`), to },
+  { match: new RegExp(`tmuxy-layout-drop ${pane} ${slot}$`), to },
 ];

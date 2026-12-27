@@ -4,7 +4,7 @@
 //! is belongs to the arrangement (`layout/arrange.rs`).
 
 use super::*;
-use crate::layout::{row_move_commands, Arrangement, RowMove, Scene, Shape};
+use crate::layout::{row_move_commands, Arrangement, RowMove, Shape, LAYOUT_DROP_VERB};
 use crate::{PaneId, WindowId, WindowType};
 
 impl StateAggregator {
@@ -164,18 +164,18 @@ impl StateAggregator {
         (listed.iter().map(|p| p.id.number()).collect(), keyboard)
     }
 
-    /// The commands that do what `verb` asks of the window of its first
-    /// argument. None when the verb is no arrangement's, or this state cannot
-    /// make the move.
+    /// The commands that drop a pane where a client asks
+    /// ([`LAYOUT_DROP_VERB`]). None when `verb` is another, or the pane's
+    /// window is not arranged or has no such place.
     pub fn verb_commands(&mut self, verb: &str, args: &[&str]) -> Option<Vec<String>> {
-        let arrangement = crate::layout::for_verb(verb)?;
-        let pane = PaneId::parse(args.first()?).ok()?;
-        let wid = self.panes.get(&pane)?.window_id.clone()?;
-        let scene = Scene {
-            layout: &self.windows.get(&wid)?.layout,
-            active: self.arranged(&wid).map(|(_, active)| active),
+        let (LAYOUT_DROP_VERB, [pane, place]) = (verb, args) else {
+            return None;
         };
-        let row_move = arrangement.act(verb, args, &scene)?;
+        let pane = PaneId::parse(pane).ok()?;
+        let wid = self.panes.get(&pane)?.window_id.clone()?;
+        let (arrangement, active) = self.arranged(&wid)?;
+        let layout = &self.windows.get(&wid)?.layout;
+        let row_move = arrangement.land(layout, active, pane.number(), place.parse().ok()?)?;
         let (listed, keyboard) = self.listed_and_keyboard(&wid);
         let commands = row_move_commands(wid.as_str(), &row_move, &listed, keyboard)?;
         self.landed(&wid, &row_move);

@@ -13,11 +13,11 @@
  * tmuxy-core), and this maps tmux's lines to the rows on screen: the folded
  * rows into the band, the open row moved up by the extra lines. It says so as
  * looks (domain/paneLook.ts), which is all the app draws from; the card's
- * place in the stack (`foldOf`) is for the stack's own drags.
+ * place in the stack is kept with it (`foldOf`).
  */
 
 import type { PaneId } from './ids';
-import { withLooks, type Drawn, type LayoutView, type LookPane, type PaneLook } from './paneLook';
+import { withLooks, type Drawn, type LookPane, type PaneLook } from './paneLook';
 import type { PaneTree } from './wire';
 
 /** The rows of height every folded row of a stack shares. */
@@ -106,7 +106,7 @@ const leaves = (tree: PaneTree): PaneId[] =>
   typeof tree === 'string' ? [tree] : tree.children.flatMap(leaves);
 
 /** The panes of each first-level row of a stack, top to bottom; null when the root is not rows. */
-function firstLevelRows(tree: PaneTree | null): PaneId[][] | null {
+export function firstLevelRows(tree: PaneTree | null): PaneId[][] | null {
   if (tree === null || typeof tree === 'string' || !tree.vertical) return null;
   return tree.children.map(leaves);
 }
@@ -129,7 +129,7 @@ const halfOf = (i: number, n: number): PaneFold['half'] =>
  * drawn as tmux has it. Null when the window is not a stack in shape (one
  * row, or not one row open).
  */
-function stackLooks(
+export function stackLooks(
   panes: readonly LookPane[],
   tree: PaneTree | null,
 ): Map<PaneId, PaneLook> | null {
@@ -153,9 +153,6 @@ function stackLooks(
   });
   return looks;
 }
-
-/** Stacked Panes, as the app draws it. */
-export const STACK_VIEW: LayoutView = { looks: stackLooks };
 
 /** A stacked window's panes as the screen draws them. */
 export const foldStack = <P extends LookPane>(panes: P[], tree: PaneTree | null): Drawn<P>[] =>

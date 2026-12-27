@@ -202,7 +202,7 @@ fn a_stack_met_on_connecting_is_known_from_the_window_list_and_opens_the_pane_pi
     assert_eq!(fold, Some(vec![2, 1, 37, 1, 1, 1]), "{lines:?}");
 }
 
-/// A client moves a folded row (`tmuxy-stack-move <pane> <slot>`): the
+/// A client moves a folded row (`tmuxy-layout-drop <pane> <place>`): the
 /// monitor sends one line that swaps the panes into the new order, gives the
 /// keyboard back and sets the reordered layout, every row its height kept.
 #[test]
@@ -213,7 +213,7 @@ fn a_stack_move_is_one_line_of_swaps_and_the_reordered_layout() {
     steps(&mut core, [layout_at(48)], now);
 
     // `%2` (the third row) put before the first.
-    let out = core.command("tmuxy-stack-move %2 0", None, now);
+    let out = core.command("tmuxy-layout-drop %2 0", None, now);
     let line = out
         .lines
         .iter()
@@ -250,7 +250,7 @@ fn a_stack_move_is_one_line_of_swaps_and_the_reordered_layout() {
     assert_eq!(first, vec![2, 0, 1, 3, 4, 5]);
 
     // Put back where it is: tmux is asked nothing but the verb, which it refuses.
-    let out = core.command("tmuxy-stack-move %2 0", None, now);
+    let out = core.command("tmuxy-layout-drop %2 0", None, now);
     assert!(out.lines.iter().all(|l| !l.contains("select-layout")));
 }
 
@@ -293,11 +293,11 @@ fn a_second_move_swaps_from_the_order_the_first_made() {
             .collect()
     };
 
-    let out = core.command("tmuxy-stack-move %2 1", None, now);
+    let out = core.command("tmuxy-layout-drop %2 1", None, now);
     assert_eq!(swaps(&out), vec!["swap-pane -d -s %2 -t %1"]);
     steps(&mut core, [layout_change(layout_set(&out))], now);
 
-    let out = core.command("tmuxy-stack-move %2 3", None, now);
+    let out = core.command("tmuxy-layout-drop %2 3", None, now);
     assert_eq!(swaps(&out), vec!["swap-pane -d -s %1 -t %2"]);
 }
 
@@ -336,7 +336,7 @@ fn a_move_reported_command_by_command_is_not_folded_back_into_its_old_rows() {
     steps(&mut core, events, now);
 
     // The card over the open row, put under it.
-    let out = core.command("tmuxy-stack-move %4 6", None, now);
+    let out = core.command("tmuxy-layout-drop %4 6", None, now);
     let id = out
         .reply_id
         .expect("the move waits on its reply")
