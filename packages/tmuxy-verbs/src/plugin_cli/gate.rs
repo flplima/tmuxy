@@ -231,8 +231,15 @@ fn describe_run(run: &UiRun) -> String {
     format!("{} ({}): {}", run.item, run.from, run.argv.join(" "))
 }
 
+/// A `page` panel: its page, and the file in the plugin's state dir the
+/// page takes its data from, when it names one.
 fn describe_page(page: &UiPage) -> String {
-    format!("{} ({}): {}", page.item, page.from, page.page)
+    let data = page
+        .data
+        .as_ref()
+        .map(|data| format!(", data from {data} in its state dir"))
+        .unwrap_or_default();
+    format!("{} ({}): {}{data}", page.item, page.from, page.page)
 }
 
 fn describe_dependency(d: &Dependency) -> String {

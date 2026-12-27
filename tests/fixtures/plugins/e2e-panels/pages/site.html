@@ -1,3 +1,12 @@
 <!doctype html>
 <title>Site</title>
 <h1 id="mark">plugin-page-ok</h1>
+<p id="data"></p>
+<script>
+  window.loaded = Math.random();
+  const show = (value) => {
+    document.getElementById('data').textContent = 'data: ' + JSON.stringify(value);
+  };
+  show(tmuxy.data);
+  tmuxy.onData(show);
+</script>

@@ -38,6 +38,8 @@ export const UiItem = Schema.Struct({
   items: Schema.optional(Schema.Array(UiItemId)),
   view: Schema.optional(Schema.Literal('builtin', 'pane', 'list', 'page')),
   page: Schema.optional(Schema.String),
+  /** A plugin's `page` panel: its data file, inside the plugin's state dir. */
+  data: Schema.optional(Schema.String),
 });
 export type UiItem = Schema.Schema.Type<typeof UiItem>;
 

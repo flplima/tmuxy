@@ -19,7 +19,7 @@ install order (your own plugin first). Every key is checked with its line by
 | Every item it defines is `<plugin>.<id>` | One plugin cannot redefine another's items, or tmuxy's |
 | An area takes only `add`, and only the plugin's own ids | A plugin suggests where its items go; it never replaces or hides what others placed. A whole list is a preset's. |
 | No `builtin` item | Only tmuxy draws built-ins |
-| A panel is a `list`, `pane` or `page` | A `list` and a `pane` name their `exec` (a plugin opens no bare shell); a `page` names an `.html` file inside the plugin. No `builtin` panel. |
+| A panel is a `list`, `pane` or `page` | A `list` and a `pane` name their `exec` (a plugin opens no bare shell); a `page` names an `.html` file inside the plugin, and may name its `data` file. No `builtin` panel. |
 | An `exec` argv names a program inside the plugin | As every plugin command: resolved and checked at each run, never by a shell |
 | An `action` of the plugin's own prefix names one of its `[[actions]]` | A typo fails the check, not a click |
 
@@ -55,6 +55,17 @@ since starts nothing (a restored pick of one included).
 | --- | --- |
 | `pane` | Its `exec`, as an `exec` item runs (the program a file inside the plugin, symlinks resolved; the plugin's directory and environment), in a terminal of its own |
 | `page` | The preview widget on its file, as `tmuxy open` shows a page. The file is checked again at each start: a regular file whose real path stays inside the plugin. |
+
+A `page` panel's `data` key names the JSON file the page takes its data from
+([PLUGIN-API-PAGES.md](PLUGIN-API-PAGES.md#preview-pages)): a path inside
+the plugin's state dir (`TMUXY_PLUGIN_STATE_DIR`), by plain names, none
+hidden, ending in `.json`. Not beside the page: a plugin's folder is replaced
+on every update. The panel opens the page with `--data` on that file. The
+state dir and the folders the path names are made first, owner-only, and a
+folder that leads out of the state dir stops the start. The file may be
+missing: the plugin writes it when it has something to show, and writes it
+again to change the page with no reload. Only the plugin's own layer names
+a data file: `ui.toml` and a preset's change of someone else's item cannot.
 
 A plugin page is a preview like any other
 ([SECURITY-WIDGETS.md](SECURITY-WIDGETS.md)): a sandboxed frame with an
@@ -133,7 +144,7 @@ repository; a linked one is named in a note. The result passes
 A preset or `[ui]` with no `exec` item and no `list`, `pane` or `page`
 panel is data: it cannot run anything. Those that run are capabilities, so
 the install gate lists every one with its argv (`ui runs`: an `exec` item,
-a `list` or a `pane` panel), every page a panel shows (`ui pages`), from
+a `list` or a `pane` panel), every page a panel shows with its data file (`ui pages`), from
 `[ui]` and from every preset file, and every area `[ui]` places items in
 (`ui places`). An update that adds or changes one shows it and asks again.
 
@@ -141,11 +152,13 @@ a `list` or a `pane` panel), every page a panel shows (`ui pages`), from
 
 `tmuxy_core::plugins` unit tests (`tests_ui.rs`: the rules, the layer in the
 merge, a run's directory and environment, apply, export; `tests_ui_panels.rs`:
-a `pane` and a `page` panel's rules, their lines, how each starts and that a
-removed plugin's starts nothing; `theme_contract.rs`),
+a `pane` and a `page` panel's rules, their lines, how each starts, a page's
+data file in the state dir, and that a removed plugin's starts nothing;
+`theme_contract.rs`),
 `packages/tmuxy-server/tests/preset_verbs.rs` (the verbs, as the CLI runs
 them), `tests/cli/cli-preset.test.js` (the routing),
 `tests/16-personalization-plugins.test.js` (a dev-linked plugin's item in
 the status line, a preset applied in the app, the plugin removed) and
 `tests/16-personalization-plugin-panels.test.js` (its `pane` panel's output
-and its page in the right column, the plugin removed).
+and its page in the right column, the page's data written to the state dir,
+the plugin removed).

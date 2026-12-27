@@ -65,6 +65,7 @@ and reported by `tmuxy config check`.
 | `items` | list of ids | `submenu` | The entries of the submenu |
 | `view` | string | `panel` | `builtin`, `pane`, `list` or `page` |
 | `page` | string | `panel` | For `view = "page"`: an HTML file, opened in the preview sandbox |
+| `data` | string | `panel` | A plugin's `page` panel only ([PLUGINS-UI.md](PLUGINS-UI.md#its-pane-and-page-panels)): the JSON file its page takes its data from. Refused in `ui.toml`: a page of your own reads `<page>.data.json` beside it. |
 
 A `builtin` item is a component tmuxy ships (the tab list, the session
 switcher, the pane tree). Only `core.*` ids can be `builtin`. Its `kind` cannot

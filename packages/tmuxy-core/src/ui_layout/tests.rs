@@ -200,6 +200,50 @@ fn every_key_remembers_the_layer_that_set_it() {
 }
 
 #[test]
+fn only_the_plugin_that_owns_a_panel_names_its_data_file() {
+    let plugin = layer(
+        Origin::plugin("views"),
+        r#"[items."views.board"]
+kind = "panel"
+page = "pages/board.html"
+data = "board.json"
+"#,
+    );
+    let user = layer(
+        Origin::User,
+        r#"[items."views.board"]
+data = "other.json"
+
+[items."user.page"]
+kind = "panel"
+page = "pages/mine.html"
+data = "mine.json"
+"#,
+    );
+    let layout = resolve(&[layer(Origin::Defaults, DEFAULTS), plugin, user]);
+    let messages: Vec<&str> = layout.problems.iter().map(|p| p.message.as_str()).collect();
+    let why =
+        "`data` is a plugin panel's key; a page of your own reads `<page>.data.json` beside it";
+    assert_eq!(
+        messages,
+        [
+            format!("`user.page`: {why}"),
+            format!("`views.board`: {why}")
+        ]
+    );
+    assert!(layout.problems.iter().all(|p| p.origin == Origin::User));
+    assert_eq!(
+        layout.items["views.board"].def.data.as_deref(),
+        Some("board.json")
+    );
+    assert_eq!(layout.items["user.page"].def.data, None);
+    assert_eq!(
+        layout.items["user.page"].def.page.as_deref(),
+        Some("pages/mine.html")
+    );
+}
+
+#[test]
 fn the_merge_reports_what_it_cannot_place() {
     let user = layer(
         Origin::User,

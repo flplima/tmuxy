@@ -10,7 +10,9 @@ A plugin's UI can be an HTML page shown in a pane with `tmuxy open`. State
 goes into the page in its data file (`page.data.json` beside it, or
 `--data`): the plugin writes it again and the page gets the new value in
 `tmuxy.onData`, with no reload, so what the page keeps in its own state
-stays. The page file changes only when the view does, and then the preview
+stays. A plugin's `page` panel names the file with its `data` key, in the
+plugin's state dir ([PLUGINS-UI.md](PLUGINS-UI.md#its-pane-and-page-panels)).
+The page file changes only when the view does, and then the preview
 reloads, scrolled where the reader was. Data comes out of the page as lines:
 `tmuxy.emit(value)` in the page types `{"emit":<value as JSON>}` into the
 pane, and `tmuxy pane listen` hands each line to a handler. The pattern, in

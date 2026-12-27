@@ -291,9 +291,15 @@ impl Merge<'_> {
         let mut building: BTreeMap<String, Building> = BTreeMap::new();
         for layer in self.layers {
             for (id, patch) in &layer.file.items {
-                let Ok(Value::Object(fields)) = serde_json::to_value(patch) else {
+                let Ok(Value::Object(mut fields)) = serde_json::to_value(patch) else {
                     continue;
                 };
+                // A data file lives in a plugin's state dir, so only the
+                // plugin that owns the panel names one.
+                if layer.origin.plugin_name().is_none() && fields.remove("data").is_some() {
+                    let why = format!("`{id}`: `data` is a plugin panel's key; a page of your own reads `<page>.data.json` beside it");
+                    self.report_item(layer.origin, id, why);
+                }
                 match building.get_mut(id) {
                     Some(item) => self.change(item, layer.origin, id, fields),
                     None => {

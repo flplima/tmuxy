@@ -113,6 +113,13 @@
           ],
           "additionalProperties": true
         },
+        "data": {
+          "description": "For a plugin's `page` panel: the JSON file its page takes its data from, a path inside the plugin's state dir. Not for `ui.toml`: a page of your own reads `<page>.data.json` beside it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "exec": {
           "description": "An argv, never a shell line.",
           "type": [
