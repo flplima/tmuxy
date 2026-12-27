@@ -178,13 +178,10 @@ impl StateAggregator {
         let sidebar_cols = row.parse_field(WindowColumn::SidebarCols);
         // A sidebar column the user has closed (its pane is kept alive).
         let sidebar_hidden = row.flag(WindowColumn::SidebarHidden);
-        // The tag naming the window's arrangement (`WindowState::arrangement`),
-        // whose shape is undone when it drops. The client is told of the stack
-        // alone, the one it draws in its own way.
+        // The tags naming the window's arrangement (`WindowState::arrangement`),
+        // whose shape is undone when it drops.
         let collapsible = row.flag(WindowColumn::Collapsible);
-        let arrangement = row
-            .option(WindowColumn::Collapsible)
-            .and_then(|tag| crate::layout::for_tag(&tag));
+        let layout_tag = row.option(WindowColumn::LayoutTag);
         // Authoritative zoom state. Deriving it only from `%layout-change`
         // flags loses it whenever window state is rebuilt from list-windows —
         // e.g. every fresh client connect, which is exactly when a client
@@ -218,10 +215,8 @@ impl StateAggregator {
         window.sidebar_rows = sidebar_rows;
         window.sidebar_panel = sidebar_panel;
         window.collapsible = collapsible;
-        let was = std::mem::replace(&mut window.arrangement, arrangement);
-        if let (Some(was), None) = (was, arrangement) {
-            self.undo_pending.push((window_id.clone(), was));
-        }
+        window.layout_tag = layout_tag;
+        self.name_arrangement(&window_id);
 
         // tmux reports a layout only when it changes, so a connection made to
         // a window already in its shape learns it here. A window a verb is

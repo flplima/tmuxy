@@ -206,6 +206,7 @@ row_table! {
         SidebarCols => Field::Text(tmux_options::SIDEBAR_COLS),
         SidebarHidden => Field::Text(tmux_options::SIDEBAR_HIDDEN),
         Collapsible => Field::Text(tmux_options::COLLAPSIBLE),
+        LayoutTag => Field::Text(tmux_options::LAYOUT),
         Zoomed => Field::Var("window_zoomed_flag"),
         SidebarRows => Field::Text(tmux_options::SIDEBAR_ROWS),
         SidebarPanel => Field::Text(tmux_options::SIDEBAR_PANEL),

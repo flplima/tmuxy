@@ -23,10 +23,10 @@ fn window_columns() -> Vec<Field> {
 }
 
 /// How a restored window option is printed: tmuxy's own flags and sizes
-/// are comma-free; a sidebar's panel is an item id, but the tag is anyone's
-/// to set, and one comma would drop the whole window from the record.
+/// are comma-free; a sidebar's panel and a layout are names, but the tags are
+/// anyone's to set, and one comma would drop the whole window from the record.
 pub(super) fn window_option_field(name: &'static str) -> Field {
-    if name == tmux_options::SIDEBAR_PANEL {
+    if [tmux_options::SIDEBAR_PANEL, tmux_options::LAYOUT].contains(&name) {
         Field::Text(name)
     } else {
         Field::Var(name)
@@ -185,7 +185,7 @@ fn opt(field: &str) -> Option<String> {
 /// the window's tag; the client brings a `pane` panel's program back by
 /// its own path (docs/TMUX-SIDEBAR-PANELS.md), and shows the first panel
 /// when the tag names one the layout no longer has.
-pub(super) const WINDOW_OPTION_NAMES: [&str; 10] = [
+pub(super) const WINDOW_OPTION_NAMES: [&str; 11] = [
     tmux_options::FLOAT_WIDTH,
     tmux_options::FLOAT_HEIGHT,
     tmux_options::FLOAT_DRAWER,
@@ -195,6 +195,7 @@ pub(super) const WINDOW_OPTION_NAMES: [&str; 10] = [
     tmux_options::SIDEBAR_HIDDEN,
     tmux_options::SIDEBAR_ROWS,
     tmux_options::COLLAPSIBLE,
+    tmux_options::LAYOUT,
     tmux_options::SIDEBAR_PANEL,
 ];
 

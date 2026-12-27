@@ -1,5 +1,6 @@
 mod commands;
 mod event_loop;
+mod layouts;
 mod sync;
 
 use super::connection::{ControlModeConnection, INITIAL_PTY_COLS, INITIAL_PTY_ROWS};
@@ -152,6 +153,8 @@ pub struct TmuxMonitor<C: ControlLink = ControlModeConnection> {
 
     /// `GetState` requests waiting for the aggregator to settle.
     pending_state_requests: Vec<oneshot::Sender<crate::TmuxState>>,
+
+    layouts: layouts::LayoutLoader,
 }
 
 /// The control-mode link the monitor drives: the `tmux -CC` PTY, or a
@@ -232,6 +235,7 @@ impl<C: ControlLink> TmuxMonitor<C> {
             config,
             command_rx,
             pending_state_requests: Vec::new(),
+            layouts: layouts::LayoutLoader::default(),
         }
     }
 }

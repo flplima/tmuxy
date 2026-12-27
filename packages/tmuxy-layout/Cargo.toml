@@ -1,0 +1,26 @@
+[package]
+name = "tmuxy-layout"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Write a tmuxy layout: tmux's layout tree, and what a layout plugin answers"
+readme = "README.md"
+
+# Small on purpose: a plugin's module is this and its own code.
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+# A layout plugin whole, and the one tmuxy's own tests install (built by
+# bin/build-example-layout). Its tests run in tmuxy-core's
+# (monitor_core/tests_main_column.rs), which keeps this crate's builds small.
+[[example]]
+name = "main_column"
+crate-type = ["cdylib"]
+test = false
+
+[lints]
+workspace = true

@@ -125,6 +125,7 @@ impl<C: ControlLink> TmuxMonitor<C> {
 
         loop {
             self.note_link_reads();
+            self.layouts.follow(self.core.aggregator().plugins_rev());
             let throttle_sleep = rs.compute_throttle_sleep(&self.config, Instant::now());
             let layout_deadline = rs
                 .layout_emit_at
@@ -175,6 +176,14 @@ impl<C: ControlLink> TmuxMonitor<C> {
                 _ = tokio::time::sleep(core_sleep) => {
                     self.on_tick(emitter, &mut rs, Instant::now()).await
                 }
+
+                layouts = self.layouts.loaded(), if self.layouts.is_loading() => match layouts {
+                    Some(layouts) => {
+                        let actions = self.core.set_layouts(layouts, Instant::now());
+                        self.dispatch(emitter, &mut rs, actions).await
+                    }
+                    None => true,
+                },
 
                 cmd = self.command_rx.recv() => self.on_command(emitter, &mut rs, cmd).await,
             };

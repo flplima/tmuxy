@@ -190,7 +190,9 @@ fn a_stack_met_on_connecting_is_known_from_the_window_list_and_opens_the_pane_pi
     let state = core.aggregator.to_tmux_state();
     assert_eq!(
         state.windows[0].pane_tree,
-        crate::layout::parse(&layout_text(48)).map(|root| root.pane_tree())
+        crate::layout::parse(&layout_text(48))
+            .as_ref()
+            .map(crate::layout::PaneTree::from)
     );
 
     let picked = ControlModeEvent::WindowPaneChanged {
@@ -236,7 +238,7 @@ fn a_stack_move_is_one_line_of_swaps_and_the_reordered_layout() {
         crate::layout::first_level_heights(layout),
         Some(vec![2, 1, 1, 1, 1, 37])
     );
-    let tree = crate::layout::parse(layout).expect("parses").pane_tree();
+    let tree = crate::layout::PaneTree::from(&crate::layout::parse(layout).expect("parses"));
     let crate::layout::PaneTree::Split { children, .. } = tree else {
         panic!("not rows: {tree:?}")
     };

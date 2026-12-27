@@ -5,7 +5,10 @@
 //! size change), sends the answer in the same batch as the `resizew`, and
 //! holds the window still while a drop's line reshapes it (M15).
 
-use super::{MainColumn, Node, Stack, MAIN_COLUMN};
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use super::{parse, Arrangement, Stack};
 
 /// What a client sends to drop a pane where its window's arrangement has a
 /// place for it: `tmuxy-layout-drop <pane> <place>`, `<place>` a number that
@@ -13,65 +16,43 @@ use super::{MainColumn, Node, Stack, MAIN_COLUMN};
 /// commands (`MonitorCore::command`); tmux has no such command.
 pub const LAYOUT_DROP_VERB: &str = "tmuxy-layout-drop";
 
-/// A window in shape.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Shape {
-    pub layout: String,
-    /// The panes in the layout's order, when the shape moves any: tmux gives
-    /// a layout's cells to the panes in the order it lists them, so they are
-    /// swapped into it. None leaves each where it is.
-    pub order: Option<Vec<u32>>,
-}
-
-/// A layout to set, and the panes in its order.
+/// A layout to set, and the panes in its order: tmux gives a layout's cells
+/// to the panes in the order it lists them, so they are swapped into it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RowMove {
     pub layout: String,
     pub order: Vec<u32>,
 }
 
-/// Keeps a window's panes in shape around the active one. Only
-/// [`Arrangement::arrange`] has to be said.
-pub trait Arrangement: std::fmt::Debug + Sync {
-    /// How many lines taller than the client the window is made.
-    fn extra_rows(&self, _layout: &str, _active: u32) -> u32 {
-        0
-    }
-
-    /// The layout in shape around `active`; None when it already is, or
-    /// cannot be. With `size`, the box a `resizew` is about to give the
-    /// window, the answer is fitted to it and given even when the shape is
-    /// already right. Without it the answer must settle: arranging an
-    /// arranged layout gives None, or each `%layout-change` echoes another.
-    fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<Shape>;
-
-    /// The layout the window is left with once it is no longer arranged;
-    /// None leaves it as it is.
-    fn undo(&self, _layout: &str) -> Option<String> {
-        None
-    }
-
-    /// The window with `pane` dropped at `place`, landed whole in one
-    /// control-mode line, `active` the pane it is arranged around. None when
-    /// that changes nothing or cannot be done, and tmux then refuses the
-    /// drop as an unknown command.
-    fn land(&self, _layout: &str, _active: u32, _pane: u32, _place: usize) -> Option<RowMove> {
-        None
+impl RowMove {
+    /// None for a layout that does not parse.
+    pub fn to(layout: String) -> Option<Self> {
+        let order = parse(&layout)?.panes();
+        Some(RowMove { layout, order })
     }
 }
 
-/// Every arrangement, by the value of `@tmuxy-collapsible` that asks for it.
-const ALL: [(&str, &dyn Arrangement); 2] = [("1", &Stack), (MAIN_COLUMN, &MainColumn)];
+/// The arrangements this machine's plugins add, by the value of
+/// `@tmuxy-layout` that asks for each (`<plugin>.<layout>`). The host loads
+/// them (`plugins::layouts`); a core without plugins has none.
+#[derive(Debug, Clone, Default)]
+pub struct Layouts(HashMap<String, Arc<dyn Arrangement>>);
 
-/// The arrangement a window's tag asks for.
-pub fn for_tag(value: &str) -> Option<&'static dyn Arrangement> {
-    ALL.into_iter().find(|(tag, _)| *tag == value).map(|a| a.1)
-}
+impl Layouts {
+    pub fn insert(&mut self, name: String, layout: Arc<dyn Arrangement>) {
+        self.0.insert(name, layout);
+    }
 
-pub(super) fn leaves(node: &Node, out: &mut Vec<u32>) {
-    match node {
-        Node::Leaf { pane, .. } => out.push(*pane),
-        Node::Split { children, .. } => children.iter().for_each(|c| leaves(c, out)),
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.0.keys().map(String::as_str)
+    }
+
+    /// The arrangement a window's tags ask for: the plugin layout
+    /// `@tmuxy-layout` names, else the stack when it is `collapsible`.
+    pub fn of(&self, layout: Option<&str>, collapsible: bool) -> Option<Arc<dyn Arrangement>> {
+        layout
+            .and_then(|name| self.0.get(name).cloned())
+            .or_else(|| collapsible.then(|| Arc::new(Stack) as Arc<dyn Arrangement>))
     }
 }
 

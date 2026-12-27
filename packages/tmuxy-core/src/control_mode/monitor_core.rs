@@ -323,6 +323,19 @@ impl<W> MonitorCore<W> {
         .unwrap_or(self.next_sync_at)
     }
 
+    /// The layouts plugins add, as they are now: every window is arranged by
+    /// them, at the size they ask for.
+    pub fn set_layouts(&mut self, layouts: crate::layout::Layouts, now: Instant) -> Vec<Action<W>> {
+        let mut actions = Vec::new();
+        let commands = self.aggregator.set_layouts(layouts);
+        if !commands.is_empty() {
+            actions.push(Action::Send(commands));
+        }
+        actions.extend(self.size_windows());
+        actions.extend(self.send_pane_moves(now));
+        actions
+    }
+
     /// The viewport the client shows, in cells: every window is sized to it
     /// (a sidebar to its own column) as soon as it is known.
     pub fn set_client_size(&mut self, cols: u32, rows: u32) -> Vec<Action<W>> {

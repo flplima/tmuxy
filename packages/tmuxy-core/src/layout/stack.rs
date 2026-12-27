@@ -8,9 +8,7 @@
 //! Turning the feature off evens the first-level rows out. A card's
 //! drag is `layout/row_move.rs`.
 
-use super::{
-    move_first_level_row, parse, serialize, slot_target, Arrangement, Node, RowMove, Shape,
-};
+use super::{move_first_level_row, parse, serialize, slot_target, Arrangement, Node};
 
 #[derive(Debug)]
 pub struct Stack;
@@ -20,11 +18,8 @@ impl Arrangement for Stack {
         fold_extra_rows(layout, active)
     }
 
-    fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<Shape> {
-        collapse_first_level_at(layout, active, size).map(|layout| Shape {
-            layout,
-            order: None,
-        })
+    fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<String> {
+        collapse_first_level_at(layout, active, size)
     }
 
     fn undo(&self, layout: &str) -> Option<String> {
@@ -34,7 +29,7 @@ impl Arrangement for Stack {
     /// The row holding `pane` put before the row now at `place`. The window
     /// keeps its size, since as many rows stay folded, and the keyboard its
     /// pane.
-    fn land(&self, layout: &str, active: u32, pane: u32, place: usize) -> Option<RowMove> {
+    fn land(&self, layout: &str, active: u32, pane: u32, place: usize) -> Option<String> {
         let Node::Split {
             vertical: true,
             children,

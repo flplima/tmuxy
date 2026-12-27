@@ -160,6 +160,16 @@ pub struct Theme {
     pub file: String,
 }
 
+/// A `[[layouts]]` entry: a module that keeps a tab's panes in shape.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LayoutEntry {
+    pub id: String,
+    /// The layout's name in a listing.
+    pub title: String,
+    /// A `.wasm` file inside the plugin.
+    pub file: String,
+}
+
 pub const MAX_PATTERN_CHARS: usize = 256;
 
 /// A pattern compiled with bounded memory: `regex` matches in linear time,

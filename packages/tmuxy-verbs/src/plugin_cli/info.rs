@@ -31,6 +31,7 @@ pub(super) fn list(dirs: &Layout, json: bool) -> Outcome {
             "keys": keys.iter().filter(|k| k.plugin == p.name).collect::<Vec<_>>(),
             "links": p.manifest.link_handlers.iter().map(|h| format!("{} -> {}", h.id, h.action)).collect::<Vec<_>>(),
             "themes": p.manifest.themes.iter().map(|t| tmuxy_core::plugins::themes::theme_name(&p.name, &t.id)).collect::<Vec<_>>(),
+            "layouts": p.manifest.layouts.iter().map(|l| tmuxy_core::plugins::layouts::layout_name(&p.name, &l.id)).collect::<Vec<_>>(),
             "settings": p.manifest.settings.iter().map(|s| s.key.clone()).collect::<Vec<_>>(),
             "depends": p.manifest.depends.iter().map(|d| d.name.clone()).collect::<Vec<_>>(),
             "guards": p.manifest.guards.iter().map(|g| format!("{} on {}", g.id, g.on.as_str())).collect::<Vec<_>>(),
@@ -90,6 +91,7 @@ pub(super) fn list(dirs: &Layout, json: bool) -> Outcome {
             for (label, field) in [
                 ("link", "links"),
                 ("theme", "themes"),
+                ("layout", "layouts"),
                 ("setting", "settings"),
                 ("needs", "depends"),
                 ("guard", "guards"),
@@ -162,6 +164,11 @@ pub(super) fn check(dir: &Path, json: bool) -> Outcome {
         }
     };
     let mut problems = Vec::new();
+    for l in &m.layouts {
+        if let Err(why) = tmuxy_core::plugins::layouts::LayoutModule::load(&dir.join(&l.file)) {
+            problems.push(format!("layout {}: {}: {why}", l.id, l.file));
+        }
+    }
     let commands = m
         .actions
         .iter()

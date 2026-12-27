@@ -330,6 +330,7 @@ fn shell_tmux_names(out: &mut String) {
         ("SIDEBAR_HIDDEN", o::SIDEBAR_HIDDEN),
         ("FLOAT_MINIMIZED", o::FLOAT_MINIMIZED),
         ("COLLAPSIBLE", o::COLLAPSIBLE),
+        ("LAYOUT", o::LAYOUT),
         ("FOCUS_REQUEST", o::FOCUS_REQUEST),
         ("GROUP_ID", o::GROUP_ID),
         ("PANE_RESTORE", o::PANE_RESTORE),

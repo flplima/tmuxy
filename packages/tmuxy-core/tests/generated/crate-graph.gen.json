@@ -6,16 +6,22 @@
   "crates": {
     "tmuxy-core": [
       "packages/tmuxy-core",
+      "packages/tmuxy-layout",
       "packages/vt100"
+    ],
+    "tmuxy-layout": [
+      "packages/tmuxy-layout"
     ],
     "tmuxy-server": [
       "packages/tmuxy-core",
+      "packages/tmuxy-layout",
       "packages/tmuxy-server",
       "packages/tmuxy-verbs",
       "packages/vt100"
     ],
     "tmuxy-tauri-app": [
       "packages/tmuxy-core",
+      "packages/tmuxy-layout",
       "packages/tmuxy-server",
       "packages/tmuxy-tauri-app",
       "packages/tmuxy-verbs",
@@ -23,11 +29,13 @@
     ],
     "tmuxy-verbs": [
       "packages/tmuxy-core",
+      "packages/tmuxy-layout",
       "packages/tmuxy-verbs",
       "packages/vt100"
     ],
     "tmuxy-wasm": [
       "packages/tmuxy-core",
+      "packages/tmuxy-layout",
       "packages/tmuxy-wasm",
       "packages/vt100"
     ]

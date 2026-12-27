@@ -1,0 +1,99 @@
+//! What tmuxy and a layout's module say to each other: one JSON
+//! [`Request`] in, one JSON [`Answer`] out.
+
+use serde::{Deserialize, Serialize};
+
+use crate::Arrangement;
+
+/// A question for a layout, as [`Arrangement`]'s methods ask it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "call", rename_all = "snake_case")]
+pub enum Request {
+    ExtraRows {
+        layout: String,
+        active: u32,
+    },
+    Arrange {
+        layout: String,
+        active: u32,
+        #[serde(default)]
+        size: Option<(u32, u32)>,
+    },
+    Undo {
+        layout: String,
+    },
+    Land {
+        layout: String,
+        active: u32,
+        pane: u32,
+        place: usize,
+    },
+}
+
+/// What it answers: `rows` for `extra_rows`, `layout` for the others, and
+/// neither for "nothing to do".
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Answer {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rows: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layout: Option<String>,
+}
+
+pub fn answer(to: &dyn Arrangement, request: &Request) -> Answer {
+    let layout = match request {
+        Request::ExtraRows { layout, active } => {
+            return Answer {
+                rows: Some(to.extra_rows(layout, *active)),
+                layout: None,
+            }
+        }
+        Request::Arrange {
+            layout,
+            active,
+            size,
+        } => to.arrange(layout, *active, *size),
+        Request::Undo { layout } => to.undo(layout),
+        Request::Land {
+            layout,
+            active,
+            pane,
+            place,
+        } => to.land(layout, *active, *pane, *place),
+    };
+    Answer { rows: None, layout }
+}
+
+/// [`answer`], from and to JSON. A question a later tmuxy added, which this
+/// crate does not know, is answered with nothing to do.
+pub fn answer_bytes(to: &dyn Arrangement, request: &[u8]) -> Vec<u8> {
+    let answered = serde_json::from_slice(request)
+        .map(|request| answer(to, &request))
+        .unwrap_or_default();
+    serde_json::to_vec(&answered).unwrap_or_default()
+}
+
+/// Makes the crate a layout module: `export_layout!(MyLayout);`.
+///
+/// tmuxy asks `tmuxy_alloc` for room, writes the request there, and calls
+/// `tmuxy_layout` with where it is and its length, which answers with where
+/// its answer is (the high 32 bits) and that one's length (the low 32). Each
+/// question is asked of a fresh instance, so nothing is freed.
+#[macro_export]
+macro_rules! export_layout {
+    ($layout:expr) => {
+        #[no_mangle]
+        pub extern "C" fn tmuxy_alloc(len: u32) -> *mut u8 {
+            Box::leak(vec![0u8; len as usize].into_boxed_slice()).as_mut_ptr()
+        }
+
+        /// # Safety
+        /// `request` is `len` bytes from `tmuxy_alloc`.
+        #[no_mangle]
+        pub unsafe extern "C" fn tmuxy_layout(request: *const u8, len: u32) -> u64 {
+            let request = std::slice::from_raw_parts(request, len as usize);
+            let answer = Box::leak($crate::answer_bytes(&$layout, request).into_boxed_slice());
+            ((answer.as_ptr() as usize as u64) << 32) | answer.len() as u64
+        }
+    };
+}

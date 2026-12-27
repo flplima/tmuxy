@@ -209,7 +209,9 @@ pub struct StateAggregator {
     pub pane_reports: u64,
     /// Windows whose arrangement just dropped, with the one they had: it is
     /// undone on the next step (see `collapsible_layout_commands`).
-    undo_pending: Vec<(WindowId, &'static dyn crate::layout::Arrangement)>,
+    undo_pending: Vec<(WindowId, std::sync::Arc<dyn crate::layout::Arrangement>)>,
+    /// The layouts plugins add (`set_layouts`).
+    layouts: crate::layout::Layouts,
     /// The session's name: the configured one until `%session-changed`
     /// names the client's, then whatever tmux renames it to. Empty follows any.
     session_name: String,
@@ -368,6 +370,7 @@ impl StateAggregator {
             theme_rev: None,
             cell_px: None,
             undo_pending: Vec::new(),
+            layouts: crate::layout::Layouts::default(),
             prev_state: None,
             hidden_panes: hidden_panes::HiddenPanes::default(),
             delta_seq: 0,

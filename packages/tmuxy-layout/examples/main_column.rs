@@ -1,16 +1,13 @@
 //! One main pane and a column beside it: the pane in focus is the main one,
-//! and the rest are stacked on its right. Asked for by the tag's value
-//! ([`MAIN_COLUMN`]) and in no menu.
+//! and the rest are stacked on its right.
 //!
-//! Unlike the stack it moves panes: focusing one of the column trades its
+//! It moves panes: focusing one of the column trades its
 //! place with the main pane's. The sizes a person dragged are kept, since
 //! only a window that is not one pane beside a column is laid out anew.
 
-use super::arrange::leaves;
-use super::{parse, serialize, Arrangement, Node, Shape};
+use tmuxy_layout::{export_layout, parse, serialize, Arrangement, Node};
 
-/// The value of `@tmuxy-collapsible` that asks for this layout.
-pub const MAIN_COLUMN: &str = "main-column";
+export_layout!(MainColumn);
 
 /// The main pane's share of the width when the window is laid out anew.
 const MAIN_PERCENT: u32 = 60;
@@ -19,13 +16,12 @@ const MAIN_PERCENT: u32 = 60;
 pub struct MainColumn;
 
 impl Arrangement for MainColumn {
-    fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<Shape> {
+    fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<String> {
         let mut root = parse(layout)?;
-        let mut listed = Vec::new();
-        leaves(&root, &mut listed);
+        let listed = root.panes();
         let from = listed.iter().position(|pane| *pane == active)?;
         let (cols, rows) = size.unwrap_or((root.w(), root.h()));
-        let mut order = listed.clone();
+        let mut order = listed;
         if has_main_and_column(&root) {
             if from == 0 && size.is_none() {
                 return None;
@@ -37,10 +33,7 @@ impl Arrangement for MainColumn {
             order[..=from].rotate_right(1);
             root = laid_out(&order, cols, rows)?;
         }
-        Some(Shape {
-            layout: serialize(&root),
-            order: (order != listed).then_some(order),
-        })
+        Some(serialize(&root))
     }
 }
 
@@ -124,4 +117,5 @@ fn laid_out(order: &[u32], cols: u32, rows: u32) -> Option<Node> {
 }
 
 #[cfg(test)]
+#[path = "main_column/tests.rs"]
 mod tests;

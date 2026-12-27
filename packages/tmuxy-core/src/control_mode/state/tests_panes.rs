@@ -292,10 +292,9 @@ fn list_windows_name_with_commas_keeps_fields_aligned() {
     // a name like "build, test" stays one field and can't shift
     // window_active/@tmuxy-window-type/floats.
     let name = "build, test";
-    let line = format!(
-        "@7,3,1,tab,,,,,,,,,,,,0,,,,{}",
-        name.replace(',', crate::constants::tmux_formats::COMMA_ESCAPE)
-    );
+    let line = window_row("@7", 3, true, name)
+        .set(WindowColumn::WindowType, "tab")
+        .build();
     let mut agg = StateAggregator::new();
     agg.parse_list_windows_line(&line);
     let w = agg.windows.get("@7").expect("window parsed");

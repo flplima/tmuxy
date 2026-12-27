@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "packages/tmuxy-core",
+    "packages/tmuxy-layout",
     "packages/tmuxy-tauri-app",
     "packages/tmuxy-server",
     "packages/tmuxy-wasm",

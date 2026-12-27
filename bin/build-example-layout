@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Rebuild the example layout module (packages/tmuxy-layout/examples/main_column.rs)
+# into the fixture plugin the tests install. The module is checked in, so a
+# test run needs no wasm toolchain; `plugins/tests_layouts.rs` fails when it
+# no longer answers as its source does.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+out=tests/fixtures/plugins/e2e-layout/main-column.wasm
+target=wasm32-unknown-unknown
+# rustup's toolchain, which has the target; another one on PATH may not.
+cargo=cargo
+if command -v rustup >/dev/null; then
+  cargo=$(rustup which cargo)
+  RUSTC=$(rustup which rustc)
+  export RUSTC
+fi
+
+# A panic names its source file: without the paths of whoever built it.
+export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=/tmuxy"
+"$cargo" build -q -p tmuxy-layout --example main_column --target "$target" --release
+built="${CARGO_TARGET_DIR:-target}/$target/release/examples/main_column.wasm"
+if grep -aqF "$HOME" "$built"; then
+  echo "$built names $HOME" >&2
+  exit 1
+fi
+mkdir -p "$(dirname "$out")"
+install -m 644 "$built" "$out"
+echo "$out: $(wc -c <"$out") bytes"

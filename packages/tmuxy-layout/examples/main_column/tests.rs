@@ -4,9 +4,7 @@ use proptest::prelude::*;
 const SHAPED: &str = "0000,80x24,0,0{50x24,0,0,1,29x24,51,0[29x10,51,0,2,29x13,51,11,3]}";
 
 fn panes(layout: &str) -> Vec<u32> {
-    let mut out = Vec::new();
-    leaves(&parse(layout).expect("parses"), &mut out);
-    out
+    parse(layout).expect("parses").panes()
 }
 
 /// The layout's cells without their panes, as `select-layout` reads them.
@@ -20,9 +18,8 @@ fn cells(layout: &str) -> String {
 fn focusing_a_pane_of_the_column_trades_places_with_the_main_one_and_keeps_every_cell() {
     assert_eq!(MainColumn.arrange(SHAPED, 1, None), None);
     let shape = MainColumn.arrange(SHAPED, 3, None).expect("a new shape");
-    assert_eq!(shape.order, Some(vec![3, 2, 1]));
-    assert_eq!(panes(&shape.layout), vec![3, 2, 1]);
-    assert_eq!(cells(&shape.layout), cells(SHAPED));
+    assert_eq!(panes(&shape), vec![3, 2, 1]);
+    assert_eq!(cells(&shape), cells(SHAPED));
 }
 
 #[test]
@@ -30,8 +27,8 @@ fn a_resize_keeps_the_shape_and_moves_no_pane() {
     let shape = MainColumn
         .arrange(SHAPED, 1, Some((160, 48)))
         .expect("fitted");
-    assert_eq!(shape.order, None);
-    let root = parse(&shape.layout).expect("parses");
+    assert_eq!(panes(&shape), panes(SHAPED));
+    let root = parse(&shape).expect("parses");
     assert_eq!((root.w(), root.h()), (160, 48));
     assert!(has_main_and_column(&root));
 }
@@ -41,8 +38,8 @@ fn a_resize_keeps_the_shape_and_moves_no_pane() {
 fn a_column_left_without_its_main_pane_is_laid_out_anew_around_the_active_one() {
     let left = "0000,80x24,0,0[80x10,0,0,2,80x13,0,11,3]";
     let shape = MainColumn.arrange(left, 3, None).expect("a new shape");
-    assert_eq!(shape.order, Some(vec![3, 2]));
-    assert!(has_main_and_column(&parse(&shape.layout).expect("parses")));
+    assert_eq!(panes(&shape), vec![3, 2]);
+    assert!(has_main_and_column(&parse(&shape).expect("parses")));
     assert_eq!(MainColumn.arrange("0000,80x24,0,0,1", 1, None), None);
 }
 
@@ -68,9 +65,9 @@ proptest! {
         let shape = MainColumn.arrange(&layout, active, None);
         prop_assert_eq!(shape.is_none(), active == 0);
         if let Some(shape) = shape {
-            let mut now = panes(&shape.layout);
+            let mut now = panes(&shape);
             prop_assert_eq!(now[0], active);
-            prop_assert_eq!(MainColumn.arrange(&shape.layout, active, None), None);
+            prop_assert_eq!(MainColumn.arrange(&shape, active, None), None);
             now.sort_unstable();
             prop_assert_eq!(now, order);
         }

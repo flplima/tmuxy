@@ -23,6 +23,7 @@ pub mod index;
 pub mod inventory;
 pub mod invoke;
 pub mod keys;
+pub mod layouts;
 pub mod links;
 pub mod lockfile;
 pub mod log;

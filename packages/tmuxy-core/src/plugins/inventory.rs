@@ -15,11 +15,12 @@
 use base64::Engine;
 use serde::Serialize;
 
+use super::layouts::MAX_MODULE_BYTES;
 use super::manifest::{GuardEvent, LinkMatch};
 use super::registry::Registry;
 use super::{PluginError, Result};
 use crate::constants::tmux_options::{PLUGINS, PLUGINS_REV};
-use crate::paths::Layout;
+use crate::paths::Layout as Dirs;
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Plugin {
@@ -37,6 +38,18 @@ pub struct Plugin {
     /// app asks the server (`run_close_guards`) only before one of those.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub guards: Vec<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub layouts: Vec<Layout>,
+}
+
+/// A `[[layouts]]` entry.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Layout {
+    /// What `@tmuxy-layout` asks for it by, without the plugin's name.
+    pub id: String,
+    pub title: String,
+    /// Changes when the module does, so a new build is read again.
+    pub digest: String,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -86,6 +99,16 @@ pub fn build(registry: &Registry) -> Vec<Plugin> {
                 .filter(|event| p.manifest.guards.iter().any(|g| g.on == *event))
                 .map(GuardEvent::as_str)
                 .collect(),
+            layouts: p
+                .manifest
+                .layouts
+                .iter()
+                .map(|l| Layout {
+                    id: l.id.clone(),
+                    title: l.title.clone(),
+                    digest: digest(&p.root.join(&l.file)),
+                })
+                .collect(),
         })
         .collect()
 }
@@ -99,6 +122,17 @@ pub fn encode(plugins: &[Plugin]) -> (String, String) {
     (b64, format!("{:016x}", fnv1a(json.as_bytes())))
 }
 
+/// A hash of a module's bytes; empty when it cannot be a layout's
+/// (`layouts::load` says why in the plugin's log).
+fn digest(module: &std::path::Path) -> String {
+    let small = std::fs::metadata(module).is_ok_and(|m| m.len() <= MAX_MODULE_BYTES);
+    small
+        .then(|| std::fs::read(module).ok())
+        .flatten()
+        .map(|bytes| format!("{:016x}", fnv1a(&bytes)))
+        .unwrap_or_default()
+}
+
 fn fnv1a(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325, |hash, b| {
         (hash ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3)
@@ -108,7 +142,7 @@ fn fnv1a(bytes: &[u8]) -> u64 {
 /// The tmux commands that publish the inventory, as argv. A lockfile that
 /// does not load is an error, not an empty inventory: publishing one would
 /// take every plugin out of every client's menus.
-fn argv(dirs: &Layout) -> Result<[Vec<String>; 2]> {
+fn argv(dirs: &Dirs) -> Result<[Vec<String>; 2]> {
     let (b64, rev) = encode(&build(&Registry::load(dirs)?));
     let set = |option: &str, value: String| {
         vec!["set-option".to_string(), "-g".into(), option.into(), value]
@@ -117,7 +151,7 @@ fn argv(dirs: &Layout) -> Result<[Vec<String>; 2]> {
 }
 
 /// [`argv`] as control-mode lines, for the monitor.
-pub fn commands(dirs: &Layout) -> Result<Vec<String>> {
+pub fn commands(dirs: &Dirs) -> Result<Vec<String>> {
     Ok(argv(dirs)?
         .iter()
         .map(|a| crate::argv::control_line(a))
@@ -126,7 +160,7 @@ pub fn commands(dirs: &Layout) -> Result<Vec<String>> {
 
 /// Publish from a CLI verb, inside `tmux run-shell` (`run_shell`). No server on
 /// the socket is no error: the next monitor to attach publishes it.
-pub fn publish(dirs: &Layout) -> Result<()> {
+pub fn publish(dirs: &Dirs) -> Result<()> {
     let [option, rev] = argv(dirs)?;
     let mut line = option;
     line.push(";".into());

@@ -26,8 +26,10 @@ pub struct WindowState {
     pub sidebar_rows: Option<u32>,
     /// Only the active pane's first-level row is expanded (@tmuxy-collapsible).
     pub collapsible: bool,
-    /// What keeps this window's panes in shape, named by the same tag.
-    pub arrangement: Option<&'static dyn crate::layout::Arrangement>,
+    /// `@tmuxy-layout`: the plugin layout asked for, installed or not.
+    pub layout_tag: Option<String>,
+    /// What keeps this window's panes in shape, named by those two tags.
+    pub arrangement: Option<std::sync::Arc<dyn crate::layout::Arrangement>>,
 
     /// Parent window ID for float / backdrop (@tmuxy-float-parent).
     pub float_parent: Option<WindowId>,
@@ -82,6 +84,7 @@ impl WindowState {
             float_minimized: false,
             sidebar_rows: None,
             collapsible: false,
+            layout_tag: None,
             arrangement: None,
             float_parent: None,
             float_width: None,

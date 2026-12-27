@@ -134,7 +134,7 @@ Commands:
   next          Next tab
   prev          Previous tab
   rename        Rename current tab <name>
-  layout        Change pane layout [next|even-h|even-v|main-h|main-v|tiled]
+  layout        Change pane layout [next|even-h|even-v|main-h|main-v|tiled|<plugin>.<layout>|off]
 ```
 
 ### `tmuxy tab list`
@@ -186,6 +186,12 @@ Usage: tmuxy tab rename [--] <name>
 
 ```text
 Usage: tmuxy tab layout [next|even-h|even-v|main-h|main-v|tiled]
+       tmuxy tab layout <plugin>.<layout>
+       tmuxy tab layout off
+
+The first form arranges the panes once. A plugin's layout keeps arranging
+them as the focus moves and panes come and go, until `off`. `tmuxy plugin
+list` shows the layouts there are.
 ```
 
 ## `tmuxy session`
