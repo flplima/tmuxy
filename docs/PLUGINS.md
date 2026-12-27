@@ -218,7 +218,7 @@ included, so the gate lists it. When its plugin goes, a page using it falls
 back to the default theme.
 
 **Layouts.** A layout keeps a tab's panes in shape as the focus moves and
-panes come and go. It is a WebAssembly module that is given the tab's layout
+panes come and go, and says how they are drawn and dragged. It is a WebAssembly module that is given the tab's layout
 and answers with another: unlike a command it can reach nothing, and one that
 breaks is turned off with the reason in `tmuxy plugin log`
 ([PLUGIN-API-LAYOUTS.md](PLUGIN-API-LAYOUTS.md)).

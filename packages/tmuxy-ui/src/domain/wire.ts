@@ -8,6 +8,7 @@
 
 import { Schema } from 'effect';
 import { GroupId, PaneId, WindowId } from './ids';
+import { Drawing } from './wireDrawing';
 import { PaneContent, SparseContent } from './wireCells';
 import { CHROME_WINDOW_TYPES } from './tmuxyConstants.gen';
 
@@ -123,6 +124,7 @@ const WINDOW_TAGS = {
   zoomed: Schema.optional(Schema.Boolean),
   active_pane_id: OptionalNull(PaneId),
   pane_tree: OptionalNull(PaneTree),
+  drawing: OptionalNull(Drawing),
 };
 
 export const WireWindow = Schema.Struct({

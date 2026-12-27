@@ -438,9 +438,10 @@ export function predictKillPane(
   if (!paneId || isPlaceholderId(paneId)) return null;
   const doomed = snapshot.panes.find((p) => p.tmuxId === paneId);
   if (!doomed) return null;
-  // A stack folds its rows again at a new height after a close (tmuxy-core),
-  // which no neighbour taking the room foretells: the close waits for it.
-  if (snapshot.windows.find((w) => w.id === doomed.windowId)?.collapsible) return null;
+  // A layout puts the tab in shape again after a close (tmuxy-core), which
+  // no neighbour taking the room foretells: the close waits for it.
+  const window = snapshot.windows.find((w) => w.id === doomed.windowId);
+  if (window?.collapsible || window?.drawing) return null;
 
   const siblings = snapshot.panes.filter(
     (p) => p.windowId === doomed.windowId && p.tmuxId !== paneId,

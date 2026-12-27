@@ -5,6 +5,7 @@ import {
   selectShiftJoinTarget,
   selectShiftLeave,
 } from '../machines/selectors/layout';
+import { selectPaneLifts } from '../machines/selectors/panesAndSidebars';
 import { useAppSelector, useAppSend, usePane, usePaneGroup } from '../machines/appHooks';
 import { PaneContextMenu } from './PaneContextMenu';
 import { PaneTab, PaneTabGhost } from './PaneTab';
@@ -82,6 +83,7 @@ export function PaneHeader({
   const { groupPanes, activePaneId } = usePaneGroup(paneId);
   const groupDrop = useAppSelector(selectGroupDrop);
   const draggedPaneId = useAppSelector(selectDraggedPaneId);
+  const lifts = useAppSelector((c) => selectPaneLifts(c, paneId));
   const { joining, leavingId } = useShiftDragTabs(paneId);
   const tabsRef = useRef<HTMLDivElement>(null);
   const pendingDragRef = useRef<{ x: number; y: number } | null>(null);
@@ -203,11 +205,11 @@ export function PaneHeader({
 
     // Pressing a pane's title bar takes the pane, as pressing its body does, so
     // moving or renaming it needs no click inside. A group's tabs keep their own handler.
-    // A stack's folded card is taken on the click alone: opened on the press,
-    // it would be the open row, not a card, by the time it is dragged.
+    // A pane its layout lifts (a stack's folded card) is taken on the click
+    // alone: a layout that moves the pane in focus would have moved it, or
+    // opened the card, by the time it is dragged.
     const takes = !target.closest('.pane-tab');
-    const folded = !!target.closest('.pane-stack-card');
-    if (takes && !folded) {
+    if (takes && !lifts) {
       send({ type: 'SELECT_PANE', paneId: tmuxId });
     }
     if (isFloat) return;
@@ -244,7 +246,7 @@ export function PaneHeader({
     };
 
     const handleMouseUp = () => {
-      if (takes && folded && pendingDragRef.current) send({ type: 'SELECT_PANE', paneId: tmuxId });
+      if (takes && lifts && pendingDragRef.current) send({ type: 'SELECT_PANE', paneId: tmuxId });
       pendingDragRef.current = null;
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);

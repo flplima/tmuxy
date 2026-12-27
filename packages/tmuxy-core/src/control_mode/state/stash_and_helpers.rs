@@ -279,7 +279,10 @@ impl StateAggregator {
             .windows
             .values()
             .filter(|w| !held.contains(&w.id))
-            .map(|w| w.to_tmux_window())
+            .map(|w| TmuxWindow {
+                drawing: self.drawing(&w.id),
+                ..w.to_tmux_window()
+            })
             .collect();
 
         // The grid's size is the ACTIVE window's extent, what the client sizes

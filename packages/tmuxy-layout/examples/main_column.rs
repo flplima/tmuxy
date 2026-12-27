@@ -1,16 +1,24 @@
 //! One main pane and a column beside it: the pane in focus is the main one,
 //! and the rest are stacked on its right.
 //!
+//! The column's panes are drawn fainter, and one of them dragged goes between
+//! two others.
+//!
 //! It moves panes: focusing one of the column trades its
 //! place with the main pane's. The sizes a person dragged are kept, since
 //! only a window that is not one pane beside a column is laid out anew.
 
-use tmuxy_layout::{export_layout, parse, serialize, Arrangement, Node};
+use tmuxy_layout::{
+    export_layout, parse, serialize, Arrangement, Cells, Drag, Drawing, Edge, Look, Node, Slot,
+};
 
 export_layout!(MainColumn);
 
 /// The main pane's share of the width when the window is laid out anew.
 const MAIN_PERCENT: u32 = 60;
+
+/// How strongly a pane of the column is drawn.
+const COLUMN_OPACITY: f64 = 0.8;
 
 #[derive(Debug)]
 pub struct MainColumn;
@@ -35,6 +43,116 @@ impl Arrangement for MainColumn {
         }
         Some(serialize(&root))
     }
+
+    /// A slot over the upper half of each pane of the column, before it, and
+    /// one over the lower half of the last, after it. The others' lower
+    /// halves belong to the next one's slot.
+    fn draw(&self, layout: &str, _active: u32) -> Option<Drawing> {
+        let root = parse(layout)?;
+        let column = column_of(&root)?;
+        let faint = Look {
+            opacity: Some(COLUMN_OPACITY),
+            ..Look::default()
+        };
+        let looks = column.iter().map(|(pane, _)| (*pane, faint.clone()));
+        let middle = |cells: &Cells| cells.y + cells.height / 2.0;
+        let mut slots = Vec::new();
+        let mut from = column.first()?.1.y;
+        for (place, (pane, cells)) in (0u32..).zip(&column) {
+            let height = middle(cells) - from;
+            slots.push(slot(
+                place,
+                *pane,
+                Edge::Top,
+                Cells {
+                    y: from,
+                    height,
+                    ..*cells
+                },
+            ));
+            from = middle(cells);
+        }
+        let (last, cells) = column.last()?;
+        let height = cells.y + cells.height - from;
+        let end = u32::try_from(column.len()).ok()?;
+        slots.push(slot(
+            end,
+            *last,
+            Edge::Bottom,
+            Cells {
+                y: from,
+                height,
+                ..*cells
+            },
+        ));
+        let drags = (0u32..).zip(&column).map(|(at, (pane, _))| Drag {
+            panes: vec![*pane],
+            not: vec![at, at + 1],
+        });
+        Some(Drawing {
+            looks: looks.collect(),
+            drags: drags.collect(),
+            slots,
+            ..Drawing::default()
+        })
+    }
+
+    /// A pane of the column put before the one now at `place`, every cell
+    /// where it was.
+    fn land(&self, layout: &str, _active: u32, pane: u32, place: usize) -> Option<String> {
+        let mut root = parse(layout)?;
+        let column = column_of(&root)?;
+        let from = column.iter().position(|(p, _)| *p == pane)?;
+        let to = if place > from { place - 1 } else { place };
+        if to == from || to >= column.len() {
+            return None;
+        }
+        // The first is the main pane, which stays.
+        let mut order = root.panes();
+        let moved = order.remove(from + 1);
+        order.insert(to + 1, moved);
+        rename(&mut root, &mut order.into_iter());
+        Some(serialize(&root))
+    }
+}
+
+fn slot(place: u32, pane: u32, edge: Edge, over: Cells) -> Slot {
+    Slot {
+        place,
+        over,
+        along: vec![pane],
+        edge,
+    }
+}
+
+/// The column's panes, top to bottom, and the cells each is drawn on, its
+/// header included. None when the window is not one pane beside a column.
+fn column_of(root: &Node) -> Option<Vec<(u32, Cells)>> {
+    if !has_main_and_column(root) {
+        return None;
+    }
+    let Node::Split { children, .. } = root else {
+        return None;
+    };
+    let rows = match children.get(1)? {
+        Node::Split { children, .. } => children.as_slice(),
+        leaf => std::slice::from_ref(leaf),
+    };
+    let drawn = |row: &Node| match row {
+        Node::Leaf { w, h, x, y, pane } => {
+            // The header is on the border above, or a top pane's own first row.
+            let top = y.saturating_sub(1);
+            let cells = Cells {
+                x: f64::from(*x),
+                y: f64::from(top),
+                width: f64::from(*w),
+                height: f64::from(y + h - top),
+            };
+            Some((*pane, cells))
+        }
+        Node::Split { .. } => None,
+    };
+    rows.iter().map(drawn).collect()
 }
 
 /// Whether the window is one pane on the left and one column of panes.

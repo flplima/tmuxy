@@ -17,6 +17,7 @@ const {
   splitPaneKeyboard,
   waitForPaneCount,
   waitForCondition,
+  waitForLayoutSettled,
   typeInTerminal,
   pressEnter,
   tmuxRunAsOperator,
@@ -35,6 +36,7 @@ const drawn = (page) =>
       const { left, top, width, height } = el.getBoundingClientRect();
       return {
         id: el.dataset.paneId,
+        opacity: Number(getComputedStyle(el.querySelector('.pane-wrapper')).opacity),
         active: el.dataset.paneId === active,
         left,
         top,
@@ -71,7 +73,7 @@ describeE2E("Scenario: a tab arranged by a plugin's layout", {}, (ctx) => {
     fs.rmSync(pluginDir, { recursive: true, force: true });
   }, ctx.hookTimeout);
 
-  test('tmuxy tab layout asks for it → the focused pane is drawn beside a column of the others → a click on one of those trades their places → a broken build leaves the tab in use and its log says why', async () => {
+  test('tmuxy tab layout asks for it → the focused pane is drawn beside a column of the others → a click on one of those trades their places → one dragged over the other in the column → a broken build leaves the tab in use and its log says why', async () => {
     const { page } = ctx;
     await ctx.setupPage();
     await waitForShellPrompt(page);
@@ -99,6 +101,42 @@ describeE2E("Scenario: a tab arranged by a plugin's layout", {}, (ctx) => {
     const second = (await drawn(page)).find((p) => !p.active).id;
     await page.click(`.pane-layout-item[data-pane-id="${second}"] .terminal-content`);
     await mainIs(second, 'the pane clicked in the column as the main one');
+
+    // Its column is drawn fainter, and one of its panes dragged onto the top
+    // of the other goes over it, the main one still the main one.
+    const column = async () =>
+      (await drawn(page)).filter((p) => !p.active).sort((a, b) => a.top - b.top);
+    await waitForCondition(
+      page,
+      async () => (await column()).every((p) => p.opacity === 0.8),
+      5000,
+      async () => `the column drawn fainter (${JSON.stringify(await drawn(page))})`,
+    );
+    await waitForLayoutSettled(page);
+    const [upper, lower] = await column();
+    const head = await page
+      .locator(`[data-pane-id="${lower.id}"] .pane-header`)
+      .first()
+      .boundingBox();
+    await page.mouse.move(head.x + head.width / 2, head.y + head.height / 2);
+    await page.mouse.down();
+    await waitForCondition(
+      page,
+      async () => {
+        await page.mouse.move(upper.left + 60, upper.top + 20, { steps: 4 });
+        return page.evaluate(() => document.querySelector('.pane-drop-line') !== null);
+      },
+      10000,
+      'the line over the upper pane',
+    );
+    await page.mouse.up();
+    await waitForCondition(
+      page,
+      async () => (await column())[0].id === lower.id,
+      15000,
+      async () => `the dragged pane over the other (${JSON.stringify(await drawn(page))})`,
+    );
+    await mainIs(second, 'the main pane, which the drag left');
 
     // A build that is no module, read when the plugin is linked again.
     fs.writeFileSync(path.join(pluginDir, 'main-column.wasm'), 'not a module');

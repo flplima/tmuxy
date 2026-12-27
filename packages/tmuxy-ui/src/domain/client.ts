@@ -7,6 +7,7 @@
 import { Schema } from 'effect';
 import { GroupId, PaneId, WindowId, paneNumber } from './ids';
 import { PaneTree, WindowType, type ServerState } from './wire';
+import { Drawing } from './wireDrawing';
 import { PaneContent } from './wireCells';
 import type { PaneLook } from './paneLook';
 
@@ -217,6 +218,8 @@ export const TmuxWindow = Schema.mutable(
     zoomed: Schema.optional(Schema.Boolean),
     /** Absent until tmux reports a layout. */
     paneTree: optionalFrom('pane_tree', Schema.NullOr(PaneTree)),
+    /** How its plugin layout has it drawn; absent or null, as tmux has it. */
+    drawing: Schema.optional(Schema.NullOr(Drawing)),
   }),
 );
 export type TmuxWindow = Schema.Schema.Type<typeof TmuxWindow>;

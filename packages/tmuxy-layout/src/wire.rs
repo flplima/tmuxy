@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::Arrangement;
+use crate::{Arrangement, Drawing};
 
 /// A question for a layout, as [`Arrangement`]'s methods ask it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -22,6 +22,10 @@ pub enum Request {
     Undo {
         layout: String,
     },
+    Draw {
+        layout: String,
+        active: u32,
+    },
     Land {
         layout: String,
         active: u32,
@@ -30,14 +34,16 @@ pub enum Request {
     },
 }
 
-/// What it answers: `rows` for `extra_rows`, `layout` for the others, and
-/// neither for "nothing to do".
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// What it answers: `rows` for `extra_rows`, `drawing` for `draw`, `layout`
+/// for the others, and none for "nothing to do".
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Answer {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rows: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layout: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawing: Option<Drawing>,
 }
 
 pub fn answer(to: &dyn Arrangement, request: &Request) -> Answer {
@@ -45,7 +51,13 @@ pub fn answer(to: &dyn Arrangement, request: &Request) -> Answer {
         Request::ExtraRows { layout, active } => {
             return Answer {
                 rows: Some(to.extra_rows(layout, *active)),
-                layout: None,
+                ..Answer::default()
+            }
+        }
+        Request::Draw { layout, active } => {
+            return Answer {
+                drawing: to.draw(layout, *active),
+                ..Answer::default()
             }
         }
         Request::Arrange {
@@ -61,7 +73,10 @@ pub fn answer(to: &dyn Arrangement, request: &Request) -> Answer {
             place,
         } => to.land(layout, *active, *pane, *place),
     };
-    Answer { rows: None, layout }
+    Answer {
+        layout,
+        ..Answer::default()
+    }
 }
 
 /// [`answer`], from and to JSON. A question a later tmuxy added, which this

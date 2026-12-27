@@ -98,6 +98,57 @@ fn a_layout_that_breaks_is_off_after_one_line_in_the_log() {
 }
 
 #[test]
+fn a_drawing_that_leaves_the_grid_or_names_another_pane_turns_the_layout_off() {
+    let slot = |over: &str, along: &str| {
+        format!(r#"{{"slots":[{{"place":0,"over":{over},"along":{along},"edge":"top"}}]}}"#)
+    };
+    let cells = r#"{"x":0,"y":0,"width":80,"height":2}"#;
+    let wide = r#"{"x":1,"y":0,"width":80,"height":2}"#;
+    for (drawing, why) in [
+        (r#"{"looks":{"1":{"opacity":7}}}"#.to_string(), "pane 1 off"),
+        (
+            r#"{"looks":{"1":{"at":{"x":0,"y":-1}}}}"#.into(),
+            "pane 1 off",
+        ),
+        (
+            format!(r#"{{"looks":{{"2":{{"box":{wide}}}}}}}"#),
+            "pane 2 off",
+        ),
+        (
+            r#"{"looks":{"2":{"inset":{"left":9000}}}}"#.into(),
+            "pane 2 off",
+        ),
+        (r#"{"looks":{"9":{}}}"#.into(), "pane 9, which"),
+        (r#"{"drags":[{"panes":[9]}]}"#.into(), "pane 9, which"),
+        (slot(wide, "[1]"), "slot 0 is not on the grid"),
+        (slot(cells, "[]"), "slot 0 is not on the grid"),
+        (slot(cells, "[9]"), "pane 9, which"),
+        (
+            r#"{"motion":{"ms":60000,"curve":[0,0,1,1]}}"#.into(),
+            "its motion",
+        ),
+        (
+            r#"{"motion":{"ms":100,"curve":[2,0,1,1]}}"#.into(),
+            "its motion",
+        ),
+    ] {
+        let (layout, said) = layout(&answers(&format!(r#"{{"drawing":{drawing}}}"#)));
+        assert_eq!(layout.draw(TWO, 1), None, "{drawing}");
+        let said = said.lock().unwrap();
+        assert!(
+            said.len() == 1 && said[0].contains(why),
+            "{drawing}: {said:?}"
+        );
+    }
+    let (layout, said) = layout(&answers(&format!(
+        r#"{{"drawing":{{"looks":{{"1":{{"box":{cells},"card":true}}}}}}}}"#
+    )));
+    let drawn = layout.draw(TWO, 1).expect("a drawing");
+    assert!(drawn.looks[&1].card);
+    assert!(said.lock().unwrap().is_empty());
+}
+
+#[test]
 fn a_window_is_made_only_so_much_taller() {
     let (ok, _) = layout(&answers(r#"{"rows":6}"#));
     assert_eq!(ok.extra_rows(TWO, 1), 6);
@@ -194,6 +245,14 @@ proptest! {
             module.arrange(&layout, active, size),
             source.arrange(&layout, active, size)
         );
+        let shaped = source.arrange(&layout, active, None).unwrap_or(layout);
+        prop_assert_eq!(module.draw(&shaped, active), source.draw(&shaped, active));
+        for place in 0..count as usize {
+            prop_assert_eq!(
+                module.land(&shaped, active, 1, place),
+                source.land(&shaped, active, 1, place)
+            );
+        }
         prop_assert!(said.lock().unwrap().is_empty(), "{:?}", said.lock().unwrap());
     }
 }

@@ -326,6 +326,11 @@ pub struct TmuxWindow {
     /// drag moves. Absent until tmux has reported a layout.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pane_tree: Option<layout::PaneTree>,
+    /// How the layout `@tmuxy-layout` names draws the window and has its
+    /// panes dragged (`plugins/layouts.rs`). Absent when it is drawn as tmux
+    /// has it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawing: Option<tmuxy_layout::Drawing>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

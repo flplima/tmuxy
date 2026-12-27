@@ -130,6 +130,7 @@ impl WindowState {
             zoomed: self.zoomed,
             active_pane_id: self.active_pane_id.clone(),
             pane_tree: self.pane_tree.clone(),
+            drawing: None,
         }
     }
 }

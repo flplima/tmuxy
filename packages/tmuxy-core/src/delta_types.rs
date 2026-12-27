@@ -181,6 +181,8 @@ pub struct WindowDelta {
     pub active_pane_id: Option<Option<PaneId>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pane_tree: Option<Option<layout::PaneTree>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub drawing: Option<Option<tmuxy_layout::Drawing>>,
 }
 
 impl WindowDelta {

@@ -126,6 +126,63 @@
         "active": true,
         "active_pane_id": "%2",
         "collapsible": true,
+        "drawing": {
+          "drags": [
+            {
+              "not": [
+                0,
+                1
+              ],
+              "panes": [
+                2
+              ]
+            }
+          ],
+          "looks": {
+            "2": {
+              "at": {
+                "x": 1.0,
+                "y": 2.0
+              },
+              "box": {
+                "height": 1.5,
+                "width": 40.0,
+                "x": 0.0,
+                "y": 0.5
+              },
+              "card": true,
+              "inset": {
+                "left": 12.0,
+                "right": 0.0
+              },
+              "opacity": 0.8
+            }
+          },
+          "motion": {
+            "curve": [
+              0.2,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "ms": 150
+          },
+          "slots": [
+            {
+              "along": [
+                2
+              ],
+              "edge": "bottom",
+              "over": {
+                "height": 1.5,
+                "width": 40.0,
+                "x": 0.0,
+                "y": 0.5
+              },
+              "place": 2
+            }
+          ]
+        },
         "id": "@1",
         "index": 0,
         "name": "main",
