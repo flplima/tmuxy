@@ -7,7 +7,6 @@ describe('viewOnly', () => {
     const server = vi.fn().mockResolvedValue('from the server');
     for (const call of [
       backendCall('run_tmux_command', { command: 'killp -t %1' }),
-      backendCall('set_client_size', { cols: 20, rows: 5 }),
       backendCall('set_theme', { name: 'gruvbox' }),
       backendCall('detach_client', {}),
     ]) {
@@ -16,10 +15,13 @@ describe('viewOnly', () => {
     expect(server).not.toHaveBeenCalled();
   });
 
-  it('reads the state without reporting a viewport', async () => {
-    const server = vi.fn().mockResolvedValue('from the server');
-    const call = backendCall('get_initial_state', { cols: 20, rows: 5 });
-    await expect(viewOnly(server)(call)).resolves.toBe('from the server');
-    expect(server.mock.calls[0][0]).toEqual({ cmd: 'get_initial_state', args: {} });
-  });
+  it.each(['get_initial_state', 'set_client_size'] as const)(
+    'asks for 80x24 with %s, whatever the app measured',
+    async (cmd) => {
+      const server = vi.fn().mockResolvedValue('from the server');
+      const call = backendCall(cmd, { cols: 200, rows: 50 });
+      await expect(viewOnly(server)(call)).resolves.toBe('from the server');
+      expect(server.mock.calls[0][0]).toEqual({ cmd, args: { cols: 80, rows: 24 } });
+    },
+  );
 });

@@ -3,14 +3,18 @@
  * and everything else is answered here as done. So the app can run as it is
  * and still change nothing, whatever it sends by itself.
  *
- * The viewport is left out too: under the default size policy a watch that
- * reported one would shrink the session for every other client.
+ * The one thing it asks for is its size, a phone's 80x24 whatever the app
+ * measured: the app is laid out to fit the session, so what it measures is
+ * only the size the session already has.
  */
 import { Effect, Layer } from 'effect';
-import type { BackendCall, CommandName } from '../../domain/backendCalls';
+import { backendCall, type CommandName } from '../../domain/backendCalls';
+import { PHONE_COLS, PHONE_ROWS } from '../../infra/dom/phoneLayout';
 import { HttpAdapter } from '../../infra/transport/drivers/HttpAdapter';
 import { makeSequencedTransport } from '../../infra/transport/stateFeed';
 import { TmuxTransport } from '../../infra/transport/TmuxTransport';
+
+const WATCH_GRID = { cols: PHONE_COLS, rows: PHONE_ROWS };
 
 const READS: ReadonlySet<CommandName> = new Set<CommandName>([
   'query_tmux',
@@ -31,8 +35,8 @@ type Send = HttpAdapter['send'];
 
 export function viewOnly(send: Send): Send {
   return (call, actionId, ordered) => {
-    if (call.cmd === 'get_initial_state') {
-      return send({ ...call, args: {} } as unknown as BackendCall, actionId, ordered);
+    if (call.cmd === 'get_initial_state' || call.cmd === 'set_client_size') {
+      return send(backendCall(call.cmd, WATCH_GRID), actionId, ordered);
     }
     return READS.has(call.cmd) ? send(call, actionId, ordered) : Promise.resolve(null);
   };

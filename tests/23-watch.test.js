@@ -1,12 +1,19 @@
 /**
  * The watch page: an Apple Watch opening the app gets `watch.html`, the app
  * itself shrunk to the watch's screen: the tabs, the active tab's panes and
- * the status line. It only looks. The session keeps its size, and no tap or key
- * on it does anything. The viewport is an Apple Watch's (46mm), and what is
+ * the status line. It asks for 80x24, as a phone does, and only looks: no tap or
+ * key on it does anything. The viewport is an Apple Watch's (46mm), and what is
  * checked is inside it.
  */
 
-const { describeE2E, waitForCondition, settled, TMUXY_URL, TMUXY_CLI } = require('./helpers');
+const {
+  describeE2E,
+  waitForCondition,
+  waitUntil,
+  settled,
+  TMUXY_URL,
+  TMUXY_CLI,
+} = require('./helpers');
 
 const SCREEN = { width: 208, height: 186 };
 
@@ -51,13 +58,15 @@ async function typeLine(page, text) {
 const activeTab = (page) => page.evaluate(() => window.app.view().activeTabId);
 
 describeE2E('Scenario: the watch page', {}, (ctx) => {
-  test('a watch is sent to the app in small, follows it, takes no tap or key, and leaves the session its size', async () => {
+  test('a watch is sent to the app in small at 80x24, follows it, takes no tap or key, and hands the size back', async () => {
     await ctx.setupTwoPanes('vertical');
     const { page } = ctx;
     await typeLine(page, 'echo seen-$((6*7))');
-    const paneSizes = async () =>
-      (await ctx.session.getPaneInfo()).map(({ id, width, height }) => ({ id, width, height }));
-    const sizes = await settled(paneSizes, { what: 'the sizes of the two panes' });
+    const tabSize = async () => {
+      const { width, height } = (await ctx.session.getWindowInfo()).find((w) => w.active);
+      return { cols: width, rows: height };
+    };
+    const before = await settled(tabSize, { what: 'the size of the tab' });
 
     const context = await ctx.browser.newContext({
       viewport: SCREEN,
@@ -85,7 +94,9 @@ describeE2E('Scenario: the watch page', {}, (ctx) => {
         10000,
         'the text of the pane',
       );
-      await expect(settled(paneSizes)).resolves.toEqual(sizes);
+      const small = await settled(tabSize, { what: 'the size of the tab with the watch' });
+      expect(small).toEqual({ cols: 80, rows: 24 });
+      expect(before.cols).toBeGreaterThan(small.cols);
 
       // A new tab on the desktop is the one the watch shows.
       await typeLine(page, `${TMUXY_CLI} tab create watch-two`);
@@ -103,5 +114,8 @@ describeE2E('Scenario: the watch page', {}, (ctx) => {
     } finally {
       await context.close();
     }
+    await waitUntil(async () => (await tabSize()).cols === before.cols, {
+      what: 'the size handed back once the watch is gone',
+    });
   });
 });

@@ -17,9 +17,9 @@ Two browsers cannot use the app as it is, and get a page of their own.
 
 `tmuxy-ui/src/devices/watch/`: the app itself, built with it, so what a watch shows is what the web app shows. Only the sidebars are left out. It follows the session: its active tab, its panes, its theme.
 
-**It only looks.** The root is `inert`, so no tap or key reaches the app. The app also sends commands by itself, so its transport (`viewOnlyTransport.ts`) passes on only what reads and answers the rest as done. The viewport is one of the things held back: under the default `smallest` policy a watch would shrink the session for everyone. With no other client connected, the server's attach alone puts the session at 200×50, as for any client that reports no size; the next client to report one sizes it again.
+**It only looks.** The root is `inert`, so no tap or key reaches the app. The app also sends commands by itself, so its transport (`viewOnlyTransport.ts`) passes on only what reads and answers the rest as done.
 
-**The size.** The app is laid out at the size its session's grid needs (`FitToSession.tsx`), the page's viewport is set to that width, and the browser shrinks the page to its screen, as it does a page made for a desktop (`fitPage.ts`). The wider the session, the smaller the text.
+**The size.** It asks for 80×24, a phone's grid, whatever its app measures. So under the default `smallest` policy the session is 80×24 for every client while the watch has the page open, and goes back when it leaves. The app is laid out at the size its session's grid needs (`FitToSession.tsx`), the page's viewport is set to that width, and the browser shrinks the page to its screen, as it does a page made for a desktop (`fitPage.ts`). A session some other size (a fixed `@tmuxy-size`, a smaller client) is shrunk to fit all the same.
 
 **The address bar.** The watch's browser hides it while the page scrolls down. A script's smooth scroll counts, an instant one does not, and one of about 40 pixels brings the bar back. So the page starts with a lead worth 80 that is scrolled away as it opens, which leaves the app 186 pixels of height instead of 156. The bar moves the page as it goes, and a change drawn on the way can stop the scroll short, so the page puts its position right once, when both are still. The close button and the clock stay: no page can hide them.
 
