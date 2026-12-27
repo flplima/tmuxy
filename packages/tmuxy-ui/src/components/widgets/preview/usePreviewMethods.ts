@@ -19,6 +19,10 @@ export function usePreviewMethods(
 ) {
   const send = useAppSend();
   const page = doc?.kind === 'html' ? doc : null;
+  const notAPage = doc !== null && doc.kind !== 'html';
+  useEffect(() => {
+    if (notAPage) send({ type: 'SET_PREVIEW_METHODS', paneId, methods: [] });
+  }, [notAPage, send, paneId]);
   useEffect(() => {
     if (!page) return;
     let live = true;

@@ -97,7 +97,7 @@ Who can call, by door:
 | --- | --- | --- | --- |
 | The command line | `tmuxy pane call` ([PLUGIN-API.md](PLUGIN-API.md#the-cli)) | 64 KiB | stdout and the status as exit code |
 | An agent | the MCP tools `pane_methods` and `pane_call` ([MCP.md](MCP.md)) | 64 KiB | status, stdout and stderr |
-| The app | the host commands `pane_methods` and `call_page_method`, with the page's own `tmuxy.call` soon | 16 KiB | nothing on exit 0, else an error saying why |
+| The app | the host commands `pane_methods` and `call_page_method`: the page's own `tmuxy.call`, and a titled method's menu entry and palette row | 16 KiB | nothing on exit 0, else an error saying why |
 
 All three go through one helper in `tmuxy-core` (`packages/tmuxy-core/src/preview/methods.rs`), so the
 checks and the nudge cannot differ. The app's door keeps at most four calls

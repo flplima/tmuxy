@@ -68,6 +68,7 @@ export const previewViewsActions = {
 
   previewViews_methods: assignCtx(({ context, event }) => {
     if (event.type !== 'SET_PREVIEW_METHODS') return {};
+    if (event.methods.length === 0 && !context.previewMethods[event.paneId]) return {};
     const { [event.paneId]: _old, ...others } = context.previewMethods;
     return {
       previewMethods:
