@@ -1,5 +1,5 @@
 //! What `tmuxy plugin check` warns about without failing: a theme that
-//! reaches past the theme contract (docs/PLUGIN-API.md § "Themes"), a
+//! reaches past the theme contract (docs/PLUGIN-API-THEMES.md), a
 //! preset that places another plugin's items without depending on it.
 
 use std::collections::BTreeSet;
@@ -18,7 +18,7 @@ pub(super) fn warnings(dir: &Path, m: &Manifest) -> Vec<String> {
         };
         for (line, what) in selector_warnings(&css) {
             out.push(format!(
-                "{}:{line}: `{what}` is not in the theme contract (docs/PLUGIN-API.md); it may change in any release",
+                "{}:{line}: `{what}` is not in the theme contract (docs/PLUGIN-API-THEMES.md); it may change in any release",
                 theme.file
             ));
         }

@@ -1,4 +1,4 @@
-//! The styling surface a theme may rely on (docs/PLUGIN-API.md § "Themes"):
+//! The styling surface a theme may rely on (docs/PLUGIN-API-THEMES.md):
 //! the custom properties it sets and the selectors it may use. Class names
 //! and the DOM are not API; `tmuxy plugin check` warns on a theme that
 //! reaches past this, and fails on nothing.

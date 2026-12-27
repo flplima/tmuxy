@@ -37,11 +37,7 @@ The guide for people who **use** tmuxy is `docs/wiki/`, published to the [GitHub
 
 ## How to Use These Docs
 
-**Before starting work:** Read the docs relevant to the area you're changing. They provide critical context about architecture, constraints, and conventions that aren't obvious from reading code alone.
-
-**After finishing work:** If your changes affect behavior described here, update the relevant docs or flag the misalignment.
-
-**For AI agents:** The project's `AGENTS.md` references these docs and includes rules about reviewing them. Key constraints (e.g., all tmux commands must go through control mode) are documented here because they prevent crashes and data loss.
+**Before and after a task:** read the docs for the area you are changing, and update them when the behavior they describe changes (`AGENTS.md` has the rule). Key constraints, such as every tmux command going through control mode, are written here because they prevent crashes and data loss.
 
 **On the website:** [tmuxy.sh](https://tmuxy.sh) serves every doc here for agents that cannot clone the repository. `/llms.txt` is a small index, one line per user guide and doc; `/docs/<NAME>.md` is one doc; `/llms-full.txt` is all of them, each under its canonical GitHub URL; `/search.json` is one entry per section, to fetch once and filter (the site is static: no query endpoint). `packages/tmuxy-demo/scripts/agent-docs.mjs` builds them with the site, and a link between docs whose anchor names no heading fails the unit tests.
 
@@ -94,9 +90,9 @@ Every file in this directory. A doc that outgrew the size cap (below) continues 
 | --- | --- | --- |
 | [CUSTOMIZATION.md](CUSTOMIZATION.md) | The design for config-driven chrome: items, areas, actions, `when`, the layout layers and `ui.toml` | Changing what a menu, bar, tab, pane header or sidebar holds; adding an area, an item kind or a context key |
 | [CUSTOMIZATION-STATUS.md](CUSTOMIZATION-STATUS.md) | What of it ships today | Before promising a change |
-| [PLUGINS.md](PLUGINS.md) | Plugins: the manifest, the install gate, how an action runs | Writing or installing a plugin |
+| [PLUGINS.md](PLUGINS.md) | Plugins: the manifest, the install gate, how an action runs, with companions [PLUGINS-GUARDS.md](PLUGINS-GUARDS.md) (guards) and [PLUGINS-PAGES.md](PLUGINS-PAGES.md) (pages) | Writing or installing a plugin |
 | [PLUGINS-UI.md](PLUGINS-UI.md) | A plugin's `[ui]` table and presets: its items in the layout, `tmuxy preset` | Adding items or a look from a plugin |
-| [PLUGIN-API.md](PLUGIN-API.md) | The plugin API — the one surface that only grows (a change needs `api = 2`) | Changing anything a plugin can call |
+| [PLUGIN-API.md](PLUGIN-API.md) | The plugin API — the one surface that only grows (a change needs `api = 2`), with companions [PLUGIN-API-PAGES.md](PLUGIN-API-PAGES.md) (pages) and [PLUGIN-API-THEMES.md](PLUGIN-API-THEMES.md) (themes) | Changing anything a plugin can call |
 | [MCP.md](MCP.md) | The `/mcp` endpoint (`tmuxy mcp`) and its tools | An agent driving a session |
 | [PERMISSIONS.md](PERMISSIONS.md) | `permissions.json`: rules that refuse a send into another pane, or have it asked | Changing what an agent may type into another pane |
 | [AGENT-INBOX.md](AGENT-INBOX.md) | A spike, off by default: `pane send --inbox` posts to a Claude Code session's inbox socket instead of typing | Sending to agents without keystrokes; the bridge's open questions |

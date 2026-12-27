@@ -2,8 +2,9 @@
 /**
  * The plugin API only grows (docs/PLUGIN-API.md): removing or changing any of
  * it needs `api = 2`. This reads the surface from the code that implements it
- * and from the tables of the doc that promises it, one line per entry, and
- * holds it to the checked-in bin/ci/plugin-api.snapshot.json:
+ * and from the tables of the docs that promise it (docs/PLUGIN-API.md and the
+ * `PLUGIN-API-*.md` pages it links), one line per entry, and holds it to the
+ * checked-in bin/ci/plugin-api.snapshot.json:
  *
  *   - an entry of the snapshot that is gone (removed, or changed, which reads
  *     as one gone and one new) fails while the API version is the snapshot's;
@@ -93,6 +94,17 @@ function structEntries(kind, name, text) {
   return structFields(body).map(
     (f) => `${kind} ${label}.${f.name}: ${f.type}${f.optional ? ' (optional)' : ''}`,
   );
+}
+
+/** The API doc, then each companion it links (`PLUGIN-API-<NAME>.md`), once each, as repo paths. */
+export function apiDocs(read) {
+  const links = read(DOC).matchAll(/\]\((PLUGIN-API-[\w-]+\.md)(?:#[^)]*)?\)/g);
+  return [DOC, ...new Set([...links].map((m) => `docs/${m[1]}`))];
+}
+
+/** The `docs/PLUGIN-API-*.md` files of `names` that the API doc does not link. */
+export function orphanDocs(names, linked) {
+  return names.filter((n) => /^PLUGIN-API-[\w-]+\.md$/.test(n) && !linked.includes(`docs/${n}`));
 }
 
 /** The backticked words of a doc's tables (first column) and option and exit-code prose. */
@@ -191,7 +203,13 @@ export function surface(read) {
     entries.push(`json pane list: ${key}`);
   }
 
-  entries.push(...need(docEntries(read(DOC)), `the tables of ${DOC}`));
+  const docs = apiDocs(read);
+  entries.push(
+    ...need(
+      docs.flatMap((doc) => docEntries(read(doc))),
+      `the tables of ${docs.join(', ')}`,
+    ),
+  );
 
   const version = read(`${CORE}/plugins.rs`).match(/API_VERSION: u32 = (\d+);/)?.[1];
   return {
@@ -235,6 +253,10 @@ const reader = (root) => (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 export function checkPluginApi(root, addError) {
   const read = reader(root);
+  const linked = apiDocs(read);
+  for (const name of orphanDocs(fs.readdirSync(path.join(root, 'docs')), linked)) {
+    addError(`[plugin-api] docs/${name} is not linked from ${DOC}, so nothing holds its tables`);
+  }
   let now;
   try {
     now = surface(read);

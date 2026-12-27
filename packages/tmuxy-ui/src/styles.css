@@ -143,12 +143,12 @@
   --pane-header-height: var(--line-height-terminal);
 
   /* Every corner is square, as in a terminal; the names say which size each
-     surface would take. A theme may round them (docs/PLUGIN-API.md). */
+     surface would take. A theme may round them (docs/PLUGIN-API-THEMES.md). */
   --radius-sm: 0;
   --radius-md: 0;
   --radius-lg: 0;
 
-  /* The chrome's shapes, which a theme may set (docs/PLUGIN-API.md): each
+  /* The chrome's shapes, which a theme may set (docs/PLUGIN-API-THEMES.md): each
      default is the look above. A background token ending in -image is a list
      of background layers (image, position / size), drawn over that surface's
      colour token; one ending in -bg is the whole background. */

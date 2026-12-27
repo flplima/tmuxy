@@ -203,7 +203,7 @@ Put a `tmuxy-plugin.toml` with `name = "user"` in `~/.config/tmuxy/`. It uses th
 
 ### Pages that talk back
 
-A plugin's UI can be an HTML page shown with `tmuxy open page.html`. The page calls `tmuxy.emit(value)`, and `tmuxy pane listen` prints each value as one JSON line. Treat those lines as untrusted data. Parse them, never run them. The [plugin docs](https://github.com/flplima/tmuxy/blob/main/docs/PLUGINS.md#two-way-pages) have the full pattern.
+A plugin's UI can be an HTML page shown with `tmuxy open page.html`. The page calls `tmuxy.emit(value)`, and `tmuxy pane listen` prints each value as one JSON line. Treat those lines as untrusted data. Parse them, never run them. The [plugin docs](https://github.com/flplima/tmuxy/blob/main/docs/PLUGINS-PAGES.md#two-way-pages) have the full pattern.
 
 ### Publish it
 

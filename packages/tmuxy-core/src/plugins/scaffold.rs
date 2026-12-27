@@ -93,7 +93,7 @@ description = "A look for tmuxy"
 
 [[themes]]
 id = "{name}"
-file = "themes/{name}.css"             # sets only the documented tokens (docs/PLUGIN-API.md)
+file = "themes/{name}.css"             # sets only the documented tokens (docs/PLUGIN-API-THEMES.md)
 
 [[presets]]
 id = "{name}"
@@ -123,7 +123,7 @@ interval = 30
 
 const CLOCK: &str = "#!/bin/sh\n# One line of text, or one JSON object: {\"text\": \"...\", \"class\": \"ok\"}.\nexec date +%H:%M\n";
 
-const THEME: &str = r#"/* A theme sets the tokens of docs/PLUGIN-API.md, and may style any
+const THEME: &str = r#"/* A theme sets the tokens of docs/PLUGIN-API-THEMES.md, and may style any
    item through [data-item], [data-area] and [data-class]. */
 :root.theme-dark {
   --theme-accent: #c792ea;
