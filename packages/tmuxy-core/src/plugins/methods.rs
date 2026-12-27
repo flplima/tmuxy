@@ -20,7 +20,7 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::guards::kill_group;
-use super::invoke::{context_value, plugin_command, plugin_env, Context, Trigger};
+use super::invoke::{context_value, is_pane_id, plugin_command, plugin_env, Context, Trigger};
 use super::manifest::{resolve_page, Method};
 use super::registry::{Installed, Registry};
 use crate::paths::Layout;
@@ -96,11 +96,18 @@ pub struct PageMethods<'r> {
 
 /// The plugin and methods of the page `facts` names: the pane must show a
 /// preview, whose file, links resolved, is a method's page of an installed
-/// plugin, links resolved.
+/// plugin, links resolved. The pane is a pane id (`%3`): it names the call's
+/// lock file.
 pub fn page_of<'r>(
     registry: &'r Registry,
     facts: &PaneFacts<'_>,
 ) -> Result<PageMethods<'r>, CallError> {
+    if !is_pane_id(facts.pane) {
+        return Err(CallError::NotAPage(format!(
+            "{:?} is not a pane id",
+            facts.pane
+        )));
+    }
     if facts.widget != "preview" || facts.preview.is_empty() {
         return Err(CallError::NotAPage(format!(
             "{} is not showing a page",

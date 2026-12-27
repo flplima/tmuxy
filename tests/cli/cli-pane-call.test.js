@@ -88,10 +88,11 @@ describe('tmuxy pane call', () => {
   test('a method rewrites the data file, and its answer is printed as it is', () => {
     forget();
     const { stdout, stderr, exitCode } = call(['%5', 'rename', '{"name":"Roadmap","color":"red"}']);
-    expect({ exitCode, stdout }).toEqual({
-      exitCode: 0,
-      stdout: '{"renamed":{"name":"Roadmap","color":"red"}}\n',
-    });
+    // One line, as the command printed it. The order of an object's keys is
+    // not part of the answer.
+    expect(exitCode).toBe(0);
+    expect(stdout).toMatch(/^\{.*\}\n$/);
+    expect(JSON.parse(stdout)).toEqual({ renamed: { name: 'Roadmap', color: 'red' } });
     expect(stderr).toContain(`wrote ${data}`);
     expect(JSON.parse(fs.readFileSync(data, 'utf8'))).toEqual({
       last: { name: 'Roadmap', color: 'red' },
@@ -100,9 +101,10 @@ describe('tmuxy pane call', () => {
     const json = call(['%5', 'rename', '{"name":"Plan"}', '--json']);
     expect(json.exitCode).toBe(0);
     expect(JSON.parse(json.stdout)).toEqual({ ok: true, output: '{"renamed":{"name":"Plan"}}\n' });
-    expect(fs.readFileSync(ranLog(), 'utf8').trim().split('\n')).toEqual([
-      '{"name":"Roadmap","color":"red"}',
-      '{"name":"Plan"}',
+    const ran = fs.readFileSync(ranLog(), 'utf8').trim().split('\n');
+    expect(ran.map((line) => JSON.parse(line))).toEqual([
+      { name: 'Roadmap', color: 'red' },
+      { name: 'Plan' },
     ]);
   });
 

@@ -256,6 +256,7 @@ fn a_pane_that_is_no_page_with_methods_has_none_and_nothing_runs() {
     shell.widget = "";
     assert!(not_a_page(shell).contains("not showing a page"));
     assert!(not_a_page(facts("%1", "", "")).contains("not showing a page"));
+    assert!(not_a_page(facts("../%1", &shown, "")).contains("not a pane id"));
     assert!(
         not_a_page(facts("%1", &elsewhere.display().to_string(), ""))
             .contains("no installed plugin")
