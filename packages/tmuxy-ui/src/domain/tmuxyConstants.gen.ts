@@ -12,6 +12,7 @@ export const PREVIEW_LINES = {
   noTheme: '__NO_THEME__',
   file: '__FILE__:',
   rev: '__REV__:',
+  data: '__DATA__:',
 } as const;
 
 /** The pane options of a pane's state, its program's words, its label, its widget and its restore word (`tmux_options`). */

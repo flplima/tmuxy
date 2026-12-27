@@ -119,6 +119,13 @@ pub async fn handle(cmd: ClientCommand, ctx: &impl HostCtx) -> Result<Value, Com
                 "preview",
             )
         }
+        ClientCommand::ReadPreviewData { pane_id } => {
+            let tx = runtime.channel().await?;
+            to_json(
+                crate::preview::read_preview_data(&tx, &pane_id).await?,
+                "preview data",
+            )
+        }
         ClientCommand::StagePreview { pane_id, html } => {
             let tx = runtime.channel().await?;
             crate::preview::stage_page(&tx, runtime.preview_pages(), pane_id, html).await?;

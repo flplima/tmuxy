@@ -200,6 +200,12 @@ pub const PANE_PREVIEW: &str = "@tmuxy-pane-preview";
 /// the network.
 pub const PANE_PREVIEW_NET: &str = "@tmuxy-pane-preview-net";
 
+/// The JSON file a `preview` pane's page takes its data from (`tmuxy open
+/// --data`, or the page's own `<name>.data.json`): an absolute path, written
+/// and cleared by `tmuxy-widget-preview` like [`PANE_PREVIEW`], and unset for
+/// a page that gets none (`crate::preview`).
+pub const PANE_PREVIEW_DATA: &str = "@tmuxy-pane-preview-data";
+
 /// Active CSS theme name: a file stem under `~/.config/tmuxy/themes/` (the
 /// user's) or a built-in one.
 pub const THEME: &str = "@tmuxy-theme";

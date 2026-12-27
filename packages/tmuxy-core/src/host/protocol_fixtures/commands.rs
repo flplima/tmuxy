@@ -14,7 +14,7 @@ use crate::host::{ClientCommand, ConnectionInfo, HostEvent};
 use crate::PaneId;
 
 /// How many variants `ClientCommand` has; [`variant`] numbers them.
-const COMMANDS: usize = 44;
+const COMMANDS: usize = 45;
 
 /// Each variant's number, `0..COMMANDS`. Exhaustive, so a new command does
 /// not compile until it is numbered here, and then the tests below want a
@@ -66,6 +66,7 @@ fn variant(cmd: &ClientCommand) -> usize {
         C::EditUiLayout { .. } => 41,
         C::SetSmoothCursor { .. } => 42,
         C::SetOptionAsMeta { .. } => 43,
+        C::ReadPreviewData { .. } => 44,
     }
 }
 
@@ -113,6 +114,7 @@ fn every_request() -> Vec<ClientCommand> {
             pane_id: pane(),
             path: Some(s("img/logo.png")),
         },
+        C::ReadPreviewData { pane_id: pane() },
         C::StagePreview {
             pane_id: pane(),
             html: s("<p>hi</p>"),
@@ -287,6 +289,12 @@ fn every_command_answer_matches_its_fixture() {
                     },
                 )),
             ],
+        ),
+        (
+            "read_preview_data",
+            json(&crate::preview::PreviewData {
+                json: "{\"temp\": 21}".to_string(),
+            }),
         ),
         ("stage_preview", null()),
         ("get_theme_settings", json(&canonical_theme_settings())),

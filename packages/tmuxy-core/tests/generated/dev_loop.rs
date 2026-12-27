@@ -13,10 +13,11 @@ pub fn typescript(out: &mut String) {
     let _ = writeln!(
         out,
         "\n/** The lines `tmuxy-widget-preview` prints (`constants::preview_lines`). */\n\
-         export const PREVIEW_LINES = {{\n  noTheme: {},\n  file: {},\n  rev: {},\n}} as const;",
+         export const PREVIEW_LINES = {{\n  noTheme: {},\n  file: {},\n  rev: {},\n  data: {},\n}} as const;",
         quoted(preview_lines::NO_THEME),
         quoted(preview_lines::FILE),
-        quoted(preview_lines::REV)
+        quoted(preview_lines::REV),
+        quoted(preview_lines::DATA)
     );
     let _ = writeln!(
         out,
@@ -44,9 +45,10 @@ pub fn shell(out: &mut String) {
     let _ = writeln!(
         out,
         "\n# The lines tmuxy-widget-preview prints for the client's preview.\n\
-         PREVIEW_NO_THEME={}\nPREVIEW_FILE={}\nPREVIEW_REV={}",
+         PREVIEW_NO_THEME={}\nPREVIEW_FILE={}\nPREVIEW_REV={}\nPREVIEW_DATA={}",
         quoted(preview_lines::NO_THEME),
         quoted(preview_lines::FILE),
-        quoted(preview_lines::REV)
+        quoted(preview_lines::REV),
+        quoted(preview_lines::DATA)
     );
 }

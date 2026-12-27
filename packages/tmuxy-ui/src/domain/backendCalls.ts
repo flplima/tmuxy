@@ -11,7 +11,7 @@
 import { Schema } from 'effect';
 import { PaneId } from './ids';
 import { UiLayoutEdit } from './ui/layout';
-import { PreviewDocument, PreviewResource } from './preview';
+import { PreviewData, PreviewDocument, PreviewResource } from './preview';
 import { GitRepository, OwnTmuxOffer, RestorableSession, ServerList } from './servers';
 import {
   type CommandFailure,
@@ -75,6 +75,8 @@ export const BACKEND_COMMANDS = {
     Schema.Struct({ paneId: PaneId, path: optional(Schema.String) }),
     Schema.Union(PreviewDocument, PreviewResource),
   ),
+  /** The data file the pane's page was opened with (`--data`); the pane names no path. */
+  read_preview_data: command(Schema.Struct({ paneId: PaneId }), PreviewData),
   stage_preview: command(Schema.Struct({ paneId: PaneId, html: Schema.String }), Done),
   get_theme_settings: command(NoArgs, ThemeSettings),
   set_theme: command(Schema.Struct({ name: Schema.String, mode: optional(Schema.String) }), Done),

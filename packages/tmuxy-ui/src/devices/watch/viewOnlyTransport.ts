@@ -22,6 +22,7 @@ const READS: ReadonlySet<CommandName> = new Set<CommandName>([
   'get_prompt_marks',
   'get_last_command_output',
   'read_preview',
+  'read_preview_data',
   'get_theme_settings',
   'get_themes_list',
   'list_profiles',

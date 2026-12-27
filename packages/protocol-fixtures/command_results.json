@@ -460,6 +460,11 @@
       "mime": "image/png"
     }
   ],
+  "read_preview_data": [
+    {
+      "json": "{\"temp\": 21}"
+    }
+  ],
   "record_trace": [
     null
   ],

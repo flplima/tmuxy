@@ -45,6 +45,8 @@ pub mod preview_lines {
     pub const NO_THEME: &str = "__NO_THEME__";
     pub const FILE: &str = "__FILE__:";
     pub const REV: &str = "__REV__:";
+    /// A page's data file, as a value that changes with it.
+    pub const DATA: &str = "__DATA__:";
 }
 
 /// The port `tmuxy server` listens on when given none, and the one the dev

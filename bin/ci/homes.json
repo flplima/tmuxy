@@ -247,6 +247,24 @@
       ]
     },
     {
+      "id": "@tmuxy-pane-preview-data",
+      "why": "the option a page's data file is kept in",
+      "home": "packages/tmuxy-core/src/constants/tmux_options.rs, generated into the CLI's _options",
+      "literals": ["@tmuxy-pane-preview-data"],
+      "scope": [
+        "packages/tmuxy-core/src/",
+        "packages/tmuxy-server/src/",
+        "packages/tmuxy-verbs/src/",
+        "packages/tmuxy-tauri-app/src/",
+        "packages/tmuxy-ui/src/",
+        "packages/tmuxy-cli/bin/"
+      ],
+      "allow": [
+        "packages/tmuxy-cli/bin/tmuxy/_options",
+        "packages/tmuxy-core/src/constants/tmux_options.rs"
+      ]
+    },
+    {
       "id": "stash session",
       "why": "the session parked group members live in",
       "home": "packages/tmuxy-core/src/constants.rs, generated into the UI's machines/constants.ts and domain/tmuxyConstants.gen.ts and the CLI's _options",
