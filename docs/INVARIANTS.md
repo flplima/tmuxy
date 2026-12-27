@@ -21,6 +21,7 @@ Cross-layer promises, each with the test that holds it. Doc comments explain _ho
 | `U` | UI-mode records: copy mode, resize preview, scrollback, menus |
 | `L` | Session lifecycle: attach, restore, autosave |
 | `H` | Agent hooks → pane state: `tmuxy agent hook`'s background job (`tmuxy-cli`) |
+| `W` | Widgets: a page's data file → the page's frame (`tmuxy-ui`) |
 
 See `AGENTS.md`: a bug-fix commit on a seam cites or adds a row, and a row's enforcer is a test title that exists (the lint gate's policy step checks each one: `bin/ci/invariant-enforcers.mjs`).
 
@@ -61,6 +62,12 @@ In [INVARIANTS-MONITOR.md](INVARIANTS-MONITOR.md), the ledger's companion.
 | Id | Invariant | Kind | Stated in | Enforced by |
 | --- | --- | --- | --- | --- |
 | H1 | Hooks that race end on the last one's wanted state: one job at a time applies it, under a lock that names the job itself (never the hook that started it and has exited), so no waiter takes it from a live job and only its owner lets it go. | ordering | `tmuxy-cli/bin/tmuxy/agent-hook` (`apply`); `_lib` (`_lock_self`, `_lock_acquire`, `_lock_release`) | `cli-agent.test.js › a hook's job holds its lock as itself, so the last hook's state lands last` (example) |
+
+## W — widget pages
+
+| Id | Invariant | Kind | Stated in | Enforced by |
+| --- | --- | --- | --- | --- |
+| W1 | A change to a page's data file reaches the page in the frame it is in, with no new frame, so the page's own state survives; a missing, broken or oversized file changes nothing. | safety | `HtmlPreview.tsx` (`postData`); `previewDataBridge.ts` (`installData`) | `HtmlPreview.test.tsx › posts a change of data to the frame, and makes no new frame`; `tests/14-widget-preview-data.test.js › a write to the data file changes the live page, and the page keeps its own state` |
 
 ## X — the tmux connection and the router
 

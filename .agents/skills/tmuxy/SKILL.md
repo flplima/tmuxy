@@ -157,10 +157,14 @@ exec tmuxy open page.html
 
 A line is the page's: treat it as data, never run it.
 
-A page gets new data with no reload from a data file: `tmuxy open page.html
---data state.json`, or `page.data.json` beside `page.html` with no flag (not
-with `--net`). Write it and only the data changes, the page stays:
-`echo '{"done":40}' > state.json`. The page never names the file.
+A page gets new data with no reload from a data file:
+`tmuxy open --data state.json page.html`, or `page.data.json` beside
+`page.html` with no flag (not with `--net`). Write it and only the data
+changes, the page stays:
+`echo '{"done":40}' > state.json`. The page never names the file. In the
+page, `tmuxy.data` is the file's value when the page loads (`undefined` with
+no file yet), and `tmuxy.onData(fn)` calls `fn(value)` on each later change
+and returns a function that stops it. A broken or over-1-MiB file changes nothing.
 
 ## Personalizing tmuxy
 

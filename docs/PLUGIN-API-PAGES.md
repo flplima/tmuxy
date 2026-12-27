@@ -12,6 +12,19 @@ A page shown with `tmuxy open` gets one global before its own scripts run:
 | In the page | What it does |
 | --- | --- |
 | `tmuxy.emit(value)` | Types `{"emit":<value>}` and Enter into the page's own pane, `value` as one line of JSON (every character outside printable ASCII a `\uXXXX` escape). Returns `true` once the app has it, `false` when it is dropped: more than 20 at once, or 10 a second after that. Throws a `TypeError` for a value JSON cannot hold (`undefined`, a function, a cycle, a BigInt) and a `RangeError` for one over 16,384 bytes as JSON. |
+| `tmuxy.data` | The data file's value, parsed from JSON, set before the page's own scripts run. `undefined` when the page has no data file, or the file is not there or not readable yet. A getter on the frozen `tmuxy` object. |
+| `tmuxy.onData(fn)` | Calls `fn(value)` each time the data changes, with the new value; not for the value the page started with. Returns a function that stops it. Throws a `TypeError` when `fn` is not a function. A listener that throws is reported to the console and the others still run. |
+
+A page's data file is the JSON file `tmuxy open` reads for it: `--data <file>`
+if given (any folder, written before or after the page opens), else
+`<page>.data.json` beside an HTML page (`report.html` reads
+`report.data.json`). With `--net`, and for a markdown document, there is no
+file unless `--data` names one for a page. The file holds one JSON value, at
+most 1 MiB, and is a regular file. A change reaches the page in the frame it
+is in: nothing reloads, so the page's own state stays. The page gets the
+latest value, not every write, and the same text twice is one change. A
+missing, broken or oversized file changes nothing: the last value stays, no
+listener runs. The page never names the file.
 
 The app types the line only while the pane runs the preview: a line emitted
 after the preview ended goes nowhere. A markdown document's form controls

@@ -4,7 +4,9 @@
  */
 
 const { TMUXY_CLI } = require('./config');
+const { waitForCondition } = require('./browser');
 const {
+  tmuxCommandKeyboard,
   typeInTerminal,
   pressEnter,
   getPrefixKey,
@@ -56,7 +58,7 @@ function previewFrame(page) {
   return page.frames().find((f) => f.url().includes('/api/preview/')) ?? null;
 }
 
-/** `tmuxy open <file>`, typed at the active pane's shell. */
+/** `tmuxy open <args>` (a file, then flags), typed at the active pane's shell. */
 async function openPreview(ctx, file) {
   await typeInTerminal(ctx.page, `clear; ${TMUXY_CLI} open ${file}`);
   await pressEnter(ctx.page);
@@ -134,8 +136,65 @@ async function watchDrawnText(page, needles) {
   return () => page.evaluate(() => window.__tmuxyDrawnText());
 }
 
+/**
+ * Wait for the active pane to show the page titled `title` in its frame;
+ * resolves with the preview. The title arrives as the page loads, under the
+ * one it replaces: it is shown once the old page's frame is gone. A key
+ * pressed before that lands in the page that is leaving.
+ */
+async function waitForPage(ctx, title) {
+  let shown = null;
+  await waitForCondition(
+    ctx.page,
+    async () => {
+      shown = await activePreview(ctx.page);
+      return shown.frames === 1 && shown.frame.box.height > 0 && shown.frame.title === title;
+    },
+    30000,
+    () => `the page titled ${title} in its frame (${JSON.stringify(shown)})`,
+  );
+  return shown;
+}
+
+/** Click the element `id` of the page in the active pane's frame, where the user sees it. */
+async function clickInPage(ctx, id) {
+  const frameBox = await (await ctx.page.$('iframe.preview-frame')).boundingBox();
+  const target = await previewFrame(ctx.page).evaluate((elementId) => {
+    const r = document.getElementById(elementId).getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, height: r.height, bottom: r.bottom };
+  }, id);
+  // Drawn, and inside the frame's box: what a pane is too short to show is not there to click.
+  expect(target.height).toBeGreaterThan(0);
+  expect(target.bottom).toBeLessThanOrEqual(frameBox.height);
+  await ctx.page.mouse.click(frameBox.x + target.x, frameBox.y + target.y);
+}
+
+/**
+ * `resize-pane -y <rows>` at the tmux prompt, for the active pane, the prompt
+ * opened with the keys alone: a page pane has no terminal to click first.
+ * Resolves with the pane, once tmux has it that tall.
+ */
+async function makeActivePaneTall(ctx, rows) {
+  const paneId = await ctx.session.getActivePaneId();
+  await tmuxCommandKeyboard(ctx.page, `resize-pane -y ${rows}`, () => pressPrefixed(ctx.page, ':'));
+  let pane = null;
+  await waitForCondition(
+    ctx.page,
+    async () => {
+      pane = (await ctx.session.getPaneInfo()).find(({ id }) => id === paneId);
+      return pane?.height === rows;
+    },
+    10000,
+    () => `pane ${paneId} to be ${rows} rows tall (${JSON.stringify(pane)})`,
+  );
+  return paneId;
+}
+
 module.exports = {
   activePreview,
+  clickInPage,
+  makeActivePaneTall,
+  waitForPage,
   openPreview,
   paneType,
   pressPrefixed,

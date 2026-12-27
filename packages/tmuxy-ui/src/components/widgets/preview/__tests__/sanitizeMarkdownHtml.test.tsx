@@ -12,6 +12,7 @@ vi.mock('../../../../machines/appHooks', () => ({
 const stubSource: PreviewSource = {
   readDocument: () => Promise.resolve({ name: 'doc.md', kind: 'markdown', text: '', net: false }),
   readResource: () => Promise.resolve({ mime: 'image/png', data: '' }),
+  readData: () => Promise.reject(new Error('no data')),
   stagePage: () => Promise.resolve(''),
 };
 

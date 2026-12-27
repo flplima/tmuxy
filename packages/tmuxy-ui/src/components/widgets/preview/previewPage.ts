@@ -164,7 +164,13 @@ function allRoots(root: ParentNode): ParentNode[] {
 export async function composePage(
   html: string,
   readResource: ReadResource,
-  options: { theme: PreviewTheme | null; scroll: { x: number; y: number }; channel: BridgeChannel },
+  options: {
+    theme: PreviewTheme | null;
+    scroll: { x: number; y: number };
+    channel: BridgeChannel;
+    /** The page's data file as JSON text, when it has one: `tmuxy.data` at load. */
+    data?: string | null;
+  },
 ): Promise<string> {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const read = memoised(readResource);
@@ -231,7 +237,7 @@ export async function composePage(
 
   const head = doc.head;
   const bridge = doc.createElement('script');
-  bridge.textContent = bridgeScript(options.scroll, options.channel);
+  bridge.textContent = bridgeScript(options.scroll, options.channel, options.data ?? null);
   head.prepend(bridge);
   if (options.theme) {
     const theme = doc.createElement('style');
