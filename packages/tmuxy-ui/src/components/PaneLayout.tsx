@@ -53,9 +53,8 @@ import { PaneLayoutItem } from './AnimatedPaneWrapper';
 import { usePaneZoomObserver } from './paneWrapperHooks';
 import { useMorphContentAnchor } from './paneContentAnchor';
 import { GroupDragCues } from './GroupDragCues';
-import { StackDragCues } from './StackDragCues';
-import { stackMotionClasses, useStackSlide } from './stackSlide';
-import { useStackShiftMotion } from './stackShiftMotion';
+import { LayoutDragCues } from './LayoutDragCues';
+import { slideClasses, useLayoutSlide } from './layoutSlide';
 import { layoutMotionProps, lookClasses, lookStyle } from '../domain/paneLook';
 import { detectGroupMotions, useGroupMotionCommit, usePaneGroupMotion } from './paneGroupMotion';
 import { useDropGlide } from './paneDropGlide';
@@ -71,7 +70,7 @@ const enteringClasses = (anim: EnterAnim): string[] =>
 export function PaneLayout({ children }: PaneLayoutProps) {
   const send = useAppSend();
 
-  const tmuxPanes = useAppSelector(selectVisiblePanes);
+  const visiblePanes = useAppSelector(selectVisiblePanes);
   const hiddenWindowPanes = useAppSelector(selectHiddenWindowPanes);
   const draggedPaneId = useAppSelector(selectDraggedPaneId);
   const dropTarget = useAppSelector(selectDropTarget);
@@ -99,9 +98,6 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   const zoomedPaneId = useAppSelector(selectZoomedPaneId);
   const paneTree = useAppSelector(selectActivePaneTree);
   const motion = layoutMotionProps(useAppSelector(selectActiveLayoutMotion));
-  // A Shift drag in a stack: the cards making room for a pane joining, and the drop's landing.
-  const stackShift = useStackShiftMotion(tmuxPanes, paneTree);
-  const visiblePanes = stackShift.panes;
   const allPanes = useAppSelector((ctx) => ctx.panes);
   // A trackpad gesture, as far as the panes are concerned. Each of these
   // changes once per gesture, never per step - GestureStage draws the steps.
@@ -154,8 +150,8 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   const [, bumpAnimTick] = useReducer((x: number) => x + 1, 0);
   // A folded card dragged among the cards: its row stays, faint, and the
   // cards making room for it once moved hide their title until they land.
-  const stackMotion = useStackSlide(containerRef, visiblePanes, enableAnimations, bumpAnimTick);
-  const keptInPlace = shiftDrag || stackMotion.lifted !== null;
+  const slide = useLayoutSlide(containerRef, visiblePanes, enableAnimations, bumpAnimTick);
+  const keptInPlace = shiftDrag || slide.lifted !== null;
   const enterAnimsRef = useRef(new Map<string, EnterAnim>());
   const shiftAnimsRef = useRef(new Map<string, ShiftAnim>());
   // For the zoom-out siblings coming back; the zooming pane's own grow/shrink is
@@ -217,14 +213,14 @@ export function PaneLayout({ children }: PaneLayoutProps) {
         if (zoomExpand.reversing.has(key)) classes.push('pane-zoom-reversing');
       }
       if (pane.tmuxId === draggedPaneId) {
-        // Under Shift, or a folded card, it stays where it is: the chip carries it.
+        // Under Shift, or under its layout's rules, it stays where it is: the chip carries it.
         if (!keptInPlace) classes.push('pane-dragging');
       } else if (enterAnimsRef.current.has(key)) {
         classes.push(...enteringClasses(enterAnimsRef.current.get(key)!));
       } else if (shiftAnimsRef.current.has(key)) {
         classes.push('pane-shifting');
       }
-      classes.push(...stackMotionClasses(pane.tmuxId, stackMotion, stackShift.room));
+      classes.push(...slideClasses(pane.tmuxId, slide));
       if (groupMotion.switchIns.current.has(key)) classes.push('pane-group-switch-in');
       if (swipeStill) classes.push('pane-swipe-still');
       return classes.join(' ');
@@ -232,8 +228,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
     [
       draggedPaneId,
       keptInPlace,
-      stackMotion,
-      stackShift.room,
+      slide,
       keyboardElsewhere,
       zoomedPaneId,
       swipeStill,
@@ -276,7 +271,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   });
 
   detectPaneLifecycle({
-    holdShifts: [holdShifts, stackShift.landing],
+    holdShifts,
     layoutRef: containerRef,
     lifecycleEnabled,
     prevView,
@@ -402,14 +397,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
           return <div className="pane-drag-ghost" style={{ position: 'absolute', ...box }} />;
         })()}
 
-      <StackDragCues
-        panes={visiblePanes}
-        charWidth={charWidth}
-        charHeight={charHeight}
-        origin={centeringOffset}
-        slack={slack}
-        card={stackShift.card}
-      />
+      <LayoutDragCues />
 
       {isDragging && (
         <GroupDragCues

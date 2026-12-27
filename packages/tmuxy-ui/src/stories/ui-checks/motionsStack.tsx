@@ -1,34 +1,17 @@
 /**
  * Pane stacks in the motion list (`motionList.tsx`): a row added and closed,
- * a row dragged out beside the open one and back, a card moved among the
- * cards, and a row of two panes moved as one. Each demo's stage is on the
+ * a card moved among the cards, and a row of two panes moved as one. Each demo's stage is on the
  * fixed fold area the app draws (`stackScenes.ts`); the steps are
  * `stackDemoSteps.ts`.
  */
 
 import type { ReactNode } from 'react';
 import type { DeskStage } from './mockStages';
-import { TERMINAL_GLYPH } from './mockGlyphs';
 import { pieceDemo, type DemoEntry, type MotionEntry, type Step } from './motionEntry';
-import {
-  GROUP_GHOST_OPACITY,
-  PANE_ENTER,
-  PANE_LEAVE,
-  STACK_JOIN,
-  STACK_LEAVE,
-  STACK_SLIDE,
-} from './motionReference';
+import { PANE_ENTER, PANE_LEAVE, STACK_SLIDE } from './motionReference';
 import { paneOf, stackScene, type Row } from './stackScenes';
 import type { MockScene } from './UiMock';
-import {
-  ADD_STEPS,
-  placeAdd,
-  placeOn,
-  REMOVE_STEPS,
-  REORDER_STEPS,
-  ROW_STEPS,
-} from './stackDemoSteps';
-import './groupGhost.css';
+import { ADD_STEPS, placeAdd, placeOn, REORDER_STEPS, ROW_STEPS } from './stackDemoSteps';
 import './stackDemo.css';
 
 const row = (id: string, title: string): Row => [{ id, title }];
@@ -52,51 +35,18 @@ const piece = (name: string, inner: ReactNode, className = '') => (
   </div>
 );
 
-/** A header's glyph and title, as a ghost draws them. */
-const face = (title: string) => (
-  <div className="uim-head">
-    <span className="uim-icon">
-      <span className="uim-icon-glyph">{TERMINAL_GLYPH}</span>
-    </span>
-    <span className="uim-tab-title">
-      <span className="uim-title">{title}</span>
-    </span>
-  </div>
-);
-
-const ghostLook = { opacity: GROUP_GHOST_OPACITY };
-
-/** The ghosts and cues every drag stage draws: the ghost pane, the ghost card and the line. */
-const DRAG_PIECES = (
-  <>
-    {piece(
-      'leave-ghost',
-      <div className="uim-ghost-cue uim-fill" style={ghostLook}>
-        {face('tests')}
-      </div>,
-    )}
-    {piece(
-      'card-ghost',
-      <div className="uim-ghost-cue uim-fill" style={ghostLook}>
-        {face('tests')}
-      </div>,
-    )}
-    {piece('slot', null, 'uim-stack-slot')}
-  </>
-);
-
 const chip = (title: string) => (
   <div className="uim-piece uim-chip" data-part="chip" style={{ opacity: 0 }}>
     {title}
   </div>
 );
 
-/** A drag stage: the stack as it starts, its later state as a layer, the pieces and the pointer. */
+/** A drag stage: the stack as it starts, its later state as a layer, the line and the pointer. */
 const dragStage = (start: Row[], end: MockScene, title: string): DeskStage => ({
   kind: 'desk',
   scene: open(start),
   layers: [end],
-  body: DRAG_PIECES,
+  body: piece('slot', null, 'uim-stack-slot'),
   over: chip(title),
   pointer: 'arrow',
 });
@@ -131,14 +81,12 @@ const WITH_ROW = [BUILD, LOGS, LINT_TEST, SHELL];
 
 export const STAGES = {
   add: addStage(),
-  remove: dragStage(FOUR, open([BUILD, LOGS, [...SHELL, ...TESTS]]), 'tests'),
   reorder: dragStage(FOUR, open([BUILD, TESTS, LOGS, SHELL]), 'tests'),
   row: dragStage(WITH_ROW, open([BUILD, LINT_TEST, LOGS, SHELL]), 'lint | test'),
 };
 
 export const PLACES = {
   add: placeAdd,
-  remove: placeOn('%2'),
   reorder: placeOn('%2'),
   row: placeOn('%4'),
 };
@@ -146,10 +94,8 @@ export const PLACES = {
 const AREA = 'Pane stacks';
 const STACK_SOURCE =
   'bin/tmuxy/stack (tmuxy-cli); collapsible_layout_commands (tmuxy-core layout/stack.rs); .pane-layout-item (styles/pane-layout.css)';
-const SHIFT_SOURCE =
-  'machines/drag/stackShift.ts (the half, the slot, tmuxy-stack-leave, tmuxy-stack-join); layout::stack_shift (tmuxy-core); components/stackShiftMotion.ts';
 const MOVE_SOURCE =
-  'machines/drag/stackDrop.ts (the slot, tmuxy-stack-move); layout::row_move (tmuxy-core); .pane-stack-card (styles/pane-stack.css)';
+  'domain/stackDrag.ts (the slot); machines/drag/layoutDrop.ts (the line, tmuxy-layout-drop); layout::row_move (tmuxy-core); .pane-stack-card (styles/pane-look.css)';
 
 const ADD: MotionEntry = {
   id: 'stack-add',
@@ -168,26 +114,6 @@ const CLOSE: MotionEntry = {
   when: 'The open row of a stack is closed (`prefix x`): it folds to the bottom edge and fades, and the nearest card opens.',
   source: STACK_SOURCE,
   timing: PANE_LEAVE,
-  checked: 'app',
-};
-
-const LEAVE: MotionEntry = {
-  id: 'stack-leave',
-  name: 'Row leaves a stack by a Shift drag',
-  area: AREA,
-  when: 'Shift held, a folded card is dragged onto the open row: a ghost pane shows the half it would take. On release it opens out of its card into that half, beside the open pane, and the cards left close up.',
-  source: SHIFT_SOURCE,
-  timing: STACK_LEAVE,
-  checked: 'app',
-};
-
-const JOIN: MotionEntry = {
-  id: 'stack-join',
-  name: 'Pane joins a stack by a Shift drag',
-  area: AREA,
-  when: 'Shift held, a pane of the open row (one of two or more) is dragged into the fold area: a ghost card shows where it lands while the other cards make room. On release it folds into that card, and the pane it shared the row with takes the room back.',
-  source: SHIFT_SOURCE,
-  timing: STACK_JOIN,
   checked: 'app',
 };
 
@@ -223,14 +149,6 @@ export const STACK_DEMOS: DemoEntry[] = [
     steps: playing(ADD_STEPS, ['stack-add', 'stack-close']),
     stage: STAGES.add,
     place: PLACES.add,
-  }),
-  pieceDemo({
-    id: 'stack-leave',
-    name: 'Drag a row out of a stack, and back',
-    motions: [LEAVE, JOIN],
-    steps: playing(REMOVE_STEPS, ['stack-leave', 'stack-join']),
-    stage: STAGES.remove,
-    place: PLACES.remove,
   }),
   pieceDemo({
     id: 'stack-reorder',

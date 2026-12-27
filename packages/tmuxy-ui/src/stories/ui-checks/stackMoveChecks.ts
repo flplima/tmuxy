@@ -19,8 +19,8 @@ export const STACK_MOVES = asFixture(stackMoves);
 export const item = (id: string) =>
   document.querySelector<HTMLElement>(`.pane-layout .pane-layout-item[data-pane-id="${id}"]`);
 
-/** A mouse event where the app's drag reads it, Shift held or not. */
-const mouse = (target: EventTarget, type: string, x: number, y: number, shiftKey = false) =>
+/** A mouse event where the app's drag reads it. */
+const mouse = (target: EventTarget, type: string, x: number, y: number) =>
   target.dispatchEvent(
     new MouseEvent(type, {
       bubbles: true,
@@ -29,7 +29,6 @@ const mouse = (target: EventTarget, type: string, x: number, y: number, shiftKey
       clientY: y,
       button: 0,
       buttons: type === 'mouseup' ? 0 : 1,
-      shiftKey,
     }),
   );
 
@@ -39,7 +38,7 @@ const mouse = (target: EventTarget, type: string, x: number, y: number, shiftKey
  * own pixels from its corner: so the pointer is aimed at the layout box
  * (its `left`, `top`), not at where the scale draws it.
  */
-export const onBox = (id: string, fx: number, fy: number, dy = 0) => {
+const onBox = (id: string, fx: number, fy: number, dy = 0) => {
   const el = item(id)!;
   const area = el.closest('.pane-layout')!.getBoundingClientRect();
   const box = el.style;
@@ -51,22 +50,20 @@ export const onBox = (id: string, fx: number, fy: number, dy = 0) => {
 
 /**
  * The pane `id` pressed by its header, dragged past the threshold and to
- * `to()`, Shift held when `shift` says, and let go once `cue` shows there.
+ * `to()`, and let go once `cue` shows there.
  */
-export const dragTo =
-  (id: string, to: () => { x: number; y: number }, cue: string, shift = false) =>
-  async () => {
-    const head = item(id)!.querySelector<HTMLElement>('.pane-header')!;
-    const r = head.getBoundingClientRect();
-    const from = { x: r.left + r.width / 4, y: r.top + r.height / 2 };
-    mouse(head, 'mousedown', from.x, from.y);
-    mouse(head, 'mousemove', from.x, from.y - 12, shift);
-    await waitFor(() => expect(document.querySelector('.pane-layout-dragging')).toBeTruthy());
-    const at = to();
-    mouse(window, 'mousemove', at.x, at.y, shift);
-    await waitFor(() => expect(document.querySelector(cue)).toBeTruthy());
-    mouse(window, 'mouseup', at.x, at.y, shift);
-  };
+const dragTo = (id: string, to: () => { x: number; y: number }, cue: string) => async () => {
+  const head = item(id)!.querySelector<HTMLElement>('.pane-header')!;
+  const r = head.getBoundingClientRect();
+  const from = { x: r.left + r.width / 4, y: r.top + r.height / 2 };
+  mouse(head, 'mousedown', from.x, from.y);
+  mouse(head, 'mousemove', from.x, from.y - 12);
+  await waitFor(() => expect(document.querySelector('.pane-layout-dragging')).toBeTruthy());
+  const at = to();
+  mouse(window, 'mousemove', at.x, at.y);
+  await waitFor(() => expect(document.querySelector(cue)).toBeTruthy());
+  mouse(window, 'mouseup', at.x, at.y);
+};
 
 /** The card of `id` dragged up onto the top edge of the card of `above`, let go on the line. */
 const dragOnto = (id: string, above: string) =>
@@ -76,7 +73,7 @@ const dragOnto = (id: string, above: string) =>
       const edge = onBox(above, 0, 0, 1);
       return { x: edge.x + 40, y: edge.y };
     },
-    '.pane-stack-slot',
+    '.pane-drop-line',
   );
 
 /** The cards of `ids` slide from where they were to where the move puts them; the mock moves them back. */
@@ -101,5 +98,5 @@ export const ROW_MOVE = slide('move the row', ['%1', '%4', '%2'], dragOnto('%4',
 
 /** What a check's stack move sends, as the recording made it. */
 export const moveTo = (to: string, pane: string, slot: number) => [
-  { match: new RegExp(`tmuxy-stack-move ${pane} ${slot}$`), to },
+  { match: new RegExp(`tmuxy-layout-drop ${pane} ${slot}$`), to },
 ];

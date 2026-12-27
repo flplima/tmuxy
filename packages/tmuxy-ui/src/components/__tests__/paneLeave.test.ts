@@ -165,7 +165,7 @@ function layout(drawn: [string, PaneBox][]) {
       allPanes: [...curr.values()].map((v) => v.pane),
       draggedPaneId: null,
       groupSwitchPanes: null,
-      holdShifts: [],
+      holdShifts: false,
       ...refs,
     });
   return { ...refs, detect };

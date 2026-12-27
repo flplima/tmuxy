@@ -12,7 +12,7 @@
 import { Data } from 'effect';
 import { placeholderIdsIn, type PaneId, type WindowId } from './ids';
 import type { Side } from './paneGeometry';
-import { spellStack, type StackOps } from './stackCommands';
+import { spellLayoutDrop, type LayoutOps } from './layoutCommands';
 import type { FloatOps } from './floatCommands';
 import {
   floatToTab,
@@ -93,7 +93,7 @@ type NoFields = Record<never, never>;
  * "tmux's current one" — the store and machine resolve it where the client's
  * own idea of "current" is the better one (see `routeOp`).
  */
-type TmuxOpFields = StackOps &
+type TmuxOpFields = LayoutOps &
   FloatOps & {
     Split: { readonly direction: SplitDirection };
     /** Focus the neighbour in `direction`: `select-pane`, or the tmuxy `nav` script. */
@@ -360,10 +360,8 @@ function spell(op: TmuxOp): string {
         : `rename-window ${operand(formatLiteral(op.name))}`;
     case 'MoveWindow':
       return `move-window -${op.placement === 'before' ? 'b' : 'a'} -s ${op.windowId} -t ${op.anchorId}`;
-    case 'StackMove':
-    case 'StackLeave':
-    case 'StackJoin':
-      return spellStack(op);
+    case 'LayoutDrop':
+      return spellLayoutDrop(op);
     case 'SelectLayout':
       if (op.layout === 'next') return 'next-layout';
       if (op.layout === 'previous') return 'previous-layout';

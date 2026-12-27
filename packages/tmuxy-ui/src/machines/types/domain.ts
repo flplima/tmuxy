@@ -4,8 +4,7 @@ import type { TmuxOp } from '../../domain/commands';
 import type { Side } from '../../domain/paneGeometry';
 import type { TabDrop, TabStripGeometry } from '../drag/tabStripDrop';
 import type { GroupDrop } from '../drag/groupDrop';
-import type { StackDrag, StackSlot } from '../drag/stackDrop';
-import type { StackShift } from '../drag/stackShift';
+import type { DrawnDrop, LayoutPaneDrag } from '../drag/layoutDrop';
 import type { GridOffset } from '../../domain/paneGeometry';
 import type { GridSlack } from '../../domain/paneSlack';
 
@@ -164,18 +163,11 @@ export interface DragState {
    */
   shift: boolean;
   /**
-   * A folded card of a stack (machines/drag/stackDrop): its rows and which
-   * it is. Over the fold area it moves, never swaps; `stackSlot` is where.
+   * A drag under the rules of its tab's layout (machines/drag/layoutDrop): a
+   * folded card of a stack. `layoutDrop` is where a release would put it.
    */
-  stack: StackDrag | null;
-  stackSlot: StackSlot | null;
-  /**
-   * A pane of a stack's open row that could join the fold area with Shift
-   * held (machines/drag/stackShift); `stackShift` is where a Shift drag in a
-   * stack would leave it or join it.
-   */
-  stackJoin: StackDrag | null;
-  stackShift: StackShift | null;
+  layout: LayoutPaneDrag | null;
+  layoutDrop: DrawnDrop | null;
 }
 
 /** A pane's box in cells, as the resize snapshot and the limits see it. */
@@ -366,10 +358,8 @@ export type DragMachineEvent =
       groups: Record<GroupId, PaneGroup>;
       memberDrag: boolean;
       slack: GridSlack;
-      /** The dragged pane's stack row, when it is a folded card. */
-      stack?: StackDrag | null;
-      /** The dragged pane's stack row, when it is one of several panes of the open row. */
-      stackJoin?: StackDrag | null;
+      /** The rules of its tab's layout the pane is dragged under, if any. */
+      layout?: LayoutPaneDrag | null;
     }
   | { type: 'DRAG_MOVE'; clientX: number; clientY: number; shift: boolean }
   | { type: 'SWAP_DWELL'; paneId: PaneId }

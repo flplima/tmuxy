@@ -13,8 +13,7 @@ import type { TmuxPane } from '../../domain/client';
 import { createMemoizedSelector } from './memoize';
 import type { TabDrop } from '../drag/tabStripDrop';
 import type { GroupDrop } from '../drag/groupDrop';
-import { liftedPanes, type StackSlot } from '../drag/stackDrop';
-import type { StackShift } from '../drag/stackShift';
+import type { DrawnDrop } from '../drag/layoutDrop';
 import type { PaneId } from '../../domain/ids';
 import { gridExtent } from '../../domain/paneGeometry';
 import type { Side } from '../../domain/paneGeometry';
@@ -131,32 +130,13 @@ export function selectShiftDrag(context: AppMachineContext): boolean {
   return context.drag?.shift ?? false;
 }
 
-/**
- * The panes a drag in a stack lifts, kept where they are and faint: a
- * folded card's row (both halves of a row side by side), and a pane of the
- * open row Shift-dragged to join the fold area.
- */
-export const selectStackLifted = createMemoizedSelector(
-  (context: AppMachineContext) => ({
-    stack: context.drag?.stack,
-    join: context.drag?.stackShift?.kind === 'join' ? context.drag.draggedPaneId : null,
-  }),
-  (context: AppMachineContext): readonly PaneId[] | null => {
-    const drag = context.drag;
-    if (drag?.stack) return liftedPanes(drag.stack);
-    return drag?.stackShift?.kind === 'join' ? [drag.draggedPaneId] : null;
-  },
-);
+/** The panes a drag under a layout's rules lifts, kept where they are and faint. */
+export const selectLifted = (context: AppMachineContext): readonly PaneId[] | null =>
+  context.drag?.layout?.lifted ?? null;
 
-/** Where a Shift drag in a stack would leave it or join it. */
-export function selectStackShift(context: AppMachineContext): StackShift | null {
-  return context.drag?.stackShift ?? null;
-}
-
-/** Where a folded card's drag would move its row, and the line that shows it. */
-export function selectStackSlot(context: AppMachineContext): StackSlot | null {
-  return context.drag?.stackSlot ?? null;
-}
+/** Where such a drag's release would put them, and the line that shows it. */
+export const selectLayoutDrop = (context: AppMachineContext): DrawnDrop | null =>
+  context.drag?.layoutDrop ?? null;
 
 /** The pane a Shift drag would join, which draws a ghost of the new tab in its header. */
 export function selectShiftJoinTarget(context: AppMachineContext): PaneId | null {

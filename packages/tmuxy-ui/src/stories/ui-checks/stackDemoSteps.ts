@@ -2,8 +2,8 @@
  * The pane stack demos' steps (`motionsStack.tsx`), over stages that draw a
  * stack as it starts and each later state as a hidden layer
  * (`stackSettle.ts`). Each pass ends where it began: a row added is closed
- * again, a row dragged out is dragged back, a card moved is moved back, on
- * the app's timings (`motionReference.ts`).
+ * again, a card moved is moved back, on the app's timings
+ * (`motionReference.ts`).
  */
 
 import type { Timeline } from 'animejs';
@@ -16,22 +16,20 @@ import {
   PANE_ENTER,
   PANE_LEAVE,
   PANE_LEAVE_FADE,
-  STACK_JOIN,
-  STACK_LEAVE,
   STACK_SLIDE,
   type Timing,
 } from './motionReference';
 import { DRAG_MS } from './groupSteps';
 import type { Frame } from './motionCompare';
-import { glide, handPace, holdShift, press, putPointer, REACH_MS, type Pt } from './pointer';
-import { boxesOf, cover, makeRoom, paneIn, pointOn, settle, type Settle } from './stackSettle';
+import { glide, handPace, press, putPointer, REACH_MS, type Pt } from './pointer';
+import { boxesOf, cover, paneIn, pointOn, settle, type Settle } from './stackSettle';
 
 type PieceStep = Step<HTMLElement>;
 type At = (s: HTMLElement) => Pt;
 
 const px = (v: number) => `${v}px`;
 
-/** Where the chip sits from the pointer: above and right of it, clear of the Shift cap below. */
+/** Where the chip sits from the pointer: above and right of it, clear of it. */
 const CHIP = { x: 16, y: -26 };
 
 /** A point on pane `id` as state `state` draws it. */
@@ -60,12 +58,8 @@ interface Drag {
   to: At;
   /** The panes the drag lifts (a row of two lifts both). */
   lifted: string[];
-  /** Whether Shift is held. */
-  shift: boolean;
   /** The pieces faded in on the way. */
   cues: { piece: string; box: (s: HTMLElement) => Frame }[];
-  /** The cards that make room for a ghost card while it shows. */
-  room?: { from: number; to: number; ids: string[] };
 }
 
 /** How long a drag's pointer moves before its motion: to the press, and across. */
@@ -117,7 +111,6 @@ const dragHand = (d: Drag) => (s: HTMLElement, tl: Timeline, t: number, at: numb
   glide(tl, s, from, to, DRAG_MS, start);
   const lifted = d.lifted.map((id) => paneIn(s, 0, id));
   const mid = start + DRAG_MS / 2;
-  holdShift(tl, s, d.shift, start);
   carry(tl, s, from, to, start);
   for (const el of lifted) {
     move(tl, el, { opacity: { from: 1, to: GROUP_GHOST_OPACITY } }, GROUP_CUE, start);
@@ -128,8 +121,6 @@ const dragHand = (d: Drag) => (s: HTMLElement, tl: Timeline, t: number, at: numb
     move(tl, piece, { opacity: { from: 0, to: 1 } }, GROUP_CUE, mid);
     move(tl, piece, { opacity: { from: 1, to: 0 } }, GROUP_CUE, at);
   }
-  if (d.room) makeRoom(s, tl, mid, { ...d.room, timing: GROUP_CUE });
-  holdShift(tl, s, false, at);
   // Gone, and by the drop: after the last drag of a pass, where the pass starts it.
   tl.set(part(s, 'chip'), { opacity: 0, ...chipAt(to) }, at);
   for (const el of lifted) {
@@ -152,9 +143,6 @@ const dragStep = (
   hand: dragHand(d),
   play: (s, tl, at) => settle(s, tl, at, { ...how, carried: d.lifted }),
 });
-
-/** A box of pane `id` in state `state`. */
-const boxOf = (id: string, state: number) => (s: HTMLElement) => boxesOf(s, state).get(id)!;
 
 /* Add a row (a key) and close it again. */
 
@@ -203,42 +191,10 @@ export const placeAdd = (s: HTMLElement) => {
   paneIn(s, 0, '%9').style.opacity = '0';
 };
 
-/* Drag a row out of the stack beside the open one, and back. */
+/* Move a card in the stack, and back: one pane, or a row of two. */
 
 const TESTS = '%2';
 const SHELL = '%3';
-const P0 = on(TESTS);
-
-export const REMOVE_STEPS: PieceStep[] = [
-  dragStep(
-    'Shift-drag tests onto the right half',
-    {
-      from: P0,
-      to: on(SHELL, 0, 0.75, 0.55),
-      lifted: [TESTS],
-      shift: true,
-      cues: [{ piece: 'leave-ghost', box: boxOf(TESTS, 1) }],
-    },
-    { from: 0, to: 1, timing: STACK_LEAVE },
-    `a ghost pane shows the half tests would take, over ${GROUP_CUE.duration}ms; released, it opens out of its card into it, and the cards left close up`,
-  ),
-  dragStep(
-    'Shift-drag tests back into the stack',
-    {
-      reach: on(SHELL, 0, 0.75, 0.55),
-      from: (s) => pointOn(s, paneIn(s, 1, TESTS).querySelector('.uim-head')!),
-      to: P0,
-      lifted: [TESTS],
-      shift: true,
-      cues: [{ piece: 'card-ghost', box: boxOf(TESTS, 0) }],
-      room: { from: 1, to: 0, ids: ['%0', '%1'] },
-    },
-    { from: 1, to: 0, timing: STACK_JOIN, moved: ['%0', '%1'] },
-    `a ghost card shows where it lands in the fold area while the cards make room, over ${GROUP_CUE.duration}ms; released, it folds into it`,
-  ),
-];
-
-/* Move a card in the stack, and back: one pane, or a row of two. */
 
 /**
  * The card `ids` dragged from the nearest place up between the two cards
@@ -253,7 +209,6 @@ function reorderSteps(ids: string[], name: string, above: string, nearest: strin
         from: on(lead),
         to: slotPoint(0, above),
         lifted: ids,
-        shift: false,
         cues: [{ piece: 'slot', box: (s) => slotAbove(s, 0, above) }],
       },
       { from: 0, to: 1, timing: STACK_SLIDE },
@@ -266,7 +221,6 @@ function reorderSteps(ids: string[], name: string, above: string, nearest: strin
         from: on(lead, 1, 0.5, 0.5),
         to: on(lead),
         lifted: ids,
-        shift: false,
         cues: [{ piece: 'slot', box: (s) => slotAbove(s, 1, SHELL) }],
       },
       { from: 1, to: 0, timing: STACK_SLIDE },

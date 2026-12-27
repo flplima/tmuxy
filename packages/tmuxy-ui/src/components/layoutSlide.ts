@@ -1,19 +1,19 @@
 /**
- * A stack's row moved among its cards (machines/drag/stackDrop): every card
- * slides to its new place on the pane clock (`--transition-pane-size`, the
- * layout's own box transition) and takes its new step back with it. The
- * cards that make room hide their title while they move, so no title
- * crosses another (`.pane-stack-sliding`, styles/pane-stack.css); the row
- * that was carried keeps its own. The class comes off when the card's box
- * transition ends, as a morph's does (`onMorphEnd`).
+ * Panes moved by a drag under a layout's rules (machines/drag/layoutDrop):
+ * every one slides to its new box on the pane clock
+ * (`--transition-pane-size`, the layout's own box transition) and takes its
+ * new look with it. The ones that make room hide their title while they
+ * move, so no title crosses another (`.pane-making-room`,
+ * styles/pane-look.css); those that were carried keep theirs. The class
+ * comes off when the pane's box transition ends, as a morph's does
+ * (`onMorphEnd`).
  */
 
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import type { TmuxPane } from '../domain/client';
 import type { PaneId } from '../domain/ids';
-import { foldOf } from '../domain/stackFold';
 import { useAppSelector } from '../machines/appHooks';
-import { selectStackLifted, selectStackSlot } from '../machines/selectors/layout';
+import { selectLayoutDrop, selectLifted } from '../machines/selectors/layout';
 import { morphFallbackMs, onMorphEnd } from './PaneLayoutMorph';
 
 interface Slide {
@@ -21,52 +21,46 @@ interface Slide {
   timer?: number;
 }
 
-/** A folded card's drag: the panes it lifts (faint, kept in place), and the cards sliding after a move. */
-export interface StackMotion {
+/** The panes a drag lifts (faint, kept in place), and the ones making room after it. */
+export interface SlideMotion {
   lifted: readonly PaneId[] | null;
   sliding: ReadonlySet<string>;
 }
 
 /**
- * The classes a pane takes from a stack's move: lifted while carried, sliding
- * while it makes room, and making room for a pane a Shift drag would fold in
- * (`room`, components/stackShiftMotion.ts).
+ * The classes a pane takes from such a drag: lifted while carried, making
+ * room while it slides.
  */
-export function stackMotionClasses(
-  id: PaneId,
-  motion: StackMotion,
-  room: ReadonlySet<string>,
-): string[] {
+export function slideClasses(id: PaneId, motion: SlideMotion): string[] {
   const classes: string[] = [];
-  if (motion.lifted?.includes(id)) classes.push('pane-stack-lifted');
-  if (motion.sliding.has(id)) classes.push('pane-stack-sliding');
-  if (room.has(id)) classes.push('pane-stack-room');
+  if (motion.lifted?.includes(id)) classes.push('pane-lifted');
+  if (motion.sliding.has(id)) classes.push('pane-making-room');
   return classes;
 }
 
 /**
- * The cards sliding to make room: folded before and after the change, a
- * different row of the fold area now, after a drag released on a slot, and
- * not the row it carried (kept until the layout the move asked for comes).
+ * The panes sliding to make room: in a box of the layout's own before and
+ * after the change, on a different row now, after a drag released on a
+ * place, and not carried by it (kept until the layout it asked for comes).
  */
-export function useStackSlide(
+export function useLayoutSlide(
   containerRef: RefObject<HTMLElement | null>,
   panes: readonly TmuxPane[],
   enabled: boolean,
   bump: () => void,
-): StackMotion {
-  const lifted = useAppSelector(selectStackLifted);
-  const toSlot = useAppSelector(selectStackSlot) !== null;
+): SlideMotion {
+  const lifted = useAppSelector(selectLifted);
+  const toPlace = useAppSelector(selectLayoutDrop) !== null;
   const rows = useRef(new Map<PaneId, number>());
   const carried = useRef<readonly PaneId[]>([]);
   const sliding = useRef(new Map<string, Slide>());
-  if (lifted) carried.current = toSlot ? lifted : [];
+  if (lifted) carried.current = toPlace ? lifted : [];
 
   // Render phase, idempotent: only adds, keyed by pane.
   const now = new Map<PaneId, number>();
   let moved = false;
   for (const p of panes) {
-    const row = foldOf(p)?.row;
+    const row = p.look?.box?.y;
     if (row === undefined) continue;
     now.set(p.tmuxId, row);
     const was = rows.current.get(p.tmuxId);

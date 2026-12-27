@@ -1,4 +1,4 @@
-/* A stack, as the app draws it (styles/pane-stack.css): every row but the
+/* A stack, as the app draws it (styles/pane-look.css): every row but the
    open one folded to its header. A folded row is drawn as a card stacked
    behind the open one, each step back standing in 12px more from each side
    and drawn at 0.8 of the step before, up to five steps (0.8, 0.64, 0.51,

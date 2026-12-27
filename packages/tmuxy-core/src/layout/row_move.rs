@@ -1,6 +1,5 @@
 //! Moving a stack's first-level row to another place among the rows: what
-//! a card dragged in the fold area does (`machines/drag/stackDrop.ts` in the
-//! UI). tmux has no command that moves a row, and `join-pane` moves one pane,
+//! a card dragged in the fold area does (`domain/stackDrag.ts` in the UI). tmux has no command that moves a row, and `join-pane` moves one pane,
 //! never a row of two side by side. So the move rewrites the layout: the
 //! rows reordered, each keeping its height and everything inside it, and
 //! sent back with `select-layout`.
@@ -14,12 +13,6 @@
 
 use super::arrange::leaves;
 use super::{collapse_first_level, parse, serialize, Node, RowMove};
-
-/// What a client sends to move a stack's row: `tmuxy-stack-move <pane>
-/// <slot>`, the row holding `<pane>` put before the row now at `<slot>`
-/// (the number of rows, for after the last). The monitor rewrites it into
-/// tmux's commands (`MonitorCore::command`); tmux has no such command.
-pub const STACK_MOVE_VERB: &str = "tmuxy-stack-move";
 
 /// Where the row at `from` lands when put before the row now at `slot`;
 /// None when that is where it already is.

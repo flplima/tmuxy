@@ -1,13 +1,10 @@
 /**
  * The stack rows `UI checks/Motion` holds the app to (`AddStackRow`,
- * `CloseStackRow`, `StackLeaveByShiftDrag`, `StackJoinByShiftDrag`), over a
- * recording of real ones (`ui-check-stack-rows`): a row added by the
- * command `prefix p s` runs and closed by `kill-pane`, and a card taken out
- * beside the open pane and folded back in by the app's own Shift drag. Every
- * pane that moves is held to one timeline: a row added opens out of the
- * bottom edge while the row that was open folds into the nearest card; a
- * row closed folds back to that edge and fades while the nearest card
- * opens; a Shift drop moves every pane on the pane clock.
+ * `CloseStackRow`), over a recording of real ones (`ui-check-stack-rows`): a
+ * row added by the command `prefix p s` runs and closed by `kill-pane`.
+ * Every pane that moves is held to one timeline: a row added opens out of
+ * the bottom edge while the row that was open folds into the nearest card; a
+ * row closed folds back to that edge and fades while the nearest card opens.
  */
 
 import type { Args } from '@storybook/react-vite';
@@ -17,22 +14,13 @@ import { storyApp } from '../storyApp';
 import { paneLocator, type MotionCheck } from './motionCheck';
 import type { Frame, Locate } from './motionCompare';
 import { move } from './motionEntry';
-import {
-  glide,
-  PANE_ENTER,
-  PANE_FADE_IN,
-  PANE_LEAVE,
-  PANE_LEAVE_FADE,
-  STACK_JOIN,
-  STACK_LEAVE,
-} from './motionReference';
-import { boxMoves, reversed, settle, type PaneReference } from './paneReferences';
-import { dragTo, onBox } from './stackMoveChecks';
+import { glide, PANE_ENTER, PANE_FADE_IN, PANE_LEAVE, PANE_LEAVE_FADE } from './motionReference';
+import { boxMoves, type PaneReference } from './paneReferences';
 
 const STACK_ROWS = asFixture(stackRows);
 
 /** Each story's recording: the state it starts in, and the command that takes it on. */
-export const ROW_ARGS: Record<'add' | 'close' | 'leave' | 'join', Args> = {
+export const ROW_ARGS: Record<'add' | 'close', Args> = {
   add: {
     fixture: STACK_ROWS,
     start: 'three',
@@ -45,18 +33,6 @@ export const ROW_ARGS: Record<'add' | 'close' | 'leave' | 'join', Args> = {
     to: 'four',
     mockFrom: 'three',
     transitions: [{ match: /^kill-pane -t %3$/, to: 'three' }],
-  },
-  leave: {
-    fixture: STACK_ROWS,
-    start: 'four',
-    to: 'left',
-    transitions: [{ match: /^tmuxy-stack-leave %2 %3 right$/, to: 'left' }],
-  },
-  join: {
-    fixture: STACK_ROWS,
-    start: 'left',
-    to: 'back',
-    transitions: [{ match: /^tmuxy-stack-join %2 2$/, to: 'back' }],
   },
 };
 
@@ -115,45 +91,4 @@ export const CLOSE_ROW: MotionCheck = {
   act: run('kill-pane -t %3'),
   reference: closeRow,
   back: { label: 'add it again', timing: PANE_ENTER, reference: addRow },
-};
-
-const LEAVE_IDS = ['%2', '%3', '%0', '%1'];
-
-/** The card `%2` Shift-dragged onto the right half of the open pane `%3`, let go on its ghost. */
-export const LEAVE_ROW: MotionCheck = {
-  label: 'take the card out',
-  ids: LEAVE_IDS,
-  locate: paneLocator([]),
-  act: dragTo('%2', () => onBox('%3', 0.8, 0.5), '.pane-leave-ghost', true),
-  reference: settle(LEAVE_IDS, STACK_LEAVE),
-  back: {
-    label: 'fold it back',
-    timing: STACK_JOIN,
-    reference: (m, tl, at) => settle(LEAVE_IDS, STACK_JOIN)(reversed(m), tl, at),
-  },
-};
-
-const JOIN_IDS = ['%2', '%3'];
-
-/**
- * `%2`, beside `%3` in the open row, Shift-dragged into the fold area at
- * the open row's edge (the slot after the last card), let go on its ghost
- * card once the cards have made room: only it and `%3` move on release.
- */
-export const JOIN_ROW: MotionCheck = {
-  label: 'fold it back',
-  ids: JOIN_IDS,
-  locate: paneLocator([]),
-  act: dragTo(
-    '%2',
-    () => ({ x: onBox('%0', 0.5, 0).x, y: onBox('%3', 0, 0, -1).y }),
-    '.pane-stack-ghost',
-    true,
-  ),
-  reference: settle(JOIN_IDS, STACK_JOIN),
-  back: {
-    label: 'take it out',
-    timing: STACK_LEAVE,
-    reference: (m, tl, at) => settle(JOIN_IDS, STACK_LEAVE)(reversed(m), tl, at),
-  },
 };

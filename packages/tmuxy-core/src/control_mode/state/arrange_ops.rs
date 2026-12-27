@@ -4,7 +4,7 @@
 //! is belongs to the arrangement (`layout/arrange.rs`).
 
 use super::*;
-use crate::layout::{Arrangement, Reshape, RowMove, Scene, Shape};
+use crate::layout::{row_move_commands, Arrangement, RowMove, Shape, LAYOUT_DROP_VERB};
 use crate::{PaneId, WindowId, WindowType};
 
 impl StateAggregator {
@@ -55,8 +55,7 @@ impl StateAggregator {
     /// `select-pane` landing behind a newer focus would undo that one.
     fn move_panes(&mut self, wid: &WindowId, row_move: &RowMove) {
         let (listed, keyboard) = self.listed_and_keyboard(wid);
-        let swaps =
-            |keyboard| crate::layout::row_move_commands(wid.as_str(), row_move, &listed, keyboard);
+        let swaps = |keyboard| row_move_commands(wid.as_str(), row_move, &listed, keyboard);
         let Some(mut commands) = swaps(None) else {
             return;
         };
@@ -165,26 +164,21 @@ impl StateAggregator {
         (listed.iter().map(|p| p.id.number()).collect(), keyboard)
     }
 
-    /// The commands that do what `verb` asks of the window of its first
-    /// argument, for a client `rows` tall when it is known. None when the
-    /// verb is no arrangement's, or this state cannot make the move.
-    pub fn verb_commands(
-        &mut self,
-        verb: &str,
-        args: &[&str],
-        rows: Option<u32>,
-    ) -> Option<Vec<String>> {
-        let arrangement = crate::layout::for_verb(verb)?;
-        let pane = PaneId::parse(args.first()?).ok()?;
-        let wid = self.panes.get(&pane)?.window_id.clone()?;
-        let scene = Scene {
-            layout: &self.windows.get(&wid)?.layout,
-            active: self.arranged(&wid).map(|(_, active)| active),
-            rows,
+    /// The commands that drop a pane where a client asks
+    /// ([`LAYOUT_DROP_VERB`]). None when `verb` is another, or the pane's
+    /// window is not arranged or has no such place.
+    pub fn verb_commands(&mut self, verb: &str, args: &[&str]) -> Option<Vec<String>> {
+        let (LAYOUT_DROP_VERB, [pane, place]) = (verb, args) else {
+            return None;
         };
-        let reshape = arrangement.act(verb, args, &scene)?;
-        let commands = self.reshape_commands(&wid, &reshape)?;
-        self.landed(&wid, &reshape.row_move);
+        let pane = PaneId::parse(pane).ok()?;
+        let wid = self.panes.get(&pane)?.window_id.clone()?;
+        let (arrangement, active) = self.arranged(&wid)?;
+        let layout = &self.windows.get(&wid)?.layout;
+        let row_move = arrangement.land(layout, active, pane.number(), place.parse().ok()?)?;
+        let (listed, keyboard) = self.listed_and_keyboard(&wid);
+        let commands = row_move_commands(wid.as_str(), &row_move, &listed, keyboard)?;
+        self.landed(&wid, &row_move);
         Some(commands)
     }
 
@@ -197,10 +191,9 @@ impl StateAggregator {
     ///
     /// The window is held as shifting until the verb's reply is in
     /// ([`Self::release_shifts`]): tmux 3.8 reports the layout after each
-    /// command of the line, so the panes swapped in the old cells, then the
-    /// old cells at the new size, come in before the verb's own layout. A
-    /// layout or a resize worked out from either would land after the verb's
-    /// and put the old shape back.
+    /// command of the line, so the panes swapped in the old cells come in
+    /// before the verb's own layout. A layout or a resize worked out from
+    /// that would land after the verb's and put the old shape back.
     fn landed(&mut self, wid: &WindowId, row_move: &RowMove) {
         for (index, pane) in (0u32..).zip(&row_move.order) {
             if let Some(p) = self.panes.get_mut(&PaneId::from_number(*pane)) {
@@ -240,30 +233,6 @@ impl StateAggregator {
     /// Whether a verb's line is still reshaping `wid`.
     pub fn is_shifting(&self, wid: &WindowId) -> bool {
         self.shifting.contains_key(wid)
-    }
-
-    /// A reshape's commands: the panes swapped into its order, the keyboard
-    /// on its pane, the window resized to its size, then its layout.
-    fn reshape_commands(&self, wid: &WindowId, reshape: &Reshape) -> Option<Vec<String>> {
-        let (listed, keyboard) = self.listed_and_keyboard(wid);
-        let mut commands = crate::layout::row_move_commands(
-            wid.as_str(),
-            &reshape.row_move,
-            &listed,
-            reshape.keyboard.or(keyboard),
-        )?;
-        let layout = commands.pop()?;
-        if let Some(pane) = reshape.keyboard {
-            let select = format!("select-pane -t %{pane}");
-            if !commands.contains(&select) {
-                commands.push(select);
-            }
-        }
-        if let Some((cols, rows)) = reshape.size {
-            commands.push(format!("resizew -t {wid} -x {cols} -y {rows}"));
-        }
-        commands.push(layout);
-        Some(commands)
     }
 }
 

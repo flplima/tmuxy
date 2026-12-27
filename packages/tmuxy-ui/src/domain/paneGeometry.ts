@@ -76,7 +76,7 @@ export const PANE_OUTLINE_PX = 1;
  * layouts do this). Such a pane has no header row to hoist, so the vertical
  * shift is clamped to 0; otherwise it would render a full cell above the grid.
  */
-function cellsOf({ look, x, y, width, height }: PaneBoxInput): LookBox {
+export function cellsOf({ look, x, y, width, height }: PaneBoxInput): LookBox {
   const headerRows = y > 0 ? 1 : 0;
   return look?.box ?? { x, y: y - headerRows, width, height: height + headerRows };
 }

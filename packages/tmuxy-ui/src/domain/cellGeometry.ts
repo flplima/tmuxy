@@ -31,3 +31,8 @@ export function nearestCells(px: number, cellPx: number): number {
 export function completedCells(px: number, cellPx: number): number {
   return Math.trunc(px / cellPx);
 }
+
+/** The place `px` is at, in cells, the fraction kept: what a hit test compares with boxes in cells. */
+export function fractionalCells(px: number, cellPx: number): number {
+  return px / cellPx;
+}

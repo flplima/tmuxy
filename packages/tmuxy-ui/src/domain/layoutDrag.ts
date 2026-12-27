@@ -1,0 +1,36 @@
+/**
+ * What a drag of a pane does in a layout of its own: the panes it lifts, and
+ * where a release would put them. Pure, and in cells: the app hit-tests the
+ * pointer, draws the line, the lifted panes and the chip, and moves the
+ * panes once tmux has the new layout (machines/drag/layoutDrop.ts). With
+ * Shift held a drag is about pane groups in every layout, and none is asked.
+ */
+
+import type { PaneId } from './ids';
+import type { Drawn, LookPane } from './paneLook';
+import type { PaneTree } from './wire';
+
+export interface DragScene {
+  /** The tab's panes, as they are drawn. */
+  panes: readonly Drawn<LookPane>[];
+  tree: PaneTree | null;
+  dragged: PaneId;
+}
+
+/** Where a release would put the pane. */
+export interface LayoutDrop {
+  /** The place, as the layout numbers them: the core's side of it reads this back (`Arrangement::land`). */
+  place: number;
+  /** The line that shows it: along one edge of these panes, taken together. */
+  line: { along: readonly PaneId[]; edge: 'top' | 'bottom' };
+}
+
+export interface LayoutDrag {
+  /** The panes the drag takes with it; null when it is dragged as in any tab. */
+  lifts: (scene: DragScene) => readonly PaneId[] | null;
+  /**
+   * The drop with the pointer at `at`, in cells of the grid on screen,
+   * fractions kept; null where the drag is any tab's (a rest swaps).
+   */
+  drop: (scene: DragScene, at: { x: number; y: number }) => LayoutDrop | null;
+}
