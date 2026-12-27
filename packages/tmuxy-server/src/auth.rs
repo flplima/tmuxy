@@ -407,7 +407,7 @@ mod tests {
             "/",
             "/index.html",
             "/sw.js",
-            "/kindle-redirect.js",
+            "/device-redirect.js",
             "/themes/default.css",
             "/custom.css",
             "/api/images/1/0",

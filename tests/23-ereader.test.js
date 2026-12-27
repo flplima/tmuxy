@@ -1,5 +1,5 @@
 /**
- * The e-ink page: `/?kindle` leaves the app for `kindle.html`, a minimal
+ * The e-ink page: `/?device=ereader` leaves the app for `ereader.html`, a minimal
  * client for a browser too old for the app (the Kindle Scribe's Silk, Chrome
  * 80). Everything here goes through the page's own controls: the text box and
  * Send, the key buttons, a tap on a pane, the tab buttons. What is checked is
@@ -10,7 +10,7 @@ const { describeE2E, waitForCondition, TMUXY_URL, TMUXY_CLI } = require('./helpe
 
 /** The screen's rows, as drawn. */
 const screenRows = (page) =>
-  page.evaluate(() => document.querySelector('.kindle-screen').innerText.split('\n'));
+  page.evaluate(() => document.querySelector('.ereader-screen').innerText.split('\n'));
 
 /** The rows that contain `text`, once at least one does. */
 async function waitForRow(page, text, description = `"${text}" on the screen`) {
@@ -27,21 +27,24 @@ async function waitForRow(page, text, description = `"${text}" on the screen`) {
 
 /** Type a line into the page's text box and send it, Enter included. */
 async function sendLine(page, text) {
-  await page.fill('.kindle-text', text);
-  await page.click('.kindle-send');
+  await page.fill('.ereader-text', text);
+  await page.click('.ereader-send');
 }
 
-describeE2E('Scenario: the e-ink page at /?kindle', {}, (ctx) => {
-  test('opens from ?kindle, runs what is typed, splits, follows a tapped pane, interrupts with ^C, switches tabs', async () => {
+describeE2E('Scenario: the e-ink page at /?device=ereader', {}, (ctx) => {
+  test('opens from ?device=ereader, runs what is typed, splits, follows a tapped pane, interrupts with ^C, switches tabs', async () => {
     const { page } = ctx;
     await page.setViewportSize({ width: 744, height: 992 });
-    await page.goto(`${TMUXY_URL}/?kindle&session=${encodeURIComponent(ctx.session.name)}`, {
-      waitUntil: 'domcontentloaded',
-    });
-    await page.waitForURL(/\/kindle\.html\?kindle/);
+    await page.goto(
+      `${TMUXY_URL}/?device=ereader&session=${encodeURIComponent(ctx.session.name)}`,
+      {
+        waitUntil: 'domcontentloaded',
+      },
+    );
+    await page.waitForURL(/\/ereader\.html\?device=ereader/);
 
     // The screen fills the space between the bars, inside the viewport.
-    const screen = await page.locator('.kindle-screen').boundingBox();
+    const screen = await page.locator('.ereader-screen').boundingBox();
     expect(screen.width).toBeGreaterThan(600);
     expect(screen.height).toBeGreaterThan(400);
     expect(screen.y + screen.height).toBeLessThanOrEqual(992);
@@ -54,13 +57,13 @@ describeE2E('Scenario: the e-ink page at /?kindle', {}, (ctx) => {
       'the pane drawn',
     );
     // Each marker is computed by the shell, so the typed line cannot match it.
-    await sendLine(page, 'echo kindle-$((6*7))');
-    await waitForRow(page, 'kindle-42');
+    await sendLine(page, 'echo ereader-$((6*7))');
+    await waitForRow(page, 'ereader-42');
 
     // A split shows both panes, a divider between them.
     await sendLine(page, `clear; ${TMUXY_CLI} pane split -h`);
     await waitForRow(page, '│', 'a divider between two panes');
-    const rect = await page.locator('.kindle-screen').boundingBox();
+    const rect = await page.locator('.ereader-screen').boundingBox();
 
     // The new pane has the keyboard; a tap on the left one takes it there.
     await page.mouse.click(rect.x + rect.width * 0.2, rect.y + rect.height * 0.5);
@@ -69,18 +72,18 @@ describeE2E('Scenario: the e-ink page at /?kindle', {}, (ctx) => {
     expect(leftRows.some((row) => row.indexOf('left-5') < row.indexOf('│'))).toBe(true);
 
     // ^C ends what runs in the pane: without it the next line waits 30s.
-    await sendLine(page, 'sleep 30');
-    await waitForRow(page, 'sleep 30');
-    await page.click('.kindle-key[data-key="C-c"]');
+    await sendLine(page, 'echo waits-$((4+4)); sleep 30');
+    await waitForRow(page, 'waits-8');
+    await page.click('.ereader-key[data-key="C-c"]');
     await sendLine(page, 'echo after-$((3*3))');
     await waitForRow(page, 'after-9', 'the shell free again after ^C');
 
     // A second tab gets a button; the buttons move between the tabs.
-    await sendLine(page, `${TMUXY_CLI} tab create kindle-two`);
-    await page.locator('.kindle-tab.active', { hasText: 'kindle-two' }).waitFor();
+    await sendLine(page, `${TMUXY_CLI} tab create ereader-two`);
+    await page.locator('.ereader-tab.active', { hasText: 'ereader-two' }).waitFor();
     await sendLine(page, 'echo second-$((1+1))');
     await waitForRow(page, 'second-2');
-    await page.locator('.kindle-tab').first().click();
+    await page.locator('.ereader-tab').first().click();
     await waitForCondition(
       page,
       async () => {
@@ -90,7 +93,7 @@ describeE2E('Scenario: the e-ink page at /?kindle', {}, (ctx) => {
       10000,
       'the first tab back on the screen',
     );
-    const firstTab = page.locator('.kindle-tab').first();
+    const firstTab = page.locator('.ereader-tab').first();
     await expect(firstTab.getAttribute('class')).resolves.toContain('active');
   });
 });

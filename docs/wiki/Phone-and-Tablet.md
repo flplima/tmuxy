@@ -121,12 +121,24 @@ Only `tmuxy server` sends them. The desktop app and the demo never do. To turn t
 set -g @tmuxy-notify off
 ```
 
-## The e-ink page
+## Apple Watch
 
-For browsers too old to run the app, such as a Kindle Scribe's, add `?kindle` to the address:
+Open the same address on an Apple Watch, from a link in a message for example. The watch gets a page of its own: your tabs, a map of the panes, and what each one is doing. A pane that needs you is orange. Tap a pane to read its text.
+
+It only looks. You can't type on it, and it doesn't shrink your session or switch the tab on your other devices.
+
+To see that page in any browser, add `?device=watch` to the address:
 
 ```
-http://<address>:9000/?kindle
+http://<address>:9000/?device=watch
+```
+
+## The e-ink page
+
+For browsers too old to run the app, such as a Kindle Scribe's, add `?device=ereader` to the address:
+
+```
+http://<address>:9000/?device=ereader
 ```
 
 It draws the active tab as a black-on-white character grid with box-drawing dividers. Colour is dropped. Bold, underline, inverse and faint stay. It redraws at most every 700 ms and only the rows that changed, to spare the screen.

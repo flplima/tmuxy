@@ -31,11 +31,12 @@ On macOS, use the usual Cmd+V to paste images.
 | D4 | Native menus | — | `menu-app` `menu-edit` | — | — | no: the app's own windows and screen | `@tmuxy-native-menus` | `tests/tauri/tauri-app.test.js` |
 | D5 | Restart or quit the app | — | `restart-app` `quit` | — | — | no: quits the person's app | — | `tests/tauri/tauri-app.test.js` |
 | D6 | The phone layout: tab strip, 80×25, key row, divider, bottom view | tap, double-tap, hold, slide | — | — | — | no: the app's own windows and screen | `@tmuxy-size` | `tests/12-touch.test.js`, `tests/12-touch-fixed-size.test.js` |
-| D7 | The e-ink page | — | — | — | — | no: the app's own windows and screen | — | `tests/23-kindle.test.js` |
+| D7 | The e-ink page | — | — | — | — | no: the app's own windows and screen | — | `tests/23-ereader.test.js` |
 | D8 | Push notifications when a pane needs you | — | `view-notify` | — | — | no: notifications to the person's devices | `@tmuxy-notify` | `tests/20-push.test.js` |
 | D9 | Trackpad gestures | slide, pinch | — | — | — | no: the app's own windows and screen | `@tmuxy-gesture-swipe-tabs` | `packages/tmuxy-ui/src/stories/TrackpadGestures.stories.tsx` |
 | D10 | The phone's compose sheet: ⌨ held opens the screen to write in with the phone keyboard's corrections, and Send pastes it all into the pane | hold, slide down | — | — | — | no: the app's own windows and screen | — | `tests/12-touch-compose.test.js` |
 | D11 | App shortcuts: new tab, close pane or tab, split, next or previous tab and pane, Customize, text size, new or close window, one table per platform ([DESKTOP.md](DESKTOP.md#app-shortcuts)) | — | `tab-new` `pane-close` `tab-close` `pane-split-right` `pane-split-below` `tab-next` `tab-previous` `pane-next` `pane-previous` `view-customize` `window-new` `window-close` | `app Cmd+T` `app Ctrl+Shift+T` `app Cmd+W` `app Ctrl+Shift+W` `app Cmd+D` `app Ctrl+Shift+D` `app Cmd+Shift+]` `app Ctrl+Shift+]` | — | no: the app's own windows and screen | — | `tests/1-input-interaction-keys.test.js › Ctrl+Shift+T opens a tab → Ctrl+Shift+D splits it → Ctrl+Shift+W closes the pane, then the tab`<br>`tests/tauri/tauri-app.test.js › the app menu names New Tab by the app shortcut, drawn inside the item` |
+| D12 | The Apple Watch page: the tabs, a map of the panes, a pane's text | tap | — | — | — | no: the app's own windows and screen | — | `tests/23-watch.test.js › a watch is sent to a map of the panes, reads one, picks a tab, and leaves the session as it was` |
 
 ## Agents and the CLI
 
