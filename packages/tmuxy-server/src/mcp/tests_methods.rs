@@ -107,7 +107,7 @@ fn monitor(fixture: &Fixture, page: &str) -> (Tmux, Caller, Arc<Mutex<Vec<String
             };
             seen.lock().unwrap().push(command.clone());
             let output = if command.starts_with("list-panes") {
-                "%3\t@1\t80\t24\t1\t\t\tpreview\tboard\t\t/work\n".to_string()
+                "%3\t@1\t80\t24\t1\t\t\tpreview\tboard\t\t\t\t/work\n".to_string()
             } else if command.starts_with("display-message -p -t %3 \"#{@tmuxy-pane-widget}") {
                 facts.clone()
             } else {

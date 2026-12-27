@@ -1,10 +1,11 @@
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::time::Duration;
+use tmuxy_core::preview::{self, PageCapture};
 use tmuxy_core::{CommandError, PaneId};
 use tokio::time::Instant;
 
-use super::super::tmux::Tmux;
+use super::super::tmux::{Pane, Tmux};
 use super::super::Caller;
 use super::timeout;
 
@@ -105,11 +106,40 @@ pub(in crate::mcp) fn trim_screen(text: &str) -> String {
     lines[..end].join("\n")
 }
 
+/// The page a pane shows, read from its files, or `None` for a terminal and
+/// for a preview that has ended since the list was read. The pane's facts
+/// are asked of tmux again: nothing here trusts the list.
+async fn page(tmux: &Tmux, pane: &Pane) -> Result<Option<PageCapture>, CommandError> {
+    if pane.file.is_none() {
+        return Ok(None);
+    }
+    let facts = preview::read_facts(tmux.channel(), &pane.id).await?;
+    tokio::task::spawn_blocking(move || preview::read_page(&facts.facts()))
+        .await
+        .map_err(|e| CommandError::unavailable(format!("page read task failed: {e}")))?
+}
+
 pub(in crate::mcp) async fn pane_capture(
     tmux: &Tmux,
     args: CaptureArgs,
 ) -> Result<Value, CommandError> {
     let pane = tmux.pane(args.pane.as_deref()).await?;
+    if let Some(page) = page(tmux, &pane).await? {
+        let mut answer = json!({
+            "paneId": pane.id,
+            "text": page.text,
+            "widget": "preview",
+            "file": page.file,
+            "kind": page.kind,
+        });
+        if let Some(data_file) = page.data_file {
+            answer["dataFile"] = json!(data_file);
+        }
+        if let Some(data) = page.data {
+            answer["data"] = data;
+        }
+        return Ok(answer);
+    }
     let screen = capture(tmux, &pane.id, args.scrollback).await?;
     Ok(json!({
         "paneId": pane.id,
@@ -166,15 +196,18 @@ pub(in crate::mcp) async fn pane_wait_for(
     let timeout = timeout(args.timeout_seconds, WAIT_DEFAULT, WAIT_MAX);
     let deadline = Instant::now() + timeout;
     loop {
-        let screen = capture(tmux, &pane.id, args.scrollback).await?;
-        if let Some((matched, line)) = find_on_screen(&pattern, &screen.text) {
+        let text = match page(tmux, &pane).await? {
+            Some(page) => page.text,
+            None => capture(tmux, &pane.id, args.scrollback).await?.text,
+        };
+        if let Some((matched, line)) = find_on_screen(&pattern, &text) {
             return Ok(json!({ "paneId": pane.id, "matched": matched, "line": line }));
         }
         if Instant::now() >= deadline {
-            let tail: Vec<&str> = screen.text.lines().rev().take(20).collect();
+            let tail: Vec<&str> = text.lines().rev().take(20).collect();
             let tail: Vec<&str> = tail.into_iter().rev().collect();
             return Err(CommandError::unavailable(format!(
-                "nothing matched /{}/ in {} after {}s. Its screen ends:\n{}",
+                "nothing matched /{}/ in {} after {}s. It ends:\n{}",
                 args.pattern,
                 pane.id,
                 timeout.as_secs(),

@@ -64,3 +64,7 @@ write.
 `tests/fixtures/plugins/e2e-methods` is a plugin with one page, its data file
 and methods that rewrite it, fail, or never end.
 
+An agent that opened a page checks it with `tmuxy pane capture` (or the MCP
+`pane_capture`): the answer is the page's file as written, and under `--json`
+its data file's path and value, read on the host with no client attached. What
+a page draws with its own script is not in it, only what the files say.

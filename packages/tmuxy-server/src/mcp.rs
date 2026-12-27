@@ -27,6 +27,8 @@ mod tests_ask;
 mod tests_methods;
 #[cfg(test)]
 mod tests_open;
+#[cfg(test)]
+mod tests_page;
 
 use axum::{
     body::Body,

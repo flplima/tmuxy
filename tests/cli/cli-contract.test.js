@@ -205,7 +205,7 @@ describe('the caller’s pane is the target', () => {
 
   test('capture reads the caller’s pane, and list its tab, not the active one', () => {
     const capture = runCLI(['pane', 'capture'], { env: IN_PANE_1 });
-    expect(capture.tmuxCalls[0].args).toEqual(['capture-pane', '-p', '-t', '%1']);
+    expect(capture.tmuxCalls.at(-1).args).toEqual(['capture-pane', '-p', '-t', '%1']);
     const list = runCLI(['pane', 'list'], { env: IN_PANE_1 });
     expect(list.tmuxCalls[0].args).toEqual(['list-panes', '-t', '%1']);
   });
@@ -374,7 +374,7 @@ describe('pane capture', () => {
 
   test('-t names the pane, by id or by label, like every other verb', () => {
     const byId = runCLI(['pane', 'capture', '-t', '%2']);
-    expect(byId.tmuxCalls[0].args).toEqual(['capture-pane', '-p', '-t', '%2']);
+    expect(byId.tmuxCalls.at(-1).args).toEqual(['capture-pane', '-p', '-t', '%2']);
     const byLabel = runCLI(['pane', 'capture', '-t', 'logs'], {
       env: { MOCK_TMUX_LABELS: '%1\t\tzsh\tmain:0\n%4\tlogs\tnpm\tmain:1' },
     });
@@ -384,7 +384,7 @@ describe('pane capture', () => {
 
   test('--unwrap and --format vt are capture-pane’s -J and -e', () => {
     const { tmuxCalls } = runCLI(['pane', 'capture', '--unwrap', '--format', 'vt', '%2']);
-    expect(tmuxCalls[0].args).toEqual(['capture-pane', '-p', '-J', '-e', '-t', '%2']);
+    expect(tmuxCalls.at(-1).args).toEqual(['capture-pane', '-p', '-J', '-e', '-t', '%2']);
   });
 
   test('--unwrap drops trailing spaces that tmux -J keeps', () => {

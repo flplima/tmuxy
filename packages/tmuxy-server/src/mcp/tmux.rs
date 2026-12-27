@@ -7,7 +7,7 @@ use serde::Serialize;
 use std::sync::Arc;
 use tmuxy_core::command_router::Route;
 use tmuxy_core::constants::tmux_formats::APP_PANE_TITLE;
-use tmuxy_core::constants::tmux_options::PANE_STATE;
+use tmuxy_core::constants::tmux_options::{PANE_PREVIEW, PANE_STATE, PANE_WIDGET};
 use tmuxy_core::control_mode::MonitorCommandSender;
 use tmuxy_core::float::Float;
 use tmuxy_core::paths::Layout;
@@ -199,6 +199,13 @@ pub(super) struct Pane {
     pub state: String,
     /// The pane's current folder.
     pub cwd: String,
+    /// The tag of the widget the pane runs (`@tmuxy-pane-widget`); a
+    /// terminal has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub widget: Option<String>,
+    /// The absolute path of the page the pane shows; only a page has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -212,25 +219,48 @@ pub(super) struct Tab {
 
 /// The fields `parse_panes` reads, tab-separated, as `tmuxy pane list --json`
 /// reads them. The folder goes last, so a tab in it stays in it: a client
-/// compares it with a path, where every character counts.
+/// compares it with a path, where every character counts. The page's file
+/// comes before it, so a tab in either path is told apart by where the
+/// folder, an absolute path, starts.
 fn pane_format() -> String {
     format!(
         "#{{pane_id}}\t#{{window_id}}\t#{{pane_width}}\t#{{pane_height}}\t\
          #{{&&:#{{pane_active}},#{{window_active}}}}\t#{{@tmuxy-window-type}}\t\
          #{{{PANE_STATE}}}\t#{{pane_current_command}}\t#{{@tmuxy-label}}\t{APP_PANE_TITLE}\t\
-         #{{pane_current_path}}"
+         #{{{PANE_WIDGET}}}\t#{{{PANE_PREVIEW}}}\t#{{pane_current_path}}"
     )
 }
 
 const TAB_FORMAT: &str = "#{window_id}\t#{window_index}\t#{window_active}\t#{window_panes}\t\
                           #{@tmuxy-window-type}\t#{window_name}";
 
+/// The fields of a row: the ones before the page's file, the file, and the
+/// folder. A row with more fields than the format has holds a tab in the file
+/// or the folder; the folder starts at the last field from there on that
+/// begins with `/`.
+fn split_row(line: &str) -> Option<(Vec<&str>, String, String)> {
+    const FIXED: usize = 11;
+    let f: Vec<&str> = line.split('\t').collect();
+    if f.len() <= FIXED + 1 {
+        return None;
+    }
+    let cwd_at = (FIXED + 1..f.len())
+        .rev()
+        .find(|&i| f[i].starts_with('/'))
+        .unwrap_or(FIXED + 1);
+    Some((
+        f[..FIXED].to_vec(),
+        f[FIXED..cwd_at].join("\t"),
+        f[cwd_at..].join("\t"),
+    ))
+}
+
 pub(super) fn parse_panes(listing: &str) -> Vec<Pane> {
     listing
         .lines()
         .filter_map(|line| {
-            let f: Vec<&str> = line.splitn(11, '\t').collect();
-            let [id, tab, width, height, active, window_type, state, command, label, title, cwd] =
+            let (f, preview, cwd) = split_row(line)?;
+            let [id, tab, width, height, active, window_type, state, command, label, title, widget] =
                 f[..]
             else {
                 return None;
@@ -246,7 +276,10 @@ pub(super) fn parse_panes(listing: &str) -> Vec<Pane> {
                 title: title.to_string(),
                 label: label.to_string(),
                 state: state.to_string(),
-                cwd: cwd.to_string(),
+                cwd,
+                widget: (!widget.is_empty()).then(|| widget.to_string()),
+                file: tmuxy_core::preview::page_file(widget, &preview)
+                    .map(|file| file.to_string_lossy().into_owned()),
             })
         })
         .collect()

@@ -62,7 +62,8 @@ pub(super) const TOOLS: &[Tool] = &[
         description: "Every pane of the session — in tabs, floats and sidebars — with its id, \
                       tab, kind, size, the program in front, its title and label, what it \
                       says it is doing (state, empty when it says nothing), its folder (cwd), \
-                      and which one the user has focused (active).",
+                      and which one the user has focused (active). A widget adds `widget`; a page \
+                      (`tmuxy open`) adds `file`, its absolute path.",
         changes: false,
         destructive: false,
         schema: pane_list_schema,
@@ -80,7 +81,9 @@ pub(super) const TOOLS: &[Tool] = &[
         name: "pane_capture",
         title: "Read a pane",
         description: "What a pane's screen shows, as plain text, with the cursor position. \
-                      `scrollback` adds that many lines of history above the screen.",
+                      `scrollback` adds that many lines of history above the screen. On a page \
+                      pane (it has a `file`) it answers the page's file as written, with \
+                      `widget`, `file`, `kind`, `dataFile` and `data`.",
         changes: false,
         destructive: false,
         schema: pane_capture_schema,
@@ -90,7 +93,8 @@ pub(super) const TOOLS: &[Tool] = &[
         title: "Wait for output",
         description: "Wait until a pane's screen matches a regular expression (Rust regex \
                       syntax), up to `timeout_seconds` (default 30, at most 600). Answers the \
-                      matching line; fails with the screen's last lines on a timeout.",
+                      matching line; fails with the screen's last lines on a timeout. On a \
+                      page pane it matches the file, read again each poll.",
         changes: false,
         destructive: false,
         schema: pane_wait_for_schema,
