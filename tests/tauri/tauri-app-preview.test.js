@@ -122,7 +122,7 @@ async function waitForLine(driver, line) {
   );
 }
 
-test('tmuxy open page.html draws the page in its frame with its data file, follows a write with no reload, and Ctrl+C gives the terminal back', async () => {
+test('tmuxy open page.html draws the page in its frame with its data file, follows a write with no reload, and Ctrl+C after a click in the page gives the terminal back', async () => {
   const { driver } = await ctx.setupApp();
   fs.writeFileSync(path.join(dir, 'page.html'), PAGE);
   fs.writeFileSync(path.join(dir, 'page.data.json'), `${JSON.stringify({ done: 2 })}\n`);
@@ -165,8 +165,9 @@ test('tmuxy open page.html draws the page in its frame with its data file, follo
   // A click in the page and Ctrl+C, both real input on the display. Reading
   // the frame made it the driver's focused frame, which a click inside it
   // would not change; a click on the pane's title takes the focus back to the
-  // app first, where a user's keys are. After the click in the page nothing
-  // goes through the driver, which would move the focus its own way.
+  // app first, where a user's keys are. After the click in the page the test
+  // switches into no frame and sends no driver key: either moves the focus the
+  // driver's way.
   await clickElement(driver, '.pane-tab-title');
   const focusedBefore = await focusedElement(driver);
   expect(focusedBefore.isFrame).toBe(false);
