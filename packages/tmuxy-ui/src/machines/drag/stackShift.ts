@@ -14,8 +14,9 @@ import type { PaneId } from '../../domain/ids';
 import type { PaneTree } from '../../domain/wire';
 import { paneBox, type Side } from '../../domain/paneGeometry';
 import { NO_SLACK } from '../../domain/paneSlack';
+import { foldOf } from '../../domain/stackFold';
 import { TmuxOp } from '../../domain/commands';
-import { rowDragOf, slotNear, type DrawnGrid, type StackDrag } from './stackDrop';
+import { isCard, rowDragOf, slotNear, type DrawnGrid, type StackDrag } from './stackDrop';
 import { sideOf } from './groupDrop';
 
 /** Where a Shift drag in a stack would land: beside a pane of the open row, or a slot of the fold area. */
@@ -33,10 +34,10 @@ export function stackJoinDragOf(
   panes: readonly TmuxPane[],
   dragged: PaneId,
 ): StackDrag | null {
-  if (panes.find((p) => p.tmuxId === dragged)?.fold) return null;
+  if (isCard(panes, dragged)) return null;
   const drag = rowDragOf(tree, dragged);
   if (!drag || drag.rows[drag.from].length < 2) return null;
-  const folded = (id: PaneId) => panes.find((p) => p.tmuxId === id)?.fold;
+  const folded = (id: PaneId) => isCard(panes, id);
   return drag.rows.some((row, k) => k !== drag.from && row.every(folded)) ? drag : null;
 }
 
@@ -56,7 +57,7 @@ export function stackShiftAt(
 ): StackShift | null {
   if (card && card.rows[card.from].length === 1 && under) {
     const target = grid.panes.find((p) => p.tmuxId === under);
-    if (!target || target.fold) return null;
+    if (!target || foldOf(target)) return null;
     const box = paneBox(
       target,
       grid.charWidth,

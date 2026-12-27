@@ -2,6 +2,8 @@ import { PHONE_MENU_VIEW } from '../../domain/ui/phoneAreas';
 import { selectPanePadding, selectPhoneBottomView } from './layout';
 import { gridSlack } from '../../domain/paneSlack';
 import { findZoomedPane, isCollapsedPane } from '../../domain/paneGeometry';
+import { layoutViewOf } from '../../domain/layoutViews';
+import type { LayoutMotion } from '../../domain/paneLook';
 import { paneJumpOrder } from '../../domain/jumpHints';
 import { CONTAINER_PADDING_X } from '../../constants/layout';
 import type { AppMachineContext } from '../types/context';
@@ -389,6 +391,10 @@ export function selectGroupSwitchPaneIds(context: AppMachineContext): Set<PaneId
 export function selectActivePaneTree(context: AppMachineContext): PaneTree | null {
   return context.windows.find((w) => w.id === context.activeWindowId)?.paneTree ?? null;
 }
+
+/** How the tab in front's layout has its panes move; undefined for the app's own clock. */
+export const selectActiveLayoutMotion = (context: AppMachineContext): LayoutMotion | undefined =>
+  layoutViewOf(context.windows.find((w) => w.id === context.activeWindowId))?.motion;
 
 /** The tab in front's panes as ctrl+alt+1…9 number them (`domain/jumpHints.ts`). */
 export const selectPaneJumpOrder = createMemoizedSelector(

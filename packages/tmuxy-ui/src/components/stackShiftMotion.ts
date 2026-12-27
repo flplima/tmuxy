@@ -13,7 +13,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { TmuxPane } from '../domain/client';
 import type { PaneTree } from '../domain/wire';
-import { foldRoom, sameFold, type PaneFold } from '../domain/stackFold';
+import { cardLook, foldOf, foldRoom, sameFold, type PaneFold } from '../domain/stackFold';
 import { useAppSelector } from '../machines/appHooks';
 import { selectDraggedPaneId, selectStackShift } from '../machines/selectors/layout';
 import type { StackShift } from '../machines/drag/stackShift';
@@ -71,9 +71,9 @@ export function useStackShiftMotion(panes: TmuxPane[], tree: PaneTree | null): S
     if (!room) return { panes, moved };
     const shown = panes.map((p) => {
       const fold = room.folds.get(p.tmuxId);
-      if (!fold || sameFold(fold, p.fold)) return p;
+      if (!fold || sameFold(fold, foldOf(p))) return p;
       moved.add(p.tmuxId);
-      return { ...p, y: fold.row + 1, fold };
+      return { ...p, y: fold.row + 1, look: cardLook(p, fold) };
     });
     return { panes: shown, moved };
   }, [panes, room]);

@@ -8,7 +8,7 @@ import { Schema } from 'effect';
 import { GroupId, PaneId, WindowId, paneNumber } from './ids';
 import { PaneTree, WindowType, type ServerState } from './wire';
 import { PaneContent } from './wireCells';
-import type { PaneFold } from './stackFold';
+import type { PaneLook } from './paneLook';
 
 const from = <K extends string, S extends Schema.Schema.All>(key: K, schema: S) =>
   Schema.propertySignature(schema).pipe(Schema.fromKey(key));
@@ -123,11 +123,11 @@ export const TmuxPane = Schema.mutable(
   }),
 );
 /**
- * A pane as the client holds it: the wire's, and where a stacked tab's
- * folded row is drawn (`fold`, domain/stackFold.ts), which the client works
+ * A pane as the client holds it: the wire's, and how its tab's
+ * layout has it drawn (`look`, domain/paneLook.ts), which the client works
  * out and the wire never carries.
  */
-export type TmuxPane = Schema.Schema.Type<typeof TmuxPane> & { fold?: PaneFold };
+export type TmuxPane = Schema.Schema.Type<typeof TmuxPane> & { look?: PaneLook };
 
 /**
  * The members of group `groupId`, in the group's order: by `@tmuxy-group-pos`

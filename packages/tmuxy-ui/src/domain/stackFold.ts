@@ -11,12 +11,13 @@
  * the core makes a stacked tab's window taller than the client by what the
  * folded rows take past the two rows (`layout::fold_extra_rows` in
  * tmuxy-core), and this maps tmux's lines to the rows on screen: the folded
- * rows into the band (`fold` on each of their panes), the open row moved up
- * by the extra lines. Every surface that draws or hit-tests a pane reads the
- * mapped box (`paneBox`).
+ * rows into the band, the open row moved up by the extra lines. It says so as
+ * looks (domain/paneLook.ts), which is all the app draws from; the card's
+ * place in the stack (`foldOf`) is for the stack's own drags.
  */
 
 import type { PaneId } from './ids';
+import { withLooks, type Drawn, type LayoutView, type LookPane, type PaneLook } from './paneLook';
 import type { PaneTree } from './wire';
 
 /** The rows of height every folded row of a stack shares. */
@@ -79,15 +80,26 @@ export interface PaneFold {
   half?: 'left' | 'right' | 'middle';
 }
 
-/** A pane as the screen draws it: with its card's place when its row is folded. */
-export type Folded<P> = P & { fold?: PaneFold };
+/** A folded pane's look, with its card's place in the stack. */
+interface CardLook extends PaneLook {
+  fold: PaneFold;
+}
 
-interface Cells {
-  tmuxId: PaneId;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+/** The card a pane is drawn as; undefined for a pane of the open row, or of no stack. */
+export const foldOf = (pane: { look?: PaneLook }): PaneFold | undefined =>
+  (pane.look as Partial<CardLook> | undefined)?.fold;
+
+/** How a card is drawn: on its rows of the band, standing in on its outer sides, fainter each step back. */
+export function cardLook(pane: Pick<LookPane, 'x' | 'width'>, fold: PaneFold): CardLook {
+  const inset = stackInset(fold.step);
+  const outer = (side: 'left' | 'right') => fold.half === undefined || fold.half === side;
+  return {
+    box: { x: pane.x, y: fold.row, width: pane.width, height: fold.rows },
+    inset: { ...(outer('left') && { left: inset }), ...(outer('right') && { right: inset }) },
+    opacity: stackFade(fold.step),
+    className: 'pane-stack-card',
+    fold,
+  };
 }
 
 const leaves = (tree: PaneTree): PaneId[] =>
@@ -108,17 +120,6 @@ export const sameFold = (a?: PaneFold, b?: PaneFold) =>
     a.step === b.step &&
     a.half === b.half);
 
-/** Each pane as last mapped, by the pane tmux reported: an unchanged pane keeps its identity. */
-const placed = new WeakMap<object, Cells & { fold?: PaneFold }>();
-
-function place<P extends Cells>(pane: P, y: number, fold?: PaneFold): Folded<P> {
-  const last = placed.get(pane);
-  if (last && last.y === y && sameFold(last.fold, fold)) return last as Folded<P>;
-  const shown: Folded<P> = fold ? { ...pane, y, fold } : { ...pane, y };
-  placed.set(pane, shown);
-  return shown;
-}
-
 /**
  * The tab has rows to fold: its top split puts panes one above the other.
  * Side by side, or a single pane, there is nothing to fold (the core's rule
@@ -130,20 +131,19 @@ const halfOf = (i: number, n: number): PaneFold['half'] =>
   n === 1 ? undefined : i === 0 ? 'left' : i === n - 1 ? 'right' : 'middle';
 
 /**
- * A stacked window's panes as the screen draws them: tmux's lines mapped so
- * the folded rows share the two-row band and the open row keeps the rest.
- * The open row is the one tmux has expanded (the only row with a pane taller
- * than one line), so a state caught between a focus change and the core's
- * relayout is drawn as tmux has it. The panes are returned unchanged when
- * the window is not a stack in shape (one row, or not one row open).
- *
- * A folded pane keeps tmux's height (one line, the TerminalPane hides it) and
- * its `y` is the row under its card's top, so the panes still sort top to
- * bottom; its box is `fold`'s (`paneBox`).
+ * The looks of a stacked window's panes: tmux's lines mapped so the folded
+ * rows share the two-row band and the open row keeps the rest. The open row
+ * is the one tmux has expanded (the only row with a pane taller than one
+ * line), so a state caught between a focus change and the core's relayout is
+ * drawn as tmux has it. Null when the window is not a stack in shape (one
+ * row, or not one row open).
  */
-export function foldStack<P extends Cells>(panes: P[], tree: PaneTree | null): Folded<P>[] {
+function stackLooks(
+  panes: readonly LookPane[],
+  tree: PaneTree | null,
+): Map<PaneId, PaneLook> | null {
   const stack = stackOf(panes, tree);
-  if (!stack) return panes;
+  if (!stack) return null;
   const { rowPanes, open } = stack;
   const shares = foldRows(open, rowPanes.length - 1 - open);
   const aboveRows = shares.above.reduce((a, b) => a + b, 0);
@@ -152,20 +152,26 @@ export function foldStack<P extends Cells>(panes: P[], tree: PaneTree | null): F
   const shift = openTop - 1 - aboveRows;
   const openBottom = Math.max(...rowPanes[open].map((p) => p.y + p.height)) - shift;
   const cards = cardsOf(rowPanes.length, open, openBottom);
-  const mapped = new Map<PaneId, Folded<P>>();
+  const looks = new Map<PaneId, PaneLook>();
   rowPanes.forEach((row, k) => {
     if (k === open) {
-      for (const p of row) mapped.set(p.tmuxId, shift === 0 ? p : place(p, p.y - shift));
+      for (const { tmuxId, x, y } of row) looks.set(tmuxId, { at: { x, y: y - shift } });
       return;
     }
-    for (const [p, fold] of rowFolds(row, cards[k]!))
-      mapped.set(p.tmuxId, place(p, fold.row + 1, fold));
+    for (const [p, fold] of rowFolds(row, cards[k]!)) looks.set(p.tmuxId, cardLook(p, fold));
   });
-  return panes.map((p) => mapped.get(p.tmuxId) ?? p);
+  return looks;
 }
 
+/** Stacked Panes, as the app draws it. */
+export const STACK_VIEW: LayoutView = { looks: stackLooks };
+
+/** A stacked window's panes as the screen draws them. */
+export const foldStack = <P extends LookPane>(panes: P[], tree: PaneTree | null): Drawn<P>[] =>
+  withLooks(panes, stackLooks(panes, tree));
+
 /** A stack's rows of panes and which is open; null when it is not one in shape. */
-function stackOf<P extends Cells>(panes: P[], tree: PaneTree | null) {
+function stackOf<P extends LookPane>(panes: readonly P[], tree: PaneTree | null) {
   const rows = firstLevelRows(tree);
   if (!rows || !canFold(tree)) return null;
   const byId = new Map(panes.map((p) => [p.tmuxId, p]));
@@ -197,7 +203,7 @@ function cardsOf(count: number, open: number, openBottom: number): (Card | null)
 }
 
 /** The panes of a folded row on its card, left to right, each with its side of it. */
-const rowFolds = <P extends Cells>(row: P[], card: Card): [P, PaneFold][] =>
+const rowFolds = <P extends LookPane>(row: P[], card: Card): [P, PaneFold][] =>
   [...row]
     .sort((a, b) => a.x - b.x)
     .map((p, i, byX) => {
@@ -211,7 +217,7 @@ const rowFolds = <P extends Cells>(row: P[], card: Card): [P, PaneFold][] =>
  * card with one more among them, and the card the new one would take. Null
  * when the window is not a stack in shape.
  */
-export function foldRoom<P extends Cells & { fold?: PaneFold }>(
+export function foldRoom<P extends LookPane & { look?: PaneLook }>(
   panes: readonly P[],
   tree: PaneTree | null,
   slot: number,
@@ -220,7 +226,7 @@ export function foldRoom<P extends Cells & { fold?: PaneFold }>(
   if (!rows) return null;
   const byId = new Map(panes.map((p) => [p.tmuxId, p]));
   const rowPanes = rows.map((ids) => ids.flatMap((id) => byId.get(id) ?? []));
-  const open = rowPanes.findIndex((r) => r.length > 0 && r.every((p) => !p.fold));
+  const open = rowPanes.findIndex((r) => r.length > 0 && r.every((p) => !foldOf(p)));
   if (open < 0 || slot > rows.length || rowPanes.some((r) => r.length === 0)) return null;
   const openBottom = Math.max(...rowPanes[open].map((p) => p.y + p.height));
   const at = (k: number) => (k >= slot ? k + 1 : k);
@@ -231,30 +237,4 @@ export function foldRoom<P extends Cells & { fold?: PaneFold }>(
     for (const [p, fold] of rowFolds(row, cards[at(k)]!)) folds.set(p.tmuxId, fold);
   });
   return { folds, card: cards[slot]! };
-}
-
-interface StackWindow {
-  id: string;
-  collapsible?: boolean;
-  zoomed?: boolean;
-  paneTree?: PaneTree | null;
-}
-
-/**
- * Every stacked tab's panes mapped to the screen (`foldStack`); a zoomed
- * window is left as tmux has it (the core gives it no extra lines then), and
- * so is every pane of a window that is not a stack.
- */
-export function foldStacks<P extends Cells & { windowId: string }>(
-  panes: P[],
-  windows: readonly StackWindow[],
-): Folded<P>[] {
-  const stacks = windows.filter((w) => w.collapsible && !w.zoomed && w.paneTree);
-  if (stacks.length === 0) return panes;
-  const mapped = new Map<PaneId, Folded<P>>();
-  for (const w of stacks) {
-    const own = panes.filter((p) => p.windowId === w.id);
-    for (const p of foldStack(own, w.paneTree ?? null)) mapped.set(p.tmuxId, p);
-  }
-  return panes.map((p) => mapped.get(p.tmuxId) ?? p);
 }
