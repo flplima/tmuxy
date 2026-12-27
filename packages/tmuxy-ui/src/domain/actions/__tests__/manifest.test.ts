@@ -42,6 +42,7 @@ describe('the action manifest', () => {
       'core.send-ask.toggle',
       'core.pane.paste',
       'core.pane.clear',
+      'core.preview.call',
       'core.preview.close',
     ]) {
       expect(byId.get(id)?.input, id).toBe(true);

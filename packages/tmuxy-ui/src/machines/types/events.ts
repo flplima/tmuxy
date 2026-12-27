@@ -23,7 +23,7 @@ import type { PendingClose } from '../../domain/closeGuard';
 import type { PluginInfo } from '../../domain/plugins';
 import type { ViewportEvent } from './viewportEvents';
 import type { TmuxClientModel } from '../../domain/store/types';
-import type { PreviewView } from '../../domain/preview';
+import type { PageMethod, PreviewView } from '../../domain/preview';
 import type {
   ChildMachineEvent,
   KeyboardOwner,
@@ -176,6 +176,10 @@ export type AppMachineEvent =
       scroll?: PreviewView['scroll'];
       view?: string;
     }
+  /** The methods the page a preview pane shows declares; none clears them. */
+  | { type: 'SET_PREVIEW_METHODS'; paneId: PaneId; methods: readonly PageMethod[] }
+  /** Run a method the page declares, with no arguments (a menu entry or palette row). */
+  | { type: 'CALL_PREVIEW_METHOD'; paneId: PaneId; method: string }
   | { type: 'CLOSE_FLOAT'; paneId: PaneId }
   /** Send a float to the queue at the bottom of its tab, or bring it back (`@tmuxy-float-minimized`). */
   | { type: 'MINIMIZE_FLOAT'; paneId: PaneId; minimized: boolean }

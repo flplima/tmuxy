@@ -101,3 +101,27 @@ describe('a preview page view held by the app', () => {
     expect(views(actor)[pid('%1')]?.scroll).toEqual({ x: 0, y: 9 });
   });
 });
+
+describe('the methods a preview page declares, held by the app', () => {
+  const reset = { name: 'reset', title: 'Reset board', args: [] } as const;
+  const methodsOf = (actor: ReturnType<typeof connected>) =>
+    actor.getSnapshot().context.previewMethods;
+
+  it('stores them by pane, and a page with none holds none', () => {
+    const actor = connected([page('%1')]);
+    actor.send({ type: 'SET_PREVIEW_METHODS', paneId: pid('%1'), methods: [reset] });
+    expect(methodsOf(actor)[pid('%1')]).toEqual([reset]);
+    actor.send({ type: 'SET_PREVIEW_METHODS', paneId: pid('%1'), methods: [] });
+    expect(methodsOf(actor)).toEqual({});
+  });
+
+  it('drops them when the pane closes or its preview tag goes, and keeps a hidden member', () => {
+    const actor = connected([page('%1'), page('%3')]);
+    for (const id of ['%1', '%3'])
+      actor.send({ type: 'SET_PREVIEW_METHODS', paneId: pid(id), methods: [reset] });
+    actor.send(showing(ONE, [page('%1', ONE, null, 'g1' as TmuxPane['groupId'])]));
+    expect(Object.keys(methodsOf(actor))).toEqual(['%1']);
+    actor.send(showing(ONE, [page('%1', ONE, null)]));
+    expect(methodsOf(actor)).toEqual({});
+  });
+});

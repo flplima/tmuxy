@@ -9,7 +9,7 @@ import type { UiValues } from '../../domain/ui/itemValues';
 import type { GridCell } from '../../domain/gridFit';
 import type { ProfilesInfo, ThemeInfo, ThemeMode, TraceSettings } from '../../domain/wireSettings';
 import type { TmuxOp } from '../../domain/commands';
-import type { PreviewView } from '../../domain/preview';
+import type { PageMethod, PreviewView } from '../../domain/preview';
 import type { PendingClose } from '../../domain/closeGuard';
 import type { PaneLines } from '../../domain/emptyPrompt';
 import type { GroupId, PaneId, WindowId } from '../../domain/ids';
@@ -66,6 +66,8 @@ export interface AppMachineContext {
   askSelections: Record<PaneId, number>;
   /** What each preview page keeps (`tmuxy.keep`, its scroll), by pane id; held per client. */
   previewViews: Record<PaneId, PreviewView>;
+  /** The methods each preview page declares, by pane id; a page with none has no entry. */
+  previewMethods: Record<PaneId, readonly PageMethod[]>;
   targetCols: number;
   targetRows: number;
   /**

@@ -204,6 +204,13 @@ export const CORE_ACTIONS = {
     menu: 'pane-revive',
     op: (target) => TmuxOp.ReviveAgent({ paneId: targetPane(target) }),
   },
+  'core.preview.call': {
+    title: 'Call Page Method',
+    scope: 'pane',
+    menu: 'preview-call:*',
+    args: { method: 'string' },
+    input: true,
+  },
   'core.preview.close': {
     title: 'Close Preview',
     scope: 'pane',

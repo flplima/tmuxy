@@ -58,6 +58,7 @@ const CTX: AppMachineContext = {
     { id: 'far', label: 'far' },
   ] as unknown as AppMachineContext['servers'],
   pushState: 'on',
+  previewMethods: { [pid('%2')]: [{ name: 'reset', title: 'Reset board', args: [] }] },
   plugins: [
     {
       name: 'notes',

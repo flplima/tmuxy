@@ -16,6 +16,7 @@ A page shown with `tmuxy open` gets one global before its own scripts run:
 | `tmuxy.onData(fn)` | Calls `fn(value)` each time the data changes, with the new value; not for the value the page started with. Returns a function that stops it. Throws a `TypeError` when `fn` is not a function. A listener that throws is reported to the console and the others still run. |
 | `tmuxy.keep(value)` | Saves one JSON value for this page. Returns `true` once the app has it, `false` (the value dropped) when its JSON is over 16,384 bytes or the page keeps faster than its budget: 20 at once, then 10 a second, apart from the emit budget, so a page that keeps on every scroll uses none of its emits. Throws a `TypeError` for a value JSON cannot hold. |
 | `tmuxy.view` | The value last kept, parsed from its JSON, set before the page's own scripts run; `undefined` when nothing was kept. After a `keep` that returned `true` it reads as that value (a copy, not the object passed); after one that returned `false` it is unchanged. A getter on the frozen `tmuxy` object. |
+| `tmuxy.call(name, args)` | Asks the app to run the method `name` the page's plugin declares for this page (see Page methods below), `args` one JSON object (left out: `{}`). Returns `true` once the app has it, `false` when the page calls faster than its budget: 10 at once, then 5 a second, apart from the emit and keep budgets. Throws a `TypeError` for a name that is not a string of 1 to 40 characters or arguments JSON cannot hold, and a `RangeError` for arguments over 16,384 bytes as JSON. **The page gets no answer**, not even whether the method ran or failed: a method changes the page's data file, and the page sees that through `tmuxy.onData`. |
 
 A page's data file is the JSON file `tmuxy open` reads for it: `--data <file>`
 if given (any folder, written before or after the page opens), else
@@ -59,6 +60,13 @@ when the plugin was installed, so a call asks no question.
 | `command` | An argv, `command[0]` a path inside the plugin, by the rule a `[[cli]]` command has. Never a shell line. |
 | `platforms` | Optional, as on `[[cli]]`. |
 
+A method with a `title` and no required argument (no `args`, or every argument
+marked `?`) is also an entry of the pane's menu, labelled with its title and
+placed before "Close Preview", and a row of the command palette while that
+pane is the active one. Choosing it calls the method with `{}`. A method that
+needs arguments has no entry, since nothing asks for them yet; a page calls it
+with `tmuxy.call`, an agent with `tmuxy pane call`.
+
 A pane has the methods of its page when it shows a preview (its
 `@tmuxy-pane-widget` is `preview`) and the file in `@tmuxy-pane-preview`,
 links resolved, is a method's `page` of an installed plugin. A page that is
@@ -89,7 +97,7 @@ Who can call, by door:
 | --- | --- | --- | --- |
 | The command line | `tmuxy pane call` ([PLUGIN-API.md](PLUGIN-API.md#the-cli)) | 64 KiB | stdout and the status as exit code |
 | An agent | the MCP tools `pane_methods` and `pane_call` ([MCP.md](MCP.md)) | 64 KiB | status, stdout and stderr |
-| The app | the host commands `pane_methods` and `call_page_method`, with the page's own `tmuxy.call` soon | 16 KiB | nothing on exit 0, else an error saying why |
+| The app | the host commands `pane_methods` and `call_page_method`: the page's own `tmuxy.call`, and a titled method's menu entry and palette row | 16 KiB | nothing on exit 0, else an error saying why |
 
 All three go through one helper in `tmuxy-core` (`packages/tmuxy-core/src/preview/methods.rs`), so the
 checks and the nudge cannot differ. The app's door keeps at most four calls

@@ -34,6 +34,7 @@
     "doc Page methods: platforms",
     "doc Page methods: title",
     "doc Page methods: trigger",
+    "doc Preview pages: tmuxy.call(name, args)",
     "doc Preview pages: tmuxy.data",
     "doc Preview pages: tmuxy.emit(value)",
     "doc Preview pages: tmuxy.keep(value)",

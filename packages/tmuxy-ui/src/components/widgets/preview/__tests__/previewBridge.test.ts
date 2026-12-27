@@ -1,4 +1,5 @@
 import { KEEP_MAX_BYTES } from '../previewViewBridge';
+import { CALL_MAX_BYTES, CALL_NAME_MAX } from '../previewCallBridge';
 import { describe, expect, it, vi } from 'vitest';
 import {
   bridgeScript,
@@ -165,6 +166,21 @@ describe('the preview bridge', () => {
       expect(read(wrap({ type: 'keep', json }))).toBeNull();
     }
     expect(readBridgeMessage(wrap({ type: 'keep', json: '1' }), 'other')).toBeNull();
+  });
+
+  it('reads a call as its name and arguments written out again, with the name checked', () => {
+    expect(read(wrap({ type: 'call', method: 'rename', json: '{ "name" : "é" }' }))).toEqual({
+      type: 'call',
+      method: 'rename',
+      json: '{"name":"\\u00e9"}',
+    });
+    for (const method of ['', 7, null, 'x'.repeat(CALL_NAME_MAX + 1)]) {
+      expect(read(wrap({ type: 'call', method, json: '{}' }))).toBeNull();
+    }
+    for (const json of ['{', 7, undefined, `"${'x'.repeat(CALL_MAX_BYTES)}"`]) {
+      expect(read(wrap({ type: 'call', method: 'a', json }))).toBeNull();
+    }
+    expect(readBridgeMessage(wrap({ type: 'call', method: 'a', json: '{}' }), 'other')).toBeNull();
   });
 
   it('writes an emit as one line, and refuses what JSON cannot hold or the limit cannot take', () => {
