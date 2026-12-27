@@ -43,7 +43,9 @@ describe('CLI widget subcommands', () => {
     test.each([['open'], ['widget', 'preview']])('%s --help describes the flags', (...cmd) => {
       const { stdout, exitCode, tmuxCalls } = runCLI([...cmd, '--help']);
       expect(exitCode).toBe(0);
-      expect(stdout).toContain(`Usage: tmuxy ${cmd.join(' ')} [--net] [--no-theme] [file]`);
+      expect(stdout).toContain(
+        `Usage: tmuxy ${cmd.join(' ')} [--net] [--no-theme] [--data <file>] [file]`,
+      );
       expect(tmuxCalls).toEqual([]);
     });
 
@@ -144,7 +146,7 @@ describe('CLI widget subcommands', () => {
     test.each([
       ['short', { rows: 6, cols: 60 }],
       ['narrow', { rows: 9, cols: 14 }],
-      ['only as tall as the marker lines', { rows: 3, cols: 60 }],
+      ['only as tall as the marker lines', { rows: 4, cols: 60 }],
     ])(
       'a preview in a pane that is %s draws a frame that fits it, however many lines it receives',
       (_, size) =>
@@ -166,7 +168,13 @@ describe('CLI widget subcommands', () => {
           const preview = startPreview(home, page, '%5', size);
           try {
             const [rev] = await preview.waitForRevisions(1);
-            const header = ['__TMUXY_WIDGET__:preview', '__FILE__:page.html', `__REV__:${rev}`];
+            // A page's own data file, which is not there, is on the frame's last line.
+            const header = [
+              '__TMUXY_WIDGET__:preview',
+              '__FILE__:page.html',
+              `__REV__:${rev}`,
+              '__DATA__:missing',
+            ];
             const room = Math.max(0, size.rows - rowsOf(header));
             const newest = sent.slice(sent.length - room).map(asShown);
             const fitted = { lines: [...header, ...newest], cursorRow: rowsOf(header) };

@@ -216,7 +216,7 @@ Usage: tmuxy widget <command> [args...]
 Commands:
   tree          Display the tabs+panes tree (the left sidebar's content)
   preview       Show a local .html or .md file, kept up to date as it
-                changes [--net] [--no-theme] [file] (also: tmuxy open)
+                changes [--net] [--no-theme] [--data <file>] [file] (also: tmuxy open)
 ```
 
 ### `tmuxy widget tree`
@@ -228,25 +228,33 @@ Usage: tmuxy widget tree
 ### `tmuxy widget preview`
 
 ```text
-Usage: tmuxy widget preview [--net] [--no-theme] [file]
+Usage: tmuxy widget preview [--net] [--no-theme] [--data <file>] [file]
 
   file        an .html/.htm or .md/.markdown file; without one, the first of
               index.html, README.md or readme.md in the current directory
   --net       let a page load from the network (off: the page is offline,
               and only what sits beside it is shown)
   --no-theme  draw the page in its own colours, not the theme's
+  --data <file>
+              a .json file the page takes its data from, for a page only:
+              it may be in any folder, and may not exist yet. Without it, a
+              page without --net reads its own, `report.data.json` beside
 ```
 
 ## `tmuxy open`
 
 ```text
-Usage: tmuxy open [--net] [--no-theme] [file]
+Usage: tmuxy open [--net] [--no-theme] [--data <file>] [file]
 
   file        an .html/.htm or .md/.markdown file; without one, the first of
               index.html, README.md or readme.md in the current directory
   --net       let a page load from the network (off: the page is offline,
               and only what sits beside it is shown)
   --no-theme  draw the page in its own colours, not the theme's
+  --data <file>
+              a .json file the page takes its data from, for a page only:
+              it may be in any folder, and may not exist yet. Without it, a
+              page without --net reads its own, `report.data.json` beside
 ```
 
 ## `tmuxy mcp`

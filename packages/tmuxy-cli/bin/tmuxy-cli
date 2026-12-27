@@ -243,7 +243,7 @@ Usage: tmuxy widget <command> [args...]
 Commands:
   tree          Display the tabs+panes tree (the left sidebar's content)
   preview       Show a local .html or .md file, kept up to date as it
-                changes [--net] [--no-theme] [file] (also: tmuxy open)
+                changes [--net] [--no-theme] [--data <file>] [file] (also: tmuxy open)
 EOF
 }
 
