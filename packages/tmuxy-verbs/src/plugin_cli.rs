@@ -23,6 +23,7 @@ mod guard;
 mod info;
 mod install;
 mod manage;
+mod open_with;
 use gate::Answer;
 use info::{check, list, new, path, search, show_log};
 use install::install;
@@ -30,6 +31,8 @@ use manage::{remove, update};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_openers;
 
 #[derive(clap::Args, Debug)]
 pub struct PluginArgs {
@@ -138,6 +141,18 @@ enum PluginCommand {
         /// The pane closing, or the tab (or a pane in it).
         target: String,
     },
+    /// Which plugin opens a file type several claim (`[[openers]]`): list the
+    /// types and picks, keep one, or forget it. `tmuxy open` asks once, and
+    /// keeps the answer.
+    OpenWith {
+        /// The extension, without its dot.
+        extension: Option<String>,
+        /// The plugin that opens it from now on.
+        plugin: Option<String>,
+        /// Forget the pick for the extension.
+        #[arg(long)]
+        unset: bool,
+    },
     /// Run an action's command in the pane `action` opened. Internal.
     #[command(hide = true)]
     Exec {
@@ -158,6 +173,7 @@ enum TriggerArg {
     Key,
 }
 
+#[derive(Debug)]
 struct Failure {
     code: i32,
     message: String,
@@ -214,6 +230,11 @@ pub fn run(args: PluginArgs) {
         PluginCommand::Path { name } => path(&dirs, &name, json),
         PluginCommand::Search { query } => search(&query, json),
         PluginCommand::Guard { event, target } => guard::guard(&dirs, &event, &target, json),
+        PluginCommand::OpenWith {
+            extension,
+            plugin,
+            unset,
+        } => open_with::open_with(&dirs, extension, plugin, unset, json),
         PluginCommand::Exec {
             name,
             action,

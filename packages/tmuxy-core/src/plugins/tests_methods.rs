@@ -462,7 +462,7 @@ fn an_answer_past_the_cap_is_cut_and_says_so() {
 
 /// Whether the process is gone (a zombie waiting for its parent is).
 #[cfg(target_os = "linux")]
-fn is_gone(pid: i32) -> bool {
+pub(super) fn is_gone(pid: i32) -> bool {
     match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
         Ok(stat) => stat
             .rsplit(')')
@@ -472,7 +472,7 @@ fn is_gone(pid: i32) -> bool {
     }
 }
 
-fn wait_for(what: &str, mut done: impl FnMut() -> bool) {
+pub(super) fn wait_for(what: &str, mut done: impl FnMut() -> bool) {
     let start = Instant::now();
     while !done() {
         assert!(

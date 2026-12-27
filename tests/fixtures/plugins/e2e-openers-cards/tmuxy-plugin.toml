@@ -1,0 +1,13 @@
+# A second plugin that opens .csv files, for the suites that choose between
+# two (tests/cli/cli-open.test.js, tests/14-widget-preview-open.test.js): it
+# shows each row as a card, so its page looks unlike e2e-openers'.
+[plugin]
+api = 1
+name = "e2e-openers-cards"
+version = "1.0.0"
+description = "Shows .csv files as cards"
+
+[[openers]]
+extensions = ["csv"]
+page = "pages/cards.html"
+command = ["bin/rows"]

@@ -41,9 +41,10 @@ function theReal(name) {
  * @param {{ rows: number, cols: number }} [size] - The pane's size, when the test is about one
  * @param {string[]} [flags] - Options for `tmuxy open`, before the file
  * @param {string[]} [after] - Options for `tmuxy open`, after the file
+ * @param {Record<string, string>} [env] - More of the environment, over the helper's own
  * @returns {{ reads: () => number, tmuxCommands: () => string[], frames: () => Array<{ lines: string[], cursorRow: number }>, lineOf: (prefix: string) => string | undefined, waitForFrame: (what: string, test: (frame: { lines: string[], cursorRow: number }) => boolean) => Promise<{ lines: string[], cursorRow: number }>, type: (line: string) => void, frame: () => { lines: string[], cursorRow: number } | null, received: () => string[], said: () => string, waitForRevisions: (count: number) => Promise<string[]>, waitUntilNotRead: (ms: number) => Promise<void>, stop: () => Promise<void> }}
  */
-function startPreview(home, file, pane, size, flags = [], after = []) {
+function startPreview(home, file, pane, size, flags = [], after = [], env = {}) {
   const shims = path.join(home, `shims-${pane.slice(1)}`);
   const reads = path.join(home, `reads-${pane.slice(1)}`);
   const tmuxLog = path.join(home, `tmux-${pane.slice(1)}.log`);
@@ -78,6 +79,7 @@ function startPreview(home, file, pane, size, flags = [], after = []) {
       TMUX_PANE: pane,
       // What the widget hands the pane to on its way out.
       SHELL: theReal('true'),
+      ...env,
     }),
     { stdin: 'pipe' },
   );

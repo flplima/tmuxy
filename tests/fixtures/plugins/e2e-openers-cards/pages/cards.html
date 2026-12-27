@@ -1,0 +1,20 @@
+<!doctype html>
+<title>Cards</title>
+<body style="margin: 0; font: 14px monospace">
+<h1 id="kind" style="margin: 0; font-size: 16px">CARDS-PAGE</h1>
+<div id="cards"></div>
+<script>
+  const draw = (value) => {
+    const box = document.getElementById('cards');
+    box.textContent = '';
+    ((value && value.rows) || []).forEach((row) => {
+      const card = document.createElement('div');
+      card.style.cssText = 'border: 2px solid #c60; margin: 2px; padding: 2px';
+      card.textContent = 'card ' + row.join(' / ');
+      box.appendChild(card);
+    });
+  };
+  draw(tmuxy.data);
+  tmuxy.onData(draw);
+</script>
+</body>

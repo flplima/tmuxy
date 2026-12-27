@@ -40,7 +40,7 @@ trap 'if [ "${JSON_OUT:-false}" = true ]; then printf "$JSON_FAILURE_FORMAT\\n" 
 # `tmuxy plugin`'s own commands. Any other word after `plugin` is a plugin's
 # verb, whose arguments are its own. RESERVED_VERBS in tmuxy-core lists the
 # same words; tests/cli/cli-plugin.test.js holds the two together.
-PLUGIN_COMMANDS=" install list update remove action log check new config path search exec guard help --help -h "
+PLUGIN_COMMANDS=" install list update remove action log check new config path search exec guard open-with help --help -h "
 
 # `--json` on the line is the output mode, not an argument of the command: it
 # is taken off here so every subcommand reads one switch, and the verbs that
@@ -139,7 +139,7 @@ Commands:
   session     Manage sessions (new, rename, kill, switch, connect, save, restore, snapshots, forget)
   nav         Navigate across groups, splits, and tabs
   widget      Display widgets (tree, preview)
-  open        Preview a local .html or .md file in this pane (tmuxy widget preview)
+  open        Preview a local .html or .md file, or a type a plugin opens, in this pane
   mcp         Show the MCP endpoint that lets an AI agent drive this session
   run         Run any tmux command safely
   cleanup     Reap shells left hanging by a pane that died while starting up
@@ -244,7 +244,8 @@ Usage: tmuxy widget <command> [args...]
 Commands:
   tree          Display the tabs+panes tree (the left sidebar's content)
   preview       Show a local .html or .md file, kept up to date as it
-                changes [--net] [--no-theme] [--data <file>] [file] (also: tmuxy open)
+                changes [--net] [--no-theme] [--data <file>] [--with <plugin>] [file]
+                (also: tmuxy open)
 EOF
 }
 

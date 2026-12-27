@@ -24,6 +24,8 @@ Commands:
   check         Validate a plugin directory [dir]
   guard         Ask every plugin's guards before a close <pane.close|tab.close>
                 <target>; exits 1 when one objects (pane kill and tab kill do)
+  open-with     Which plugin opens a file type several claim: list the types, or
+                keep one for a type [ext [plugin | --unset]] (see 'tmuxy open')
   new           Write a plugin to start from, tmuxy-<name>/ <name>
   <verb>        An installed plugin's own command [args...] (see 'list')
 
@@ -209,6 +211,23 @@ Arguments:
 Options:
   -j, --json  Answer in JSON
   -h, --help  Print help
+```
+
+### `tmuxy plugin open-with`
+
+```text
+Which plugin opens a file type several claim (`[[openers]]`): list the types and picks, keep one, or forget it. `tmuxy open` asks once, and keeps the answer
+
+Usage: tmuxy plugin open-with [OPTIONS] [EXTENSION] [PLUGIN]
+
+Arguments:
+  [EXTENSION]  The extension, without its dot
+  [PLUGIN]     The plugin that opens it from now on
+
+Options:
+      --unset  Forget the pick for the extension
+  -j, --json   Answer in JSON
+  -h, --help   Print help
 ```
 
 ### `tmuxy plugin new`

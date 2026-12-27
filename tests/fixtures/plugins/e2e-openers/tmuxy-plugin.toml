@@ -1,0 +1,12 @@
+# A plugin for the E2E suites that open a file type (tests/cli/cli-open.test.js,
+# tests/14-widget-preview-open.test.js): it shows .csv files as a table.
+[plugin]
+api = 1
+name = "e2e-openers"
+version = "1.0.0"
+description = "Shows .csv files as a table"
+
+[[openers]]
+extensions = ["csv"]
+page = "pages/table.html"
+command = ["bin/rows"]

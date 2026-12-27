@@ -66,7 +66,7 @@ pane it runs in) and the `tmuxy` CLI.
 
 | Field | Meaning |
 | --- | --- |
-| `trigger` | `menu` (a menu item), `action` (`tmuxy plugin action`), `cli` (`tmuxy plugin <verb>`), `key` (a `[[keys]]` binding), `link` (a `[[link_handlers]]` click), `guard` (a `[[guards]]` command), `ui` (an `exec` item, or a `list` or `pane` panel), `method` (a `[[methods]]` command, with `method` and `page`). |
+| `trigger` | `menu` (a menu item), `action` (`tmuxy plugin action`), `cli` (`tmuxy plugin <verb>`), `key` (a `[[keys]]` binding), `link` (a `[[link_handlers]]` click), `guard` (a `[[guards]]` command), `ui` (an `exec` item, or a `list` or `pane` panel), `method` (a `[[methods]]` command, with `method` and `page`), `open` (an `[[openers]]` command, with `file` and `page`). |
 | `item` | Present only for `trigger: "ui"`: the item's id (`clock.time`). |
 | `action` | The action's id; absent for a verb. |
 | `pane` | The target pane, as tmux described it when the action opened. |
@@ -116,6 +116,8 @@ A plugin may call any `tmuxy` verb a user may; these are the ones whose
 | `tmuxy pane run [--wait] -- <cmd…>` | Run a command in a new pane. |
 | `tmuxy pane float [cmd…]`, `tmuxy tab create [--json]` | Open a float or a tab. |
 | `tmuxy open <file.md\|file.html>` | Show a document or a page in a pane (sandboxed; a page talks back through `tmuxy.emit`, below). |
+| `tmuxy open <file> [--with <plugin>]` | Show a file of another type with the plugin that opens it (`[[openers]]`): its page, with the file's content as the page's data ([PLUGIN-API-PAGES.md](PLUGIN-API-PAGES.md#openers)). |
+| `tmuxy plugin open-with [<ext> [<plugin>\|--unset]] [--json]` | List the file types plugins open and the plugin kept for each; keep one, or forget it. |
 | `tmuxy pane listen [<pane>] [--from-start] [--wait <duration>]` | The lines a preview pane receives, one JSON object a line, until the preview ends (exit `0`); `1` when the pane shows no preview within `--wait` (10 s). |
 | `tmuxy pane call <pane> <method> ['<json>'] [--for <duration>] [--json]` | Run a method a plugin declares for the page a pane shows; the answer is the command's stdout. Exit `0` it exited `0`, `1` another status, a timeout or no start, `2` arguments that fail the check or an unknown method, `3` no such pane or a pane with no page methods. `--json`: `{"ok":true,"output":…}`; a failure adds `status` and `output` when the command ran. |
 | `tmuxy pane call <pane> --list [--json]` | The page's methods, one a line: name, title, arguments; `--json`: an array of `name`, `title`, `args`. |

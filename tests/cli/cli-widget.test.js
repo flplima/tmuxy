@@ -44,7 +44,7 @@ describe('CLI widget subcommands', () => {
       const { stdout, exitCode, tmuxCalls } = runCLI([...cmd, '--help']);
       expect(exitCode).toBe(0);
       expect(stdout).toContain(
-        `Usage: tmuxy ${cmd.join(' ')} [--net] [--no-theme] [--data <file>] [file]`,
+        `Usage: tmuxy ${cmd.join(' ')} [--net] [--no-theme] [--data <file>] [--with <plugin>] [file]`,
       );
       expect(tmuxCalls).toEqual([]);
     });

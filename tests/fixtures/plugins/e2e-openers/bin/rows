@@ -1,0 +1,15 @@
+#!/bin/sh
+# The file given as the last argument, a .csv, as {"file": name, "rows": [[cell, ...], ...]}.
+# `fail` in the file's first cell makes it exit with an error, for a test.
+file="$1"
+for last; do file="$last"; done
+if [ "$(head -n 1 "$file" | cut -d, -f1)" = fail ]; then
+  echo "cannot read $file: asked to fail" >&2
+  exit 3
+fi
+awk -F, -v name="${file##*/}" '
+  function q(s) { gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); gsub(/\r/, "", s); return "\"" s "\"" }
+  BEGIN { printf "{\"file\":%s,\"rows\":[", q(name) }
+  NF { if (n++) printf ","; printf "["; for (i = 1; i <= NF; i++) printf "%s%s", (i > 1 ? "," : ""), q($i); printf "]" }
+  END { print "]}" }
+' "$file"
