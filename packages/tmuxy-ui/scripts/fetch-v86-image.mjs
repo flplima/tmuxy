@@ -25,6 +25,35 @@ const ASSETS = [
   },
 ];
 
+/** How often a download is tried, and the wait before the second try, doubled for each one after. */
+const TRIES = 5;
+const FIRST_WAIT_MS = 2000;
+
+/**
+ * The bytes at `url`. A host that answers 5xx or 429, or drops the
+ * connection, is asked again: one 503 from a host that is not ours failed
+ * the whole probe job. Any other answer is final.
+ */
+async function download(url) {
+  let why = '';
+  for (let attempt = 1; attempt <= TRIES; attempt++) {
+    if (attempt > 1) {
+      const wait = FIRST_WAIT_MS * 2 ** (attempt - 2);
+      process.stdout.write(`${why}, again in ${wait / 1000}s … `);
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+    try {
+      const res = await fetch(url);
+      if (res.ok) return Buffer.from(await res.arrayBuffer());
+      why = `HTTP ${res.status}`;
+      if (res.status < 500 && res.status !== 429) break;
+    } catch (error) {
+      why = error instanceof Error ? error.message : String(error);
+    }
+  }
+  throw new Error(`${url} → ${why}`);
+}
+
 async function exists(p) {
   try {
     return (await stat(p)).size > 0;
@@ -41,9 +70,7 @@ for (const { name, url } of ASSETS) {
     continue;
   }
   process.stdout.write(`↓ ${name} … `);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
-  await writeFile(dest, Buffer.from(await res.arrayBuffer()));
+  await writeFile(dest, await download(url));
   console.log('done');
 }
 console.log(`\nv86 assets ready in ${OUT}`);
