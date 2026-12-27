@@ -48,6 +48,16 @@ usage() {
   sed -n '5,14p' "$0" | sed 's/^# \{0,1\}//'
 }
 
+# The one file to show. An option may come before it or after it
+# (`tmuxy open page.html --data state.json`).
+FILE=""
+HAS_FILE=""
+take_file() {
+  [ -z "$HAS_FILE" ] || _die_usage "a preview shows one file: $FILE, then $1" usage
+  FILE="$1"
+  HAS_FILE=1
+}
+
 NET=""
 THEME=1
 DATA_ARG=""
@@ -63,11 +73,12 @@ while [ $# -gt 0 ]; do
     --help|-h) usage; exit 0 ;;
     --) shift; break ;;
     -*) _die_usage "Unknown option: $1" usage ;;
-    *) break ;;
+    *) take_file "$1"; shift ;;
   esac
 done
+# After `--` every word is a file, also one that starts with a dash.
+while [ $# -gt 0 ]; do take_file "$1"; shift; done
 
-FILE="${1:-}"
 if [ -z "$FILE" ]; then
   for candidate in index.html README.md readme.md; do
     if [ -f "$candidate" ] && [ ! -L "$candidate" ]; then FILE="$candidate"; break; fi
