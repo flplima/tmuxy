@@ -54,3 +54,5 @@ Customize is an app-drawn widget (`customize`, [ARCHITECTURE-WIDGETS.md](ARCHITE
 | The panel edits the layout by itself | Every edit is a click, a key or a drop by the user on one of its controls; nothing runs on mount, on focus or on a message. An edit is the one `edit_ui_layout` the CLI's `tmuxy ui hide`, `unhide`, `move` and `reset` make, so a program that could raise the panel could already make it, and `tmuxy ui reset` undoes it |
 | A fake panel over a real pane | The panel draws in its own pane's box and under that pane's header, which names it Customize, like any widget. A pane that only looks like Customize is a terminal, and its buttons are text |
 | Keys typed for a shell go to the panel | Only while the Customize pane holds the keyboard; a plain key then reaches no shell and no pane |
+
+An opener (`[[openers]]`) runs its command on `tmuxy open` of a claimed type; the install gate listed it. The file's content is untrusted input to it, and the page gets only the JSON it prints.

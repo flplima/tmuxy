@@ -6,6 +6,8 @@
 //! lists, so the file synced to a fresh machine reproduces the same plugins at
 //! the same commits.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::source::RepoSource;
@@ -20,6 +22,10 @@ pub struct Lockfile {
     pub version: u32,
     #[serde(default)]
     pub plugins: Vec<Entry>,
+    /// The plugin that opens an extension several claim, kept by `tmuxy
+    /// open`'s question or `tmuxy plugin open-with`: `{"csv": "tables"}`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub open_with: BTreeMap<String, String>,
 }
 
 impl Default for Lockfile {
@@ -27,6 +33,7 @@ impl Default for Lockfile {
         Self {
             version: LOCKFILE_VERSION,
             plugins: Vec::new(),
+            open_with: BTreeMap::new(),
         }
     }
 }
@@ -169,6 +176,7 @@ impl Lockfile {
 
     pub fn remove(&mut self, name: &str) -> Option<Entry> {
         let at = self.plugins.iter().position(|e| e.name == name)?;
+        self.open_with.retain(|_, plugin| plugin != name);
         Some(self.plugins.remove(at))
     }
 }

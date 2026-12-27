@@ -112,3 +112,62 @@ preview, which looks at its data file once a second, looks at once. A pane
 whose preview ended is a shell and is never typed into. The nudge is best
 effort: one that fails fails nothing.
 
+## Openers
+
+A plugin names a file type it shows in `[[openers]]` entries: `tmuxy open
+x.csv` then shows the plugin's page, with the file's content as the page's
+data. The opener's command is a program the user accepted when the plugin was
+installed, so running it asks no question.
+
+| Key | Meaning |
+| --- | --- |
+| `extensions` | 1 to 16 names, each 1 to 16 characters of `a-z0-9`, no dot. `md`, `markdown`, `html` and `htm` are refused: tmuxy shows those itself. A plugin claims an extension at most once across its openers. |
+| `page` | The page that shows the file, by the rule a `[[methods]]` page has. |
+| `command` | An argv, by the rule a `[[cli]]` command has. Never a shell line. |
+| `platforms` | Optional, as on `[[cli]]`. |
+
+There is no `id` key. `tmuxy plugin check` reports each problem with its
+line, and the user's own `tmuxy-plugin.toml` may declare openers too.
+
+The command runs in the plugin's directory with
+[the usual environment](PLUGIN-API.md#the-environment-of-a-command) and:
+
+| Of a run | Value |
+| --- | --- |
+| argv | `command` with the file's absolute path as its last argument. |
+| stdin | None. |
+| context `trigger` | `open`, with `file` (the absolute path) and `page` (as declared). |
+| stdout | Exactly one JSON value, at most 1 MiB: the page's data. |
+| stderr | Kept, at most 64 KiB, for the message of a failure. |
+| deadline | 10 s. Past it the process group is killed. |
+
+More than 1 MiB, no JSON, a non-zero status or the deadline is a failure: on
+the first run `tmuxy open` exits 1 with the last lines of stderr before the
+pane becomes a preview (under `--json` the usual failure object). tmuxy
+writes the value to a data file of its own, in a folder of its own under the
+plugin's state dir, by renaming a finished file over it, and the preview is
+then `tmuxy open <the page> --data <that file>`: the page reads `tmuxy.data`
+and `tmuxy.onData`. `--data` and `--net` with an opener are exit 2. The pane's
+header and title show the file's name. The preview follows the file: when it
+changes the command runs again and the data file is replaced; a failure then
+keeps the last value and goes to the plugin's log, and the preview stays
+open. Closing the preview removes the data file. Each run is one line in the
+plugin's log.
+
+Which plugin opens a file, by its last extension lowercased; the first rule
+that applies wins:
+
+| Rule | Opens it |
+| --- | --- |
+| 1 | `.md`, `.markdown`, `.html`, `.htm`: tmuxy itself. |
+| 2 | `--with <plugin>`, this time only; a plugin that is not installed, or claims no such extension, is exit 1. |
+| 3 | The user's own plugin, when it claims the extension. |
+| 4 | The kept pick, when that plugin is installed and still claims it; one that no longer holds is ignored. |
+| 5 | The only plugin, running on this platform, that claims it. |
+| 6 | Several claim it: with a terminal on stdin and stdout, `tmuxy open` asks once and keeps the answer; with none, or under `--json`, exit 1 naming the plugins and `--with`. |
+| 7 | None: exit 1, "a preview shows .html and .md files". |
+
+The pick is `"open_with": {"csv": "tables"}` in `plugins.json`, sorted and
+left out while empty; `tmuxy plugin remove` drops a plugin's picks.
+`tmuxy plugin open-with` lists the types and picks, `open-with <ext>
+<plugin>` keeps one and `open-with <ext> --unset` forgets it.

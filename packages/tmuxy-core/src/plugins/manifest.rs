@@ -12,6 +12,7 @@ use super::{is_valid_name, manifest_name_problem, parse_version, API_VERSION};
 mod argv;
 mod guards;
 mod methods;
+mod openers;
 mod report;
 pub mod sections;
 mod ui;
@@ -20,6 +21,7 @@ mod validate;
 use argv::{command_problem, is_label};
 pub use guards::{Guard, GuardEvent};
 pub use methods::{ArgType, Method, MethodArg, MAX_ARGS, MAX_ARG_NAME};
+pub use openers::{Opener, BUILTIN_EXTENSIONS, MAX_EXTENSION, MAX_EXTENSIONS};
 pub use report::Diagnostic;
 use report::{line_col, Report};
 pub use sections::{
@@ -48,6 +50,7 @@ pub struct Manifest {
     pub themes: Vec<Theme>,
     pub guards: Vec<Guard>,
     pub methods: Vec<Method>,
+    pub openers: Vec<Opener>,
     pub ui: Option<UiTable>,
     pub presets: Vec<Preset>,
 }
@@ -202,6 +205,8 @@ struct RawManifest {
     guards: Vec<Spanned<guards::RawGuard>>,
     #[serde(default)]
     methods: Vec<Spanned<methods::RawMethod>>,
+    #[serde(default)]
+    openers: Vec<Spanned<openers::RawOpener>>,
     /// Read again by `ui::ui`, with its lines.
     #[serde(default)]
     ui: Option<toml::Table>,
@@ -512,6 +517,7 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
     let themes = validate::themes(raw.themes, report);
     let guards = guards::guards(raw.guards, report);
     let methods = methods::methods(raw.methods, report);
+    let openers = openers::openers(raw.openers, report);
     let ui = raw
         .ui
         .and_then(|_| ui::ui(report, plugin.name.get_ref(), &action_ids));
@@ -522,11 +528,12 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
         themes.is_empty(),
         guards.is_empty(),
         methods.is_empty(),
+        openers.is_empty(),
     ];
     if empty.iter().all(|e| *e) && ui.is_none() && presets.is_empty() {
         report.at(
             plugin_span,
-            "the plugin declares nothing: add [ui], or an [[actions]], [[cli]], [[themes]], [[guards]], [[methods]] or [[presets]] entry",
+            "the plugin declares nothing: add [ui], or an [[actions]], [[cli]], [[themes]], [[guards]], [[methods]], [[openers]] or [[presets]] entry",
         );
     }
 
@@ -549,6 +556,7 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
         themes,
         guards,
         methods,
+        openers,
         ui,
         presets,
     }
@@ -584,6 +592,7 @@ impl Manifest {
             ("depends", !self.depends.is_empty()),
             ("guards", !self.guards.is_empty()),
             ("methods", !self.methods.is_empty()),
+            ("openers", !self.openers.is_empty()),
             ("ui", self.ui.is_some()),
             ("presets", !self.presets.is_empty()),
         ]
@@ -602,6 +611,10 @@ impl Manifest {
 
     pub fn methods_here(&self) -> impl Iterator<Item = &Method> {
         self.methods.iter().filter(|m| m.runs_here())
+    }
+
+    pub fn openers_here(&self) -> impl Iterator<Item = &Opener> {
+        self.openers.iter().filter(|o| o.runs_here())
     }
 
     pub fn cli_here(&self) -> impl Iterator<Item = &CliVerb> {

@@ -28,8 +28,10 @@ pub mod lockfile;
 pub mod log;
 pub mod manifest;
 pub mod methods;
+pub mod openers;
 pub mod presets;
 pub mod registry;
+pub mod runner;
 pub mod scaffold;
 pub mod settings;
 pub mod source;
@@ -47,6 +49,8 @@ mod tests_invoke;
 mod tests_links;
 #[cfg(test)]
 mod tests_methods;
+#[cfg(test)]
+mod tests_openers;
 #[cfg(test)]
 mod tests_ui;
 #[cfg(test)]
@@ -88,8 +92,21 @@ pub const TMUXY_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// as `tmuxy plugin <verb>`, may not be one of them. `tmuxy-verbs`' tests
 /// hold this list to its clap subcommands.
 pub const RESERVED_VERBS: &[&str] = &[
-    "install", "list", "update", "remove", "action", "log", "check", "new", "config", "path",
-    "search", "exec", "guard", "help",
+    "install",
+    "list",
+    "update",
+    "remove",
+    "action",
+    "log",
+    "check",
+    "new",
+    "config",
+    "path",
+    "search",
+    "exec",
+    "guard",
+    "open-with",
+    "help",
 ];
 
 /// A plugin, action or verb name: lowercase ASCII letters, digits and `-`,

@@ -16,6 +16,11 @@ if [ "${1:-} ${2:-}" = "plugin guard" ] && [ "${3:-}" != --help ]; then
   printf '%b\n' "$MOCK_PLUGIN_OBJECTIONS"
   exit 1
 fi
+# Which plugin opens a file type (`tmuxy open x.csv`): none. A test of a plugin
+# that opens one runs the real verbs (TMUXY_SERVER_BIN).
+if [ "${1:-} ${2:-}" = "opener find" ]; then
+  exit 10
+fi
 # A capture as HTML is the real binary's (tmuxy-core's capture_html); here it
 # is the capture it was handed, marked.
 if [ "${1:-}" = capture-html ]; then

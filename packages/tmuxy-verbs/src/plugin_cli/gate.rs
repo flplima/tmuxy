@@ -12,8 +12,8 @@ use std::io::{BufRead, IsTerminal, Write};
 
 use tmuxy_core::plugins::keys;
 use tmuxy_core::plugins::manifest::{
-    Action, Dependency, Guard, Key, LinkHandler, LinkMatch, Manifest, Method, Setting, Theme,
-    UiPage, UiRun,
+    Action, Dependency, Guard, Key, LinkHandler, LinkMatch, Manifest, Method, Opener, Setting,
+    Theme, UiPage, UiRun,
 };
 use tmuxy_core::plugins::registry::on_path;
 use tmuxy_core::plugins::PluginError;
@@ -163,6 +163,15 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
             "            a method runs when an agent or a page calls it on a pane showing its page, with no question asked",
         ));
     }
+    for (i, opener) in m.openers.iter().enumerate() {
+        let label = if i == 0 { "openers" } else { "" };
+        line(format!("  {label:<10}{}", describe_opener(opener)));
+    }
+    if !m.openers.is_empty() {
+        line(s.yellow(
+            "            an opener's command runs whenever `tmuxy open` is given a file of that type, with the file's path as its last argument",
+        ));
+    }
     for (i, run) in m.ui_runs().iter().enumerate() {
         let label = if i == 0 { "ui runs" } else { "" };
         line(format!("  {label:<10}{}", describe_run(run)));
@@ -238,6 +247,13 @@ fn describe_guard(g: &Guard) -> String {
 /// A `[[methods]]` entry: the page it belongs to, its call and its argv.
 fn describe_method(m: &Method) -> String {
     format!("{} on {}: {}", m.signature(), m.page, m.command.join(" "))
+}
+
+/// An `[[openers]]` entry: the file types, the page that shows them and the
+/// argv that reads the file.
+fn describe_opener(o: &Opener) -> String {
+    let types: Vec<String> = o.extensions.iter().map(|e| format!(".{e}")).collect();
+    format!("{} on {}: {}", types.join(" "), o.page, o.command.join(" "))
 }
 
 /// An `exec` item or `list` panel: it runs on its interval while an app is
@@ -366,11 +382,18 @@ pub fn diff(old: &Manifest, new: &Manifest) -> Vec<String> {
         describe_dependency,
     );
     diff_layout(&mut changes, old, new);
-    diff_methods(&mut changes, old, new);
+    diff_pages(&mut changes, old, new);
     if old.platforms != new.platforms {
         changes.push(format!("~ platforms {}", platforms(new)));
     }
     changes
+}
+
+/// What an update changes in what a page's plugin answers to, and in the
+/// file types it opens.
+fn diff_pages(changes: &mut Vec<String>, old: &Manifest, new: &Manifest) {
+    diff_methods(changes, old, new);
+    diff_openers(changes, old, new);
 }
 
 /// What an update changes in the methods a page's plugin answers to.
@@ -382,6 +405,18 @@ fn diff_methods(changes: &mut Vec<String>, old: &Manifest, new: &Manifest) {
         &new.methods,
         |m| format!("{} on {}", m.name, m.page),
         describe_method,
+    );
+}
+
+/// What an update changes in the file types a plugin opens.
+fn diff_openers(changes: &mut Vec<String>, old: &Manifest, new: &Manifest) {
+    diff_entries(
+        changes,
+        "opener",
+        &old.openers,
+        &new.openers,
+        |o| o.extensions.join(" "),
+        describe_opener,
     );
 }
 

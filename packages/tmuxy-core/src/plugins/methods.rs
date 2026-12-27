@@ -13,16 +13,14 @@
 //! and no token is needed: a method is a program the user accepted when the
 //! plugin was installed (docs/SECURITY-WIDGETS.md).
 
-use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
-use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use super::guards::kill_group;
 use super::invoke::{context_value, is_pane_id, plugin_command, plugin_env, Context, Trigger};
 use super::manifest::{resolve_page, Method};
 use super::registry::{Installed, Registry};
+use super::runner;
+pub use super::runner::{Ran, MAX_STDERR_BYTES, MAX_STDOUT_BYTES};
 use crate::paths::Layout;
 
 /// How long a call may take, waiting for its turn included, unless the caller
@@ -30,13 +28,6 @@ use crate::paths::Layout;
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(10);
 /// The most a call's arguments take, as text.
 pub const MAX_ARGS_BYTES: usize = 64 * 1024;
-/// The most of the answer kept; the rest is dropped and the call says so.
-pub const MAX_STDOUT_BYTES: usize = 1024 * 1024;
-/// The most of stderr kept.
-pub const MAX_STDERR_BYTES: usize = 64 * 1024;
-/// How long output is waited for once the command has exited: a grandchild
-/// holding the pipe open must not hold the call.
-const OUTPUT_GRACE: Duration = Duration::from_millis(500);
 
 /// Why a call did not run, or did not finish.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -188,17 +179,6 @@ pub fn check_args(method: &Method, text: &str) -> Result<String, CallError> {
     Ok(serde_json::Value::Object(given).to_string())
 }
 
-/// A finished call: how the command ended, and what it printed.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Ran {
-    /// Its exit status (128 and the signal for one killed by a signal).
-    pub status: i32,
-    pub stdout: String,
-    /// The answer was longer than [`MAX_STDOUT_BYTES`].
-    pub stdout_cut: bool,
-    pub stderr: String,
-}
-
 /// What a call asks for.
 #[derive(Debug, Clone, Copy)]
 pub struct Call<'a> {
@@ -293,46 +273,6 @@ fn try_lock(_file: &std::fs::File) -> std::io::Result<bool> {
     Ok(true)
 }
 
-/// Output kept up to a cap, the rest counted and dropped.
-#[derive(Default)]
-struct Capture {
-    kept: Vec<u8>,
-    cut: bool,
-}
-
-/// Read `source` to its end on a thread of its own, keeping `cap` bytes.
-/// Returns what is kept so far, and a signal for the end.
-fn capture(
-    mut source: impl Read + Send + 'static,
-    cap: usize,
-) -> (Arc<Mutex<Capture>>, mpsc::Receiver<()>) {
-    let shared = Arc::new(Mutex::new(Capture::default()));
-    let (done, ended) = mpsc::channel();
-    let into = Arc::clone(&shared);
-    std::thread::spawn(move || {
-        let mut chunk = [0u8; 8192];
-        while let Ok(n) = source.read(&mut chunk) {
-            if n == 0 {
-                break;
-            }
-            let Ok(mut kept) = into.lock() else { break };
-            let room = cap.saturating_sub(kept.kept.len());
-            kept.kept.extend_from_slice(&chunk[..n.min(room)]);
-            kept.cut |= n > room;
-        }
-        let _ = done.send(());
-    });
-    (shared, ended)
-}
-
-fn text_of(shared: &Mutex<Capture>) -> (String, bool) {
-    let kept = shared
-        .lock()
-        .map(|c| (c.kept.clone(), c.cut))
-        .unwrap_or_default();
-    (String::from_utf8_lossy(&kept.0).into_owned(), kept.1)
-}
-
 /// What a call runs.
 struct Target<'a> {
     plugin: &'a Installed,
@@ -370,72 +310,11 @@ fn run(
     context["method"] = method.name.clone().into();
     context["page"] = page.into();
     let mut cmd = plugin_command(plugin, &method.command).map_err(|e| fail(&e))?;
-    cmd.envs(plugin_env(dirs, plugin, facts.pane, context.to_string()).map_err(|e| fail(&e))?)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+    cmd.envs(plugin_env(dirs, plugin, facts.pane, context.to_string()).map_err(|e| fail(&e))?);
     if facts.data.is_empty() {
         cmd.env_remove("TMUXY_PAGE_DATA");
     } else {
         cmd.env("TMUXY_PAGE_DATA", facts.data);
     }
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| CallError::Failed(format!("{:?} did not start: {e}", method.command[0])))?;
-    if let Some(mut pipe) = child.stdin.take() {
-        let line = format!("{stdin}\n");
-        // Its own thread: a command that never reads must not hold the call.
-        std::thread::spawn(move || {
-            let _ = pipe.write_all(line.as_bytes());
-        });
-    }
-    let out = child.stdout.take().map(|p| capture(p, MAX_STDOUT_BYTES));
-    let err = child.stderr.take().map(|p| capture(p, MAX_STDERR_BYTES));
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(10)),
-            Ok(None) => {
-                kill_group(&mut child);
-                return Err(CallError::Failed(format!(
-                    "timed out after {}s",
-                    timeout.as_secs_f32()
-                )));
-            }
-            Err(e) => {
-                kill_group(&mut child);
-                return Err(fail(&e));
-            }
-        }
-    };
-    let (stdout, stdout_cut) = settled(out);
-    let (stderr, _) = settled(err);
-    Ok(Ran {
-        status: exit_status(status),
-        stdout,
-        stdout_cut,
-        stderr,
-    })
-}
-
-/// What a capture holds once its pipe has ended, or after a short grace.
-fn settled(capture: Option<(Arc<Mutex<Capture>>, mpsc::Receiver<()>)>) -> (String, bool) {
-    let Some((shared, ended)) = capture else {
-        return (String::new(), false);
-    };
-    let _ = ended.recv_timeout(OUTPUT_GRACE);
-    text_of(&shared)
-}
-
-fn exit_status(status: std::process::ExitStatus) -> i32 {
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::ExitStatusExt;
-        if let Some(signal) = status.signal() {
-            return 128 + signal;
-        }
-    }
-    status.code().unwrap_or(1)
+    runner::run(cmd, Some(stdin), deadline, timeout).map_err(CallError::Failed)
 }

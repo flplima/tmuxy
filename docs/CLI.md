@@ -27,7 +27,7 @@ Commands:
   session     Manage sessions (new, rename, kill, switch, connect, save, restore, snapshots, forget)
   nav         Navigate across groups, splits, and tabs
   widget      Display widgets (tree, preview)
-  open        Preview a local .html or .md file in this pane (tmuxy widget preview)
+  open        Preview a local .html or .md file, or a type a plugin opens, in this pane
   mcp         Show the MCP endpoint that lets an AI agent drive this session
   run         Run any tmux command safely
   cleanup     Reap shells left hanging by a pane that died while starting up
@@ -216,7 +216,8 @@ Usage: tmuxy widget <command> [args...]
 Commands:
   tree          Display the tabs+panes tree (the left sidebar's content)
   preview       Show a local .html or .md file, kept up to date as it
-                changes [--net] [--no-theme] [--data <file>] [file] (also: tmuxy open)
+                changes [--net] [--no-theme] [--data <file>] [--with <plugin>] [file]
+                (also: tmuxy open)
 ```
 
 ### `tmuxy widget tree`
@@ -228,7 +229,7 @@ Usage: tmuxy widget tree
 ### `tmuxy widget preview`
 
 ```text
-Usage: tmuxy widget preview [--net] [--no-theme] [--data <file>] [file]
+Usage: tmuxy widget preview [--net] [--no-theme] [--data <file>] [--with <plugin>] [file]
 
   file        an .html/.htm or .md/.markdown file; without one, the first of
               index.html, README.md or readme.md in the current directory
@@ -239,12 +240,16 @@ Usage: tmuxy widget preview [--net] [--no-theme] [--data <file>] [file]
               a .json file the page takes its data from, for a page only:
               it may be in any folder, and may not exist yet. Without it, a
               page without --net reads its own, `report.data.json` beside
+              `report.html`
+  --with <plugin>
+              open a file of another type with this plugin, this time only
+              (a plugin can open other file types: `tmuxy plugin open-with`)
 ```
 
 ## `tmuxy open`
 
 ```text
-Usage: tmuxy open [--net] [--no-theme] [--data <file>] [file]
+Usage: tmuxy open [--net] [--no-theme] [--data <file>] [--with <plugin>] [file]
 
   file        an .html/.htm or .md/.markdown file; without one, the first of
               index.html, README.md or readme.md in the current directory
@@ -255,6 +260,10 @@ Usage: tmuxy open [--net] [--no-theme] [--data <file>] [file]
               a .json file the page takes its data from, for a page only:
               it may be in any folder, and may not exist yet. Without it, a
               page without --net reads its own, `report.data.json` beside
+              `report.html`
+  --with <plugin>
+              open a file of another type with this plugin, this time only
+              (a plugin can open other file types: `tmuxy plugin open-with`)
 ```
 
 ## `tmuxy mcp`

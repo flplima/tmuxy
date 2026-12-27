@@ -1,0 +1,23 @@
+<!doctype html>
+<title>Table</title>
+<body style="margin: 0; font: 14px monospace">
+<h1 id="kind" style="margin: 0; font-size: 16px">TABLE-PAGE</h1>
+<p id="marker" style="margin: 0">marker: none</p>
+<table id="rows" border="1" style="border-collapse: collapse"></table>
+<script>
+  // Set once, when the page loads: still there after the data changes means
+  // the page was not loaded again.
+  window.marker = 'm' + Math.floor(Math.random() * 1e9);
+  document.getElementById('marker').textContent = 'marker: ' + window.marker;
+  const draw = (value) => {
+    const table = document.getElementById('rows');
+    table.textContent = '';
+    ((value && value.rows) || []).forEach((row) => {
+      const tr = table.insertRow();
+      row.forEach((cell) => { tr.insertCell().textContent = cell; });
+    });
+  };
+  draw(tmuxy.data);
+  tmuxy.onData(draw);
+</script>
+</body>

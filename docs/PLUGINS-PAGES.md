@@ -68,3 +68,27 @@ An agent that opened a page checks it with `tmuxy pane capture` (or the MCP
 `pane_capture`): the answer is the page's file as written, and under `--json`
 its data file's path and value, read on the host with no client attached. What
 a page draws with its own script is not in it, only what the files say.
+
+## Opening a file type
+
+A plugin can show a file type that `tmuxy open` does not: an `[[openers]]`
+entry names the extensions, the page and the command that turns the file into
+the page's data.
+
+```toml
+[[openers]]
+extensions = ["csv", "tsv"]
+page = "pages/table.html"
+command = ["bin/rows"]
+```
+
+`tmuxy open x.csv` runs `bin/rows` with the file's path as its last argument,
+and the page shows what it prints as `tmuxy.data`, again each time the file
+changes. When several plugins claim one type, `tmuxy open` asks once and keeps
+the answer ([PLUGIN-API-PAGES.md](PLUGIN-API-PAGES.md#openers) has the keys,
+the rules and `tmuxy plugin open-with`).
+
+It is not a `[[link_handlers]]` entry. A link handler takes a click on a path
+or a URL in a pane's output and runs an action in a new surface; an opener
+takes `tmuxy open <file>` and shows a page in that pane. A plugin can have
+both.

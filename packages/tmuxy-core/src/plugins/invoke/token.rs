@@ -36,6 +36,8 @@ pub enum Trigger {
     Ui,
     /// A `[[methods]]` command, called on a page's pane.
     Method,
+    /// An `[[openers]]` command, run by `tmuxy open` on a file of its type.
+    Open,
 }
 
 impl Trigger {
@@ -49,6 +51,7 @@ impl Trigger {
             Trigger::Guard => "guard",
             Trigger::Ui => "ui",
             Trigger::Method => "method",
+            Trigger::Open => "open",
         }
     }
 }

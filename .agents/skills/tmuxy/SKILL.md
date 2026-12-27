@@ -42,6 +42,7 @@ tmuxy pane run --label logs -- tail -f x.log  # keep it running; `-t logs` names
 tmuxy pane wait <target> [--for 10m] # wait for the program in a pane; exit with its status
 tmuxy pane float [opts] [cmd]   # open a float
 tmuxy open <file.md|file.html> [--data f.json]  # preview a markdown doc or a page in this pane; follows the file, ctrl+c closes it
+tmuxy open <file.csv> [--with <plugin>]        # a type a plugin opens ([[openers]]); tmuxy plugin open-with keeps the choice
 tmuxy pane listen [pane]        # the lines a preview receives (tmuxy.emit, form controls), until it ends
 tmuxy pane call <pane> <method> ['{json}']  # run a method a plugin declares for the page in a pane; --list names them
 tmuxy pane capture [target] [--trim] [--unwrap] [--format text|vt|html] [--json] # a screen; a page's file
@@ -252,7 +253,7 @@ A plugin can also take clicked links (`[[link_handlers]]`: a URL host and
 path, or a text pattern like `file:line`), bind keys (`[[keys]]`, never over
 the user's), declare settings (`[[settings]]`, set with `tmuxy plugin config`;
 a `secret = true` one stays out of every listing), depend on other plugins
-(`depends`) and add themes (`[[themes]]`). `tmuxy plugin search <words>` and
+(`depends`), add themes (`[[themes]]`) and open file types (`[[openers]]`: `tmuxy open x.csv` shows the plugin's page with the file as its data). `tmuxy plugin search <words>` and
 `tmuxy plugin install <name>` use the plugin index.
 
 A command runs in the plugin's directory with `TMUXY_TARGET_PANE`,

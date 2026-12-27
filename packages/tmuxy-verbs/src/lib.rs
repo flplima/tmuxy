@@ -26,6 +26,8 @@ mod float_cli;
 mod group_cli;
 mod keymap_cli;
 #[cfg(feature = "native")]
+mod opener_cli;
+#[cfg(feature = "native")]
 mod page_capture_cli;
 mod permissions_file;
 #[cfg(feature = "native")]
@@ -139,6 +141,11 @@ pub enum Verb {
     #[cfg(feature = "native")]
     #[command(hide = true)]
     PageCapture(page_capture_cli::PageCaptureArgs),
+    /// Which plugin opens a file type, and the data its command makes of a
+    /// file. Backs `tmuxy open` on a file tmuxy does not show itself.
+    #[cfg(feature = "native")]
+    #[command(hide = true)]
+    Opener(opener_cli::OpenerArgs),
     /// A `capture-pane -e` screen, on stdin, as HTML. Backs
     /// `tmuxy pane capture --format html`.
     #[command(hide = true)]
@@ -248,6 +255,8 @@ pub async fn run(verb: Verb) {
         Verb::StateExplain(args) => state_cli::run(args),
         #[cfg(feature = "native")]
         Verb::PageCapture(args) => page_capture_cli::run(args).await,
+        #[cfg(feature = "native")]
+        Verb::Opener(args) => opener_cli::run(args),
         Verb::CaptureHtml => capture_cli::html(),
         #[cfg(not(feature = "native"))]
         Verb::NotHere(argv) => not_here(&argv),

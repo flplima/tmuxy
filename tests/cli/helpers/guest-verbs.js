@@ -50,7 +50,7 @@ function buildGuestVerbs(native = false) {
  * around the CLI's scripts would, and answers with what the mock tmux was
  * asked to run.
  *
- * @returns {{ cli: string, path: string, home: string, runScript: Function, runVerbs: Function, remove: () => void }}
+ * @returns {{ cli: string, verbs: string, path: string, home: string, runScript: Function, runVerbs: Function, remove: () => void }}
  */
 function guestMachine({ native = false } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-guest-'));
@@ -92,6 +92,7 @@ function guestMachine({ native = false } = {}) {
   };
   return {
     cli: path.join(cliBin, 'tmuxy-cli'),
+    verbs: path.join(bin, 'tmuxy-verbs'),
     path: machinePath,
     home,
     runScript,

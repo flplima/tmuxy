@@ -1,7 +1,7 @@
 #!/bin/bash
 # Show a local HTML or markdown file in a tmuxy `preview` widget pane
 #
-# Usage: tmuxy widget preview [--net] [--no-theme] [--data <file>] [file]
+# Usage: tmuxy widget preview [--net] [--no-theme] [--data <file>] [--with <plugin>] [file]
 #
 #   file        an .html/.htm or .md/.markdown file; without one, the first of
 #               index.html, README.md or readme.md in the current directory
@@ -13,6 +13,17 @@
 #               it may be in any folder, and may not exist yet. Without it, a
 #               page without --net reads its own, `report.data.json` beside
 #               `report.html`
+#   --with <plugin>
+#               open a file of another type with this plugin, this time only
+#               (a plugin can open other file types: `tmuxy plugin open-with`)
+#
+# A file of another type, `x.csv`, is opened by the plugin that claims its type
+# (`[[openers]]`): the plugin's command turns the file into JSON, which tmuxy
+# writes to a data file of its own, and the preview shows the plugin's page
+# with that file as its data, as `tmuxy open page.html --data <that file>`
+# does. The file is watched like a page, and the data made again when it
+# changes. The pane's title is the file's name. The opener's work is the
+# `opener` verb of tmuxy-server (`find`, then `run`).
 #
 # The UI renders the file — markdown in the app (mermaid and pele diagrams included), a page in
 # a sandboxed frame — and reads it through tmuxy rather than off a URL. What it
@@ -44,8 +55,8 @@ set -euo pipefail
 source "${0%/*}/_lib"
 
 usage() {
-  printf 'Usage: %s [--net] [--no-theme] [--data <file>] [file]\n' "${PREVIEW_PROG:-tmuxy widget preview}"
-  sed -n '5,14p' "$0" | sed 's/^# \{0,1\}//'
+  printf 'Usage: %s [--net] [--no-theme] [--data <file>] [--with <plugin>] [file]\n' "${PREVIEW_PROG:-tmuxy widget preview}"
+  sed -n '5,18p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 # The one file to show. An option may come before it or after it
@@ -59,6 +70,7 @@ take_file() {
 }
 
 NET=""
+WITH=""
 THEME=1
 DATA_ARG=""
 HAS_DATA_ARG=""
@@ -69,6 +81,10 @@ while [ $# -gt 0 ]; do
     --data)
       [ $# -ge 2 ] || _die_usage "--data needs a file" usage
       DATA_ARG="$2"; HAS_DATA_ARG=1; shift 2 ;;
+    --with)
+      [ $# -ge 2 ] || _die_usage "--with needs a plugin name" usage
+      WITH="$2"; shift 2 ;;
+    --with=*) WITH="${1#--with=}"; shift ;;
     --data=*) DATA_ARG="${1#--data=}"; HAS_DATA_ARG=1; shift ;;
     --help|-h) usage; exit 0 ;;
     --) shift; break ;;
@@ -94,9 +110,44 @@ fi
 if [ ! -f "$FILE" ]; then
   _fail "$EXIT_FAILED" "not a file: $FILE"
 fi
+# A file of a type a plugin opens (`[[openers]]`): which plugin, and its page.
+OPENER_PLUGIN=""
+OPENER_PAGE=""
+OPENER_SRC=""
+find_opener() {
+  local given_path found rc=0
+  local -a flags=()
+  if find_server_cmd 2>/dev/null; then
+    case "$FILE" in
+      /*) given_path="$FILE" ;;
+      *) given_path="./$FILE" ;;
+    esac
+    OPENER_SRC="$(cd "$(dirname -- "$given_path")" && pwd -P)/$(basename -- "$given_path")"
+    [ -z "$WITH" ] || flags+=(--with "$WITH")
+    [ -z "$HAS_DATA_ARG" ] || flags+=(--data)
+    [ -z "$NET" ] || flags+=(--net)
+    if [ "$JSON_OUT" = true ]; then
+      flags+=(--json)
+    elif [ -t 0 ] && [ -t 1 ]; then
+      flags+=(--ask)
+    fi
+    found="$("${SERVER_CMD[@]}" opener find ${flags[@]+"${flags[@]}"} -- "$OPENER_SRC")" || rc=$?
+    case "$rc" in
+      0)
+        OPENER_PLUGIN="${found%%$'\n'*}"
+        OPENER_PAGE="${found#*$'\n'}"
+        return 0 ;;
+      10) ;;
+      *)
+        [ -z "$found" ] || printf '%s\n' "$found"
+        exit "$rc" ;;
+    esac
+  fi
+  _fail "$EXIT_FAILED" "a preview shows .html and .md files: $FILE"
+}
 case "$(printf '%s' "$FILE" | tr '[:upper:]' '[:lower:]')" in
   *.html|*.htm|*.md|*.markdown) ;;
-  *) _fail "$EXIT_FAILED" "a preview shows .html and .md files: $FILE" ;;
+  *) find_opener ;;
 esac
 
 # The data file the page takes its data from, if any, as an absolute path.
@@ -146,15 +197,53 @@ if [ -L "$ABS" ]; then
   _fail "$EXIT_FAILED" "a symlink cannot be previewed: $FILE"
 fi
 NAME="$(basename -- "$ABS")"
+# An opened file's preview is the plugin's page, titled with the file's name.
+SRC=""
+SRC_DIR=""
+if [ -n "$OPENER_PLUGIN" ]; then
+  SRC="$ABS"
+  SRC_DIR="$DIR"
+  ABS="$OPENER_PAGE"
+  DIR="${ABS%/*}"
+fi
 # A page's own data file is `<name without its extension>.data.json` beside
 # it, for a page that cannot reach the network. It may not exist yet.
 if [ -z "$HAS_DATA_ARG" ] && [ -n "$IS_PAGE" ] && [ -z "$NET" ]; then
   DATA_DIR="$DIR"
   DATA="$DIR/${NAME%.*}.data.json"
 fi
-case "$ABS" in
+case "$ABS$SRC" in
   *$'\n'*) _fail "$EXIT_FAILED" "a file name with a newline cannot be previewed" ;;
 esac
+
+# What a file is now: its checksum and size, or `missing` in the moment an
+# editor's save has replaced it. Anything that is not a regular file is
+# `missing` too, and never opened: a FIFO would wait for its writer.
+fingerprint() {
+  local sum
+  [ -f "$1" ] || { printf 'missing'; return 0; }
+  sum="$({ cksum <"$1"; } 2>/dev/null)" || sum="missing"
+  printf '%s' "${sum// /-}"
+}
+
+# The plugin's command makes the data file before the pane becomes a preview:
+# a failure is this command's, with the command's own words. The file's
+# fingerprint is taken first, so a change during the run is seen.
+OPENER_DIR=""
+SRC_FP=""
+JSON_FLAG=()
+[ "$JSON_OUT" != true ] || JSON_FLAG=(--json)
+if [ -n "$OPENER_PLUGIN" ]; then
+  SRC_FP="$(fingerprint "$SRC")"
+  ran="$("${SERVER_CMD[@]}" opener run ${JSON_FLAG[@]+"${JSON_FLAG[@]}"} --pane "$TMUX_PANE" "$OPENER_PLUGIN" "$SRC" </dev/null)" || {
+    rc=$?
+    [ -z "$ran" ] || printf '%s\n' "$ran"
+    exit "$rc"
+  }
+  OPENER_DIR="${ran%%$'\n'*}"
+  DATA="${ran#*$'\n'}"
+  DATA_DIR="$OPENER_DIR"
+fi
 
 PANE="$(shquote "$TMUX_PANE")"
 
@@ -173,9 +262,18 @@ STAMP="${LOG%.log}.stamp"
 # The path goes with this script. Ctrl+C ends the widget first — its own exit
 # takes `@tmuxy-pane-widget` with it, which alone stops the preview being
 # read — and this script ends once the pane's shell does.
+# An opened file's data folder goes with the widget, not with this script,
+# which outlives the shell the widget hands the pane to.
+remove_opener_data() {
+  case "$OPENER_DIR" in
+    */openers/*) rm -rf -- "$OPENER_DIR" ;;
+  esac
+}
+
 cleanup() {
   stty echo icanon </dev/tty 2>/dev/null || true
   rm -f -- "$LOG" "$STAMP"
+  remove_opener_data
   _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW" || true
   _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW_NET" || true
   _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW_DATA" || true
@@ -198,16 +296,6 @@ if [ -n "$DATA" ]; then
 else
   _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW_DATA"
 fi
-
-# What a file is now: its checksum and size, or `missing` in the moment an
-# editor's save has replaced it. Anything that is not a regular file is
-# `missing` too, and never opened: a FIFO would wait for its writer.
-fingerprint() {
-  local sum
-  [ -f "$1" ] || { printf 'missing'; return 0; }
-  sum="$({ cksum <"$1"; } 2>/dev/null)" || sum="missing"
-  printf '%s' "${sum// /-}"
-}
 
 # Whether the file has to be read again, asked of the shell alone: reading
 # it is two processes, every second, for as long as the preview is open.
@@ -232,6 +320,10 @@ watched=("$ABS" "$DIR")
 if [ -n "$DATA" ]; then
   watched+=("$DATA")
   [ "$DATA_DIR" = "$DIR" ] || watched+=("$DATA_DIR")
+fi
+if [ -n "$SRC" ]; then
+  watched+=("$SRC")
+  [ "$SRC_DIR" = "$DIR" ] || watched+=("$SRC_DIR")
 fi
 stamped=0
 still=""
@@ -261,6 +353,7 @@ settle() {
   if command -v inotifywait >/dev/null 2>&1; then
     local -a dirs=("$DIR")
     [ -z "$DATA_DIR" ] || [ "$DATA_DIR" = "$DIR" ] || [ ! -d "$DATA_DIR" ] || dirs+=("$DATA_DIR")
+    [ -z "$SRC_DIR" ] || [ "$SRC_DIR" = "$DIR" ] || dirs+=("$SRC_DIR")
     inotifywait -qq -t 1 -e close_write,moved_to,create,modify,delete,moved_from "${dirs[@]}" 2>/dev/null || true
   else
     sleep 1
@@ -279,11 +372,11 @@ record() {
 }
 
 watch_file() {
-  local last="" data_last="" now data_now line room=0 partial="" drawing="" again=""
+  local last="" data_last="" src_last="$SRC_FP" src_now now data_now line room=0 partial="" drawing="" again=""
   local -a inputs=()
   # The log goes as soon as the widget does; the rest of the clean-up waits
   # for this script, which outlives the shell the widget hands the pane to.
-  trap 'rm -f -- "$LOG" "$STAMP"' EXIT
+  trap 'rm -f -- "$LOG" "$STAMP"; remove_opener_data' EXIT
   # The marker lines, then the received lines the pane has rows left for,
   # the newest last, in one write. The app draws the widget only while its
   # marker is on the screen, and reads the file's revision off the same
@@ -347,6 +440,16 @@ watch_file() {
   trap redraw WINCH
   while :; do
     if may_have_changed; then
+      if [ -n "$SRC" ]; then
+        # A change to the opened file makes its data again; a failure keeps
+        # the last data (the plugin's log has it). A file in the moment of
+        # an editor's save is not asked of the command.
+        src_now="$(fingerprint "$SRC")"
+        if [ "$src_now" != "$src_last" ] && [ "$src_now" != missing ]; then
+          src_last="$src_now"
+          "${SERVER_CMD[@]}" opener run --pane "$TMUX_PANE" --data-file "$DATA" "$OPENER_PLUGIN" "$SRC" </dev/null >/dev/null 2>&1 || true
+        fi
+      fi
       now="$(fingerprint "$ABS")"
       data_now=""
       [ -z "$DATA" ] || data_now="$(fingerprint "$DATA")"
