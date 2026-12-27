@@ -99,7 +99,7 @@ fn monitor(fixture: &Fixture, page: &str) -> (Tmux, Caller, Arc<Mutex<Vec<String
     let (tx, mut rx) = tokio::sync::mpsc::channel(32);
     let log = Arc::new(Mutex::new(Vec::new()));
     let seen = Arc::clone(&log);
-    let facts = format!("preview\n{page}\n\n/tmp/tmux-1000/mcp-test\n");
+    let facts = format!("preview\t{page}\t\t/tmp/tmux-1000/mcp-test\n");
     tokio::spawn(async move {
         while let Some(cmd) = rx.recv().await {
             let MonitorCommand::RunCommandWithReply { command, reply } = cmd else {
@@ -108,7 +108,7 @@ fn monitor(fixture: &Fixture, page: &str) -> (Tmux, Caller, Arc<Mutex<Vec<String
             seen.lock().unwrap().push(command.clone());
             let output = if command.starts_with("list-panes") {
                 "%3\t@1\t80\t24\t1\t\t\tpreview\tboard\t\t/work\n".to_string()
-            } else if command.starts_with("display-message -p -t %3 '#{@tmuxy-pane-widget}'") {
+            } else if command.starts_with("display-message -p -t %3 \"#{@tmuxy-pane-widget}") {
                 facts.clone()
             } else {
                 String::new()

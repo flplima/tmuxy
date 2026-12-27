@@ -30,17 +30,22 @@ pub const MAX_IN_FLIGHT: usize = 4;
 /// How much of a failed command's stderr an error carries.
 const STDERR_TAIL_BYTES: usize = 512;
 
-/// A pane's tmux options, read as [`parse_facts`] reads them.
+/// What every door asks tmux of a pane, on one line: its widget tag, its
+/// document, its data file and the server's socket, tab-separated. One line,
+/// because an empty answer leaves no line behind in a reply
+/// (`control_mode/state/command_response.rs`): four reads would lose the
+/// place of a value tmux has not set, and a page with no data file would be
+/// given the socket's path as one.
+pub fn pane_facts_format() -> String {
+    format!("#{{{PANE_WIDGET}}}\t#{{{PANE_PREVIEW}}}\t#{{{PANE_PREVIEW_DATA}}}\t#{{socket_path}}")
+}
+
+/// The in-band read of [`pane_facts_format`], as [`parse_facts`] reads it.
 pub fn facts_query(pane: &PaneId) -> String {
-    let formats = [
-        format!("#{{{PANE_WIDGET}}}"),
-        format!("#{{{PANE_PREVIEW}}}"),
-        format!("#{{{PANE_PREVIEW_DATA}}}"),
-        "#{socket_path}".to_string(),
-    ];
-    formats
-        .map(|format| format!("display-message -p -t {pane} '{format}'"))
-        .join(" ; ")
+    format!(
+        "display-message -p -t {pane} {}",
+        tmux_quote(&pane_facts_format())
+    )
 }
 
 /// What a pane says about itself, owned: [`PaneFacts`] borrows it.
@@ -65,17 +70,21 @@ impl OwnedFacts {
     }
 }
 
-/// Parse tmux's answer to [`facts_query`]: one value per line, in the order
-/// of the query. A value tmux has not set is an empty line.
+/// Parse tmux's answer to [`pane_facts_format`]. A line that is not its
+/// four fields (a tab in a path) names no page: nothing is guessed.
 pub fn parse_facts(pane: &PaneId, answer: &str) -> OwnedFacts {
-    let mut lines = answer.lines().map(|line| line.trim().to_string());
-    let mut next = || lines.next().unwrap_or_default();
+    let line = answer.lines().next().unwrap_or_default();
+    let fields: Vec<&str> = line.split('\t').collect();
+    let field = |at: usize| match fields.len() {
+        4 => fields[at].trim().to_string(),
+        _ => String::new(),
+    };
     OwnedFacts {
         pane: pane.to_string(),
-        widget: next(),
-        preview: next(),
-        data: next(),
-        socket: next(),
+        widget: field(0),
+        preview: field(1),
+        data: field(2),
+        socket: field(3),
     }
 }
 

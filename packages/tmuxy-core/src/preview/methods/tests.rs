@@ -83,8 +83,8 @@ impl Drop for Plugin {
     }
 }
 
-/// A monitor that answers the facts query with `facts` (one value per line)
-/// and logs every command it is sent.
+/// A monitor that answers the facts query with `facts` (its one line) and
+/// logs every command it is sent.
 fn fake_monitor(facts: String) -> (MonitorCommandSender, Arc<Mutex<Vec<String>>>) {
     let (tx, mut rx) = tokio::sync::mpsc::channel(8);
     let log = Arc::new(Mutex::new(Vec::new()));
@@ -110,7 +110,7 @@ fn fake_monitor(facts: String) -> (MonitorCommandSender, Arc<Mutex<Vec<String>>>
 }
 
 fn shows(page: &str) -> String {
-    format!("preview\n{page}\n\n/tmp/tmux-1000/test\n")
+    format!("preview\t{page}\t\t/tmp/tmux-1000/test\n")
 }
 
 fn nudges(log: &Mutex<Vec<String>>, pane: &PaneId) -> usize {
@@ -128,37 +128,40 @@ fn request(id: &str, method: &str, args: &str) -> Request {
 }
 
 #[test]
-fn the_facts_are_read_in_one_query_and_parsed_in_its_order() {
+fn the_facts_are_one_line_so_a_value_tmux_has_not_set_moves_no_other() {
     assert_eq!(
         facts_query(&pane("%4")),
-        "display-message -p -t %4 '#{@tmuxy-pane-widget}' ; \
-         display-message -p -t %4 '#{@tmuxy-pane-preview}' ; \
-         display-message -p -t %4 '#{@tmuxy-pane-preview-data}' ; \
-         display-message -p -t %4 '#{socket_path}'"
+        "display-message -p -t %4 \"#{@tmuxy-pane-widget}\\011#{@tmuxy-pane-preview}\\011\
+         #{@tmuxy-pane-preview-data}\\011#{socket_path}\""
     );
-    let owned = parse_facts(&pane("%4"), "preview\n/a/b.html\n/a/d.json\n/tmp/sock\n");
-    let facts = owned.facts();
+    let read = |answer: &str| {
+        let owned = parse_facts(&pane("%4"), answer);
+        (owned.widget, owned.preview, owned.data, owned.socket)
+    };
+    let all = |w: &str, p: &str, d: &str, s: &str| (w.into(), p.into(), d.into(), s.into());
     assert_eq!(
-        (
-            facts.pane,
-            facts.widget,
-            facts.preview,
-            facts.data,
-            facts.socket
-        ),
-        ("%4", "preview", "/a/b.html", "/a/d.json", "/tmp/sock")
+        read("preview\t/a/b.html\t/a/d.json\t/tmp/sock\n"),
+        all("preview", "/a/b.html", "/a/d.json", "/tmp/sock")
     );
-    let bare = parse_facts(&pane("%4"), "\n\n\n/tmp/sock\n");
-    assert_eq!((bare.widget.as_str(), bare.data.as_str()), ("", ""));
-    assert_eq!(bare.socket, "/tmp/sock");
+    // No data file: the socket is still the socket, never the data file.
+    assert_eq!(
+        read("preview\t/a/b.html\t\t/tmp/sock"),
+        all("preview", "/a/b.html", "", "/tmp/sock")
+    );
+    assert_eq!(read("\t\t\t/tmp/sock\n"), all("", "", "", "/tmp/sock"));
+    // A tab in a path, or an answer cut short: no page, and no guess.
+    for odd in ["preview\t/a/b\tc.html\t\t/tmp/sock", "/tmp/sock", ""] {
+        assert_eq!(read(odd), all("", "", "", ""), "{odd:?}");
+    }
+    assert_eq!(parse_facts(&pane("%4"), "").facts().pane, "%4");
 }
 
 #[test]
 fn a_pane_that_is_no_page_lists_nothing_and_a_page_lists_its_methods() {
     let plugin = Plugin::new("list");
-    let elsewhere = parse_facts(&pane("%1"), "preview\n/tmp/other.html\n\n/tmp/s\n");
+    let elsewhere = parse_facts(&pane("%1"), "preview\t/tmp/other.html\t\t/tmp/s\n");
     assert_eq!(list_for(&plugin.dirs, &elsewhere.facts()).unwrap(), vec![]);
-    let shell = parse_facts(&pane("%1"), "\n\n\n/tmp/s\n");
+    let shell = parse_facts(&pane("%1"), "\t\t\t/tmp/s\n");
     assert_eq!(list_for(&plugin.dirs, &shell.facts()).unwrap(), vec![]);
 
     let page = parse_facts(&pane("%1"), &shows(&plugin.page));
