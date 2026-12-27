@@ -7,7 +7,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { MOCKS_DIR, scriptEnv } = require('./env');
+const { spawnSync } = require('child_process');
+const { MOCKS_DIR, scriptEnv, sealedEnv } = require('./env');
 const { startTree } = require('./process-tree');
 const { SOCKET_PATH, STATE_DIR, previewLog } = require('./run-listen');
 const { waitFor } = require('./wait');
@@ -38,11 +39,14 @@ function theReal(name) {
  * @param {string} file - The document to preview
  * @param {string} pane - The preview's own pane (`TMUX_PANE`)
  * @param {{ rows: number, cols: number }} [size] - The pane's size, when the test is about one
- * @returns {{ reads: () => number, type: (line: string) => void, frame: () => { lines: string[], cursorRow: number } | null, received: () => string[], said: () => string, waitForRevisions: (count: number) => Promise<string[]>, waitUntilNotRead: (ms: number) => Promise<void>, stop: () => Promise<void> }}
+ * @param {string[]} [flags] - Options for `tmuxy open`, before the file
+ * @returns {{ reads: () => number, tmuxCommands: () => string[], frames: () => Array<{ lines: string[], cursorRow: number }>, lineOf: (prefix: string) => string | undefined, waitForFrame: (what: string, test: (frame: { lines: string[], cursorRow: number }) => boolean) => Promise<{ lines: string[], cursorRow: number }>, type: (line: string) => void, frame: () => { lines: string[], cursorRow: number } | null, received: () => string[], said: () => string, waitForRevisions: (count: number) => Promise<string[]>, waitUntilNotRead: (ms: number) => Promise<void>, stop: () => Promise<void> }}
  */
-function startPreview(home, file, pane, size) {
+function startPreview(home, file, pane, size, flags = []) {
   const shims = path.join(home, `shims-${pane.slice(1)}`);
   const reads = path.join(home, `reads-${pane.slice(1)}`);
+  const tmuxLog = path.join(home, `tmux-${pane.slice(1)}.log`);
+  const quoted = flags.map((flag) => `'${flag.replace(/'/g, `'\\''`)}'`).join(' ');
   fs.mkdirSync(shims);
   fs.writeFileSync(
     path.join(shims, 'cksum'),
@@ -62,10 +66,11 @@ function startPreview(home, file, pane, size) {
     inTerminal,
     scriptEnv(home, {
       PATH: `${shims}:${MOCKS_DIR}:${process.env.PATH}`,
-      PREVIEW_RUN: `${sized}exec "$PREVIEW_CLI" open "$PREVIEW_FILE"`,
+      PREVIEW_RUN: `${sized}exec "$PREVIEW_CLI" open ${quoted} "$PREVIEW_FILE"`,
       PREVIEW_CLI: CLI_PATH,
       PREVIEW_FILE: file,
       PREVIEW_READS: reads,
+      MOCK_TMUX_LOG: tmuxLog,
       TMUXY_STATE_DIR: path.join(home, STATE_DIR),
       MOCK_TMUX_PANE_PID: String(process.pid),
       MOCK_TMUX_SOCKET_PATH: SOCKET_PATH,
@@ -108,7 +113,28 @@ function startPreview(home, file, pane, size) {
       .map((line) => line.slice(REV.length));
   const readCount = () => (fs.existsSync(reads) ? fs.readFileSync(reads, 'utf8').length : 0);
   const log = previewLog(home, pane);
+  /** The command every `run-shell` the preview made handed tmux, in order. */
+  const tmuxCommands = () =>
+    (fs.existsSync(tmuxLog) ? fs.readFileSync(tmuxLog, 'utf8').trim().split('\n') : [])
+      .filter(Boolean)
+      .map((line) => JSON.parse(line).args)
+      .filter((args) => args.includes('run-shell'))
+      .map((args) => args[args.indexOf('run-shell') + (args.includes('-t') ? 3 : 1)]);
+  /** The line of a frame that starts with `prefix`. */
+  const lineOf = (prefix) => (frame) => frame?.lines.find((line) => line.startsWith(prefix));
   return {
+    /** What tmux was told through `run-shell`, command by command. */
+    tmuxCommands,
+    /** Every frame drawn in full. */
+    frames,
+    /** The last frame's line that starts with `prefix`, when there is one. */
+    lineOf: (prefix) => lineOf(prefix)(frames().pop()),
+    /** Resolves with the first frame, from the start, that `test` accepts. */
+    async waitForFrame(what, test) {
+      return waitFor(what, () => frames().find(test), {
+        saw: () => `${JSON.stringify(frames().pop())}: ${said()}`,
+      });
+    },
     /** How many times the file has been read. */
     reads: readCount,
     /** Type `line` into the pane, as the app types what a page emits. */
@@ -153,4 +179,10 @@ function startPreview(home, file, pane, size) {
   };
 }
 
-module.exports = { startPreview };
+/** Make `file` a FIFO: something that is there, and blocks whoever opens it to read. */
+function makeFifo(file) {
+  const made = spawnSync('mkfifo', [file], { env: sealedEnv(), encoding: 'utf8' });
+  if (made.status !== 0) throw new Error(`mkfifo ${file}: ${made.stderr || made.error}`);
+}
+
+module.exports = { startPreview, makeFifo };

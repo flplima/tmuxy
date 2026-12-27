@@ -1,13 +1,18 @@
 #!/bin/bash
 # Show a local HTML or markdown file in a tmuxy `preview` widget pane
 #
-# Usage: tmuxy widget preview [--net] [--no-theme] [file]
+# Usage: tmuxy widget preview [--net] [--no-theme] [--data <file>] [file]
 #
 #   file        an .html/.htm or .md/.markdown file; without one, the first of
 #               index.html, README.md or readme.md in the current directory
 #   --net       let a page load from the network (off: the page is offline,
 #               and only what sits beside it is shown)
 #   --no-theme  draw the page in its own colours, not the theme's
+#   --data <file>
+#               a .json file the page takes its data from, for a page only:
+#               it may be in any folder, and may not exist yet. Without it, a
+#               page without --net reads its own, `report.data.json` beside
+#               `report.html`
 #
 # The UI renders the file — markdown in the app (mermaid and pele diagrams included), a page in
 # a sandboxed frame — and reads it through tmuxy rather than off a URL. What it
@@ -15,6 +20,13 @@
 # are pane options, written through `run-shell` before the widget marker and
 # cleared on the way out, so nothing the pane prints and nothing a client asks
 # can point the preview anywhere else (see docs/SECURITY-CONTENT.md).
+#
+# The data file is what lets a live page get new data with no reload: the page
+# stays, and only the data changes. The page never names the file. Like the
+# document's path, its path is a pane option set here, so a page cannot point
+# the preview at another file. It is watched like the document, and a change
+# to it draws a frame with a new data line and the same revision, so the page
+# is not loaded again.
 #
 # The file is watched — inotify where there is one, a poll every second
 # otherwise — and each change rewrites one line under the marker, which is
@@ -32,16 +44,22 @@ set -euo pipefail
 source "${0%/*}/_lib"
 
 usage() {
-  printf 'Usage: %s [--net] [--no-theme] [file]\n' "${PREVIEW_PROG:-tmuxy widget preview}"
-  sed -n '5,10p' "$0" | sed 's/^# \{0,1\}//'
+  printf 'Usage: %s [--net] [--no-theme] [--data <file>] [file]\n' "${PREVIEW_PROG:-tmuxy widget preview}"
+  sed -n '5,14p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 NET=""
 THEME=1
+DATA_ARG=""
+HAS_DATA_ARG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --net) NET=1; shift ;;
     --no-theme) THEME=""; shift ;;
+    --data)
+      [ $# -ge 2 ] || _die_usage "--data needs a file" usage
+      DATA_ARG="$2"; HAS_DATA_ARG=1; shift 2 ;;
+    --data=*) DATA_ARG="${1#--data=}"; HAS_DATA_ARG=1; shift ;;
     --help|-h) usage; exit 0 ;;
     --) shift; break ;;
     -*) _die_usage "Unknown option: $1" usage ;;
@@ -69,6 +87,39 @@ case "$(printf '%s' "$FILE" | tr '[:upper:]' '[:lower:]')" in
   *.html|*.htm|*.md|*.markdown) ;;
   *) _fail "$EXIT_FAILED" "a preview shows .html and .md files: $FILE" ;;
 esac
+
+# The data file the page takes its data from, if any, as an absolute path.
+DATA=""
+DATA_DIR=""
+case "$(printf '%s' "$FILE" | tr '[:upper:]' '[:lower:]')" in
+  *.html|*.htm) IS_PAGE=1 ;;
+  *) IS_PAGE="" ;;
+esac
+if [ -n "$HAS_DATA_ARG" ]; then
+  if [ -z "$IS_PAGE" ]; then
+    _die_usage "--data is for a page: $FILE is a markdown document" usage
+  fi
+  case "$DATA_ARG" in
+    *$'\n'*) _fail "$EXIT_FAILED" "a data file name with a newline cannot be used" ;;
+  esac
+  case "$(printf '%s' "$DATA_ARG" | tr '[:upper:]' '[:lower:]')" in
+    *.json) ;;
+    *) _fail "$EXIT_FAILED" "a data file is a .json file: $DATA_ARG" ;;
+  esac
+  case "$DATA_ARG" in
+    /*) data_given="$DATA_ARG" ;;
+    *) data_given="./$DATA_ARG" ;;
+  esac
+  DATA_DIR="$(cd "$(dirname -- "$data_given")" 2>/dev/null && pwd -P)" ||
+    _fail "$EXIT_FAILED" "the folder of the data file is not there: $DATA_ARG"
+  DATA="$DATA_DIR/$(basename -- "$data_given")"
+  if [ -L "$DATA" ]; then
+    _fail "$EXIT_FAILED" "a symlink cannot be a data file: $DATA_ARG"
+  fi
+  if [ -e "$DATA" ] && [ ! -f "$DATA" ]; then
+    _fail "$EXIT_FAILED" "a data file is a regular file: $DATA_ARG"
+  fi
+fi
 take_own_pane "a preview"
 
 # A relative name goes as `./name`, so one that starts with a dash
@@ -84,6 +135,12 @@ if [ -L "$ABS" ]; then
   _fail "$EXIT_FAILED" "a symlink cannot be previewed: $FILE"
 fi
 NAME="$(basename -- "$ABS")"
+# A page's own data file is `<name without its extension>.data.json` beside
+# it, for a page that cannot reach the network. It may not exist yet.
+if [ -z "$HAS_DATA_ARG" ] && [ -n "$IS_PAGE" ] && [ -z "$NET" ]; then
+  DATA_DIR="$DIR"
+  DATA="$DIR/${NAME%.*}.data.json"
+fi
 case "$ABS" in
   *$'\n'*) _fail "$EXIT_FAILED" "a file name with a newline cannot be previewed" ;;
 esac
@@ -110,6 +167,7 @@ cleanup() {
   rm -f -- "$LOG" "$STAMP"
   _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW" || true
   _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW_NET" || true
+  _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW_DATA" || true
 }
 trap cleanup EXIT
 
@@ -124,12 +182,19 @@ if [ -n "$NET" ]; then
 else
   _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW_NET"
 fi
+if [ -n "$DATA" ]; then
+  _run_safe "set-option -p -t $PANE $OPT_PANE_PREVIEW_DATA $(shquote "$DATA")"
+else
+  _run_safe "set-option -p -u -t $PANE $OPT_PANE_PREVIEW_DATA"
+fi
 
-# What the file is now: its checksum and size, or `missing` in the moment an
-# editor's save has replaced it.
+# What a file is now: its checksum and size, or `missing` in the moment an
+# editor's save has replaced it. Anything that is not a regular file is
+# `missing` too, and never opened: a FIFO would wait for its writer.
 fingerprint() {
   local sum
-  sum="$(cksum <"$ABS" 2>/dev/null)" || sum="missing"
+  [ -f "$1" ] || { printf 'missing'; return 0; }
+  sum="$({ cksum <"$1"; } 2>/dev/null)" || sum="missing"
   printf '%s' "${sum// /-}"
 }
 
@@ -150,11 +215,23 @@ fingerprint() {
 # all the same.
 STILL=3
 REREAD=30
+# What the times of are asked: the document and its folder, and the data file
+# and its folder when there is one.
+watched=("$ABS" "$DIR")
+if [ -n "$DATA" ]; then
+  watched+=("$DATA")
+  [ "$DATA_DIR" = "$DIR" ] || watched+=("$DATA_DIR")
+fi
 stamped=0
 still=""
 reread=0
 may_have_changed() {
-  if ! [ "$STAMP" -nt "$ABS" ] || ! [ "$STAMP" -nt "$DIR" ]; then
+  local path moved=""
+  for path in ${watched[@]+"${watched[@]}"}; do
+    # Not `-nt`'s other way round: it is true for a path that is not there.
+    [ "$STAMP" -nt "$path" ] || moved=1
+  done
+  if [ -n "$moved" ]; then
     { : >"$STAMP"; } 2>/dev/null || true
     stamped=$SECONDS
     still=""
@@ -166,12 +243,14 @@ may_have_changed() {
   reread=$((SECONDS + REREAD))
 }
 
-# Block until the file may have changed: an inotify event in its folder (an
-# editor that saves by renaming replaces the file, so the folder is what is
-# watched), or a second either way.
+# Block until the file may have changed: an inotify event in its folder, or
+# its data file's (an editor that saves by renaming replaces the file, so the
+# folder is what is watched), or a second either way.
 settle() {
   if command -v inotifywait >/dev/null 2>&1; then
-    inotifywait -qq -t 1 -e close_write,moved_to,create,modify "$DIR" 2>/dev/null || true
+    local -a dirs=("$DIR")
+    [ -z "$DATA_DIR" ] || [ "$DATA_DIR" = "$DIR" ] || [ ! -d "$DATA_DIR" ] || dirs+=("$DATA_DIR")
+    inotifywait -qq -t 1 -e close_write,moved_to,create,modify,delete,moved_from "${dirs[@]}" 2>/dev/null || true
   else
     sleep 1
   fi
@@ -189,7 +268,7 @@ record() {
 }
 
 watch_file() {
-  local last="" now line room=0 partial="" drawing="" again=""
+  local last="" data_last="" now data_now line room=0 partial="" drawing="" again=""
   local -a inputs=()
   # The log goes as soon as the widget does; the rest of the clean-up waits
   # for this script, which outlives the shell the widget hands the pane to.
@@ -216,6 +295,7 @@ watch_file() {
     local -a header=("${WIDGET_MARKER}preview")
     [ -n "$THEME" ] || header+=("$PREVIEW_NO_THEME")
     header+=("${PREVIEW_FILE}${NAME}" "${PREVIEW_REV}${last}")
+    [ -z "$DATA" ] || header+=("${PREVIEW_DATA}${data_last}")
     size="$(stty size 2>/dev/null)" || size=""
     rows="${size% *}"
     cols="${size#* }"
@@ -256,9 +336,12 @@ watch_file() {
   trap redraw WINCH
   while :; do
     if may_have_changed; then
-      now="$(fingerprint)"
-      if [ "$now" != "$last" ]; then
+      now="$(fingerprint "$ABS")"
+      data_now=""
+      [ -z "$DATA" ] || data_now="$(fingerprint "$DATA")"
+      if [ "$now" != "$last" ] || [ "$data_now" != "$data_last" ]; then
         last="$now"
+        data_last="$data_now"
         redraw
       fi
     fi

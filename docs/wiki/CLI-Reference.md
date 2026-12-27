@@ -100,11 +100,11 @@ A session's shape (tabs, splits, floats, sidebars, groups, each pane's folder an
 | Command                                            | What it does                                                                            |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `tmuxy widget tree`                                | Show the tabs and panes tree (the left sidebar's content)                               |
-| `tmuxy widget preview [--net] [--no-theme] [file]` | Show a local `.html` or `.md` file, kept up to date as it changes. Same as `tmuxy open` |
+| `tmuxy widget preview [--net] [--no-theme] [--data <file>] [file]` | Show a local `.html` or `.md` file, kept up to date as it changes. Same as `tmuxy open` |
 
 ## open
 
-`tmuxy open [--net] [--no-theme] [file]`: preview a local `.html`, `.htm`, `.md` or `.markdown` file in this pane. With no file, it opens the first of `index.html`, `README.md` or `readme.md` in the current folder.
+`tmuxy open [--net] [--no-theme] [--data <file>] [file]`: preview a local `.html`, `.htm`, `.md` or `.markdown` file in this pane. With no file, it opens the first of `index.html`, `README.md` or `readme.md` in the current folder.
 
 | Flag         | Meaning                                                                                       |
 | ------------ | --------------------------------------------------------------------------------------------- |
