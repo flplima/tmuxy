@@ -1,0 +1,25 @@
+# A plugin for the E2E suites that call a page's methods
+# (tests/cli/cli-pane-call.test.js): a page that shows its data file, and
+# methods that change that file, fail, or never end.
+[plugin]
+api = 1
+name = "e2e-methods"
+version = "1.0.0"
+description = "A page with methods: rename rewrites its data file"
+
+[[methods]]
+page = "pages/board.html"
+name = "rename"
+title = "Rename..."
+args = { name = "string", color = "string?" }
+command = ["bin/rename"]
+
+[[methods]]
+page = "pages/board.html"
+name = "fail"
+command = ["bin/fail"]
+
+[[methods]]
+page = "pages/board.html"
+name = "hang"
+command = ["bin/hang"]

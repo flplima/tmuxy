@@ -43,6 +43,7 @@ tmuxy pane wait <target> [--for 10m] # wait for the program in a pane; exit with
 tmuxy pane float [opts] [cmd]   # open a float
 tmuxy open <file.md|file.html> [--data f.json]  # preview a markdown doc or a page in this pane; follows the file, ctrl+c closes it
 tmuxy pane listen [pane]        # the lines a preview receives (tmuxy.emit, form controls), until it ends
+tmuxy pane call <pane> <method> ['{json}']  # run a method a plugin declares for the page in a pane; --list names them
 tmuxy pane capture [target] [--trim] [--unwrap] [--format text|vt|html] [--json] # a pane's screen
 tmuxy pane send ls Enter        # type into a pane
 tmuxy pane select -U|-D|-L|-R|target # select pane

@@ -208,6 +208,7 @@ Commands:
   send          Send keys to pane <keys...>
   report        Write this pane's report <text|->, or read one [-t target]
   ask           Ask the person a question <question> [--choice T]... [--text]
+  call          Run a method of a plugin's page <pane> <method> ['<json>'] [--for 10s]
   queue         Sends waiting for a busy pane [-t target] [--retract id]
   state         Declare what the pane is doing <state> [target]
   restore-cmd   Say how to bring the pane back after a restore '<command>' [%id]

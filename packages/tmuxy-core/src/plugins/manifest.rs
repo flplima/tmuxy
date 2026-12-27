@@ -9,13 +9,17 @@ use toml::Spanned;
 
 use super::{is_valid_name, manifest_name_problem, parse_version, API_VERSION};
 
+mod argv;
 mod guards;
+mod methods;
 mod report;
 pub mod sections;
 mod ui;
 mod validate;
 
+use argv::{command_problem, is_label};
 pub use guards::{Guard, GuardEvent};
+pub use methods::{ArgType, Method, MethodArg, MAX_ARGS, MAX_ARG_NAME};
 pub use report::Diagnostic;
 use report::{line_col, Report};
 pub use sections::{
@@ -43,6 +47,7 @@ pub struct Manifest {
     pub depends: Vec<Dependency>,
     pub themes: Vec<Theme>,
     pub guards: Vec<Guard>,
+    pub methods: Vec<Method>,
     pub ui: Option<UiTable>,
     pub presets: Vec<Preset>,
 }
@@ -195,6 +200,8 @@ struct RawManifest {
     themes: Vec<Spanned<validate::RawTheme>>,
     #[serde(default)]
     guards: Vec<Spanned<guards::RawGuard>>,
+    #[serde(default)]
+    methods: Vec<Spanned<methods::RawMethod>>,
     /// Read again by `ui::ui`, with its lines.
     #[serde(default)]
     ui: Option<toml::Table>,
@@ -261,35 +268,6 @@ struct RawCli {
     command: Spanned<Vec<String>>,
     #[serde(default)]
     platforms: Option<Vec<Platform>>,
-}
-
-fn is_label(text: &str) -> bool {
-    !text.trim().is_empty() && text.chars().count() <= 80 && !text.chars().any(char::is_control)
-}
-
-/// A command's program: a relative path inside the plugin, no `..`.
-fn command_problem(command: &[String]) -> Option<String> {
-    let Some(program) = command.first() else {
-        return Some("command is empty; it is an argv, e.g. [\"bin/run\"]".into());
-    };
-    if command.iter().any(|a| a.contains('\0')) {
-        return Some("command contains a NUL byte".into());
-    }
-    let path = std::path::Path::new(program);
-    if program.is_empty() || path.is_absolute() {
-        return Some(format!(
-            "command[0] {program:?} must be a path inside the plugin (e.g. \"bin/run\"), not absolute"
-        ));
-    }
-    if path
-        .components()
-        .any(|c| !matches!(c, std::path::Component::Normal(_)))
-    {
-        return Some(format!(
-            "command[0] {program:?} must stay inside the plugin: no `..` or `.` components"
-        ));
-    }
-    None
 }
 
 fn parse_dim(raw: &RawDim) -> Result<Dim, String> {
@@ -533,6 +511,7 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
     let depends = validate::depends(plugin.depends, plugin.name.get_ref(), report);
     let themes = validate::themes(raw.themes, report);
     let guards = guards::guards(raw.guards, report);
+    let methods = methods::methods(raw.methods, report);
     let ui = raw
         .ui
         .and_then(|_| ui::ui(report, plugin.name.get_ref(), &action_ids));
@@ -542,11 +521,12 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
         cli.is_empty(),
         themes.is_empty(),
         guards.is_empty(),
+        methods.is_empty(),
     ];
     if empty.iter().all(|e| *e) && ui.is_none() && presets.is_empty() {
         report.at(
             plugin_span,
-            "the plugin declares nothing: add [ui], or an [[actions]], [[cli]], [[themes]], [[guards]] or [[presets]] entry",
+            "the plugin declares nothing: add [ui], or an [[actions]], [[cli]], [[themes]], [[guards]], [[methods]] or [[presets]] entry",
         );
     }
 
@@ -568,6 +548,7 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
         depends,
         themes,
         guards,
+        methods,
         ui,
         presets,
     }
@@ -602,6 +583,7 @@ impl Manifest {
             ("themes", !self.themes.is_empty()),
             ("depends", !self.depends.is_empty()),
             ("guards", !self.guards.is_empty()),
+            ("methods", !self.methods.is_empty()),
             ("ui", self.ui.is_some()),
             ("presets", !self.presets.is_empty()),
         ]
@@ -616,6 +598,10 @@ impl Manifest {
 
     pub fn actions_here(&self) -> impl Iterator<Item = &Action> {
         self.actions.iter().filter(|a| runs_on(&a.platforms))
+    }
+
+    pub fn methods_here(&self) -> impl Iterator<Item = &Method> {
+        self.methods.iter().filter(|m| m.runs_here())
     }
 
     pub fn cli_here(&self) -> impl Iterator<Item = &CliVerb> {

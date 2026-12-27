@@ -21,7 +21,7 @@ Cross-layer promises, each with the test that holds it. Doc comments explain _ho
 | `U` | UI-mode records: copy mode, resize preview, scrollback, menus |
 | `L` | Session lifecycle: attach, restore, autosave |
 | `H` | Agent hooks → pane state: `tmuxy agent hook`'s background job (`tmuxy-cli`) |
-| `W` | Widgets: a page's data file and kept view → the page's frame (`tmuxy-ui`) |
+| `W` | Widgets: a page's data file and kept view → the page's frame (`tmuxy-ui`); a call → a page's method (`tmuxy-core`) |
 
 See `AGENTS.md`: a bug-fix commit on a seam cites or adds a row, and a row's enforcer is a test title that exists (the lint gate's policy step checks each one: `bin/ci/invariant-enforcers.mjs`).
 
@@ -69,6 +69,7 @@ In [INVARIANTS-MONITOR.md](INVARIANTS-MONITOR.md), the ledger's companion.
 | --- | --- | --- | --- | --- |
 | W1 | A change to a page's data file reaches the page in the frame it is in, with no new frame, so the page's own state survives; a missing, broken or oversized file changes nothing. | safety | `HtmlPreview.tsx` (`postData`); `previewDataBridge.ts` (`installData`) | `HtmlPreview.test.tsx › posts a change of data to the frame, and makes no new frame`; `tests/14-widget-preview-data.test.js › a write to the data file changes the live page, and the page keeps its own state` |
 | W2 | A page's kept value and scroll position outlive its frame: a reload, a tab switch, a group switch and a zoom each bring the page back on them, and an entry goes with its pane or its file. | safety | `HtmlPreview.tsx`; `packages/tmuxy-ui/src/machines/app/actions/previewViews.ts` (`prunePreviewViews`); `previewViewBridge.ts` (`installView`) | `HtmlPreview.test.tsx › starts from what it was given, and hands the scroll position over on unmount`; `previewViews.test.ts › drops the entry when the pane closes or its preview tag goes`; `tests/14-widget-preview-view.test.js › a page that was not drawn (another tab, a hidden group member, behind a zoomed pane) comes back on the tab and the scroll it had` |
+| W3 | Nothing runs before a call's pane, method and arguments are checked, and one call runs at a time per pane: a pane that shows no plugin's page with methods, a method the page lacks, or arguments that miss the declaration (not an object, over 64 KiB, a missing, mistyped or extra argument) refuse the call with the command unstarted, and two calls on one pane run one after the other, so they never write the data file together, while two panes do not wait for each other. | safety | `packages/tmuxy-core/src/plugins/methods.rs` (`call`) | `plugins/tests_methods.rs › the_args_are_checked_before_anything_runs`, `› a_pane_that_is_no_page_with_methods_has_none_and_nothing_runs`, `› two_calls_on_one_pane_run_one_after_the_other_and_two_panes_do_not_wait`; `tests/cli/cli-pane-call.test.js › a refused call is exit 2 or 3, says why, and runs nothing` |
 
 ## X — the tmux connection and the router
 

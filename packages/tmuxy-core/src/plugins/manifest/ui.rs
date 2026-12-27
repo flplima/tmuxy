@@ -211,7 +211,7 @@ fn ends_in(file: &str, extensions: &[&str]) -> bool {
 }
 
 /// What is wrong with a plugin page's path, before the file is looked at.
-fn page_problem(file: &str) -> Option<String> {
+pub(super) fn page_problem(file: &str) -> Option<String> {
     if !plain(file) {
         return Some(format!(
             "{file:?} must be a path inside the plugin (e.g. \"pages/view.html\"): not absolute, no `..` or `.`"

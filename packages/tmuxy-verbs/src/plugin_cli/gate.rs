@@ -12,7 +12,8 @@ use std::io::{BufRead, IsTerminal, Write};
 
 use tmuxy_core::plugins::keys;
 use tmuxy_core::plugins::manifest::{
-    Action, Dependency, Guard, Key, LinkHandler, LinkMatch, Manifest, Setting, Theme, UiPage, UiRun,
+    Action, Dependency, Guard, Key, LinkHandler, LinkMatch, Manifest, Method, Setting, Theme,
+    UiPage, UiRun,
 };
 use tmuxy_core::plugins::registry::on_path;
 use tmuxy_core::plugins::PluginError;
@@ -153,6 +154,15 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
             "            guards run automatically, every time a pane or tab closes, and can stop the close",
         ));
     }
+    for (i, method) in m.methods.iter().enumerate() {
+        let label = if i == 0 { "methods" } else { "" };
+        line(format!("  {label:<10}{}", describe_method(method)));
+    }
+    if !m.methods.is_empty() {
+        line(s.yellow(
+            "            a method runs when an agent or a page calls it on a pane showing its page, with no question asked",
+        ));
+    }
     for (i, run) in m.ui_runs().iter().enumerate() {
         let label = if i == 0 { "ui runs" } else { "" };
         line(format!("  {label:<10}{}", describe_run(run)));
@@ -223,6 +233,11 @@ fn describe_theme(t: &Theme) -> String {
 
 fn describe_guard(g: &Guard) -> String {
     format!("{} on {}: {}", g.id, g.on.as_str(), g.command.join(" "))
+}
+
+/// A `[[methods]]` entry: the page it belongs to, its call and its argv.
+fn describe_method(m: &Method) -> String {
+    format!("{} on {}: {}", m.signature(), m.page, m.command.join(" "))
 }
 
 /// An `exec` item or `list` panel: it runs on its interval while an app is
@@ -351,10 +366,23 @@ pub fn diff(old: &Manifest, new: &Manifest) -> Vec<String> {
         describe_dependency,
     );
     diff_layout(&mut changes, old, new);
+    diff_methods(&mut changes, old, new);
     if old.platforms != new.platforms {
         changes.push(format!("~ platforms {}", platforms(new)));
     }
     changes
+}
+
+/// What an update changes in the methods a page's plugin answers to.
+fn diff_methods(changes: &mut Vec<String>, old: &Manifest, new: &Manifest) {
+    diff_entries(
+        changes,
+        "method",
+        &old.methods,
+        &new.methods,
+        |m| format!("{} on {}", m.name, m.page),
+        describe_method,
+    );
 }
 
 /// What an update changes in what its layout runs, and where it places.

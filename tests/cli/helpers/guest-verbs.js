@@ -15,8 +15,11 @@ const REPO_ROOT = path.resolve(__dirname, '../../..');
 const { MOCKS_DIR, sealedEnv } = require('./env');
 const { seal } = require('./seal');
 
-/** Build the guest's `tmuxy-verbs` and return where cargo put it. */
-function buildGuestVerbs() {
+/**
+ * Build `tmuxy-verbs` and return where cargo put it: the guest's, without the
+ * `native` feature, or with it for a test of a verb the guests leave out.
+ */
+function buildGuestVerbs(native = false) {
   const out = execFileSync(
     process.env.CARGO ?? 'cargo',
     [
@@ -25,7 +28,7 @@ function buildGuestVerbs() {
       'tmuxy-verbs',
       '--bin',
       'tmuxy-verbs',
-      '--no-default-features',
+      ...(native ? [] : ['--no-default-features']),
       '--message-format=json-render-diagnostics',
     ],
     { cwd: REPO_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], env: sealedEnv() },
@@ -49,13 +52,13 @@ function buildGuestVerbs() {
  *
  * @returns {{ cli: string, path: string, home: string, runScript: Function, runVerbs: Function, remove: () => void }}
  */
-function guestMachine() {
+function guestMachine({ native = false } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-guest-'));
   const cliBin = path.join(root, 'packages', 'tmuxy-cli', 'bin');
   fs.cpSync(path.join(REPO_ROOT, 'packages', 'tmuxy-cli', 'bin'), cliBin, { recursive: true });
   const bin = path.join(root, 'bin');
   fs.mkdirSync(bin);
-  fs.copyFileSync(buildGuestVerbs(), path.join(bin, 'tmuxy-verbs'));
+  fs.copyFileSync(buildGuestVerbs(native), path.join(bin, 'tmuxy-verbs'));
   fs.chmodSync(path.join(bin, 'tmuxy-verbs'), 0o755);
   fs.symlinkSync(path.join(MOCKS_DIR, 'tmux'), path.join(bin, 'tmux'));
   // A space in it, as macOS's ~/Library/Application Support has in every

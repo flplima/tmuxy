@@ -34,6 +34,8 @@ pub enum Trigger {
     Guard,
     /// An `exec` item or a `list` panel of the plugin's `[ui]` or presets.
     Ui,
+    /// A `[[methods]]` command, called on a page's pane.
+    Method,
 }
 
 impl Trigger {
@@ -46,6 +48,7 @@ impl Trigger {
             Trigger::Link => "link",
             Trigger::Guard => "guard",
             Trigger::Ui => "ui",
+            Trigger::Method => "method",
         }
     }
 }

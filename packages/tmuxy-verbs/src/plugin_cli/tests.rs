@@ -486,3 +486,44 @@ fn the_gate_lists_a_plugin_panel_and_shows_it_changed() {
     let update = gate::render(&subject(&with_data, Some((&m, None))), false);
     assert!(update.contains(&format!("~ ui page {shown}")), "{update}");
 }
+
+#[test]
+fn the_gate_shows_each_method_and_an_update_that_changes_one_asks_again() {
+    let with = |command: &str| {
+        parsed(&format!(
+            "{MANIFEST}\n[[methods]]\npage = \"pages/board.html\"\nname = \"rename\"\nargs = {{ name = \"string\", color = \"string?\" }}\ncommand = [{command}]\n"
+        ))
+    };
+    let m = with("\"bin/rename\"");
+    let subject = |manifest, previous| Subject {
+        manifest,
+        source: "someone/tmuxy-boards",
+        sha: None,
+        previous,
+    };
+    let text = gate::render(&subject(&m, None), false);
+    assert!(
+        text.contains(
+            "methods   rename(color: string?, name: string) on pages/board.html: bin/rename"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("with no question asked"), "{text}");
+
+    let old = parsed(MANIFEST);
+    let added = gate::diff(&old, &m);
+    assert_eq!(
+        added,
+        vec!["+ method rename(color: string?, name: string) on pages/board.html: bin/rename"]
+    );
+    let moved = with("\"bin/other\"");
+    assert_eq!(
+        gate::diff(&m, &moved),
+        vec!["~ method rename(color: string?, name: string) on pages/board.html: bin/other"]
+    );
+    assert_eq!(
+        gate::diff(&m, &old),
+        vec!["- method rename on pages/board.html"]
+    );
+    assert!(gate::diff(&m, &m).is_empty());
+}

@@ -43,3 +43,44 @@ after the preview ended goes nowhere. A markdown document's form controls
 type `{"input":<name>,"type":<type>,"value":<value>}` the same way.
 `tmuxy pane listen` prints every such line, one per line; a plugin must ignore
 an object whose key it does not know.
+
+## Page methods
+
+A plugin names what an agent may ask of one of its pages in `[[methods]]`
+entries. The table lists the keys; a method is a program the user accepted
+when the plugin was installed, so a call asks no question.
+
+| Key | Meaning |
+| --- | --- |
+| `page` | The page, a path inside the plugin by the rule a `[ui]` page panel's `page` has: `.html`, not absolute, no `..`. Resolved with links followed. |
+| `name` | The method's name: lowercase letters, digits and `-`, at most 40. Unique for its page. |
+| `title` | Optional. One line, at most 80 characters, for a menu entry. |
+| `args` | Optional table of argument name to type. The types are `string`, `number`, `boolean` and `json` (any JSON value); a trailing `?` lets a call leave the argument out. Names are letters, digits, `_` and `-`, at most 40; at most 16 arguments. No `args` key: the method takes none. |
+| `command` | An argv, `command[0]` a path inside the plugin, by the rule a `[[cli]]` command has. Never a shell line. |
+| `platforms` | Optional, as on `[[cli]]`. |
+
+A pane has the methods of its page when it shows a preview (its
+`@tmuxy-pane-widget` is `preview`) and the file in `@tmuxy-pane-preview`,
+links resolved, is a method's `page` of an installed plugin. A page that is
+no plugin's has none.
+
+A call's arguments are one JSON object, at most 64 KiB as text. Before
+anything runs, every argument without `?` must be there, each must have its
+type, and no other key may be there; the error names the argument. Then the
+command runs in the plugin's directory with the environment of
+[PLUGIN-API.md](PLUGIN-API.md#the-environment-of-a-command), and:
+
+| Of a call | Value |
+| --- | --- |
+| stdin | The arguments as one line of JSON, then end of input. |
+| `TMUXY_TARGET_PANE` | The pane showing the page. |
+| `TMUXY_PAGE_DATA` | The pane's data file; not set when the page has none. |
+| context `trigger` | `method`, with `method` (its name) and `page` (its path as declared). |
+| stdout | The answer, at most 1 MiB; the rest is dropped and the caller told. |
+| stderr | Kept for the caller to show, at most 64 KiB. |
+| deadline | 10 s unless the caller says, waiting for its turn included. Past it the command's process group is killed and the call fails with "timed out after Ns". |
+
+One call runs at a time per pane, so two never write the data file together.
+The call is one line in the plugin's log. `tmuxy pane call` is the command
+line way in ([PLUGIN-API.md](PLUGIN-API.md#the-cli)).
+

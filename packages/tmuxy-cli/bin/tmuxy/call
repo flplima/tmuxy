@@ -1,0 +1,118 @@
+#!/bin/bash
+# `tmuxy pane call`: run a method a plugin declares for the page a pane
+# shows. This resolves the pane and hands the rest to the server binary's
+# `call` verb (`tmuxy_core::plugins::methods`), which finds the page's
+# plugin, checks the arguments and runs the command.
+
+set -euo pipefail
+
+# shellcheck source=_lib
+source "${0%/*}/_lib"
+
+usage() {
+  cat <<'EOF2'
+Usage: tmuxy pane call <pane> <method> ['<json>'] [--for DURATION] [--json]
+       tmuxy pane call <pane> --list [--json]
+
+Run a method a plugin declares ([[methods]] in its manifest) for the page a
+pane shows (tmuxy open page.html). The arguments are one JSON object, checked
+against what the method declares before anything runs, and reach the command
+as one line on stdin; its stdout is the answer and is printed as it is. Its
+stderr goes to stderr. One call runs at a time per pane. Only the tmux server
+is needed, not a client. No question is asked: the plugin's commands were
+accepted when it was installed.
+
+<pane> is a pane id or a label. The arguments default to {}.
+
+Options:
+  --list            The page's methods, one per line: name, title, arguments
+                    (--json: an array).
+  --for DURATION    How long the call may take, waiting for its turn
+                    included (30s, 10m). Default: 10s. Past it the command
+                    and what it started are killed.
+  --json            {"ok":true,"output":"..."}; a failure is
+                    {"ok":false,"error":"...","code":N}, with "status" and
+                    "output" when the command ran.
+
+Exit status: 0 the command exited 0; 1 it exited with another status, timed
+out or did not start; 2 bad usage: arguments that are not a JSON object or
+fail the check, a method the page does not have, a bad --for; 3 no such pane,
+or a pane that shows no page with methods. Nothing runs for 2 and 3.
+
+Examples:
+  tmuxy pane call board rename '{"name":"Roadmap"}'
+  tmuxy pane call %4 --list --json
+EOF2
+}
+
+TARGET=""
+METHOD=""
+ARGS=""
+HAS_ARGS=false
+WAIT_FOR=""
+LIST=false
+
+# A flag's value: `$2` when there is one, else a usage error.
+value_of() {
+  [ "$2" -ge 2 ] || _die_usage "$1 needs a value"
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --help | -h)
+      usage
+      exit 0
+      ;;
+    --list)
+      LIST=true
+      shift
+      ;;
+    --for)
+      value_of --for $#
+      WAIT_FOR="$2"
+      shift 2
+      ;;
+    -*)
+      _die_usage "unknown option '$1'"
+      ;;
+    *)
+      if [ -z "$TARGET" ]; then
+        TARGET="$1"
+      elif [ -z "$METHOD" ] && ! $LIST; then
+        METHOD="$1"
+      elif ! $HAS_ARGS && ! $LIST; then
+        ARGS="$1"
+        HAS_ARGS=true
+      else
+        _die_usage "too many arguments: '$1'"
+      fi
+      shift
+      ;;
+  esac
+done
+
+[ -n "$TARGET" ] || _die_usage "a pane is required"
+if $LIST; then
+  [ -z "$METHOD" ] || _die_usage "--list takes no method"
+else
+  [ -n "$METHOD" ] || _die_usage "a method (or --list) is required"
+fi
+
+TARGET="$(_resolve_target "$TARGET")" || exit $?
+rc=0
+resolved="$(_pane_read "$TARGET" '#{pane_id}' 2>/dev/null)" || rc=$?
+_exit_if_no_server "$rc"
+[ "$rc" -eq 0 ] || _fail "$EXIT_TARGET" "no such pane: $TARGET"
+[ -z "$resolved" ] || TARGET="$resolved"
+
+find_server_cmd || exit "$EXIT_FAILED"
+call_args=(call --target "$TARGET")
+if $LIST; then
+  call_args+=(--list)
+else
+  call_args+=(--method "$METHOD")
+  $HAS_ARGS && call_args+=(--args "$ARGS")
+fi
+[ -n "$WAIT_FOR" ] && call_args+=(--for "$WAIT_FOR")
+[ "$JSON_OUT" = true ] && call_args+=(--json)
+exec "${SERVER_CMD[@]}" "${call_args[@]}"

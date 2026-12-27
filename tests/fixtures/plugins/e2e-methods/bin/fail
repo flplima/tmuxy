@@ -1,0 +1,5 @@
+#!/bin/sh
+# Prints half an answer and exits with status 3.
+echo "half an answer"
+echo "it broke" >&2
+exit 3

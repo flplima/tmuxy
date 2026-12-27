@@ -358,7 +358,7 @@ fn command(
 }
 
 /// Kill a guard and whatever it started (its own process group), and reap it.
-fn kill_group(child: &mut std::process::Child) {
+pub(super) fn kill_group(child: &mut std::process::Child) {
     #[cfg(unix)]
     if let Ok(pid) = i32::try_from(child.id()) {
         // SAFETY: kill(2) on the group this child leads (`process_group(0)`

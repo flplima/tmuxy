@@ -34,6 +34,7 @@ pub(super) fn list(dirs: &Layout, json: bool) -> Outcome {
             "settings": p.manifest.settings.iter().map(|s| s.key.clone()).collect::<Vec<_>>(),
             "depends": p.manifest.depends.iter().map(|d| d.name.clone()).collect::<Vec<_>>(),
             "guards": p.manifest.guards.iter().map(|g| format!("{} on {}", g.id, g.on.as_str())).collect::<Vec<_>>(),
+            "methods": p.manifest.methods.iter().map(|m| format!("{} on {}", m.signature(), m.page)).collect::<Vec<_>>(),
         }));
     }
     for b in &registry.broken {
@@ -92,6 +93,7 @@ pub(super) fn list(dirs: &Layout, json: bool) -> Outcome {
                 ("setting", "settings"),
                 ("needs", "depends"),
                 ("guard", "guards"),
+                ("method", "methods"),
             ] {
                 for item in row[field].as_array().into_iter().flatten() {
                     println!("    {label:<7} {}", item.as_str().unwrap_or_default());
@@ -173,6 +175,11 @@ pub(super) fn check(dir: &Path, json: bool) -> Outcome {
             m.guards
                 .iter()
                 .map(|g| (format!("guard {}", g.id), &g.command)),
+        )
+        .chain(
+            m.methods
+                .iter()
+                .map(|x| (format!("method {}", x.name), &x.command)),
         );
     let runs = m.ui_runs();
     let commands = commands.chain(
@@ -187,6 +194,11 @@ pub(super) fn check(dir: &Path, json: bool) -> Outcome {
     for page in m.ui_pages() {
         if let Err(e) = tmuxy_core::plugins::manifest::resolve_page(dir, &page.page) {
             problems.push(format!("{shown}: {} item {}: {e}", page.from, page.item));
+        }
+    }
+    for method in &m.methods {
+        if let Err(e) = tmuxy_core::plugins::manifest::resolve_page(dir, &method.page) {
+            problems.push(format!("{shown}: method {}: {e}", method.name));
         }
     }
     let installed = Registry::load(&Layout::current()).unwrap_or_default();
@@ -236,11 +248,12 @@ pub(super) fn check(dir: &Path, json: bool) -> Outcome {
     say(
         json,
         format!(
-            "ok: {} {} ({} actions, {} verbs)",
+            "ok: {} {} ({} actions, {} verbs, {} methods)",
             m.name,
             m.version,
             m.actions.len(),
-            m.cli.len()
+            m.cli.len(),
+            m.methods.len()
         ),
     );
     Ok(serde_json::json!({

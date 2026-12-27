@@ -21,7 +21,13 @@ const PLUGINS = `${CORE}/plugins`;
 const DOC = 'docs/PLUGIN-API.md';
 const CLI_PANE = 'packages/tmuxy-cli/bin/tmuxy/cli-pane.sh';
 
-const MANIFEST = ['manifest.rs', 'manifest/guards.rs', 'manifest/validate.rs', 'manifest/ui.rs'];
+const MANIFEST = [
+  'manifest.rs',
+  'manifest/guards.rs',
+  'manifest/methods.rs',
+  'manifest/validate.rs',
+  'manifest/ui.rs',
+];
 /** The structs a plugin reads, as JSON: file → name. */
 const OUTPUTS = {
   'links.rs': ['LinkInfo'],
@@ -172,9 +178,10 @@ export function surface(read) {
 
   const invoke = plugin('invoke.rs');
   const guards = plugin('guards.rs');
+  const methods = plugin('methods.rs');
   const env = new Set(
     [
-      ...`${invoke}\n${guards}`.matchAll(
+      ...`${invoke}\n${guards}\n${methods}`.matchAll(
         /(?:\.env\(\s*"(TMUX[A-Z_]*)"|"(TMUX[A-Z_]*)"\.into\(\))/g,
       ),
     ].map((m) => m[1] ?? m[2]),
@@ -188,7 +195,7 @@ export function surface(read) {
       entries.push(`context ${key}.${inner}`);
     }
   }
-  for (const [, key] of `${invoke}\n${guards}`.matchAll(/context\["(\w+)"\]\s*=/g)) {
+  for (const [, key] of `${invoke}\n${guards}\n${methods}`.matchAll(/context\["(\w+)"\]\s*=/g)) {
     entries.push(`context ${key}`);
   }
 

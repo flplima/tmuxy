@@ -27,6 +27,7 @@ pub mod links;
 pub mod lockfile;
 pub mod log;
 pub mod manifest;
+pub mod methods;
 pub mod presets;
 pub mod registry;
 pub mod scaffold;
@@ -44,6 +45,8 @@ mod tests_guards;
 mod tests_invoke;
 #[cfg(test)]
 mod tests_links;
+#[cfg(test)]
+mod tests_methods;
 #[cfg(test)]
 mod tests_ui;
 #[cfg(test)]
