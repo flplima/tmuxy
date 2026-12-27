@@ -386,7 +386,9 @@ fn a_run_gets_its_stdin_its_environment_and_its_folder() {
     let stdin: serde_json::Value =
         serde_json::from_str(lines[0].strip_prefix("stdin=").unwrap()).unwrap();
     assert_eq!(stdin, serde_json::json!({"name": "x y", "count": 2}));
-    assert_eq!(lines[1], format!("pwd={}", base.join("plugin").display()));
+    // `pwd -P` is the real path: macOS keeps its temp dir behind a link.
+    let folder = base.join("plugin").canonicalize().unwrap();
+    assert_eq!(lines[1], format!("pwd={}", folder.display()));
     assert_eq!(lines[2], "pane=%7");
     assert_eq!(lines[3], format!("data={data}"));
     assert_eq!(lines[4], "plugin=boards");
@@ -459,6 +461,7 @@ fn an_answer_past_the_cap_is_cut_and_says_so() {
 }
 
 /// Whether the process is gone (a zombie waiting for its parent is).
+#[cfg(target_os = "linux")]
 fn is_gone(pid: i32) -> bool {
     match std::fs::read_to_string(format!("/proc/{pid}/stat")) {
         Ok(stat) => stat
