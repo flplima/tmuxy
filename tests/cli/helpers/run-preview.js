@@ -7,7 +7,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { MOCKS_DIR, scriptEnv } = require('./env');
+const { spawnSync } = require('child_process');
+const { MOCKS_DIR, scriptEnv, sealedEnv } = require('./env');
 const { startTree } = require('./process-tree');
 const { SOCKET_PATH, STATE_DIR, previewLog } = require('./run-listen');
 const { waitFor } = require('./wait');
@@ -178,4 +179,10 @@ function startPreview(home, file, pane, size, flags = []) {
   };
 }
 
-module.exports = { startPreview };
+/** Make `file` a FIFO: something that is there, and blocks whoever opens it to read. */
+function makeFifo(file) {
+  const made = spawnSync('mkfifo', [file], { env: sealedEnv(), encoding: 'utf8' });
+  if (made.status !== 0) throw new Error(`mkfifo ${file}: ${made.stderr || made.error}`);
+}
+
+module.exports = { startPreview, makeFifo };

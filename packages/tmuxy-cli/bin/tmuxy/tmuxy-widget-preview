@@ -189,9 +189,11 @@ else
 fi
 
 # What a file is now: its checksum and size, or `missing` in the moment an
-# editor's save has replaced it.
+# editor's save has replaced it. Anything that is not a regular file is
+# `missing` too, and never opened: a FIFO would wait for its writer.
 fingerprint() {
   local sum
+  [ -f "$1" ] || { printf 'missing'; return 0; }
   sum="$({ cksum <"$1"; } 2>/dev/null)" || sum="missing"
   printf '%s' "${sum// /-}"
 }

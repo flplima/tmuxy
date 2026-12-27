@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { runCLI } = require('./helpers/run-cli');
-const { startPreview } = require('./helpers/run-preview');
+const { startPreview, makeFifo } = require('./helpers/run-preview');
 const { withScratchDir } = require('./helpers/env');
 const { waitFor } = require('./helpers/wait');
 
@@ -111,9 +111,6 @@ describe('tmuxy open --data', () => {
           const first = await preview.waitForFrame('a first frame', (f) => dataLine(f));
           expect(dataLine(first)).toBe('__DATA__:missing');
           expect(dataOption(preview)).toEqual([data]);
-          expect(preview.tmuxCommands().findIndex((c) => c.includes(OPTION))).toBeLessThan(
-            preview.tmuxCommands().length,
-          );
 
           fs.writeFileSync(data, '{"done":40}\n');
           const second = await preview.waitForFrame(
@@ -253,6 +250,33 @@ describe('tmuxy open --data', () => {
           ]);
           expect(fitted.lines).toHaveLength(size.rows);
           expect(fitted.cursorRow).toBe(4);
+        } finally {
+          await preview.stop();
+        }
+      }),
+    30000,
+  );
+
+  /**
+   * A page's own data file is not looked at when the page opens, and any file
+   * can be swapped later. What is not a regular file is never opened: a FIFO
+   * would hold the preview until something wrote to it.
+   */
+  test(
+    'a FIFO where the data file should be reads as missing, and the preview goes on',
+    () =>
+      inFolder(async (dir) => {
+        makeFifo(path.join(dir, 'report.data.json'));
+        const preview = startPreview(dir, path.join(dir, 'report.html'), '%5');
+        try {
+          const first = await preview.waitForFrame('a first frame', (f) => dataLine(f));
+          expect(dataLine(first)).toBe('__DATA__:missing');
+          const line = JSON.stringify({ still: 'here' });
+          preview.type(line);
+          const next = await preview.waitForFrame('the frame that shows the line typed', (f) =>
+            f.lines.includes(line),
+          );
+          expect(dataLine(next)).toBe('__DATA__:missing');
         } finally {
           await preview.stop();
         }
