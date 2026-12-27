@@ -16,7 +16,6 @@ import {
 import { PANES_OWN_KEYBOARD, selectFocusedFloat } from '../../selectors/keyboard';
 import { selectPanePadding } from '../../selectors/layout';
 import { stackDragOf } from '../../drag/stackDrop';
-import { stackJoinDragOf } from '../../drag/stackShift';
 
 // A finished resize keeps its preview until a model update shows tmux's sizes
 // settled on it (layout/modelUpdate.ts); this clears it if that never comes.
@@ -118,7 +117,6 @@ export const layoutActions = {
         ...event,
         panes,
         stack: stacked ? stackDragOf(window.paneTree, panes, event.paneId) : null,
-        stackJoin: stacked ? stackJoinDragOf(window.paneTree, panes, event.paneId) : null,
         charWidth: context.charWidth,
         charHeight: context.charHeight,
         containerWidth: context.containerWidth,

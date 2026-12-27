@@ -40,13 +40,7 @@ fn layout_text(rows: u32) -> String {
 }
 
 fn layout_at(rows: u32) -> ControlModeEvent {
-    let layout = layout_text(rows);
-    ControlModeEvent::LayoutChange {
-        window_id: WindowId::from_number(0),
-        layout: layout.clone(),
-        visible_layout: layout,
-        flags: "*".to_string(),
-    }
+    layout_change(layout_text(rows))
 }
 
 fn list(core: &Core, list: TmuxList, rows: String) -> [ControlModeEvent; 3] {
@@ -260,82 +254,36 @@ fn a_stack_move_is_one_line_of_swaps_and_the_reordered_layout() {
     assert!(out.lines.iter().all(|l| !l.contains("select-layout")));
 }
 
-/// A client takes a folded row out beside the open pane
-/// (`tmuxy-stack-leave <pane> <target> <side>`): one line that resizes the
-/// window for one folded row fewer, then sets the layout with the row beside
-/// the open pane, the stack folded at the new height.
-#[test]
-fn a_stack_leave_is_one_line_that_resizes_then_sets_the_layout() {
-    let (mut core, now) = core("app");
-    let events = [panes_at(&core, 40), windows(&core, true, false)].concat();
-    steps(&mut core, events, now);
-    steps(&mut core, [layout_at(40)], now);
-    sent(&core.set_client_size(80, 40));
-    let events = [vec![layout_at(48)], panes_at(&core, 48).to_vec()].concat();
-    steps(&mut core, events, now);
-
-    let out = core.command("tmuxy-stack-leave %4 %5 right", None, now);
-    let line = out
-        .lines
-        .iter()
-        .find(|l| l.contains("select-layout"))
-        .unwrap_or_else(|| panic!("no layout in {:?}", out.lines));
-    let commands: Vec<&str> = line.split(" ; ").collect();
-    let resize = commands
-        .iter()
-        .position(|c| *c == "resizew -t @0 -x 80 -y 46");
-    let layout = commands.iter().position(|c| c.starts_with("select-layout"));
-    assert!(
-        resize.is_some() && resize < layout,
-        "the resize goes first: {commands:?}"
-    );
-    // Four rows folded, the open row's 37 lines kept.
-    assert_eq!(
-        heights(commands[layout.unwrap()]),
-        Some(vec![2, 1, 1, 1, 37])
-    );
-
-    // The list read behind the swaps answers before tmux reports the new
-    // layout, with the window already its new height: any fold sent then is
-    // of the rows the leave made, not the ones it took apart.
-    let again = feed(&mut core, |core| panes_at(core, 46).to_vec(), now);
-    let refolds: Vec<&str> = again
+/// The layout a verb's line sets.
+fn layout_set(out: &Outgoing) -> String {
+    out.lines
         .iter()
         .flat_map(|l| l.split(" ; "))
-        .filter(|c| c.starts_with("select-layout"))
-        .collect();
-    assert!(
-        refolds
-            .iter()
-            .all(|c| heights(c) == Some(vec![2, 1, 1, 1, 37])),
-        "folded back into the old rows: {refolds:?}"
-    );
-
-    // A folded row is in the stack already: tmux gets the verb.
-    let out = core.command("tmuxy-stack-join %0 0", None, now);
-    assert!(out.lines.iter().all(|l| !l.contains("select-layout")));
+        .find_map(|c| c.strip_prefix("select-layout -t @0 '"))
+        .and_then(|l| l.split('\'').next())
+        .map(str::to_string)
+        .unwrap_or_else(|| panic!("no layout in {:?}", out.lines))
 }
 
-/// A row taken out beside the open pane and folded back in: the leave's
-/// swaps put tmux's list in a new order, which no notification reports (a
-/// `%layout-change` names cells, not list places), so the join swaps from
-/// the order the leave made, and the panes land in their own cells.
+fn layout_change(layout: String) -> ControlModeEvent {
+    ControlModeEvent::LayoutChange {
+        window_id: WindowId::from_number(0),
+        layout: layout.clone(),
+        visible_layout: layout,
+        flags: "*".to_string(),
+    }
+}
+
+/// A row moved, and moved back: the first move's swaps put tmux's list in a
+/// new order, which no notification reports (a `%layout-change` names cells,
+/// not list places), so the second swaps from the order the first made, and
+/// the panes land in their own cells.
 #[test]
-fn a_join_after_a_leave_swaps_from_the_order_the_leave_made() {
+fn a_second_move_swaps_from_the_order_the_first_made() {
     let (mut core, now) = core("app");
     let events = [panes_at(&core, 48), windows(&core, true, false)].concat();
     steps(&mut core, events, now);
     steps(&mut core, [layout_at(48)], now);
-
-    let set_layout = |out: &Outgoing| -> String {
-        out.lines
-            .iter()
-            .flat_map(|l| l.split(" ; "))
-            .find_map(|c| c.strip_prefix("select-layout -t @0 '"))
-            .and_then(|l| l.split('\'').next())
-            .map(str::to_string)
-            .unwrap_or_else(|| panic!("no layout in {:?}", out.lines))
-    };
     let swaps = |out: &Outgoing| -> Vec<String> {
         out.lines
             .iter()
@@ -345,33 +293,16 @@ fn a_join_after_a_leave_swaps_from_the_order_the_leave_made() {
             .collect()
     };
 
-    let out = core.command("tmuxy-stack-leave %4 %5 right", None, now);
-    assert_eq!(swaps(&out), vec!["swap-pane -d -s %5 -t %4"]);
-    let layout = set_layout(&out);
-    steps(
-        &mut core,
-        [ControlModeEvent::LayoutChange {
-            window_id: WindowId::from_number(0),
-            layout: layout.clone(),
-            visible_layout: layout,
-            flags: "*".to_string(),
-        }],
-        now,
-    );
+    let out = core.command("tmuxy-stack-move %2 1", None, now);
+    assert_eq!(swaps(&out), vec!["swap-pane -d -s %2 -t %1"]);
+    steps(&mut core, [layout_change(layout_set(&out))], now);
 
-    let out = core.command("tmuxy-stack-join %4 4", None, now);
-    assert_eq!(swaps(&out), vec!["swap-pane -d -s %4 -t %5"]);
-    // The keyboard is put on the open pane even where it already is: the
-    // press that started the drag selected %4, and tmux may not have said so.
-    assert!(
-        out.lines.iter().any(|l| l.contains("select-pane -t %5")),
-        "{:?}",
-        out.lines
-    );
+    let out = core.command("tmuxy-stack-move %2 3", None, now);
+    assert_eq!(swaps(&out), vec!["swap-pane -d -s %1 -t %2"]);
 }
 
 /// The six rows' layout with the cells of `%4` and `%5` swapped, at the
-/// heights given: what tmux 3.8 reports between the commands of a leave.
+/// heights given: what tmux 3.8 reports between the commands of a move.
 fn swapped(heights: [u32; ROWS as usize]) -> ControlModeEvent {
     let rows: u32 = heights.iter().sum::<u32>() + ROWS - 1;
     let mut y = 0;
@@ -385,24 +316,17 @@ fn swapped(heights: [u32; ROWS as usize]) -> ControlModeEvent {
         })
         .collect();
     let body = format!("80x{rows},0,0[{}]", cells.join(","));
-    let layout = format!("{:04x},{body}", crate::layout::checksum(&body));
-    ControlModeEvent::LayoutChange {
-        window_id: WindowId::from_number(0),
-        layout: layout.clone(),
-        visible_layout: layout,
-        flags: "*".to_string(),
-    }
+    layout_change(format!("{:04x},{body}", crate::layout::checksum(&body)))
 }
 
-/// tmux 3.8 reports the window after each command of the leave's line, not
+/// tmux 3.8 reports the window after each command of the move's line, not
 /// once the line is done (3.7 and earlier): the panes swapped in the old
-/// rows, then the old rows at the new height, then the leave's own layout.
-/// Neither of the first two is folded again or sized: a fold or a `resizew`
-/// sent then lands after the leave's layout and puts the old rows back, the
-/// row that left a folded row of its own again. Once the reply is in, the
-/// window is the core's to keep in shape again.
+/// rows, then the move's own layout. The first is not folded again or sized:
+/// a fold or a `resizew` sent then lands after the move's layout and puts
+/// the old rows back. Once the reply is in, the window is the core's to keep
+/// in shape again.
 #[test]
-fn a_leave_reported_command_by_command_is_not_folded_back_into_its_old_rows() {
+fn a_move_reported_command_by_command_is_not_folded_back_into_its_old_rows() {
     let (mut core, now) = core("app");
     let events = [panes_at(&core, 40), windows(&core, true, false)].concat();
     steps(&mut core, events, now);
@@ -411,19 +335,13 @@ fn a_leave_reported_command_by_command_is_not_folded_back_into_its_old_rows() {
     let events = [vec![layout_at(48)], panes_at(&core, 48).to_vec()].concat();
     steps(&mut core, events, now);
 
-    let out = core.command("tmuxy-stack-leave %4 %5 right", None, now);
+    // The card over the open row, put under it.
+    let out = core.command("tmuxy-stack-move %4 6", None, now);
     let id = out
         .reply_id
-        .expect("the leave waits on its reply")
+        .expect("the move waits on its reply")
         .to_string();
-    let layout = out
-        .lines
-        .iter()
-        .flat_map(|l| l.split(" ; "))
-        .find_map(|c| c.strip_prefix("select-layout -t @0 '"))
-        .and_then(|l| l.split('\'').next())
-        .map(str::to_string)
-        .unwrap_or_else(|| panic!("no layout in {:?}", out.lines));
+    let layout = layout_set(&out);
 
     let pane_changed = |pane: u32| ControlModeEvent::WindowPaneChanged {
         window_id: WindowId::from_number(0),
@@ -434,7 +352,6 @@ fn a_leave_reported_command_by_command_is_not_folded_back_into_its_old_rows() {
         pane_changed(4),
         pane_changed(5),
         swapped([2, 1, 1, 1, 1, 37]),
-        swapped([1, 1, 1, 1, 1, 36]),
     ];
     let between = steps(&mut core, events, now);
     assert!(
@@ -442,30 +359,22 @@ fn a_leave_reported_command_by_command_is_not_folded_back_into_its_old_rows() {
             .iter()
             .flat_map(|l| l.split(" ; "))
             .all(|c| !c.starts_with("select-layout") && !c.starts_with("resizew")),
-        "the old rows folded or sized while the leave runs: {between:?}"
+        "the old rows folded or sized while the move runs: {between:?}"
     );
 
-    let events = [
-        ControlModeEvent::LayoutChange {
-            window_id: WindowId::from_number(0),
-            layout: layout.clone(),
-            visible_layout: layout,
-            flags: "*".to_string(),
-        },
-        marked(&core, REPLY_END_MARKER, &id),
-    ];
+    let events = [layout_change(layout), marked(&core, REPLY_END_MARKER, &id)];
     let after = steps(&mut core, events, now);
     assert!(
         after
             .iter()
             .flat_map(|l| l.split(" ; "))
             .filter(|c| c.starts_with("select-layout"))
-            .all(|c| heights(c) == Some(vec![2, 1, 1, 1, 37])),
+            .all(|c| heights(c) == Some(vec![2, 1, 1, 1, 37, 1])),
         "folded back into the old rows: {after:?}"
     );
 
-    // The leave is done: a window tmux leaves out of shape is folded again.
-    let refold = steps(&mut core, [swapped([1, 1, 1, 1, 1, 36])], now);
+    // The move is done: a window tmux leaves out of shape is folded again.
+    let refold = steps(&mut core, [swapped([2, 1, 1, 1, 1, 37])], now);
     assert!(
         refold.iter().any(|l| l.contains("select-layout")),
         "{refold:?}"

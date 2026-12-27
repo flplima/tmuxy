@@ -113,13 +113,12 @@ impl<W> MonitorCore<W> {
     /// command, and for a move this state cannot make, which tmux then
     /// refuses as an unknown command.
     fn rewrite_verbs(&mut self, command: &str) -> Option<String> {
-        let rows = self.client_size.map(|(_, rows)| rows);
         let list = tmux_command::parse(command);
         let mut moved = false;
         let parts: Vec<String> = list
             .top_level()
             .map(
-                |c| match self.aggregator.verb_commands(c.verb(), c.args(), rows) {
+                |c| match self.aggregator.verb_commands(c.verb(), c.args()) {
                     Some(commands) => {
                         moved = true;
                         commands.join(" ; ")

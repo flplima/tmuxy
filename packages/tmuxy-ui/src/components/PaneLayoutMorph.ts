@@ -255,7 +255,7 @@ interface DetectPaneLifecycleArgs {
   draggedPaneId: string | null;
   groupSwitchPanes: ReadonlySet<string> | null;
   /** Other motions (a group join's fold, a stack's Shift drop landing) that hold the shifts open, as an enter or a leave does. */
-  holdShifts: readonly boolean[];
+  holdShifts: boolean;
 }
 
 export function detectPaneLifecycle({
@@ -377,11 +377,7 @@ export function detectPaneLifecycle({
     // Shifts: while any enter/leave is in flight, pre-existing panes whose
     // box changed must animate on the lifecycle's clock (not the generic
     // 100ms layout transition) so the converging edges track.
-    if (
-      enterAnimsRef.current.size > 0 ||
-      liveLeaves(leavingRef.current) > 0 ||
-      holdShifts.some(Boolean)
-    ) {
+    if (enterAnimsRef.current.size > 0 || liveLeaves(leavingRef.current) > 0 || holdShifts) {
       for (const [key, v] of currView) {
         if (v.hidden || !v.box) continue;
         if (enterAnimsRef.current.has(key) || shiftAnimsRef.current.has(key)) continue;

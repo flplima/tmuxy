@@ -5,12 +5,11 @@
 //! minimum height (one row per pane, so the UI shows just the header), and
 //! the active row takes the rest. Anything nested inside a row keeps its own
 //! proportions, so navigating between nested panes never reshapes the window.
-//! Turning the feature off evens the first-level rows out. Its drags are
-//! `layout/row_move.rs` and `layout/stack_shift.rs`.
+//! Turning the feature off evens the first-level rows out. A card's
+//! drag is `layout/row_move.rs`.
 
 use super::{
-    join_stack, leave_stack, move_first_level_row, parse, serialize, slot_target, Arrangement,
-    Node, Reshape, Scene, Shape, Side, StackShift, STACK_JOIN_VERB, STACK_LEAVE_VERB,
+    move_first_level_row, parse, serialize, slot_target, Arrangement, Node, RowMove, Scene, Shape,
     STACK_MOVE_VERB,
 };
 use crate::PaneId;
@@ -35,50 +34,24 @@ impl Arrangement for Stack {
     }
 
     fn verbs(&self) -> &'static [&'static str] {
-        &[STACK_MOVE_VERB, STACK_LEAVE_VERB, STACK_JOIN_VERB]
+        &[STACK_MOVE_VERB]
     }
 
-    fn act(&self, verb: &str, args: &[&str], scene: &Scene) -> Option<Reshape> {
-        let pane = |word: &str| PaneId::parse(word).ok().map(|id| id.number());
-        match (verb, args) {
-            (STACK_MOVE_VERB, [p, slot]) => move_row(scene, pane(p)?, slot.parse().ok()?),
-            (STACK_LEAVE_VERB, [p, target, side]) => leave_stack(
-                scene.layout,
-                pane(p)?,
-                pane(target)?,
-                Side::parse(side)?,
-                scene.active?,
-                scene.rows,
-            )
-            .map(Reshape::from),
-            (STACK_JOIN_VERB, [p, slot]) => join_stack(
-                scene.layout,
-                pane(p)?,
-                slot.parse().ok()?,
-                scene.active?,
-                scene.rows,
-            )
-            .map(Reshape::from),
-            _ => None,
-        }
-    }
-}
-
-impl From<StackShift> for Reshape {
-    /// The keyboard is always said: the press that started the drag selected
-    /// the dragged pane, and tmux may not have reported it yet.
-    fn from(shift: StackShift) -> Self {
-        Self {
-            row_move: shift.row_move,
-            size: shift.size,
-            keyboard: Some(shift.active),
-        }
+    fn act(&self, verb: &str, args: &[&str], scene: &Scene) -> Option<RowMove> {
+        let (STACK_MOVE_VERB, [pane, slot]) = (verb, args) else {
+            return None;
+        };
+        move_row(
+            scene,
+            PaneId::parse(pane).ok()?.number(),
+            slot.parse().ok()?,
+        )
     }
 }
 
 /// The row holding `pane` put before the row now at `slot`. The window keeps
 /// its size, since as many rows stay folded, and the keyboard its pane.
-fn move_row(scene: &Scene, pane: u32, slot: usize) -> Option<Reshape> {
+fn move_row(scene: &Scene, pane: u32, slot: usize) -> Option<RowMove> {
     let Node::Split {
         vertical: true,
         children,
@@ -89,11 +62,7 @@ fn move_row(scene: &Scene, pane: u32, slot: usize) -> Option<Reshape> {
     };
     let from = children.iter().position(|row| row.contains_pane(pane))?;
     let to = slot_target(from, slot.min(children.len()))?;
-    Some(Reshape {
-        row_move: move_first_level_row(scene.layout, from, to, scene.active)?,
-        size: None,
-        keyboard: None,
-    })
+    move_first_level_row(scene.layout, from, to, scene.active)
 }
 
 /// tmuxy runs with `pane-border-status top`, so every pane has a status line

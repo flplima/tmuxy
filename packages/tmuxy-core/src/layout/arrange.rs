@@ -14,8 +14,6 @@ pub struct Scene<'a> {
     /// The pane the window is arranged around; None when it is not arranged
     /// now (untagged, zoomed, not a tab).
     pub active: Option<u32>,
-    /// The client's rows, when a client has said its size.
-    pub rows: Option<u32>,
 }
 
 /// A window in shape.
@@ -33,16 +31,6 @@ pub struct Shape {
 pub struct RowMove {
     pub layout: String,
     pub order: Vec<u32>,
-}
-
-/// What a verb does to its window, landed whole in one control-mode line.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Reshape {
-    pub row_move: RowMove,
-    /// The window's new size; None leaves it.
-    pub size: Option<(u32, u32)>,
-    /// The pane the keyboard ends on; None leaves it where it is.
-    pub keyboard: Option<u32>,
 }
 
 /// Keeps a window's panes in shape around the active one. Only
@@ -72,9 +60,10 @@ pub trait Arrangement: std::fmt::Debug + Sync {
         &[]
     }
 
-    /// What `verb` does to the window; None when it cannot be done, and tmux
-    /// then refuses the verb as an unknown command.
-    fn act(&self, _verb: &str, _args: &[&str], _scene: &Scene) -> Option<Reshape> {
+    /// What `verb` does to the window, landed whole in one control-mode line;
+    /// None when it cannot be done, and tmux then refuses the verb as an
+    /// unknown command.
+    fn act(&self, _verb: &str, _args: &[&str], _scene: &Scene) -> Option<RowMove> {
         None
     }
 }

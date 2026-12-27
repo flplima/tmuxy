@@ -24,10 +24,7 @@
  *
  * A stack's folded card stays where it is, faint, and over its fold area it
  * moves rather than swaps: the slot nearest the pointer, taken on release
- * (machines/drag/stackDrop). With Shift held a drag in a stack is about the
- * stack before the group: a card over the open row leaves the stack beside
- * the pane under the pointer, and a pane of the open row over the fold area
- * joins it (machines/drag/stackShift).
+ * (machines/drag/stackDrop).
  */
 
 import { setup, assign, sendParent, enqueueActions, raise, cancel } from 'xstate';
@@ -51,7 +48,6 @@ import {
   sideOf,
 } from './groupDrop';
 import { sameSlot, stackMoveOp, stackSlotAt } from './stackDrop';
-import { sameStackShift, stackShiftAt, stackShiftOp } from './stackShift';
 import { centeringOffset, gridExtent, paneBox } from '../../domain/paneGeometry';
 import { NO_SLACK } from '../../domain/paneSlack';
 import { TmuxOp } from '../../domain/commands';
@@ -65,7 +61,6 @@ const SWAP_DWELL_ID = 'swap-dwell';
 /** What a release does: the drop the drag last rested on, if any. */
 function releaseOp(drag: DragState, context: DragMachineContext): TmuxOp | null {
   const id = drag.draggedPaneId;
-  if (drag.stackShift) return stackShiftOp(drag.stackShift, id);
   if (drag.stackSlot) return stackMoveOp(drag.stackSlot, id);
   if (drag.groupDrop) return groupDropOp(drag.groupDrop, id);
   if (drag.memberDrag && drag.tabDrop) return leaveOp(id, drag.tabDrop);
@@ -151,8 +146,6 @@ export const dragMachine = setup({
                 shift: false,
                 stack: event.stack ?? null,
                 stackSlot: null,
-                stackJoin: event.stackJoin ?? null,
-                stackShift: null,
               };
               return {
                 drag,
@@ -202,8 +195,7 @@ export const dragMachine = setup({
             };
 
             const origin = context.drag.origin;
-            // Every answer but a Shift drag's in a stack clears that one.
-            const base: DragState = { ...context.drag, stackShift: null };
+            const base: DragState = context.drag;
             const shift = event.shift;
 
             // Use cursor position (container-relative) for hit-testing.
@@ -256,36 +248,6 @@ export const dragMachine = setup({
               origin,
               slack: context.slack,
             };
-
-            // Shift held in a stack: a card leaves beside a pane of the open
-            // row, a pane of the open row joins the fold area.
-            const stackShift = shift
-              ? stackShiftAt(
-                  context.drag.stack,
-                  context.drag.stackJoin,
-                  grid,
-                  paneUnder(),
-                  cursorContainerX,
-                  cursorContainerY,
-                )
-              : null;
-            if (stackShift) {
-              restOver({
-                ...base,
-                stackShift: sameStackShift(stackShift, context.drag.stackShift)
-                  ? context.drag.stackShift
-                  : stackShift,
-                stackSlot: null,
-                targetPaneId: null,
-                tabDrop: null,
-                groupDrop: null,
-                leaveSide: null,
-                shift,
-                currentX: event.clientX,
-                currentY: event.clientY,
-              });
-              return;
-            }
 
             // Shift held, an on-screen pane joins the pane under the pointer,
             // wherever on it; nothing swaps.

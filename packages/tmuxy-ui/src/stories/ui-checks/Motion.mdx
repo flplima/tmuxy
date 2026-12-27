@@ -68,7 +68,7 @@ and all, on the half the split gives it; let go, and it opens out of its tab int
 is dashed and at half strength, and goes when the pointer leaves the target. Without Shift a drop
 on a header still joins, and a drag over a pane still swaps.
 
-**Pane stacks.** Four demos show a stack: a tab whose rows are folded to cards behind the open
+**Pane stacks.** Three demos show a stack: a tab whose rows are folded to cards behind the open
 one. The folded rows share a fixed area two rows tall, so the open row keeps the tab's rows minus
 two however many are folded; the look in the notes below shows one, three and five, and says how
 tmux sizes the window for it. A row is added with `prefix p s` and closed with `prefix x`: it opens
@@ -76,12 +76,10 @@ out of the bottom edge while the row that was open folds into the nearest card, 
 folds back to that edge and fades while the nearest card opens. A card dragged among the cards
 shows a line where it goes, and on release it slides there while the cards between make room,
 their titles hidden until they land; a row of two panes side by side moves as one card, both
-panes landing together. With Shift held, a card dragged onto the open row shows a ghost pane on
-the half it takes, and opens out of its card into it; a pane of the open row dragged back into the
-fold area shows a ghost card where it lands while the cards make room, and folds into it. Without
-Shift, a drag that rests on the open row swaps the two. The app does all of them: `AddStackRow`,
-`CloseStackRow`, `StackLeaveByShiftDrag`, `StackJoinByShiftDrag`, `StackCardMoves` and
-`StackRowMoves` in `UI checks/Motion` hold it to these timelines.
+panes landing together. Off the cards, a
+drag that rests on the open row swaps the two. The app does all of them: `AddStackRow`,
+`CloseStackRow`, `StackCardMoves` and `StackRowMoves` in `UI checks/Motion` hold it to these
+timelines.
 
 **Minimize a float.** One demo shows a float sent to the queue at its tab's bottom edge and
 brought back. The pointer presses the minimize button in the float's header, and later the pill

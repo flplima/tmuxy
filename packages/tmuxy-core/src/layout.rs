@@ -13,9 +13,7 @@
 use crate::ids::PaneId;
 
 mod arrange;
-pub use arrange::{
-    for_tag, for_verb, row_move_commands, Arrangement, Reshape, RowMove, Scene, Shape,
-};
+pub use arrange::{for_tag, for_verb, row_move_commands, Arrangement, RowMove, Scene, Shape};
 mod main_column;
 pub use main_column::{MainColumn, MAIN_COLUMN};
 mod row_move;
@@ -24,10 +22,6 @@ mod stack;
 pub use stack::{
     collapse_first_level, collapse_first_level_at, even_first_level, fold_extra_rows, Stack,
     FOLD_ROWS,
-};
-mod stack_shift;
-pub use stack_shift::{
-    join_stack, leave_stack, Side, StackShift, STACK_JOIN_VERB, STACK_LEAVE_VERB,
 };
 
 /// A layout's shape without its sizes: which panes share which split. The

@@ -29,18 +29,12 @@ export interface StackMotion {
 
 /**
  * The classes a pane takes from a stack's move: lifted while carried, sliding
- * while it makes room, and making room for a pane a Shift drag would fold in
- * (`room`, components/stackShiftMotion.ts).
+ * while it makes room.
  */
-export function stackMotionClasses(
-  id: PaneId,
-  motion: StackMotion,
-  room: ReadonlySet<string>,
-): string[] {
+export function stackMotionClasses(id: PaneId, motion: StackMotion): string[] {
   const classes: string[] = [];
   if (motion.lifted?.includes(id)) classes.push('pane-stack-lifted');
   if (motion.sliding.has(id)) classes.push('pane-stack-sliding');
-  if (room.has(id)) classes.push('pane-stack-room');
   return classes;
 }
 

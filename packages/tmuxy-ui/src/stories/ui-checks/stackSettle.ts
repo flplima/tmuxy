@@ -156,21 +156,6 @@ function hush(tl: Timeline, el: HTMLElement, at: number, timing: Timing) {
   tl.set(el, { '--uim-head-on': 1 }, at + timing.duration);
 }
 
-/** The panes `ids` of the base, from their boxes in `from` to those in `to`: making room. */
-export function makeRoom(
-  s: HTMLElement,
-  tl: Timeline,
-  at: number,
-  o: { from: number; to: number; ids: string[]; timing: Timing },
-) {
-  const [a, b] = [boxesOf(s, o.from), boxesOf(s, o.to)];
-  for (const id of o.ids) {
-    const el = paneIn(s, 0, id);
-    carryPane(tl, el, a.get(id)!, b.get(id)!, o.timing, at);
-    hush(tl, el, at, o.timing);
-  }
-}
-
 /** `el`'s box in the pointer's parent's px: a point on it at `fx`, `fy`. */
 export function pointOn(s: HTMLElement, el: Element, fx = 0.5, fy = 0.5) {
   const b = relativeBox(el, part(s, 'pointer').offsetParent ?? s);

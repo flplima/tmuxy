@@ -361,8 +361,6 @@ function spell(op: TmuxOp): string {
     case 'MoveWindow':
       return `move-window -${op.placement === 'before' ? 'b' : 'a'} -s ${op.windowId} -t ${op.anchorId}`;
     case 'StackMove':
-    case 'StackLeave':
-    case 'StackJoin':
       return spellStack(op);
     case 'SelectLayout':
       if (op.layout === 'next') return 'next-layout';

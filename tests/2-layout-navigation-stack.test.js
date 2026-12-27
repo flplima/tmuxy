@@ -246,154 +246,51 @@ describeE2E("Scenario 4i: A stack's rows moved by dragging their cards", {}, (ct
   }, 150000);
 });
 
-// ============ Scenario 4j: Adding a stack's row, and Shift-dragging one out and back ============
+// ==================== Scenario 4j: Adding a stack's row ====================
 
-describeE2E(
-  "Scenario 4j: A stack's rows added, and taken out and back by a Shift drag",
-  {},
-  (ctx) => {
-    const panes = () => panesOf(ctx);
-    const rows = () => rowsOf(ctx);
-    const settles = (page, want, what) =>
-      waitForCondition(
-        page,
-        async () => JSON.stringify(await want.read()) === JSON.stringify(want.is),
-        10000,
-        async () => `${what} (${JSON.stringify(await want.read())})`,
-      );
-    const item = (id) => `.pane-layout-item[data-pane-id="${id}"]`;
-    const active = async () => (await panes()).find((p) => p.active)?.id;
+describeE2E("Scenario 4j: A stack's row added", {}, (ctx) => {
+  const panes = () => panesOf(ctx);
+  const rows = () => rowsOf(ctx);
+  const settles = (page, want, what) =>
+    waitForCondition(
+      page,
+      async () => JSON.stringify(await want.read()) === JSON.stringify(want.is),
+      10000,
+      async () => `${what} (${JSON.stringify(await want.read())})`,
+    );
 
-    /**
-     * `id` pressed by its header, Shift held, dragged to `to`, let go once
-     * `cue` shows. Measured once the panes stop moving: a pane still sliding
-     * to its place has its header over a neighbour's.
-     */
-    const shiftDragOf = async (page, id, to, cue) => {
-      await waitForLayoutSettled(page);
-      const head = await page.locator(`${item(id)} .pane-header`).boundingBox();
-      await page.mouse.move(head.x + head.width / 4, head.y + head.height / 2);
-      await page.mouse.down();
-      await page.keyboard.down('Shift');
-      const at = await to();
-      await page.mouse.move(at.x, at.y, { steps: 8 });
-      await page.locator(cue).waitFor({ state: 'visible', timeout: 5000 });
-      await page.mouse.up();
-      await page.keyboard.up('Shift');
-    };
+  test('two rows stacked → PANE mode s adds a third: the open pane keeps its rows, the one that was open folded', async () => {
+    await ctx.setupPage();
+    const page = ctx.page;
+    await stackRows(page, 2);
+    const [[first], [open]] = await rows();
+    const openRows = (await panes()).find((p) => p.id === open).height;
 
-    test('two rows stacked → PANE mode s adds a third: the open pane keeps its rows, the one that was open folded', async () => {
-      await ctx.setupPage();
-      const page = ctx.page;
-      await stackRows(page, 2);
-      const [[first], [open]] = await rows();
-      const openRows = (await panes()).find((p) => p.id === open).height;
-
-      await sendPrefixCommand(page, 'p');
-      await page.keyboard.press('s');
-      await waitForPaneCount(page, 3);
-      // The new row at the bottom with the keyboard, as many rows as the open
-      // one had; the one that was open folded to its line, the first as it was.
-      const shape = async () => {
-        const all = await panes();
-        const [[a], [b], [c]] = await rows();
-        const at = (id) => all.find((p) => p.id === id);
-        return {
-          order: [a, b],
-          folded: [at(a).height, at(b).height],
-          open: { active: at(c).active, rows: at(c).height },
-        };
+    await sendPrefixCommand(page, 'p');
+    await page.keyboard.press('s');
+    await waitForPaneCount(page, 3);
+    // The new row at the bottom with the keyboard, as many rows as the open
+    // one had; the one that was open folded to its line, the first as it was.
+    const shape = async () => {
+      const all = await panes();
+      const [[a], [b], [c]] = await rows();
+      const at = (id) => all.find((p) => p.id === id);
+      return {
+        order: [a, b],
+        folded: [at(a).height, at(b).height],
+        open: { active: at(c).active, rows: at(c).height },
       };
-      await settles(
-        page,
-        {
-          read: shape,
-          is: { order: [first, open], folded: [1, 1], open: { active: true, rows: openRows } },
-        },
-        `the new row open with ${openRows} rows over two folded`,
-      );
-    }, 90000);
-
-    test('two rows stacked → the folded card Shift-dragged onto the open pane’s right half → the two panes side by side, no stack left', async () => {
-      await ctx.setupPage();
-      const page = ctx.page;
-      await stackRows(page, 2);
-      const [[folded], [open]] = await rows();
-      await page.locator('.pane-stack-card').first().waitFor({ state: 'visible' });
-
-      await shiftDragOf(
-        page,
-        folded,
-        async () => {
-          const o = await page.locator(item(open)).boundingBox();
-          return { x: o.x + o.width * 0.8, y: o.y + o.height / 2 };
-        },
-        '.pane-leave-ghost',
-      );
-      await settles(
-        page,
-        {
-          read: async () => ({ rows: await rows(), active: await active() }),
-          is: { rows: [[open, folded]], active: open },
-        },
-        `${folded} beside ${open}, nothing folded`,
-      );
-      await page.locator(`${item(folded)}:not(.pane-stack-card)`).waitFor({ state: 'visible' });
-      await page.locator('.pane-stack-card').first().waitFor({ state: 'hidden' });
-    }, 90000);
-
-    test('four rows stacked → the nearest card Shift-dragged onto the open row’s right half → two panes side by side in the open row, one fewer folded → Shift-dragged back into the fold area → folded again, same order', async () => {
-      await ctx.setupPage();
-      const page = ctx.page;
-      await stackRows(page, 4);
-      const before = await rows();
-      const [[a], [b], [c], [open]] = before;
-      await page.locator('.pane-stack-card').nth(2).waitFor({ state: 'visible' });
-      const box = (sel) => page.locator(sel).boundingBox();
-      const shiftDrag = (id, to, cue) => shiftDragOf(page, id, to, cue);
-
-      // The nearest card, c, onto the right half of the open pane: it leaves the
-      // stack beside it, the keyboard still on the open pane.
-      await shiftDrag(
-        c,
-        async () => {
-          const o = await box(item(open));
-          return { x: o.x + o.width * 0.8, y: o.y + o.height / 2 };
-        },
-        '.pane-leave-ghost',
-      );
-      await settles(
-        page,
-        {
-          read: async () => ({ rows: await rows(), active: await active() }),
-          is: { rows: [[a], [b], [open, c]], active: open },
-        },
-        `${c} beside ${open}, two folded`,
-      );
-      await page.locator(`${item(c)}:not(.pane-stack-card)`).waitFor({ state: 'visible' });
-
-      // Back into the fold area, at the open row's edge: the cards make room, it
-      // folds there again, and the stack is as it was.
-      await shiftDrag(
-        c,
-        async () => {
-          const top = await box(item(a));
-          const o = await box(item(open));
-          return { x: top.x + top.width / 2, y: o.y - 1 };
-        },
-        '.pane-stack-ghost',
-      );
-      await settles(
-        page,
-        {
-          read: async () => ({ rows: await rows(), active: await active() }),
-          is: { rows: before, active: open },
-        },
-        'the stack as it was',
-      );
-    }, 150000);
-  },
-);
+    };
+    await settles(
+      page,
+      {
+        read: shape,
+        is: { order: [first, open], folded: [1, 1], open: { active: true, rows: openRows } },
+      },
+      `the new row open with ${openRows} rows over two folded`,
+    );
+  }, 90000);
+});
 
 // ==================== Scenario 4l: A stack met on connecting ====================
 
