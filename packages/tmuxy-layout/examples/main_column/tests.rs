@@ -51,6 +51,40 @@ fn a_window_too_short_for_the_column_is_left_alone() {
     assert_eq!(MainColumn.arrange(four, 1, None), None);
 }
 
+#[test]
+fn the_column_is_drawn_fainter_and_its_panes_can_be_dragged_between_each_other() {
+    let drawing = MainColumn.draw(SHAPED, 1).expect("a drawing");
+    assert_eq!(drawing.looks.keys().copied().collect::<Vec<_>>(), [2, 3]);
+    let over: Vec<_> = drawing
+        .slots
+        .iter()
+        .map(|s| (s.over.y, s.over.height))
+        .collect();
+    // The second pane's header is on the border over its cell, row 10.
+    assert_eq!(over, [(0.0, 5.0), (5.0, 12.0), (17.0, 7.0)]);
+    assert_eq!(drawing.drags[1].not, [1, 2]);
+    assert_eq!(MainColumn.draw("0000,80x24,0,0,1", 1), None);
+}
+
+#[test]
+fn a_pane_of_the_column_lands_before_the_place_it_is_dropped_at() {
+    let landed = MainColumn.land(SHAPED, 1, 3, 0).expect("landed");
+    assert_eq!(panes(&landed), vec![1, 3, 2]);
+    assert_eq!(cells(&landed), cells(SHAPED));
+    assert_eq!(MainColumn.arrange(&landed, 1, None), None);
+    assert_eq!(
+        panes(&MainColumn.land(SHAPED, 1, 2, 2).expect("landed")),
+        vec![1, 3, 2]
+    );
+    for (pane, place) in [(3, 1), (3, 2), (2, 0), (2, 1), (1, 0), (2, 9)] {
+        assert_eq!(
+            MainColumn.land(SHAPED, 1, pane, place),
+            None,
+            "{pane} at {place}"
+        );
+    }
+}
+
 proptest! {
     /// Whatever the window's size and number of panes: the answer holds each
     /// pane once with the active one as the main pane, and is in shape, so

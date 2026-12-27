@@ -29,6 +29,7 @@ fn a_window_whose_index_moved_is_in_the_delta() {
         zoomed: false,
         active_pane_id: None,
         pane_tree: None,
+        drawing: None,
     };
     let mut after = before.clone();
     after.index = 3;

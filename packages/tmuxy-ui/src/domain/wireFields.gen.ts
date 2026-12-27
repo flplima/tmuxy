@@ -76,6 +76,7 @@ export const WIRE_FIELDS = {
     'zoomed',
     'active_pane_id',
     'pane_tree',
+    'drawing',
   ],
   TmuxDelta: [
     'seq',
@@ -149,6 +150,7 @@ export const WIRE_FIELDS = {
     'zoomed',
     'active_pane_id',
     'pane_tree',
+    'drawing',
   ],
   ImagePlacement: ['id', 'row', 'col', 'width_cells', 'height_cells', 'protocol', 'stretch'],
   KeyBindings: ['prefix_key', 'repeat_time_ms', 'prefix_bindings', 'root_bindings', 'tables'],

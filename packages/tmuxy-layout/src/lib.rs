@@ -6,9 +6,11 @@
 //! `cdylib` for `wasm32-unknown-unknown`: that module is what a plugin's
 //! `[[layouts]]` entry points at. `examples/main_column.rs` is one, whole.
 
+mod draw;
 mod tree;
 mod wire;
 
+pub use draw::{At, Cells, Drag, Drawing, Edge, Inset, Look, Motion, Slot};
 pub use tree::{checksum, parse, serialize, Node};
 pub use wire::{answer, answer_bytes, Answer, Request};
 
@@ -37,8 +39,14 @@ pub trait Arrangement: std::fmt::Debug + Send + Sync {
         None
     }
 
+    /// How the window is drawn while its layout is `layout`, and where its
+    /// panes can be dragged. None draws it as tmux has it.
+    fn draw(&self, _layout: &str, _active: u32) -> Option<Drawing> {
+        None
+    }
+
     /// The window with `pane` dropped at `place`, a number that means what
-    /// this layout says it does; `active` is the pane it is arranged around.
+    /// this layout says it does ([`Slot::place`]); `active` is the pane it is arranged around.
     /// None when that changes nothing or cannot be done.
     fn land(&self, _layout: &str, _active: u32, _pane: u32, _place: usize) -> Option<String> {
         None

@@ -135,6 +135,7 @@ pub(super) fn canonical_state() -> TmuxState {
                         crate::layout::PaneTree::Pane("%2".parse().unwrap()),
                     ],
                 }),
+                drawing: Some(drawing(2)),
             },
             TmuxWindow {
                 id: "@2".parse().unwrap(),
@@ -156,6 +157,7 @@ pub(super) fn canonical_state() -> TmuxState {
                 zoomed: false,
                 active_pane_id: None,
                 pane_tree: None,
+                drawing: None,
             },
         ],
         total_width: 80,
@@ -242,6 +244,7 @@ pub(super) fn canonical_delta() -> TmuxDelta {
                     crate::layout::PaneTree::Pane("%4".parse().unwrap()),
                 ],
             })),
+            drawing: Some(Some(drawing(4))),
         }),
     );
     windows.insert("@2".parse().unwrap(), None);
@@ -283,6 +286,7 @@ pub(super) fn canonical_delta() -> TmuxDelta {
             zoomed: false,
             active_pane_id: None,
             pane_tree: None,
+            drawing: None,
         }]),
         active_window_id: Some(Some("@2".parse().unwrap())),
         active_pane_id: Some(Some("%4".parse().unwrap())),
@@ -292,5 +296,46 @@ pub(super) fn canonical_delta() -> TmuxDelta {
         cell_px: Some("8.5x17".to_string()),
         total_width: Some(100),
         total_height: Some(60),
+    }
+}
+
+/// A window drawn by its layout, everything one can say of `pane`.
+fn drawing(pane: u32) -> tmuxy_layout::Drawing {
+    use tmuxy_layout::{At, Cells, Drag, Drawing, Edge, Inset, Look, Motion, Slot};
+    let cells = Cells {
+        x: 0.0,
+        y: 0.5,
+        width: 40.0,
+        height: 1.5,
+    };
+    Drawing {
+        looks: [(
+            pane,
+            Look {
+                at: Some(At { x: 1.0, y: 2.0 }),
+                cells: Some(cells),
+                inset: Some(Inset {
+                    left: 12.0,
+                    right: 0.0,
+                }),
+                opacity: Some(0.8),
+                card: true,
+            },
+        )]
+        .into(),
+        motion: Some(Motion {
+            ms: 150,
+            curve: [0.2, 0.0, 0.0, 1.0],
+        }),
+        drags: vec![Drag {
+            panes: vec![pane],
+            not: vec![0, 1],
+        }],
+        slots: vec![Slot {
+            place: 2,
+            over: cells,
+            along: vec![pane],
+            edge: Edge::Bottom,
+        }],
     }
 }

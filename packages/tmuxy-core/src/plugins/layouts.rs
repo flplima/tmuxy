@@ -10,7 +10,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use tmuxy_layout::{Answer, Request};
+use tmuxy_layout::{Answer, Cells, Drawing, Motion, Request};
 use wasmi::{Config, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBuilder};
 
 use super::registry::Registry;
@@ -28,6 +28,12 @@ pub const MAX_FUEL: u64 = 20_000_000;
 pub const MAX_ANSWER_BYTES: usize = 64 * 1024;
 /// The most lines a layout may make a window taller by.
 pub const MAX_EXTRA_ROWS: u32 = 1000;
+/// The furthest a pane stands in from its box, in pixels.
+pub const MAX_INSET_PX: f64 = 200.0;
+/// The longest a pane takes to its next place.
+pub const MAX_MOTION_MS: u32 = 1000;
+/// The most places panes can be dropped at.
+pub const MAX_SLOTS: usize = 256;
 
 /// Questions whose answers are kept: a layout is asked the same few again
 /// at every resize, focus and list.
@@ -211,13 +217,16 @@ impl PluginLayout {
                 "it asked for more than {MAX_EXTRA_ROWS} rows past the screen's"
             ));
         }
+        if let (Some(drawing), Request::Draw { layout, .. }) = (&answer.drawing, request) {
+            drawable(layout, drawing)?;
+        }
         let Some(answered) = &answer.layout else {
             return Ok(answer);
         };
         let (asked, size) = match request {
             Request::Arrange { layout, size, .. } => (layout, *size),
             Request::Undo { layout } | Request::Land { layout, .. } => (layout, None),
-            Request::ExtraRows { .. } => return Ok(answer),
+            Request::ExtraRows { .. } | Request::Draw { .. } => return Ok(answer),
         };
         same_panes_in_the_box(asked, answered, size)?;
         if let Request::Arrange { active, .. } = request {
@@ -263,6 +272,62 @@ fn same_panes_in_the_box(
     Ok(())
 }
 
+/// Whether the app can draw `drawing` for a window that is `layout`: it
+/// names the window's own panes, in numbers that keep them on the grid.
+fn drawable(layout: &str, drawing: &Drawing) -> Result<(), String> {
+    let window = parse(layout).ok_or("tmux's layout does not parse")?;
+    let panes = window.panes();
+    let (cols, rows) = (f64::from(window.w()), f64::from(window.h()));
+    let on_grid = |x: f64, y: f64| (0.0..=cols).contains(&x) && (0.0..=rows).contains(&y);
+    let fits = |c: &Cells| {
+        on_grid(c.x, c.y)
+            && c.width >= 0.0
+            && c.height >= 0.0
+            && on_grid(c.x + c.width, c.y + c.height)
+    };
+    let inset = |px: f64| (0.0..=MAX_INSET_PX).contains(&px);
+    for (pane, look) in &drawing.looks {
+        let good = look.at.is_none_or(|at| on_grid(at.x, at.y))
+            && look.cells.as_ref().is_none_or(fits)
+            && look.inset.is_none_or(|i| inset(i.left) && inset(i.right))
+            && look.opacity.is_none_or(|o| (0.0..=1.0).contains(&o));
+        if !good {
+            return Err(format!("it draws pane {pane} off the {cols}x{rows} grid"));
+        }
+    }
+    if let Some(Motion { ms, curve }) = drawing.motion {
+        let [x1, y1, x2, y2] = curve;
+        let unit = |x: f64| (0.0..=1.0).contains(&x);
+        let near = |y: f64| (-2.0..=3.0).contains(&y);
+        if ms > MAX_MOTION_MS || !unit(x1) || !unit(x2) || !near(y1) || !near(y2) {
+            return Err(format!("its motion is not one: {ms} ms, {curve:?}"));
+        }
+    }
+    if drawing.slots.len() > MAX_SLOTS || drawing.drags.len() > panes.len() {
+        return Err(format!(
+            "it has {} slots and {} drags; {MAX_SLOTS} and one a pane is the most",
+            drawing.slots.len(),
+            drawing.drags.len()
+        ));
+    }
+    if let Some(slot) = drawing
+        .slots
+        .iter()
+        .find(|s| !fits(&s.over) || s.along.is_empty())
+    {
+        return Err(format!("its slot {} is not on the grid", slot.place));
+    }
+    let named = (drawing.looks.keys())
+        .chain(drawing.drags.iter().flat_map(|d| &d.panes))
+        .chain(drawing.slots.iter().flat_map(|s| &s.along));
+    match named.into_iter().find(|pane| !panes.contains(pane)) {
+        Some(pane) => Err(format!(
+            "it draws pane {pane}, which the window does not have"
+        )),
+        None => Ok(()),
+    }
+}
+
 impl Arrangement for PluginLayout {
     fn extra_rows(&self, layout: &str, active: u32) -> u32 {
         let layout = layout.to_string();
@@ -284,6 +349,11 @@ impl Arrangement for PluginLayout {
     fn undo(&self, layout: &str) -> Option<String> {
         let layout = layout.to_string();
         self.ask(Request::Undo { layout }).layout
+    }
+
+    fn draw(&self, layout: &str, active: u32) -> Option<Drawing> {
+        let layout = layout.to_string();
+        self.ask(Request::Draw { layout, active }).drawing
     }
 
     fn land(&self, layout: &str, active: u32, pane: u32, place: usize) -> Option<String> {

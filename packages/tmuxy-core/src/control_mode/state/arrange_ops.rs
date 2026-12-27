@@ -167,6 +167,13 @@ impl StateAggregator {
         }
     }
 
+    /// How the window's layout has it drawn; None for one drawn as tmux has
+    /// it, a zoomed one included.
+    pub(super) fn drawing(&self, wid: &WindowId) -> Option<tmuxy_layout::Drawing> {
+        let (arrangement, active) = self.arranged(wid)?;
+        arrangement.draw(&self.windows.get(wid)?.layout, active)
+    }
+
     /// The window in shape, and whether that moves any pane.
     fn shape(&self, wid: &WindowId, size: Option<(u32, u32)>) -> Option<(RowMove, bool)> {
         let (arrangement, active) = self.arranged(wid)?;

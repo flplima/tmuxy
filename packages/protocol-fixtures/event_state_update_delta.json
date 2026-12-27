@@ -130,6 +130,63 @@
           "active": false,
           "active_pane_id": "%4",
           "collapsible": false,
+          "drawing": {
+            "drags": [
+              {
+                "not": [
+                  0,
+                  1
+                ],
+                "panes": [
+                  4
+                ]
+              }
+            ],
+            "looks": {
+              "4": {
+                "at": {
+                  "x": 1.0,
+                  "y": 2.0
+                },
+                "box": {
+                  "height": 1.5,
+                  "width": 40.0,
+                  "x": 0.0,
+                  "y": 0.5
+                },
+                "card": true,
+                "inset": {
+                  "left": 12.0,
+                  "right": 0.0
+                },
+                "opacity": 0.8
+              }
+            },
+            "motion": {
+              "curve": [
+                0.2,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "ms": 150
+            },
+            "slots": [
+              {
+                "along": [
+                  4
+                ],
+                "edge": "bottom",
+                "over": {
+                  "height": 1.5,
+                  "width": 40.0,
+                  "x": 0.0,
+                  "y": 0.5
+                },
+                "place": 2
+              }
+            ]
+          },
           "float_bg": "blur",
           "float_drawer": "top",
           "float_height": 25,

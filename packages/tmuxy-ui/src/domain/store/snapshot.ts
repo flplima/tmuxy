@@ -1,5 +1,6 @@
 import { toClientState, type TmuxPane, type TmuxWindow } from '../client';
 import type { PaneTree, ServerState } from '../wire';
+import type { Drawing } from '../wireDrawing';
 import { cellLinesEqual } from '../deltaProtocol';
 import type { TmuxSnapshot } from './types';
 
@@ -75,9 +76,14 @@ function preserveWindow(prev: TmuxWindow, next: TmuxWindow): TmuxWindow {
     Boolean(prev.collapsible) === Boolean(next.collapsible) &&
     Boolean(prev.zoomed) === Boolean(next.zoomed) &&
     (prev.activePaneId ?? null) === (next.activePaneId ?? null) &&
-    samePaneTree(prev.paneTree ?? null, next.paneTree ?? null);
+    samePaneTree(prev.paneTree ?? null, next.paneTree ?? null) &&
+    sameDrawing(prev.drawing ?? null, next.drawing ?? null);
   return same ? prev : next;
 }
+
+/** The core writes a drawing's keys in one order, so the same drawing is the same text. */
+const sameDrawing = (a: Drawing | null, b: Drawing | null) =>
+  a === b || JSON.stringify(a) === JSON.stringify(b);
 
 function samePaneTree(a: PaneTree | null, b: PaneTree | null): boolean {
   if (a === b) return true;

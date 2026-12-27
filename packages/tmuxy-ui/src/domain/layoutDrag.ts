@@ -7,7 +7,7 @@
  */
 
 import type { PaneId } from './ids';
-import type { Drawn, LookPane } from './paneLook';
+import type { Drawn, LayoutMotion, LookPane, PaneLook } from './paneLook';
 import type { PaneTree } from './wire';
 
 export interface DragScene {
@@ -33,4 +33,14 @@ export interface LayoutDrag {
    * fractions kept; null where the drag is any tab's (a rest swaps).
    */
   drop: (scene: DragScene, at: { x: number; y: number }) => LayoutDrop | null;
+}
+
+/** How a layout has its tab drawn and dragged. */
+export interface LayoutView {
+  /** The looks of a window's panes; null when they are drawn as tmux has them. */
+  looks: (panes: readonly LookPane[], tree: PaneTree | null) => Map<PaneId, PaneLook> | null;
+  /** Left out, the panes move on the app's own clock. */
+  motion?: LayoutMotion;
+  /** Left out, a drag is any tab's: a rest swaps two panes. */
+  drag?: LayoutDrag;
 }

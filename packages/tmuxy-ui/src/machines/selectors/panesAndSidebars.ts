@@ -392,6 +392,16 @@ export function selectActivePaneTree(context: AppMachineContext): PaneTree | nul
   return context.windows.find((w) => w.id === context.activeWindowId)?.paneTree ?? null;
 }
 
+/** Whether a drag of the pane is its tab's layout's own: a stack's card, a pane a plugin's layout lifts. */
+export function selectPaneLifts(context: AppMachineContext, paneId: PaneId): boolean {
+  const pane = selectPaneById(context, paneId);
+  const window = context.windows.find((w) => w.id === pane?.windowId);
+  const drag = layoutViewOf(window)?.drag;
+  if (!drag || !window) return false;
+  const panes = context.panes.filter((p) => p.windowId === window.id);
+  return drag.lifts({ panes, tree: window.paneTree ?? null, dragged: paneId }) !== null;
+}
+
 /** How the tab in front's layout has its panes move; undefined for the app's own clock. */
 export const selectActiveLayoutMotion = (context: AppMachineContext): LayoutMotion | undefined =>
   layoutViewOf(context.windows.find((w) => w.id === context.activeWindowId))?.motion;

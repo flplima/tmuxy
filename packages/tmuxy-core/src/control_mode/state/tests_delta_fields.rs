@@ -97,6 +97,7 @@ fn full_window() -> TmuxWindow {
         zoomed: true,
         active_pane_id: Some(pid("%2")),
         pane_tree: Some(PaneTree::Pane(pid("%2"))),
+        drawing: Some(tmuxy_layout::Drawing::default()),
     }
 }
 
