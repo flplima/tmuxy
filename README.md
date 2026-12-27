@@ -48,6 +48,31 @@ tmux is the best tool for agent-driven development, but it lacks a good UX.
 </tr>
 </table>
 
+## plugins
+
+Plugins add menu actions, keys, themes and commands to tmuxy. A plugin is a folder with a manifest and a few scripts, in any language.
+
+```bash
+tmuxy plugin search                          # everything in the index
+tmuxy plugin install flplima/tmuxy-mini      # from GitHub
+```
+
+Plugins run as you, with no sandbox. tmuxy shows what one can do and asks before it installs, so read the code first.
+
+| plugin                                              | what it does                      |
+| --------------------------------------------------- | --------------------------------- |
+| [tmuxy-mini](https://github.com/flplima/tmuxy-mini) | Fit twice as much in a tmuxy pane |
+
+Want to write one? This makes a working plugin, with a test and the steps to publish it:
+
+```bash
+tmuxy plugin new hello
+tmuxy plugin install --path tmuxy-hello      # a live link: your edits apply at once
+tmuxy plugin action hello:hello              # or right-click a pane, Plugins
+```
+
+Add the `tmuxy-plugin` topic to its GitHub repository and it shows up in the search. The [plugin guide](https://github.com/flplima/tmuxy/wiki/Plugins) has the rest.
+
 ## go deeper
 
 - New here? Start with the [Quick Start](https://github.com/flplima/tmuxy/wiki/Quick-Start).
