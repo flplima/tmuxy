@@ -233,6 +233,37 @@ async fn a_wait_on_a_terminal_matches_its_screen() {
     assert_eq!(seen["matched"], "from the terminal");
 }
 
+/// A page's file that is not there on one poll is not ready yet: the wait
+/// goes on to the poll that finds it, and only a timeout says it is gone.
+#[tokio::test]
+async fn a_wait_on_a_page_goes_on_while_its_file_is_away() {
+    let dir = Folder::new();
+    let file = dir.0.join("late.md").display().to_string();
+    let rewrite = Some((file.clone(), "it is here\n".to_string()));
+    let (tmux, caller) = monitor_rewriting(true, "preview", &file, "", rewrite);
+    let seen = run(
+        &tmux,
+        &caller,
+        "pane_wait_for",
+        json!({ "pattern": "is here", "timeout_seconds": 120 }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(seen["line"], "it is here");
+
+    let gone = dir.0.join("never.md").display().to_string();
+    let (tmux, caller) = monitor(true, "preview", &gone, "");
+    let err = run(
+        &tmux,
+        &caller,
+        "pane_wait_for",
+        json!({ "pattern": "anything", "timeout_seconds": 1 }),
+    )
+    .await
+    .unwrap_err();
+    assert!(err.contains("never.md"), "{err}");
+}
+
 /// The file is read again on each poll: it changes after the first read,
 /// and the wait ends on what it was changed to.
 #[tokio::test]

@@ -196,9 +196,18 @@ pub(in crate::mcp) async fn pane_wait_for(
     let timeout = timeout(args.timeout_seconds, WAIT_DEFAULT, WAIT_MAX);
     let deadline = Instant::now() + timeout;
     loop {
-        let text = match page(tmux, &pane).await? {
-            Some(page) => page.text,
-            None => capture(tmux, &pane.id, args.scrollback).await?.text,
+        let text = match page(tmux, &pane).await {
+            Ok(Some(page)) => page.text,
+            Ok(None) => capture(tmux, &pane.id, args.scrollback).await?.text,
+            // A page's file that cannot be read this moment (a writer that
+            // removes it before it writes it again) is not ready yet: the
+            // wait goes on, and a timeout says why.
+            Err(e) if Instant::now() >= deadline => return Err(e),
+            Err(_) => {
+                tmux.keep_alive().await;
+                tokio::time::sleep(WAIT_POLL).await;
+                continue;
+            }
         };
         if let Some((matched, line)) = find_on_screen(&pattern, &text) {
             return Ok(json!({ "paneId": pane.id, "matched": matched, "line": line }));
