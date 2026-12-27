@@ -14,7 +14,7 @@ Part of [tmuxy-feature](../SKILL.md). Protocol: `docs/DATA-FLOW.md`.
 | 6 | `domain/deltaProtocol.ts`, `domain/client.ts` | Apply the delta, map into the client model | [enforced by `infra/transport/__tests__/protocolFixtures.test.ts › carries every pane and window field into the client model`] |
 | 7 | `domain/store/types.ts`, `domain/store/snapshot.ts` | The store keeps it, and a change to it alone reaches the UI | [enforced by `domain/store/__tests__/paneFieldIdentity.test.ts › a change to ${key} alone reaches the UI`] panes only |
 | 8 | `packages/tmuxy-wasm/src/lib.rs`, `packages/tmuxy-ui/src/test/wire.ts`, `packages/tmuxy-ui/src/test/model.ts` | The guest build and the test builders | [enforced by `bin/lint-gate`] types and clippy-wasm, where the type is required |
-| 9 | `packages/tmuxy-ui/src/kindle/` | Only if the e-ink page shows it | [memory only] |
+| 9 | `packages/tmuxy-ui/src/devices/ereader/` | Only if the e-ink page shows it | [memory only] |
 | 10 | a second client, reconnect, session switch | The first full state carries it, not only deltas | [memory only] |
 
 ## Backend request

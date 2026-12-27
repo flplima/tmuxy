@@ -160,7 +160,7 @@ async fn with_a_password_pwa_manifest_and_icons_are_served_without_auth() {
         "/mcp",
         "/trace",
         "/sw.js",
-        "/kindle-redirect.js",
+        "/device-redirect.js",
         "/themes/default.css",
         "/custom.css",
         "/icon-../etc/passwd",

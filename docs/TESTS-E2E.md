@@ -25,7 +25,7 @@ The browser + tmux suites, the latency gate and the Tauri suite. Part of [TESTS.
 | `touch` | `12-touch` and `-divider`, `-dock`, `-gestures`, `-keys`, `-menu`, `-sideways`, `-zoom` | `hasTouch` phone contexts, portrait and sideways: tap, swipe to scrollback, tree, menu, divider zoom/fold, cursor in view under a keyboard |
 | `permissions` | `13-send-permission`, `13-pane-ask`, `14-widget-authorisation`, `14-widget-preview` | `tmuxy pane send -t` asking the target pane; `tmuxy pane ask` answered with a click; a widget marker from a shell draws nothing while `tmuxy widget tree` does; `tmuxy open` on a document and a page |
 | `personalization-plugins` | `16-personalization`, `17-plugins`, `18-plugin-links-keys-themes` | Themes, keys and the plugin install gate and actions |
-| `services` | `19-mcp`, `20-push`, `23-kindle` | The `/mcp` endpoint, push notifications, the Kindle view |
+| `services` | `19-mcp`, `20-push`, `23-*` | The `/mcp` endpoint, push notifications, device pages |
 | `agents` | `21-agent-states`, `22-process-icons` | Agent state badges and process icons in the tree |
 | `session-snapshot` (`tier: nightly`) | `15-session-snapshot` | Snapshots on a server of the test's own: autosave follows the shape, SIGTERM + restart rebuilds it, `forget` needs `--force` |
 

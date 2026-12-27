@@ -9,6 +9,8 @@ const proxiedHmrPath = process.env.TMUXY_VITE_HMR_PATH;
 export default defineConfig({
   plugins: [react()],
   clearScreen: false,
+  // The app, and the app as a watch shows it (src/devices/watch/).
+  build: { rollupOptions: { input: ['index.html', 'watch.html'] } },
   server: {
     port: 9001,
     strictPort: true,

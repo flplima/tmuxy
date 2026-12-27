@@ -1,0 +1,52 @@
+/* The page scrolls, to take the browser's address bar away with it; the app in
+   it has the size fitPage.ts gives it. */
+html {
+  /* The watch's browser loads no web font, not even the app's. This is the
+     terminal face it has. */
+  --font-mono: 'FiraCode Nerd Font', ui-monospace, Menlo, monospace !important;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow: visible;
+}
+
+#root {
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+/* The tabs, the panes and the status line are the whole picture. */
+.sidebar-column {
+  display: none;
+}
+
+/* The app hides these from a finger and a narrow window. Here both only look. */
+.statusline-hints {
+  display: inline;
+}
+
+/* Without the app's font its icons are empty boxes (main.tsx sets the class).
+   The two states that want the user are drawn in signs every font has, and a
+   process's glyph is left blank. */
+.no-web-fonts .pane-state-mark.is-needs-input,
+.no-web-fonts .pane-state-mark.is-error {
+  font-size: 0;
+}
+
+.no-web-fonts .pane-state-mark.is-needs-input::before,
+.no-web-fonts .pane-state-mark.is-error::before {
+  font-size: 14px;
+  content: '\25B2';
+}
+
+.no-web-fonts .pane-state-mark.is-error::before {
+  content: '\2715';
+}
+
+.no-web-fonts .pane-tab-icon:not(.pane-state-mark):not(:has(.process-icon-svg)) {
+  visibility: hidden;
+}

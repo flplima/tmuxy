@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { ClientState } from '../../domain/client';
-import type { CellLine } from '../../domain/wireCells';
-import { modelPane, modelWindow } from '../../test/model';
-import { pid, wid } from '../../test/wire';
-import { escapeHtml, kindleView, runHtml, type KindleView } from '../grid';
+import type { ClientState } from '../../../domain/client';
+import type { CellLine } from '../../../domain/wireCells';
+import { modelPane, modelWindow } from '../../../test/model';
+import { pid, wid } from '../../../test/wire';
+import { escapeHtml, ereaderView, runHtml, type EreaderView } from '../grid';
 
 const line = (text: string): CellLine => Array.from(text, (c) => ({ c }));
 
@@ -22,12 +22,12 @@ const session = (overrides: Partial<ClientState>): ClientState => ({
   ...overrides,
 });
 
-const text = (view: KindleView): string[] =>
+const text = (view: EreaderView): string[] =>
   view.rows.map((row) => row.map((run) => run.text).join(''));
 
-describe('kindleView', () => {
+describe('ereaderView', () => {
   it('draws the active tab’s panes side by side, lists only tabs, and marks the keyboard pane’s cursor', () => {
-    const view = kindleView(
+    const view = ereaderView(
       session({
         activeWindowId: wid('@1'),
         windows: [
@@ -68,7 +68,7 @@ describe('kindleView', () => {
   });
 
   it('draws only the zoomed pane of a zoomed tab, at the origin', () => {
-    const view = kindleView(
+    const view = ereaderView(
       session({
         activeWindowId: wid('@1'),
         windows: [modelWindow(wid('@1'), 1, { zoomed: true })],
@@ -91,7 +91,7 @@ describe('kindleView', () => {
   });
 
   it('keeps the rest of a row in its columns after a wide character', () => {
-    const view = kindleView(
+    const view = ereaderView(
       session({
         activeWindowId: wid('@1'),
         windows: [modelWindow(wid('@1'), 1)],
@@ -111,7 +111,7 @@ describe('kindleView', () => {
   });
 });
 
-describe('kindle HTML escaping', () => {
+describe('ereader HTML escaping', () => {
   it('escapes HTML metacharacters so hostile pane text cannot inject markup', () => {
     const payload = `<img src=x onerror="alert('xss')">&<script>alert(1)</script>`;
     const escaped = escapeHtml(payload);

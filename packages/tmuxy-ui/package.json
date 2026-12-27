@@ -16,7 +16,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build && vite build --config vite.kindle.config.ts",
+    "build": "tsc && vite build && vite build --config vite.ereader.config.ts",
     "storybook": "storybook dev -p 6006 --host 0.0.0.0",
     "test-storybook": "node scripts/probe-stories.mjs",
     "test-storybook:v86": "node scripts/probe-spikes.mjs",

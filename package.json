@@ -101,7 +101,8 @@
       "packages/tmuxy-ui": {
         "entry": [
           "src/main.tsx",
-          "src/kindle/main.ts",
+          "src/devices/ereader/main.ts",
+          "src/devices/watch/main.tsx",
           "src/lib.ts",
           "src/**/*.stories.tsx",
           "src/**/*.test.{ts,tsx}",

@@ -322,6 +322,7 @@
         "packages/tmuxy-cli/bin/tmuxy/_options",
         "packages/tmuxy-core/src/host/socket_watch.rs",
         "packages/tmuxy-core/src/state_types.rs",
+        "packages/tmuxy-ui/src/devices/watch/watch.css",
         "packages/tmuxy-ui/src/domain/paneState.ts",
         "packages/tmuxy-ui/src/domain/tmuxyConstants.gen.ts",
         "packages/tmuxy-ui/src/styles/sidebar-tree.css"

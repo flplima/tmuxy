@@ -1,7 +1,7 @@
 /**
  * Where the web server's endpoints are and which session they serve. Free of
  * the transport around it, so a page that only needs the URLs — the e-ink one
- * (`src/kindle/`) — does not bundle the stream machinery to get them.
+ * (`src/devices/`) — does not bundle the stream machinery to get them.
  */
 
 export function getSessionFromUrl(): string {

@@ -121,12 +121,24 @@ Only `tmuxy server` sends them. The desktop app and the demo never do. To turn t
 set -g @tmuxy-notify off
 ```
 
-## The e-ink page
+## Apple Watch
 
-For browsers too old to run the app, such as a Kindle Scribe's, add `?kindle` to the address:
+Open the same address on an Apple Watch, from a link in a message for example. It shows tmuxy as your computer does, only smaller: the tabs, the panes of the active tab and the status line.
+
+It only looks. Taps do nothing, and it follows the tab you are on. Like a phone, it asks for a session of 80 columns by 24 rows, so your other devices show that size while the watch has the page open. To keep your computer's size instead, see `@tmuxy-size` in [[Configuration]].
+
+To see that page in any browser, add `?device=watch` to the address:
 
 ```
-http://<address>:9000/?kindle
+http://<address>:9000/?device=watch
+```
+
+## The e-ink page
+
+For browsers too old to run the app, such as a Kindle Scribe's, add `?device=ereader` to the address:
+
+```
+http://<address>:9000/?device=ereader
 ```
 
 It draws the active tab as a black-on-white character grid with box-drawing dividers. Colour is dropped. Bold, underline, inverse and faint stay. It redraws at most every 700 ms and only the rows that changed, to spare the screen.

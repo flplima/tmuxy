@@ -1,7 +1,7 @@
 /**
- * The e-ink page (`/?kindle`, served as `kindle.html`): a minimal tmuxy for a
+ * The e-ink page (`/?device=ereader`, served as `ereader.html`): a minimal tmuxy for a
  * browser too old or too slow for the app — the Kindle Scribe's Silk, which
- * is Chrome 80. Built on its own for that engine (`vite.kindle.config.ts`).
+ * is Chrome 80. Built on its own for that engine (`vite.ereader.config.ts`).
  *
  * It holds no model of its own. The event stream keeps the session's monitor
  * alive and says when something changed; each change is answered by asking
@@ -10,21 +10,21 @@
  * session to its screen as any client does, through the connection id the
  * stream greets it with, and hands that size back when it disconnects.
  */
-import { toClientState } from '../domain/client';
-import { TmuxOp, toTmuxCommand } from '../domain/commands';
-import type { PaneId } from '../domain/ids';
-import { ConnectionInfo, MessageFrame } from '../domain/wire';
-import { buildEndpointUrl, getSessionFromUrl } from '../infra/transport/endpoint';
-import { decodeEvent, decodeStateForListener } from '../infra/transport/wireDecode';
-import { kindleView, runHtml, type KindleView } from './grid';
-import './kindle.css';
-import { wholeCells } from '../domain/cellGeometry';
+import { toClientState } from '../../domain/client';
+import { TmuxOp, toTmuxCommand } from '../../domain/commands';
+import type { PaneId } from '../../domain/ids';
+import { ConnectionInfo, MessageFrame } from '../../domain/wire';
+import { buildEndpointUrl, getSessionFromUrl } from '../../infra/transport/endpoint';
+import { decodeEvent, decodeStateForListener } from '../../infra/transport/wireDecode';
+import { ereaderView, runHtml, type EreaderView } from './grid';
+import './ereader.css';
+import { wholeCells } from '../../domain/cellGeometry';
 
 /** The least time between two redraws: an e-ink refresh is slow and flashes. */
 const REDRAW_MS = 700;
 /** How long to wait before reopening a stream the server closed. */
 const RETRY_MS = 3000;
-const FONT_KEY = 'tmuxy-kindle-font';
+const FONT_KEY = 'tmuxy-ereader-font';
 const FONT_MIN = 10;
 const FONT_MAX = 32;
 
@@ -49,7 +49,7 @@ const decodeTmuxError = decodeEvent(MessageFrame, 'tmux-error');
 
 const session = getSessionFromUrl();
 let connectionId: number | null = null;
-let view: KindleView | null = null;
+let view: EreaderView | null = null;
 /** Each drawn row's markup, to repaint only the rows that changed. */
 const rowHtml: string[] = [];
 let fetching = false;
@@ -67,35 +67,35 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-const tabsBar = el('nav', 'kindle-tabs');
-const fontDown = el('button', 'kindle-font', 'A−');
-const fontUp = el('button', 'kindle-font', 'A+');
-const header = el('header', 'kindle-header');
+const tabsBar = el('nav', 'ereader-tabs');
+const fontDown = el('button', 'ereader-font', 'A−');
+const fontUp = el('button', 'ereader-font', 'A+');
+const header = el('header', 'ereader-header');
 header.append(tabsBar, fontDown, fontUp);
 
-const screen = el('div', 'kindle-screen');
-const status = el('div', 'kindle-status', 'Connecting…');
-const probe = el('span', 'kindle-probe', 'MMMMMMMMMM');
+const screen = el('div', 'ereader-screen');
+const status = el('div', 'ereader-status', 'Connecting…');
+const probe = el('span', 'ereader-probe', 'MMMMMMMMMM');
 
-const keys = el('div', 'kindle-keys');
+const keys = el('div', 'ereader-keys');
 for (const [label, key] of KEYS) {
-  const button = el('button', 'kindle-key', label);
+  const button = el('button', 'ereader-key', label);
   button.dataset.key = key;
   keys.append(button);
 }
 
-const form = el('form', 'kindle-input');
-const input = el('input', 'kindle-text');
+const form = el('form', 'ereader-input');
+const input = el('input', 'ereader-text');
 input.type = 'text';
 input.autocapitalize = 'off';
 input.autocomplete = 'off';
 input.spellcheck = false;
 input.placeholder = 'Type, then Send (Enter included)';
-const send = el('button', 'kindle-send', 'Send');
+const send = el('button', 'ereader-send', 'Send');
 send.type = 'submit';
 form.append(input, send);
 
-const footer = el('footer', 'kindle-footer');
+const footer = el('footer', 'ereader-footer');
 footer.append(keys, form, status);
 document.body.append(header, screen, probe, footer);
 
@@ -130,16 +130,16 @@ function run(op: TmuxOp): void {
     .catch((e: unknown) => setStatus(String(e)));
 }
 
-function drawTabs(next: KindleView): void {
+function drawTabs(next: EreaderView): void {
   tabsBar.textContent = '';
   for (const tab of next.tabs) {
-    const button = el('button', tab.active ? 'kindle-tab active' : 'kindle-tab', tab.label);
+    const button = el('button', tab.active ? 'ereader-tab active' : 'ereader-tab', tab.label);
     button.dataset.window = tab.id;
     tabsBar.append(button);
   }
 }
 
-function draw(next: KindleView): void {
+function draw(next: EreaderView): void {
   const tabsChanged =
     view === null ||
     view.tabs.length !== next.tabs.length ||
@@ -173,7 +173,7 @@ async function refresh(): Promise<void> {
   fetching = true;
   try {
     const state = decodeStateForListener(await command('get_initial_state'));
-    if (state) draw(kindleView(toClientState(state)));
+    if (state) draw(ereaderView(toClientState(state)));
     setStatus('');
   } catch (e) {
     setStatus(String(e));
@@ -218,7 +218,7 @@ async function sendSize(): Promise<void> {
 
 function setFont(px: number): void {
   const size = Math.min(FONT_MAX, Math.max(FONT_MIN, px));
-  document.documentElement.style.setProperty('--kindle-font', `${size}px`);
+  document.documentElement.style.setProperty('--ereader-font', `${size}px`);
   localStorage.setItem(FONT_KEY, String(size));
 }
 

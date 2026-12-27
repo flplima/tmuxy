@@ -1,6 +1,6 @@
 /* The e-ink page: black on white, no motion, targets a finger can hit. */
 :root {
-  --kindle-font: 16px;
+  --ereader-font: 16px;
 }
 
 html,
@@ -28,35 +28,35 @@ button {
   min-height: 44px;
 }
 
-.kindle-header {
+.ereader-header {
   display: flex;
   align-items: center;
   border-bottom: 2px solid #000;
 }
 
-.kindle-tabs {
+.ereader-tabs {
   flex: 1;
   display: flex;
   overflow-x: auto;
 }
 
-.kindle-tab {
+.ereader-tab {
   white-space: nowrap;
 }
 
-.kindle-tab.active {
+.ereader-tab.active {
   background: #000;
   color: #fff;
 }
 
-.kindle-screen,
-.kindle-probe {
+.ereader-screen,
+.ereader-probe {
   font-family: 'DejaVu Sans Mono', 'Droid Sans Mono', monospace;
-  font-size: var(--kindle-font);
+  font-size: var(--ereader-font);
   line-height: 1.2;
 }
 
-.kindle-screen {
+.ereader-screen {
   flex: 1;
   min-height: 0;
   margin: 0;
@@ -66,62 +66,62 @@ button {
 }
 
 /* Measures one cell of the screen's font; never seen. */
-.kindle-probe {
+.ereader-probe {
   position: absolute;
   visibility: hidden;
   white-space: pre;
 }
 
 /* One drawn row; an empty one keeps its line. */
-.kindle-screen .row {
+.ereader-screen .row {
   min-height: 1.2em;
 }
 
-.kindle-screen .b {
+.ereader-screen .b {
   font-weight: bold;
 }
 
-.kindle-screen .u {
+.ereader-screen .u {
   text-decoration: underline;
 }
 
-.kindle-screen .s {
+.ereader-screen .s {
   text-decoration: line-through;
 }
 
-.kindle-screen .u.s {
+.ereader-screen .u.s {
   text-decoration: underline line-through;
 }
 
-.kindle-screen .i {
+.ereader-screen .i {
   background: #000;
   color: #fff;
 }
 
-.kindle-screen .d {
+.ereader-screen .d {
   color: #666;
 }
 
-.kindle-footer {
+.ereader-footer {
   border-top: 2px solid #000;
   padding: 3px;
 }
 
-.kindle-keys {
+.ereader-keys {
   display: flex;
   flex-wrap: wrap;
 }
 
-.kindle-key {
+.ereader-key {
   flex: 1 0 auto;
   min-width: 52px;
 }
 
-.kindle-input {
+.ereader-input {
   display: flex;
 }
 
-.kindle-text {
+.ereader-text {
   flex: 1;
   min-width: 0;
   font: inherit;
@@ -132,6 +132,6 @@ button {
   margin: 3px;
 }
 
-.kindle-status {
+.ereader-status {
   padding: 4px 6px;
 }
