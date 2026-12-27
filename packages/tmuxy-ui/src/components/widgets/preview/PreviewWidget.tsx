@@ -5,7 +5,7 @@
  * failed read.
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { HtmlPreview } from './HtmlPreview';
 import { MarkdownPreview } from './MarkdownPreview';
 import { usePreviewSource } from './previewSource';
@@ -14,6 +14,7 @@ import { useKeyedRequest } from './useKeyedRequest';
 import { useSwallowedTyping } from '../useSwallowedTyping';
 import { WidgetMessage } from '../WidgetFrame';
 import type { WidgetProps } from '../registry';
+import { logFailure } from '../../../infra/logFailure';
 import { parsePreviewLines } from '../../../domain/preview';
 import { TmuxOp } from '../../../domain/commands';
 import './preview.css';
@@ -21,7 +22,7 @@ import { useAppSelector, useAppSend } from '../../../machines/appHooks';
 import { selectPaneHoldsKeyboard } from '../../../machines/selectors/keyboard';
 
 export function PreviewWidget({ paneId, lines }: WidgetProps) {
-  const { rev, themed } = parsePreviewLines(lines);
+  const { rev, themed, data: dataRev } = parsePreviewLines(lines);
 
   const send = useAppSend();
   const source = usePreviewSource(paneId);
@@ -29,6 +30,17 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
   const theme = usePaneTheme(usePreviewTheme(), box);
   const active = useAppSelector((ctx) => selectPaneHoldsKeyboard(ctx, paneId));
   const doc = useKeyedRequest(rev || null, source.readDocument);
+  // The page's data file, read again whenever its fingerprint changes. A read
+  // that fails keeps the last value and draws nothing over the page.
+  const hasData = dataRev !== '' && dataRev !== 'missing';
+  const data = useKeyedRequest(hasData ? dataRev : null, () =>
+    source.readData().catch((e: unknown) => {
+      logFailure('preview data', e);
+      throw e;
+    }),
+  );
+  const pageUp = useRef(false);
+  const firstDataPending = hasData && data.value === null && data.error === null && !pageUp.current;
   useSwallowedTyping(active);
   // What a form control or the page says, typed into this pane as one line
   // for `tmuxy-widget-preview`, and only while tmux finds it previewing.
@@ -41,6 +53,13 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
   if (!doc.value) {
     return <WidgetMessage>{doc.error ?? 'Loading...'}</WidgetMessage>;
   }
+  // The first page waits for the first data, so `tmuxy.data` is set before its
+  // scripts run. Once any page is up, nothing waits again: the file's later
+  // changes reach the page as messages.
+  if (doc.value.kind === 'html' && firstDataPending) {
+    return <WidgetMessage>Loading...</WidgetMessage>;
+  }
+  if (doc.value.kind === 'html') pageUp.current = true;
   return (
     <div ref={setBox} className="preview" data-preview-kind={doc.value.kind}>
       {doc.error && <div className="preview-error-banner">{doc.error}</div>}
@@ -57,6 +76,7 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
           doc={doc.value}
           theme={themed ? theme : null}
           source={source}
+          data={data.value}
           onEmit={onEmit}
         />
       )}

@@ -78,6 +78,7 @@ describe('preview widget lines', () => {
       file: 'notes.md',
       rev: '12-34',
       themed: true,
+      data: '',
     });
     expect(parsePreviewLines(['__NO_THEME__', '__FILE__:a.html', '__REV__:1']).themed).toBe(false);
   });
@@ -116,5 +117,22 @@ describe('markdown front matter', () => {
     ]) {
       expect(splitFrontMatter(text)).toEqual({ frontMatter: null, body: text });
     }
+  });
+});
+
+describe('the data line', () => {
+  it('is the text after the marker, trimmed; empty when there is none', () => {
+    expect(parsePreviewLines(['__FILE__:a.html', '__REV__:1', '__DATA__:12-34 ']).data).toBe(
+      '12-34',
+    );
+    expect(parsePreviewLines(['__DATA__:missing']).data).toBe('missing');
+    expect(parsePreviewLines(['__FILE__:a.html', '__REV__:1']).data).toBe('');
+  });
+
+  it('is the first line that starts with the marker, and never a line a page emitted', () => {
+    expect(parsePreviewLines(['__DATA__:one', '__DATA__:two']).data).toBe('one');
+    expect(parsePreviewLines(['{"emit":"__DATA__:forged"}', '__DATA__:real']).data).toBe('real');
+    expect(parsePreviewLines(['{"emit":"__DATA__:forged"}']).data).toBe('');
+    expect(parsePreviewLines(['__REV__:5', '__DATA__:d']).rev).toBe('5');
   });
 });

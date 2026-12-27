@@ -13,11 +13,17 @@
  * page paints, so the new one loads under the old one, which goes once the new
  * page is drawn: a page rewritten every second does not blink.
  *
+ * The page's data file reaches it as a message into its frame, never as a new
+ * frame: the page is composed with the data known then (`tmuxy.data`), and
+ * each later change is posted to every frame held, so the page keeps its own
+ * state. A frame that has just loaded is sent the current data again, since
+ * a message sent before the page existed is lost.
+ *
  * What the page hands to `tmuxy.emit` goes to `onEmit`, at most as often as
  * `EMIT_RATE` allows: past that an emit is dropped, here as in the bridge.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { composePage } from './previewPage';
 import {
   EMIT_RATE,
@@ -26,6 +32,7 @@ import {
   readBridgeMessage,
   type BridgeMessage,
 } from './previewBridge';
+import { dataMessage } from './previewDataBridge';
 import { markReplayedPreviewKey } from '../../../infra/dom/replayedKeys';
 import { useKeyedRequest } from './useKeyedRequest';
 import type { PreviewSource } from './previewSource';
@@ -96,6 +103,7 @@ function keyOf(value: object): number {
 interface StagedPage {
   url: string;
   token: string;
+  dataToken: string;
 }
 
 /** How long a page may take to load before it is shown as far as it got. */
@@ -137,38 +145,16 @@ function useFrameHandover(latest: StagedPage | null, frames: Map<string, HTMLIFr
   return { pages, onLoad };
 }
 
-export function HtmlPreview({
-  doc,
-  theme,
-  source,
-  onEmit,
-}: {
-  doc: PreviewDocument;
-  /** Null when opened with `--no-theme`. */
-  theme: PreviewTheme | null;
-  source: PreviewSource;
-  /** A value the page emitted, as one line of JSON. */
-  onEmit?: (json: string) => void;
-}) {
-  /** The frames on the page, by their page's token. */
-  const framesRef = useRef(new Map<string, HTMLIFrameElement>());
-  const onEmitRef = useRef(onEmit);
-  onEmitRef.current = onEmit;
-  const scrollRef = useRef({ x: 0, y: 0 });
-  const [title, setTitle] = useState('');
-  const page = useKeyedRequest(`${keyOf(doc)}:${theme ? keyOf(theme) : 0}`, async () => {
-    const channel = newBridgeChannel();
-    const url = await source.stagePage(
-      await composePage(doc.text, source.readResource, {
-        theme,
-        scroll: scrollRef.current,
-        channel,
-      }),
-    );
-    return { url, token: channel.token };
-  });
-  const { pages, onLoad } = useFrameHandover(page.value, framesRef.current);
-
+/**
+ * Reads what the page's frames post: scroll positions, titles, links, keys
+ * and emits, each signed with its frame's token.
+ */
+function useBridgeMessages(
+  framesRef: RefObject<Map<string, HTMLIFrameElement>>,
+  scrollRef: RefObject<{ x: number; y: number }>,
+  setTitle: (title: string) => void,
+  onEmitRef: RefObject<((json: string) => void) | undefined>,
+) {
   useEffect(() => {
     const takeEmit = emitBudget(EMIT_RATE.burst, EMIT_RATE.perSecond, () => performance.now());
     const onMessage = (e: MessageEvent) => {
@@ -199,7 +185,63 @@ export function HtmlPreview({
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
+  }, [framesRef, scrollRef, setTitle, onEmitRef]);
+}
+
+export function HtmlPreview({
+  doc,
+  theme,
+  source,
+  data,
+  onEmit,
+}: {
+  doc: PreviewDocument;
+  /** Null when opened with `--no-theme`. */
+  theme: PreviewTheme | null;
+  source: PreviewSource;
+  /** The page's data file as JSON text; null when it has none (yet). */
+  data: string | null;
+  /** A value the page emitted, as one line of JSON. */
+  onEmit?: (json: string) => void;
+}) {
+  /** The frames on the page, by their page's token. */
+  const framesRef = useRef(new Map<string, HTMLIFrameElement>());
+  const onEmitRef = useRef(onEmit);
+  onEmitRef.current = onEmit;
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const scrollRef = useRef({ x: 0, y: 0 });
+  const [title, setTitle] = useState('');
+  const page = useKeyedRequest(`${keyOf(doc)}:${theme ? keyOf(theme) : 0}`, async () => {
+    const channel = newBridgeChannel();
+    const url = await source.stagePage(
+      await composePage(doc.text, source.readResource, {
+        theme,
+        scroll: scrollRef.current,
+        channel,
+        data: dataRef.current,
+      }),
+    );
+    return { url, token: channel.token, dataToken: channel.dataToken };
+  });
+  const { pages, onLoad } = useFrameHandover(page.value, framesRef.current);
+  const pagesRef = useRef(pages);
+  pagesRef.current = pages;
+
+  /** The data known now, into `staged`'s frame; the bridge ignores a text it already has. */
+  const postData = useCallback((staged: StagedPage) => {
+    const json = dataRef.current;
+    if (json === null) return;
+    // The frame's origin is opaque and cannot be named.
+    framesRef.current
+      .get(staged.token)
+      ?.contentWindow?.postMessage(dataMessage(json, staged.dataToken), '*');
   }, []);
+  useEffect(() => {
+    for (const staged of pagesRef.current) postData(staged);
+  }, [data, postData]);
+
+  useBridgeMessages(framesRef, scrollRef, setTitle, onEmitRef);
 
   if (!page.value) {
     return <WidgetMessage>{page.error ?? 'Loading...'}</WidgetMessage>;
@@ -216,7 +258,10 @@ export function HtmlPreview({
       referrerPolicy="no-referrer"
       title={title || doc.name}
       src={staged.url}
-      onLoad={() => onLoad(staged)}
+      onLoad={() => {
+        postData(staged);
+        onLoad(staged);
+      }}
     />
   ));
 }

@@ -14,6 +14,11 @@ import { asciiJson } from '../../../../domain/textEscapes';
 const TOKEN = 'a1b2c3';
 const wrap = (m: unknown) => ({ tmuxyPreview: m, token: TOKEN });
 const read = (data: unknown) => readBridgeMessage(data, TOKEN);
+const channelOf = (targetOrigin = 'http://app') => ({
+  token: TOKEN,
+  targetOrigin,
+  dataToken: 'd4e5f6',
+});
 
 describe('the preview bridge', () => {
   it('reads the messages it sends', () => {
@@ -76,8 +81,10 @@ describe('the preview bridge', () => {
   });
 
   it('scrolls the page to where it was, signing for and posting to the app alone', () => {
-    const script = bridgeScript({ x: 0, y: 340 }, { token: TOKEN, targetOrigin: 'http://app' });
-    expect(script).toContain('({"x":0,"y":340},{"token":"a1b2c3","targetOrigin":"http://app"},');
+    const script = bridgeScript({ x: 0, y: 340 }, channelOf(), null);
+    expect(script).toContain(
+      '({"x":0,"y":340},{"token":"a1b2c3","targetOrigin":"http://app","dataToken":"d4e5f6"},',
+    );
   });
 
   it('leaves a copy to the page while it has something to copy, and Ctrl+C to the app otherwise', () => {
@@ -99,7 +106,7 @@ describe('the preview bridge', () => {
     expect(pageChord(chord('c', { alt: true }), true)).toBe('post');
     expect(pageChord({ ...chord('c'), ctrlKey: false, altKey: true }, true)).toBe('post');
     // The page runs it standalone, handed to the bridge.
-    const script = bridgeScript({ x: 0, y: 0 }, { token: TOKEN, targetOrigin: 'http://app' });
+    const script = bridgeScript({ x: 0, y: 0 }, channelOf(), null);
     expect(script).toContain(`chordOf:${pageChord.toString()},`);
   });
 
@@ -107,6 +114,10 @@ describe('the preview bridge', () => {
     const { token, targetOrigin } = newBridgeChannel();
     expect(token).toMatch(/^[0-9a-f]{32}$/);
     expect(newBridgeChannel().token).not.toBe(token);
+    // A second token, for data into the page only: never the signing one.
+    const { dataToken } = newBridgeChannel();
+    expect(dataToken).toMatch(/^[0-9a-f]{32}$/);
+    expect(dataToken).not.toBe(token);
     // The test document is served over http(s): the bridge posts to it alone.
     expect(targetOrigin).toBe(window.location.origin);
     const msg = { type: 'key', key: 'c', code: 'KeyC', ctrlKey: true, altKey: false };
@@ -182,13 +193,13 @@ describe('the preview bridge', () => {
     const listen = (e: MessageEvent) => posted.push(e.data);
     window.addEventListener('message', listen);
     try {
-      const channel = { token: TOKEN, targetOrigin: window.location.origin };
+      const channel = channelOf(window.location.origin);
       // The script as the page runs it: standalone, in the page's global
       // scope, whose parent is the app (here, the test's own window).
       // jsdom has no execCommand, which the bridge takes for a copy.
       vi.stubGlobal('parent', window);
       document.execCommand ??= () => false;
-      (0, eval)(bridgeScript({ x: 0, y: 0 }, channel));
+      (0, eval)(bridgeScript({ x: 0, y: 0 }, channel, null));
       const { emit } = (window as unknown as { tmuxy: { emit(value: unknown): boolean } }).tmuxy;
       expect(emit({ verdict: 'approve', note: 'é' })).toBe(true);
       expect(() => emit(undefined)).toThrow(TypeError);

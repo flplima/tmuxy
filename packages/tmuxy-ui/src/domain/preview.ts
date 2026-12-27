@@ -120,23 +120,32 @@ export interface PreviewLines {
   rev: string;
   /** `--no-theme`: the page keeps its own colours. */
   themed: boolean;
+  /**
+   * Changes whenever the page's data file does, `missing` while there is none;
+   * '' when the page has no data file.
+   */
+  data: string;
 }
 
 export function parsePreviewLines(lines: string[]): PreviewLines {
   let file = '';
   let rev = '';
   let themed = true;
+  let data: string | null = null;
   for (const line of lines) {
     if (line === PREVIEW_LINES.noTheme) themed = false;
     else if (line.startsWith(PREVIEW_LINES.file)) file = line.slice(PREVIEW_LINES.file.length);
-    else {
+    // Only a line that starts with the marker: a line a page emitted starts with `{`.
+    else if (line.startsWith(PREVIEW_LINES.data)) {
+      data ??= line.slice(PREVIEW_LINES.data.length).trim();
+    } else {
       // The rev line is rewritten in place with `\r`, so a line can carry an
       // earlier rev's leftovers before the current one.
       const at = line.lastIndexOf(PREVIEW_LINES.rev);
       if (at >= 0) rev = line.slice(at + PREVIEW_LINES.rev.length).trim();
     }
   }
-  return { file, rev, themed };
+  return { file, rev, themed, data: data ?? '' };
 }
 
 export interface MarkdownParts {

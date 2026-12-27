@@ -15,7 +15,7 @@ const THEME: PreviewTheme = {
   fontSize: '15px',
 };
 
-const CHANNEL = { token: 'test-token', targetOrigin: '*' };
+const CHANNEL = { token: 'test-token', targetOrigin: '*', dataToken: 'dt' };
 
 const text = (s: string, mime = 'text/plain'): PreviewResource => ({
   mime,

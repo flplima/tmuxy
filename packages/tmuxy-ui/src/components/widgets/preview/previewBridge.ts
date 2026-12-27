@@ -17,12 +17,16 @@
  * - **emit** — a value the page handed to `window.tmuxy.emit`, as one line of
  *   JSON, which the app types into the preview's own pane (`{"emit":…}`).
  *
+ * And one message the other way, the first from the app into a page: the
+ * page's data file, for `tmuxy.data` and `tmuxy.onData` (`previewDataBridge`).
+ *
  * The page is not trusted, and anything can post a message, so the app reads
  * each one through `readBridgeMessage` and acts on a key only when it is
  * plausible the user pressed it (see `HtmlPreview`).
  */
 
 import { asciiJson } from '../../../domain/textEscapes';
+import { installData, scriptLiteral } from './previewDataBridge';
 
 export type BridgeMessage =
   | { type: 'scroll'; x: number; y: number }
@@ -101,6 +105,7 @@ interface PageHelpers {
   ascii: typeof asciiJson;
   budgetOf: typeof emitBudget;
   emitIn: typeof installEmit;
+  dataIn: typeof installData;
 }
 
 /** How long and how often an emit may be: `EMIT_MAX_BYTES`, `EMIT_RATE`. */
@@ -115,13 +120,14 @@ interface EmitLimits {
  * `post`), false when the page emits faster than the app takes (dropped, not
  * queued); throws for a value that is not JSON, or too long. The global is
  * replaceable, like any the page may want for itself: the bridge keeps its
- * own copy. Run by the bridge before the page's scripts, so what it takes
+ * own copy. `extra` holds the rest of the global (`data`, `onData`). Run by the bridge before the page's scripts, so what it takes
  * (`JSON.stringify`, the clock) is the browser's; standalone.
  */
 function installEmit(
   post: (message: unknown) => void,
   limits: EmitLimits,
   helpers: Pick<PageHelpers, 'lineOf' | 'ascii' | 'budgetOf'>,
+  extra: object,
 ): void {
   const { lineOf, ascii, budgetOf } = helpers;
   const stringify = JSON.stringify.bind(JSON);
@@ -133,7 +139,9 @@ function installEmit(
     return true;
   };
   Object.defineProperty(window, 'tmuxy', {
-    value: Object.freeze({ emit }),
+    value: Object.freeze(
+      Object.defineProperties({ emit }, Object.getOwnPropertyDescriptors(extra)),
+    ),
     configurable: true,
     writable: true,
   });
@@ -151,19 +159,28 @@ function installEmit(
  * (whose sandboxed origin is opaque). It is `*` only where the app's origin
  * is not an http(s) one (the desktop app's own scheme), which a page's
  * `frame-src` cannot name, so no inner copy can be framed there.
+ *
+ * `dataToken` is the second one, for data messages into the page alone (see
+ * `previewDataBridge`): a page that learns it can only send data to itself.
  */
 export interface BridgeChannel {
   token: string;
   targetOrigin: string;
+  dataToken: string;
 }
 
-export function newBridgeChannel(): BridgeChannel {
+const randomToken = () => {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
-  const token = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+};
+
+export function newBridgeChannel(): BridgeChannel {
+  const token = randomToken();
+  const dataToken = randomToken();
   const { protocol, origin } = window.location;
   const targetOrigin = protocol === 'http:' || protocol === 'https:' ? origin : '*';
-  return { token, targetOrigin };
+  return { token, targetOrigin, dataToken };
 }
 
 /**
@@ -193,14 +210,15 @@ function bridge(
   channel: BridgeChannel,
   limits: EmitLimits,
   helpers: PageHelpers,
+  data: string | null,
 ) {
   // Remove our own <script> element and take what we call before any page
   // script runs, so the page can neither read the token from the DOM nor
   // replace the functions we post and listen with. `isTrusted` needs no
   // capture: it is an unforgeable own property of every event.
   document.currentScript?.remove();
-  const { chordOf, emitIn } = helpers;
-  const { token, targetOrigin } = channel;
+  const { chordOf, emitIn, dataIn } = helpers;
+  const { token, targetOrigin, dataToken } = channel;
   const postToParent = parent.postMessage.bind(parent);
   const addWin = window.addEventListener.bind(window);
   const addDoc = document.addEventListener.bind(document);
@@ -211,7 +229,8 @@ function bridge(
       'input, textarea, [contenteditable]:not([contenteditable="false"])',
     );
   const post = (message: unknown) => postToParent({ tmuxyPreview: message, token }, targetOrigin);
-  emitIn(post, limits, helpers);
+  const tmuxyData = dataIn(data, dataToken, addWin);
+  emitIn(post, limits, helpers, tmuxyData);
   const restore = () => window.scrollTo(start.x, start.y);
   addDoc('DOMContentLoaded', restore);
   addWin('load', () => {
@@ -269,11 +288,18 @@ function bridge(
   );
 }
 
-/** The `<script>` that runs `bridge`, first in the page, scrolled to `start`. */
-export function bridgeScript(start: { x: number; y: number }, channel: BridgeChannel): string {
+/**
+ * The `<script>` that runs `bridge`, first in the page, scrolled to `start`,
+ * with `data` (the data file's JSON text, if any) as `tmuxy.data`.
+ */
+export function bridgeScript(
+  start: { x: number; y: number },
+  channel: BridgeChannel,
+  data: string | null,
+): string {
   const limits = { maxBytes: EMIT_MAX_BYTES, ...EMIT_RATE };
-  const helpers = `{chordOf:${pageChord.toString()},lineOf:${emitLine.toString()},ascii:${asciiJson.toString()},budgetOf:${emitBudget.toString()},emitIn:${installEmit.toString()}}`;
-  return `(${bridge.toString()})(${JSON.stringify(start)},${JSON.stringify(channel)},${JSON.stringify(limits)},${helpers});`;
+  const helpers = `{chordOf:${pageChord.toString()},lineOf:${emitLine.toString()},ascii:${asciiJson.toString()},budgetOf:${emitBudget.toString()},emitIn:${installEmit.toString()},dataIn:${installData.toString()}}`;
+  return `(${bridge.toString()})(${JSON.stringify(start)},${JSON.stringify(channel)},${JSON.stringify(limits)},${helpers},${data === null ? 'null' : scriptLiteral(data)});`;
 }
 
 const MODIFIERS = new Set(['Control', 'Alt', 'Shift', 'Meta']);
