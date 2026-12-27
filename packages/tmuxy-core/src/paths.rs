@@ -423,6 +423,7 @@ pub const FILES: &[File] = &[
     PLUGINS_STATE,
     SESSIONS,
     PUSH,
+    PREVIEW_MESSAGES,
 ];
 
 /// The three directories, resolved, and the home the user's `~/.tmux.conf`
@@ -576,6 +577,9 @@ impl Layout {
         })
     }
 }
+
+mod preview_state;
+pub use preview_state::PREVIEW_MESSAGES;
 
 #[cfg(test)]
 mod tests;

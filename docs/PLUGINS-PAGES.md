@@ -34,3 +34,29 @@ handler treats it as data from an untrusted source: parse it, never run it.
 the page emits faster than 20 at once then 10 a second (that one is
 dropped), and throws for a value JSON cannot hold or longer than 16 KiB as
 JSON; [PLUGIN-API-PAGES.md](PLUGIN-API-PAGES.md#preview-pages) has the contract.
+
+## Methods
+
+`tmuxy.emit` is a line with no name, no schema and no answer. For one named
+thing an agent may ask of the page's plugin, the plugin declares a method:
+a `[[methods]]` entry naming the page, the method, its arguments by type
+and the command that does it (the keys are in
+[PLUGIN-API-PAGES.md](PLUGIN-API-PAGES.md#page-methods)). A method is a
+program the plugin ships, like an action's, run once per call: it reads the
+arguments as one line of JSON on stdin, changes what it must (usually the
+page's data file, which `TMUXY_PAGE_DATA` names, so the page updates with no
+reload) and prints its answer on stdout.
+
+An agent, or a script, lists a pane's methods with `tmuxy pane call <pane>
+--list` and calls one with `tmuxy pane call <pane> <method> '<json>'`. The
+arguments are checked against the declaration before the command starts, and
+a refused call runs nothing and says which argument is wrong or which methods
+the page has. One call runs at a time per pane, with a deadline of 10 seconds
+(`--for` changes it) past which the command and what it started are killed.
+It needs only the tmux server, no client attached. Writing the data file by
+renaming a new one over it keeps a page that reads it from seeing half a
+write.
+
+`tests/fixtures/plugins/e2e-methods` is a plugin with one page, its data file
+and methods that rewrite it, fail, or never end.
+

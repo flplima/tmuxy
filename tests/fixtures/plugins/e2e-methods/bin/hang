@@ -1,0 +1,6 @@
+#!/bin/sh
+# Never ends, and starts a child that does not either: the call's deadline has
+# to kill both. The child's pid is left in the state dir.
+sleep 300 &
+echo $! >"$TMUXY_PLUGIN_STATE_DIR/hang.pid"
+wait

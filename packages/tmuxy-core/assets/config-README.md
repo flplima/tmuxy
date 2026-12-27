@@ -51,6 +51,7 @@ machine (`--json` for a script).
 | `ui-explain.json` | state | tmuxy | no | no | The last run of every `exec` item, for `tmuxy ui explain`. |
 | `config-reload` | state | tmuxy | no | no | Touched by `tmuxy config reload`; the app re-sources the chain when it changes. |
 | `plugins/` | state | tmuxy | no | no | Plugin checkouts (`<name>@<commit>/`), each plugin's log and state, launch tokens. |
+| `preview-messages/` | state | tmuxy | no | no | A preview pane's message log (`tmuxy pane listen`), and the lock a method call (`tmuxy pane call`) holds. |
 | `sessions/` | state | tmuxy | no | no | Session snapshots, one directory per tmux socket; a restart restores the latest. |
 | `push/` | state | tmuxy | no | no | The web server's push key and the devices subscribed to its notifications. |
 

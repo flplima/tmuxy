@@ -1,0 +1,12 @@
+#!/bin/sh
+# Rewrites the page's data file with the call's arguments (one line of JSON on
+# stdin) and answers with them. It leaves a line in the state dir for each
+# run, so a test can tell it ran.
+IFS= read -r args
+[ -n "${TMUXY_PAGE_DATA:-}" ] || { echo "the page has no data file" >&2; exit 1; }
+mkdir -p "${TMUXY_PAGE_DATA%/*}"
+printf '{"last":%s}\n' "$args" >"$TMUXY_PAGE_DATA.tmp"
+mv "$TMUXY_PAGE_DATA.tmp" "$TMUXY_PAGE_DATA"
+printf '%s\n' "$args" >>"$TMUXY_PLUGIN_STATE_DIR/ran"
+printf '{"renamed":%s}\n' "$args"
+echo "wrote $TMUXY_PAGE_DATA" >&2

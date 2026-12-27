@@ -15,6 +15,8 @@
 
 mod agents;
 mod ask_cli;
+#[cfg(feature = "native")]
+mod call_cli;
 mod capture_cli;
 mod cli_json;
 mod config_cli;
@@ -91,6 +93,11 @@ pub enum Verb {
     /// `tmuxy pane ask`, which resolves the target and the caller.
     #[command(hide = true)]
     Ask(ask_cli::AskArgs),
+    /// Run a method a plugin declares for the page a pane shows, and print
+    /// its answer. Backs `tmuxy pane call`, which resolves the pane.
+    #[cfg(feature = "native")]
+    #[command(hide = true)]
+    Call(call_cli::CallArgs),
     /// Ask the desktop app to reconnect to another tmux server. Backs
     /// `tmuxy connect <socket>`.
     #[cfg(feature = "native")]
@@ -219,6 +226,8 @@ pub async fn run(verb: Verb) {
         Verb::Send(args) => send_cli::run(args).await,
         Verb::SendQueue(args) => send_cli::run_queue(args).await,
         Verb::Ask(args) => ask_cli::run(args).await,
+        #[cfg(feature = "native")]
+        Verb::Call(args) => call_cli::run(args).await,
         #[cfg(feature = "native")]
         Verb::Connect(args) => connect_cli::run(args),
         #[cfg(feature = "native")]

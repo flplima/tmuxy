@@ -300,6 +300,10 @@ cmd_pane() {
       JSON_OUT="$JSON_OUT" exec bash "$SCRIPTS_DIR/ask" "$@"
       ;;
 
+    call)
+      JSON_OUT="$JSON_OUT" exec bash "$SCRIPTS_DIR/call" "$@"
+      ;;
+
     queue)
       local args=()
       while [ $# -gt 0 ]; do

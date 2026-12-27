@@ -1,0 +1,11 @@
+<!doctype html>
+<title>Board</title>
+<h1 id="mark">board-page-ok</h1>
+<p id="data"></p>
+<script>
+  const show = (value) => {
+    document.getElementById('data').textContent = 'data: ' + JSON.stringify(value);
+  };
+  show(tmuxy.data);
+  tmuxy.onData(show);
+</script>

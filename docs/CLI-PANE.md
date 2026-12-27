@@ -23,6 +23,7 @@ Commands:
   send          Send keys to pane <keys...>
   report        Write this pane's report <text|->, or read one [-t target]
   ask           Ask the person a question <question> [--choice T]... [--text]
+  call          Run a method of a plugin's page <pane> <method> ['<json>'] [--for 10s]
   queue         Sends waiting for a busy pane [-t target] [--retract id]
   state         Declare what the pane is doing <state> [target]
   restore-cmd   Say how to bring the pane back after a restore '<command>' [%id]
@@ -254,6 +255,42 @@ Examples:
   tmuxy pane ask "Deploy to production?" --choice deploy --choice cancel
   [ "$(tmuxy pane ask 'Delete the old builds?')" = Yes ] && rm -rf old-builds
   branch=$(tmuxy pane ask "Branch name?" --text --for 10m)
+```
+
+### `tmuxy pane call`
+
+```text
+Usage: tmuxy pane call <pane> <method> ['<json>'] [--for DURATION] [--json]
+       tmuxy pane call <pane> --list [--json]
+
+Run a method a plugin declares ([[methods]] in its manifest) for the page a
+pane shows (tmuxy open page.html). The arguments are one JSON object, checked
+against what the method declares before anything runs, and reach the command
+as one line on stdin; its stdout is the answer and is printed as it is. Its
+stderr goes to stderr. One call runs at a time per pane. Only the tmux server
+is needed, not a client. No question is asked: the plugin's commands were
+accepted when it was installed.
+
+<pane> is a pane id or a label. The arguments default to {}.
+
+Options:
+  --list            The page's methods, one per line: name, title, arguments
+                    (--json: an array).
+  --for DURATION    How long the call may take, waiting for its turn
+                    included (30s, 10m). Default: 10s. Past it the command
+                    and what it started are killed.
+  --json            {"ok":true,"output":"..."}; a failure is
+                    {"ok":false,"error":"...","code":N}, with "status" and
+                    "output" when the command ran.
+
+Exit status: 0 the command exited 0; 1 it exited with another status, timed
+out or did not start; 2 bad usage: arguments that are not a JSON object or
+fail the check, a method the page does not have, a bad --for; 3 no such pane,
+or a pane that shows no page with methods. Nothing runs for 2 and 3.
+
+Examples:
+  tmuxy pane call board rename '{"name":"Roadmap"}'
+  tmuxy pane call %4 --list --json
 ```
 
 ### `tmuxy pane queue`

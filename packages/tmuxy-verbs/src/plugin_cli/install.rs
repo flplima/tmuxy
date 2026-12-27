@@ -100,7 +100,8 @@ pub(super) fn admissible(
         .iter()
         .map(|a| &a.command)
         .chain(m.cli.iter().map(|c| &c.command))
-        .chain(m.guards.iter().map(|g| &g.command));
+        .chain(m.guards.iter().map(|g| &g.command))
+        .chain(m.methods.iter().map(|x| &x.command));
     for command in commands {
         registry::resolve_command(root, command)?;
     }
@@ -174,7 +175,8 @@ fn intact_checkout(checkout: &Path, source: &RepoSource, name: &str) -> Result<(
         .actions
         .iter()
         .map(|a| &a.command)
-        .chain(manifest.cli.iter().map(|c| &c.command));
+        .chain(manifest.cli.iter().map(|c| &c.command))
+        .chain(manifest.methods.iter().map(|x| &x.command));
     for command in commands {
         registry::resolve_command(&root, command).map_err(|e| e.to_string())?;
     }

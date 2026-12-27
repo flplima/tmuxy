@@ -216,6 +216,12 @@ back to the default theme.
 A `[[guards]]` entry lets a plugin object before a pane or a tab closes:
 [PLUGINS-GUARDS.md](PLUGINS-GUARDS.md).
 
+## Page methods
+
+A `[[methods]]` entry names one thing an agent may ask of a plugin's page,
+with the arguments it takes, and the command that does it:
+[PLUGINS-PAGES.md](PLUGINS-PAGES.md#methods).
+
 ## Where things live
 
 | What | Where |
