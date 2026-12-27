@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 
 use super::invoke::{context_value, plugin_env, Context, Trigger};
-use super::manifest::resolve_page;
+use super::manifest::{data_problem, resolve_page};
 use super::registry::{resolve_command, Installed, Registry};
 use crate::paths::Layout;
 use crate::session::ConfigProblem;
@@ -130,6 +130,53 @@ fn run_in(
 /// The program that previews a page (`tmuxy open`).
 const PREVIEW_WIDGET: &str = "tmuxy-widget-preview";
 
+/// Where a `page` panel's data file `file` is, in the plugin's state dir
+/// `state`. The state dir and the folders `file` names are made, owner-only,
+/// so the plugin can write the file later: it need not be there yet. Each
+/// folder on the way is resolved before the next is made, and one that leads
+/// out of the state dir stops the start.
+fn data_file(state: &std::path::Path, file: &str) -> Result<PathBuf, String> {
+    if let Some(why) = data_problem(file) {
+        return Err(format!("data: {why}"));
+    }
+    super::private_dir(state).map_err(|e| e.to_string())?;
+    let resolve = |dir: &std::path::Path| {
+        dir.canonicalize()
+            .map_err(|e| format!("resolving {}: {e}", dir.display()))
+    };
+    let root = resolve(state)?;
+    let file = std::path::Path::new(file);
+    let mut folder = root.clone();
+    for name in file.parent().into_iter().flat_map(|p| p.components()) {
+        let next = folder.join(name);
+        if std::fs::symlink_metadata(&next).is_err() {
+            new_private_dir(&next)?;
+        }
+        folder = resolve(&next)?;
+        if !folder.starts_with(&root) || !folder.is_dir() {
+            return Err(format!(
+                "data {:?} leads out of the plugin's state dir, to {}",
+                file.display(),
+                folder.display()
+            ));
+        }
+    }
+    Ok(folder.join(file.file_name().unwrap_or_default()))
+}
+
+/// One new directory, owner-only; its parent is there.
+fn new_private_dir(dir: &std::path::Path) -> Result<(), String> {
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder
+        .create(dir)
+        .map_err(|e| format!("creating {}: {e}", dir.display()))
+}
+
 /// How the plugin panel `id` starts in its own pane (`tmuxy ui panel-run`,
 /// docs/PLUGINS-UI.md): a `pane` panel's argv as [`plugin_run`] resolves
 /// it, a `page` panel's file in the preview widget. Read from the plugin's
@@ -149,12 +196,15 @@ pub fn panel_start(dirs: &Layout, id: &str) -> Result<PluginRun, String> {
         (View::Pane, Some(argv), _) => run_in(dirs, plugin, id, argv).map_err(|e| e.to_string())?,
         (View::Page, _, Some(file)) => {
             let page = resolve_page(&plugin.root, file)?;
+            let mut argv = vec![dirs.scripts().join(PREVIEW_WIDGET).display().to_string()];
+            if let Some(data) = &def.data {
+                let data = data_file(&dirs.plugin_state(&plugin.name), data)?;
+                argv.extend(["--data".to_string(), data.display().to_string()]);
+            }
+            argv.push(page.display().to_string());
             PluginRun {
                 cwd: plugin.root.clone(),
-                argv: vec![
-                    dirs.scripts().join(PREVIEW_WIDGET).display().to_string(),
-                    page.display().to_string(),
-                ],
+                argv,
                 env: Vec::new(),
             }
         }

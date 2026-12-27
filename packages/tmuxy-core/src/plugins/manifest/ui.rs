@@ -56,6 +56,8 @@ pub struct UiPage {
     pub from: String,
     pub item: String,
     pub page: String,
+    /// The file the page takes its data from, inside the plugin's state dir.
+    pub data: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -153,6 +155,7 @@ fn item_problems(
                     problem(why);
                 }
             }
+            _ if def.data.is_some() => problem(DATA_IS_A_PAGE_PANELS.into()),
             _ => {}
         }
         if let Some(why) = def.exec.as_deref().and_then(command_problem) {
@@ -170,39 +173,66 @@ fn item_problems(
     problems
 }
 
+const DATA_IS_A_PAGE_PANELS: &str = "`data` is a `page` panel's key";
+
 /// What a plugin's panel lacks: a `list` and a `pane` run an `exec` of the
-/// plugin (a plugin opens no bare shell), a `page` is an HTML file inside it.
+/// plugin (a plugin opens no bare shell), a `page` is an HTML file inside it,
+/// and only a `page` takes a `data` file.
 fn panel_problem(def: &ItemDef) -> Option<String> {
     match def.panel_view() {
         View::Builtin => Some("only tmuxy's own panels are `builtin`".into()),
         View::List | View::Pane if def.exec.is_none() => {
             Some("a plugin's `list` or `pane` panel runs its `exec`".into())
         }
-        View::List | View::Pane => None,
+        View::List | View::Pane => def.data.as_ref().map(|_| DATA_IS_A_PAGE_PANELS.into()),
         View::Page => match def.page.as_deref() {
             None => Some("a `page` panel names its `page` file".into()),
-            Some(file) => page_problem(file).map(|why| format!("page: {why}")),
+            Some(file) => page_problem(file)
+                .map(|why| format!("page: {why}"))
+                .or_else(|| Some(format!("data: {}", data_problem(def.data.as_deref()?)?))),
         },
     }
 }
 
+/// Whether `file` is made of plain names only: not absolute, no `..` or `.`.
+fn plain(file: &str) -> bool {
+    !file.is_empty()
+        && Path::new(file)
+            .components()
+            .all(|c| matches!(c, std::path::Component::Normal(_)))
+}
+
+/// Whether `file` ends in one of `extensions`, in any case.
+fn ends_in(file: &str, extensions: &[&str]) -> bool {
+    Path::new(file)
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| extensions.iter().any(|x| e.eq_ignore_ascii_case(x)))
+}
+
 /// What is wrong with a plugin page's path, before the file is looked at.
 fn page_problem(file: &str) -> Option<String> {
-    let path = Path::new(file);
-    let inside = !file.is_empty()
-        && path
-            .components()
-            .all(|c| matches!(c, std::path::Component::Normal(_)));
-    if !inside {
+    if !plain(file) {
         return Some(format!(
             "{file:?} must be a path inside the plugin (e.g. \"pages/view.html\"): not absolute, no `..` or `.`"
         ));
     }
-    let html = path
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("html") || e.eq_ignore_ascii_case("htm"));
-    (!html).then(|| format!("{file:?} is not an .html file"))
+    (!ends_in(file, &["html", "htm"])).then(|| format!("{file:?} is not an .html file"))
+}
+
+/// What is wrong with the path of a page's data file, before the state dir
+/// is looked at: it is a `.json` file inside the plugin's state dir, by
+/// plain names, none of them hidden.
+pub fn data_problem(file: &str) -> Option<String> {
+    let hidden = Path::new(file)
+        .components()
+        .any(|c| c.as_os_str().to_string_lossy().starts_with('.'));
+    if !plain(file) || hidden {
+        return Some(format!(
+            "{file:?} must be a path inside the plugin's state dir (e.g. \"board.json\"): not absolute, no `..` or `.`, no hidden name"
+        ));
+    }
+    (!ends_in(file, &["json"])).then(|| format!("{file:?} is not a .json file"))
 }
 
 /// The page `file` of the plugin at `root`: a regular file whose real path
@@ -390,6 +420,7 @@ impl Manifest {
                         from: from.clone(),
                         item: id.clone(),
                         page,
+                        data: def.data.clone(),
                     })
                 })
             })

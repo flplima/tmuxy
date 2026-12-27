@@ -473,4 +473,16 @@ fn the_gate_lists_a_plugin_panel_and_shows_it_changed() {
         update.contains("+ ui page devtools.site (ui): pages/site.html"),
         "{update}"
     );
+
+    // A page's data file is shown beside it, and naming one is a change.
+    let with_data = parsed(&panels("[\"bin/top\"]").replacen(
+        "page = \"pages/site.html\"\n",
+        "page = \"pages/site.html\"\ndata = \"live/site.json\"\n",
+        1,
+    ));
+    let shown = "devtools.site (ui): pages/site.html, data from live/site.json in its state dir";
+    let text = gate::render(&subject(&with_data, None), false);
+    assert!(text.contains(&format!("  ui pages  {shown}")), "{text}");
+    let update = gate::render(&subject(&with_data, Some((&m, None))), false);
+    assert!(update.contains(&format!("~ ui page {shown}")), "{update}");
 }

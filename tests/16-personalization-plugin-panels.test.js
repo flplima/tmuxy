@@ -4,7 +4,9 @@
  * plugin install --path`, adds two panels to the right sidebar. Picking the
  * `pane` panel shows its program's output in the column, run in the
  * plugin's directory with its environment; picking the `page` panel shows
- * its file in the preview's frame. Removing the plugin takes both out of the
+ * its file in the preview's frame, and the page shows what the plugin's own
+ * command writes to its data file, in the plugin's state dir, with no
+ * reload. Removing the plugin takes both out of the
  * switcher, and the column goes back to the shell. A server with scratch
  * config, data and state dirs of its own is what makes the files safe to
  * write; its panes are pointed at them, as a lone server's are.
@@ -54,6 +56,22 @@ const rightTerminal = (page) =>
       r.bottom <= c.bottom + 0.5;
     return inside ? { paneId: term.getAttribute('data-pane-id'), text: term.textContent } : null;
   });
+
+/**
+ * What the plugin's page shows of its data, where the user reads it: the
+ * line's text when it is drawn inside the frame, and the page's own mark,
+ * new at every load. Null while there is no such line.
+ */
+const dataLine = (page) =>
+  previewFrame(page)
+    ?.evaluate(() => {
+      const r = document.getElementById('data').getBoundingClientRect();
+      const drawn = r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+      return drawn
+        ? { text: document.getElementById('data').textContent, loaded: window.loaded }
+        : null;
+    })
+    .catch(() => null) ?? null;
 
 /** Whether the preview frame is drawn inside the right column. */
 const frameInColumn = (page) =>
@@ -145,6 +163,24 @@ describeE2E("Scenario 31e: a plugin's pane and page panels", {}, (ctx) => {
     const watched = await stopWatching();
     expect(watched.frames).toBeGreaterThan(0);
     expect(watched.seen).toEqual({ __TMUXY_: [] });
+
+    // The page's data file is in the plugin's state dir. It is not there
+    // yet. The plugin's own command writes it, twice: the page shows each
+    // value, and it is the same page, never loaded again.
+    let line = null;
+    const showsData = (text) =>
+      waitUntil(async () => (line = await dataLine(page))?.text === text, {
+        what: `the plugin's page to show "${text}"`,
+        saw: () => JSON.stringify(line),
+        deadline: 20000,
+      });
+    await showsData('data: undefined');
+    const { loaded } = line;
+    tmuxyCli('plugin', 'e2e-panels-data', '7');
+    await showsData('data: {"done":7}');
+    tmuxyCli('plugin', 'e2e-panels-data', '8');
+    await showsData('data: {"done":8}');
+    expect(line.loaded).toBe(loaded);
 
     await page.click(tab('e2e-panels.top'));
     await waitForCondition(

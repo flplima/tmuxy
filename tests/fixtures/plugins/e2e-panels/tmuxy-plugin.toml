@@ -1,5 +1,6 @@
 # A plugin for the E2E suite (tests/16-personalization-plugin-panels.test.js):
-# a `pane` panel and a `page` panel in the right sidebar, from [ui].
+# a `pane` panel and a `page` panel in the right sidebar, from [ui], and a
+# verb that writes the page's data file.
 [plugin]
 api = 1
 name = "e2e-panels"
@@ -17,6 +18,12 @@ kind = "panel"
 view = "page"
 title = "Site"
 page = "pages/site.html"
+data = "live/site.json"
 
 [ui.areas."sidebar.right"]
 add = ["e2e-panels.top", "e2e-panels.site"]
+
+[[cli]]
+verb = "e2e-panels-data"
+description = "Write the site page's data file: {\"done\": <n>}"
+command = ["bin/data"]

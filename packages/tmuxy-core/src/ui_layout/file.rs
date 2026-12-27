@@ -121,6 +121,11 @@ pub struct ItemDef {
     /// For `view = "page"`: an HTML file, opened in the preview sandbox.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<String>,
+    /// For a plugin's `page` panel: the JSON file its page takes its data
+    /// from, a path inside the plugin's state dir. Not for `ui.toml`: a page
+    /// of your own reads `<page>.data.json` beside it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<String>,
 }
 
 impl ItemDef {
@@ -157,6 +162,7 @@ pub const ITEM_KEYS: &[(&str, &[Kind])] = &[
     ("items", &[Kind::Submenu]),
     ("view", &[Kind::Panel]),
     ("page", &[Kind::Panel]),
+    ("data", &[Kind::Panel]),
 ];
 
 /// The kinds `key` means something for; `None` for a key items do not have.

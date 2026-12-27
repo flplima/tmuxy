@@ -1,0 +1,5 @@
+#!/bin/sh
+# Writes the page panel's data file, where the manifest's `data` key says it
+# is: in the plugin's state dir, as a plugin's own command does.
+mkdir -p "$TMUXY_PLUGIN_STATE_DIR/live"
+printf '{"done":%s}\n' "$1" >"$TMUXY_PLUGIN_STATE_DIR/live/site.json"
