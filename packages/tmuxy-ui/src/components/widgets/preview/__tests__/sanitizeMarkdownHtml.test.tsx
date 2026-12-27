@@ -13,6 +13,8 @@ const stubSource: PreviewSource = {
   readDocument: () => Promise.resolve({ name: 'doc.md', kind: 'markdown', text: '', net: false }),
   readResource: () => Promise.resolve({ mime: 'image/png', data: '' }),
   readData: () => Promise.reject(new Error('no data')),
+  readMethods: () => Promise.resolve([]),
+  callMethod: () => Promise.resolve(),
   stagePage: () => Promise.resolve(''),
 };
 

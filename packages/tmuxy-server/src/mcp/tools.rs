@@ -8,10 +8,12 @@ use std::sync::Arc;
 use std::time::Duration;
 use tmuxy_core::CommandError;
 
+mod methods;
 mod open;
 mod read;
 mod schemas;
 
+use methods::{pane_call, pane_methods, CallArgs, MethodsArgs};
 #[cfg(test)]
 pub(super) use open::{
     float_spec, kill_refusal, preview_path, split_command, tab_command, FloatPosition,
@@ -94,6 +96,16 @@ pub(super) const TOOLS: &[Tool] = &[
         schema: pane_wait_for_schema,
     },
     Tool {
+        name: "pane_methods",
+        title: "List a page's methods",
+        description: "The methods the page a pane shows declares in its plugin's manifest: \
+                      each one's name, title and arguments (name, type, whether optional). \
+                      Empty for a pane that shows no such page. Call one with pane_call.",
+        changes: false,
+        destructive: false,
+        schema: pane_methods_schema,
+    },
+    Tool {
         name: "pane_split",
         title: "Split a pane",
         description: "Split a pane (the focused one by default) to the right or below, \
@@ -114,6 +126,19 @@ pub(super) const TOOLS: &[Tool] = &[
         changes: true,
         destructive: false,
         schema: pane_send_keys_schema,
+    },
+    Tool {
+        name: "pane_call",
+        title: "Call a page's method",
+        description: "Run one of the methods pane_methods lists for the page a pane shows, \
+                      with `args` (a JSON object) checked against what the method declares. \
+                      Answers its exit status, its output (stdout) and stderr, once it ends or \
+                      `timeout_seconds` (default 10, at most 600) passes. A method is a program \
+                      the user accepted when they installed the plugin: nothing is asked. The \
+                      page is then told to look at its data file.",
+        changes: true,
+        destructive: false,
+        schema: pane_call_schema,
     },
     Tool {
         name: "pane_float",
@@ -191,6 +216,8 @@ pub(super) enum ParsedCall {
     TabList,
     PaneCapture(CaptureArgs),
     PaneWaitFor(WaitArgs),
+    PaneMethods(MethodsArgs),
+    PaneCall(CallArgs),
     PaneSplit(SplitArgs),
     PaneSendKeys(SendArgs),
     PaneFloat(FloatArgs),
@@ -212,6 +239,8 @@ pub(super) fn parse(name: &str, arguments: &Value) -> Result<ParsedCall, String>
         }
         "pane_capture" => Ok(ParsedCall::PaneCapture(args(arguments)?)),
         "pane_wait_for" => Ok(ParsedCall::PaneWaitFor(args(arguments)?)),
+        "pane_methods" => Ok(ParsedCall::PaneMethods(args(arguments)?)),
+        "pane_call" => Ok(ParsedCall::PaneCall(args(arguments)?)),
         "pane_split" => Ok(ParsedCall::PaneSplit(args(arguments)?)),
         "pane_send_keys" => Ok(ParsedCall::PaneSendKeys(args(arguments)?)),
         "pane_float" => Ok(ParsedCall::PaneFloat(args(arguments)?)),
@@ -249,6 +278,8 @@ async fn exec(parsed: ParsedCall, tmux: &Tmux, caller: &Caller) -> Result<Value,
         ParsedCall::TabList => Ok(json!({ "tabs": tmux.tabs().await? })),
         ParsedCall::PaneCapture(a) => pane_capture(tmux, a).await,
         ParsedCall::PaneWaitFor(a) => pane_wait_for(tmux, a).await,
+        ParsedCall::PaneMethods(a) => pane_methods(tmux, a).await,
+        ParsedCall::PaneCall(a) => pane_call(tmux, a).await,
         ParsedCall::PaneSplit(a) => pane_split(tmux, a).await,
         ParsedCall::PaneSendKeys(a) => pane_send_keys(tmux, caller, a).await,
         ParsedCall::PaneFloat(a) => pane_float(tmux, a).await,

@@ -215,6 +215,7 @@ fn every_schema_property_is_accepted_by_its_tool_parser() {
                     "integer" => json!(1),
                     "boolean" => json!(true),
                     "array" => json!(["Enter"]),
+                    "object" => json!({ "name": "sample" }),
                     other => panic!("unexpected type {other} on {name}.{key}"),
                 }
             };

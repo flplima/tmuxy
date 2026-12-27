@@ -289,6 +289,43 @@ describe('tmuxy open --data', () => {
     60000,
   );
 
+  /**
+   * The host types one empty line after a page's method ended, to have the
+   * preview look at its files now (`preview::nudge_commands`). The harness
+   * cannot show it looks sooner than its next second without a limit on how
+   * fast this machine is, so this holds what it can: the line is not an
+   * input (a listener sees nothing, the page keeps its revision), and the
+   * data written is shown.
+   */
+  test(
+    'an empty line is not an input: the data written is shown and nothing is received',
+    () =>
+      inFolder(async (dir) => {
+        const data = path.join(dir, 'state.json');
+        fs.writeFileSync(data, '{"a":1}\n');
+        const preview = startPreview(dir, path.join(dir, 'report.html'), '%5', undefined, [
+          '--data',
+          data,
+        ]);
+        try {
+          const first = await preview.waitForFrame('a first frame', (f) => dataLine(f));
+          fs.writeFileSync(data, '{"a":2}\n');
+          preview.type('');
+          const second = await preview.waitForFrame(
+            'a frame with the data written',
+            (f) => dataLine(f) && dataLine(f) !== dataLine(first),
+          );
+          expect(revLine(second)).toBe(revLine(first));
+          preview.type('{"after":true}');
+          await waitFor('the line after the empty one', () => preview.received().length > 0);
+          expect(preview.received()).toEqual(['{"after":true}']);
+        } finally {
+          await preview.stop();
+        }
+      }),
+    60000,
+  );
+
   test(
     'a pane of 6 rows keeps the marker lines, the data line among them, past the lines it receives',
     () =>

@@ -19,6 +19,8 @@ function countingSource(composed: string[] = pagesComposed): PreviewSource {
     readDocument: () => Promise.reject(new Error('not read here')),
     readResource: () => Promise.reject(new Error('no resources')),
     readData: () => Promise.reject(new Error('not read here')),
+    readMethods: () => Promise.resolve([]),
+    callMethod: () => Promise.resolve(),
     stagePage: (html) => {
       composed.push(html);
       return Promise.resolve(`about:blank#${++staged}`);

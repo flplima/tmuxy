@@ -1,4 +1,7 @@
 {
+  "call_page_method": [
+    null
+  ],
   "close_own_tmux_offer": [
     null
   ],
@@ -439,6 +442,21 @@
       "sessions": 3
     },
     null
+  ],
+  "pane_methods": [
+    [
+      {
+        "args": [
+          {
+            "name": "name",
+            "optional": false,
+            "type": "string"
+          }
+        ],
+        "name": "rename",
+        "title": "Rename"
+      }
+    ]
   ],
   "prepare_plugin_action": [
     {

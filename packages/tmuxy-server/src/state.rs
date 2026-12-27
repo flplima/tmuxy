@@ -266,6 +266,8 @@ pub struct AppState {
     pub live_streams: AtomicU64,
 
     pub preview_pages: Arc<tmuxy_core::preview::PreviewPages>,
+    /// The MCP endpoint's page-method calls, per pane, in flight.
+    pub method_calls: tmuxy_core::preview::CallSlots,
     pub paste_images: tmuxy_core::paste_image::PasteImages,
 
     /// Whether a session this server creates is rebuilt from its snapshot
@@ -301,6 +303,7 @@ impl Default for AppState {
             shutdown: CancellationToken::new(),
             live_streams: AtomicU64::new(0),
             preview_pages: Arc::default(),
+            method_calls: tmuxy_core::preview::CallSlots::default(),
             paste_images: tmuxy_core::paste_image::PasteImages::default(),
             restore: true,
             session_create_lock: Mutex::new(()),

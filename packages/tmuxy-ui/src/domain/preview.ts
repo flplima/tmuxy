@@ -119,6 +119,22 @@ export interface PreviewView {
 export const PreviewData = Schema.Struct({ json: Schema.String });
 export type PreviewData = Schema.Schema.Type<typeof PreviewData>;
 
+/** One argument a page's method takes (`[[methods]]` in the plugin's manifest). */
+export const PageMethodArg = Schema.Struct({
+  name: Schema.String,
+  type: Schema.String,
+  optional: Schema.Boolean,
+});
+export type PageMethodArg = Schema.Schema.Type<typeof PageMethodArg>;
+
+/** `pane_methods`: a method the page a pane shows declares. */
+export const PageMethod = Schema.Struct({
+  name: Schema.String,
+  title: Schema.NullOr(Schema.String),
+  args: Schema.Array(PageMethodArg),
+});
+export type PageMethod = Schema.Schema.Type<typeof PageMethod>;
+
 /** The widget's content lines, as `tmuxy-widget-preview` prints them. */
 export interface PreviewLines {
   /** The file's name, before the document has been read. */

@@ -53,7 +53,11 @@ arguments are checked against the declaration before the command starts, and
 a refused call runs nothing and says which argument is wrong or which methods
 the page has. One call runs at a time per pane, with a deadline of 10 seconds
 (`--for` changes it) past which the command and what it started are killed.
-It needs only the tmux server, no client attached. Writing the data file by
+It needs only the tmux server, no client attached. The MCP tools
+`pane_methods` and `pane_call` do the same for an agent, and the app has two
+host commands for them (the page's own `tmuxy.call` comes next). When a
+method's command has run, whatever its status, the page is told to look at
+its data file at once, without waiting for the preview's next second. Writing the data file by
 renaming a new one over it keeps a page that reads it from seeing half a
 write.
 

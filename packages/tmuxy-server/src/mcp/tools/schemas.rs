@@ -1,5 +1,6 @@
 use serde_json::{json, Value};
 
+use super::methods::METHOD_MAX;
 use super::open::SEND_MAX;
 use super::read::{MAX_SCROLLBACK, WAIT_MAX};
 
@@ -147,6 +148,39 @@ pub(super) fn pane_kill_schema() -> Value {
             },
         },
         "required": ["pane"],
+        "additionalProperties": false,
+    })
+}
+
+const METHOD_PANE: &str =
+    "A pane id (%3), or a pane's label or title: the pane showing a plugin's \
+                           page.";
+
+pub(super) fn pane_methods_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": { "pane": pane_property(METHOD_PANE) },
+        "required": ["pane"],
+        "additionalProperties": false,
+    })
+}
+
+pub(super) fn pane_call_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "pane": pane_property(METHOD_PANE),
+            "method": { "type": "string", "description": "The method's name, as pane_methods lists it." },
+            "args": {
+                "type": "object",
+                "description": "The method's arguments, by name, as pane_methods lists them (64 KiB as text at most). Default: none.",
+            },
+            "timeout_seconds": {
+                "type": "integer", "minimum": 1, "maximum": METHOD_MAX.as_secs(),
+                "description": "How long it may take, waiting for its turn included. Default 10.",
+            },
+        },
+        "required": ["pane", "method"],
         "additionalProperties": false,
     })
 }

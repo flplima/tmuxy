@@ -10,11 +10,11 @@ use std::io::Write;
 
 use tmuxy_core::ask::{self, Tmux};
 use tmuxy_core::cli_contract::{json_failure, json_ok};
-use tmuxy_core::constants::tmux_options::{PANE_PREVIEW, PANE_PREVIEW_DATA, PANE_WIDGET};
 use tmuxy_core::paths::Layout;
 use tmuxy_core::plugins::manifest::Method;
-use tmuxy_core::plugins::methods::{self, Call, CallError, PaneFacts, Ran};
+use tmuxy_core::plugins::methods::{self, Call, CallError, Ran};
 use tmuxy_core::plugins::registry::Registry;
+use tmuxy_core::preview;
 use tmuxy_core::PaneId;
 
 use crate::cli_json::{self, EXIT_FAILED, EXIT_TARGET, EXIT_USAGE};
@@ -68,12 +68,6 @@ pub async fn run(args: CallArgs) {
     std::process::exit(rendered.code);
 }
 
-/// What a call asks tmux of a pane: its widget, its page, the page's data
-/// file and the server's socket, tab-separated.
-fn format() -> String {
-    format!("#{{{PANE_WIDGET}}}\t#{{{PANE_PREVIEW}}}\t#{{{PANE_PREVIEW_DATA}}}\t#{{socket_path}}")
-}
-
 async fn go<T: Tmux>(tmux: &T, dirs: &Layout, args: CallArgs) -> Result<Rendered, (i32, String)> {
     let pane = PaneId::parse(&args.target)
         .map_err(|_| (EXIT_USAGE, format!("not a pane id: {}", args.target)))?;
@@ -87,23 +81,11 @@ async fn go<T: Tmux>(tmux: &T, dirs: &Layout, args: CallArgs) -> Result<Rendered
         (false, Some(name)) => Some(name),
         (false, None) => return Err((EXIT_USAGE, "a method (or --list) is required".into())),
     };
-    let said = ask::pane_read(tmux, &pane, &format())
+    let said = ask::pane_read(tmux, &pane, &preview::pane_facts_format())
         .await
         .map_err(|_| (EXIT_TARGET, format!("no such pane: {pane}")))?;
-    let mut fields = said.splitn(4, '\t').map(str::trim);
-    let (widget, preview, data, socket) = (
-        fields.next().unwrap_or_default(),
-        fields.next().unwrap_or_default(),
-        fields.next().unwrap_or_default(),
-        fields.next().unwrap_or_default(),
-    );
-    let facts = PaneFacts {
-        pane: pane.as_str(),
-        socket,
-        widget,
-        preview,
-        data,
-    };
+    let owned = preview::parse_facts(&pane, &said);
+    let facts = owned.facts();
     let registry = Registry::load(dirs).map_err(|e| (EXIT_FAILED, e.to_string()))?;
     let Some(name) = name else {
         let page = methods::page_of(&registry, &facts).map_err(refusal)?;
@@ -115,10 +97,21 @@ async fn go<T: Tmux>(tmux: &T, dirs: &Layout, args: CallArgs) -> Result<Rendered
         args: args.args.as_deref().unwrap_or("{}"),
         timeout,
     };
-    Ok(render_call(
-        args.json,
-        methods::call(dirs, &registry, &wanted),
-    ))
+    let result = methods::call(dirs, &registry, &wanted);
+    if result.is_ok() {
+        nudge(tmux, &pane).await;
+    }
+    Ok(render_call(args.json, result))
+}
+
+/// A command ran: tell the pane's preview to look at its files now, as the
+/// host's doors do (`preview::nudge_commands`: one empty line, typed only
+/// while the pane still previews). Through the verbs' own path for changing
+/// tmux, never a raw mutation beside an attached control mode. Best effort.
+async fn nudge<T: Tmux>(tmux: &T, pane: &PaneId) {
+    if let Err(e) = tmux.mutate(preview::nudge_commands(pane)).await {
+        eprintln!("tmuxy: could not nudge the page's preview in {pane}: {e}");
+    }
 }
 
 /// Why a call did not run, as the exit code and the message.

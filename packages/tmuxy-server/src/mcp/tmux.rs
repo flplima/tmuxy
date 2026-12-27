@@ -10,6 +10,7 @@ use tmuxy_core::constants::tmux_formats::APP_PANE_TITLE;
 use tmuxy_core::constants::tmux_options::PANE_STATE;
 use tmuxy_core::control_mode::MonitorCommandSender;
 use tmuxy_core::float::Float;
+use tmuxy_core::paths::Layout;
 use tmuxy_core::session::SessionName;
 use tmuxy_core::{tmux_quote, CommandError, PaneId, WindowType};
 
@@ -20,6 +21,8 @@ pub(super) struct Tmux {
     state: Arc<AppState>,
     session: SessionName,
     tx: MonitorCommandSender,
+    /// Where the plugins are installed.
+    layout: Layout,
 }
 
 impl Tmux {
@@ -32,6 +35,7 @@ impl Tmux {
             state: Arc::clone(state),
             session: session.clone(),
             tx,
+            layout: Layout::current(),
         })
     }
 
@@ -45,7 +49,14 @@ impl Tmux {
             state: Arc::clone(state),
             session: session.clone(),
             tx,
+            layout: Layout::current(),
         }
+    }
+
+    #[cfg(test)]
+    pub(super) fn with_layout(mut self, layout: Layout) -> Self {
+        self.layout = layout;
+        self
     }
 
     pub(super) fn session(&self) -> &SessionName {
@@ -63,6 +74,20 @@ impl Tmux {
             .await
             .get(self.session.as_str())
             .map_or(0, |conns| conns.connections.len())
+    }
+
+    /// The monitor's channel, for what talks to tmux in band by itself.
+    pub(super) fn channel(&self) -> &MonitorCommandSender {
+        &self.tx
+    }
+
+    pub(super) fn layout(&self) -> Layout {
+        self.layout.clone()
+    }
+
+    /// The page-method calls in flight, per pane.
+    pub(super) fn method_calls(&self) -> &tmuxy_core::preview::CallSlots {
+        &self.state.method_calls
     }
 
     pub(super) async fn read(&self, command: &str) -> Result<String, CommandError> {

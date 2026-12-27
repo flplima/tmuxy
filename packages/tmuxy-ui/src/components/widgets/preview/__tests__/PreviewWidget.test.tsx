@@ -58,6 +58,8 @@ describe('the preview widget with a data file', () => {
         reads.push(read);
         return read.promise;
       },
+      readMethods: () => Promise.resolve([]),
+      callMethod: () => Promise.resolve(),
       stagePage: () => Promise.resolve('about:blank'),
     };
   });

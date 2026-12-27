@@ -11,7 +11,7 @@
 import { Schema } from 'effect';
 import { PaneId } from './ids';
 import { UiLayoutEdit } from './ui/layout';
-import { PreviewData, PreviewDocument, PreviewResource } from './preview';
+import { PageMethod, PreviewData, PreviewDocument, PreviewResource } from './preview';
 import { GitRepository, OwnTmuxOffer, RestorableSession, ServerList } from './servers';
 import {
   type CommandFailure,
@@ -77,6 +77,13 @@ export const BACKEND_COMMANDS = {
   ),
   /** The data file the pane's page was opened with (`--data`); the pane names no path. */
   read_preview_data: command(Schema.Struct({ paneId: PaneId }), PreviewData),
+  /** The methods the page the pane shows declares; none for a pane that shows no such page. */
+  pane_methods: command(Schema.Struct({ paneId: PaneId }), Schema.Array(PageMethod)),
+  /** Run one; `args` is the JSON text of one object (16 KiB at most). Answers when the command ends: an error unless it exited 0. */
+  call_page_method: command(
+    Schema.Struct({ paneId: PaneId, method: Schema.String, args: Schema.String }),
+    Done,
+  ),
   stage_preview: command(Schema.Struct({ paneId: PaneId, html: Schema.String }), Done),
   get_theme_settings: command(NoArgs, ThemeSettings),
   set_theme: command(Schema.Struct({ name: Schema.String, mode: optional(Schema.String) }), Done),
