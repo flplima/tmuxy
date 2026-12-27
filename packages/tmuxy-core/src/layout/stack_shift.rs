@@ -223,7 +223,7 @@ fn folded(mut root: Node, active: u32, rows: Option<u32>) -> Option<StackShift> 
         serialize(&root)
     });
     let mut order = Vec::new();
-    super::row_move::leaves(&parse(&layout)?, &mut order);
+    super::arrange::leaves(&parse(&layout)?, &mut order);
     Some(StackShift {
         row_move: RowMove { layout, order },
         size,

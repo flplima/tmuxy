@@ -145,7 +145,7 @@ export const PLACES = {
 
 const AREA = 'Pane stacks';
 const STACK_SOURCE =
-  'bin/tmuxy/stack (tmuxy-cli); collapsible_layout_commands (tmuxy-core layout.rs); .pane-layout-item (styles/pane-layout.css)';
+  'bin/tmuxy/stack (tmuxy-cli); collapsible_layout_commands (tmuxy-core layout/stack.rs); .pane-layout-item (styles/pane-layout.css)';
 const SHIFT_SOURCE =
   'machines/drag/stackShift.ts (the half, the slot, tmuxy-stack-leave, tmuxy-stack-join); layout::stack_shift (tmuxy-core); components/stackShiftMotion.ts';
 const MOVE_SOURCE =

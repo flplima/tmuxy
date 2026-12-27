@@ -207,9 +207,9 @@ pub struct StateAggregator {
     /// monitor sizing a window judges each `resizew` by the answer to a list
     /// sent AFTER it (see `monitor_core::sizing::needs_resize`).
     pub pane_reports: u64,
-    /// Windows whose `@tmuxy-collapsible` just dropped: their first-level rows
-    /// are evened out on the next step (see `collapsible_layout_commands`).
-    even_out_pending: Vec<WindowId>,
+    /// Windows whose arrangement just dropped, with the one they had: it is
+    /// undone on the next step (see `collapsible_layout_commands`).
+    undo_pending: Vec<(WindowId, &'static dyn crate::layout::Arrangement)>,
     /// The session's name: the configured one until `%session-changed`
     /// names the client's, then whatever tmux renames it to. Empty follows any.
     session_name: String,
@@ -310,9 +310,9 @@ pub struct StateAggregator {
     settling_until: Option<Instant>,
     settling_started: Option<Instant>,
     settling_awaiting_first_event: bool,
-    /// Windows a stack verb's line is reshaping (`state/stack_ops.rs`), by
-    /// the reply id the monitor sent it under (None until it is tagged):
-    /// neither folded again nor resized until that reply is in.
+    /// Windows a verb's line is reshaping (`state/arrange_ops.rs`), by the
+    /// reply id the monitor sent it under (None until it is tagged): neither
+    /// arranged again nor resized until that reply is in.
     shifting: HashMap<WindowId, Option<u64>>,
 }
 
@@ -364,7 +364,7 @@ impl StateAggregator {
             plugins_rev: None,
             theme_rev: None,
             cell_px: None,
-            even_out_pending: Vec::new(),
+            undo_pending: Vec::new(),
             prev_state: None,
             hidden_panes: hidden_panes::HiddenPanes::default(),
             delta_seq: 0,
@@ -402,6 +402,7 @@ impl Default for StateAggregator {
     }
 }
 
+mod arrange_ops;
 mod border_row;
 mod command_response;
 mod current_window;
@@ -411,7 +412,6 @@ pub(crate) mod hidden_panes;
 mod markers;
 mod pane_state;
 mod parsing;
-mod stack_ops;
 mod stash_and_helpers;
 mod step_and_output;
 mod window_release;

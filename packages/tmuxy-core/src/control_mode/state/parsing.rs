@@ -178,8 +178,8 @@ impl StateAggregator {
         let sidebar_cols = row.parse_field(WindowColumn::SidebarCols);
         // A sidebar column the user has closed (its pane is kept alive).
         let sidebar_hidden = row.flag(WindowColumn::SidebarHidden);
-        // Collapsible panes (see `layout.rs`): the flag turning off evens the
-        // first-level rows back out.
+        // The tag naming the window's arrangement (`WindowState::arrangement`),
+        // whose shape is undone when it drops.
         let collapsible = row.flag(WindowColumn::Collapsible);
         // Authoritative zoom state. Deriving it only from `%layout-change`
         // flags loses it whenever window state is rebuilt from list-windows —
@@ -213,14 +213,15 @@ impl StateAggregator {
         window.sidebar_hidden = sidebar_hidden;
         window.sidebar_rows = sidebar_rows;
         window.sidebar_panel = sidebar_panel;
-        if window.collapsible && !collapsible {
-            self.even_out_pending.push(window_id.clone());
-        }
+        let was = window.arrangement();
         window.collapsible = collapsible;
+        if let (Some(was), None) = (was, window.arrangement()) {
+            self.undo_pending.push((window_id.clone(), was));
+        }
 
         // tmux reports a layout only when it changes, so a connection made to
-        // a window already in its shape learns it here. A window a stack verb
-        // is reshaping keeps the verb's (`state/stack_ops.rs`).
+        // a window already in its shape learns it here. A window a verb is
+        // reshaping keeps the verb's (`state/arrange_ops.rs`).
         if let Some(layout) = row.option(WindowColumn::Layout) {
             if !self.shifting.contains_key(&window_id) {
                 self.layout_set(&window_id, &layout);
@@ -231,75 +232,5 @@ impl StateAggregator {
             self.active_window_id = Some(window_id.clone());
         }
         Some(window_id)
-    }
-
-    /// The `select-layout` commands that keep collapsible windows in shape:
-    /// windows whose flag just dropped get their first-level rows evened out,
-    /// and every collapsible tab keeps only the active pane's first-level row
-    /// expanded (`layout::collapse_first_level`). Idempotent — a window already
-    /// in shape yields nothing, so the %layout-change our own command causes
-    /// does not echo another. Zoomed windows are left alone until they unzoom,
-    /// and a window a stack verb is reshaping until its reply is in
-    /// (`state/stack_ops.rs`).
-    pub(super) fn collapsible_layout_commands(
-        &mut self,
-        only_window: Option<&WindowId>,
-    ) -> Vec<String> {
-        let mut cmds = Vec::new();
-        for wid in std::mem::take(&mut self.even_out_pending) {
-            if let Some(w) = self.windows.get(&wid) {
-                if let Some(layout) = crate::layout::even_first_level(&w.layout) {
-                    cmds.push(format!("select-layout -t {wid} '{layout}'"));
-                }
-            }
-        }
-        for (wid, w) in &self.windows {
-            if only_window.is_some_and(|o| o != wid) || self.shifting.contains_key(wid) {
-                continue;
-            }
-            let Some(active) = self.stack_active_pane(wid) else {
-                continue;
-            };
-            if let Some(layout) = crate::layout::collapse_first_level(&w.layout, active) {
-                cmds.push(format!("select-layout -t {wid} '{layout}'"));
-            }
-        }
-        cmds
-    }
-
-    /// The pane number whose row a stacked tab keeps open: the window is
-    /// collapsible, a tab, and not zoomed (a zoomed window is left alone
-    /// until it unzooms). None for every other window.
-    pub(super) fn stack_active_pane(&self, wid: &WindowId) -> Option<u32> {
-        let w = self.windows.get(wid)?;
-        if !w.collapsible || w.zoomed || w.window_type.is_some_and(|t| t != WindowType::Tab) {
-            return None;
-        }
-        self.panes
-            .values()
-            .find(|p| p.in_window(wid) && p.active)
-            .map(|p| &p.id)
-            .or(w.active_pane_id.as_ref())
-            .map(PaneId::number)
-    }
-
-    /// How many lines taller than the client a stacked tab's window is made
-    /// (`layout::fold_extra_rows`); zero for every other window, a zoomed
-    /// stack included, so zooming gives the window the client's size back.
-    pub fn fold_extra_rows(&self, wid: &WindowId) -> u32 {
-        match (self.stack_active_pane(wid), self.windows.get(wid)) {
-            (Some(active), Some(w)) => crate::layout::fold_extra_rows(&w.layout, active),
-            _ => 0,
-        }
-    }
-
-    /// The `select-layout` that folds a stacked tab at `size`, the one a
-    /// `resizew` is about to give it: sent right behind the resize, in the
-    /// same batch, so tmux never shows the new size with the old rows.
-    pub fn fold_layout_command(&self, wid: &WindowId, size: (u32, u32)) -> Option<String> {
-        let active = self.stack_active_pane(wid)?;
-        let w = self.windows.get(wid)?;
-        let layout = crate::layout::collapse_first_level_at(&w.layout, active, Some(size))?;
-        Some(format!("select-layout -t {wid} '{layout}'"))
     }
 }

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Collapsible panes (zellij-style stacks). The flag is the @tmuxy-collapsible
 # window option (docs/TMUX-TAGS.md). tmuxy-core reshapes the window around it
-# (`layout.rs`, `collapsible_layout_commands`): only the first-level row holding
+# (`layout/stack.rs`): only the first-level row holding
 # the active pane stays expanded, every other first-level row collapses to its
 # headers, and panes nested inside a row keep their proportions.
 set -euo pipefail

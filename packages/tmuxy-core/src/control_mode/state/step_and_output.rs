@@ -300,8 +300,8 @@ impl StateAggregator {
             seen_panes.insert(lp.id.clone());
 
             if let Some(pane) = self.panes.get_mut(&lp.id) {
-                // Its index is where `list-panes` (or a stack verb's swaps,
-                // `stack_ops.rs`) put it: a layout names cells, not list places.
+                // Its index is where `list-panes` (or a verb's swaps,
+                // `arrange_ops.rs`) put it: a layout names cells, not list places.
                 pane.x = lp.x;
                 pane.y = lp.y;
                 let moved_window = !pane.in_window(window_id);

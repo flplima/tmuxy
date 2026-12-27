@@ -61,6 +61,11 @@ pub struct WindowState {
 }
 
 impl WindowState {
+    /// What keeps this window's panes in shape, named by its tag.
+    pub fn arrangement(&self) -> Option<&'static dyn crate::layout::Arrangement> {
+        self.collapsible.then_some(&crate::layout::Stack as _)
+    }
+
     /// A window a `list-windows` row describes. `index` is positional,
     /// independent of the number in the id: a window known only from
     /// `%window-add` gets a provisional one (`next_window_index`) until
