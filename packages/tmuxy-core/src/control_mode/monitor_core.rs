@@ -258,6 +258,7 @@ impl<W> MonitorCore<W> {
             actions.push(sizing);
         }
         actions.extend(self.keep_a_tab_current());
+        actions.extend(self.send_pane_moves(now));
         actions.extend(self.flush_reads(now));
         actions
     }
@@ -297,6 +298,7 @@ impl<W> MonitorCore<W> {
             }
         }
         actions.extend(self.expire_replies(now));
+        actions.extend(self.send_pane_moves(now));
         actions.extend(self.flush_reads(now));
         actions
     }
@@ -372,6 +374,8 @@ mod tests;
 mod tests_current;
 #[cfg(test)]
 mod tests_hidden;
+#[cfg(test)]
+mod tests_main_column;
 #[cfg(test)]
 mod tests_pin;
 #[cfg(test)]

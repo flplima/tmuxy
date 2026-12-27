@@ -8,12 +8,16 @@
 //!
 //! What reshapes a window as the focus moves is an [`Arrangement`]
 //! (`layout/arrange.rs`): the monitor knows only that interface, and
-//! `layout/stack.rs` is its first implementation.
+//! `layout/stack.rs` and `layout/main_column.rs` implement it.
 
 use crate::ids::PaneId;
 
 mod arrange;
-pub use arrange::{for_verb, row_move_commands, Arrangement, Reshape, RowMove, Scene};
+pub use arrange::{
+    for_tag, for_verb, row_move_commands, Arrangement, Reshape, RowMove, Scene, Shape,
+};
+mod main_column;
+pub use main_column::{MainColumn, MAIN_COLUMN};
 mod row_move;
 pub use row_move::{move_first_level_row, slot_target, STACK_MOVE_VERB};
 mod stack;

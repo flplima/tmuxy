@@ -179,8 +179,12 @@ impl StateAggregator {
         // A sidebar column the user has closed (its pane is kept alive).
         let sidebar_hidden = row.flag(WindowColumn::SidebarHidden);
         // The tag naming the window's arrangement (`WindowState::arrangement`),
-        // whose shape is undone when it drops.
+        // whose shape is undone when it drops. The client is told of the stack
+        // alone, the one it draws in its own way.
         let collapsible = row.flag(WindowColumn::Collapsible);
+        let arrangement = row
+            .option(WindowColumn::Collapsible)
+            .and_then(|tag| crate::layout::for_tag(&tag));
         // Authoritative zoom state. Deriving it only from `%layout-change`
         // flags loses it whenever window state is rebuilt from list-windows —
         // e.g. every fresh client connect, which is exactly when a client
@@ -213,9 +217,9 @@ impl StateAggregator {
         window.sidebar_hidden = sidebar_hidden;
         window.sidebar_rows = sidebar_rows;
         window.sidebar_panel = sidebar_panel;
-        let was = window.arrangement();
         window.collapsible = collapsible;
-        if let (Some(was), None) = (was, window.arrangement()) {
+        let was = std::mem::replace(&mut window.arrangement, arrangement);
+        if let (Some(was), None) = (was, arrangement) {
             self.undo_pending.push((window_id.clone(), was));
         }
 

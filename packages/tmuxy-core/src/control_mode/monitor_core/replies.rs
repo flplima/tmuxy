@@ -18,6 +18,8 @@ pub(super) enum Waiter<W> {
     CallerRunShell(W, String),
     /// The batch of reads out on a paced link (`reads`).
     Reads,
+    /// An arrangement's own move of a window's panes, held until it is in.
+    PaneMoves,
 }
 
 /// Keystrokes (`send-keys`, pinned or not) are not marker-wrapped: they are
@@ -149,6 +151,23 @@ impl<W> MonitorCore<W> {
         actions
     }
 
+    /// The panes an arrangement moves by itself (a pane focused, one closed),
+    /// a line per window under one reply, which lets go of the windows as a
+    /// verb's does.
+    pub(super) fn send_pane_moves(&mut self, now: Instant) -> Option<Action<W>> {
+        let lines = self.aggregator.take_pane_moves();
+        if lines.is_empty() {
+            return None;
+        }
+        let id = self.fresh_reply_id();
+        self.aggregator.tag_shifts(id);
+        self.wait_for_reply(id, Waiter::PaneMoves, now);
+        let markers = self.aggregator.markers();
+        Some(Action::Send(
+            markers.reply_wrapped_lines(id, &lines.join("\n")),
+        ))
+    }
+
     /// The windows a verb sent under `id` reshaped, released now its reply is
     /// in (or will never be), with a layout for any tmux left out of shape.
     fn release_shifts(&mut self, id: u64, actions: &mut Vec<Action<W>>) {
@@ -165,6 +184,9 @@ impl<W> MonitorCore<W> {
         error: Option<String>,
     ) -> Vec<Action<W>> {
         let mut actions = Vec::new();
+        if matches!(self.replies.get(&id), Some((Waiter::PaneMoves, _, _))) {
+            self.aggregator.panes_moved(id, &output, error.is_none());
+        }
         self.release_shifts(id, &mut actions);
         match self.replies.remove(&id) {
             // A caller that stopped waiting is the host's to ignore.
@@ -178,6 +200,11 @@ impl<W> MonitorCore<W> {
                 ));
             }
             Some((Waiter::Reads, _, _)) => self.reads.answered(),
+            Some((Waiter::PaneMoves, _, _)) => {
+                if let Some(error) = error {
+                    debug!(id, error, "an arrangement's pane move was refused");
+                }
+            }
             Some((Waiter::ReportFailure, _, _)) => {
                 messages(&mut actions, output.lines());
                 // tmux answers a control client's `show-messages` or
@@ -255,7 +282,7 @@ impl<W> MonitorCore<W> {
                 }
                 // A long `run-shell` is a legitimate reason for a late END
                 // marker; with nobody waiting there is nothing to report.
-                Waiter::ReportFailure | Waiter::RunShell(_) => {}
+                Waiter::ReportFailure | Waiter::RunShell(_) | Waiter::PaneMoves => {}
             }
         }
         actions

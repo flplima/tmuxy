@@ -26,6 +26,10 @@ Shift changes what a stack drag does, as it does for a group (`tmuxy-ui/src/mach
 
 PANE mode's `s` (`tmuxy-stack`) sets the option and adds a full-width row below (`split-window -v -f`); its `S` (`tmuxy-stack-toggle`) flips it, and turning it off evens the first-level rows back out. The tab's context menu toggles the same option.
 
+### One main pane and a column
+
+The tag set to `main-column` asks for another arrangement (`layout/main_column.rs`): the active pane on the left and the others in a column beside it. It is in no menu, and the client is told nothing of it (its `collapsible` is false), so the panes are drawn as any split is. Focusing a pane of the column trades its place with the main one's, every cell kept; a window that is not one pane beside a column (a pane split, the main one closed) is laid out anew around the active pane, and one too short for its column is left alone. The panes trade places by `swap-pane`, so the monitor sends the line once and holds the window until its reply, which reads the window back (M15 in [INVARIANTS-MONITOR.md](INVARIANTS-MONITOR.md)). Unset, the panes stay where they are.
+
 ## The marked pane
 
 tmux's marked pane (`select-pane -m`, cleared with `select-pane -M`; `prefix m` / `prefix M` by default) is carried on the wire as `#{pane_marked}` in the fixed tail of the monitor's `list-panes` format, so a mark set from any client — a plain `tmux` too — shows in every tmuxy client. The UI draws a flag in the pane header and the sidebar tree row and an outline on the pane (`--pane-marked-border`, themed). The pane context menu offers _Mark/Unmark Pane_, _Swap with Marked Pane_ and _Join Marked Pane Here_, which run bare `swap-pane` / `join-pane`: without `-s`, tmux takes the marked pane as the source.
