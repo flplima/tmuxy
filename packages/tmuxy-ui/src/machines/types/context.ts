@@ -9,6 +9,7 @@ import type { UiValues } from '../../domain/ui/itemValues';
 import type { GridCell } from '../../domain/gridFit';
 import type { ProfilesInfo, ThemeInfo, ThemeMode, TraceSettings } from '../../domain/wireSettings';
 import type { TmuxOp } from '../../domain/commands';
+import type { PreviewView } from '../../domain/preview';
 import type { PendingClose } from '../../domain/closeGuard';
 import type { PaneLines } from '../../domain/emptyPrompt';
 import type { GroupId, PaneId, WindowId } from '../../domain/ids';
@@ -63,6 +64,8 @@ export interface AppMachineContext {
    * Entries are dropped when the question goes away.
    */
   askSelections: Record<PaneId, number>;
+  /** What each preview page keeps (`tmuxy.keep`, its scroll), by pane id; held per client. */
+  previewViews: Record<PaneId, PreviewView>;
   targetCols: number;
   targetRows: number;
   /**

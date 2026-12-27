@@ -165,6 +165,8 @@ changes, the page stays:
 page, `tmuxy.data` is the file's value when the page loads (`undefined` with
 no file yet), and `tmuxy.onData(fn)` calls `fn(value)` on each later change
 and returns a function that stops it. A broken or over-1-MiB file changes nothing.
+`tmuxy.keep(value)` saves one JSON value (16 KiB at most) for the page and
+`tmuxy.view` reads it back after a reload or a tab, group or zoom switch.
 
 ## Personalizing tmuxy
 

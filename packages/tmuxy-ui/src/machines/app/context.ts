@@ -30,6 +30,7 @@ export type StateName =
   | 'uiPrefs'
   | 'gestures'
   | 'ask'
+  | 'previewViews'
   | 'plugins'
   | 'activity'
   | 'palette';
@@ -101,6 +102,7 @@ export const FIELD_OWNERS = {
   enableAnimations: 'layout',
 
   askSelections: 'ask',
+  previewViews: 'previewViews',
 
   copyModeStates: 'copyMode',
   copyModeExitedAt: 'copyMode',
@@ -198,6 +200,7 @@ export function createInitialContext(): AppMachineContext {
     totalHeight: 0,
     paneGroups: {},
     askSelections: {},
+    previewViews: {},
     targetCols: DEFAULT_COLS,
     targetRows: DEFAULT_ROWS,
     viewportMeasured: false,
