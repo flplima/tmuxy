@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# Publishes fenced Antigravity CLI (`agy`) outputs from a separate CI job that
+# never holds AGY_OAUTH_TOKEN_B64.
+#
+#   agy-publish nightly <dir> <issue-title> <run-url>
+#   agy-publish review  <dir> <pr-number>
+#
+# Scans every file in <dir> for Google OAuth tokens, Google API keys, OAuth JSON
+# token fields, and Anthropic keys before posting anything. Markdown reports are
+# capped at 60,000 bytes.
+set -euo pipefail
+
+mode="${1:-}"
+dir="${2:-}"
+: "${GH_TOKEN:?GH_TOKEN is required}"
+: "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}"
+: "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
+
+MAX_REPORT_BYTES=60000
+MAX_GIF_BYTES=$((5 * 1024 * 1024))
+MAX_GIFS=4
+LEAK_REGEX='ya29\.[a-z0-9._-]{16}|1//[a-z0-9._-]{16}|AIza[0-9a-z_-]{20}|"(refresh_token|access_token|id_token)"[[:space:]]*:|sk-ant-[a-z0-9_-]{8}'
+
+abort_nightly() {
+  echo "::error::agy-publish: $1" >&2
+  exit 1
+}
+
+abort_review() {
+  local pr_num="$1" msg="$2"
+  gh pr comment "$pr_num" --repo "$GITHUB_REPOSITORY" --body "$msg"
+  echo "::error::$msg" >&2
+  exit 1
+}
+
+scan_for_leaks() {
+  local target_dir="$1"
+  grep -rqaiE "$LEAK_REGEX" "$target_dir"
+}
+
+valid_gif() {
+  local candidate="$1" header base_name byte_len
+  base_name="$(basename -- "$candidate")"
+  [[ "$base_name" =~ ^[a-z0-9][a-z0-9-]{0,40}\.gif$ ]] || return 1
+  header="$(head -c 6 "$candidate")"
+  [ "$header" = "GIF89a" ] || [ "$header" = "GIF87a" ] || return 1
+  byte_len="$(wc -c <"$candidate")"
+  [ "$byte_len" -le "$MAX_GIF_BYTES" ]
+}
+
+publish_nightly() {
+  local issue_title="${1:-}" run_url="${2:-}"
+  if [ -z "$dir" ] || [ -z "$issue_title" ] || [ -z "$run_url" ]; then
+    abort_nightly "usage: agy-publish nightly <dir> <issue-title> <run-url>"
+  fi
+  [ -d "$dir" ] || abort_nightly "directory not found: $dir"
+  if scan_for_leaks "$dir"; then
+    abort_nightly "withheld nightly triage output: credential pattern matched (run $GITHUB_RUN_ID)"
+  fi
+
+  local report="$dir/triage.md"
+  [ -f "$report" ] || abort_nightly "missing triage report at $report (run $GITHUB_RUN_ID)"
+  local size
+  size="$(wc -c <"$report")"
+  if [ "$size" -gt "$MAX_REPORT_BYTES" ]; then
+    abort_nightly "triage.md is $size bytes, exceeding $MAX_REPORT_BYTES limit (run $GITHUB_RUN_ID)"
+  fi
+
+  local issue_num
+  issue_num="$(
+    TITLE="$issue_title" gh issue list \
+      --repo "$GITHUB_REPOSITORY" \
+      --state open \
+      --label ci-nightly \
+      --search "$issue_title in:title" \
+      --json number,title \
+      --jq 'map(select(.title == env.TITLE)) | .[0].number // empty'
+  )"
+
+  if [ -z "$issue_num" ]; then
+    echo "::notice::No open ci-nightly issue titled \"$issue_title\"; writing triage to job summary."
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+      {
+        printf '### Automated nightly triage\n\nTriaged run: %s\n\n' "$run_url"
+        cat "$report"
+      } >>"$GITHUB_STEP_SUMMARY"
+    fi
+    exit 0
+  fi
+
+  {
+    printf '### Automated nightly triage\n\nTriaged run: %s\n\n' "$run_url"
+    cat "$report"
+  } | gh issue comment "$issue_num" --repo "$GITHUB_REPOSITORY" --body-file -
+}
+
+publish_review() {
+  local pr_num="${1:-}"
+  if [ -z "$dir" ] || [ -z "$pr_num" ]; then
+    echo "::error::agy-publish: usage: agy-publish review <dir> <pr-number>" >&2
+    exit 1
+  fi
+  if [ ! -d "$dir" ]; then
+    abort_review "$pr_num" "agy review: output directory was missing (run $GITHUB_RUN_ID)."
+  fi
+  if scan_for_leaks "$dir"; then
+    abort_review "$pr_num" "agy review: withheld because output matched a credential token pattern (run $GITHUB_RUN_ID)."
+  fi
+
+  local report="$dir/review.md"
+  if [ ! -f "$report" ]; then
+    abort_review "$pr_num" "agy review: no review.md was produced (run $GITHUB_RUN_ID)."
+  fi
+  if [ "$(wc -c <"$report")" -gt "$MAX_REPORT_BYTES" ]; then
+    abort_review "$pr_num" "agy review: review.md exceeded $MAX_REPORT_BYTES bytes and was withheld (run $GITHUB_RUN_ID)."
+  fi
+
+  local markdown
+  markdown="$(cat "$report")"
+  local -a kept_gifs=()
+  local gif_file
+  for gif_file in "$dir"/gifs/*.gif; do
+    [ -f "$gif_file" ] || continue
+    if [ "${#kept_gifs[@]}" -ge "$MAX_GIFS" ] || ! valid_gif "$gif_file"; then
+      echo "::warning::skipping invalid or excess GIF $(basename -- "$gif_file")"
+      continue
+    fi
+    kept_gifs+=("$gif_file")
+  done
+
+  if [ "${#kept_gifs[@]}" -gt 0 ]; then
+    local asset_branch="pr-assets/agy-review-$pr_num"
+    local remote_url="${AGY_GIT_REMOTE_URL:-https://github.com/$GITHUB_REPOSITORY}"
+    local scratch_repo auth_header commit_sha base_gif raw_url
+    scratch_repo="$(mktemp -d)"
+    auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+    git -C "$scratch_repo" init -q
+    git -C "$scratch_repo" config user.name "github-actions[bot]"
+    git -C "$scratch_repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+    if git -C "$scratch_repo" -c http.extraheader="$auth_header" fetch -q --depth 1 \
+      "$remote_url" "refs/heads/$asset_branch" 2>/dev/null; then
+      git -C "$scratch_repo" checkout -q FETCH_HEAD
+    else
+      git -C "$scratch_repo" checkout -q --orphan assets
+    fi
+    mkdir -p "$scratch_repo/$GITHUB_RUN_ID"
+    cp ${kept_gifs[@]+"${kept_gifs[@]}"} "$scratch_repo/$GITHUB_RUN_ID/"
+    git -C "$scratch_repo" add "$GITHUB_RUN_ID"
+    git -C "$scratch_repo" commit -qm "GIF assets for agy review of #$pr_num (run $GITHUB_RUN_ID)"
+    git -C "$scratch_repo" -c http.extraheader="$auth_header" push -q \
+      "$remote_url" "HEAD:refs/heads/$asset_branch"
+    commit_sha="$(git -C "$scratch_repo" rev-parse HEAD)"
+    rm -rf "$scratch_repo"
+
+    for gif_file in ${kept_gifs[@]+"${kept_gifs[@]}"}; do
+      base_gif="$(basename -- "$gif_file")"
+      raw_url="https://github.com/$GITHUB_REPOSITORY/blob/$commit_sha/$GITHUB_RUN_ID/$base_gif?raw=true"
+      markdown="${markdown//"(gif:$base_gif)"/"($raw_url)"}"
+    done
+  fi
+
+  markdown="$(printf '%s' "$markdown" | sed -E 's/!\[([^]]*)\]\(gif:[^)]*\)/_(GIF not published: \1)_/g')"
+  printf '%s\n' "$markdown" | gh pr comment "$pr_num" --repo "$GITHUB_REPOSITORY" --body-file -
+}
+
+case "$mode" in
+  nightly)
+    shift 2
+    publish_nightly "$@"
+    ;;
+  review)
+    shift 2
+    publish_review "$@"
+    ;;
+  *)
+    echo "::error::agy-publish: expected 'nightly' or 'review' subcommand" >&2
+    exit 2
+    ;;
+esac
