@@ -21,7 +21,7 @@ Cross-layer promises, each with the test that holds it. Doc comments explain _ho
 | `U` | UI-mode records: copy mode, resize preview, scrollback, menus |
 | `L` | Session lifecycle: attach, restore, autosave |
 | `H` | Agent hooks → pane state: `tmuxy agent hook`'s background job (`tmuxy-cli`) |
-| `W` | Widgets: a page's data file and kept view → the page's frame (`tmuxy-ui`) |
+| `W` | Widgets: a page's data file and kept view → the page's frame (`tmuxy-ui`); a call → a page's method (`tmuxy-core`) |
 
 See `AGENTS.md`: a bug-fix commit on a seam cites or adds a row, and a row's enforcer is a test title that exists (the lint gate's policy step checks each one: `bin/ci/invariant-enforcers.mjs`).
 
