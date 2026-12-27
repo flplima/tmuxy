@@ -34,8 +34,10 @@ use crate::{CommandError, PaneId};
 
 mod answer;
 mod data;
+mod methods;
 pub use answer::*;
 pub use data::{parse_data_authorisation, read_data, read_preview_data, MAX_DATA_BYTES};
+pub use methods::*;
 
 /// The largest document a preview reads.
 pub const MAX_DOCUMENT_BYTES: u64 = 8 * 1024 * 1024;

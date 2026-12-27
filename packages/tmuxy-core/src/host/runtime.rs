@@ -12,7 +12,7 @@ use tokio::sync::watch;
 use super::bindings::{self, ConfigChange, ImageStore, KeyBindings};
 use super::event::{ConnectionInfo, HostEvent};
 use crate::control_mode::{MonitorCommand, MonitorCommandSender, StoredImage};
-use crate::preview::PreviewPages;
+use crate::preview::{CallSlots, PreviewPages};
 use crate::session_snapshot::{self as snapshot, SnapshotKeeper};
 use crate::theme::ThemeSettings;
 use crate::ui_layout::UiLayoutPayload;
@@ -72,6 +72,8 @@ pub struct SessionRuntime {
     ui_layout: Mutex<Option<UiLayoutPayload>>,
     sizes: Mutex<sizing::Sizes>,
     preview: Arc<PreviewPages>,
+    /// The page-method calls each pane has in flight.
+    call_slots: CallSlots,
     preview_scope: String,
     restore: bool,
     /// `TMUXY_NO_SNAPSHOT=1` turns the autosave off, read once here.
@@ -91,6 +93,7 @@ impl SessionRuntime {
             ui_layout: Mutex::new(None),
             sizes: Mutex::new(sizing::Sizes::default()),
             preview: config.preview,
+            call_slots: CallSlots::default(),
             preview_scope: config.preview_scope,
             restore: config.restore && !snapshot::restore_disabled(),
             autosave: !snapshot::autosave_disabled(),
@@ -306,6 +309,10 @@ impl SessionRuntime {
 
     pub fn preview_pages(&self) -> &PreviewPages {
         &self.preview
+    }
+
+    pub fn call_slots(&self) -> &CallSlots {
+        &self.call_slots
     }
 
     /// Save the session's snapshot now, as the autosave would after its

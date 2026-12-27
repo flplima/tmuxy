@@ -13,7 +13,7 @@ import {
   type AdapterError,
 } from '../../../infra/transport/AdapterError';
 import { useAppRuntime } from '../../../machines/appHooks';
-import { PreviewData, PreviewDocument, PreviewResource } from '../../../domain/preview';
+import { PageMethod, PreviewData, PreviewDocument, PreviewResource } from '../../../domain/preview';
 import type { PaneId } from '../../../domain/ids';
 
 export interface PreviewSource {
@@ -22,9 +22,23 @@ export interface PreviewSource {
   readResource(path: string): Promise<PreviewResource>;
   /** The page's data file, as its JSON text; rejects while the file is missing, broken or too big. */
   readData(): Promise<string>;
+  /** The methods the page declares in its plugin's manifest; none for a page without any. */
+  readMethods(): Promise<readonly PageMethod[]>;
+  /** Run a method; `json` is one JSON object (16 KiB at most). Resolves when its command ends with status 0, else rejects with why. */
+  callMethod(method: string, json: string): Promise<void>;
   /** Stage the page for the pane's frame; the URL to load it from. */
   stagePage(html: string): Promise<string>;
 }
+
+/** `answer` if it is what `schema` describes; else a protocol error saying `reason`. */
+const checked = <A, I>(
+  reason: string,
+  schema: Schema.Schema<A, I>,
+  answer: unknown,
+): Effect.Effect<A, ProtocolError> =>
+  Schema.is(schema)(answer)
+    ? Effect.succeed(answer)
+    : Effect.fail(new ProtocolError({ reason, raw: answer }));
 
 export function usePreviewSource(paneId: PaneId): PreviewSource {
   const runtime = useAppRuntime();
@@ -38,19 +52,13 @@ export function usePreviewSource(paneId: PaneId): PreviewSource {
     /** `read_preview`, whose answer must be the kind of read asked for. */
     const read = <A, I>(schema: Schema.Schema<A, I>, path?: string) =>
       run((t) =>
-        t.call('read_preview', path === undefined ? { paneId } : { paneId, path }).pipe(
-          Effect.flatMap(
-            (answer): Effect.Effect<A, ProtocolError> =>
-              Schema.is(schema)(answer)
-                ? Effect.succeed(answer)
-                : Effect.fail(
-                    new ProtocolError({
-                      reason: 'read_preview answered another kind of read',
-                      raw: answer,
-                    }),
-                  ),
+        t
+          .call('read_preview', path === undefined ? { paneId } : { paneId, path })
+          .pipe(
+            Effect.flatMap((answer) =>
+              checked('read_preview answered another kind of read', schema, answer),
+            ),
           ),
-        ),
       );
     return {
       readDocument: () => read(PreviewDocument),
@@ -58,19 +66,24 @@ export function usePreviewSource(paneId: PaneId): PreviewSource {
       readData: () =>
         run((t) =>
           t.call('read_preview_data', { paneId }).pipe(
-            Effect.flatMap(
-              (answer): Effect.Effect<string, ProtocolError> =>
-                Schema.is(PreviewData)(answer)
-                  ? Effect.succeed(answer.json)
-                  : Effect.fail(
-                      new ProtocolError({
-                        reason: 'read_preview_data answered something else',
-                        raw: answer,
-                      }),
-                    ),
+            Effect.flatMap((answer) =>
+              checked('read_preview_data answered something else', PreviewData, answer),
             ),
+            Effect.map((data) => data.json),
           ),
         ),
+      readMethods: () =>
+        run((t) =>
+          t
+            .call('pane_methods', { paneId })
+            .pipe(
+              Effect.flatMap((answer) =>
+                checked('pane_methods answered something else', Schema.Array(PageMethod), answer),
+              ),
+            ),
+        ),
+      callMethod: (method: string, json: string) =>
+        run((t) => t.call('call_page_method', { paneId, method, args: json }).pipe(Effect.asVoid)),
       stagePage: (html: string) => run((t) => t.stagePreview(paneId, html)),
     };
   }, [runtime, paneId]);

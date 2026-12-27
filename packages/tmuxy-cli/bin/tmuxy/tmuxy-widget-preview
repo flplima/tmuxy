@@ -358,6 +358,10 @@ watch_file() {
     fi
     if [ -t 0 ]; then
       line=""
+      # An empty line is the nudge: the host types one when a page's method
+      # ended (`preview::nudge_commands`), and the read returns at once, so
+      # the files are looked at now and not at the end of the second. It is
+      # not `{...}`, so the case below ignores it.
       if IFS= read -r -t 1 line; then
         line="$partial$line"
         partial=""

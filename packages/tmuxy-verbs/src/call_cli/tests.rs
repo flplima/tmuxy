@@ -31,7 +31,19 @@ command = ["bin/fail"]
 "#;
 
 /// Pane `%3`, whose options are `said`, tab-separated; a pane `%9` is gone.
-struct Fake(Mutex<String>);
+/// Answers a read with `.0`, and keeps every list of commands it was told to
+/// run.
+struct Fake(Mutex<String>, Mutex<Vec<Vec<Argv>>>);
+
+impl Fake {
+    fn new(read: impl Into<String>) -> Self {
+        Self(Mutex::new(read.into()), Mutex::default())
+    }
+
+    fn typed(&self) -> Vec<Vec<Argv>> {
+        self.1.lock().unwrap().clone()
+    }
+}
 
 impl ask::Tmux for Fake {
     async fn read(&self, argv: Argv) -> Result<String, CommandError> {
@@ -41,8 +53,9 @@ impl ask::Tmux for Fake {
         Ok(format!("%3\t{}", self.0.lock().unwrap()))
     }
 
-    async fn mutate(&self, _: Vec<Argv>) -> Result<(), CommandError> {
-        panic!("a call only reads tmux");
+    async fn mutate(&self, commands: Vec<Argv>) -> Result<(), CommandError> {
+        self.1.lock().unwrap().push(commands);
+        Ok(())
     }
 }
 
@@ -116,7 +129,7 @@ struct Wrapper {
 }
 
 fn showing(setup: &Setup) -> Fake {
-    Fake(Mutex::new(format!("preview\t{}\t\t/tmp/sock", setup.page)))
+    Fake::new(format!("preview\t{}\t\t/tmp/sock", setup.page))
 }
 
 async fn go_with(fake: &Fake, setup: &Setup, a: CallArgs) -> Result<Rendered, (i32, String)> {
@@ -223,15 +236,18 @@ async fn a_refusal_is_exit_2_or_3_and_nothing_runs() {
         (args("%9", Some("rename"), "{}", &[]), 3, "no such pane: %9"),
     ];
     for (a, code, says) in cases {
-        let (got, message) = refused(go_with(&showing(&s), &s, a).await);
+        let fake = showing(&s);
+        let (got, message) = refused(go_with(&fake, &s, a).await);
         assert_eq!(got, code, "{says}: {message}");
         assert!(message.contains(says), "{message}");
+        assert!(fake.typed().is_empty(), "{says}: a refusal types nothing");
     }
-    let shell = Fake(Mutex::new(String::from("\t\t\t/tmp/sock")));
+    let shell = Fake::new("\t\t\t/tmp/sock");
     let (code, message) = refused(go_with(&shell, &s, args("%3", Some("rename"), "{}", &[])).await);
     assert_eq!(code, 3, "{message}");
     assert!(message.contains("not showing a page"), "{message}");
     assert!(!s.marker.exists(), "no refused call ran its command");
+    assert!(shell.typed().is_empty());
 
     let json = failure(true, 3, "no such pane: %9", &[]);
     let value: serde_json::Value = serde_json::from_str(&json.stdout).unwrap();
@@ -267,7 +283,7 @@ async fn list_names_each_method_with_its_title_and_arguments() {
     );
     assert_eq!(value[1]["args"], serde_json::json!([]));
 
-    let shell = Fake(Mutex::new(String::from("\t\t\t/tmp/sock")));
+    let shell = Fake::new("\t\t\t/tmp/sock");
     let (code, _) = refused(go_with(&shell, &s, args("%3", None, "", &["--list"])).await);
     assert_eq!(code, 3);
 }
@@ -292,4 +308,31 @@ fn a_command_that_timed_out_or_did_not_start_is_exit_1() {
     );
     assert!(cut.stdout.contains("\"truncated\":true"), "{}", cut.stdout);
     assert!(cut.stderr.contains("the rest was dropped"));
+}
+
+#[tokio::test]
+async fn a_call_that_ran_types_the_guarded_enter_whatever_its_status() {
+    let s = setup("nudge");
+    let pane = PaneId::parse("%3").unwrap();
+    for (method, json) in [("rename", "{\"name\":\"x\"}"), ("fail", "")] {
+        let fake = showing(&s);
+        go_with(&fake, &s, args("%3", Some(method), json, &[]))
+            .await
+            .unwrap();
+        assert_eq!(
+            fake.typed(),
+            vec![preview::nudge_commands(&pane)],
+            "{method}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn listing_types_nothing() {
+    let s = setup("list-nudge");
+    let fake = showing(&s);
+    go_with(&fake, &s, args("%3", None, "", &["--list"]))
+        .await
+        .unwrap();
+    assert!(fake.typed().is_empty());
 }

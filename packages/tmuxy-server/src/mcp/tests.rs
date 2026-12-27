@@ -158,7 +158,8 @@ async fn a_read_only_endpoint_offers_only_the_tools_that_change_nothing() {
             "pane_list",
             "tab_list",
             "pane_capture",
-            "pane_wait_for"
+            "pane_wait_for",
+            "pane_methods"
         ]
     );
     assert_eq!(listed_tools("/mcp?read-only=0").await, all);
@@ -499,6 +500,11 @@ async fn unknown_tool_arguments_are_refused_as_invalid_params() {
         ("tab_create", json!({ "title": "work" })),
         ("open_preview", json!({ "file": "/tmp/a.md" })),
         ("pane_kill", json!({ "pane": "%1", "hard": true })),
+        ("pane_methods", json!({ "pane": "%1", "all": true })),
+        (
+            "pane_call",
+            json!({ "pane": "%1", "method": "x", "arg": 1 }),
+        ),
     ];
     let listed_names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
     assert_eq!(

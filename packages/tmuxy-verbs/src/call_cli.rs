@@ -15,6 +15,7 @@ use tmuxy_core::paths::Layout;
 use tmuxy_core::plugins::manifest::Method;
 use tmuxy_core::plugins::methods::{self, Call, CallError, PaneFacts, Ran};
 use tmuxy_core::plugins::registry::Registry;
+use tmuxy_core::preview;
 use tmuxy_core::PaneId;
 
 use crate::cli_json::{self, EXIT_FAILED, EXIT_TARGET, EXIT_USAGE};
@@ -115,10 +116,21 @@ async fn go<T: Tmux>(tmux: &T, dirs: &Layout, args: CallArgs) -> Result<Rendered
         args: args.args.as_deref().unwrap_or("{}"),
         timeout,
     };
-    Ok(render_call(
-        args.json,
-        methods::call(dirs, &registry, &wanted),
-    ))
+    let result = methods::call(dirs, &registry, &wanted);
+    if result.is_ok() {
+        nudge(tmux, &pane).await;
+    }
+    Ok(render_call(args.json, result))
+}
+
+/// A command ran: tell the pane's preview to look at its files now, as the
+/// host's doors do (`preview::nudge_commands`: one empty line, typed only
+/// while the pane still previews). Through the verbs' own path for changing
+/// tmux, never a raw mutation beside an attached control mode. Best effort.
+async fn nudge<T: Tmux>(tmux: &T, pane: &PaneId) {
+    if let Err(e) = tmux.mutate(preview::nudge_commands(pane)).await {
+        eprintln!("tmuxy: could not nudge the page's preview in {pane}: {e}");
+    }
 }
 
 /// Why a call did not run, as the exit code and the message.

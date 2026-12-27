@@ -81,6 +81,26 @@ command runs in the plugin's directory with the environment of
 | deadline | 10 s unless the caller says, waiting for its turn included. Past it the command's process group is killed and the call fails with "timed out after Ns". |
 
 One call runs at a time per pane, so two never write the data file together.
-The call is one line in the plugin's log. `tmuxy pane call` is the command
-line way in ([PLUGIN-API.md](PLUGIN-API.md#the-cli)).
+The call is one line in the plugin's log.
+
+Who can call, by door:
+
+| Door | Reaches it by | Arguments | Answer |
+| --- | --- | --- | --- |
+| The command line | `tmuxy pane call` ([PLUGIN-API.md](PLUGIN-API.md#the-cli)) | 64 KiB | stdout and the status as exit code |
+| An agent | the MCP tools `pane_methods` and `pane_call` ([MCP.md](MCP.md)) | 64 KiB | status, stdout and stderr |
+| The app | the host commands `pane_methods` and `call_page_method`, with the page's own `tmuxy.call` soon | 16 KiB | nothing on exit 0, else an error saying why |
+
+All three go through one helper in `tmuxy-core` (`packages/tmuxy-core/src/preview/methods.rs`), so the
+checks and the nudge cannot differ. The app's door keeps at most four calls
+in flight per pane (one running, three waiting for the pane's lock) and
+refuses a fifth at once with "too many calls waiting"; the MCP endpoint keeps
+the same cap. A view-only client and a guest cannot call; they may list.
+
+When a call's command ran, whatever its status, the page is told to look at
+its files now: one empty line is typed into the pane, only while the pane
+still runs the preview (the check is in the same tmux command list), and the
+preview, which looks at its data file once a second, looks at once. A pane
+whose preview ended is a shell and is never typed into. The nudge is best
+effort: one that fails fails nothing.
 

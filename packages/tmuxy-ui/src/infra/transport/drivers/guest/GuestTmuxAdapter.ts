@@ -66,6 +66,12 @@ export interface GuestTmuxAdapterOptions {
   pauseWhenHidden?: { target: () => Element | null };
 }
 
+/** What the guest answers for what a page preview would do: it has none. */
+const noPagePreviews = (cmd: string): CommandFailure => ({
+  error: `the guest has no page previews, so ${cmd} has nothing to answer`,
+  kind: 'unavailable',
+});
+
 export class GuestTmuxAdapter implements TransportDriver {
   /** One session in one machine: nothing to enumerate. */
   readonly enumeratesSessions = false;
@@ -231,10 +237,10 @@ export class GuestTmuxAdapter implements TransportDriver {
           call.args.path ?? undefined,
         );
       case 'read_preview_data':
-        throw {
-          error: 'the guest has no page previews, so no data file to read',
-          kind: 'unavailable',
-        } satisfies CommandFailure;
+      case 'call_page_method':
+        throw noPagePreviews(call.cmd);
+      case 'pane_methods':
+        return [];
       default:
         return noAnswer(call.cmd);
     }

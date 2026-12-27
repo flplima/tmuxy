@@ -48,6 +48,20 @@
   },
   {
     "args": {
+      "paneId": "%2"
+    },
+    "cmd": "pane_methods"
+  },
+  {
+    "args": {
+      "args": "{\"name\":\"x\"}",
+      "method": "rename",
+      "paneId": "%2"
+    },
+    "cmd": "call_page_method"
+  },
+  {
+    "args": {
       "html": "<p>hi</p>",
       "paneId": "%2"
     },

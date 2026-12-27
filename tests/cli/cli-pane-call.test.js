@@ -65,6 +65,16 @@ describe('tmuxy pane call', () => {
     });
   }
 
+  /**
+   * The nudge tmux was told: one empty line pasted into `pane`, in the same
+   * command list as the guard that checks the pane still runs the preview.
+   * Each entry is a whole `run-shell` line.
+   */
+  const nudges = (tmuxCalls, pane) =>
+    tmuxCalls
+      .flatMap(({ args }) => args)
+      .filter((arg) => arg.includes(`tmuxy-nudge-${pane.slice(1)}`));
+
   const forget = () => {
     fs.rmSync(ranLog(), { force: true });
     fs.rmSync(data, { force: true });
@@ -106,6 +116,43 @@ describe('tmuxy pane call', () => {
       { name: 'Roadmap', color: 'red' },
       { name: 'Plan' },
     ]);
+  });
+
+  test('a call that ran types the guarded Enter into its pane, whatever its status', () => {
+    forget();
+    for (const [method, args] of [
+      ['rename', '{"name":"x"}'],
+      ['fail', '{}'],
+    ]) {
+      const { tmuxCalls } = call(['%5', method, args]);
+      const lines = nudges(tmuxCalls, '%5');
+      expect(lines).toHaveLength(1);
+      const [line] = lines;
+      // The buffer and the guarded paste are one list, and the guard is the
+      // one a page's emit line is pasted under.
+      expect(line).toMatch(/set-buffer -b tmuxy-nudge-5 '\n' ';' if-shell -F -t %5 /);
+      // run-shell expands formats once, so its line doubles each `#`.
+      expect(line).toContain('##{==:##{@tmuxy-pane-widget},preview}');
+      expect(line).toContain('paste-buffer -d -b tmuxy-nudge-5 -t %5');
+      expect(line).toContain('delete-buffer -b tmuxy-nudge-5');
+      expect(line).not.toMatch(/send-keys/);
+    }
+  });
+
+  test('--list and a refused call type nothing', () => {
+    forget();
+    const list = call(['%5', '--list']);
+    expect(list.exitCode).toBe(0);
+    expect(nudges(list.tmuxCalls, '%5')).toEqual([]);
+    const bad = call(['%5', 'rename', '{}']);
+    expect(bad.exitCode).toBe(2);
+    expect(nudges(bad.tmuxCalls, '%5')).toEqual([]);
+    const shell = call(['%5', 'rename', '{"name":"a"}'], { MOCK_TMUX_PANE_WIDGET: '' });
+    expect(shell.exitCode).toBe(3);
+    expect(nudges(shell.tmuxCalls, '%5')).toEqual([]);
+    const gone = call(['%9', 'rename', '{"name":"a"}'], { MOCK_TMUX_GONE_PANES: '%9' });
+    expect(gone.exitCode).toBe(3);
+    expect(nudges(gone.tmuxCalls, '%9')).toEqual([]);
   });
 
   test('a pane is named by id or by label', () => {

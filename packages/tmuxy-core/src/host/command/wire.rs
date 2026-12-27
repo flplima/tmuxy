@@ -68,6 +68,20 @@ pub enum ClientCommand {
         #[serde(rename = "paneId")]
         pane_id: PaneId,
     },
+    /// The methods the page a pane shows declares (`[[methods]]`); empty for
+    /// a pane that shows no such page.
+    PaneMethods {
+        #[serde(rename = "paneId")]
+        pane_id: PaneId,
+    },
+    /// Run one of those methods. `args` is the JSON text of one object, 16 KiB
+    /// at most; the answer comes when the command ends.
+    CallPageMethod {
+        #[serde(rename = "paneId")]
+        pane_id: PaneId,
+        method: String,
+        args: String,
+    },
     /// Stage a `preview` pane's composed page for its frame (the desktop's
     /// `tmuxypreview:` scheme serves it; the web stages over
     /// `POST /api/preview/{pane}`).

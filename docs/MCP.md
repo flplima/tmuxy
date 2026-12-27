@@ -34,8 +34,10 @@ One per CLI command, each the same operation (`packages/tmuxy-server/src/mcp/too
 | `tab_list`       | `tmuxy tab list --json`        | no              |
 | `pane_capture`   | `tmuxy pane capture`           | no              |
 | `pane_wait_for`  | a `pane capture` loop          | no              |
+| `pane_methods`   | `tmuxy pane call --list`       | no              |
 | `pane_split`     | `tmuxy pane split`             | yes             |
 | `pane_send_keys` | `tmuxy pane send -t`           | yes             |
+| `pane_call`      | `tmuxy pane call`              | yes             |
 | `pane_float`     | `tmuxy pane float`             | yes             |
 | `tab_create`     | `tmuxy tab create`             | yes             |
 | `open_preview`   | `tmuxy open <file>`            | yes             |
@@ -44,6 +46,7 @@ One per CLI command, each the same operation (`packages/tmuxy-server/src/mcp/too
 - **`pane_list`** answers what `pane list --all --json` does for each pane: `id`, `tab`, `width`, `height`, `command`, `title`, `label`, `state` (its `@tmuxy-pane-state` word, empty when unset) and `cwd` (its folder), plus its `kind` (tab, float, sidebar or hidden). Its `active` is the one pane the user has focused, where the CLI's marks each tab's own.
 - **`pane_capture`** answers plain text, wrapped lines joined and trailing blanks dropped, with the cursor position and the pane's size, read in one command list so they describe the same moment. Colours are left out: a model reads text.
 - **`pane_wait_for`** waits until a pane's screen matches a regular expression, polling a few times a second, up to a timeout. `^` and `$` match at each line. A timeout answers the screen's last lines, which is usually why.
+- **`pane_methods` and `pane_call`** list and run the methods a plugin declares for the page a pane shows ([PLUGIN-API-PAGES.md](PLUGIN-API-PAGES.md#page-methods)). `pane_call` takes `args` as a JSON object (64 KiB as text, the runner's limit) and `timeout_seconds` (default 10, at most 600), and answers the command's `status`, its `output` (stdout) and its `stderr`, a status other than 0 included. A refusal (not a page, no such method, bad arguments) is a tool error carrying the runner's words, which name the methods the page has or the argument that is wrong. No question is put to the user: a method is a program they accepted at install ([SECURITY-WIDGETS.md](SECURITY-WIDGETS.md)), and `permissions.json` has no rule for it. `pane_call` changes things, so a `?read-only` endpoint hides it; `pane_methods` stays. When the command ran, whatever its status, the page's preview is told to look at its files now. The endpoint keeps at most four calls in flight per pane and refuses a fifth at once.
 - **Nothing moves the user's focus.** A split, a tab and a float open beside what the user is doing, without taking the keyboard.
 - **`pane_float` and `open_preview`** send the float's one command list (`tmuxy-core/src/float.rs`, the list `tmuxy pane float` makes, with the same default size) over the monitor's control-mode channel, from the anchor pane, and read the new pane's id from what the list prints. The list goes as the server's own (`host::run_float`), past the client router: it sizes the float's window with a `resize-window`, which the router refuses in a client's command. An agent's `command` runs under `bash -c`, whatever the user's shell.
 

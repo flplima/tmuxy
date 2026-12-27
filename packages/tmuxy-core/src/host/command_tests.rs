@@ -192,3 +192,82 @@ async fn a_refused_link_rejects_with_kind_forbidden() {
         .as_str()
         .is_some_and(|e| e.starts_with("refusing to open")));
 }
+
+/// A host whose monitor says every pane shows `/tmp/not-a-page.html`, and
+/// logs what it is sent.
+async fn connected_to_a_plain_pane() -> (Bare, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+    let bare = bare();
+    let (tx, mut rx) = tokio::sync::mpsc::channel(32);
+    let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen = std::sync::Arc::clone(&log);
+    tokio::spawn(async move {
+        while let Some(cmd) = rx.recv().await {
+            if let crate::control_mode::MonitorCommand::RunCommandWithReply { command, reply } = cmd
+            {
+                seen.lock().unwrap().push(command);
+                let _ = reply.send(crate::control_mode::CommandReply {
+                    output: "preview\n/tmp/not-a-page.html\n\n/tmp/sock\n".to_string(),
+                    error: None,
+                });
+            }
+        }
+    });
+    bare.0.connected(tx).await;
+    (bare, log)
+}
+
+#[tokio::test]
+async fn a_page_method_is_listed_and_called_only_for_a_pane_that_shows_a_page_with_methods() {
+    let (host, log) = connected_to_a_plain_pane().await;
+    let ask = |cmd| async { handle(ClientCommand::from_value(cmd).unwrap(), &host).await };
+    let listed = ask(json!({ "cmd": "pane_methods", "args": { "paneId": "%3" } })).await;
+    assert_eq!(listed.unwrap(), json!([]));
+
+    let called = json!({
+        "cmd": "call_page_method",
+        "args": { "paneId": "%3", "method": "rename", "args": "{}" },
+    });
+    let err = ask(called).await.unwrap_err();
+    assert_eq!(err.kind, crate::ErrorKind::Forbidden, "{err}");
+    assert!(
+        log.lock()
+            .unwrap()
+            .iter()
+            .all(|command| !command.contains("paste-buffer")),
+        "a refused call types nothing: {:?}",
+        log.lock().unwrap()
+    );
+
+    let big = "x".repeat(16 * 1024 + 1);
+    let too_big = json!({
+        "cmd": "call_page_method",
+        "args": { "paneId": "%3", "method": "rename", "args": big },
+    });
+    let err = ask(too_big).await.unwrap_err();
+    assert_eq!(err.kind, crate::ErrorKind::Invalid, "{err}");
+}
+
+#[tokio::test]
+async fn a_pane_has_four_calls_in_flight_and_a_fifth_is_refused_at_once() {
+    let (host, _) = connected_to_a_plain_pane().await;
+    let pane = crate::PaneId::parse("%3").unwrap();
+    let held: Vec<_> = (0..crate::preview::MAX_IN_FLIGHT)
+        .map(|_| host.0.call_slots().enter(&pane).unwrap())
+        .collect();
+    let fifth = json!({
+        "cmd": "call_page_method",
+        "args": { "paneId": "%3", "method": "rename", "args": "{}" },
+    });
+    let err = handle(ClientCommand::from_value(fifth.clone()).unwrap(), &host)
+        .await
+        .unwrap_err();
+    assert!(err.error.contains("too many calls waiting"), "{err}");
+    drop(held);
+    let err = handle(ClientCommand::from_value(fifth).unwrap(), &host)
+        .await
+        .unwrap_err();
+    assert!(
+        !err.error.contains("too many calls"),
+        "a place is free again: {err}"
+    );
+}
