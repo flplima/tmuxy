@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- src/devices/watch/fitPage.ts sets the width once it knows the app's. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- The watch's real width, not the 320px page it otherwise shrinks to fit. -->
     <meta name="disabled-adaptations" content="watch" />
@@ -9,7 +10,9 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
-    <!-- The watch page (src/devices/watch/main.ts); device-redirect.js sends a watch here. -->
-    <script type="module" src="/src/devices/watch/main.ts"></script>
+    <!-- Nothing here takes a tap, a key or the focus: the watch only looks. -->
+    <div id="root" inert></div>
+    <!-- device-redirect.js sends a watch here. -->
+    <script type="module" src="/src/devices/watch/main.tsx"></script>
   </body>
 </html>

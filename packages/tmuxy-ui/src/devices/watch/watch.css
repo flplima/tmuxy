@@ -1,173 +1,52 @@
-/* The watch page: black to the bezel, few words, targets a finger can hit. */
-:root {
-  --tabs: 30px;
-  /* Scrolled away as a view opens, the address bar with it. At 40px the bar
-     started to go and came back. */
-  --lead: 80px;
-  /* The screen without the address bar, measured by the page (main.ts). */
-  --screen: 100vh;
+/* The page scrolls, to take the browser's address bar away with it; the app in
+   it has the size fitPage.ts gives it. */
+html {
+  /* The watch's browser loads no web font, not even the app's. This is the
+     terminal face it has. */
+  --font-mono: 'FiraCode Nerd Font', ui-monospace, Menlo, monospace !important;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
-[data-state='needs-input'] {
-  --state: #f0883e;
-}
-[data-state='error'] {
-  --state: #f4645f;
-}
-[data-state='unread'] {
-  --state: #4ec9b0;
-}
-[data-state='working'] {
-  --state: #6f9dff;
-}
-[data-state='idle'] {
-  --state: #6a6a6a;
-}
-
-html,
 body {
-  margin: 0;
-  background: #000;
-  color: #eee;
-  font:
-    13px/1.25 -apple-system,
-    sans-serif;
+  overflow: visible;
 }
 
-[hidden] {
+#root {
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+/* The tabs, the panes and the status line are the whole picture. */
+.sidebar-column {
   display: none;
 }
 
-button {
-  font: inherit;
-  color: inherit;
-  margin: 0;
-  border: 0;
-  border-radius: 7px;
-  background: #1c1c1e;
-  -webkit-appearance: none;
-  appearance: none;
+/* The app hides these from a finger and a narrow window. Here both only look. */
+.statusline-hints {
+  display: inline;
 }
 
-.watch-status {
-  height: var(--lead);
-  padding: 0 8px;
-  color: #999;
+/* Without the app's font its icons are empty boxes (main.tsx sets the class).
+   The two states that want the user are drawn in signs every font has, and a
+   process's glyph is left blank. */
+.no-web-fonts .pane-state-mark.is-needs-input,
+.no-web-fonts .pane-state-mark.is-error {
+  font-size: 0;
 }
 
-.watch-tabs {
-  display: flex;
-  gap: 3px;
-  height: calc(var(--tabs) - 4px);
-  padding-bottom: 4px;
-  overflow-x: auto;
+.no-web-fonts .pane-state-mark.is-needs-input::before,
+.no-web-fonts .pane-state-mark.is-error::before {
+  font-size: 14px;
+  content: '\25B2';
 }
 
-.watch-tab {
-  flex: 0 0 auto;
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 0 9px;
-  color: #999;
+.no-web-fonts .pane-state-mark.is-error::before {
+  content: '\2715';
 }
 
-.watch-tab.shown {
-  background: #3a3a3c;
-  color: #fff;
-}
-
-.watch-tab[data-state='needs-input'],
-.watch-tab[data-state='error'],
-.watch-tab[data-state='unread'] {
-  color: var(--state);
-}
-
-.watch-map {
-  position: relative;
-  height: calc(var(--screen) - var(--tabs));
-}
-
-/* The border is the gap between two panes: the background is drawn inside it. */
-.watch-box {
-  position: absolute;
-  box-sizing: border-box;
-  padding: 2px;
-  border: 1px solid #000;
-  border-radius: 8px;
-  background: #1c1c1e;
-  box-shadow: inset 0 0 0 2px var(--state);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.watch-box.active {
-  font-weight: 700;
-}
-
-.watch-box[data-state='needs-input'],
-.watch-box[data-state='error'] {
-  background: var(--state);
-  color: #000;
-}
-
-.watch-list {
-  padding: 6px 0 30px;
-}
-
-.watch-pane {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 6px;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 44px;
-  margin-bottom: 4px;
-  padding: 6px 9px;
-  text-align: left;
-}
-
-.watch-pane i {
-  font-style: normal;
-  color: var(--state);
-}
-
-.watch-pane span {
-  grid-column: 1 / -1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: #999;
-}
-
-.watch-lead {
-  height: var(--lead);
-}
-
-/* A screen at least, or there would be nothing to scroll the lead away with. */
-.watch-page {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-height: var(--screen);
-  padding-bottom: 6px;
-}
-
-.watch-back {
-  min-height: 36px;
-  box-shadow: inset 0 0 0 2px var(--state);
-}
-
-.watch-text {
-  flex: 1;
-  margin: 0;
-  padding: 4px;
-  font:
-    11px/1.25 ui-monospace,
-    Menlo,
-    monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.no-web-fonts .pane-tab-icon:not(.pane-state-mark):not(:has(.process-icon-svg)) {
+  visibility: hidden;
 }

@@ -101,7 +101,7 @@ The desktop app has one client per window, so only a fixed size changes anything
 
 ## The device pages (`/?device=`)
 
-An e-reader and an Apple Watch get a small page of their own instead of the app: see [DEVICE-PAGES.md](DEVICE-PAGES.md).
+An e-reader and an Apple Watch get a page of their own: see [DEVICE-PAGES.md](DEVICE-PAGES.md).
 
 ## Key Design Decisions
 

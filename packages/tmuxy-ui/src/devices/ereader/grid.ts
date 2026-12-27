@@ -8,11 +8,10 @@
  * What survives is what carries meaning without it — bold, underline, inverse,
  * faint.
  */
-import type { ClientState, TmuxPane } from '../../domain/client';
+import type { ClientState, TmuxPane, TmuxWindow } from '../../domain/client';
 import type { PaneId, WindowId } from '../../domain/ids';
 import type { TerminalCell } from '../../domain/wireCells';
 import { stripTabs } from '../../domain/windows';
-import { shownPanes, shownWindow } from '../shown';
 import { isWideChar } from '../../components/terminal/terminalShared';
 
 /** A stretch of one row drawn in one style. */
@@ -76,6 +75,19 @@ function styled(cell: TerminalCell): Cell {
     inverse: s?.inverse === true,
     dim: s?.dim === true,
   };
+}
+
+/** The tab on screen: tmux's active window when it is a tab, else the first tab. */
+function shownWindow(state: ClientState, tabs: readonly TmuxWindow[]): TmuxWindow | null {
+  return tabs.find((w) => w.id === state.activeWindowId) ?? tabs[0] ?? null;
+}
+
+/** The panes the tab draws: all of them, or only the zoomed one. */
+function shownPanes(window: TmuxWindow, panes: readonly TmuxPane[]): TmuxPane[] {
+  const inWindow = panes.filter((p) => p.windowId === window.id);
+  if (!window.zoomed) return inWindow;
+  const zoomed = inWindow.find((p) => p.active) ?? inWindow[0];
+  return zoomed ? [{ ...zoomed, x: 0, y: 0 }] : [];
 }
 
 function paint(grid: Cell[][], pane: TmuxPane, showCursor: boolean): void {

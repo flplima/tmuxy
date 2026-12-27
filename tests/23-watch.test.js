@@ -1,27 +1,46 @@
 /**
- * The watch page: an Apple Watch opening the app gets `watch.html`, a map of
- * the active tab's panes with what each is doing. A tap opens a pane's text.
- * It only looks: the session keeps its size, and a tab picked on the watch
- * moves nobody else. The viewport is an Apple Watch's (46mm), and what is
+ * The watch page: an Apple Watch opening the app gets `watch.html`, the app
+ * itself shrunk to the watch's screen: the tabs, the active tab's panes and
+ * the status line. It only looks. The session keeps its size, and no tap or key
+ * on it does anything. The viewport is an Apple Watch's (46mm), and what is
  * checked is inside it.
  */
 
 const { describeE2E, waitForCondition, settled, TMUXY_URL, TMUXY_CLI } = require('./helpers');
 
 const SCREEN = { width: 208, height: 186 };
-const boxes = (page) => page.locator('.watch-box');
 
-/** Whether all of an element is inside the watch's screen. */
-async function onScreen(locator) {
-  const box = await locator.boundingBox();
-  return (
-    box !== null &&
-    box.x >= 0 &&
-    box.y >= 0 &&
-    box.x + box.width <= SCREEN.width + 1 &&
-    box.y + box.height <= SCREEN.height + 1
+/** Whether every element `selector` finds, `count` of them, is whole on the watch's screen. */
+const onScreen = (watch, selector, count) =>
+  watch.evaluate(
+    ([sel, n]) => {
+      const found = [...document.querySelectorAll(sel)].filter((e) => e.offsetParent !== null);
+      return (
+        found.length === n &&
+        found.every((e) => {
+          const r = e.getBoundingClientRect();
+          return (
+            r.width > 0 &&
+            r.height > 0 &&
+            r.left >= -1 &&
+            r.top >= -1 &&
+            r.right <= window.innerWidth + 1 &&
+            r.bottom <= window.innerHeight + 1
+          );
+        })
+      );
+    },
+    [selector, count],
   );
-}
+
+const PANES = '.pane-layout-item[data-pane-id]';
+const paneText = (watch) =>
+  watch.evaluate(() =>
+    [...document.querySelectorAll('.pane-layout-item [role="log"]')]
+      .filter((e) => e.offsetParent !== null)
+      .map((e) => e.innerText)
+      .join('\n'),
+  );
 
 /** Type a line into the app's focused pane. */
 async function typeLine(page, text) {
@@ -32,10 +51,10 @@ async function typeLine(page, text) {
 const activeTab = (page) => page.evaluate(() => window.app.view().activeTabId);
 
 describeE2E('Scenario: the watch page', {}, (ctx) => {
-  test('a watch is sent to a map of the panes, reads one, picks a tab, and leaves the session as it was', async () => {
+  test('a watch is sent to the app in small, follows it, takes no tap or key, and leaves the session its size', async () => {
     await ctx.setupTwoPanes('vertical');
     const { page } = ctx;
-    await typeLine(page, `clear; ${TMUXY_CLI} pane state needs-input; echo asks-$((6*7))`);
+    await typeLine(page, 'echo seen-$((6*7))');
     const paneSizes = async () =>
       (await ctx.session.getPaneInfo()).map(({ id, width, height }) => ({ id, width, height }));
     const sizes = await settled(paneSizes, { what: 'the sizes of the two panes' });
@@ -43,6 +62,7 @@ describeE2E('Scenario: the watch page', {}, (ctx) => {
     const context = await ctx.browser.newContext({
       viewport: SCREEN,
       hasTouch: true,
+      isMobile: true,
       userAgent:
         'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1',
     });
@@ -53,50 +73,33 @@ describeE2E('Scenario: the watch page', {}, (ctx) => {
       await watch.goto(`${TMUXY_URL}/?session=${encodeURIComponent(ctx.session.name)}`);
       await watch.waitForURL(/\/watch\.html\?session=/);
 
-      // Both panes, side by side and whole on the screen, one of them asking.
+      // The tab, both panes and the status line, whole on the screen at once.
+      const wholeApp = async (tabs, panes) =>
+        (await onScreen(watch, '.tab-name[data-window-id]', tabs)) &&
+        (await onScreen(watch, PANES, panes)) &&
+        (await onScreen(watch, '.tmux-status-bar', 1));
+      await waitForCondition(watch, () => wholeApp(1, 2), 15000, 'the app on the watch');
       await waitForCondition(
         watch,
-        async () =>
-          (await boxes(watch).count()) === 2 &&
-          (await onScreen(boxes(watch).first())) &&
-          (await onScreen(boxes(watch).last())),
+        async () => (await paneText(watch)).includes('seen-42'),
         10000,
-        'the two panes on the watch',
+        'the text of the pane',
       );
-      const [left, right] = [
-        await boxes(watch).first().boundingBox(),
-        await boxes(watch).last().boundingBox(),
-      ];
-      expect(left.x + left.width).toBeLessThanOrEqual(right.x + 1);
-      const asking = watch.locator('.watch-box[data-state="needs-input"]');
-      await asking.waitFor();
-
-      // The session is not cut to the watch's screen.
       await expect(settled(paneSizes)).resolves.toEqual(sizes);
 
-      // A tap opens its text at the last line, with the way back under it.
-      await asking.tap();
-      const text = watch.locator('.watch-text');
-      await waitForCondition(
-        watch,
-        async () => (await text.innerText()).includes('asks-42'),
-        10000,
-        'the text of the tapped pane',
-      );
-      const back = watch.locator('.watch-back');
-      await waitForCondition(watch, () => onScreen(back), 10000, 'the way back on the screen');
-      await back.tap();
-      await waitForCondition(watch, () => onScreen(asking), 10000, 'the map back on the screen');
-
-      // A new tab takes the app and the watch with it; the watch goes back alone.
+      // A new tab on the desktop is the one the watch shows.
       await typeLine(page, `${TMUXY_CLI} tab create watch-two`);
-      const shown = watch.locator('.watch-tab.shown');
-      await shown.filter({ hasText: 'watch-two' }).waitFor();
-      const appTab = await settled(() => activeTab(page), { what: 'the tab the app shows' });
-      await watch.locator('.watch-tab').first().tap();
-      await asking.waitFor();
-      await expect(shown.innerText()).resolves.not.toContain('watch-two');
-      await expect(settled(() => activeTab(page))).resolves.toBe(appTab);
+      await waitForCondition(watch, () => wholeApp(2, 1), 10000, 'the new tab on the watch');
+      const shown = await settled(() => activeTab(page), { what: 'the tab the app shows' });
+
+      // A tap on the other tab and keys typed at the watch go nowhere.
+      const first = await watch.locator('.tab-name[data-window-id]').first().boundingBox();
+      await watch.touchscreen.tap(first.x + first.width / 2, first.y + first.height / 2);
+      await watch.keyboard.type('echo typed-on-the-watch');
+      await watch.keyboard.press('Enter');
+      await expect(settled(() => activeTab(page), { stableFor: 1000 })).resolves.toBe(shown);
+      await expect(settled(() => activeTab(watch))).resolves.toBe(shown);
+      await expect(settled(() => paneText(watch))).resolves.not.toContain('typed-on-the-watch');
     } finally {
       await context.close();
     }

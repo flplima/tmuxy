@@ -123,9 +123,9 @@ set -g @tmuxy-notify off
 
 ## Apple Watch
 
-Open the same address on an Apple Watch, from a link in a message for example. The watch gets a page of its own: your tabs, a map of the panes, and what each one is doing. A pane that needs you is orange. Tap a pane to read its text.
+Open the same address on an Apple Watch, from a link in a message for example. It shows tmuxy as your computer does, only smaller: the tabs, the panes of the active tab and the status line.
 
-It only looks. You can't type on it, and it doesn't shrink your session or switch the tab on your other devices.
+It only looks. Taps do nothing, and it follows the tab you are on. It doesn't shrink your session for your other devices. The text gets smaller as your window gets wider, so a narrow window reads best.
 
 To see that page in any browser, add `?device=watch` to the address:
 
