@@ -46,7 +46,7 @@ impl<W> MonitorCore<W> {
     /// member. The session is the one tmux last said this client is on, by
     /// id — the name a host attached with goes stale on a rename.
     pub fn command(&mut self, command: &str, waiter: Option<W>, now: Instant) -> Outgoing {
-        let moved = self.stack_move(command);
+        let moved = self.rewrite_verbs(command);
         let command = moved.as_deref().unwrap_or(command);
         let pinned = self
             .aggregator
@@ -104,52 +104,29 @@ impl<W> MonitorCore<W> {
         }
     }
 
-    /// A stack's rows rearranged by a verb tmux does not have (a row moved,
-    /// `tmuxy-stack-move <pane> <slot>`; a folded row out beside the open
-    /// pane, `tmuxy-stack-leave <pane> <target> <side>`; a pane folded in,
-    /// `tmuxy-stack-join <pane> <slot>`) as the commands that make it, worked
-    /// out from the window's layout (`state/stack_ops.rs`): one line, so tmux
-    /// reports no layout until the rows have landed whole. None for
-    /// any other command, and for a move this state cannot make, which tmux
-    /// then refuses as an unknown command.
-    fn stack_move(&mut self, command: &str) -> Option<String> {
+    /// A verb tmux does not have, one a layout arrangement answers to
+    /// (`Arrangement::verbs`), as the commands that do it, worked out from
+    /// the window's layout (`state/arrange_ops.rs`): one line, so tmux reports
+    /// no layout until the panes have landed whole. None for any other
+    /// command, and for a move this state cannot make, which tmux then
+    /// refuses as an unknown command.
+    fn rewrite_verbs(&mut self, command: &str) -> Option<String> {
+        let rows = self.client_size.map(|(_, rows)| rows);
         let list = tmux_command::parse(command);
         let mut moved = false;
         let parts: Vec<String> = list
             .top_level()
-            .map(|c| match self.stack_move_of(c) {
-                Some(commands) => {
-                    moved = true;
-                    commands.join(" ; ")
-                }
-                None => c.text.trim().to_string(),
-            })
+            .map(
+                |c| match self.aggregator.verb_commands(c.verb(), c.args(), rows) {
+                    Some(commands) => {
+                        moved = true;
+                        commands.join(" ; ")
+                    }
+                    None => c.text.trim().to_string(),
+                },
+            )
             .collect();
         moved.then(|| parts.join(" ; "))
-    }
-
-    fn stack_move_of(&mut self, command: &tmux_command::Command) -> Option<Vec<String>> {
-        use crate::layout::{STACK_JOIN_VERB, STACK_LEAVE_VERB, STACK_MOVE_VERB};
-        let pane = |word: &str| crate::PaneId::parse(word).ok();
-        let rows = self.client_size.map(|(_, rows)| rows);
-        match (command.verb(), command.args()) {
-            (verb, [p, slot]) if verb == STACK_MOVE_VERB => self
-                .aggregator
-                .stack_move_commands(&pane(p)?, slot.parse().ok()?),
-            (verb, [p, target, side]) if verb == STACK_LEAVE_VERB => {
-                self.aggregator.stack_leave_commands(
-                    &pane(p)?,
-                    &pane(target)?,
-                    crate::layout::Side::parse(side)?,
-                    rows,
-                )
-            }
-            (verb, [p, slot]) if verb == STACK_JOIN_VERB => {
-                self.aggregator
-                    .stack_join_commands(&pane(p)?, slot.parse().ok()?, rows)
-            }
-            _ => None,
-        }
     }
 
     /// `outgoing` could not be written: its caller is told now rather than
@@ -172,13 +149,12 @@ impl<W> MonitorCore<W> {
         actions
     }
 
-    /// The windows a stack verb sent under `id` reshaped, released now its
-    /// reply is in (or will never be), with a fold for any tmux left out of
-    /// shape.
+    /// The windows a verb sent under `id` reshaped, released now its reply is
+    /// in (or will never be), with a layout for any tmux left out of shape.
     fn release_shifts(&mut self, id: u64, actions: &mut Vec<Action<W>>) {
-        let fold = self.aggregator.release_shifts(id);
-        if !fold.is_empty() {
-            actions.push(Action::Send(fold));
+        let layouts = self.aggregator.release_shifts(id);
+        if !layouts.is_empty() {
+            actions.push(Action::Send(layouts));
         }
     }
 

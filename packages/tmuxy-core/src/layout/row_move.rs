@@ -12,27 +12,14 @@
 //! it: one control-mode line, which tmux runs before it reports a layout, so
 //! no client ever draws the row split or the panes in each other's cells.
 
-use super::{collapse_first_level, parse, serialize, Node};
+use super::arrange::leaves;
+use super::{collapse_first_level, parse, serialize, Node, RowMove};
 
 /// What a client sends to move a stack's row: `tmuxy-stack-move <pane>
 /// <slot>`, the row holding `<pane>` put before the row now at `<slot>`
 /// (the number of rows, for after the last). The monitor rewrites it into
 /// tmux's commands (`MonitorCore::command`); tmux has no such command.
 pub const STACK_MOVE_VERB: &str = "tmuxy-stack-move";
-
-/// A move worked out: the layout to set, and the panes in its order.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RowMove {
-    pub layout: String,
-    pub order: Vec<u32>,
-}
-
-pub(super) fn leaves(node: &Node, out: &mut Vec<u32>) {
-    match node {
-        Node::Leaf { pane, .. } => out.push(*pane),
-        Node::Split { children, .. } => children.iter().for_each(|c| leaves(c, out)),
-    }
-}
 
 /// Where the row at `from` lands when put before the row now at `slot`;
 /// None when that is where it already is.
@@ -85,38 +72,7 @@ pub fn move_first_level_row(
     Some(RowMove { layout, order })
 }
 
-/// The commands that put `window`'s panes, listed now in `listed` order,
-/// into the move's order, set its layout and give the keyboard back to
-/// `active`. None when the panes listed are not the layout's.
-pub fn row_move_commands(
-    window: &str,
-    row_move: &RowMove,
-    listed: &[u32],
-    active: Option<u32>,
-) -> Option<Vec<String>> {
-    let mut now = listed.to_vec();
-    let mut sorted = now.clone();
-    sorted.sort_unstable();
-    let mut wanted = row_move.order.clone();
-    wanted.sort_unstable();
-    if sorted != wanted {
-        return None;
-    }
-    let mut commands = Vec::new();
-    for (i, pane) in row_move.order.iter().enumerate() {
-        if now[i] == *pane {
-            continue;
-        }
-        let j = now.iter().position(|p| p == pane)?;
-        commands.push(format!("swap-pane -d -s %{pane} -t %{}", now[i]));
-        now.swap(i, j);
-    }
-    if let Some(active) = active.filter(|_| !commands.is_empty()) {
-        commands.push(format!("select-pane -t %{active}"));
-    }
-    commands.push(format!("select-layout -t {window} '{}'", row_move.layout));
-    Some(commands)
-}
-
+#[cfg(test)]
+use super::row_move_commands;
 #[cfg(test)]
 mod tests;

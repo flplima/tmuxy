@@ -89,7 +89,7 @@ const STACK_TOGGLE: MotionEntry = {
   name: 'Stack and unstack',
   area: 'Panes',
   when: 'A tab’s rows are stacked (`prefix p S`, or the tab menu): every row but the active one folds to its header. Toggled again, the rows even out.',
-  source: `--transition-pane-size (styles.css); .pane-layout-item (${LAYOUT}); the server's relayout (collapsible_layout_commands, tmuxy-core layout.rs)`,
+  source: `--transition-pane-size (styles.css); .pane-layout-item (${LAYOUT}); the server's relayout (collapsible_layout_commands, tmuxy-core layout/stack.rs)`,
   timing: PANE_SIZE,
   checked: 'documented',
 };

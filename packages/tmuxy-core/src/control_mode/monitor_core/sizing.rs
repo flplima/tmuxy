@@ -81,7 +81,7 @@ impl<W> MonitorCore<W> {
         let sent = self.pane_lists_sent;
         let pending: Vec<&(WindowId, (u32, u32))> = desired
             .iter()
-            // A window a stack verb is reshaping is sized by its own
+            // A window a verb is reshaping is sized by its own
             // `resizew`; tmux's report of a step before it is no measure.
             .filter(|(wid, size)| {
                 !self.aggregator.is_shifting(wid)
@@ -123,8 +123,8 @@ impl<W> MonitorCore<W> {
         for (wid, size) in pending {
             self.resize_given_up.remove(wid);
             commands.push(resize_command(wid, *size));
-            // A stack's rows folded again at the new size, in the same batch.
-            commands.extend(self.aggregator.fold_layout_command(wid, *size));
+            // Arranged again at the new size, in the same batch.
+            commands.extend(self.aggregator.arrange_command(wid, Some(*size)));
             match self.resize_attempts.get_mut(wid) {
                 Some(entry) if entry.0 == *size => {
                     entry.1 = entry.1.saturating_add(1);
@@ -146,14 +146,13 @@ impl<W> MonitorCore<W> {
         // width. It keeps the viewport's rows unless the client set the rows
         // its column holds (the dock's rows are shorter than the pane grid's
         // — see `tmux_options::SIDEBAR_ROWS`).
-        // A stacked tab is taller than the viewport by the lines its folded
-        // rows take past the two rows the client draws them in
-        // (`layout::fold_extra_rows`), so its open row keeps the viewport's
-        // rows minus two. A float is sized from the viewport, never from it.
+        // An arranged tab is taller than the viewport by the lines its
+        // arrangement asks for (`Arrangement::extra_rows`). A float is sized
+        // from the viewport, never from it.
         viewport_windows
             .into_iter()
             .map(|wid| {
-                let extra = self.aggregator.fold_extra_rows(&wid);
+                let extra = self.aggregator.extra_rows(&wid);
                 (wid, (cols, rows + extra))
             })
             .chain(
