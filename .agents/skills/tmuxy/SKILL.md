@@ -44,7 +44,7 @@ tmuxy pane float [opts] [cmd]   # open a float
 tmuxy open <file.md|file.html> [--data f.json]  # preview a markdown doc or a page in this pane; follows the file, ctrl+c closes it
 tmuxy pane listen [pane]        # the lines a preview receives (tmuxy.emit, form controls), until it ends
 tmuxy pane call <pane> <method> ['{json}']  # run a method a plugin declares for the page in a pane; --list names them
-tmuxy pane capture [target] [--trim] [--unwrap] [--format text|vt|html] [--json] # a pane's screen
+tmuxy pane capture [target] [--trim] [--unwrap] [--format text|vt|html] [--json] # a screen; a page's file
 tmuxy pane send ls Enter        # type into a pane
 tmuxy pane select -U|-D|-L|-R|target # select pane
 tmuxy pane kill [target]        # close pane
@@ -141,10 +141,10 @@ line to the preview pane's console output whenever the user changes a control:
 {"input":"accent","type":"color","value":"#ff5500"}
 ```
 
-Give each control a `name` (or `id`). Read the user's latest tweaks from the
-preview pane with `tmuxy pane capture -t preview --trim`, or follow every
-change as it happens with `tmuxy pane listen preview` (one JSON object a
-line; it ends when the preview does).
+Give each control a `name` (or `id`). Read the user's tweaks with
+`tmuxy pane listen preview` (one JSON object a line, as they happen; it ends
+when the preview does). `tmuxy pane capture -t preview` returns the page's
+file, not the controls' lines.
 
 An HTML page talks back with `tmuxy.emit(value)`: a button's
 `onclick="tmuxy.emit({action: 'approve'})"` types `{"emit":{"action":"approve"}}`

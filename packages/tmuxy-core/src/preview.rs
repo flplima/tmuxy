@@ -33,9 +33,11 @@ use crate::mime::{content_type_for_path, preview_use, PreviewUse};
 use crate::{CommandError, PaneId};
 
 mod answer;
+mod capture;
 mod data;
 mod methods;
 pub use answer::*;
+pub use capture::{page_file, read_page, PageCapture};
 pub use data::{parse_data_authorisation, read_data, read_preview_data, MAX_DATA_BYTES};
 pub use methods::*;
 

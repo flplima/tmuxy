@@ -42,7 +42,9 @@ Usage: tmuxy pane list [--json] [--all]
 
 The panes of this tab (--all: of the session). With --json, one object a
 pane: id, tab, width, height, command, active, title, label, state (the
-pane's @tmuxy-pane-state word, "" when unset) and cwd (its folder).
+pane's @tmuxy-pane-state word, "" when unset) and cwd (its folder). A pane that
+runs a widget also has widget (its tag), and one that shows a page (tmuxy open) has
+file too: the page's absolute path. A terminal has neither key.
 ```
 
 ### `tmuxy pane split`
@@ -129,6 +131,11 @@ Usage: tmuxy pane capture [-t <target>|<target>] [--trim] [--unwrap] [--format t
 What is on a pane's screen. --trim drops trailing spaces and blank lines;
 --unwrap joins lines the pane wrapped; --format vt keeps the colours as
 escape sequences, html renders them as spans.
+
+A pane that shows a page (tmuxy open) answers the page's file as written, not
+its screen; --json adds widget, file, kind and, for a page opened with --data,
+dataFile and data. --format vt and html are refused (exit 2); --trim and
+--unwrap do nothing. A page whose file cannot be read fails with exit 1.
 ```
 
 ### `tmuxy pane listen`

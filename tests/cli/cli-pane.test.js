@@ -36,14 +36,14 @@ describe('CLI pane subcommands', () => {
      * in it.
      */
     test('lists each pane --json with its state and folder, a tab in the folder kept', () => {
-      const row = '%2\t@1\t80\t24\tclaude\t1\t\t\tneeds-input\t/tmp/a\tb\\c';
+      const row = '%2\t@1\t80\t24\tclaude\t1\t\t\tneeds-input\t\t\t/tmp/a\tb\\c';
       const { stdout, exitCode, tmuxCalls } = runCLI(['pane', 'list', '--json'], {
         env: { MOCK_TMUX_LIST_PANES: row },
       });
       expect(exitCode).toBe(0);
       const { args } = tmuxCalls[0];
       expect(args[args.indexOf('-F') + 1].split('\t').slice(-2)).toEqual([
-        '#{@tmuxy-pane-state}',
+        '#{@tmuxy-pane-preview}',
         '#{pane_current_path}',
       ]);
       expect(JSON.parse(stdout)).toEqual([
@@ -397,8 +397,10 @@ describe('CLI pane subcommands', () => {
         env: { MOCK_TMUX_CAPTURE: 'pane 2 content' },
       });
       expect(exitCode).toBe(0);
-      expect(tmuxCalls).toHaveLength(1);
-      expect(tmuxCalls[0].args).toEqual(['capture-pane', '-p', '-t', '%2']);
+      // The pane's widget tag is read first: a page is captured as its file.
+      expect(tmuxCalls).toHaveLength(2);
+      expect(tmuxCalls[0].args[0]).toBe('display-message');
+      expect(tmuxCalls[1].args).toEqual(['capture-pane', '-p', '-t', '%2']);
       const parsed = JSON.parse(stdout);
       expect(parsed).toEqual({ content: 'pane 2 content', format: 'text', paneId: '%2' });
     });

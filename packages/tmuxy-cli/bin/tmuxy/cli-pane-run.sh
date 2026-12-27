@@ -305,6 +305,11 @@ Usage: tmuxy pane capture [-t <target>|<target>] [--trim] [--unwrap] [--format t
 What is on a pane's screen. --trim drops trailing spaces and blank lines;
 --unwrap joins lines the pane wrapped; --format vt keeps the colours as
 escape sequences, html renders them as spans.
+
+A pane that shows a page (tmuxy open) answers the page's file as written, not
+its screen; --json adds widget, file, kind and, for a page opened with --data,
+dataFile and data. --format vt and html are refused (exit 2); --trim and
+--unwrap do nothing. A page whose file cannot be read fails with exit 1.
 EOF
         return
         ;;
@@ -325,6 +330,17 @@ EOF
   [ "$format" = text ] || flags+=(-e)
   _pane_t "$target"
   [ -z "${PANE_ID:-}" ] || flags+=(-t "$PANE_ID")
+  PANE_WIDGET=""
+  if [ -n "${PANE_ID:-}" ]; then
+    _pane_widget "$PANE_ID"
+  fi
+  if [ "${PANE_WIDGET:-}" = preview ]; then
+    [ "$format" = text ] || _die_usage "--format $format means nothing for a page: its file is not a screen"
+    find_server_cmd || exit 1
+    local page_args=(page-capture --target "$PANE_ID")
+    [ "$JSON_OUT" != true ] || page_args+=(--json)
+    exec "${SERVER_CMD[@]}" "${page_args[@]}"
+  fi
   local content
   content=$(_or_refused _tmux_read capture-pane "${flags[@]}") || exit $?
   if $trim; then
@@ -344,6 +360,14 @@ EOF
   else
     printf '%s\n' "$content"
   fi
+}
+
+# A pane's widget tag, as PANE_WIDGET: what tells a page from a terminal.
+_pane_widget() {
+  local rc=0
+  PANE_WIDGET="$(_pane_read "$1" "#{$OPT_PANE_WIDGET}" 2>/dev/null)" || rc=$?
+  _exit_if_no_server "$rc"
+  [ "$rc" -eq 0 ] || _fail "$EXIT_TARGET" "no such pane: $1"
 }
 
 # A pane's id, widget tag and server socket, as LISTEN_ID, LISTEN_WIDGET and

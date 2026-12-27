@@ -25,6 +25,8 @@ mod connect_cli;
 mod float_cli;
 mod group_cli;
 mod keymap_cli;
+#[cfg(feature = "native")]
+mod page_capture_cli;
 mod permissions_file;
 #[cfg(feature = "native")]
 mod plugin_cli;
@@ -132,6 +134,11 @@ pub enum Verb {
     #[cfg(feature = "native")]
     #[command(hide = true)]
     StateExplain(state_cli::StateExplainArgs),
+    /// The file of a pane that shows a page, as written. Backs
+    /// `tmuxy pane capture` on one, which reads the pane's widget.
+    #[cfg(feature = "native")]
+    #[command(hide = true)]
+    PageCapture(page_capture_cli::PageCaptureArgs),
     /// A `capture-pane -e` screen, on stdin, as HTML. Backs
     /// `tmuxy pane capture --format html`.
     #[command(hide = true)]
@@ -239,6 +246,8 @@ pub async fn run(verb: Verb) {
         Verb::Report(args) => report_cli::run(args),
         #[cfg(feature = "native")]
         Verb::StateExplain(args) => state_cli::run(args),
+        #[cfg(feature = "native")]
+        Verb::PageCapture(args) => page_capture_cli::run(args).await,
         Verb::CaptureHtml => capture_cli::html(),
         #[cfg(not(feature = "native"))]
         Verb::NotHere(argv) => not_here(&argv),

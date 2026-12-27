@@ -85,6 +85,8 @@ display_answer() {
     *'#{@tmuxy-pane-preview}'*'#{@tmuxy-pane-preview-data}'*)
       printf '%s\t%s\t%s\t%s\n' "${MOCK_TMUX_PANE_WIDGET:-}" "${MOCK_TMUX_PANE_PREVIEW:-}" "${MOCK_TMUX_PANE_PREVIEW_DATA:-}" "${MOCK_TMUX_SOCKET_PATH:-}"
       ;;
+    # `pane capture`: the pane's widget tag, alone.
+    '#{@tmuxy-pane-widget}') echo "${MOCK_TMUX_PANE_WIDGET:-}" ;;
     # `pane listen`: the pane's id, its widget tag and the server's socket.
     # MOCK_TMUX_PANE_WIDGET_FILE holds a tag that changes while it listens.
     *'#{@tmuxy-pane-widget}'*'#{socket_path}'*)
