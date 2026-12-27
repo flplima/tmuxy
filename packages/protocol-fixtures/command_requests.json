@@ -42,6 +42,12 @@
   },
   {
     "args": {
+      "paneId": "%2"
+    },
+    "cmd": "read_preview_data"
+  },
+  {
+    "args": {
       "html": "<p>hi</p>",
       "paneId": "%2"
     },

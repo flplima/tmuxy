@@ -21,3 +21,9 @@ pub enum PreviewRead {
     Document(PreviewDocument),
     Resource(PreviewResource),
 }
+
+/// A page's data file: its text as it is on disk, checked to be UTF-8 JSON.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct PreviewData {
+    pub json: String,
+}

@@ -61,6 +61,13 @@ pub enum ClientCommand {
         #[serde(default)]
         path: Option<String>,
     },
+    /// The data file a `preview` pane's page was opened with (`--data`). The
+    /// pane names no path: it is the pane's own `@tmuxy-pane-preview-data`,
+    /// asked of tmux on every call.
+    ReadPreviewData {
+        #[serde(rename = "paneId")]
+        pane_id: PaneId,
+    },
     /// Stage a `preview` pane's composed page for its frame (the desktop's
     /// `tmuxypreview:` scheme serves it; the web stages over
     /// `POST /api/preview/{pane}`).

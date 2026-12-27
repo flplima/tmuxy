@@ -108,6 +108,10 @@ export const PreviewResource = Schema.Struct({
 });
 export type PreviewResource = Schema.Schema.Type<typeof PreviewResource>;
 
+/** `read_preview_data`: a page's data file, its text as it is on disk (UTF-8 JSON). */
+export const PreviewData = Schema.Struct({ json: Schema.String });
+export type PreviewData = Schema.Schema.Type<typeof PreviewData>;
+
 /** The widget's content lines, as `tmuxy-widget-preview` prints them. */
 export interface PreviewLines {
   /** The file's name, before the document has been read. */

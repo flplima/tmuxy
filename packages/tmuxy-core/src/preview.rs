@@ -17,6 +17,9 @@
 //!   A downloaded page cannot reach `~/.aws/credentials` by linking it as a
 //!   stylesheet.
 //!
+//! - **The data file** a page may be given (`--data`) is named by the opener
+//!   in `@tmuxy-pane-preview-data` and read by [`read_preview_data`].
+//!
 //! Every read is a regular file under a size cap, done off the async workers.
 
 use std::path::{Component, Path, PathBuf};
@@ -30,7 +33,9 @@ use crate::mime::{content_type_for_path, preview_use, PreviewUse};
 use crate::{CommandError, PaneId};
 
 mod answer;
+mod data;
 pub use answer::*;
+pub use data::{parse_data_authorisation, read_data, read_preview_data, MAX_DATA_BYTES};
 
 /// The largest document a preview reads.
 pub const MAX_DOCUMENT_BYTES: u64 = 8 * 1024 * 1024;
@@ -486,5 +491,7 @@ impl PreviewPages {
     }
 }
 
+#[cfg(test)]
+mod data_tests;
 #[cfg(test)]
 mod tests;

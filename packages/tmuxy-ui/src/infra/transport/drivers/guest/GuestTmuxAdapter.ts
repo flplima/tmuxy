@@ -230,6 +230,11 @@ export class GuestTmuxAdapter implements TransportDriver {
           call.args.paneId,
           call.args.path ?? undefined,
         );
+      case 'read_preview_data':
+        throw {
+          error: 'the guest has no page previews, so no data file to read',
+          kind: 'unavailable',
+        } satisfies CommandFailure;
       default:
         return noAnswer(call.cmd);
     }
