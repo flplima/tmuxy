@@ -60,14 +60,19 @@ function sendCommand(page, command) {
   }, command);
 }
 
-/** Wait for the active pane to show the page titled `title` in its frame; resolves with the preview. */
+/**
+ * Wait for the active pane to show the page titled `title` in its frame;
+ * resolves with the preview. The title arrives as the page loads, under the
+ * one it replaces: it is shown once the old page's frame is gone. A key
+ * pressed before that lands in the page that is leaving.
+ */
 async function waitForPage(ctx, title) {
   let shown = null;
   await waitForCondition(
     ctx.page,
     async () => {
       shown = await activePreview(ctx.page);
-      return shown.frame?.box?.height > 0 && shown.frame.title === title;
+      return shown.frames === 1 && shown.frame.box.height > 0 && shown.frame.title === title;
     },
     30000,
     () => `the page titled ${title} in its frame (${JSON.stringify(shown)})`,
