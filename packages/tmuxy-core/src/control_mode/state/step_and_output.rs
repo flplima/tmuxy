@@ -255,7 +255,9 @@ impl StateAggregator {
     pub(super) fn layout_set(&mut self, window_id: &WindowId, layout: &str) {
         if let Some(window) = self.windows.get_mut(window_id) {
             window.layout = layout.to_string();
-            window.pane_tree = crate::layout::parse(layout).map(|root| root.pane_tree());
+            window.pane_tree = crate::layout::parse(layout)
+                .as_ref()
+                .map(crate::layout::PaneTree::from);
         }
     }
 

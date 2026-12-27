@@ -1,0 +1,46 @@
+//! Write a tmuxy layout.
+//!
+//! A layout keeps the panes of a tab in shape. It is pure: given the tab's
+//! layout as tmux writes it, it answers with another. Implement
+//! [`Arrangement`], name it in [`export_layout!`], and build the crate as a
+//! `cdylib` for `wasm32-unknown-unknown`: that module is what a plugin's
+//! `[[layouts]]` entry points at. `examples/main_column.rs` is one, whole.
+
+mod tree;
+mod wire;
+
+pub use tree::{checksum, parse, serialize, Node};
+pub use wire::{answer, answer_bytes, Answer, Request};
+
+/// Keeps a window's panes in shape around the active one. Only
+/// [`Arrangement::arrange`] has to be said.
+///
+/// Every layout is tmux's own string. An answer holds the same panes, in
+/// cells that fill the window exactly ([`Node::is_sound`]); tmuxy moves the
+/// panes into the order the answer names them in.
+pub trait Arrangement: std::fmt::Debug + Send + Sync {
+    /// How many lines taller than the client the window is made.
+    fn extra_rows(&self, _layout: &str, _active: u32) -> u32 {
+        0
+    }
+
+    /// The layout in shape around `active`; None when it already is, or
+    /// cannot be. With `size`, the box (columns, rows) the window is about
+    /// to be given, the answer is fitted to it and given even when the shape
+    /// is already right. Without it the answer must settle: arranging an
+    /// arranged layout gives None, or each change echoes another.
+    fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<String>;
+
+    /// The layout the window is left with once it is no longer arranged;
+    /// None leaves it as it is.
+    fn undo(&self, _layout: &str) -> Option<String> {
+        None
+    }
+
+    /// The window with `pane` dropped at `place`, a number that means what
+    /// this layout says it does; `active` is the pane it is arranged around.
+    /// None when that changes nothing or cannot be done.
+    fn land(&self, _layout: &str, _active: u32, _pane: u32, _place: usize) -> Option<String> {
+        None
+    }
+}

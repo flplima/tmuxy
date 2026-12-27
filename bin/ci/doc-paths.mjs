@@ -24,6 +24,7 @@ const EXT = /\.(?:rs|ts|tsx|js|mjs|cjs|css|json|sh|md|toml|conf|ya?ml)$/;
 const NOT_A_PATH = /[<>*{}$ ]|:\/\/|\.\.|^[/~]/;
 export const PACKAGES = [
   'tmuxy-core',
+  'tmuxy-layout',
   'tmuxy-server',
   'tmuxy-verbs',
   'tmuxy-tauri-app',

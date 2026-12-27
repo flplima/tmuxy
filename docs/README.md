@@ -68,7 +68,7 @@ Every file in this directory. A doc that outgrew the size cap (below) continues 
 | [TMUX.md](TMUX.md) | Control mode architecture, command routing rules (which commands must use control mode vs. safe as subprocesses), `new-window` crash workaround, flow control | Any work involving tmux commands, pane/window operations, or shell scripts |
 | [TMUX-TAGS.md](TMUX-TAGS.md) | The `@tmuxy-*` window/pane tag schema: floats, hidden windows, mirrors, window filtering | Any tag read or written |
 | [TMUX-TAGS-GROUPS.md](TMUX-TAGS-GROUPS.md) | `@tmuxy-group-id`, `@tmuxy-group-pos`, the `__tmuxy_stash` session, `tmuxy_core::groups` | Pane groups and their order |
-| [TMUX-TAGS-LAYOUT.md](TMUX-TAGS-LAYOUT.md) | `@tmuxy-collapsible` and the marked pane | Collapsible stacks |
+| [TMUX-TAGS-LAYOUT.md](TMUX-TAGS-LAYOUT.md) | `@tmuxy-collapsible`, `@tmuxy-layout`, the marked pane | Stacks, layouts |
 | [SUB-AGENTS.md](SUB-AGENTS.md) | Agents that start and wait on other agents in panes: `agent spawn` and `agent wait` | An orchestrator, `@tmuxy-spawned-by`, `@tmuxy-agent` |
 | [SCREEN-RULES.md](SCREEN-RULES.md) | A state for agents without hooks, from their screens, and why it never overwrites a declared one | Agents with no hooks (Gemini CLI, Aider…), the socket watch |
 | [AGENT-SETUP.md](AGENT-SETUP.md) | `tmuxy agent install`: what goes where for each agent, and what `status` says of it | Adding an agent, changing the hooks or the skill, `tmuxy agent status` |
@@ -93,7 +93,7 @@ Every file in this directory. A doc that outgrew the size cap (below) continues 
 | [CUSTOMIZATION-STATUS.md](CUSTOMIZATION-STATUS.md) | What of it ships today | Before promising a change |
 | [PLUGINS.md](PLUGINS.md) | Plugins: the manifest, the install gate, how an action runs, with companions [PLUGINS-GUARDS.md](PLUGINS-GUARDS.md) (guards) and [PLUGINS-PAGES.md](PLUGINS-PAGES.md) (pages) | Writing or installing a plugin |
 | [PLUGINS-UI.md](PLUGINS-UI.md) | A plugin's `[ui]` table and presets: its items in the layout, `tmuxy preset` | Adding items or a look from a plugin |
-| [PLUGIN-API.md](PLUGIN-API.md) | The plugin API — the one surface that only grows (a change needs `api = 2`), with companions [PLUGIN-API-PAGES.md](PLUGIN-API-PAGES.md) (pages) and [PLUGIN-API-THEMES.md](PLUGIN-API-THEMES.md) (themes) | Changing anything a plugin can call |
+| [PLUGIN-API.md](PLUGIN-API.md) | The plugin API, which only grows (a change needs `api = 2`), and [pages](PLUGIN-API-PAGES.md), [themes](PLUGIN-API-THEMES.md), [layouts](PLUGIN-API-LAYOUTS.md) | Changing anything a plugin can call |
 | [MCP.md](MCP.md) | The `/mcp` endpoint (`tmuxy mcp`) and its tools | An agent driving a session |
 | [PERMISSIONS.md](PERMISSIONS.md) | `permissions.json`: rules that refuse a send into another pane, or have it asked | Changing what an agent may type into another pane |
 | [AGENT-INBOX.md](AGENT-INBOX.md) | A spike, off by default: `pane send --inbox` posts to a Claude Code session's inbox socket instead of typing | Sending to agents without keystrokes; the bridge's open questions |

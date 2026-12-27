@@ -11,9 +11,9 @@ const PANEL_TAG: &str = tmux_options::SIDEBAR_PANEL;
 /// A session with a left column, its window printed as `list-windows` does
 /// with `panel` as the column's pick (empty for none).
 fn saved_with_panel(panel: &str) -> Snapshot {
-    // id, index, active, type, parent, nine options, the pick, layout, name.
+    // id, index, active, type, parent, the other options, the pick, layout, name.
     let mut fields = vec!["@2", "1", "0", "sidebar-left", ""];
-    fields.extend([""; 9]);
+    fields.extend([""; WINDOW_OPTION_NAMES.len() - 1]);
     fields.extend([panel, "bd23%2C30x27%2C0%2C0%2C6", "__sidebar-left"]);
     let column = fields.join(",");
     let windows = parse_windows(&format!(

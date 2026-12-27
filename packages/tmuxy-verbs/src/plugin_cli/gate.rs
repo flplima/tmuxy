@@ -145,6 +145,13 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
             "            a theme's CSS can restyle or hide any of the app, this prompt included",
         ));
     }
+    for (i, l) in m.layouts.iter().enumerate() {
+        let label = if i == 0 { "layouts" } else { "" };
+        line(format!("  {label:<10}{}: {} ({})", l.id, l.title, l.file));
+    }
+    if !m.layouts.is_empty() {
+        line("            a layout only moves the panes of a tab that asks for it: it can run no command".to_string());
+    }
     for (i, g) in m.guards.iter().enumerate() {
         let label = if i == 0 { "guards" } else { "" };
         line(format!("  {label:<10}{}", describe_guard(g)));

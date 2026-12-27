@@ -5,13 +5,18 @@ use crate::layout::checksum;
 /// line), a folded row of `%1 | %2` side by side, `%3` folded, `%4` open.
 const STACK: &str = "80x30,0,0[80x2,0,0,0,80x1,0,3{40x1,0,3,1,39x1,41,3,2},80x1,0,5,3,80x23,0,7,4]";
 
+/// A move made, and the panes in its order.
+fn moved(layout: Option<String>) -> RowMove {
+    RowMove::to(layout.expect("a move")).expect("parses")
+}
+
 fn body(layout: &str) -> &str {
     layout.split_once(',').map_or(layout, |(_, rest)| rest)
 }
 
 #[test]
 fn a_row_of_two_moved_up_one_keeps_both_panes_and_their_widths() {
-    let moved = move_first_level_row(STACK, 1, 0, Some(4)).expect("a move");
+    let moved = moved(move_first_level_row(STACK, 1, 0, Some(4)));
     // The pair is now the top row, so it takes the top row's header line;
     // `%0` gives it up. Both halves keep their widths, the open row its height.
     assert_eq!(
@@ -27,7 +32,7 @@ fn a_row_of_two_moved_up_one_keeps_both_panes_and_their_widths() {
 
 #[test]
 fn a_card_moved_down_past_the_open_row_keeps_every_height() {
-    let moved = move_first_level_row(STACK, 2, 3, Some(4)).expect("a move");
+    let moved = moved(move_first_level_row(STACK, 2, 3, Some(4)));
     assert_eq!(
         body(&moved.layout),
         "80x30,0,0[80x2,0,0,0,80x1,0,3{40x1,0,3,1,39x1,41,3,2},80x23,0,5,4,80x1,0,29,3]"
@@ -75,7 +80,7 @@ fn swapped(listed: &[u32], commands: &[String]) -> Vec<u32> {
 
 #[test]
 fn the_panes_are_swapped_into_the_layouts_order_before_it_is_set() {
-    let moved = move_first_level_row(STACK, 1, 0, Some(4)).expect("a move");
+    let moved = moved(move_first_level_row(STACK, 1, 0, Some(4)));
     // tmux lists a row made by `split-window -f` after the pane it came from.
     let listed = [0, 4, 1, 2, 3];
     let commands = row_move_commands("@1", &moved, &listed, Some(4)).expect("commands");
@@ -90,7 +95,7 @@ fn the_panes_are_swapped_into_the_layouts_order_before_it_is_set() {
 
 #[test]
 fn panes_already_in_order_need_only_the_layout() {
-    let moved = move_first_level_row(STACK, 1, 0, Some(4)).expect("a move");
+    let moved = moved(move_first_level_row(STACK, 1, 0, Some(4)));
     let commands = row_move_commands("@1", &moved, &moved.order, Some(4)).expect("commands");
     assert_eq!(
         commands,
@@ -100,7 +105,7 @@ fn panes_already_in_order_need_only_the_layout() {
 
 #[test]
 fn no_commands_when_the_listed_panes_are_not_the_layouts() {
-    let moved = move_first_level_row(STACK, 1, 0, Some(4)).expect("a move");
+    let moved = moved(move_first_level_row(STACK, 1, 0, Some(4)));
     assert_eq!(
         row_move_commands("@1", &moved, &[0, 1, 2, 3], Some(4)),
         None

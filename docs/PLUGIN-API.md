@@ -163,6 +163,11 @@ What a page shown with `tmuxy open` may rely on is in
 What a `[[themes]]` file may rely on, its selectors and its tokens, is in
 [PLUGIN-API-THEMES.md](PLUGIN-API-THEMES.md#themes).
 
+## Layouts
+
+`[[layouts]]`: a module that keeps a tab's panes in shape, what it is asked
+and what it may answer: [PLUGIN-API-LAYOUTS.md](PLUGIN-API-LAYOUTS.md).
+
 ## The tmux options
 
 A plugin may read the `@tmuxy-*` options documented in
@@ -172,7 +177,7 @@ its own pane (through the CLI: `tmuxy pane state`, `tmuxy pane run --label`).
 writes them. Each plugin's entry in the inventory lists its actions, the hosts
 its link handlers take (`link_hosts`), whether it has text handlers
 (`text_links`), and the closes it guards (`guards`: `pane.close`,
-`tab.close`); a reader must ignore a field it does not know. A plugin may
+`tab.close`), and its layouts (`layouts`); a reader must ignore a field it does not know. A plugin may
 read `@tmuxy-cell-px`, the size of a cell in CSS pixels, to turn a mouse pixel
 into a cell ([MOUSE.md](MOUSE.md#the-cell-size)).
 

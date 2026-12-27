@@ -67,6 +67,7 @@ plugins -> argv
 plugins -> atomic_write
 plugins -> constants
 plugins -> float
+plugins -> layout
 plugins -> list_keys
 plugins -> paths
 plugins -> private_files

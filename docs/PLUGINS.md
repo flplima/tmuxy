@@ -26,7 +26,8 @@ context JSON, exit codes) is listed in [PLUGIN-API.md](PLUGIN-API.md).
 every pane (see [SECURITY.md](SECURITY.md)). Nothing tmuxy sets in the
 environment or in a pane option can confine them, so tmuxy does not pretend
 to. Neovim and VS Code make the same call; only Zellij sandboxes, at the
-cost of a WASM runtime.
+cost of a WASM runtime. A plugin's **layout** is the exception: it only
+answers where panes go, so it is a WebAssembly module that can reach nothing.
 
 What tmuxy does guarantee:
 
@@ -38,7 +39,7 @@ What tmuxy does guarantee:
   out as plain files. The checkout's `.git` is dropped once its commit is
   verified (`tmuxy_core::plugins::fetch`).
 - **The gate asks a person.** It shows the commit, every action, verb,
-  link handler, key, setting, theme, dependency and required command, what
+  link handler, key, setting, theme, layout, dependency and required command, what
   its layout runs and the areas it places items in, and
   the warning above, and reads the answer from `/dev/tty`, never stdin.
   Without a terminal it prints the same table on stderr and fails closed
@@ -162,6 +163,11 @@ secret = true                              # never printed, logged or put in the
 [[themes]]
 id = "night"
 file = "themes/night.css"                  # listed as "Night (claude-artifacts)"
+
+[[layouts]]
+id = "main-column"                         # `tmuxy tab layout <plugin>.main-column`
+title = "Main and column"
+file = "main-column.wasm"
 ```
 
 And in `[plugin]`: `depends = [{ name = "lib", source = "someone/tmuxy-lib", ref = "v1" }]`.
@@ -210,6 +216,12 @@ menu as `<plugin>__<id>`; your own and the built-ins win a name. Its CSS runs
 in the app's own document and can restyle or hide anything, the install gate
 included, so the gate lists it. When its plugin goes, a page using it falls
 back to the default theme.
+
+**Layouts.** A layout keeps a tab's panes in shape as the focus moves and
+panes come and go. It is a WebAssembly module that is given the tab's layout
+and answers with another: unlike a command it can reach nothing, and one that
+breaks is turned off with the reason in `tmuxy plugin log`
+([PLUGIN-API-LAYOUTS.md](PLUGIN-API-LAYOUTS.md)).
 
 ## Guards
 

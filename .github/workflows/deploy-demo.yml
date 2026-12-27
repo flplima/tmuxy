@@ -10,6 +10,7 @@ on:
       # and what the guest's snapshot is built from, ship with it. The crates
       # are cargo's graph (bin/ci/crate-graph.test.mjs).
       - 'packages/tmuxy-core/**'
+      - 'packages/tmuxy-layout/**'
       - 'packages/vt100/**'
       - 'packages/tmuxy-wasm/**'
       - 'packages/tmuxy-ui/scripts/build-v86-snapshot.mjs'

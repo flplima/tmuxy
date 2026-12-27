@@ -237,7 +237,7 @@ Commands:
   next          Next tab
   prev          Previous tab
   rename        Rename current tab <name>
-  layout        Change pane layout [next|even-h|even-v|main-h|main-v|tiled]
+  layout        Change pane layout [next|even-h|even-v|main-h|main-v|tiled|<plugin>.<layout>|off]
 EOF
 }
 

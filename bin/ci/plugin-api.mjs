@@ -24,6 +24,7 @@ const CLI_PANE = 'packages/tmuxy-cli/bin/tmuxy/cli-pane.sh';
 const MANIFEST = [
   'manifest.rs',
   'manifest/guards.rs',
+  'manifest/layouts.rs',
   'manifest/methods.rs',
   'manifest/validate.rs',
   'manifest/ui.rs',
@@ -32,7 +33,7 @@ const MANIFEST = [
 const OUTPUTS = {
   'links.rs': ['LinkInfo'],
   'guards.rs': ['ClosingPane', 'Objection'],
-  'inventory.rs': ['Plugin', 'Action'],
+  'inventory.rs': ['Plugin', 'Action', 'Layout'],
 };
 /** The enums whose lowercase variant names a manifest or a context spells. */
 const SERDE_ENUMS = { 'manifest.rs': ['Platform', 'Menu', 'Surface'] };

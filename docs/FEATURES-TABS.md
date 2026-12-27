@@ -13,7 +13,7 @@ Part of the capability catalog; [FEATURES.md](FEATURES.md) says how to read a ro
 | T5 | Close a tab, and the floats opened over it with it | the ✕ at the tab's end (T13), its card's ✕ in the overview | `tab-close` | `tab x` | `tmuxy tab kill` | — | — | `packages/tmuxy-ui/src/stories/TabActions.stories.tsx`; `tests/2-layout-navigation-float-tab-close.test.js › a tab closed by its ✕, then one closed by tmuxy tab kill, each takes its float with it` |
 | T6 | Reorder tabs | drag a tab along the strip | — | `app tab <` `app tab >` | — | no: view of the tab strip | — | `tests/2-layout-navigation.test.js` |
 | T7 | Tab overview, every tab at once | the grid button; pinch in on a trackpad | `tab-overview` | `app prefix w` `app tab o` `app ctrl+0` | — | no: view of the tab strip | `@tmuxy-tab-overview-cols` `@tmuxy-gesture-pinch-overview` | `tests/2-layout-navigation-overview.test.js` |
-| T8 | Preset layouts | — | `view-layout-*` | — | `tmuxy tab layout` | — | — | `tests/cli/cli-tab.test.js` |
+| T8 | Preset layouts | — | `view-layout-*` | — | `tmuxy tab layout` | — | `@tmuxy-layout` | `tests/cli/cli-tab.test.js › asks for a plugin's layout by name, and off lets the tab go` |
 | T9 | List tabs | the strip, the tree | — | — | `tmuxy tab list` | `tab_list` | — | `tests/cli/cli-tab.test.js`; `tests/19-mcp.test.js › a tab opens in the strip without taking the keyboard, its panes and screen are read back, and closing its pane removes it` |
 | T10 | The tab menu | right-click a tab | `menu-tab` | — | — | no: a menu on screen | — | `packages/tmuxy-ui/src/stories/TabActions.stories.tsx` |
 | T11 | A tab's preview on hover | hover a tab | — | — | — | no: view of the tab strip | — | `packages/tmuxy-ui/src/stories/TabPreview.stories.tsx` |

@@ -1,5 +1,6 @@
 //! Moving a stack's first-level row to another place among the rows: what
-//! a card dragged in the fold area does (`domain/stackDrag.ts` in the UI). tmux has no command that moves a row, and `join-pane` moves one pane,
+//! a card dragged in the fold area does (`domain/stackDrag.ts` in the UI).
+//! tmux has no command that moves a row, and `join-pane` moves one pane,
 //! never a row of two side by side. So the move rewrites the layout: the
 //! rows reordered, each keeping its height and everything inside it, and
 //! sent back with `select-layout`.
@@ -11,8 +12,7 @@
 //! it: one control-mode line, which tmux runs before it reports a layout, so
 //! no client ever draws the row split or the panes in each other's cells.
 
-use super::arrange::leaves;
-use super::{collapse_first_level, parse, serialize, Node, RowMove};
+use super::{collapse_first_level, parse, serialize, Node};
 
 /// Where the row at `from` lands when put before the row now at `slot`;
 /// None when that is where it already is.
@@ -31,7 +31,7 @@ pub fn move_first_level_row(
     from: usize,
     to: usize,
     active_pane: Option<u32>,
-) -> Option<RowMove> {
+) -> Option<String> {
     let mut root = parse(layout)?;
     let Node::Split {
         w,
@@ -57,15 +57,12 @@ pub fn move_first_level_row(
         cy += h + 1;
     }
     let moved = serialize(&root);
-    let layout = active_pane
+    active_pane
         .and_then(|active| collapse_first_level(&moved, active))
-        .unwrap_or(moved);
-    let mut order = Vec::new();
-    leaves(&parse(&layout)?, &mut order);
-    Some(RowMove { layout, order })
+        .or(Some(moved))
 }
 
 #[cfg(test)]
-use super::row_move_commands;
+use super::{row_move_commands, RowMove};
 #[cfg(test)]
 mod tests;

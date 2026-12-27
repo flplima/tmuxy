@@ -54,7 +54,7 @@ fn a_focused_pane_is_moved_once_and_the_window_held_until_the_reply() {
         .set(WindowColumn::Index, 0)
         .set(WindowColumn::Active, 1)
         .set(WindowColumn::WindowType, "tab")
-        .set(WindowColumn::Collapsible, crate::layout::MAIN_COLUMN)
+        .set(WindowColumn::LayoutTag, "test.main-column")
         .set(WindowColumn::Name, "main")
         .build();
     for (list, rows) in [(TmuxList::Panes, panes), (TmuxList::Windows, window)] {
@@ -62,6 +62,12 @@ fn a_focused_pane_is_moved_once_and_the_window_held_until_the_reply() {
         core.step(response(&rows), now);
         core.step(marked(&core, LIST_END_MARKER, ""), now);
     }
+    let mut layouts = crate::layout::Layouts::default();
+    layouts.insert(
+        "test.main-column".to_string(),
+        std::sync::Arc::new(crate::layout::main_column::MainColumn),
+    );
+    assert!(core.aggregator.set_layouts(layouts).is_empty());
     core.step(layout(SHAPED), now);
     assert!(
         !core.aggregator.to_tmux_state().windows[0].collapsible,

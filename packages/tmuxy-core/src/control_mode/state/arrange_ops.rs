@@ -4,10 +4,47 @@
 //! is belongs to the arrangement (`layout/arrange.rs`).
 
 use super::*;
-use crate::layout::{row_move_commands, Arrangement, RowMove, Shape, LAYOUT_DROP_VERB};
+use std::sync::Arc;
+
+use crate::layout::{row_move_commands, Arrangement, Layouts, RowMove, LAYOUT_DROP_VERB};
 use crate::{PaneId, WindowId, WindowType};
 
 impl StateAggregator {
+    /// The layouts plugins add, as this machine has them now, and the
+    /// commands that arrange every window by them. A window whose layout is
+    /// gone is left as tmux has it: only the module that is no longer there
+    /// could say how to undo it.
+    pub fn set_layouts(&mut self, layouts: Layouts) -> Vec<String> {
+        self.layouts = layouts;
+        for window in self.windows.values_mut() {
+            window.arrangement = self
+                .layouts
+                .of(window.layout_tag.as_deref(), window.collapsible);
+        }
+        self.collapsible_layout_commands(None)
+    }
+
+    /// The plugins' revision, as the last `list-panes` read it.
+    pub fn plugins_rev(&self) -> Option<&str> {
+        self.plugins_rev.as_deref()
+    }
+
+    /// Give `wid` the arrangement its tags ask for; the one it loses is
+    /// undone on the next step.
+    pub(super) fn name_arrangement(&mut self, wid: &WindowId) {
+        let Some(window) = self.windows.get_mut(wid) else {
+            return;
+        };
+        let asked = self
+            .layouts
+            .of(window.layout_tag.as_deref(), window.collapsible);
+        let dropped = asked.is_none();
+        let was = std::mem::replace(&mut window.arrangement, asked);
+        if let Some(was) = was.filter(|_| dropped) {
+            self.undo_pending.push((wid.clone(), was));
+        }
+    }
+
     /// The `select-layout` commands that keep arranged windows in shape:
     /// windows whose arrangement just dropped have it undone, and every
     /// arranged tab is arranged around its active pane. Idempotent — a window
@@ -30,11 +67,8 @@ impl StateAggregator {
                 continue;
             }
             match self.shape(wid, None) {
-                Some(Shape {
-                    layout,
-                    order: Some(order),
-                }) => moved.push((wid.clone(), RowMove { layout, order })),
-                Some(shape) => cmds.push(select_layout(wid, &shape)),
+                Some((row_move, true)) => moved.push((wid.clone(), row_move)),
+                Some((shape, false)) => cmds.push(select_layout(wid, &shape)),
                 None => {}
             }
         }
@@ -109,9 +143,9 @@ impl StateAggregator {
     /// The arrangement keeping `wid` in shape now, and the pane it is
     /// arranged around: the window is a tab, and not zoomed (a zoomed window
     /// is left alone until it unzooms). None for every other window.
-    fn arranged(&self, wid: &WindowId) -> Option<(&'static dyn Arrangement, u32)> {
+    fn arranged(&self, wid: &WindowId) -> Option<(Arc<dyn Arrangement>, u32)> {
         let w = self.windows.get(wid)?;
-        let arrangement = w.arrangement?;
+        let arrangement = w.arrangement.clone()?;
         if w.zoomed || w.window_type.is_some_and(|t| t != WindowType::Tab) {
             return None;
         }
@@ -133,9 +167,13 @@ impl StateAggregator {
         }
     }
 
-    fn shape(&self, wid: &WindowId, size: Option<(u32, u32)>) -> Option<Shape> {
+    /// The window in shape, and whether that moves any pane.
+    fn shape(&self, wid: &WindowId, size: Option<(u32, u32)>) -> Option<(RowMove, bool)> {
         let (arrangement, active) = self.arranged(wid)?;
-        arrangement.arrange(&self.windows.get(wid)?.layout, active, size)
+        let layout = &self.windows.get(wid)?.layout;
+        let shape = RowMove::to(arrangement.arrange(layout, active, size)?)?;
+        let moves = crate::layout::parse(layout)?.panes() != shape.order;
+        Some((shape, moves))
     }
 
     /// The `select-layout` that arranges `wid` at `size`, the one a `resizew`
@@ -145,8 +183,8 @@ impl StateAggregator {
     /// for on its own.
     pub fn arrange_command(&self, wid: &WindowId, size: (u32, u32)) -> Option<String> {
         self.shape(wid, Some(size))
-            .filter(|shape| shape.order.is_none())
-            .map(|shape| select_layout(wid, &shape))
+            .filter(|(_, moves)| !moves)
+            .map(|(shape, _)| select_layout(wid, &shape))
     }
 
     /// The window's panes in the order tmux lists them, and the pane the
@@ -175,7 +213,8 @@ impl StateAggregator {
         let wid = self.panes.get(&pane)?.window_id.clone()?;
         let (arrangement, active) = self.arranged(&wid)?;
         let layout = &self.windows.get(&wid)?.layout;
-        let row_move = arrangement.land(layout, active, pane.number(), place.parse().ok()?)?;
+        let landed = arrangement.land(layout, active, pane.number(), place.parse().ok()?)?;
+        let row_move = RowMove::to(landed)?;
         let (listed, keyboard) = self.listed_and_keyboard(&wid);
         let commands = row_move_commands(wid.as_str(), &row_move, &listed, keyboard)?;
         self.landed(&wid, &row_move);
@@ -240,6 +279,6 @@ impl StateAggregator {
 /// layout, last since tmux 3.8 prints one as JSON.
 const MOVED_FORMAT: &str = "#{window_id} #{pane_active} #{pane_id} #{window_layout}";
 
-fn select_layout(wid: &WindowId, shape: &Shape) -> String {
+fn select_layout(wid: &WindowId, shape: &RowMove) -> String {
     format!("select-layout -t {wid} '{}'", shape.layout)
 }

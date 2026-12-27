@@ -34,9 +34,10 @@ pub(super) fn window_line(
     layout: &str,
     name: &str,
 ) -> String {
-    // id, index, active, type, parent, ten empty options, layout, name
+    // id, index, active, type, parent, every option empty, layout, name
+    let options = ",".repeat(WINDOW_OPTION_NAMES.len());
     format!(
-        "{id},{index},{},{kind},{parent},,,,,,,,,,,{layout},{name}",
+        "{id},{index},{},{kind},{parent}{options},{layout},{name}",
         u8::from(active)
     )
 }
@@ -46,7 +47,8 @@ fn a_window_record_round_trips_its_tags_and_a_comma_in_its_name() {
     let out = [
         window_line("@1", 0, true, "", "", "a1b2%2C80x24%2C0%2C0%2C5", "main"),
         // A float, with a parent and a width; the name has a comma.
-        "@3,2,0,float,@1,120,40,,dim,1,,,,,,b7c1%2C120x40%2C0%2C0%2C9,notes%2C today".to_string(),
+        "@3,2,0,float,@1,120,40,,dim,1,,,,,a%2Cb,,b7c1%2C120x40%2C0%2C0%2C9,notes%2C today"
+            .to_string(),
     ]
     .join("\n");
     let windows = parse_windows(&out);
@@ -60,6 +62,7 @@ fn a_window_record_round_trips_its_tags_and_a_comma_in_its_name() {
     assert_eq!(windows[1].options["@tmuxy-float-bg"], "dim");
     assert_eq!(windows[1].options["@tmuxy-float-noheader"], "1");
     assert!(!windows[1].options.contains_key("@tmuxy-float-drawer"));
+    assert_eq!(windows[1].options["@tmuxy-layout"], "a,b");
     assert_eq!(windows[1].name, "notes, today");
 }
 

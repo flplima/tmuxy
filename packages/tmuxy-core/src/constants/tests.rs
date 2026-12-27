@@ -63,6 +63,7 @@ fn the_window_subscription_watches_each_tmuxy_window_column() {
         tmux_options::FLOAT_WIDTH,
         tmux_options::SIDEBAR_COLS,
         tmux_options::COLLAPSIBLE,
+        tmux_options::LAYOUT,
         "window_index",
     ] {
         assert!(

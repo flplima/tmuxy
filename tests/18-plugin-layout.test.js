@@ -1,0 +1,137 @@
+/**
+ * A plugin's `[[layouts]]`: the fixture plugin's module keeps the focused
+ * pane beside a column of the others, asked for with `tmuxy tab layout` typed
+ * in a pane. A build of it that is not a module leaves the tab as it is, in
+ * use, and says why in the plugin's log.
+ *
+ * The plugin is linked from a scratch copy, so the test can break it; the
+ * inventory is a global option on the suite's socket, put back at the end.
+ */
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const {
+  describeE2E,
+  waitForShellPrompt,
+  splitPaneKeyboard,
+  waitForPaneCount,
+  waitForCondition,
+  typeInTerminal,
+  pressEnter,
+  tmuxRunAsOperator,
+  TMUXY_CLI,
+} = require('./helpers');
+const { pluginCli, pluginStateDir } = require('./helpers/plugins');
+
+const PLUGIN = 'e2e-layout';
+const FIXTURE = path.join(__dirname, 'fixtures/plugins', PLUGIN);
+
+/** The panes as drawn: each one's box, and whether it has the focus. */
+const drawn = (page) =>
+  page.evaluate(() => {
+    const active = window.app?.view().activePaneId;
+    return [...document.querySelectorAll('.pane-layout-item[data-pane-id]')].map((el) => {
+      const { left, top, width, height } = el.getBoundingClientRect();
+      return {
+        id: el.dataset.paneId,
+        active: el.dataset.paneId === active,
+        left,
+        top,
+        width,
+        height,
+      };
+    });
+  });
+
+/** The focused pane when it is drawn left of every other, each of those over or under the next. */
+const mainPane = (panes) => {
+  const main = panes.find((p) => p.active);
+  const column = panes.filter((p) => p !== main);
+  const beside = column.every((p) => p.left > (main?.left ?? Infinity) + main.width / 2);
+  const oneColumn = new Set(column.map((p) => Math.round(p.left))).size === 1;
+  return main && beside && oneColumn && main.width > column[0].width ? main.id : null;
+};
+
+describeE2E("Scenario: a tab arranged by a plugin's layout", {}, (ctx) => {
+  let pluginDir = null;
+
+  beforeEach(() => {
+    pluginDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-e2e-plugin-'));
+    fs.cpSync(FIXTURE, pluginDir, { recursive: true });
+  }, ctx.hookTimeout);
+  afterEach(() => {
+    try {
+      pluginCli('remove', PLUGIN, '--purge');
+    } catch {
+      // Never installed: the test failed before.
+    }
+    tmuxRunAsOperator('set-option -gu @tmuxy-plugins');
+    tmuxRunAsOperator('set-option -gu @tmuxy-plugins-rev');
+    fs.rmSync(pluginDir, { recursive: true, force: true });
+  }, ctx.hookTimeout);
+
+  test('tmuxy tab layout asks for it → the focused pane is drawn beside a column of the others → a click on one of those trades their places → a broken build leaves the tab in use and its log says why', async () => {
+    const { page } = ctx;
+    await ctx.setupPage();
+    await waitForShellPrompt(page);
+    for (const count of [2, 3]) {
+      await splitPaneKeyboard(page, 'horizontal');
+      await waitForPaneCount(page, count);
+      await waitForShellPrompt(page);
+    }
+    expect(mainPane(await drawn(page))).toBeNull();
+    const mainIs = (id, what) =>
+      waitForCondition(
+        page,
+        async () => mainPane(await drawn(page)) === id,
+        15000,
+        async () => `${what} (${JSON.stringify(await drawn(page))})`,
+      );
+    const focused = async () => (await drawn(page)).find((p) => p.active).id;
+
+    expect(pluginCli('install', '--path', pluginDir, '--yes')).toContain(`linked ${PLUGIN}`);
+    const first = await focused();
+    await typeInTerminal(page, `${TMUXY_CLI} tab layout ${PLUGIN}.main-column`);
+    await pressEnter(page);
+    await mainIs(first, 'the focused pane beside a column of the others');
+
+    const second = (await drawn(page)).find((p) => !p.active).id;
+    await page.click(`.pane-layout-item[data-pane-id="${second}"] .terminal-content`);
+    await mainIs(second, 'the pane clicked in the column as the main one');
+
+    // A build that is no module, read when the plugin is linked again.
+    fs.writeFileSync(path.join(pluginDir, 'main-column.wasm'), 'not a module');
+    pluginCli('install', '--path', pluginDir, '--yes');
+    const log = path.join(pluginStateDir(PLUGIN), 'log');
+    await waitForCondition(
+      page,
+      async () => fs.existsSync(log) && fs.readFileSync(log, 'utf8').includes('is off until'),
+      15000,
+      "the plugin's log to say its layout is off",
+    );
+    await page.click(`.pane-layout-item[data-pane-id="${first}"] .terminal-content`);
+    await waitForCondition(
+      page,
+      async () => (await focused()) === first,
+      10000,
+      'a click to focus a pane of the tab the layout left',
+    );
+    await typeInTerminal(page, 'echo still-$((40 + 2))');
+    await pressEnter(page);
+    await waitForCondition(
+      page,
+      () =>
+        page.evaluate(
+          (id) =>
+            document
+              .querySelector(`.pane-layout-item[data-pane-id="${id}"] .terminal-content`)
+              ?.textContent.includes('still-42') ?? false,
+          first,
+        ),
+      10000,
+      'the shell to answer in it',
+    );
+    expect(mainPane(await drawn(page))).toBeNull();
+  }, 120000);
+});

@@ -1,16 +1,40 @@
-//! The main-pane-and-column arrangement against a real tmux on a scratch
-//! socket: the pane in focus is the main one, through a focus change, a
-//! burst of them, a resize and a closed pane. Its own binary, since the
-//! socket is process-wide.
+//! A plugin's layout against a real tmux on a scratch socket: the fixture
+//! plugin's module, installed as the user's own, keeps the pane in focus as
+//! the main one through a focus change, a burst of them, a resize and a
+//! closed pane. Its own binary, since the socket and the config directory
+//! are process-wide.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::time::Duration;
 
+use tmuxy_core::atomic_write::write_atomic;
 use tmuxy_core::control_mode::MonitorCommand;
 use tmuxy_core::layout::{parse, PaneTree};
 
 mod common;
+
+const FIXTURE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../tests/fixtures/plugins/e2e-layout"
+);
+
+/// The fixture plugin as `<config>/tmuxy-plugin.toml`, which needs no install.
+fn install_as_the_users_own(server: &common::ScratchServer) {
+    std::env::set_var("HOME", &server.home);
+    std::env::set_var("XDG_CONFIG_HOME", server.home.join("config"));
+    let config = tmuxy_core::paths::Layout::current().config;
+    assert!(config.starts_with(&server.home), "{config:?}");
+    std::fs::create_dir_all(&config).unwrap();
+    let manifest = std::fs::read_to_string(format!("{FIXTURE}/tmuxy-plugin.toml")).unwrap();
+    write_atomic(
+        &config.join("tmuxy-plugin.toml"),
+        manifest.replace("\"e2e-layout\"", "\"user\""),
+    )
+    .unwrap();
+    let module = "main-column.wasm";
+    std::fs::copy(format!("{FIXTURE}/{module}"), config.join(module)).unwrap();
+}
 
 const WITHIN: Duration = Duration::from_secs(10);
 
@@ -38,7 +62,7 @@ fn main_and_column(layout: &str) -> Option<(String, usize)> {
     let PaneTree::Split {
         vertical: false,
         children,
-    } = parse(layout)?.pane_tree()
+    } = PaneTree::from(&parse(layout)?)
     else {
         return None;
     };
@@ -62,6 +86,7 @@ async fn main_is(server: &common::ScratchServer, what: &str, pane: &str, column:
 #[tokio::test]
 async fn the_pane_in_focus_is_the_main_one_through_a_burst_of_focus_a_resize_and_a_close() {
     let server = common::ScratchServer::process_wide("main-column");
+    install_as_the_users_own(&server);
     server.tmux(&[
         "-f",
         "/dev/null",
@@ -85,7 +110,7 @@ async fn the_pane_in_focus_is_the_main_one_through_a_burst_of_focus_a_resize_and
         })
         .await;
     monitor
-        .ask("set-option -w -t work @tmuxy-collapsible main-column")
+        .ask("set-option -w -t work @tmuxy-layout user.main-column")
         .await;
     main_is(&server, "the window laid out around the last pane", "%3", 3).await;
 

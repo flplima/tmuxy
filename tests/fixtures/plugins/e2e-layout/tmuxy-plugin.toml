@@ -1,0 +1,10 @@
+[plugin]
+api = 1
+name = "e2e-layout"
+version = "0.1.0"
+description = "One pane beside a column of the others"
+
+[[layouts]]
+id = "main-column"
+title = "Main and column"
+file = "main-column.wasm"

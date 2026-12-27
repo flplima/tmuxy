@@ -304,6 +304,26 @@ describe('CLI tab subcommands', () => {
       expect(exitCode).toBe(0);
       expect(tmuxCalls[0].args).toEqual(['run-shell', `tmux -L ${SOCKET} -u next-layout`]);
     });
+
+    test("asks for a plugin's layout by name, and off lets the tab go", () => {
+      const asked = runCLI(['tab', 'layout', 'my-plugin.main-column']);
+      expect(asked.exitCode).toBe(0);
+      expect(asked.tmuxCalls[0].args).toEqual([
+        'run-shell',
+        `tmux -L ${SOCKET} -u set-option -w @tmuxy-layout 'my-plugin.main-column'`,
+      ]);
+      const off = runCLI(['tab', 'layout', 'off']);
+      expect(off.exitCode).toBe(0);
+      expect(off.tmuxCalls[0].args).toEqual([
+        'run-shell',
+        `tmux -L ${SOCKET} -u set-option -u -w @tmuxy-layout`,
+      ]);
+      for (const name of ['spiral', 'a.b.c', '.b', 'a.', 'a.b c', "a.b';x"]) {
+        const refused = runCLI(['tab', 'layout', name]);
+        expect(refused.exitCode).toBe(2);
+        expect(refused.tmuxCalls).toEqual([]);
+      }
+    });
   });
 
   describe('tab unknown', () => {

@@ -161,14 +161,27 @@ cmd_tab() {
 
     layout)
       case "${1:-}" in
-        --help|-h) echo "Usage: tmuxy tab layout [next|even-h|even-v|main-h|main-v|tiled]"; return ;;
+        --help|-h) cat <<'EOF'
+Usage: tmuxy tab layout [next|even-h|even-v|main-h|main-v|tiled]
+       tmuxy tab layout <plugin>.<layout>
+       tmuxy tab layout off
+
+The first form arranges the panes once. A plugin's layout keeps arranging
+them as the focus moves and panes come and go, until `off`. `tmuxy plugin
+list` shows the layouts there are.
+EOF
+          return ;;
       esac
       local layout="${1:-next}"
       case "$layout" in
         next) _mutate "next-layout$CALLER_T" ;;
         even-horizontal|even-vertical|main-horizontal|main-vertical|tiled|even-h|even-v|main-h|main-v)
           _mutate "select-layout$CALLER_T $(operand "$layout")" ;;
-        *) _die_usage "invalid layout '$layout'. Use next, even-h, even-v, main-h, main-v or tiled" ;;
+        off) _mutate "set-option -u -w$CALLER_T $OPT_LAYOUT" ;;
+        *[!a-z0-9.-]* | .* | *. | *.*.*)
+          _die_usage "invalid layout '$layout'. Use next, even-h, even-v, main-h, main-v, tiled, <plugin>.<layout> or off" ;;
+        *.*) _mutate "set-option -w$CALLER_T $OPT_LAYOUT $(tmux_run_shell_arg "$layout")" ;;
+        *) _die_usage "invalid layout '$layout'. Use next, even-h, even-v, main-h, main-v, tiled, <plugin>.<layout> or off" ;;
       esac
       _done "layout=$(json_string "$layout")"
       ;;
