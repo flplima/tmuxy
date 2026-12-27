@@ -2,6 +2,7 @@
 @import './styles/pane-layout.css';
 @import './styles/pane-header.css';
 @import './styles/pane-group-edge.css';
+@import './styles/pane-look.css';
 @import './styles/pane-stack.css';
 @import './styles/sidebars.css';
 @import './styles/sidebar-tree.css';

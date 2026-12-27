@@ -1,6 +1,6 @@
 import type { TmuxPane } from './client';
 import type { WindowId } from './ids';
-import type { PaneFold } from './stackFold';
+import type { LookBox, PaneLook } from './paneLook';
 
 /** A side of a pane: where a pane goes beside another. */
 export type Side = 'left' | 'right' | 'up' | 'down';
@@ -31,8 +31,8 @@ export interface PaneBoxInput {
   y: number;
   width: number;
   height: number;
-  /** A folded row of a stack: drawn on its card's rows of the fold area (domain/stackFold.ts). */
-  fold?: PaneFold;
+  /** How its tab's layout has it drawn (domain/paneLook.ts). */
+  look?: PaneLook;
 }
 
 export interface PaneBox {
@@ -53,6 +53,8 @@ export interface PaneSlack {
   extraY: number;
 }
 
+const NO_PANE_SLACK: PaneSlack = { beforeX: 0, beforeY: 0, extraX: 0, extraY: 0 };
+
 /** A point in the pane container, in pixels. */
 export interface GridOffset {
   x: number;
@@ -67,15 +69,22 @@ export interface GridOffset {
 export const PANE_OUTLINE_PX = 1;
 
 /**
- * A pane's pixel rectangle in the layout (see the module note), grown by its
- * share of a theme's inner padding (`slack`, domain/paneSlack.ts).
+ * The cells a pane is drawn on, header row included: the box its layout gives
+ * it (domain/paneLook.ts), else tmux's own.
  *
  * The topmost pane can report y=0 (no separator row above it — some tiled
  * layouts do this). Such a pane has no header row to hoist, so the vertical
  * shift is clamped to 0; otherwise it would render a full cell above the grid.
- *
- * A folded row of a stack is drawn on its card's rows of the fold area
- * instead of tmux's lines, and takes no share of the padding's height.
+ */
+function cellsOf({ look, x, y, width, height }: PaneBoxInput): LookBox {
+  const headerRows = y > 0 ? 1 : 0;
+  return look?.box ?? { x, y: y - headerRows, width, height: height + headerRows };
+}
+
+/**
+ * A pane's pixel rectangle in the layout (see the module note), grown by its
+ * share of a theme's inner padding (`slack`, domain/paneSlack.ts).
+ * A pane in a box of its layout's own takes no share of the padding's height.
  */
 export function paneBox(
   pane: PaneBoxInput,
@@ -85,23 +94,28 @@ export function paneBox(
   offsetY = 0,
   slack?: PaneSlack,
 ): PaneBox {
-  const headerRows = pane.y > 0 ? 1 : 0;
-  const { fold } = pane;
+  const { x, y, width, height } = cellsOf(pane);
+  const { beforeX, extraX, beforeY, extraY } = slack ?? NO_PANE_SLACK;
+  const share = pane.look?.box ? 0 : 1;
   return {
-    left: offsetX + (pane.x - 0.5) * charWidth + (slack?.beforeX ?? 0),
-    top: fold
-      ? offsetY + fold.row * charHeight
-      : offsetY + (pane.y - headerRows) * charHeight + (slack?.beforeY ?? 0),
-    width: (pane.width + 1) * charWidth + (slack?.extraX ?? 0),
-    height: fold
-      ? fold.rows * charHeight
-      : (pane.height + headerRows) * charHeight + (slack?.extraY ?? 0),
+    left: offsetX + (x - 0.5) * charWidth + beforeX,
+    top: offsetY + y * charHeight + share * beforeY,
+    width: (width + 1) * charWidth + extraX,
+    height: height * charHeight + share * extraY,
   };
 }
 
-/** The row under a pane's last, on screen: a folded row's card ends where its rows of the fold area do. */
-export const paneBottom = (pane: PaneBoxInput): number =>
-  pane.fold ? pane.fold.row + pane.fold.rows : pane.y + pane.height;
+/** The row under a pane's last, on screen. */
+export function paneBottom(pane: PaneBoxInput): number {
+  const { y, height } = cellsOf(pane);
+  return y + height;
+}
+
+/** The column past a pane's last, on screen. */
+function paneRight(pane: PaneBoxInput): number {
+  const { x, width } = cellsOf(pane);
+  return x + width;
+}
 
 /**
  * A pane's content padding on each side: the half cell each pane reaches into
@@ -113,16 +127,16 @@ export function paneContentPadding(charWidth: number): number {
 }
 
 /**
- * A folded card of a stacked tab, drawn as its header alone: a pane with its
- * card's place (`fold`), or a one-row pane of a stacked tab (`stacked`) while
- * the fold is not yet worked out. A tiled tab's pane split down to one row
- * shows that row.
+ * A pane drawn as its header alone: one tmux gives a single row in a box of
+ * its layout's own, or a one-row pane of a stacked tab (`stacked`) while its
+ * look is not yet worked out. A tiled tab's pane split down to one row shows
+ * that row.
  */
 export function isCollapsedPane(
-  pane: { height: number; fold?: PaneFold },
+  pane: { height: number; look?: PaneLook },
   stacked = false,
 ): boolean {
-  return pane.fold !== undefined || (stacked && pane.height <= 1);
+  return pane.height <= 1 && (stacked || pane.look?.box !== undefined);
 }
 
 /**
@@ -135,7 +149,7 @@ export function isCollapsedPane(
  * window has none, and to the server's own numbers when there are no panes.
  */
 export function gridExtent(
-  panes: ReadonlyArray<Pick<TmuxPane, 'windowId' | 'x' | 'y' | 'width' | 'height' | 'fold'>>,
+  panes: ReadonlyArray<Pick<TmuxPane, 'windowId' | 'x' | 'y' | 'width' | 'height' | 'look'>>,
   activeWindowId: WindowId | null,
   fallback: { cols: number; rows: number },
 ): { cols: number; rows: number } {
@@ -143,7 +157,7 @@ export function gridExtent(
   const extent = inWindow.length > 0 ? inWindow : panes;
   if (extent.length === 0) return fallback;
   return {
-    cols: Math.max(...extent.map((p) => p.x + p.width)),
+    cols: Math.max(...extent.map(paneRight)),
     rows: Math.max(...extent.map(paneBottom)),
   };
 }

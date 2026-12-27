@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { PANE_ENTER_FROM_OPACITY } from '../constants/layout';
 import { cssDurationMs } from '../infra/dom/cssTiming';
 import { paneBox, type PaneBox } from '../domain/paneGeometry';
+import { hasOwnBox } from '../domain/paneLook';
 import { useAppSelector } from '../machines/appHooks';
 import { selectGridSlack } from '../machines/selectors/panesAndSidebars';
 import { findEnterFromBox, flipFrom } from './paneTransitions';
@@ -288,11 +289,11 @@ export function detectPaneLifecycle({
     for (const [key, v] of currView) if (!v.hidden && v.box) currBoxes.set(key, v.box);
 
     // A new layout while a copy is folding: it goes at once, as the panes
-    // left move on to the new layout from where they are drawn. A stack's
-    // same panes laid out again (folded again at its new height after the
-    // close) keep the close and its clock.
-    const stacked = [...currView.values()].some((v) => v.pane.fold);
-    if (stacked && samePanes(prevBoxes, currBoxes)) {
+    // left move on to the new layout from where they are drawn. The same
+    // panes of a layout with boxes of its own, laid out again (a stack folded
+    // again at its new height after the close), keep the close and its clock.
+    const ownBoxes = [...currView.values()].some((v) => hasOwnBox(v.pane));
+    if (ownBoxes && samePanes(prevBoxes, currBoxes)) {
       for (const l of leavingRef.current.values()) refoldLeave(l, prevBoxes, currBoxes);
     } else if (!sameLayout(prevBoxes, currBoxes)) {
       for (const l of leavingRef.current.values()) if (l.started) l.cancelled = true;

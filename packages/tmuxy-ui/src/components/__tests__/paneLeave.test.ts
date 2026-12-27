@@ -227,7 +227,7 @@ describe('the pane lifecycle, on a close', () => {
     const card = (): [string, RenderedPaneView] => [
       '%9',
       {
-        pane: { ...pane('%9'), fold: { row: 0 } } as TmuxPane,
+        pane: { ...pane('%9'), look: { box: { x: 0, y: 0, width: 80, height: 1 } } } as TmuxPane,
         hidden: false,
         box: box(0, 0, 800, 0),
       },

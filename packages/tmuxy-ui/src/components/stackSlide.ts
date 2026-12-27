@@ -11,6 +11,7 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import type { TmuxPane } from '../domain/client';
 import type { PaneId } from '../domain/ids';
+import { foldOf } from '../domain/stackFold';
 import { useAppSelector } from '../machines/appHooks';
 import { selectStackLifted, selectStackSlot } from '../machines/selectors/layout';
 import { morphFallbackMs, onMorphEnd } from './PaneLayoutMorph';
@@ -65,10 +66,11 @@ export function useStackSlide(
   const now = new Map<PaneId, number>();
   let moved = false;
   for (const p of panes) {
-    if (!p.fold) continue;
-    now.set(p.tmuxId, p.fold.row);
+    const row = foldOf(p)?.row;
+    if (row === undefined) continue;
+    now.set(p.tmuxId, row);
     const was = rows.current.get(p.tmuxId);
-    if (was === undefined || was === p.fold.row) continue;
+    if (was === undefined || was === row) continue;
     moved = true;
     const making = enabled && !lifted && carried.current.length > 0;
     if (making && !carried.current.includes(p.tmuxId) && !sliding.current.has(p.tmuxId)) {

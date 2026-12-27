@@ -13,7 +13,7 @@
 import type { TmuxPane } from '../domain/client';
 import type { GridOffset } from '../domain/paneGeometry';
 import type { GridSlack } from '../domain/paneSlack';
-import { stackInset, type PaneFold } from '../domain/stackFold';
+import { cardLook, foldOf, type PaneFold } from '../domain/stackFold';
 import { useAppSelector } from '../machines/appHooks';
 import {
   selectShiftDrag,
@@ -56,7 +56,7 @@ export function StackDragCues({
   const boxOf = cueBoxer(charWidth, charHeight, origin, slack);
   const target =
     stackShift?.kind === 'leave' ? panes.find((p) => p.tmuxId === stackShift.targetId) : undefined;
-  const open = panes.filter((p) => !p.fold);
+  const open = panes.filter((p) => !foldOf(p));
   return (
     <>
       {slot && (
@@ -80,8 +80,9 @@ export function StackDragCues({
             // The open row's width, on the card's rows, standing in by its step.
             const left = Math.min(...open.map((p) => boxOf(p).left));
             const right = Math.max(...open.map((p) => boxOf(p).left + boxOf(p).width));
-            const inset = stackInset(card.step);
-            const rows = boxOf({ ...open[0], fold: card });
+            const look = cardLook(open[0], card);
+            const inset = look.inset?.left ?? 0;
+            const rows = boxOf({ ...open[0], look });
             return { ...rows, left: left + inset, width: right - left - 2 * inset };
           })()}
         />

@@ -14,6 +14,7 @@ import type { PaneId } from '../../domain/ids';
 import type { PaneTree } from '../../domain/wire';
 import { paneBox, type GridOffset, type PaneBox } from '../../domain/paneGeometry';
 import { NO_SLACK, type GridSlack } from '../../domain/paneSlack';
+import { foldOf } from '../../domain/stackFold';
 import { TmuxOp } from '../../domain/commands';
 
 /** A folded row being dragged: its stack's first-level rows, top to bottom, and which it is. */
@@ -42,6 +43,10 @@ export function rowDragOf(tree: PaneTree | null | undefined, dragged: PaneId): S
   return from < 0 ? null : { rows, from };
 }
 
+/** Whether pane `id` is a folded card of a stack. */
+export const isCard = (panes: readonly TmuxPane[], id: PaneId): boolean =>
+  panes.some((p) => p.tmuxId === id && foldOf(p));
+
 /**
  * The drag of a folded card: `dragged`'s row among the first-level rows of a
  * stack's `tree`. Null when the window is not rows, or the pane is not
@@ -52,7 +57,7 @@ export function stackDragOf(
   panes: readonly TmuxPane[],
   dragged: PaneId,
 ): StackDrag | null {
-  return panes.find((p) => p.tmuxId === dragged)?.fold ? rowDragOf(tree, dragged) : null;
+  return isCard(panes, dragged) ? rowDragOf(tree, dragged) : null;
 }
 
 /** Where the panes of the drag are drawn, as PaneLayout draws them. */
@@ -88,7 +93,7 @@ function rowBox(row: PaneId[], grid: DrawnGrid): (PaneBox & { folded: boolean })
     top,
     width: right - left,
     height: bottom - top,
-    folded: panes.every((p) => p.fold),
+    folded: panes.every((p) => foldOf(p)),
   };
 }
 

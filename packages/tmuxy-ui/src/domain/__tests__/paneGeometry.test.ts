@@ -104,6 +104,8 @@ describe('paneBox — collapsed stacked pane', () => {
   });
 
   it('treats a folded card as collapsed, whatever its window says', () => {
-    expect(isCollapsedPane({ height: 1, fold: { row: 0, rows: 1, step: 1 } }, false)).toBe(true);
+    expect(
+      isCollapsedPane({ height: 1, look: { box: { x: 0, y: 0, width: 80, height: 1 } } }, false),
+    ).toBe(true);
   });
 });

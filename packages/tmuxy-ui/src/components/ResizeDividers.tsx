@@ -10,6 +10,7 @@
 
 import { useAppSend } from '../machines/appHooks';
 import { layoutDividers } from './dividerLayout';
+import { hasOwnBox } from '../domain/paneLook';
 import { slackDividerBox, type GridSlack } from '../domain/paneSlack';
 import type { PaneCellBox } from '../machines/types/domain';
 import type { TmuxPane } from '../domain/client';
@@ -46,9 +47,9 @@ export function ResizeDividers({
   );
   const scope = (paneId: PaneId, handle: 's' | 'e') =>
     bandScope(geometry, paneTree, paneId, handle);
-  // A stack's folded rows share the fold area: no divider runs inside it or along it.
+  // No divider runs along a pane its layout draws off tmux's cells (a stack's cards).
   const dividers = layoutDividers(
-    panes.filter((p) => !p.fold),
+    panes.filter((p) => !hasOwnBox(p)),
     scope,
   );
 

@@ -12,6 +12,7 @@ import {
 import { useAppSelector, useAppSend, useIsDragging, useIsResizing } from '../machines/appHooks';
 import {
   selectVisiblePanes,
+  selectActiveLayoutMotion,
   selectActivePaneTree,
   selectHiddenWindowPanes,
   selectGroupSwitchPaneIds,
@@ -55,7 +56,7 @@ import { GroupDragCues } from './GroupDragCues';
 import { StackDragCues } from './StackDragCues';
 import { stackMotionClasses, useStackSlide } from './stackSlide';
 import { useStackShiftMotion } from './stackShiftMotion';
-import { stackFade, stackInset, type PaneFold } from '../domain/stackFold';
+import { layoutMotionProps, lookClasses, lookStyle } from '../domain/paneLook';
 import { detectGroupMotions, useGroupMotionCommit, usePaneGroupMotion } from './paneGroupMotion';
 import { useDropGlide } from './paneDropGlide';
 
@@ -66,14 +67,6 @@ interface PaneLayoutProps {
 /** An entering pane's classes: a member a Shift drag took out of its group also fades in on its own clock. */
 const enteringClasses = (anim: EnterAnim): string[] =>
   anim.groupLeave ? ['pane-entering', 'pane-group-leaving'] : ['pane-entering'];
-/** A folded row of a stack, drawn as a card (styles/pane-stack.css). */
-function stackCardClasses(fold: PaneFold): string[] {
-  const classes = ['pane-stack-card'];
-  // Thinner than its header: only the card's edge shows.
-  if (fold.rows < 1) classes.push('pane-stack-edge');
-  if (fold.half) classes.push(`pane-stack-${fold.half}`);
-  return classes;
-}
 
 export function PaneLayout({ children }: PaneLayoutProps) {
   const send = useAppSend();
@@ -105,6 +98,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   // it and show through its translucent surface.
   const zoomedPaneId = useAppSelector(selectZoomedPaneId);
   const paneTree = useAppSelector(selectActivePaneTree);
+  const motion = layoutMotionProps(useAppSelector(selectActiveLayoutMotion));
   // A Shift drag in a stack: the cards making room for a pane joining, and the drop's landing.
   const stackShift = useStackShiftMotion(tmuxPanes, paneTree);
   const visiblePanes = stackShift.panes;
@@ -201,11 +195,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
         // Half the card's slack each side: the text centred in it.
         '--pane-slack-x': `${(paneSlack?.extraX ?? 0) / 2}px`,
         '--pane-slack-y': `${(paneSlack?.extraY ?? 0) / 2}px`,
-        // A folded row of a stack: its card a step back, narrower and fainter.
-        ...(pane.fold && {
-          '--stack-in': `${stackInset(pane.fold.step)}px`,
-          '--stack-fade': stackFade(pane.fold.step),
-        }),
+        ...(pane.look && lookStyle(pane.look)),
       } as React.CSSProperties;
     },
     [charWidth, charHeight, centeringOffset, hPadding, slack],
@@ -217,7 +207,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
       const isActive = pane.active && !keyboardElsewhere;
       classes.push(isActive ? 'pane-active' : 'pane-inactive');
       if (pane.marked) classes.push('pane-marked');
-      if (pane.fold) classes.push(...stackCardClasses(pane.fold));
+      if (pane.look) classes.push(...lookClasses(pane.look));
       if (pane.tmuxId === zoomedPaneId) {
         classes.push('pane-zoomed');
       }
@@ -368,7 +358,8 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   return (
     <div
       ref={containerRef}
-      className={`pane-layout ${isDragging ? 'pane-layout-dragging' : ''} ${isResizing || suppressLayoutTransition ? 'pane-layout-resizing' : ''} ${!enableAnimations ? 'pane-layout-no-animations' : ''}${leavingClass(leavingRef.current, enterAnimsRef.current)}`}
+      className={`pane-layout ${isDragging ? 'pane-layout-dragging' : ''} ${isResizing || suppressLayoutTransition ? 'pane-layout-resizing' : ''} ${!enableAnimations ? 'pane-layout-no-animations' : ''}${motion.className}${leavingClass(leavingRef.current, enterAnimsRef.current)}`}
+      style={motion.style}
     >
       {renderItems.map((item) => (
         <PaneLayoutItem

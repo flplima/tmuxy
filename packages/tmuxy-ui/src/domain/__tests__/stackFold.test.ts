@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   FOLD_ROWS,
+  foldOf,
   foldRoom,
   foldRows,
   foldStack,
-  foldStacks,
   foldStep,
   MAX_EDGES,
   stackFade,
   stackInset,
 } from '../stackFold';
+import { drawPanes } from '../layoutViews';
 import { gridExtent, paneBox } from '../paneGeometry';
 import { PaneId, WindowId } from '../ids';
 import type { PaneTree } from '../wire';
@@ -106,9 +107,9 @@ describe('foldStack', () => {
     const shown = foldStack(stack(6, 5, 48), treeOf(6));
     const open = shown[5];
     expect(open).toMatchObject({ y: 3, height: 37 });
-    expect(open.fold).toBeUndefined();
+    expect(foldOf(open)).toBeUndefined();
     expect(gridExtent(shown, null, { cols: 0, rows: 0 })).toEqual({ cols: 80, rows: 40 });
-    const folds = shown.slice(0, 5).map((p) => p.fold!);
+    const folds = shown.slice(0, 5).map((p) => foldOf(p)!);
     expect(folds.map((f) => f.rows)).toEqual([0.1875, 0.1875, 0.1875, 0.1875, 1.25]);
     expect(folds.map((f) => f.row)).toEqual([0, 0.1875, 0.375, 0.5625, 0.75]);
     expect(folds.map((f) => f.step)).toEqual([5, 4, 3, 2, 1]);
@@ -117,15 +118,15 @@ describe('foldStack', () => {
   it('puts the band under the open row when the top row is open', () => {
     const shown = foldStack(stack(4, 0, 28), treeOf(4));
     expect(shown[0]).toMatchObject({ y: 1, height: 21 });
-    expect(shown.slice(1).map((p) => p.fold!.row)).toEqual([22, 23.25, 23.625]);
+    expect(shown.slice(1).map((p) => foldOf(p)!.row)).toEqual([22, 23.25, 23.625]);
     expect(gridExtent(shown, null, { cols: 0, rows: 0 }).rows).toBe(24);
   });
 
   it('gives each side one row when rows are folded above and below the open one', () => {
     const shown = foldStack(stack(3, 1, 24), treeOf(3));
-    expect(shown[0].fold).toMatchObject({ row: 0, rows: 1, step: 1 });
+    expect(foldOf(shown[0])).toMatchObject({ row: 0, rows: 1, step: 1 });
     expect(shown[1]).toMatchObject({ y: 2, height: 19 });
-    expect(shown[2].fold).toMatchObject({ row: 21, rows: 1, step: 1 });
+    expect(foldOf(shown[2])).toMatchObject({ row: 21, rows: 1, step: 1 });
   });
 
   it('draws the boxes from the band, not from tmux lines', () => {
@@ -140,8 +141,8 @@ describe('foldStack', () => {
       PaneId.make('%2'),
     ]);
     const [left, right] = foldStack(panes, tree);
-    expect(left.fold).toMatchObject({ half: 'left', rows: 2 });
-    expect(right.fold).toMatchObject({ half: 'right', rows: 2 });
+    expect(foldOf(left)).toMatchObject({ half: 'left', rows: 2 });
+    expect(foldOf(right)).toMatchObject({ half: 'right', rows: 2 });
   });
 
   it('leaves a window that is not a stack in shape as tmux has it', () => {
@@ -159,13 +160,13 @@ describe('foldStack', () => {
   });
 });
 
-describe('foldStacks', () => {
+describe('drawPanes', () => {
   it('maps only stacked windows that are not zoomed', () => {
     const panes = stack(4, 3, 28);
     const window = { id: '@0', paneTree: treeOf(4) };
-    expect(foldStacks(panes, [window])).toEqual(panes);
-    expect(foldStacks(panes, [{ ...window, collapsible: true, zoomed: true }])).toEqual(panes);
-    expect(foldStacks(panes, [{ ...window, collapsible: true }])[0].fold).toBeDefined();
+    expect(drawPanes(panes, [window])).toEqual(panes);
+    expect(drawPanes(panes, [{ ...window, collapsible: true, zoomed: true }])).toEqual(panes);
+    expect(foldOf(drawPanes(panes, [{ ...window, collapsible: true }])[0])).toBeDefined();
   });
 });
 
@@ -183,10 +184,10 @@ describe('foldRoom', () => {
     const before = stackPanes([['%0'], ['%1'], ['%3', '%2']]);
     const after = stackPanes([['%0'], ['%2'], ['%1'], ['%3']]);
     const room = foldRoom(before, stackTree([['%0'], ['%1'], ['%3', '%2']]), 1)!;
-    const foldOf = (id: string) => after.find((p) => p.tmuxId === pid(id))!.fold;
-    expect(room.folds.get(pid('%0'))).toEqual(foldOf('%0'));
-    expect(room.folds.get(pid('%1'))).toEqual(foldOf('%1'));
-    expect(room.card).toEqual(foldOf('%2'));
+    const cardAfter = (id: string) => foldOf(after.find((p) => p.tmuxId === pid(id))!);
+    expect(room.folds.get(pid('%0'))).toEqual(cardAfter('%0'));
+    expect(room.folds.get(pid('%1'))).toEqual(cardAfter('%1'));
+    expect(room.card).toEqual(cardAfter('%2'));
     // The open row is not a card.
     expect(room.folds.has(pid('%3'))).toBe(false);
   });

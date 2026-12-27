@@ -19,7 +19,8 @@ import type { PaneTree } from '../../domain/wire';
 import { CloseGlyph, MenuGlyph, OverviewGlyph, SidebarGlyph, TERMINAL_GLYPH } from './mockGlyphs';
 import type { MockRun } from './mockCells';
 import { stackSteps } from './mockStack';
-import { stackFade, stackInset, type PaneFold } from '../../domain/stackFold';
+import type { PaneLook } from '../../domain/paneLook';
+import { foldOf, stackFade, stackInset } from '../../domain/stackFold';
 import './uiMock.css';
 import './mockStack.css';
 
@@ -43,12 +44,11 @@ export interface MockPaneSpec {
   /** Which member is shown, by its place in `members`. */
   shown?: number;
   /**
-   * A folded card in a stack's fixed fold area (domain/stackFold.ts, as the
-   * app maps it): the rows it is drawn on, in fractions of a row, in place of
-   * tmux's own, its step back, and which side of a folded row of panes side
-   * by side it is (its card stands in on its outer side only).
+   * The look its tab's layout gives it (domain/paneLook.ts, as the app maps
+   * it): a stack's folded card, drawn on its rows of the fold area, a step
+   * back, its card standing in on its outer sides.
    */
-  fold?: PaneFold;
+  look?: PaneLook;
 }
 
 export interface MockHint {
@@ -253,18 +253,18 @@ function MockText({ pane }: { pane: MockPaneSpec }) {
 /** A pane's box on the grid, in cells and the pixels of its theme padding. */
 function paneVars(pane: MockPaneSpec, slack: Slack): CSSProperties {
   const headerRows = pane.y > 0 ? 1 : 0;
-  const { fold } = pane;
+  const box = pane.look?.box;
   return {
     '--col': pane.x - 0.5,
-    '--row': fold ? fold.row : pane.y - headerRows,
+    '--row': box ? box.y : pane.y - headerRows,
     '--cols': pane.width + 1,
-    '--rows': fold ? fold.rows : pane.height + headerRows,
+    '--rows': box ? box.height : pane.height + headerRows,
     '--text-cols': pane.width,
-    '--text-rows': fold ? fold.rows - 1 : pane.height,
+    '--text-rows': box ? box.height - 1 : pane.height,
     '--sx': `${slack.beforeX}px`,
-    '--sy': `${fold ? 0 : slack.beforeY}px`,
+    '--sy': `${box ? 0 : slack.beforeY}px`,
     '--sw': `${slack.extraX}px`,
-    '--sh': `${fold ? 0 : slack.extraY}px`,
+    '--sh': `${box ? 0 : slack.extraY}px`,
   } as CSSProperties;
 }
 
@@ -289,7 +289,8 @@ export function MockPane({
   stack?: number;
 }) {
   const { Tag, label } = mark(plain, 'section', `Mock pane ${pane.id}`);
-  const step = pane.fold?.step ?? stack;
+  const fold = foldOf(pane);
+  const step = fold?.step ?? stack;
   // The step back's inset and strength, as the app draws them (PaneLayout).
   const stepLook = step && {
     '--uim-stack-in': `${stackInset(step)}px`,
@@ -300,11 +301,11 @@ export function MockPane({
       className={pane.active ? 'uim-pane uim-pane-on' : 'uim-pane'}
       data-pane-id={pane.id}
       data-stack-step={step}
-      data-stack-half={pane.fold?.half}
+      data-stack-half={fold?.half}
       aria-label={label}
       style={{ ...paneVars(pane, slack), ...stepLook }}
     >
-      {(pane.fold || stack) && <span className="uim-stack-card" aria-hidden="true" />}
+      {(fold || stack) && <span className="uim-stack-card" aria-hidden="true" />}
       {pane.members ? (
         <MockGroupHead members={pane.members} shown={pane.shown ?? 0} />
       ) : (

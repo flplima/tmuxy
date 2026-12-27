@@ -22,7 +22,7 @@ import {
 } from '../../helpers';
 import { gridExtent } from '../../../../domain/paneGeometry';
 import { withMirrorLabels } from '../../../../domain/paneMirror';
-import { foldStacks } from '../../../../domain/stackFold';
+import { drawPanes } from '../../../../domain/layoutViews';
 import { buildScrollbackState, fetchHistory, reconcilePaneMode } from '../copyMode/scrollback';
 import { pruneAskSelections } from '../ask';
 import { prunePreviewMethods, prunePreviewViews } from '../previewViews';
@@ -43,10 +43,10 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] extends ReadonlyArray<infer U
  * before it is assigned.
  */
 export function snapshotFromModel(model: TmuxClientModel): Mutable<TmuxSnapshot> {
-  // A stand-in reads as the program it mirrors everywhere it is named, and a
-  // stacked tab's panes sit where the screen draws them (tmux's window is
-  // taller than the screen by the folded rows' lines).
-  const panes = foldStacks(withMirrorLabels(model.derived.panes), model.derived.windows);
+  // A stand-in reads as the program it mirrors everywhere it is named, and the
+  // panes of a tab with a layout of its own sit where the screen draws them
+  // (a stack's window is taller than the screen by the folded rows' lines).
+  const panes = drawPanes(withMirrorLabels(model.derived.panes), model.derived.windows);
   return { ...model.derived, panes } as Mutable<TmuxSnapshot>;
 }
 
