@@ -55,6 +55,7 @@ const KNOWN: &[&str] = &[
     o::PANE_MIRROR,
     o::PANE_PREVIEW,
     o::PANE_PREVIEW_NET,
+    o::PANE_PREVIEW_DATA,
     o::THEME,
     o::THEME_MODE,
     o::CELL_PX,
