@@ -6,6 +6,7 @@ const { withScratchDir } = require('./helpers/env');
 const { waitFor } = require('./helpers/wait');
 
 const OPTION = '@tmuxy-pane-preview-data';
+const NET_OPTION = '@tmuxy-pane-preview-net';
 const PANE_ENV = { TMUX_PANE: '%1', MOCK_TMUX_PANE_PID: String(process.pid) };
 
 /** A scratch folder holding a page, a markdown document and a few things a data file must not be. */
@@ -61,6 +62,66 @@ describe('tmuxy open --data', () => {
     expect(exitCode).toBe(2);
     expect(stderr).toContain('--data needs a file');
   });
+
+  test.each([
+    [
+      '--data with a markdown document',
+      ['notes.md', '--data', 'real.json'],
+      2,
+      '--data is for a page',
+    ],
+    [
+      'a data file that is not .json',
+      ['report.html', '--data', 'notes.txt'],
+      1,
+      'a data file is a .json file',
+    ],
+    ['an unknown option', ['report.html', '--bogus'], 2, 'Unknown option: --bogus'],
+    ['--data with no file', ['report.html', '--data'], 2, '--data needs a file'],
+    ['a second file', ['report.html', 'notes.md'], 2, 'a preview shows one file'],
+    ['a second file after --', ['report.html', '--', 'notes.md'], 2, 'a preview shows one file'],
+  ])('an option after the file is read like one before it: %s', (_, words, code, message) =>
+    inFolder((dir) => {
+      const inDir = (word) => (word.startsWith('-') ? word : path.join(dir, word));
+      const { stderr, exitCode, tmuxCalls } = runCLI(['open', ...words.map(inDir)], {
+        env: PANE_ENV,
+      });
+      expect(exitCode).toBe(code);
+      expect(stderr).toContain(message);
+      expect(tmuxCalls).toEqual([]);
+    }),
+  );
+
+  test(
+    'options after the file do what they do before it: --data, --net and --no-theme',
+    () =>
+      inFolder(async (dir) => {
+        const data = path.join(dir, 'state.json');
+        fs.writeFileSync(data, '{"done":1}\n');
+        // The file beside the page is there too: the named one wins.
+        fs.writeFileSync(path.join(dir, 'report.data.json'), '{"done":0}\n');
+        const preview = startPreview(
+          dir,
+          path.join(dir, 'report.html'),
+          '%5',
+          undefined,
+          [],
+          ['--data', data, '--net', '--no-theme'],
+        );
+        try {
+          const first = await preview.waitForFrame('a first frame', (f) => dataLine(f));
+          expect(dataLine(first)).not.toBe('__DATA__:missing');
+          expect(first.lines).toContain('__NO_THEME__');
+          expect(dataOption(preview)).toEqual([data]);
+          const net = preview.tmuxCommands().filter((command) => command.includes(NET_OPTION));
+          expect(net).toHaveLength(1);
+          expect(net[0]).toContain(`set-option -p -t '%5' ${NET_OPTION} 1 ;`);
+        } finally {
+          await preview.stop();
+        }
+      }),
+    30000,
+  );
 
   test.each([
     ['a name that is not .json', 'notes.txt', 'a data file is a .json file'],

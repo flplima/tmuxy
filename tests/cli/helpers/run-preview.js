@@ -40,13 +40,14 @@ function theReal(name) {
  * @param {string} pane - The preview's own pane (`TMUX_PANE`)
  * @param {{ rows: number, cols: number }} [size] - The pane's size, when the test is about one
  * @param {string[]} [flags] - Options for `tmuxy open`, before the file
+ * @param {string[]} [after] - Options for `tmuxy open`, after the file
  * @returns {{ reads: () => number, tmuxCommands: () => string[], frames: () => Array<{ lines: string[], cursorRow: number }>, lineOf: (prefix: string) => string | undefined, waitForFrame: (what: string, test: (frame: { lines: string[], cursorRow: number }) => boolean) => Promise<{ lines: string[], cursorRow: number }>, type: (line: string) => void, frame: () => { lines: string[], cursorRow: number } | null, received: () => string[], said: () => string, waitForRevisions: (count: number) => Promise<string[]>, waitUntilNotRead: (ms: number) => Promise<void>, stop: () => Promise<void> }}
  */
-function startPreview(home, file, pane, size, flags = []) {
+function startPreview(home, file, pane, size, flags = [], after = []) {
   const shims = path.join(home, `shims-${pane.slice(1)}`);
   const reads = path.join(home, `reads-${pane.slice(1)}`);
   const tmuxLog = path.join(home, `tmux-${pane.slice(1)}.log`);
-  const quoted = flags.map((flag) => `'${flag.replace(/'/g, `'\\''`)}'`).join(' ');
+  const words = (list) => list.map((word) => `'${word.replace(/'/g, `'\\''`)}'`).join(' ');
   fs.mkdirSync(shims);
   fs.writeFileSync(
     path.join(shims, 'cksum'),
@@ -66,7 +67,7 @@ function startPreview(home, file, pane, size, flags = []) {
     inTerminal,
     scriptEnv(home, {
       PATH: `${shims}:${MOCKS_DIR}:${process.env.PATH}`,
-      PREVIEW_RUN: `${sized}exec "$PREVIEW_CLI" open ${quoted} "$PREVIEW_FILE"`,
+      PREVIEW_RUN: `${sized}exec "$PREVIEW_CLI" open ${words(flags)} "$PREVIEW_FILE" ${words(after)}`,
       PREVIEW_CLI: CLI_PATH,
       PREVIEW_FILE: file,
       PREVIEW_READS: reads,
