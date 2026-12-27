@@ -25,6 +25,7 @@ const {
   clickMenuItem,
 } = require('./helpers');
 const { waitUntil } = require('./helpers/wait');
+const { tmuxWindow } = require('./helpers/tmux-read');
 const {
   activePreview,
   clickInPage,
@@ -149,6 +150,12 @@ describeE2E('Scenario: a page keeps its view', {}, (ctx) => {
     return seen;
   };
 
+  /** Wait until tmux has the session's tab zoomed, or not. */
+  const waitForZoom = (zoomed) =>
+    waitUntil(() => tmuxWindow(ctx.session.name).zoomed === zoomed, {
+      what: `tmux to report the tab ${zoomed ? 'zoomed' : 'not zoomed'}`,
+    });
+
   /** Whether the app is drawn in its light mode. */
   const paintedLight = () =>
     ctx.page.evaluate(() => document.documentElement.classList.contains('theme-light'));
@@ -188,7 +195,10 @@ describeE2E('Scenario: a page keeps its view', {}, (ctx) => {
     await waitForPaneCount(ctx.page, 2);
     await waitForShellPrompt(ctx.page);
     await sendPrefixCommand(ctx.page, 'z');
+    await waitForZoom(true);
+    await waitForLayoutSettled(ctx.page);
     await sendPrefixCommand(ctx.page, 'z');
+    await waitForZoom(false);
     await waitForLayoutSettled(ctx.page);
     await navigatePaneKeyboard(ctx.page, 'left');
     await back(false);
