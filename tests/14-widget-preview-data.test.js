@@ -163,10 +163,14 @@ describeE2E('Scenario: a page gets its data with no reload', {}, (ctx) => {
     write('report.data.json', '{"done":');
     seenPrint = await waitForNewFingerprint(paneId, seenPrint);
     write('report.data.json', { done: 'x'.repeat(DATA_MAX_BYTES) });
-    seenPrint = await waitForNewFingerprint(paneId, seenPrint);
+    await waitForNewFingerprint(paneId, seenPrint);
     fs.rmSync(file('report.data.json'));
-    seenPrint = await waitForNewFingerprint(paneId, seenPrint);
-    expect(seenPrint).toBe('missing');
+    // Not "the next change": a write is not atomic, so the change seen above
+    // may have been the file half written, with the whole file still to come.
+    await waitUntil(async () => fingerprint(paneId) === 'missing', {
+      what: 'the data fingerprint to say the file is missing',
+      saw: () => fingerprint(paneId),
+    });
     // The page still shows the last good value, drawn.
     await waitForLine('done: 5');
     await waitForLine('count: 3');
