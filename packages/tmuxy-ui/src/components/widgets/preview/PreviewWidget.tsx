@@ -11,6 +11,7 @@ import { MarkdownPreview } from './MarkdownPreview';
 import { usePreviewSource } from './previewSource';
 import { usePaneTheme, usePreviewTheme } from './previewTheme';
 import { useKeyedRequest } from './useKeyedRequest';
+import { usePreviewView } from './usePreviewView';
 import { useSwallowedTyping } from '../useSwallowedTyping';
 import { WidgetMessage } from '../WidgetFrame';
 import type { WidgetProps } from '../registry';
@@ -49,6 +50,9 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
     [send, paneId],
   );
   const onEmit = useCallback((json: string) => onLine(`{"emit":${json}}`), [onLine]);
+  // What the page keeps and where it was scrolled to, held by the app for this
+  // pane and file: a page drawn again, or brought back, opens as it was.
+  const view = usePreviewView(paneId, doc.value);
 
   if (!doc.value) {
     return <WidgetMessage>{doc.error ?? 'Loading...'}</WidgetMessage>;
@@ -73,11 +77,15 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
         />
       ) : (
         <HtmlPreview
+          key={doc.value.name}
           doc={doc.value}
           theme={themed ? theme : null}
           source={source}
           data={data.value}
+          initial={view.initial}
           onEmit={onEmit}
+          onKeep={view.onKeep}
+          onScroll={view.onScroll}
         />
       )}
     </div>

@@ -1,3 +1,4 @@
+import { KEEP_MAX_BYTES } from '../previewViewBridge';
 import { describe, expect, it, vi } from 'vitest';
 import {
   bridgeScript,
@@ -153,6 +154,17 @@ describe('the preview bridge', () => {
     }
     // Signed with another page's token, it is no emit at all.
     expect(readBridgeMessage(wrap({ type: 'emit', json: '1' }), 'other')).toBeNull();
+  });
+
+  it('reads a keep the way it reads an emit, with a limit of its own', () => {
+    expect(read(wrap({ type: 'keep', json: '{ "tab" : "é" }' }))).toEqual({
+      type: 'keep',
+      json: '{"tab":"\\u00e9"}',
+    });
+    for (const json of ['{', 7, null, `"${'x'.repeat(KEEP_MAX_BYTES)}"`]) {
+      expect(read(wrap({ type: 'keep', json }))).toBeNull();
+    }
+    expect(readBridgeMessage(wrap({ type: 'keep', json: '1' }), 'other')).toBeNull();
   });
 
   it('writes an emit as one line, and refuses what JSON cannot hold or the limit cannot take', () => {

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
 import { HtmlPreview } from '../HtmlPreview';
 import type { PreviewSource } from '../previewSource';
-import type { PreviewDocument } from '../../../../domain/preview';
+import { KEEP_RATE } from '../previewViewBridge';
+import type { PreviewDocument, PreviewView } from '../../../../domain/preview';
 
 function docOf(text: string): PreviewDocument {
   return { kind: 'html', name: 'page.html', text } as unknown as PreviewDocument;
@@ -162,5 +163,111 @@ describe('a page previewed while its file changes', () => {
     fireEvent.load(frames()[0]);
     await settle();
     expect(posted()).toEqual([]);
+  });
+
+  /** The page's signing token and data token, as its bridge was composed with them. */
+  const tokensOf = (page: string) => {
+    const [, signing, dataToken] =
+      /\{"token":"(\w+)","targetOrigin":"[^"]*","dataToken":"(\w+)"\}/.exec(page)!;
+    return { signing, dataToken };
+  };
+  /** The page in `frame` keeps `json`, as its bridge posts it. */
+  const keepFrom = async (frame: HTMLIFrameElement, page: string, json: string) => {
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: frame.contentWindow,
+          data: { tmuxyPreview: { type: 'keep', json }, token: tokensOf(page).signing },
+        }),
+      );
+    });
+  };
+  const views = (frame: HTMLIFrameElement) => vi.spyOn(frame.contentWindow!, 'postMessage');
+
+  async function openWith(initial: PreviewView | null) {
+    const source = countingSource();
+    const onKeep = vi.fn();
+    const onScroll = vi.fn();
+    let doc = docOf('<p>1');
+    const ui = () => (
+      <HtmlPreview
+        doc={doc}
+        theme={null}
+        source={source}
+        data={null}
+        initial={initial}
+        onKeep={onKeep}
+        onScroll={onScroll}
+      />
+    );
+    const view = render(ui());
+    await settle();
+    fireEvent.load(frames()[0]);
+    await settle();
+    const rewrite = async (text: string) => {
+      doc = docOf(text);
+      view.rerender(ui());
+      await settle();
+    };
+    return { rewrite, onKeep, onScroll, view };
+  }
+
+  it('hands a keep to the handler, and composes the next page with it, with no new frame', async () => {
+    const { rewrite, onKeep } = await openWith(null);
+    const frame = frames()[0];
+    await keepFrom(frame, pagesComposed[0], '{"tab":2}');
+    expect(onKeep).toHaveBeenCalledWith('{"tab":2}');
+    expect(pagesComposed).toHaveLength(1);
+    expect(frames()[0]).toBe(frame);
+    await rewrite('<p>2');
+    expect(pagesComposed[1]).toContain('{\\"tab\\":2}');
+    expect(pagesComposed[0]).not.toContain('{\\"tab\\":2}');
+  });
+
+  it('posts a keep into the other frame of a handover, never back to the sender', async () => {
+    const { rewrite } = await openWith(null);
+    await rewrite('<p>2');
+    expect(pages()).toEqual(['2', '1']);
+    const [next, old] = frames();
+    const toNext = views(next);
+    const toOld = views(old);
+    await keepFrom(old, pagesComposed[0], '{"tab":3}');
+    const { dataToken } = tokensOf(pagesComposed[1]);
+    expect(toNext.mock.calls.map(([m]) => m)).toEqual([
+      { tmuxyView: '{"tab":3}', token: dataToken },
+    ]);
+    expect(toOld).not.toHaveBeenCalled();
+    expect(pagesComposed).toHaveLength(2);
+  });
+
+  it('sends a frame that loads the value kept since its page was composed', async () => {
+    const { rewrite } = await openWith(null);
+    await rewrite('<p>2');
+    const [next, old] = frames();
+    await keepFrom(old, pagesComposed[0], '5');
+    const toNext = views(next);
+    toNext.mockClear();
+    fireEvent.load(next);
+    await settle();
+    expect(toNext.mock.calls.map(([m]) => (m as { tmuxyView: string }).tmuxyView)).toEqual(['5']);
+  });
+
+  it('drops a keep past its own budget', async () => {
+    const { onKeep } = await openWith(null);
+    for (let n = 0; n < 100; n++) await keepFrom(frames()[0], pagesComposed[0], String(n));
+    expect(onKeep.mock.calls.length).toBeLessThanOrEqual(KEEP_RATE.burst);
+  });
+
+  it('starts from what it was given, and hands the scroll position over on unmount', async () => {
+    const { view, onScroll } = await openWith({
+      file: 'page.html',
+      scroll: { x: 0, y: 300 },
+      view: '{"tab":2}',
+    });
+    expect(pagesComposed[0]).toContain('{\\"tab\\":2}');
+    expect(pagesComposed[0]).toContain('"y":300');
+    expect(onScroll).not.toHaveBeenCalled();
+    view.unmount();
+    expect(onScroll).toHaveBeenCalledWith({ x: 0, y: 300 });
   });
 });

@@ -19,6 +19,14 @@
  * state. A frame that has just loaded is sent the current data again, since
  * a message sent before the page existed is lost.
  *
+ * What the page keeps (`tmuxy.keep`) goes to `onKeep` at once, is baked into
+ * the next page composed, and is posted into the other frames held, never
+ * back into the frame it came from: an echo that arrived late would put an
+ * older value behind `tmuxy.view`. A keep never makes a frame. The live value
+ * and the scroll position are refs, started from `initial` (what the app held
+ * for this pane and file); the scroll position goes to `onScroll` when the
+ * component unmounts, not on every scroll frame.
+ *
  * What the page hands to `tmuxy.emit` goes to `onEmit`, at most as often as
  * `EMIT_RATE` allows: past that an emit is dropped, here as in the bridge.
  */
@@ -33,11 +41,12 @@ import {
   type BridgeMessage,
 } from './previewBridge';
 import { dataMessage } from './previewDataBridge';
+import { KEEP_RATE, viewMessage } from './previewViewBridge';
 import { markReplayedPreviewKey } from '../../../infra/dom/replayedKeys';
 import { useKeyedRequest } from './useKeyedRequest';
 import type { PreviewSource } from './previewSource';
 import type { PreviewTheme } from './previewTheme';
-import type { PreviewDocument } from '../../../domain/preview';
+import type { PreviewDocument, PreviewView } from '../../../domain/preview';
 import { openExternalUrl, safeHref } from '../../../infra/openUrl';
 import { WidgetMessage } from '../WidgetFrame';
 
@@ -104,6 +113,8 @@ interface StagedPage {
   url: string;
   token: string;
   dataToken: string;
+  /** The kept value its page was composed with. */
+  view: string | null;
 }
 
 /** How long a page may take to load before it is shown as far as it got. */
@@ -154,9 +165,11 @@ function useBridgeMessages(
   scrollRef: RefObject<{ x: number; y: number }>,
   setTitle: (title: string) => void,
   onEmitRef: RefObject<((json: string) => void) | undefined>,
+  onKeepRef: RefObject<(json: string, from: string) => void>,
 ) {
   useEffect(() => {
     const takeEmit = emitBudget(EMIT_RATE.burst, EMIT_RATE.perSecond, () => performance.now());
+    const takeKeep = emitBudget(KEEP_RATE.burst, KEEP_RATE.perSecond, () => performance.now());
     const onMessage = (e: MessageEvent) => {
       if (!e.source) return;
       const sender = [...framesRef.current].find(([, f]) => f.contentWindow === e.source);
@@ -181,11 +194,65 @@ function useBridgeMessages(
         case 'emit':
           if (takeEmit()) onEmitRef.current?.(message.json);
           return;
+        case 'keep':
+          if (takeKeep()) onKeepRef.current(message.json, token);
+          return;
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [framesRef, scrollRef, setTitle, onEmitRef]);
+  }, [framesRef, scrollRef, setTitle, onEmitRef, onKeepRef]);
+}
+
+/**
+ * The scroll position and the kept value as live refs, started from what the
+ * app held (`initial`); the scroll position goes to `onScroll` when the
+ * component unmounts.
+ */
+function useHeldView(
+  initial: PreviewView | null | undefined,
+  onScroll: ((scroll: { x: number; y: number }) => void) | undefined,
+) {
+  const scrollRef = useRef(initial?.scroll ?? { x: 0, y: 0 });
+  const viewRef = useRef(initial?.view ?? null);
+  const onScrollRef = useRef(onScroll);
+  onScrollRef.current = onScroll;
+  useEffect(() => () => onScrollRef.current?.(scrollRef.current), []);
+  return { scrollRef, viewRef };
+}
+
+/**
+ * Posting the kept value into frames. `postView(staged, always)` sends it into
+ * `staged`'s frame, `always` also when the page was composed with it (a frame
+ * just loaded has that one, so it is sent only a newer one). `onKeepRef` takes
+ * a value kept in the frame of `from`: held, handed to the app, and posted
+ * into the other frames.
+ */
+function useViewPosting(
+  framesRef: RefObject<Map<string, HTMLIFrameElement>>,
+  pagesRef: RefObject<StagedPage[]>,
+  viewRef: RefObject<string | null>,
+  onKeep: ((json: string) => void) | undefined,
+) {
+  const postView = useCallback(
+    (staged: StagedPage, always = false) => {
+      const json = viewRef.current;
+      if (json === null || (!always && json === staged.view)) return;
+      framesRef.current
+        .get(staged.token)
+        ?.contentWindow?.postMessage(viewMessage(json, staged.dataToken), '*');
+    },
+    [framesRef, viewRef],
+  );
+  const onKeepRef = useRef<(json: string, from: string) => void>(() => {});
+  onKeepRef.current = (json, from) => {
+    viewRef.current = json;
+    onKeep?.(json);
+    for (const staged of pagesRef.current) {
+      if (staged.token !== from) postView(staged, true);
+    }
+  };
+  return { postView, onKeepRef };
 }
 
 export function HtmlPreview({
@@ -193,7 +260,10 @@ export function HtmlPreview({
   theme,
   source,
   data,
+  initial,
   onEmit,
+  onKeep,
+  onScroll,
 }: {
   doc: PreviewDocument;
   /** Null when opened with `--no-theme`. */
@@ -201,8 +271,14 @@ export function HtmlPreview({
   source: PreviewSource;
   /** The page's data file as JSON text; null when it has none (yet). */
   data: string | null;
+  /** What the app held for this pane and file when this instance mounted. */
+  initial?: PreviewView | null;
   /** A value the page emitted, as one line of JSON. */
   onEmit?: (json: string) => void;
+  /** A value the page kept, as one line of JSON. */
+  onKeep?: (json: string) => void;
+  /** Where the page was scrolled to, when this instance goes. */
+  onScroll?: (scroll: { x: number; y: number }) => void;
 }) {
   /** The frames on the page, by their page's token. */
   const framesRef = useRef(new Map<string, HTMLIFrameElement>());
@@ -210,19 +286,21 @@ export function HtmlPreview({
   onEmitRef.current = onEmit;
   const dataRef = useRef(data);
   dataRef.current = data;
-  const scrollRef = useRef({ x: 0, y: 0 });
+  const { scrollRef, viewRef } = useHeldView(initial, onScroll);
   const [title, setTitle] = useState('');
   const page = useKeyedRequest(`${keyOf(doc)}:${theme ? keyOf(theme) : 0}`, async () => {
     const channel = newBridgeChannel();
+    const view = viewRef.current;
     const url = await source.stagePage(
       await composePage(doc.text, source.readResource, {
         theme,
         scroll: scrollRef.current,
         channel,
         data: dataRef.current,
+        view,
       }),
     );
-    return { url, token: channel.token, dataToken: channel.dataToken };
+    return { url, token: channel.token, dataToken: channel.dataToken, view };
   });
   const { pages, onLoad } = useFrameHandover(page.value, framesRef.current);
   const pagesRef = useRef(pages);
@@ -241,7 +319,9 @@ export function HtmlPreview({
     for (const staged of pagesRef.current) postData(staged);
   }, [data, postData]);
 
-  useBridgeMessages(framesRef, scrollRef, setTitle, onEmitRef);
+  const { postView, onKeepRef } = useViewPosting(framesRef, pagesRef, viewRef, onKeep);
+
+  useBridgeMessages(framesRef, scrollRef, setTitle, onEmitRef, onKeepRef);
 
   if (!page.value) {
     return <WidgetMessage>{page.error ?? 'Loading...'}</WidgetMessage>;
@@ -260,6 +340,7 @@ export function HtmlPreview({
       src={staged.url}
       onLoad={() => {
         postData(staged);
+        postView(staged);
         onLoad(staged);
       }}
     />

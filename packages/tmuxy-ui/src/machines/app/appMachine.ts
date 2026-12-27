@@ -37,6 +37,7 @@ import { sidebarsActions } from './actions/sidebars';
 import { sidebarPanelsActions } from './actions/sidebarPanels';
 import { layoutGlobalEvents, layoutState } from './states/layout';
 import { askState } from './states/ask';
+import { previewViewsState } from './states/previewViews';
 import { tabOverviewGlobalEvents } from './states/tabOverview';
 import { phoneGlobalEvents } from './states/phone';
 import { gesturesGlobalEvents } from './states/gestures';
@@ -46,6 +47,7 @@ import { phoneActions } from './actions/phone';
 import { layoutActions } from './actions/layout';
 import { dispatchActions } from './dispatch';
 import { askActions } from './actions/ask';
+import { previewViewsActions } from './actions/previewViews';
 import { connectionGlobalEvents } from './states/connection';
 import { connectionActions } from './actions/connection';
 import { viewportGlobalEvents } from './states/viewport';
@@ -93,6 +95,7 @@ const paneInput = {
   ...sidebarsIdleEvents,
   ...layoutState.on,
   ...askState.on,
+  ...previewViewsState.on,
   ...commandEntry,
 } as const;
 
@@ -131,6 +134,7 @@ export const appMachine = setup({
     ...layoutActions,
     ...dispatchActions,
     ...askActions,
+    ...previewViewsActions,
     ...connectionActions,
     ...viewportActions,
     ...layoutModelUpdateActions,

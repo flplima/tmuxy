@@ -21,7 +21,7 @@ Cross-layer promises, each with the test that holds it. Doc comments explain _ho
 | `U` | UI-mode records: copy mode, resize preview, scrollback, menus |
 | `L` | Session lifecycle: attach, restore, autosave |
 | `H` | Agent hooks → pane state: `tmuxy agent hook`'s background job (`tmuxy-cli`) |
-| `W` | Widgets: a page's data file → the page's frame (`tmuxy-ui`) |
+| `W` | Widgets: a page's data file and kept view → the page's frame (`tmuxy-ui`) |
 
 See `AGENTS.md`: a bug-fix commit on a seam cites or adds a row, and a row's enforcer is a test title that exists (the lint gate's policy step checks each one: `bin/ci/invariant-enforcers.mjs`).
 
@@ -68,6 +68,7 @@ In [INVARIANTS-MONITOR.md](INVARIANTS-MONITOR.md), the ledger's companion.
 | Id | Invariant | Kind | Stated in | Enforced by |
 | --- | --- | --- | --- | --- |
 | W1 | A change to a page's data file reaches the page in the frame it is in, with no new frame, so the page's own state survives; a missing, broken or oversized file changes nothing. | safety | `HtmlPreview.tsx` (`postData`); `previewDataBridge.ts` (`installData`) | `HtmlPreview.test.tsx › posts a change of data to the frame, and makes no new frame`; `tests/14-widget-preview-data.test.js › a write to the data file changes the live page, and the page keeps its own state` |
+| W2 | A page's kept value and scroll position outlive its frame: a reload, a tab switch, a group switch and a zoom each bring the page back on them, and an entry goes with its pane or its file. | safety | `HtmlPreview.tsx`; `packages/tmuxy-ui/src/machines/app/actions/previewViews.ts` (`prunePreviewViews`); `previewViewBridge.ts` (`installView`) | `HtmlPreview.test.tsx › starts from what it was given, and hands the scroll position over on unmount`; `previewViews.test.ts › drops the entry when the pane closes or its preview tag goes`; `tests/14-widget-preview-view.test.js › a page that was not drawn (another tab, a hidden group member, behind a zoomed pane) comes back on the tab and the scroll it had` |
 
 ## X — the tmux connection and the router
 

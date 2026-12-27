@@ -23,6 +23,7 @@ import type { PendingClose } from '../../domain/closeGuard';
 import type { PluginInfo } from '../../domain/plugins';
 import type { ViewportEvent } from './viewportEvents';
 import type { TmuxClientModel } from '../../domain/store/types';
+import type { PreviewView } from '../../domain/preview';
 import type {
   ChildMachineEvent,
   KeyboardOwner,
@@ -167,6 +168,14 @@ export type AppMachineEvent =
   | { type: 'ANSWER_VISIBLE_ASKS'; answer: AskAnswer }
   /** A plain key typed into a pane with a question on it; the ask slice decides what it does. */
   | { type: 'ASK_KEY'; paneId: PaneId; key: string }
+  /** A preview page's kept value and/or scroll, for `file`. */
+  | {
+      type: 'KEEP_PREVIEW_VIEW';
+      paneId: PaneId;
+      file: string;
+      scroll?: PreviewView['scroll'];
+      view?: string;
+    }
   | { type: 'CLOSE_FLOAT'; paneId: PaneId }
   /** Send a float to the queue at the bottom of its tab, or bring it back (`@tmuxy-float-minimized`). */
   | { type: 'MINIMIZE_FLOAT'; paneId: PaneId; minimized: boolean }

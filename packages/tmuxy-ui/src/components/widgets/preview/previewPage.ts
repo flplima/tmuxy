@@ -170,6 +170,8 @@ export async function composePage(
     channel: BridgeChannel;
     /** The page's data file as JSON text, when it has one: `tmuxy.data` at load. */
     data?: string | null;
+    /** The value the page kept, as JSON text, when it kept one: `tmuxy.view` at load. */
+    view?: string | null;
   },
 ): Promise<string> {
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -237,7 +239,12 @@ export async function composePage(
 
   const head = doc.head;
   const bridge = doc.createElement('script');
-  bridge.textContent = bridgeScript(options.scroll, options.channel, options.data ?? null);
+  bridge.textContent = bridgeScript(
+    options.scroll,
+    options.channel,
+    options.data ?? null,
+    options.view ?? null,
+  );
   head.prepend(bridge);
   if (options.theme) {
     const theme = doc.createElement('style');

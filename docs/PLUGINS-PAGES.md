@@ -12,7 +12,7 @@ goes into the page in its data file (`page.data.json` beside it, or
 `tmuxy.onData`, with no reload, so what the page keeps in its own state
 stays. A plugin's `page` panel names the file with its `data` key, in the
 plugin's state dir ([PLUGINS-UI.md](PLUGINS-UI.md#its-pane-and-page-panels)).
-The page file changes only when the view does, and then the preview
+What the page keeps for itself (`tmuxy.keep`, read back as `tmuxy.view`) survives a reload. The page file changes only when the view does, and then the preview
 reloads, scrolled where the reader was. Data comes out of the page as lines:
 `tmuxy.emit(value)` in the page types `{"emit":<value as JSON>}` into the
 pane, and `tmuxy pane listen` hands each line to a handler. The pattern, in

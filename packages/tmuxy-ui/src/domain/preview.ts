@@ -108,6 +108,13 @@ export const PreviewResource = Schema.Struct({
 });
 export type PreviewResource = Schema.Schema.Type<typeof PreviewResource>;
 
+/** What a page keeps for its pane: the file it belongs to, its scroll position and its `tmuxy.keep` value (JSON text). */
+export interface PreviewView {
+  file: string;
+  scroll: { x: number; y: number };
+  view: string | null;
+}
+
 /** `read_preview_data`: a page's data file, its text as it is on disk (UTF-8 JSON). */
 export const PreviewData = Schema.Struct({ json: Schema.String });
 export type PreviewData = Schema.Schema.Type<typeof PreviewData>;
