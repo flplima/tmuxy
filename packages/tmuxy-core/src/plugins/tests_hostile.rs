@@ -88,7 +88,7 @@ fn text_with(field: &str, payload: &str) -> String {
 }
 
 /// TOML escapes, as a manifest author would write them.
-const HOSTILE: [&str; 8] = [
+const HOSTILE: [&str; 9] = [
     r"\u001b[2K\u001b[1A\r",
     r"\n  commit  abc",
     r"\u0007",
@@ -96,6 +96,7 @@ const HOSTILE: [&str; 8] = [
     r"\u202e",
     r"\u2066",
     r"\u200b",
+    r"\u3164",
     r"\ufeff",
 ];
 

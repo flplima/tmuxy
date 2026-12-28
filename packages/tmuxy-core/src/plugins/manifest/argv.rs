@@ -3,16 +3,18 @@
 
 /// Whether `c` can hide or forge text on a terminal or in a review: a control
 /// character, a bidi override or isolate, a zero-width or invisible format
-/// character, a tag character. A zero-width joiner and a variation selector
-/// make emoji and some scripts, so free text keeps them (`allow_joiners`); a
-/// path, argv, pattern or value never needs them.
+/// character, a letter that draws as a blank, a tag character. A zero-width
+/// joiner and a variation selector make emoji and some scripts, so free text
+/// keeps them (`allow_joiners`); a path, argv, pattern or value never needs
+/// them.
 pub fn is_hostile_char(c: char, allow_joiners: bool) -> bool {
     match c {
         '\u{200D}' | '\u{200C}' | '\u{FE00}'..='\u{FE0F}' => !allow_joiners,
         _ => {
             c.is_control()
                 || matches!(c,
-                    '\u{00AD}' | '\u{061C}' | '\u{180E}' | '\u{200B}'
+                    '\u{00AD}' | '\u{061C}' | '\u{115F}'..='\u{1160}' | '\u{180E}'
+                    | '\u{200B}' | '\u{3164}' | '\u{FFA0}'
                     | '\u{200E}'..='\u{200F}' | '\u{2028}'..='\u{202E}'
                     | '\u{2060}'..='\u{206F}' | '\u{FEFF}' | '\u{FFF9}'..='\u{FFFB}'
                     | '\u{E0000}'..='\u{E007F}')
