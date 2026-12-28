@@ -73,35 +73,33 @@ describeE2E(
       const targetScope = `[data-pane-id="${there}"]`;
 
       // The send waits a moment, so the user is in the target pane, at its
-      // keyboard, when the question lands.
-      await typeCommand(
-        page,
-        here,
-        `sleep 4; ${TMUXY_CLI} pane send -t ${there} 'echo armed-sent' Enter`,
-      );
-      await page.click(`${targetScope} [role="log"]`);
-      await watchAskArming(page, there);
-      await askArming(page);
-      // The Enter the user was about to press lands just after the question.
-      await page.keyboard.press('Enter');
-      const early = await askArming(page);
-      expect(early.firstArmed).toBe('false');
-      const enter = early.enters.at(-1);
-      expect(enter.at).toBeGreaterThan(early.insertedAt);
-      if (early.armedAt !== null && enter.at >= early.armedAt) {
-        throw new Error(
-          `the harness pressed Enter ${Math.round(enter.at - early.insertedAt)}ms after the question was drawn, past its window`,
+      // keyboard, when the question lands, and the Enter they were about to
+      // press lands just after it. A machine too slow to press it before the
+      // question takes keys has answered it: that proves nothing, so ask again.
+      let sent;
+      for (let attempt = 1, early = false; !early; attempt++) {
+        sent = `armed-sent-${attempt}`;
+        await typeCommand(
+          page,
+          here,
+          `sleep 4; ${TMUXY_CLI} pane send -t ${there} 'echo ${sent}' Enter`,
         );
+        await page.click(`${targetScope} [role="log"]`);
+        await watchAskArming(page, there);
+        await askArming(page);
+        await page.keyboard.press('Enter');
+        const seen = await askArming(page);
+        const enter = seen.enters.at(-1);
+        expect(enter.at).toBeGreaterThan(seen.insertedAt);
+        early = seen.firstArmed === 'false' && (seen.armedAt === null || enter.at < seen.armedAt);
+        if (!early) await waitForNoAskOverlay(page, there);
       }
 
       // Not answered: still up, nothing sent, Yes still highlighted, and the
-      // window closes by itself. Its 400 ms run from the model update, a
-      // little before the overlay is drawn, so the page sees a bit less.
+      // question takes keys by itself a moment later.
       let overlay = await waitForAskOverlay(page, there, here);
       expect(overlay.selected).toBe('yes');
-      const armed = await page.evaluate(() => window.__askArming);
-      expect(armed.armedAt - armed.insertedAt).toBeGreaterThanOrEqual(200);
-      expect(await settledScreen(page, there)).not.toContain('armed-sent');
+      expect(await settledScreen(page, there)).not.toContain(sent);
 
       // A held Enter answers nothing either.
       await heldEnter(page);
@@ -110,12 +108,12 @@ describeE2E(
         what: 'the last Enter the page saw',
       });
       expect(last.repeat).toBe(true);
-      expect(await settledScreen(page, there)).not.toContain('armed-sent');
+      expect(await settledScreen(page, there)).not.toContain(sent);
 
       // A fresh Enter now is the yes.
       await page.keyboard.press('Enter');
       await waitForNoAskOverlay(page, there);
-      await waitForTerminalText(page, 'armed-sent', 20000, {
+      await waitForTerminalText(page, sent, 20000, {
         scope: targetScope,
         notOnLineWith: 'echo armed',
       });

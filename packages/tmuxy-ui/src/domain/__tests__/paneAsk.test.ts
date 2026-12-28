@@ -209,6 +209,7 @@ describe('sentText', () => {
     expect(sentText(['ls\u007f\u001b[A'])).toBe('ls‹^?›‹^[›[A');
     expect(sentText(['a\u009bb'])).toBe('a‹U+009B›b');
     expect(sentText(['safe\u202e\u200bx'])).toBe('safe‹U+202E›‹U+200B›x');
+    expect(sentText(['a\u00ad\u{e0041}\u3164b'])).toBe('a‹U+00AD›‹U+E0041›‹U+3164›b');
     expect(sentText(['a\tb\nc'])).toBe('a\tb\nc');
   });
 

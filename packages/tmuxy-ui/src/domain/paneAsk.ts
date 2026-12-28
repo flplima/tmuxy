@@ -274,10 +274,10 @@ export function namesAKey(arg: string): boolean {
 
 /**
  * Characters that draw as nothing, or reorder what is drawn around them: the
- * question would show other text than the shell gets. Bidi embeddings,
- * overrides, isolates and marks, and the zero-width ones.
+ * question would show other text than the shell gets. Every format character
+ * (bidi controls, zero-width ones, the soft hyphen, tags) and the fillers.
  */
-const INVISIBLE = /[\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
+const INVISIBLE = /[\p{Cf}\u115f\u1160\u3164\uffa0]/u;
 
 /**
  * One character of typed text as the question shows it: a control as its
