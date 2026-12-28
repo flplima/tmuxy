@@ -12,8 +12,12 @@
 //! user can read, removed once the master is up. Every later call is a client
 //! of the master, and the window's close ends it (`ssh -O exit`).
 //!
-//! A host whose key is not known is not trusted silently: the first attempt
-//! is strict, and its fingerprint goes back to the page to be confirmed.
+//! A host whose key is not known is not trusted silently: every attempt is
+//! strict. The first one that meets an unknown key reads the host's keys
+//! (`ssh-keyscan`) into a file of the window's own and shows their
+//! fingerprint; once the page confirms it, the next attempt is checked against
+//! that file alone, so the key trusted is the key that was shown, and it is
+//! added to the user's known hosts only once that connection is up.
 
 use std::fs;
 use std::io::Write;
@@ -24,6 +28,11 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use tmuxy_core::session::is_ssh_destination;
+
+#[path = "ssh_host_keys.rs"]
+mod host_keys;
+pub use host_keys::*;
+use host_keys::{pin_path, remember_keys, resolve, scan_keys};
 
 /// How long a connection may take to authenticate before it is given up on.
 const CONNECT_WAIT: Duration = Duration::from_secs(30);
@@ -45,7 +54,8 @@ pub struct SshForm {
     /// The account's password, or the key's passphrase: whichever ssh asks for.
     #[serde(default)]
     pub password: Option<String>,
-    /// The page confirmed the host's key fingerprint: trust it on first use.
+    /// The page confirmed the host's key fingerprint: connect against the
+    /// keys it was read from.
     #[serde(default)]
     pub trust_new_host: bool,
 }
@@ -140,6 +150,8 @@ impl Checked {
     /// The window's ssh config: the form's `Host` block, read first so its
     /// values win, then the system's and the user's own config for the rest.
     /// `known_hosts` replaces ssh's own file for the hosts this window trusts.
+    /// The host's key is always checked strictly: a key not in the file ends
+    /// the attempt before anything is sent.
     pub fn config(&self, control_path: &Path, known_hosts: Option<&Path>) -> String {
         let mut out = format!(
             "# Written by tmuxy for one window, and removed when it closes.\nHost {}\n",
@@ -163,13 +175,8 @@ impl Checked {
         if let Some(file) = known_hosts {
             out.push_str(&format!("  UserKnownHostsFile \"{}\"\n", file.display()));
         }
-        let strict = if self.trust_new_host {
-            "accept-new"
-        } else {
-            "yes"
-        };
         out.push_str(&format!(
-            "  ControlMaster auto\n  ControlPath {}\n  StrictHostKeyChecking {strict}\n  ServerAliveInterval 30\n",
+            "  ControlMaster auto\n  ControlPath {}\n  StrictHostKeyChecking yes\n  ServerAliveInterval 30\n",
             control_path.display()
         ));
         out.push_str("Host *\n  Include ~/.ssh/config\n  Include /etc/ssh/ssh_config\n");
@@ -281,58 +288,6 @@ pub fn ssh_reason(stderr: &str) -> String {
         .unwrap_or_else(|| "ssh could not connect".to_string())
 }
 
-/// The fingerprint of `host`'s key, as `ssh-keygen -l` prints it for what
-/// `ssh-keyscan` fetched: the key type ssh asked about if it named one.
-fn fingerprint(config: &Path, host: &str, stderr: &str) -> Option<String> {
-    // Where the config sends the name: an alias's HostName and Port.
-    let resolved = tmuxy_core::process::command("ssh")
-        .args(["-G", "-F", &config.to_string_lossy(), host])
-        .stdin(Stdio::null())
-        .output()
-        .ok()?;
-    let resolved = String::from_utf8_lossy(&resolved.stdout);
-    let value = |key: &str| {
-        resolved
-            .lines()
-            .find_map(|l| l.strip_prefix(key).map(|v| v.trim().to_string()))
-    };
-    let (name, port) = (value("hostname ")?, value("port ")?);
-    let scan = tmuxy_core::process::command("ssh-keyscan")
-        .args(["-T", "5", "-p", &port, &name])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
-    let mut keygen = tmuxy_core::process::command("ssh-keygen")
-        .args(["-l", "-f", "-"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    keygen.stdin.take()?.write_all(&scan.stdout).ok()?;
-    let listed = keygen.wait_with_output().ok()?;
-    pick_fingerprint(&String::from_utf8_lossy(&listed.stdout), stderr)
-}
-
-/// From `ssh-keygen -l` lines (`256 SHA256:… host (ED25519)`), the one for the
-/// key type ssh's complaint named, else the first, as `ED25519 SHA256:…`.
-pub fn pick_fingerprint(listed: &str, stderr: &str) -> Option<String> {
-    let entries: Vec<(String, String)> = listed
-        .lines()
-        .filter_map(|l| {
-            let hash = l.split_whitespace().nth(1)?.to_string();
-            let kind = l.rsplit_once('(')?.1.trim_end_matches(')').to_string();
-            Some((kind, hash))
-        })
-        .collect();
-    let wanted = entries
-        .iter()
-        .find(|(kind, _)| stderr.contains(&format!("No {kind} host key")))
-        .or_else(|| entries.first())?;
-    Some(format!("{} {}", wanted.0, wanted.1))
-}
-
 /// The control socket of window `label`'s master, named for this app
 /// instance: `<label>-<pid>-%C`. A label is reused by the next instance, and
 /// a master outlives an app that crashed or was killed; sharing its path, a
@@ -386,12 +341,25 @@ pub fn open(label: &str, form: &Checked) -> Result<Opened, String> {
     let dir = link_dir()?;
     sweep_stale_masters(&dir);
     let config = dir.join(format!("{label}.conf"));
-    let known_hosts = known_hosts_override();
-    write_private(
-        &config,
-        &form.config(&control_path(&dir, label), known_hosts.as_deref()),
-        0o600,
-    )?;
+    let pin = pin_path(&dir, label);
+    let base = form.config(
+        &control_path(&dir, label),
+        known_hosts_override().as_deref(),
+    );
+    if form.trust_new_host {
+        // Checked against the keys that were shown, and nothing else.
+        if !pin.is_file() {
+            return Err(NOTHING_PINNED.to_string());
+        }
+        write_private(
+            &config,
+            &form.config(&control_path(&dir, label), Some(&pin)),
+            0o600,
+        )?;
+    } else {
+        let _ = fs::remove_file(&pin);
+        write_private(&config, &base, 0o600)?;
+    }
     let errors = dir.join(format!("{label}.err"));
     let secret = dir.join(format!("{label}.pass"));
     let askpass = dir.join("askpass");
@@ -425,24 +393,45 @@ pub fn open(label: &str, form: &Checked) -> Result<Opened, String> {
     let stderr = fs::read_to_string(&errors).unwrap_or_default();
     let _ = fs::remove_file(&errors);
 
+    let failed = |reason: String| {
+        let _ = fs::remove_file(&config);
+        let _ = fs::remove_file(&pin);
+        Err(reason)
+    };
     match outcome {
-        Ok(true) => Ok(Opened::Link(SshLink {
-            config,
-            host: form.host.clone(),
-        })),
-        Ok(false) if !form.trust_new_host && is_unknown_host(&stderr) => {
-            let fingerprint = fingerprint(&config, &form.host, &stderr);
+        Ok(true) => {
+            if form.trust_new_host {
+                // Later calls ride the master; a fresh one checks the user's
+                // known hosts, which hold the key from here on.
+                write_private(&config, &base, 0o600)?;
+                if let Some(resolved) = resolve(&config, &form.host) {
+                    if let Err(e) = remember_keys(&pin, &resolved) {
+                        tracing::warn!(error = %e, "the trusted host key was not saved");
+                    }
+                }
+                let _ = fs::remove_file(&pin);
+            }
+            Ok(Opened::Link(SshLink {
+                config,
+                host: form.host.clone(),
+            }))
+        }
+        Ok(false) if form.trust_new_host && stderr.contains("Host key verification failed") => {
+            failed(KEY_CHANGED.to_string())
+        }
+        Ok(false) if is_unknown_host(&stderr) => {
+            let Some(resolved) = resolve(&config, &form.host) else {
+                return failed(ssh_reason(&stderr));
+            };
+            if resolved.proxied {
+                return failed(PROXIED_HOST.to_string());
+            }
+            let fingerprint = scan_keys(&resolved, &pin, &stderr);
             let _ = fs::remove_file(&config);
             Ok(Opened::UnknownHost { fingerprint })
         }
-        Ok(false) => {
-            let _ = fs::remove_file(&config);
-            Err(ssh_reason(&stderr))
-        }
-        Err(e) => {
-            let _ = fs::remove_file(&config);
-            Err(e)
-        }
+        Ok(false) => failed(ssh_reason(&stderr)),
+        Err(e) => failed(e),
     }
 }
 

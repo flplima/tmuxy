@@ -240,20 +240,32 @@ export function SplashSshForm({ connect, hosts, pickFile, disabled }: SplashSshF
       {unknown ? (
         <div className="splash-trust" role="alertdialog" aria-label="Trust this host?">
           <p className="splash-trust-title">First connection to {where}</p>
-          <p className="splash-note">
-            Its host key is not known to this machine. Check that the fingerprint is the server’s
-            before you trust it:
-          </p>
-          <code className="splash-fingerprint">{unknown.fingerprint ?? 'could not be read'}</code>
+          {unknown.fingerprint ? (
+            <>
+              <p className="splash-note">
+                Its host key is not known to this machine. Check that the fingerprint is the
+                server’s before you trust it:
+              </p>
+              <code className="splash-fingerprint">{unknown.fingerprint}</code>
+            </>
+          ) : (
+            <p className="splash-note">
+              Its host key is not known to this machine, and tmuxy could not read it to show you.
+              Connect to it once with ssh in a terminal, check the fingerprint there and accept it,
+              then connect here again.
+            </p>
+          )}
           <div className="splash-row">
-            <button
-              type="button"
-              className="splash-connect"
-              disabled={off}
-              onClick={() => send(true)}
-            >
-              Trust and connect
-            </button>
+            {unknown.fingerprint && (
+              <button
+                type="button"
+                className="splash-connect"
+                disabled={off}
+                onClick={() => send(true)}
+              >
+                Trust and connect
+              </button>
+            )}
             <button
               type="button"
               className="splash-secondary"
