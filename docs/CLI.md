@@ -92,7 +92,7 @@ Usage: tmuxy skill
 Usage: tmuxy agent <install|uninstall|status> [claude|codex|agy|opencode|pi|crush]...
        tmuxy agent wait <pane>... [--until <states>] [--all] [--now] [--for 10m]
        tmuxy agent spawn [--agent claude|codex|gemini|cmd] [--label L] [--prompt TEXT]
-                         [--place stack|split] [--permission-mode M] [-- cmd...]
+                         [--place stack|split|<plugin>.<layout>] [--permission-mode M] [-- cmd...]
        tmuxy agent start <label> [spawn's options] [--for 60s]
        tmuxy agent revive <pane>
        tmuxy agent fork <pane> [--branch B]

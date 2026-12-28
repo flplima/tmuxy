@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use super::lockfile::{Entry, EntrySource, Lockfile};
-use super::manifest::{Action, CliVerb, Manifest};
+use super::manifest::{Action, CliVerb, LayoutEntry, Manifest};
 use super::{PluginError, Result, RESERVED_VERBS, USER_PLUGIN};
 use crate::paths::Layout;
 
@@ -160,6 +160,16 @@ impl Registry {
     }
 
     /// The plugin and action `plugin:action` names, on this platform.
+    /// A plugin's `[[layouts]]` entry, on a platform the plugin runs on.
+    pub fn layout(&self, plugin: &str, id: &str) -> Result<&LayoutEntry> {
+        self.require(plugin)?
+            .manifest
+            .layouts
+            .iter()
+            .find(|l| l.id == id)
+            .ok_or_else(|| PluginError::NotFound(format!("plugin {plugin:?} has no layout {id:?}")))
+    }
+
     pub fn action(&self, plugin: &str, action: &str) -> Result<(&Installed, &Action)> {
         let p = self.require(plugin)?;
         if !p.manifest.runs_here() {

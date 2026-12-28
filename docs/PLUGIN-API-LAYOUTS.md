@@ -12,7 +12,8 @@ a `title`, and the module as `file` (a `.wasm` inside the plugin).
 A tab asks for one by its full name, `<plugin>.<id>`, in the window option
 `@tmuxy-layout`: `tmuxy tab layout <plugin>.<id>` sets it and `tmuxy tab
 layout off` unsets it. The option is saved with the session. A name no
-installed plugin has leaves the tab as any other.
+installed plugin has leaves the tab as any other. `tmuxy agent spawn --place
+<plugin>.<id>` asks for one and adds an agent's pane to the tab in one step.
 
 ## When it is asked
 
