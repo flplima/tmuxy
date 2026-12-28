@@ -47,8 +47,10 @@ function activePaneKey(ctx: AppMachineContext): string {
 }
 
 /** What the client knows of every tab and pane, for the items drawn per tab or pane. */
-function everyPaneKey(ctx: AppMachineContext): string {
-  const tabs = ctx.windows.map((w) => `${w.id}\u0001${w.name}\u0001${w.zoomed}`);
+export function everyPaneKey(ctx: AppMachineContext): string {
+  const tabs = ctx.windows.map((w) =>
+    [w.id, w.name, w.zoomed, w.layoutName, JSON.stringify(w.tabState)].join('\u0001'),
+  );
   return [activePaneKey(ctx), ...tabs, ...ctx.panes.map(paneKey)].join('\u0000');
 }
 

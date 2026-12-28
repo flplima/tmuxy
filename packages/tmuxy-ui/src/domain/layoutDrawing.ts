@@ -13,8 +13,15 @@ const idOf = (pane: number) => PaneId.make(`%${pane}`);
 
 type WireLook = NonNullable<Drawing['looks']>[string];
 
-const lookOf = ({ card, ...look }: WireLook): PaneLook => ({
+/** A side the layout has not stood in meets its neighbour, as a pane with no inset does. */
+const lookOf = ({ card, inset, ...look }: WireLook): PaneLook => ({
   ...look,
+  ...(inset && {
+    inset: {
+      ...(inset.left > 0 && { left: inset.left }),
+      ...(inset.right > 0 && { right: inset.right }),
+    },
+  }),
   ...(card && { className: 'pane-stack-card' }),
 });
 
