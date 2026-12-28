@@ -172,12 +172,12 @@ export const ROWS = {
     op: TmuxOp.MoveWindow({ windowId: wid('@1'), anchorId: wid('@2'), placement: 'before' }),
   },
   SelectLayout: {
-    op: () => TmuxOp.SelectLayout({ layout: 'tiled' }),
-    fields: { layout: "a preset's name or `next`/`previous`: the menu's own words" },
+    op: (text) => TmuxOp.SelectLayout({ layout: text }),
+    fields: { layout: (sent) => operand(only(sent, 'select-layout')) },
   },
   SetWindowTag: {
-    op: () => TmuxOp.SetWindowTag({ windowId: wid('@1'), tag: 'sidebar-rows', value: '12' }),
-    fields: { value: 'a count or a word the client writes, after the option name' },
+    op: (text) => TmuxOp.SetWindowTag({ windowId: wid('@1'), tag: 'sidebar-panel', value: text }),
+    fields: { value: (sent) => operand(only(sent, 'set-option'), 1) },
   },
   GroupAdd: { op: TmuxOp.GroupAdd({ pane: { paneId: pid('%1'), width: 80, height: 24 } }) },
   GroupClose: { op: TmuxOp.GroupClose({ paneId: pid('%1') }) },

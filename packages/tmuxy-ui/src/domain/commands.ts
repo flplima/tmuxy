@@ -41,6 +41,7 @@ import {
   customizeTab,
   enterCopyMode,
 } from './commandHelpers';
+import { wordOr } from './plainWord';
 import { SIDEBAR_RUN, type PanelPlacement, type SidebarOpening } from './panelTypes';
 import { SIDEBAR_WINDOW_PREFIX } from './tmuxyConstants.gen';
 
@@ -365,11 +366,11 @@ function spell(op: TmuxOp): string {
     case 'SelectLayout':
       if (op.layout === 'next') return 'next-layout';
       if (op.layout === 'previous') return 'previous-layout';
-      return `select-layout ${op.layout}`;
+      return `select-layout ${wordOr(op.layout, operand)}`;
     case 'SetWindowTag':
       return op.value === null
         ? `set-option -u -w -t ${op.windowId} @tmuxy-${op.tag}`
-        : `set-option -w -t ${op.windowId} @tmuxy-${op.tag} ${op.value}`;
+        : `set-option -w -t ${op.windowId} @tmuxy-${op.tag} ${wordOr(op.value)}`;
     case 'GroupAdd':
       return op.pane
         ? scriptWith('settle', 'pane-group', 'add', op.pane.paneId, op.pane.width, op.pane.height)
