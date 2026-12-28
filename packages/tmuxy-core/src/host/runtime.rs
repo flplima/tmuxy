@@ -78,6 +78,11 @@ pub struct SessionRuntime {
     restore: bool,
     /// `TMUXY_NO_SNAPSHOT=1` turns the autosave off, read once here.
     autosave: bool,
+    /// Whether the connection being made reaches tmux over ssh. Snapshots
+    /// are kept on this machine by socket and session name, so a remote
+    /// session saved there would overwrite, and be rebuilt from, the local
+    /// session of the same name: a remote one is neither saved nor restored.
+    remote: std::sync::atomic::AtomicBool,
 }
 
 impl SessionRuntime {
@@ -97,6 +102,7 @@ impl SessionRuntime {
             preview_scope: config.preview_scope,
             restore: config.restore && !snapshot::restore_disabled(),
             autosave: !snapshot::autosave_disabled(),
+            remote: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -116,12 +122,25 @@ impl SessionRuntime {
         &self.keeper
     }
 
+    /// Read where the next connection goes. Called from inside the window's
+    /// scope, before each attempt: the target is a task-local there, and a
+    /// `tmuxy connect` may have pointed it elsewhere since the last one.
+    pub(crate) fn note_target(&self) {
+        let remote = crate::session::ssh_target().is_some();
+        self.remote
+            .store(remote, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    fn remote(&self) -> bool {
+        self.remote.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
     pub(crate) fn restores(&self) -> bool {
-        self.restore
+        self.restore && !self.remote()
     }
 
     pub(crate) fn autosaves(&self) -> bool {
-        self.autosave
+        self.autosave && !self.remote()
     }
 
     pub fn emit(&self, event: HostEvent) {
@@ -320,7 +339,7 @@ impl SessionRuntime {
     /// half of what its snapshot says: the snapshot it is being rebuilt FROM
     /// is the one to keep.
     pub async fn save_snapshot_now(&self, timeout: Duration) {
-        if !self.autosave || self.keeper.restoring() {
+        if !self.autosaves() || self.keeper.restoring() {
             return;
         }
         let Some(tx) = self.tx_now() else {

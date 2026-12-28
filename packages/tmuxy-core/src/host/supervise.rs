@@ -212,6 +212,7 @@ async fn run_loop<H: Host>(mut host: H, runtime: &Arc<SessionRuntime>) {
             Attempt::Stop => return,
         };
         runtime.set_connecting();
+        runtime.note_target();
         let session = config.session.clone();
 
         let mut restore = None;
