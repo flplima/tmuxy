@@ -42,9 +42,21 @@
   opacity: var(--look-opacity, 1);
 }
 
-/* A card thinner than its header shows only its edge. */
-.pane-layout-item.pane-look-edge > .pane-wrapper {
+/* A card thinner than its header shows only its edge. The header stays under
+   the pointer, undrawn and no larger than the card, so a press there opens or
+   drags the pane; what is in the header takes none, being out of sight. */
+.pane-layout-item.pane-look.pane-look-edge > .pane-wrapper {
   visibility: hidden;
+  clip-path: inset(0);
+}
+
+.pane-look-edge .pane-header {
+  visibility: visible;
+  opacity: 0;
+}
+
+.pane-look-edge .pane-header * {
+  pointer-events: none;
 }
 
 /* A pane given another look takes it on the pane clock, with its box. */
