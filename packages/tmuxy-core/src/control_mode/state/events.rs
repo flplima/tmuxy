@@ -193,6 +193,22 @@ impl StateAggregator {
                     ..Default::default()
                 }
             }
+            // tmux reports a subscription once when it is made: that value is
+            // what was said before this client came, and is not shown.
+            ControlModeEvent::SessionSubscriptionChanged { name, value }
+                if name == crate::constants::tmux_formats::NOTICE_SUBSCRIPTION_NAME =>
+            {
+                let first = !std::mem::replace(&mut self.notice_reported, true);
+                let text = value.split_once(':').map_or("", |(_, text)| text);
+                let text = super::super::parser::clean_message(text);
+                ProcessEventResult {
+                    messages: (!first && !text.is_empty())
+                        .then_some(text)
+                        .into_iter()
+                        .collect(),
+                    ..Default::default()
+                }
+            }
             ControlModeEvent::SessionSubscriptionChanged { .. } => ProcessEventResult::default(),
 
             // %pane-mode-changed says only that a mode came or went, for

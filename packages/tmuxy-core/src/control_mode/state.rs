@@ -273,6 +273,8 @@ pub struct StateAggregator {
     /// it (`tmux_formats::subscribe_cell_px_command`): shipped to every
     /// client, and what a `CSI 16 t` in a pane is answered with.
     cell_px: Option<cell_size::CellPx>,
+    /// The notice subscription reported its starting value.
+    notice_reported: bool,
     prev_state: Option<crate::TmuxState>,
     /// Panes on no client's screen, sent less often (`hidden_panes`).
     hidden_panes: hidden_panes::HiddenPanes,
@@ -369,6 +371,7 @@ impl StateAggregator {
             plugins_rev: None,
             theme_rev: None,
             cell_px: None,
+            notice_reported: false,
             undo_pending: Vec::new(),
             layouts: crate::layout::Layouts::default(),
             prev_state: None,
@@ -464,6 +467,8 @@ mod tests_hidden_and_mirror;
 mod tests_hyperlinks;
 #[cfg(test)]
 mod tests_mouse_modes;
+#[cfg(test)]
+mod tests_notice;
 #[cfg(test)]
 mod tests_panes;
 #[cfg(test)]

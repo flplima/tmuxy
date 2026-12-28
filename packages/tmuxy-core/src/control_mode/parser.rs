@@ -519,7 +519,7 @@ fn open_url_request(hex: &str) -> Option<String> {
 /// control character is dropped, and the text is capped at
 /// `MAX_MESSAGE_CHARS`. tmux writes the text unescaped, so there is nothing
 /// to decode.
-fn clean_message(raw: &str) -> String {
+pub(super) fn clean_message(raw: &str) -> String {
     let mut chars = raw
         .chars()
         .map(|c| if c == '\t' { ' ' } else { c })
