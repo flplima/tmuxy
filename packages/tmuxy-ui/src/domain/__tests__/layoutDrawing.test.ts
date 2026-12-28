@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PaneId } from '../ids';
 import { viewOfDrawing } from '../layoutDrawing';
 import { drawPanes, layoutViewOf } from '../layoutViews';
+import { lookStyle } from '../paneLook';
 import type { Drawing } from '../wireDrawing';
 
 const id = (n: number) => PaneId.make(`%${n}`);
@@ -44,6 +45,11 @@ describe('a tab its layout draws', () => {
       className: 'pane-stack-card',
     });
     expect([moved.x, moved.y, moved.look]).toEqual([41, 2, undefined]);
+  });
+
+  it('has a side with no inset meet its neighbour, as any pane does', () => {
+    const card = drawPanes(PANES, [WINDOW])[1];
+    expect(lookStyle(card.look!)).toEqual({ '--look-left': '12px', '--look-opacity': 0.5 });
   });
 
   it('is drawn as tmux has it while zoomed', () => {

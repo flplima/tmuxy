@@ -164,7 +164,7 @@ How each kind runs today:
 
 | Kind | Rule |
 | --- | --- |
-| `text` | Every client asks tmux once for all its `text` items, in band (`display-message -p` on its control connection, never a subprocess): the status line's and the top bar's for its active pane, a tab's and a card's for every tab, a header's for every pane. It asks again when what it knows of those changes (the tabs, the panes, their programs, titles, sizes or states) and at least every 5 seconds. tmux's `#[...]` style runs are stripped: the item is drawn in the line's own style. |
+| `text` | Every client asks tmux once for all its `text` items, in band (`display-message -p` on its control connection, never a subprocess): the status line's and the top bar's for its active pane, a tab's and a card's for every tab, a header's for every pane. It asks again when what it knows of those changes (the tabs, their layouts and what plugins keep on them, the panes, their programs, titles, sizes or states) and at least every 5 seconds. tmux's `#[...]` style runs are stripped: the item is drawn in the line's own style. |
 | `exec` | The server runs it, once per server process for every session it serves, and only while a client is attached. Only an item placed in an area runs. A `user.` item runs in the config dir; a program named with a `/` (`./battery.sh`) is found there. A plugin's runs in its directory, with its environment. |
 | pushed | `tmuxy ui set` writes `ui-values.json` in the state dir; every running server reads it within a second and tells its clients. A pushed value for a `text` item wins over tmux's expansion until `--clear`. For an `exec` item the newest value wins: the next run replaces a pushed one. |
 
