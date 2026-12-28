@@ -42,7 +42,39 @@ pub(super) fn build_tmux_args(
     first_window: Option<&(String, String)>,
 ) -> Vec<String> {
     // Over ssh, `-tt` is required for `-CC` control mode's remote pty.
-    let mut tmux_args: Vec<String> = crate::session::tmux_argv(true);
+    let head = crate::session::tmux_argv(true);
+    let over_ssh = crate::session::ssh_target().is_some();
+    launch_argv(
+        head,
+        launch_words(session_name, create_if_missing, group_target, first_window),
+        over_ssh,
+    )
+}
+
+/// The remote login shell reads what follows `ssh <dest>` as one line: over
+/// ssh each of tmuxy's words is quoted for it, so a session's or a window's
+/// name, or a folder, is one word there and never a command of its own.
+pub(super) fn launch_argv(
+    mut head: Vec<String>,
+    words: Vec<String>,
+    over_ssh: bool,
+) -> Vec<String> {
+    if over_ssh {
+        head.extend(words.iter().map(|w| crate::session::remote_word(w)));
+    } else {
+        head.extend(words);
+    }
+    head
+}
+
+/// What follows `tmux -L <socket> -u` to open the control-mode client.
+pub(super) fn launch_words(
+    session_name: &str,
+    create_if_missing: bool,
+    group_target: Option<&str>,
+    first_window: Option<&(String, String)>,
+) -> Vec<String> {
+    let mut tmux_args: Vec<String> = Vec::new();
     // tmux only reads `-f` when it forks a new server, so this covers the
     // create path; `sync_initial_state` source-files the same config after an
     // attach.
