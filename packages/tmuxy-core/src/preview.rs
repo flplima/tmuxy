@@ -36,10 +36,13 @@ mod answer;
 mod capture;
 mod data;
 mod methods;
+mod remote;
 pub use answer::*;
 pub use capture::{page_file, read_page, PageCapture};
 pub use data::{parse_data_authorisation, read_data, read_preview_data, MAX_DATA_BYTES};
 pub use methods::*;
+pub(crate) use remote::refuse_remote;
+pub use remote::REMOTE_PREVIEW;
 
 /// The largest document a preview reads.
 pub const MAX_DOCUMENT_BYTES: u64 = 8 * 1024 * 1024;
@@ -133,6 +136,7 @@ pub async fn authorisation(
     tx: &MonitorCommandSender,
     pane: &PaneId,
 ) -> Result<Authorisation, CommandError> {
+    refuse_remote()?;
     let answer = query(tx, &authorisation_query(pane))
         .await
         .map_err(|e| e.context("Failed to read the pane's preview"))?;

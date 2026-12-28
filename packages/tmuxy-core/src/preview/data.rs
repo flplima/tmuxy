@@ -88,6 +88,7 @@ pub async fn read_preview_data(
     tx: &MonitorCommandSender,
     pane: &PaneId,
 ) -> Result<PreviewData, CommandError> {
+    super::refuse_remote()?;
     let answer = query(tx, &data_query(pane))
         .await
         .map_err(|e| e.context("Failed to read the pane's preview"))?;
