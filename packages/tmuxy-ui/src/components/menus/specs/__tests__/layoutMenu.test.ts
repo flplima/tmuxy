@@ -171,6 +171,39 @@ describe('the menus drawn from the layout', () => {
     expect(itemIds(contextMenu(placed))).not.toContain('pane-plugins');
   });
 
+  it("a plugin's item is checked and greyed out by the tab its menu is about", () => {
+    const action = {
+      id: 'rows',
+      title: 'Rows',
+      menu: 'pane' as const,
+      surface: 'popup',
+      checked: { state: 'on' },
+      disabled: { layout: 'main' },
+    };
+    const base = ctx(
+      layout(
+        { 'user.rows': { kind: 'action', action: 'notes.rows' } },
+        { 'menu.tab': ['user.rows'] },
+      ),
+    );
+    const other = { ...win('@2'), activePaneId: pid('%3'), tabState: { 'notes.on': '1' } };
+    const c: AppMachineContext = {
+      ...base,
+      plugins: [{ ...PLUGINS[0], actions: [action] }],
+      windows: [{ ...win('@1'), activePaneId: pid('%1'), layoutName: 'notes.main' }, other],
+      panes: [...base.panes, { ...pane('%3'), windowId: wid('@2') }],
+    };
+    const [active] = tabMenuSpec(c, { windowId: wid('@1') });
+    expect(active).toMatchObject({ kind: 'checkbox', checked: false, disabled: true });
+    const [background] = tabMenuSpec(c, { windowId: wid('@2') });
+    expect(background).toMatchObject({
+      kind: 'checkbox',
+      checked: true,
+      action: { event: { type: 'PLUGIN_ACTION', paneId: '%3' } },
+    });
+    expect(background).not.toHaveProperty('disabled');
+  });
+
   it('the selection menu reads the layout too', () => {
     const c = ctx(layout({ 'core.selection.send-keys': { hidden: true } }));
     expect(itemIds(selectionMenuSpec(c.plugins, c))).toEqual(['selection-copy']);

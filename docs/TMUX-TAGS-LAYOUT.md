@@ -1,4 +1,4 @@
-# Window and Pane Tags: Layout (`@tmuxy-collapsible`, `@tmuxy-layout`, the marked pane)
+# Window and Pane Tags: Layout (`@tmuxy-collapsible`, `@tmuxy-layout`, `@tmuxy-tab-state`, the marked pane)
 
 How a collapsible stack is reshaped, and tmux's marked pane on the wire. Part of [TMUX-TAGS.md](TMUX-TAGS.md), which has the full tag schema.
 
@@ -29,6 +29,10 @@ PANE mode's `s` (`tmuxy-stack`) sets the option and adds a full-width row below 
 ### A plugin's layout
 
 `@tmuxy-layout` names a layout a plugin ships ([PLUGIN-API-LAYOUTS.md](PLUGIN-API-LAYOUTS.md)), and wins over `@tmuxy-collapsible`. The monitor asks it through the same interface as the stack: `plugins/layouts.rs` runs the module and checks each answer, and `control_mode/monitor/layouts.rs` reads the modules again whenever `@tmuxy-plugins-rev` moves, which it does with a module's bytes. How the tab is drawn and dragged comes from the layout too, as data checked by the core and sent with the window (`drawing`, read by `packages/tmuxy-ui/src/domain/layoutDrawing.ts`), so no plugin code runs in the browser. A layout that puts the panes in another order has them traded by `swap-pane`: the monitor sends the line once and holds the window until its reply, which reads the window back (M15 in [INVARIANTS-MONITOR.md](INVARIANTS-MONITOR.md)). Unset, the panes stay where the layout's `undo` puts them. The example, `packages/tmuxy-layout/examples/main_column.rs`, keeps the focused pane beside a column of the others.
+
+## What plugins keep on a tab
+
+`@tmuxy-tab-state` holds `<plugin>.<key>=<value>` words with a space between them, for every plugin at once ([PLUGIN-API.md](PLUGIN-API.md#state-on-a-tab)). `tmuxy tab state` replaces one word inside tmux (`set-option -F` over the option's own value), so two writers at once both land. `tmuxy-core/src/tab_state.rs` reads it, leaving out what is not such a word; it goes to the app as the window's `tab_state`, beside `layout_name`, and a plugin action's `checked` and `disabled` are read from the two (`ruleHolds` in `packages/tmuxy-ui/src/domain/plugins.ts`).
 
 ## The marked pane
 

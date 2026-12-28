@@ -52,6 +52,7 @@ Window options are scoped per window (`set-option -w -t <window-id>`). The pane 
 | `@tmuxy-panel` | pane | `<side>/<panel id>/<session>` \| unset | the sidebar panel a pane runs: `host` for the pane that holds a column while tmuxy draws its panel (the tree, a list). A `pane` or `page` panel that is not shown is parked in the stash session with this tag and swapped back in by it ([TMUX-SIDEBARS.md](TMUX-SIDEBARS.md)). Unset on a column's pane means the side's own default |
 | `@tmuxy-collapsible` | window | `1` \| unset | Only the first-level row holding the active pane is expanded (see below) |
 | `@tmuxy-layout` | window | `<plugin>.<layout>` \| unset | The plugin layout that keeps its panes in shape (`tmuxy tab layout`) |
+| `@tmuxy-tab-state` | window | `<plugin>.<key>=<value>` words \| unset | What plugins keep on the tab ([TMUX-TAGS-LAYOUT.md](TMUX-TAGS-LAYOUT.md)) |
 | `@tmuxy-sidebar-rows` | window | integer (rows) \| unset | rows the dock's pane is sized to; the client sets it from its own (shorter, sidebar-font) row height, so the column holds more rows than the viewport |
 
 `@tmuxy-float-parent` is the **window id** of the window the float was launched from; focus returns there when the float closes. A float's backdrop is a style of the float (`@tmuxy-float-bg`), not a window of its own.

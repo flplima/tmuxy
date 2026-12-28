@@ -60,6 +60,7 @@ pub mod session;
 #[cfg(feature = "native")]
 pub mod session_snapshot;
 pub mod stamp;
+pub mod tab_state;
 #[cfg(feature = "native")]
 pub mod theme;
 #[cfg(feature = "native")]

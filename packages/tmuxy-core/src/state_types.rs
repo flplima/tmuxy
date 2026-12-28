@@ -331,6 +331,12 @@ pub struct TmuxWindow {
     /// has it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drawing: Option<tmuxy_layout::Drawing>,
+    /// The plugin layout asked for (`@tmuxy-layout`), installed or not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layout_name: Option<String>,
+    /// What plugins keep on the tab, by `<plugin>.<key>` (`tab_state.rs`).
+    #[serde(default, skip_serializing_if = "crate::tab_state::TabState::is_empty")]
+    pub tab_state: crate::tab_state::TabState,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

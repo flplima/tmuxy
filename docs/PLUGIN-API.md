@@ -125,6 +125,8 @@ A plugin may call any `tmuxy` verb a user may; these are the ones whose
 | `tmuxy plugin action <plugin>:<id> [--pane %N] [--wait] [-- args…]` | Run an action, this plugin's or another's. |
 | `tmuxy plugin path <name>` | The directory a plugin (a dependency) is installed in. |
 | `tmuxy plugin config <name> [<key> [<value>]] [--json]` | Read or set this plugin's settings. |
+| `tmuxy tab layout [-t <tab>] <plugin>.<layout>\|off` | Ask for a layout, or let the tab go ([PLUGIN-API-LAYOUTS.md](PLUGIN-API-LAYOUTS.md)). `-t` takes a pane in the tab too. |
+| `tmuxy tab state [-t <tab>] [<plugin>.<key> [<value>\|--unset]] [--json]` | Read or write what the plugin keeps on a tab ([State on a tab](#state-on-a-tab)). `--json` answers a read with one object, `{"<plugin>.<key>":"…"}`. |
 | `tmuxy preset list --json` | Every installed preset, one object each: `plugin`, `id`, `title`, `theme` (`null` when none). |
 | `tmuxy preset apply <plugin>:<id> [--dry-run] --json` | `{"ok":true,"dryRun":…,"areas":[{"area","before","after"}],"theme":…,"pinned":[…]}`: each area that changes, the theme selected, what `ui.toml` or `tmuxy.conf` kept. |
 | `tmuxy preset export <name> [--dir D] --json` | `{"ok":true,"path":…,"theme":…,"depends":[…],"notes":[…]}`. |
@@ -134,6 +136,27 @@ Exit codes, for every verb: `0` ok, `1` failed (or declined), `2` bad command
 line, `3` target not found, `4` no tmux server, `130` interrupted; `--wait`
 exits with the command's own status. A failure under `--json` is one object,
 `{"ok":false,"error":"…","code":N}`.
+
+## State on a tab
+
+A plugin keeps small values on a tab with `tmuxy tab state <plugin>.<key>
+<value>`: a key is up to 40 lowercase letters, digits and dashes, a value up to
+64 letters, digits and any of `. _ : @ % + -`. They live in one window option,
+`@tmuxy-tab-state`, as `<plugin>.<key>=<value>` words, so they go with the tab,
+reach every client and come back with a saved session. At most 64 are read off
+a tab. An action's command names the tab by `-t "$TMUXY_TARGET_PANE"`: the pane
+it runs in is another one, for most surfaces in another tab. A plugin writes
+only its own keys; nothing stops it from reading or writing others.
+
+An action in the app or pane menu can follow its tab with two keys, each a
+rule: `{ state = "<key>" }` (the key is set), `{ state = "<key>", is =
+"<value>" }`, or `{ layout = "<id>" }` (the tab asks for that `[[layouts]]`
+entry of the plugin).
+
+| Key | While the rule holds |
+| --- | --- |
+| `checked` | The menu item, a checkbox for having this key, is checked. |
+| `disabled` | The menu item is greyed out. Keys, links and `tmuxy plugin action` still open the action. |
 
 ## Mirrors and hidden windows
 

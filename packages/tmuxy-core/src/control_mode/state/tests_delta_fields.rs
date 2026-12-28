@@ -98,6 +98,8 @@ fn full_window() -> TmuxWindow {
         active_pane_id: Some(pid("%2")),
         pane_tree: Some(PaneTree::Pane(pid("%2"))),
         drawing: Some(tmuxy_layout::Drawing::default()),
+        layout_name: Some("rows.main".to_string()),
+        tab_state: crate::tab_state::parse("rows.on=1"),
     }
 }
 

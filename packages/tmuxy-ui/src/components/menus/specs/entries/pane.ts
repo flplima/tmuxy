@@ -84,7 +84,7 @@ export const PANE_ENTRIES: Readonly<Record<string, MenuEntry>> = {
   'core.pane.prompt-next': forPane('core.pane.prompt-next', noPrompts),
   'core.pane.copy-last-output': forPane('core.pane.copy-last-output', noPrompts),
   'core.plugins.pane': withCtx((ctx, scope) =>
-    pluginsSubmenu(scope.plugins, 'pane', facts(ctx, scope).paneId, ctx.keybindings, scope.placed),
+    pluginsSubmenu(scope.plugins, 'pane', facts(ctx, scope).paneId, ctx, scope.placed),
   ),
   'core.pane.zoom': op('core.pane.zoom'),
   // The group-aware close names the pane, or none for the one the keyboard

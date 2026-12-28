@@ -50,6 +50,9 @@ pub const COLLAPSIBLE: &str = "@tmuxy-collapsible";
 /// Window: the plugin layout keeping its panes in shape, `<plugin>.<layout>`
 /// (`layout::Layouts`). A name no plugin here has leaves the window alone.
 pub const LAYOUT: &str = "@tmuxy-layout";
+/// Window: what plugins keep on a tab, `<plugin>.<key>=<value>` words
+/// (`tab_state.rs`).
+pub const TAB_STATE: &str = "@tmuxy-tab-state";
 /// Rows the dock's pane is sized to. The dock runs in the sidebar font,
 /// whose rows are shorter than the pane grid's, so the column holds more
 /// of them than the viewport does; the client sets this from its own row

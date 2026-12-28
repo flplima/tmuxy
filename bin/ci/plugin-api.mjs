@@ -24,7 +24,9 @@ const CLI_PANE = 'packages/tmuxy-cli/bin/tmuxy/cli-pane.sh';
 const MANIFEST = [
   'manifest.rs',
   'manifest/guards.rs',
+  'manifest/actions.rs',
   'manifest/layouts.rs',
+  'manifest/tab_rules.rs',
   'manifest/methods.rs',
   'manifest/validate.rs',
   'manifest/ui.rs',

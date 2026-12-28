@@ -331,6 +331,7 @@ fn shell_tmux_names(out: &mut String) {
         ("FLOAT_MINIMIZED", o::FLOAT_MINIMIZED),
         ("COLLAPSIBLE", o::COLLAPSIBLE),
         ("LAYOUT", o::LAYOUT),
+        ("TAB_STATE", o::TAB_STATE),
         ("FOCUS_REQUEST", o::FOCUS_REQUEST),
         ("GROUP_ID", o::GROUP_ID),
         ("PANE_RESTORE", o::PANE_RESTORE),

@@ -28,6 +28,7 @@ const KNOWN: &[&str] = &[
     o::FLOAT_MINIMIZED,
     o::COLLAPSIBLE,
     o::LAYOUT,
+    o::TAB_STATE,
     o::SIDEBAR_ROWS,
     o::FOCUS_REQUEST,
     o::PANE_RESTORE,

@@ -7,6 +7,7 @@
  * `hidden` (or an area's `hide`) leaves it out.
  */
 
+import type { PaneId } from '../../../domain/ids';
 import { separator, tidy } from '../../../domain/menus/spec';
 import { isIcon } from '../../../domain/menus/icons';
 import { actionDef, isCoreActionId, type ActionTarget } from '../../../domain/actions/registry';
@@ -77,6 +78,13 @@ function targetOf(scope: MenuScope): ActionTarget {
   return {};
 }
 
+/** The pane a plugin's action gets: in a tab's own menu, that tab's active one. */
+function pluginPane(scope: MenuScope): PaneId | null {
+  if (scope.area !== 'menu.tab') return scope.pane.paneId;
+  const tab = scope.ctx?.windows.find((w) => w.id === scope.tab.windowId);
+  return tab?.activePaneId ?? null;
+}
+
 /** An `action` item tmuxy draws no entry of its own for: from its action, title, icon and args. */
 function actionEntry(scope: MenuScope, id: string, item: UiItem): AppMenuNode | null {
   const action = itemAction(id, item);
@@ -108,8 +116,8 @@ function actionEntry(scope: MenuScope, id: string, item: UiItem): AppMenuNode | 
     plugin.name,
     found,
     PLUGIN_MENUS[scope.area],
-    scope.pane.paneId,
-    keybindings,
+    pluginPane(scope),
+    scope.ctx,
   );
   return { ...node, id: id.startsWith('user.') ? id : node.id, label: item.title ?? node.label };
 }

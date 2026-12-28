@@ -135,6 +135,7 @@ Commands:
   prev          Previous tab
   rename        Rename current tab <name>
   layout        Change pane layout [next|even-h|even-v|main-h|main-v|tiled|<plugin>.<layout>|off]
+  state         Read or set what plugins keep on a tab [<plugin>.<key> [<value>|--unset]]
 ```
 
 ### `tmuxy tab list`
@@ -185,13 +186,32 @@ Usage: tmuxy tab rename [--] <name>
 ### `tmuxy tab layout`
 
 ```text
-Usage: tmuxy tab layout [next|even-h|even-v|main-h|main-v|tiled]
-       tmuxy tab layout <plugin>.<layout>
-       tmuxy tab layout off
+Usage: tmuxy tab layout [-t <tab>] [next|even-h|even-v|main-h|main-v|tiled]
+       tmuxy tab layout [-t <tab>] <plugin>.<layout>
+       tmuxy tab layout [-t <tab>] off
 
 The first form arranges the panes once. A plugin's layout keeps arranging
 them as the focus moves and panes come and go, until `off`. `tmuxy plugin
 list` shows the layouts there are.
+
+  -t <tab>   the tab: its @id, index or name, or a pane in it (default: yours)
+```
+
+### `tmuxy tab state`
+
+```text
+Usage: tmuxy tab state [-t <tab>]
+       tmuxy tab state [-t <tab>] <plugin>.<key>
+       tmuxy tab state [-t <tab>] <plugin>.<key> <value>
+       tmuxy tab state [-t <tab>] <plugin>.<key> --unset
+
+What plugins keep on a tab: a plugin's menu item can be checked or greyed out
+by it, and it comes back with a saved session. The first form lists it, one
+<plugin>.<key>=<value> a line; the second prints one value, or nothing.
+A key is up to 40 lowercase letters, digits and dashes; a value is up to 64
+letters, digits and any of . _ : @ % + -
+
+  -t <tab>   the tab: its @id, index or name, or a pane in it (default: yours)
 ```
 
 ## `tmuxy session`

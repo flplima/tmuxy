@@ -26,8 +26,10 @@ pub struct WindowState {
     pub sidebar_rows: Option<u32>,
     /// Only the active pane's first-level row is expanded (@tmuxy-collapsible).
     pub collapsible: bool,
-    /// `@tmuxy-layout`: the plugin layout asked for, installed or not.
+    /// `@tmuxy-layout`, its plugin installed or not.
     pub layout_tag: Option<String>,
+    /// `@tmuxy-tab-state`'s words.
+    pub tab_state: crate::tab_state::TabState,
     /// What keeps this window's panes in shape, named by those two tags.
     pub arrangement: Option<std::sync::Arc<dyn crate::layout::Arrangement>>,
 
@@ -85,6 +87,7 @@ impl WindowState {
             sidebar_rows: None,
             collapsible: false,
             layout_tag: None,
+            tab_state: Default::default(),
             arrangement: None,
             float_parent: None,
             float_width: None,
@@ -131,6 +134,8 @@ impl WindowState {
             active_pane_id: self.active_pane_id.clone(),
             pane_tree: self.pane_tree.clone(),
             drawing: None,
+            layout_name: self.layout_tag.clone(),
+            tab_state: self.tab_state.clone(),
         }
     }
 }

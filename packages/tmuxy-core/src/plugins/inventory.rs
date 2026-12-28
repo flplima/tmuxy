@@ -16,7 +16,7 @@ use base64::Engine;
 use serde::Serialize;
 
 use super::layouts::MAX_MODULE_BYTES;
-use super::manifest::{GuardEvent, LinkMatch};
+use super::manifest::{GuardEvent, LinkMatch, TabRule};
 use super::registry::Registry;
 use super::{PluginError, Result};
 use crate::constants::tmux_options::{PLUGINS, PLUGINS_REV};
@@ -60,6 +60,11 @@ pub struct Action {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub menu: Option<&'static str>,
     pub surface: &'static str,
+    /// What of the tab checks its menu item, or greys it out.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub checked: Option<TabRule>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disabled: Option<TabRule>,
 }
 
 /// The inventory of the plugins that run on this platform, the user's first.
@@ -78,6 +83,8 @@ pub fn build(registry: &Registry) -> Vec<Plugin> {
                     title: a.title.clone(),
                     menu: a.menu.map(|m| m.as_str()),
                     surface: a.surface.as_str(),
+                    checked: a.checked.clone(),
+                    disabled: a.disabled.clone(),
                 })
                 .collect(),
             link_hosts: p

@@ -9,6 +9,7 @@ use toml::Spanned;
 
 use super::{is_valid_name, manifest_name_problem, parse_version, API_VERSION};
 
+mod actions;
 mod argv;
 mod guards;
 mod layouts;
@@ -16,6 +17,7 @@ mod methods;
 mod openers;
 mod report;
 pub mod sections;
+mod tab_rules;
 mod ui;
 mod validate;
 
@@ -29,6 +31,7 @@ pub use sections::{
     Dependency, Key, KeyTable, LayoutEntry, LinkHandler, LinkMatch, Setting, SettingType,
     SettingValue, Theme,
 };
+pub use tab_rules::TabRule;
 pub use ui::{data_problem, resolve_page, Preset, UiPage, UiRun, UiTable};
 
 /// Larger than any honest manifest; checked before parsing.
@@ -67,6 +70,8 @@ pub struct Action {
     pub menu: Option<Menu>,
     pub surface: Surface,
     pub size: Option<Size>,
+    pub checked: Option<TabRule>,
+    pub disabled: Option<TabRule>,
     /// argv, `command[0]` relative to the plugin's root.
     pub command: Vec<String>,
     pub platforms: Option<Vec<Platform>>,
@@ -193,7 +198,7 @@ impl Size {
 struct RawManifest {
     plugin: Spanned<RawPlugin>,
     #[serde(default)]
-    actions: Vec<Spanned<RawAction>>,
+    actions: Vec<Spanned<actions::RawAction>>,
     #[serde(default)]
     cli: Vec<Spanned<RawCli>>,
     #[serde(default)]
@@ -239,38 +244,6 @@ struct RawPlugin {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RawAction {
-    id: Spanned<String>,
-    title: Spanned<String>,
-    #[serde(default)]
-    menu: Option<Menu>,
-    #[serde(default)]
-    surface: Surface,
-    #[serde(default)]
-    size: Option<Spanned<RawSize>>,
-    command: Spanned<Vec<String>>,
-    #[serde(default)]
-    platforms: Option<Vec<Platform>>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawSize {
-    #[serde(default)]
-    width: Option<RawDim>,
-    #[serde(default)]
-    height: Option<RawDim>,
-}
-
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum RawDim {
-    Cells(i64),
-    Text(String),
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct RawCli {
     verb: Spanned<String>,
     #[serde(default)]
@@ -278,22 +251,6 @@ struct RawCli {
     command: Spanned<Vec<String>>,
     #[serde(default)]
     platforms: Option<Vec<Platform>>,
-}
-
-fn parse_dim(raw: &RawDim) -> Result<Dim, String> {
-    match raw {
-        RawDim::Cells(n) if (1..=1000).contains(n) => Ok(Dim::Cells(*n as u32)),
-        RawDim::Cells(n) => Err(format!("{n} cells is out of range (1 to 1000)")),
-        RawDim::Text(text) => {
-            let pct = text
-                .strip_suffix('%')
-                .and_then(|n| n.trim().parse::<u32>().ok())
-                .filter(|p| (1..=100).contains(p));
-            pct.map(Dim::Percent).ok_or_else(|| {
-                format!("{text:?} is neither a number of cells nor \"1%\" to \"100%\"")
-            })
-        }
-    }
 }
 
 /// Parse and validate a manifest. `Err` holds every problem found, so one
@@ -408,70 +365,8 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
         }
     }
 
-    let mut actions = Vec::new();
-    let mut seen_ids = std::collections::HashSet::new();
-    for raw_action in raw.actions {
-        let action_span = raw_action.span();
-        let a = raw_action.into_inner();
-        let id = a.id.get_ref().clone();
-        if !is_valid_name(&id) {
-            report.at(
-                a.id.span(),
-                format!("action id {id:?}: use lowercase letters, digits and '-' (at most 40)"),
-            );
-        } else if !seen_ids.insert(id.clone()) {
-            report.at(a.id.span(), format!("action id {id:?} is declared twice"));
-        }
-        if !is_label(a.title.get_ref()) {
-            report.at(
-                a.title.span(),
-                "title must be one line of text, at most 80 characters",
-            );
-        }
-        if let Some(problem) = command_problem(a.command.get_ref()) {
-            report.at(a.command.span(), problem);
-        }
-        let size = a.size.map(|s| {
-            let span = s.span();
-            let s = s.into_inner();
-            if !a.surface.is_floating() {
-                report.at(
-                    span.clone(),
-                    format!(
-                        "size applies to the float and popup surfaces, not {}",
-                        a.surface.as_str()
-                    ),
-                );
-            }
-            let mut dim = |raw: Option<RawDim>| match raw.as_ref().map(parse_dim) {
-                None => None,
-                Some(Ok(d)) => Some(d),
-                Some(Err(message)) => {
-                    report.at(span.clone(), format!("size: {message}"));
-                    None
-                }
-            };
-            Size {
-                width: dim(s.width),
-                height: dim(s.height),
-            }
-        });
-        if a.platforms.as_ref().is_some_and(Vec::is_empty) {
-            report.at(
-                action_span,
-                "platforms is empty; leave it out for every platform",
-            );
-        }
-        actions.push(Action {
-            id,
-            title: a.title.into_inner(),
-            menu: a.menu,
-            surface: a.surface,
-            size,
-            command: a.command.into_inner(),
-            platforms: a.platforms,
-        });
-    }
+    let layouts = layouts::layouts(raw.layouts, report);
+    let actions = actions::actions(raw.actions, &layouts, report);
 
     let mut cli = Vec::new();
     let mut seen_verbs = std::collections::HashSet::new();
@@ -520,7 +415,6 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
     let settings = validate::settings(raw.settings, report);
     let depends = validate::depends(plugin.depends, plugin.name.get_ref(), report);
     let themes = validate::themes(raw.themes, report);
-    let layouts = layouts::layouts(raw.layouts, report);
     let guards = guards::guards(raw.guards, report);
     let methods = methods::methods(raw.methods, report);
     let openers = openers::openers(raw.openers, report);
