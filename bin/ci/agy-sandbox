@@ -153,17 +153,22 @@ cmd_auth() {
     fail "AGY_OAUTH_TOKEN_B64 is required"
   fi
   local cli_dir="$AGENT_HOME/.gemini/antigravity-cli"
+  local cache_dir="$cli_dir/cache"
   local token_path="$cli_dir/antigravity-oauth-token-unified"
+  local cli_session_marker="$cli_dir/antigravity-oauth-token-unified-session"
   local session_marker="$AGENT_HOME/.gemini/antigravity-unified-session"
-  sudo install -d -o "$AGENT" -g "$AGENT" -m 0700 "$AGENT_HOME/.gemini" "$cli_dir"
+  local no_keyring_marker="$cache_dir/antigravity-keyring-unavailable"
+  sudo install -d -o "$AGENT" -g "$AGENT" -m 0700 "$AGENT_HOME/.gemini" "$cli_dir" "$cache_dir"
   sudo install -o "$AGENT" -g "$AGENT" -m 0600 /dev/null "$token_path"
+  sudo install -o "$AGENT" -g "$AGENT" -m 0600 /dev/null "$cli_session_marker"
   sudo install -o "$AGENT" -g "$AGENT" -m 0600 /dev/null "$session_marker"
+  sudo install -o "$AGENT" -g "$AGENT" -m 0644 /dev/null "$no_keyring_marker"
   if ! printenv AGY_OAUTH_TOKEN_B64 | tr -d '[:space:]' | base64 -d | sudo tee "$token_path" >/dev/null; then
-    sudo rm -f "$token_path" "$session_marker"
+    sudo rm -f "$token_path" "$cli_session_marker" "$session_marker" "$no_keyring_marker"
     fail "AGY_OAUTH_TOKEN_B64 failed base64 decoding"
   fi
   if ! sudo test -s "$token_path"; then
-    sudo rm -f "$token_path" "$session_marker"
+    sudo rm -f "$token_path" "$cli_session_marker" "$session_marker" "$no_keyring_marker"
     fail "decoded OAuth token is empty"
   fi
 }
@@ -293,7 +298,9 @@ cmd_agy() {
 cmd_stop() {
   sudo pkill -u "$AGENT" 2>/dev/null || true
   sudo rm -f "$AGENT_HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified" \
-    "$AGENT_HOME/.gemini/antigravity-unified-session"
+    "$AGENT_HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified-session" \
+    "$AGENT_HOME/.gemini/antigravity-unified-session" \
+    "$AGENT_HOME/.gemini/antigravity-cli/cache/antigravity-keyring-unavailable"
 }
 
 subcmd="${1:-}"
