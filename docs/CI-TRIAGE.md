@@ -62,7 +62,7 @@ What keeps the code from tangling again after PR #177. Each is deterministic: th
 | Enforcer cells | `policy` (`bin/ci/invariant-enforcers.mjs`) | a cited test title is gone, or there are more `—` or file-only cells than `bin/ci/ratchets.json` allows | Cite the test's title. Fewer: `node bin/ci/invariant-enforcers.mjs --update` |
 | Plugin API | `policy` (`bin/ci/plugin-api.mjs`) | part of [PLUGIN-API.md](PLUGIN-API.md) or of a companion it links is gone or changed, or the snapshot lacks an addition | Keep it (or `api = 2`); an addition: `node bin/ci/plugin-api.mjs --update` |
 | Shell traps | `shell-traps` (`bin/ci/shell-traps.mjs`) | an array that can be empty expanded bare under `set -u`, or `\| grep -q` under `pipefail` | Write `${list[@]+"${list[@]}"}`; give grep a here-string or a file, or send its output to `/dev/null` instead of `-q` |
-| Runner images | `policy` (`bin/ci/workflow-pins.mjs`) | a `*-latest` runner, or a cache key without the runner image | Name the release; key the cache with the `runner-image` action's `id`. A cache of data alone is counted in `IMAGE_INDEPENDENT` |
+| Runner images | `policy` (`bin/ci/workflow-pins.mjs`) | a `*-latest` runner, a cache key without the runner image, or an install script fetching a tool by no version or through a pipe | Name the release; key the cache with the `runner-image` action's `id`. A cache of data alone is counted in `IMAGE_INDEPENDENT` |
 | Path filters | `policy` (`bin/ci/homes.json`) | a script reads a workflow's `paths-ignore` itself | Ask `bin/ci/ci-changes.mjs` (`workflowFilter`, `--tested-commit`) |
 
 Every allow list and ratchet only goes down: an allowance a file no longer needs, or a count that fell, fails until the file is updated.

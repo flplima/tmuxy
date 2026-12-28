@@ -8,6 +8,7 @@ import {
   checkWorkflowPins,
   floatingRunners,
   imagelessKeys,
+  installScripts,
   unpinned,
   workflowFiles,
 } from './workflow-pins.mjs';
@@ -42,6 +43,49 @@ describe('every action and install a workflow runs is pinned', () => {
           '      - uses: ./.github/actions/install-tmux',
           '      # `cargo install x` in a comment is prose',
           '        run: cargo install tauri-webdriver --version 0.2.0 --locked',
+        ].join('\n'),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('every tool an install script fetches is pinned', () => {
+  it('holds for bin/install-dev-tools, bin/toolchain and every review fence', () => {
+    const scripts = installScripts(ROOT);
+    expect(scripts).toEqual(expect.arrayContaining(['bin/install-dev-tools', 'bin/toolchain']));
+    expect(scripts).toEqual(
+      expect.arrayContaining(['bin/ci/claude-sandbox', 'bin/ci/agy-sandbox']),
+    );
+    const problems = scripts.flatMap((file) =>
+      unpinned(read(file)).map(([line, problem]) => `${file}:${line}: ${problem}`),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  it('flags a loose binstall, a global npm package without a version and a download piped on', () => {
+    const flagged = unpinned(
+      [
+        'cargo binstall --no-confirm cargo-watch',
+        'npm install -g agent-browser',
+        'npm i --global left-pad@1.3.0 agent-browser',
+        'curl -fsSL https://example.test/install.sh | bash',
+        'curl -fsSL https://example.test/tmux.tar.gz |',
+        '  tar xz -C "$work"',
+        'curl -fsSL https://example.test/install.sh \\',
+        '  | sudo sh -s -- 1.2.3',
+      ].join('\n'),
+    ).map(([line]) => line);
+    expect(flagged).toEqual([1, 2, 3, 4, 5, 7]);
+
+    expect(
+      unpinned(
+        [
+          'cargo binstall --no-confirm "$crate" --version "$version" --locked',
+          'npm install -g "agent-browser@$agent_browser" @scope/tool@2.0.0',
+          'npm install --save-dev vitest',
+          'curl -fsSL -o "$work/tmux.tar.gz" "$url"',
+          'echo "$sum  $work/tmux.tar.gz" | sha256sum -c --quiet',
+          '# curl https://example.test | bash, in a comment, is prose',
         ].join('\n'),
       ),
     ).toEqual([]);

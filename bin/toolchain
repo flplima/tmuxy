@@ -14,6 +14,13 @@
 #   bin/toolchain tauri-driver-version  the driver the desktop suites run the app under
 #   bin/toolchain wasm-bindgen-version  the wasm-bindgen Cargo.lock pins, for installing
 #                                       the matching CLI
+#   bin/toolchain tmux-sha256 <version> the sha256 build-tmux checks that release's tarball
+#                                       against (nothing for a release with none)
+#   bin/toolchain cargo-watch-version   the cargo-watch `npm start` runs under
+#   bin/toolchain agent-browser-version the agent-browser agents and CI drive the app with
+#   bin/toolchain install-cargo-binstall <dir>
+#                                       put the pinned cargo-binstall release in <dir>,
+#                                       its tarball checked against the sha256 below
 #   bin/toolchain packages <set>        apt package names, space-separated:
 #                                         tmux-build       what a tmux release builds with
 #                                         tmux-build-head  the same, for tmux master
@@ -24,7 +31,9 @@
 #   bin/toolchain build-tmux [<version>|HEAD]
 #                                       build tmux from source (the pin by default) and
 #                                       install it under /usr/local; needs `packages
-#                                       tmux-build` (`tmux-build-head` for HEAD)
+#                                       tmux-build` (`tmux-build-head` for HEAD). A
+#                                       release builds only from a tarball whose sha256
+#                                       is in tmux_sha256
 #   bin/toolchain build-bash32 <dir>    build the bash macOS ships and put it in <dir> as
 #                                       `bash`, for running the CLI under it; needs gcc,
 #                                       make and `packages bash32-build`
@@ -34,6 +43,31 @@ NODE_VERSION=22
 TMUX_VERSION=3.7a
 RUST_TARGETS=(wasm32-unknown-unknown i686-unknown-linux-musl)
 TAURI_DRIVER_VERSION=2.0.6
+CARGO_WATCH_VERSION=8.5.3
+AGENT_BROWSER_VERSION=0.45.1
+# Every release tarball downloaded, the nightly matrix's and the pin, checked
+# before it builds: the 3.7a and 3.8 sums are the digests GitHub lists for the
+# release assets, the older ones the sums Homebrew's formulae carry, each
+# matched against a download of the tarball when it was written here.
+# A case, not an associative array: macOS runs this under bash 3.2.
+tmux_sha256() {
+  case "$1" in
+    3.2a) echo 551553a4f82beaa8dadc9256800bcc284d7c000081e47aa6ecbb6ff36eacd05f ;;
+    3.4) echo 551ab8dea0bf505c0ad6b7bb35ef567cdde0ccb84357df142c254f35a23e19aa ;;
+    3.5a) echo 16216bd0877170dfcc64157085ba9013610b12b082548c7c9542cc0103198951 ;;
+    3.7a) echo 8ee44ce951182845fd57ad12dd6f27fb677b1afb900e2e84df4798112ed0dbf0 ;;
+    3.8) echo e79c699c7e949dccd0a4a125e17b8d1261e311b16979dbc8eb34542f3966d82e ;;
+  esac
+}
+# The release binary, by its tarball's sha256 (the digests GitHub lists for the
+# v1.31.0 assets), never the installer script on a moving branch.
+CARGO_BINSTALL_VERSION=1.31.0
+cargo_binstall_sha256() {
+  case "$1" in
+    x86_64) echo de50c507b1af1c336d4d2f509af572a432a635d5555168d9990648a537ad4e1a ;;
+    aarch64) echo 73c7779ddadec62e9186622613e2ac6c3afa5501b7dfbbefe06c095e053a54b9 ;;
+  esac
+}
 # The last GPLv2 bash, which is why macOS stays on it. The checksum is of the
 # tarball ftp.gnu.org serves, its signature checked when it was written here.
 BASH32_VERSION=3.2.57
@@ -121,11 +155,39 @@ build_tmux() {
     fi
     (cd "$work/tmux" && sh autogen.sh)
   else
-    curl -fsSL "https://github.com/tmux/tmux/releases/download/$version/tmux-$version.tar.gz" |
-      tar xz -C "$work"
+    local sum
+    sum="$(tmux_sha256 "$version")"
+    if [ -z "$sum" ]; then
+      echo "tmux $version has no sha256 in bin/toolchain's tmux_sha256: add it from a download you checked" >&2
+      rm -rf "$work"
+      exit 1
+    fi
+    curl -fsSL -o "$work/tmux.tar.gz" \
+      "https://github.com/tmux/tmux/releases/download/$version/tmux-$version.tar.gz"
+    echo "$sum  $work/tmux.tar.gz" | sha256sum -c --quiet
+    tar xzf "$work/tmux.tar.gz" -C "$work"
     mv "$work/tmux-$version" "$work/tmux"
   fi
   (cd "$work/tmux" && ./configure && make -j"$(nproc)" && $sudo make install)
+  rm -rf "$work"
+}
+
+install_cargo_binstall() {
+  local into="${1:?usage: bin/toolchain install-cargo-binstall <dir>}" arch sum work
+  arch="$(uname -m)"
+  [ "$arch" = arm64 ] && arch=aarch64
+  sum="$(cargo_binstall_sha256 "$arch")"
+  if [ -z "$sum" ]; then
+    echo "no cargo-binstall release pinned for $arch" >&2
+    exit 1
+  fi
+  work="$(mktemp -d)"
+  curl -fsSL -o "$work/binstall.tgz" \
+    "https://github.com/cargo-bins/cargo-binstall/releases/download/v$CARGO_BINSTALL_VERSION/cargo-binstall-$arch-unknown-linux-musl.tgz"
+  echo "$sum  $work/binstall.tgz" | sha256sum -c --quiet
+  tar xzf "$work/binstall.tgz" -C "$work" cargo-binstall
+  mkdir -p "$into"
+  install -m 755 "$work/cargo-binstall" "$into/cargo-binstall"
   rm -rf "$work"
 }
 
@@ -160,11 +222,15 @@ case "${1:-}" in
   rust-targets) echo "${RUST_TARGETS[*]}" ;;
   tauri-driver-version) echo "$TAURI_DRIVER_VERSION" ;;
   wasm-bindgen-version) wasm_bindgen_version ;;
+  tmux-sha256) tmux_sha256 "${2:-}" ;;
+  cargo-watch-version) echo "$CARGO_WATCH_VERSION" ;;
+  agent-browser-version) echo "$AGENT_BROWSER_VERSION" ;;
+  install-cargo-binstall) install_cargo_binstall "${2:-}" ;;
   packages) packages "${2:-}" ;;
   build-tmux) build_tmux "${2:-}" ;;
   build-bash32) build_bash32 "${2:-}" ;;
   *)
-    echo "usage: bin/toolchain node-version | tmux-version | rust-targets | tauri-driver-version | wasm-bindgen-version | packages <set> | build-tmux [<version>|HEAD] | build-bash32 <dir>" >&2
+    echo "usage: bin/toolchain node-version | tmux-version | rust-targets | tauri-driver-version | wasm-bindgen-version | tmux-sha256 <version> | cargo-watch-version | agent-browser-version | packages <set> | install-cargo-binstall <dir> | build-tmux [<version>|HEAD] | build-bash32 <dir>" >&2
     exit 2
     ;;
 esac

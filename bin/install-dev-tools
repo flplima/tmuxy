@@ -54,34 +54,38 @@ $SUDO apt-get install -y --no-install-recommends \
 
 # Prebuilt binaries where there is one: `cargo install` from source costs
 # minutes per tool on a cold machine, and these are all published as releases.
+# cargo-binstall itself is bin/toolchain's pinned release, checked by sha256.
 # Best effort — if binstall cannot be had, the fallback is the slow path, not a
 # failed setup.
 if ! command -v cargo-binstall >/dev/null 2>&1; then
-    curl -fsSL https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh \
-        | bash || echo "[dev-tools] no cargo-binstall; building from source" >&2
+    "$toolchain" install-cargo-binstall "${CARGO_HOME:-$HOME/.cargo}/bin" ||
+        echo "[dev-tools] no cargo-binstall; building from source" >&2
 fi
 
+# Every tool by the version bin/toolchain names, its dependencies locked.
 install_crate() {
-    local crate="$1"
-    shift
+    local crate="$1" version="$2"
     if command -v cargo-binstall >/dev/null 2>&1; then
-        cargo binstall --no-confirm "$crate" "$@"
+        cargo binstall --no-confirm "$crate" --version "$version" --locked
     else
-        cargo install "$crate" "$@"
+        cargo install "$crate" --version "$version" --locked
     fi
 }
 
 echo "[dev-tools] cargo tools"
 # `npm start` is `bin/dev-server run` is `cargo watch`: without it there is no dev server.
-install_crate cargo-watch
+# Read on its own line, so a failed lookup stops here (`set -e`).
+cargo_watch="$("$toolchain" cargo-watch-version)"
+install_crate cargo-watch "$cargo_watch"
 
 if [ "$FULL" -eq 1 ]; then
     # `npm run test:tauri` drives the desktop build through this.
-    install_crate tauri-driver --version "$("$toolchain" tauri-driver-version)" --locked
+    tauri_driver="$("$toolchain" tauri-driver-version)"
+    install_crate tauri-driver "$tauri_driver"
     # `npm run build:wasm` — the CLI version must match the wasm-bindgen crate
     # pinned in Cargo.lock, so it is read from there, as CI reads it.
-    wasm_bindgen=$("$toolchain" wasm-bindgen-version)
-    install_crate wasm-bindgen-cli --version "$wasm_bindgen" --locked
+    wasm_bindgen="$("$toolchain" wasm-bindgen-version)"
+    install_crate wasm-bindgen-cli "$wasm_bindgen"
 fi
 
 echo "[dev-tools] agent-browser"
@@ -89,7 +93,8 @@ echo "[dev-tools] agent-browser"
 # suites launch: they read PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH and pass it as
 # Playwright's `executablePath` (tests/helpers/browser.js, probe-stories.mjs),
 # so one Chrome serves both and no `playwright install` is needed.
-npm install -g agent-browser
+agent_browser="$("$toolchain" agent-browser-version)"
+npm install -g "agent-browser@$agent_browser"
 
 if [ -n "${PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:-}" ] && [ -x "${PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}" ]; then
     # The host already provides one — the devcontainer image's system chromium.
