@@ -168,10 +168,16 @@ impl StateAggregator {
     }
 
     /// How the window's layout has it drawn; None for one drawn as tmux has
-    /// it, a zoomed one included.
+    /// it, a zoomed one included. A window not in shape yet (a split tmux
+    /// just told of) is drawn in the shape its `select-layout`, already sent,
+    /// gives it: drawn from the one it is leaving, a stack has two rows open,
+    /// so every card would open for the moment in between.
     pub(super) fn drawing(&self, wid: &WindowId) -> Option<tmuxy_layout::Drawing> {
         let (arrangement, active) = self.arranged(wid)?;
-        arrangement.draw(&self.windows.get(wid)?.layout, active)
+        let layout = &self.windows.get(wid)?.layout;
+        let ahead = (!self.is_shifting(wid)).then(|| self.shape(wid, None));
+        let ahead = ahead.flatten().map(|(shape, _)| shape.layout);
+        arrangement.draw(ahead.as_ref().unwrap_or(layout), active)
     }
 
     /// The window in shape, and whether that moves any pane.
