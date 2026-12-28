@@ -29,6 +29,7 @@ import { memo, type ReactNode } from 'react';
 import { useAppSelector, usePane } from '../machines/appHooks';
 import {
   askAnswerCount,
+  askArmed,
   askDialogLabel,
   askSelectedAttr,
   askSelection,
@@ -49,7 +50,7 @@ export const AskOverlay = memo(function AskOverlay({ paneId }: AskOverlayProps) 
   const phoneSheetPaneId = useAppSelector(selectPhoneBottomAskPaneId);
   const count = ask ? askAnswerCount(ask) : 0;
   const selected = useAppSelector((context) => askSelection(context.askSelections, paneId, count));
-  const armed = useAppSelector((context) => context.askShown[paneId]?.armed !== false);
+  const armed = useAppSelector((context) => askArmed(context.askShown, paneId));
 
   if (!pane || !ask || phoneSheetPaneId === paneId) return null;
 

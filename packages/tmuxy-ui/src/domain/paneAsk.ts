@@ -174,6 +174,17 @@ export function askSelection(
   return Math.min(selections[paneId] ?? 0, Math.max(0, count - 1));
 }
 
+/**
+ * Whether Enter and the digits answer the question on `paneId` yet, from the
+ * app's `askShown`: a send's takes them only after `SEND_ASK_ARM_MS`.
+ */
+export function askArmed(
+  shown: Readonly<Record<string, { armed: boolean }>>,
+  paneId: string,
+): boolean {
+  return shown[paneId]?.armed !== false;
+}
+
 /** C0, DEL and C1: what would let free text move the cursor or start an escape. */
 function isControl(ch: string): boolean {
   const code = ch.codePointAt(0) ?? 0;

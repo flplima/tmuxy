@@ -18,6 +18,7 @@ import { sendTo } from 'xstate';
 import { act, assignCtx, type Ctx } from '../actionTypes';
 import {
   askAnswerCount,
+  askArmed,
   askSelection,
   paneAskFor,
   paneSendFor,
@@ -61,9 +62,7 @@ function strayAnswer(
   event: { paneId: PaneId; key: string; repeat?: boolean },
 ): boolean {
   if (event.key !== 'Enter' && !/^[0-9]$/.test(event.key)) return false;
-  return (
-    event.repeat === true || (kind === 'send' && context.askShown[event.paneId]?.armed === false)
-  );
+  return event.repeat === true || (kind === 'send' && !askArmed(context.askShown, event.paneId));
 }
 
 export const askActions = {
@@ -148,7 +147,7 @@ export const askActions = {
     // exists to prevent. Sends only: allowing what an agent asked is the
     // shortcut's job, and re-running every restored program at once is not.
     for (const paneId of selectVisibleSendAsks(context)) {
-      if (context.askShown[paneId]?.armed === false) continue;
+      if (!askArmed(context.askShown, paneId)) continue;
       enqueue.raise({ type: 'ANSWER_ASK' as const, paneId, answer: event.answer });
     }
   }),
