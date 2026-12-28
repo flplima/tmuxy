@@ -96,7 +96,10 @@ export async function probeRefusalReason(
   if (response.status === 403) return pageRefusal(response);
   if (response.status === 429) {
     const wait = Number(response.headers.get('Retry-After'));
-    const after = Number.isFinite(wait) && wait > 0 ? `Wait ${wait} seconds` : 'Wait a moment';
+    const after =
+      Number.isFinite(wait) && wait > 0
+        ? `Wait ${wait} second${wait === 1 ? '' : 's'}`
+        : 'Wait a moment';
     return {
       kind: 'fatal',
       message: `The server is holding this address out after too many wrong passwords. ${after}, then retry.`,

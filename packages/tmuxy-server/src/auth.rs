@@ -215,9 +215,9 @@ pub struct AuthState {
 }
 
 /// A wrong password past the allowance shuts its peer out of password checking
-/// for a window (429, `Retry-After`), and every refusal is logged with the address it came from. Behind a reverse
-/// proxy the peer IS the proxy, so the delay is then shared by everyone behind
-/// it — which is why the proxy is expected to do its own limiting, and why
+/// for a window (429, `Retry-After`), and every refusal is logged with the
+/// address it came from. Behind a reverse proxy the peer IS the proxy, so the
+/// window is then shared by everyone behind it — which is why the proxy is expected to do its own limiting, and why
 /// `X-Forwarded-For` is deliberately not trusted here (anyone can send one).
 ///
 /// A request the origin rules refuse is refused here first, before the
