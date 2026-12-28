@@ -41,9 +41,12 @@ impl PaneState {
             self.image_store.insert(id, stored);
             self.image_store_order.push_back(id);
         }
-        // The server's own store is trimmed only for DEAD panes, so this is
-        // what bounds a live one (`MAX_STORED_IMAGES_PER_PANE`).
-        while self.image_store.len() > MAX_STORED_IMAGES_PER_PANE {
+        // A live pane's store is bounded by count and by bytes, the oldest
+        // picture going first; the newest stays whatever its size, so the
+        // picture just drawn can be shown.
+        while self.image_store.len() > MAX_STORED_IMAGES_PER_PANE
+            || (self.image_store.len() > 1 && self.stored_image_bytes() > MAX_PANE_IMAGE_BYTES)
+        {
             match self.image_store_order.pop_front() {
                 Some(oldest) => {
                     self.image_store.remove(&oldest);
@@ -86,6 +89,14 @@ impl PaneState {
         self.image_parser.update_cursor(row, col);
         // Kitty's tmux passthrough places images with Unicode cells.
         self.image_parser.update_kitty_placeholders(screen, content);
+    }
+
+    /// The bytes of every picture the pane keeps.
+    fn stored_image_bytes(&self) -> usize {
+        self.image_store
+            .values()
+            .map(|image| image.data.len())
+            .sum()
     }
 
     /// Replace the screen with a `capture-pane` of it and put the cursor where

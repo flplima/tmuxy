@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
+pub use crate::control_mode::MAX_PANE_IMAGE_BYTES;
 use crate::control_mode::{query, run, MonitorCommandSender, StoredImage};
 use crate::tmux_quote;
 use crate::{CommandError, PaneId};
@@ -8,15 +9,6 @@ use crate::{CommandError, PaneId};
 // ============================================
 // Images
 // ============================================
-
-/// The most a single pane's images may hold in memory.
-///
-/// A backstop against a program that redraws a picture several times a second:
-/// the same anchor, a new image id each time, so the placements stay at one
-/// while the bytes behind them grow, and nothing else retires an image until
-/// its pane goes away. Generous on purpose: a stream at 30KB a frame has room
-/// for several hundred frames before the oldest is dropped.
-pub const MAX_PANE_IMAGE_BYTES: usize = 24 * 1024 * 1024;
 
 /// Decoded picture bytes keyed by `(pane id, image id)`, served back to the
 /// client by `/api/images` (web) or the `tmuxyimg:` scheme (desktop).
