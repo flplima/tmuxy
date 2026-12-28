@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use toml::Spanned;
 
+use super::argv::has_hostile;
+
 use super::report::{Diagnostic, Report};
 use super::{command_problem, is_label, Manifest, Theme};
 use crate::plugins::is_valid_name;
@@ -212,6 +214,9 @@ fn ends_in(file: &str, extensions: &[&str]) -> bool {
 
 /// What is wrong with a plugin page's path, before the file is looked at.
 pub(super) fn page_problem(file: &str) -> Option<String> {
+    if has_hostile(file, false) {
+        return Some(format!("{file:?} holds a control or invisible character"));
+    }
     if !plain(file) {
         return Some(format!(
             "{file:?} must be a path inside the plugin (e.g. \"pages/view.html\"): not absolute, no `..` or `.`"
@@ -224,6 +229,9 @@ pub(super) fn page_problem(file: &str) -> Option<String> {
 /// is looked at: it is a `.json` file inside the plugin's state dir, by
 /// plain names, none of them hidden.
 pub fn data_problem(file: &str) -> Option<String> {
+    if has_hostile(file, false) {
+        return Some(format!("{file:?} holds a control or invisible character"));
+    }
     let hidden = Path::new(file)
         .components()
         .any(|c| c.as_os_str().to_string_lossy().starts_with('.'));

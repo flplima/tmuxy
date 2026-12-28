@@ -46,7 +46,13 @@ What tmuxy does guarantee:
   unless given `--yes` with a `--sha <commit>` for every commit it shows (the
   plugin's and each dependency it fetches): a script names the commits it
   reviewed, never "whatever is there now". `update` shows what changed in
-  every one of those sections and asks again.
+  every one of those sections and asks again. A manifest cannot draw on the
+  terminal: a control, bidi or invisible character (a zero-width space, a
+  right-to-left override) in any text field is refused at parse, so `check`
+  and the index reject it too, and the gate writes every manifest string out
+  as `\u{..}` anyway. Accents, emoji and CJK are fine; a zero-width joiner
+  is kept in a title or description (it makes emoji) and refused in an argv,
+  a path, a pattern or an enum value.
 - **Commands stay inside the plugin.** Every `command` is an argv whose
   program is a path inside the plugin, resolved and checked again at every
   launch (a symlink out of the directory is refused), and run directly,
