@@ -382,3 +382,61 @@ fn a_move_reported_command_by_command_is_not_folded_back_into_its_old_rows() {
         "{refold:?}"
     );
 }
+
+/// A stack as a plugin's layout draws it: only one in shape, the rows that
+/// are not open as cards.
+#[derive(Debug)]
+struct DrawnStack;
+
+impl crate::layout::Arrangement for DrawnStack {
+    fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<String> {
+        crate::layout::Stack.arrange(layout, active, size)
+    }
+
+    fn draw(&self, layout: &str, active: u32) -> Option<tmuxy_layout::Drawing> {
+        if self.arrange(layout, active, None).is_some() {
+            return None;
+        }
+        let card = |pane: u32| tmuxy_layout::Look {
+            card: pane != active,
+            ..Default::default()
+        };
+        let panes = crate::layout::parse(layout)?.panes();
+        Some(tmuxy_layout::Drawing {
+            looks: panes.into_iter().map(|p| (p, card(p))).collect(),
+            ..Default::default()
+        })
+    }
+}
+
+/// A split opens a second row until tmux has carried out the `select-layout`
+/// that folds it. The clients are told of that moment, so it is drawn as the
+/// fold will leave it: drawn as it is, every card opened for a frame or more.
+#[test]
+fn a_stack_a_split_put_out_of_shape_is_drawn_folded() {
+    let (mut core, now) = core("app");
+    let mut layouts = crate::layout::Layouts::default();
+    layouts.insert("test.rows".to_string(), std::sync::Arc::new(DrawnStack));
+    core.aggregator.set_layouts(layouts);
+    let window = window_row(false, false)
+        .set(WindowColumn::LayoutTag, "test.rows")
+        .build();
+    let events = [panes_at(&core, 40), list(&core, TmuxList::Windows, window)].concat();
+    steps(&mut core, events, now);
+    let cards = |core: &mut Core| -> Option<Vec<u32>> {
+        let drawing = core.aggregator.to_tmux_state().windows.remove(0).drawing?;
+        let folded = drawing.looks.into_iter().filter(|(_, look)| look.card);
+        Some(folded.map(|(pane, _)| pane).collect())
+    };
+    steps(&mut core, [layout_at(40)], now);
+    assert_eq!(cards(&mut core), Some(vec![0, 1, 2, 3, 4]));
+
+    let split = "80x40,0,0[80x2,0,0,0,80x1,0,3,1,80x1,0,5,2,80x1,0,7,3,80x15,0,9,4,80x15,0,25,5]";
+    let split = format!("{:04x},{split}", crate::layout::checksum(split));
+    let lines = steps(&mut core, [layout_change(split)], now);
+    assert!(
+        lines.iter().any(|l| l.starts_with("select-layout -t @0 '")),
+        "the fold is on its way: {lines:?}"
+    );
+    assert_eq!(cards(&mut core), Some(vec![0, 1, 2, 3, 4]));
+}
