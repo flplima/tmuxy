@@ -291,9 +291,9 @@ fn output_without_osc52_yields_no_clipboard_write() {
     assert!(result.clipboard_writes.is_empty());
 }
 
-/// A pane's image store is capped while the pane lives (the server's own is
-/// trimmed only for DEAD panes): unevicted, a program printing pictures in a
-/// loop grew the process for the life of the pane, on pane output alone.
+/// A pane's image store is capped while the pane lives: unevicted, a program
+/// printing pictures in a loop grew the process for the life of the pane, on
+/// pane output alone.
 #[test]
 fn a_pane_stops_hoarding_pictures_at_the_cap() {
     let mut pane = PaneState::new(pid("%0"), 80, 24);
@@ -320,6 +320,41 @@ fn a_pane_stops_hoarding_pictures_at_the_cap() {
         .image_store
         .contains_key(&(MAX_STORED_IMAGES_PER_PANE as u32 * 2 - 1)));
     assert!(!pane.image_store.contains_key(&0));
+}
+
+/// The count cap alone let 256 pictures of several MiB each stay: the store
+/// is held to the same bytes as the host's copy of it, the newest kept.
+#[test]
+fn a_pane_stops_hoarding_picture_bytes_at_the_cap() {
+    let store = |pane: &mut PaneState, id: u32, len: usize| {
+        pane.image_store.insert(
+            id,
+            crate::control_mode::StoredImage {
+                data: vec![0u8; len],
+                mime_type: "image/png".to_string(),
+            },
+        );
+        pane.image_store_order.push_back(id);
+    };
+    let mut pane = PaneState::new(pid("%0"), 80, 24);
+    for id in 0..8 {
+        store(&mut pane, id, 5 * 1024 * 1024);
+    }
+    // The eviction runs on output, which is the only way images arrive.
+    pane.process_output(b"");
+    let held: usize = pane.image_store.values().map(|i| i.data.len()).sum();
+    assert!(
+        held <= MAX_PANE_IMAGE_BYTES,
+        "holding {held} bytes of pictures, over the {MAX_PANE_IMAGE_BYTES} cap"
+    );
+    assert!(pane.image_store.contains_key(&7), "the newest stays");
+    assert!(!pane.image_store.contains_key(&0), "the oldest goes first");
+
+    // One picture larger than the cap on its own is still the one drawn.
+    let mut pane = PaneState::new(pid("%0"), 80, 24);
+    store(&mut pane, 0, MAX_PANE_IMAGE_BYTES + 1);
+    pane.process_output(b"");
+    assert!(pane.image_store.contains_key(&0));
 }
 
 /// OSC 52 arrives in pane OUTPUT, so `cat` of a crafted file is

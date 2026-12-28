@@ -60,7 +60,8 @@ and upstream vt100 another, and tmuxy re-emulates tmux's output cell for cell
   REP follows tmux's `INPUT_CSI_REP`: it repeats only a character printed
   right before it (any control, escape, CSI — REP included — or OSC clears
   `last_char`), and no further than the end of the line, so a huge count
-  neither wraps where tmux did not nor costs 65,535 writes.
+  neither wraps where tmux did not nor costs 65,535 writes. CHT and CBT stop
+  counting at the row's tab stops (one per 8 columns), for the same reason.
 
 ## Hyperlinks and text sizes are cell attributes
 
@@ -78,8 +79,11 @@ them, so they move, reflow, scroll and get overwritten with their text.
   grow and the oldest link is forgotten past `MAX_HYPERLINKS` (5000, tmux's
   number) or `MAX_HYPERLINK_BYTES` (1 MiB of URLs); a cell under a forgotten
   link reads as having none, never someone else's. A URL longer than
-  `MAX_HYPERLINK_URL_BYTES` (8 KiB) opens no link. Reopening the newest link
-  (an application repainting a frame) reuses its entry.
+  `MAX_HYPERLINK_URL_BYTES` (2 KiB, VTE's and kitty's cap) opens no link.
+  Each URL is an `Arc<str>`, and `Screen::hyperlink_shared` hands it out, so
+  a reader that copies cells out holds one URL per link, not one per cell.
+  Reopening the newest link (an application repainting a frame) reuses its
+  entry.
 - **`screen.rs`**: a pen beside the SGR attributes, `pen_link` and `pen_size`,
   that `SGR 0` and DECSC/DECRC leave alone (`ls --hyperlink --color` resets
   its colours inside a link). Only a drawn character and its wide
@@ -152,6 +156,18 @@ about 1,300 lines no caller reached. `Screen::contents`, `rows`,
   `clear_wide` and `erase` look the other half up with checked arithmetic, so
   a stale wide flag at the edge clears nothing instead of panicking.
   Covered by `tests/degenerate_size.rs` in tmuxy-core.
+
+## `parser.rs`
+
+- **An OSC has a length cap**, `MAX_OSC_BYTES` (4 MiB, above the 2 MiB
+  clipboard write tmuxy honours). vte 0.15 built with `std` keeps an OSC's
+  bytes in a `Vec` with no cap (its 1024-byte bound exists only without
+  `std`), so `ESC ]` followed by output that never ends it grew that buffer
+  for as long as the output ran. `Parser::advance` follows the stream the
+  way vte reads an OSC (`ESC ]` opens one; BEL, CAN, SUB or ESC ends it); at
+  the cap it starts vte afresh, dropping the OSC undispatched, and skips the
+  rest of it, its BEL too, as tmux discards an OSC past its input buffer.
+  Covered by `control_mode/osc/tests.rs` in tmuxy-core.
 
 ## DEC line sizes
 

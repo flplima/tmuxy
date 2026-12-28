@@ -121,15 +121,17 @@ impl<CB: crate::callbacks::Callbacks> vte::Perform for WrappedScreen<CB> {
                 '`' => self.screen.cha(canonicalize_params_1(params, 1)),
                 // HPR -- horizontal position relative, identical to CUF.
                 'a' => self.screen.cuf(canonicalize_params_1(params, 1)),
-                // CHT -- cursor forward tabulation.
+                // CHT -- cursor forward tabulation. A row has a stop every
+                // 8 columns, so a count past that many moves no further and
+                // `CSI 65535 I` costs a row's stops, not 65,535 moves.
                 'I' => {
-                    for _ in 0..canonicalize_params_1(params, 1) {
+                    for _ in 0..tab_count(params, self.screen.size().1) {
                         self.screen.tab();
                     }
                 }
-                // CBT -- cursor backward tabulation.
+                // CBT -- cursor backward tabulation, bounded the same way.
                 'Z' => {
-                    for _ in 0..canonicalize_params_1(params, 1) {
+                    for _ in 0..tab_count(params, self.screen.size().1) {
                         self.screen.back_tab();
                     }
                 }
@@ -320,6 +322,12 @@ fn canonicalize_params_1(params: &vte::Params, default: u16) -> u16 {
     } else {
         first
     }
+}
+
+/// How many tab stops a CHT or CBT moves over on a row of `cols` columns:
+/// its count, no more than the row has stops.
+fn tab_count(params: &vte::Params, cols: u16) -> u16 {
+    canonicalize_params_1(params, 1).min(cols / 8 + 1)
 }
 
 fn canonicalize_params_2(params: &vte::Params, default1: u16, default2: u16) -> (u16, u16) {

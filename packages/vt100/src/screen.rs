@@ -397,6 +397,16 @@ impl Screen {
     /// `Hyperlinks`) reads as none.
     #[must_use]
     pub fn hyperlink(&self, cell: &crate::Cell) -> Option<&str> {
+        self.links.get(cell.link()).map(|url| &**url)
+    }
+
+    /// [`Screen::hyperlink`], as the screen's one shared copy of the URL:
+    /// every cell under a link can hold it for the cost of a pointer.
+    #[must_use]
+    pub fn hyperlink_shared(
+        &self,
+        cell: &crate::Cell,
+    ) -> Option<&std::sync::Arc<str>> {
         self.links.get(cell.link())
     }
 

@@ -32,7 +32,7 @@ pub(super) fn styled_cell(c: &str) -> TerminalCell {
             underline_color: Some(crate::CellColor::Indexed(1)),
             strikethrough: true,
             inverse: true,
-            url: Some("https://example.com".to_string()),
+            url: Some("https://example.com".into()),
             size: None,
         },
     );

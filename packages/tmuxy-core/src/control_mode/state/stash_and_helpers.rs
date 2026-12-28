@@ -92,6 +92,16 @@ pub const MIN_CLIPBOARD_INTERVAL: std::time::Duration = std::time::Duration::fro
 /// the life of the pane.
 pub const MAX_STORED_IMAGES_PER_PANE: usize = 256;
 
+/// The most a single pane's images may hold in memory, in the pane's own
+/// store and in the host's copy of it (`host::ImageStore`).
+///
+/// A backstop against a program that redraws a picture several times a second:
+/// the same anchor, a new image id each time, so the placements stay at one
+/// while the bytes behind them grow. The count cap alone let 256 pictures of
+/// several MiB each stay. Generous on purpose: a stream at 30KB a frame has
+/// room for several hundred frames before the oldest is dropped.
+pub const MAX_PANE_IMAGE_BYTES: usize = 24 * 1024 * 1024;
+
 /// Whether an OSC 52 write from `pane_id` is honoured, and with what text.
 ///
 /// Two bounds, both because the sequence comes from pane output rather than

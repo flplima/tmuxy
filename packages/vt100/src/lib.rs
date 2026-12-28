@@ -56,6 +56,6 @@ pub use attrs::{Color, TextSize, UnderlineStyle};
 pub use callbacks::Callbacks;
 pub use cell::Cell;
 pub use hyperlinks::{MAX_HYPERLINKS, MAX_HYPERLINK_BYTES, MAX_HYPERLINK_URL_BYTES};
-pub use parser::Parser;
+pub use parser::{Parser, MAX_OSC_BYTES};
 pub use row::LineSize;
 pub use screen::{MouseProtocolEncoding, MouseProtocolMode, Screen, Scrollback};
