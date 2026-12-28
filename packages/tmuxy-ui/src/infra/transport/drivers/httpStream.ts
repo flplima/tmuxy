@@ -71,6 +71,9 @@ async function pageRefusal(response: Response): Promise<EstablishProbeOutcome> {
  *
  * - A 403 is the request guard's verdict on this page's Host or origin, with
  *   the reason in the body; that ends retrying and is shown.
+ * - A 429 is the server holding this address out for wrong passwords (its
+ *   `Retry-After` is the wait). Every retry inside the window is refused
+ *   too, so it ends retrying and says how long to wait; Retry tries again.
  * - A 404 means `?session=` does not exist yet (`GET /events` never creates
  *   sessions on its own): ask `POST /commands` (`ensure_session`) to create it
  *   and tell the caller to reconnect immediately. Its refusal (too many
@@ -91,6 +94,14 @@ export async function probeRefusalReason(
   });
   if (isConnected()) return null;
   if (response.status === 403) return pageRefusal(response);
+  if (response.status === 429) {
+    const wait = Number(response.headers.get('Retry-After'));
+    const after = Number.isFinite(wait) && wait > 0 ? `Wait ${wait} seconds` : 'Wait a moment';
+    return {
+      kind: 'fatal',
+      message: `The server is holding this address out after too many wrong passwords. ${after}, then retry.`,
+    };
+  }
   if (response.status === 503) {
     const reason = (await response.text()).trim();
     return {
