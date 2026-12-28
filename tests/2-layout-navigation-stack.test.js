@@ -21,7 +21,7 @@ describeE2E("Scenario 4h: A stack's fold area", {}, (ctx) => {
   // are, and the open row keeps the client's rows minus two: tmux's window is
   // made taller by the lines the folded rows take past those two
   // (docs/TMUX-TAGS-LAYOUT.md, "The fold area").
-  test('five rows stacked in a 40-row client → the open pane has 37 rows in a 48-row window, the cards in the two rows over it → PANE mode S gives the window its 40 rows back', async () => {
+  test('five rows stacked in a 40-row client → the open pane has 37 rows in a 48-row window, the cards in the two rows over it → a click on a card opens it → PANE mode S gives the window its 40 rows back', async () => {
     await ctx.setupPage();
     const page = ctx.page;
     const tmux = async (format) =>
@@ -76,6 +76,7 @@ describeE2E("Scenario 4h: A stack's fold area", {}, (ctx) => {
         if (!open) return null;
         const box = open.getBoundingClientRect();
         return {
+          open: open.dataset.paneId,
           openRows: Math.round(box.height / ch),
           cards: cards.length,
           inBand: cards.every((c) => {
@@ -94,6 +95,36 @@ describeE2E("Scenario 4h: A stack's fold area", {}, (ctx) => {
       10000,
       async () => `the open pane's 38 rows under five cards (${JSON.stringify(await drawn())})`,
     );
+
+    // The cards behind the nearest are thinner than a header. A click on the
+    // thinnest, in its middle and then at its right end, where the header has
+    // a button it does not draw, opens that pane and closes none.
+    for (const across of [0.5, 0.985]) {
+      const card = await page.evaluate((part) => {
+        const el = [...document.querySelectorAll('.pane-layout-item.pane-stack-card')].sort(
+          (a, b) => a.getBoundingClientRect().height - b.getBoundingClientRect().height,
+        )[0];
+        const r = el.querySelector('.pane-wrapper').getBoundingClientRect();
+        return {
+          id: el.dataset.paneId,
+          x: r.left + r.width * part,
+          y: r.top + r.height / 2,
+          height: r.height,
+        };
+      }, across);
+      expect(card.height).toBeLessThan((await getCellSize(page)).charHeight);
+      await page.mouse.click(card.x, card.y);
+      await waitForCondition(
+        page,
+        async () => {
+          const d = await drawn();
+          return d?.open === card.id && d.openRows === 38 && d.cards === 5;
+        },
+        15000,
+        async () => `${card.id} open under five cards (${JSON.stringify(await drawn())})`,
+      );
+      await waitForLayoutSettled(page);
+    }
 
     // PANE mode S unstacks: the window is the client's 40 rows again.
     await sendPrefixCommand(page, 'p');
