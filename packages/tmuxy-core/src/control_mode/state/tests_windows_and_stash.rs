@@ -9,28 +9,7 @@ use crate::WindowType;
 fn a_window_whose_index_moved_is_in_the_delta() {
     // move-window renumbers the windows behind the moved one; the strip
     // orders by index, so an index-only change must reach the client.
-    let before = crate::TmuxWindow {
-        id: wid("@0"),
-        index: 0,
-        name: String::new(),
-        active: false,
-        window_type: None,
-        float_parent: None,
-        float_width: None,
-        float_height: None,
-        float_drawer: None,
-        float_bg: None,
-        float_noheader: false,
-        float_minimized: false,
-        sidebar_cols: None,
-        sidebar_hidden: false,
-        sidebar_panel: None,
-        collapsible: false,
-        zoomed: false,
-        active_pane_id: None,
-        pane_tree: None,
-        drawing: None,
-    };
+    let before = WindowState::new(wid("@0"), 0).to_tmux_window();
     let mut after = before.clone();
     after.index = 3;
     after.active_pane_id = Some(pid("%7"));

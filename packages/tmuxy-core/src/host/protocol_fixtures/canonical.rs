@@ -136,6 +136,8 @@ pub(super) fn canonical_state() -> TmuxState {
                     ],
                 }),
                 drawing: Some(drawing(2)),
+                layout_name: Some("rows.main".to_string()),
+                tab_state: crate::tab_state::parse("rows.on=1 rows.size=80%"),
             },
             TmuxWindow {
                 id: "@2".parse().unwrap(),
@@ -158,6 +160,8 @@ pub(super) fn canonical_state() -> TmuxState {
                 active_pane_id: None,
                 pane_tree: None,
                 drawing: None,
+                layout_name: None,
+                tab_state: Default::default(),
             },
         ],
         total_width: 80,
@@ -245,6 +249,8 @@ pub(super) fn canonical_delta() -> TmuxDelta {
                 ],
             })),
             drawing: Some(Some(drawing(4))),
+            layout_name: Some(Some("rows.main".to_string())),
+            tab_state: Some(crate::tab_state::parse("rows.on=1")),
         }),
     );
     windows.insert("@2".parse().unwrap(), None);
@@ -287,6 +293,8 @@ pub(super) fn canonical_delta() -> TmuxDelta {
             active_pane_id: None,
             pane_tree: None,
             drawing: None,
+            layout_name: None,
+            tab_state: Default::default(),
         }]),
         active_window_id: Some(Some("@2".parse().unwrap())),
         active_pane_id: Some(Some("%4".parse().unwrap())),

@@ -77,9 +77,17 @@ function preserveWindow(prev: TmuxWindow, next: TmuxWindow): TmuxWindow {
     Boolean(prev.zoomed) === Boolean(next.zoomed) &&
     (prev.activePaneId ?? null) === (next.activePaneId ?? null) &&
     samePaneTree(prev.paneTree ?? null, next.paneTree ?? null) &&
-    sameDrawing(prev.drawing ?? null, next.drawing ?? null);
+    sameDrawing(prev.drawing ?? null, next.drawing ?? null) &&
+    (prev.layoutName ?? null) === (next.layoutName ?? null) &&
+    sameTabState(prev.tabState ?? {}, next.tabState ?? {});
   return same ? prev : next;
 }
+
+type TabState = NonNullable<TmuxWindow['tabState']>;
+
+/** The core sends a tab's state sorted by key. */
+const sameTabState = (a: TabState, b: TabState) =>
+  a === b || JSON.stringify(a) === JSON.stringify(b);
 
 /** The core writes a drawing's keys in one order, so the same drawing is the same text. */
 const sameDrawing = (a: Drawing | null, b: Drawing | null) =>

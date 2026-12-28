@@ -185,6 +185,7 @@
         },
         "id": "@1",
         "index": 0,
+        "layout_name": "rows.main",
         "name": "main",
         "pane_tree": {
           "children": [
@@ -192,6 +193,10 @@
             "%2"
           ],
           "vertical": false
+        },
+        "tab_state": {
+          "rows.on": "1",
+          "rows.size": "80%"
         },
         "window_type": "tab",
         "zoomed": true

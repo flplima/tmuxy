@@ -55,10 +55,13 @@ mod tests_methods_source;
 #[cfg(test)]
 mod tests_openers;
 #[cfg(test)]
+mod tests_tab_rules;
+#[cfg(test)]
 mod tests_ui;
 #[cfg(test)]
 mod tests_ui_panels;
 
+pub use crate::tab_state::is_valid_name;
 use std::path::Path;
 
 use crate::paths::Layout;
@@ -111,20 +114,6 @@ pub const RESERVED_VERBS: &[&str] = &[
     "open-with",
     "help",
 ];
-
-/// A plugin, action or verb name: lowercase ASCII letters, digits and `-`,
-/// starting with a letter or digit, at most 40 long. Names reach tmux and
-/// shell command lines (`tmuxy plugin exec <name> <id> <token>`), where this
-/// alphabet needs no quoting.
-pub fn is_valid_name(name: &str) -> bool {
-    let bytes = name.as_bytes();
-    !bytes.is_empty()
-        && bytes.len() <= 40
-        && bytes[0] != b'-'
-        && bytes
-            .iter()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-')
-}
 
 /// Why a plugin may not be called `name`, when it is reserved.
 pub fn reserved_name_problem(name: &str) -> Option<String> {

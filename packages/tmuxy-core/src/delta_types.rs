@@ -183,6 +183,11 @@ pub struct WindowDelta {
     pub pane_tree: Option<Option<layout::PaneTree>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub drawing: Option<Option<tmuxy_layout::Drawing>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layout_name: Option<Option<String>>,
+    /// Whole, not what changed of it: it holds a few words.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tab_state: Option<crate::tab_state::TabState>,
 }
 
 impl WindowDelta {

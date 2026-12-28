@@ -5,7 +5,13 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { guardedCloses, parseInventory, pluginMenuEntries, type PluginInfo } from '../plugins';
+import {
+  guardedCloses,
+  parseInventory,
+  pluginMenuEntries,
+  ruleHolds,
+  type PluginInfo,
+} from '../plugins';
 
 const b64 = (value: unknown) => {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
@@ -49,6 +55,40 @@ describe('parseInventory', () => {
     expect(plugin.guards).toEqual(['tab.close']);
     expect(guardedCloses([plugin])).toEqual(new Set(['tab.close']));
     expect(parseInventory(b64([{ name: 'old', actions: [] }]))[0].guards).toEqual([]);
+  });
+
+  it('reads what checks and greys out an item, and drops a rule it cannot read', () => {
+    const [plugin] = parseInventory(
+      b64([
+        {
+          name: 'rows',
+          actions: [
+            {
+              id: 'a',
+              title: 'A',
+              checked: { layout: 'main' },
+              disabled: { state: 'on', is: '1' },
+            },
+            { id: 'b', title: 'B', checked: { state: 'No Key' }, disabled: 7 },
+          ],
+        },
+      ]),
+    );
+    const [a, b] = plugin.actions;
+    expect(a).toMatchObject({ checked: { layout: 'main' }, disabled: { state: 'on', is: '1' } });
+    expect(b).not.toHaveProperty('checked');
+    expect(b).not.toHaveProperty('disabled');
+  });
+
+  it("a rule reads its own plugin's state and layout only", () => {
+    const tab = { layoutName: 'rows.main', tabState: { 'rows.on': '1' } };
+    expect(ruleHolds('rows', { layout: 'main' }, tab)).toBe(true);
+    expect(ruleHolds('cols', { layout: 'main' }, tab)).toBe(false);
+    expect(ruleHolds('rows', { state: 'on' }, tab)).toBe(true);
+    expect(ruleHolds('rows', { state: 'on', is: '2' }, tab)).toBe(false);
+    expect(ruleHolds('cols', { state: 'on' }, tab)).toBe(false);
+    expect(ruleHolds('rows', { state: 'on' }, {})).toBe(false);
+    expect(ruleHolds('rows', { state: 'on' }, null)).toBe(false);
   });
 
   it('drops names a command line could not carry, and unknown menus', () => {

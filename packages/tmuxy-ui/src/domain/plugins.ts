@@ -15,12 +15,27 @@ import { decodeBase64Text } from './base64';
 
 export type PluginMenu = 'app' | 'pane' | 'selection';
 
+/** What of a tab checks an action's menu item, or greys it out (`TabRule` in the core). */
+export type TabRule =
+  | { readonly state: string; readonly is?: string }
+  | { readonly layout: string };
+
+/** What a tab holds that a rule reads. */
+export interface RuledTab {
+  readonly layoutName?: string | null;
+  readonly tabState?: Readonly<Record<string, string>>;
+}
+
 export interface PluginActionInfo {
   readonly id: string;
   readonly title: string;
   /** `null`: no menu offers it (`tmuxy plugin action` and keys still can). */
   readonly menu: PluginMenu | null;
   readonly surface: string;
+  /** Its menu item is a checkbox, checked while this holds. */
+  readonly checked?: TabRule;
+  /** Its menu item is greyed out while this holds. */
+  readonly disabled?: TabRule;
 }
 
 export interface PluginInfo {
@@ -52,17 +67,41 @@ export function isPluginName(name: string): boolean {
 
 const MENUS: ReadonlySet<string> = new Set(['app', 'pane', 'selection']);
 
+function asRule(raw: unknown): TabRule | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { state, is, layout } = raw as Record<string, unknown>;
+  if (typeof layout === 'string' && isPluginName(layout)) return { layout };
+  if (typeof state !== 'string' || !isPluginName(state)) return null;
+  return typeof is === 'string' ? { state, is } : { state };
+}
+
+/** Whether `rule` of `plugin` holds for `tab`; false without a rule or a tab. */
+export function ruleHolds(
+  plugin: string,
+  rule: TabRule | undefined,
+  tab: RuledTab | null | undefined,
+): boolean {
+  if (!rule || !tab) return false;
+  if ('layout' in rule) return tab.layoutName === `${plugin}.${rule.layout}`;
+  const value = tab.tabState?.[`${plugin}.${rule.state}`];
+  return rule.is === undefined ? value !== undefined : value === rule.is;
+}
+
 function asAction(raw: unknown): PluginActionInfo | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== 'string' || !isPluginName(r.id)) return null;
   if (typeof r.title !== 'string' || r.title.trim() === '') return null;
   const menu = typeof r.menu === 'string' && MENUS.has(r.menu) ? (r.menu as PluginMenu) : null;
+  const checked = asRule(r.checked);
+  const disabled = asRule(r.disabled);
   return {
     id: r.id,
     title: r.title.slice(0, 80),
     menu,
     surface: typeof r.surface === 'string' ? r.surface : 'split',
+    ...(checked && { checked }),
+    ...(disabled && { disabled }),
   };
 }
 

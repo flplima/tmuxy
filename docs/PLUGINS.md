@@ -94,6 +94,7 @@ unknown field 'surfce'`).
 | Key | Meaning |
 | --- | --- |
 | `menu = "app"` | The app menu's **Plugins** submenu by default; acts on the active pane. |
+| `checked`, `disabled` | What of the tab checks the menu item, or greys it out: `{ state = "on" }`, `{ layout = "main-column" }` ([PLUGIN-API.md](PLUGIN-API.md#state-on-a-tab)). |
 | `menu = "pane"` | Every pane menu's **Plugins** submenu by default (header, right-click, sidebar tree); acts on that pane. |
 | `menu = "selection"` | The menu over selected text; the text reaches the command in `TMUXY_SELECTION_FILE`. |
 | `surface = "split"` | A pane split beside the target. |

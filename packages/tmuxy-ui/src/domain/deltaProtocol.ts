@@ -302,5 +302,7 @@ function applyWindowDelta(window: WireWindow, delta: WindowDelta): WireWindow {
     ...(delta.active_pane_id !== undefined && { active_pane_id: delta.active_pane_id }),
     ...(delta.pane_tree !== undefined && { pane_tree: delta.pane_tree }),
     ...(delta.drawing !== undefined && { drawing: delta.drawing }),
+    ...(delta.layout_name !== undefined && { layout_name: delta.layout_name }),
+    ...(delta.tab_state !== undefined && { tab_state: delta.tab_state }),
   };
 }

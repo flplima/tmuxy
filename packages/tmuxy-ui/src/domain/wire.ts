@@ -125,6 +125,8 @@ const WINDOW_TAGS = {
   active_pane_id: OptionalNull(PaneId),
   pane_tree: OptionalNull(PaneTree),
   drawing: OptionalNull(Drawing),
+  layout_name: OptionalNull(Schema.String),
+  tab_state: Schema.optional(Schema.Record({ key: Schema.String, value: Schema.String })),
 };
 
 export const WireWindow = Schema.Struct({

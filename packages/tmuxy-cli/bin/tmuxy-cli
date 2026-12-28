@@ -238,6 +238,7 @@ Commands:
   prev          Previous tab
   rename        Rename current tab <name>
   layout        Change pane layout [next|even-h|even-v|main-h|main-v|tiled|<plugin>.<layout>|off]
+  state         Read or set what plugins keep on a tab [<plugin>.<key> [<value>|--unset]]
 EOF
 }
 
@@ -331,6 +332,8 @@ source "$SCRIPTS_DIR/cli-pane.sh"
 source "$SCRIPTS_DIR/cli-pane-run.sh"
 # shellcheck source=tmuxy/cli-commands.sh
 source "$SCRIPTS_DIR/cli-commands.sh"
+# shellcheck source=tmuxy/cli-tab-layout.sh
+source "$SCRIPTS_DIR/cli-tab-layout.sh"
 # shellcheck source=tmuxy/cli-plugin.sh
 source "$SCRIPTS_DIR/cli-plugin.sh"
 # shellcheck source=tmuxy/cli-mcp.sh

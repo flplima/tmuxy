@@ -77,6 +77,8 @@ export const WIRE_FIELDS = {
     'active_pane_id',
     'pane_tree',
     'drawing',
+    'layout_name',
+    'tab_state',
   ],
   TmuxDelta: [
     'seq',
@@ -151,6 +153,8 @@ export const WIRE_FIELDS = {
     'active_pane_id',
     'pane_tree',
     'drawing',
+    'layout_name',
+    'tab_state',
   ],
   ImagePlacement: ['id', 'row', 'col', 'width_cells', 'height_cells', 'protocol', 'stretch'],
   KeyBindings: ['prefix_key', 'repeat_time_ms', 'prefix_bindings', 'root_bindings', 'tables'],

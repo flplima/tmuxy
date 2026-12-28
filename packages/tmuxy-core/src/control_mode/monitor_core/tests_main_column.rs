@@ -55,6 +55,7 @@ fn a_focused_pane_is_moved_once_and_the_window_held_until_the_reply() {
         .set(WindowColumn::Active, 1)
         .set(WindowColumn::WindowType, "tab")
         .set(WindowColumn::LayoutTag, "test.main-column")
+        .set(WindowColumn::TabState, " test.on=yes nonsense")
         .set(WindowColumn::Name, "main")
         .build();
     for (list, rows) in [(TmuxList::Panes, panes), (TmuxList::Windows, window)] {
@@ -69,10 +70,10 @@ fn a_focused_pane_is_moved_once_and_the_window_held_until_the_reply() {
     );
     assert!(core.aggregator.set_layouts(layouts).is_empty());
     core.step(layout(SHAPED), now);
-    assert!(
-        !core.aggregator.to_tmux_state().windows[0].collapsible,
-        "the client is not told of a stack"
-    );
+    let told = core.aggregator.to_tmux_state().windows.remove(0);
+    assert!(!told.collapsible, "the client is not told of a stack");
+    assert_eq!(told.layout_name.as_deref(), Some("test.main-column"));
+    assert_eq!(told.tab_state, crate::tab_state::parse("test.on=yes"));
 
     let moves = |actions: &[Action<&'static str>]| -> Vec<String> {
         sent(actions)

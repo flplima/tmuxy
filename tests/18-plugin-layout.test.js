@@ -4,6 +4,9 @@
  * in a pane. A build of it that is not a module leaves the tab as it is, in
  * use, and says why in the plugin's log.
  *
+ * And the plugin's menu items: checked and greyed out by what it keeps on the
+ * tab (`tmuxy tab state`) and by the tab's layout.
+ *
  * The plugin is linked from a scratch copy, so the test can break it; the
  * inventory is a global option on the suite's socket, put back at the end.
  */
@@ -19,14 +22,47 @@ const {
   waitForCondition,
   waitForLayoutSettled,
   typeInTerminal,
+  clickMenuItem,
   pressEnter,
   tmuxRunAsOperator,
   TMUXY_CLI,
 } = require('./helpers');
+const { menuItems } = require('./helpers/menus');
 const { pluginCli, pluginStateDir } = require('./helpers/plugins');
 
 const PLUGIN = 'e2e-layout';
 const FIXTURE = path.join(__dirname, 'fixtures/plugins', PLUGIN);
+
+// Two pane menu actions that read the tab: one checked by what the plugin
+// keeps on it, one greyed out while the tab has the plugin's layout.
+const TOGGLE = `
+[[actions]]
+id = "toggle"
+title = "E2E Column"
+menu = "pane"
+surface = "popup"
+checked = { state = "column", is = "on" }
+command = ["bin/toggle"]
+
+[[actions]]
+id = "arrange"
+title = "E2E Arrange"
+menu = "pane"
+disabled = { layout = "main-column" }
+command = ["bin/toggle"]
+`;
+
+const TOGGLE_COMMAND = `#!/bin/sh
+set -e
+tmuxy='${TMUXY_CLI}'
+if [ "$("$tmuxy" tab state -t "$TMUXY_TARGET_PANE" ${PLUGIN}.column)" = on ]; then
+  "$tmuxy" tab layout -t "$TMUXY_TARGET_PANE" off
+  "$tmuxy" tab state -t "$TMUXY_TARGET_PANE" ${PLUGIN}.column --unset
+else
+  "$tmuxy" tab layout -t "$TMUXY_TARGET_PANE" ${PLUGIN}.main-column
+  "$tmuxy" tab state -t "$TMUXY_TARGET_PANE" ${PLUGIN}.column on
+fi
+`;
 
 /** The panes as drawn: each one's box, and whether it has the focus. */
 const drawn = (page) =>
@@ -170,6 +206,57 @@ describeE2E("Scenario: a tab arranged by a plugin's layout", {}, (ctx) => {
       10000,
       'the shell to answer in it',
     );
+    expect(mainPane(await drawn(page))).toBeNull();
+  }, 120000);
+
+  test("a plugin's menu item turns its layout on for the tab → the item is checked and the other greyed out → a new tab has neither → picked again, both are as they were", async () => {
+    const { page } = ctx;
+    await ctx.setupPage();
+    await waitForShellPrompt(page);
+    for (const count of [2, 3]) {
+      await splitPaneKeyboard(page, 'horizontal');
+      await waitForPaneCount(page, count);
+      await waitForShellPrompt(page);
+    }
+    fs.appendFileSync(path.join(pluginDir, 'tmuxy-plugin.toml'), TOGGLE);
+    fs.mkdirSync(path.join(pluginDir, 'bin'));
+    fs.writeFileSync(path.join(pluginDir, 'bin/toggle'), TOGGLE_COMMAND, { mode: 0o755 });
+    expect(pluginCli('install', '--path', pluginDir, '--yes')).toContain(`linked ${PLUGIN}`);
+
+    let shown = null;
+    const itemsAre = (checked, disabled, what) =>
+      waitForCondition(
+        page,
+        async () => {
+          shown = await menuItems(page, ['Pane', 'Plugins']);
+          const item = (text) => shown?.find((i) => i.text.includes(text));
+          return (
+            item('E2E Column')?.checked === checked && item('E2E Arrange')?.disabled === disabled
+          );
+        },
+        20000,
+        () => `${what} (${JSON.stringify(shown)})`,
+      );
+    await itemsAre(false, false, 'both items plain before the layout');
+
+    await clickMenuItem(page, ['Pane', 'Plugins', 'E2E Column']);
+    await waitForCondition(
+      page,
+      async () => mainPane(await drawn(page)) !== null,
+      15000,
+      async () => `the tab in the plugin's layout (${JSON.stringify(await drawn(page))})`,
+    );
+    await itemsAre(true, true, 'the item checked, the other greyed out');
+
+    await clickMenuItem(page, ['Tab', 'New Tab']);
+    await waitForPaneCount(page, 1);
+    await itemsAre(false, false, 'both items plain in a new tab');
+    await clickMenuItem(page, ['Tab', 'Previous Tab']);
+    await waitForPaneCount(page, 3);
+    await itemsAre(true, true, 'the first tab as it was left');
+
+    await clickMenuItem(page, ['Pane', 'Plugins', 'E2E Column']);
+    await itemsAre(false, false, 'both items plain with the layout off');
     expect(mainPane(await drawn(page))).toBeNull();
   }, 120000);
 });

@@ -324,6 +324,52 @@ describe('CLI tab subcommands', () => {
         expect(refused.tmuxCalls).toEqual([]);
       }
     });
+
+    test('-t names the tab, by a pane in it too', () => {
+      const { exitCode, tmuxCalls } = runCLI(['tab', 'layout', '-t', '%4', 'a.b']);
+      expect(exitCode).toBe(0);
+      expect(tmuxCalls.at(-1).args).toEqual([
+        'run-shell',
+        `tmux -L ${SOCKET} -u set-option -w -t '%4' @tmuxy-layout 'a.b'`,
+      ]);
+    });
+  });
+
+  describe('tab state', () => {
+    const rest = (key) => `##{s/(^| )${key}=[^ ]*//:@tmuxy-tab-state}`;
+
+    test("a write replaces the key's own word, in one tmux command", () => {
+      const set = runCLI(['tab', 'state', '-t', '@2', 'rows.on', '80%']);
+      expect(set.exitCode).toBe(0);
+      expect(set.tmuxCalls.at(-1).args).toEqual([
+        'run-shell',
+        `tmux -L ${SOCKET} -u set-option -wF -t '@2' @tmuxy-tab-state '${rest('rows[.]on')} rows.on=80%'`,
+      ]);
+      const unset = runCLI(['tab', 'state', 'rows.on', '--unset']);
+      expect(unset.exitCode).toBe(0);
+      expect(unset.tmuxCalls.at(-1).args).toEqual([
+        'run-shell',
+        `tmux -L ${SOCKET} -u set-option -wF @tmuxy-tab-state '${rest('rows[.]on')}'`,
+      ]);
+    });
+
+    test('a key or a value that is not one word of the option is refused', () => {
+      for (const args of [
+        ['on', '1'],
+        ['a.b.c', '1'],
+        ['A.b', '1'],
+        ['a.b', ''],
+        ['a.b', 'x y'],
+        ['a.b', '#{pid}'],
+        ['a.b', "';x"],
+        ['a.b', 'x'.repeat(65)],
+        ['a.b', '1', '2'],
+      ]) {
+        const refused = runCLI(['tab', 'state', ...args]);
+        expect(refused.exitCode).toBe(2);
+        expect(refused.tmuxCalls).toEqual([]);
+      }
+    });
   });
 
   describe('tab unknown', () => {

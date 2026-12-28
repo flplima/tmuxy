@@ -195,6 +195,7 @@
           "float_parent": null,
           "float_width": 70,
           "index": 1,
+          "layout_name": "rows.main",
           "name": "renamed",
           "pane_tree": {
             "children": [
@@ -206,6 +207,9 @@
           "sidebar_cols": 40,
           "sidebar_hidden": true,
           "sidebar_panel": "core.panel.tree",
+          "tab_state": {
+            "rows.on": "1"
+          },
           "window_type": "sidebar-left",
           "zoomed": false
         },

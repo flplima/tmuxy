@@ -220,6 +220,13 @@ export const TmuxWindow = Schema.mutable(
     paneTree: optionalFrom('pane_tree', Schema.NullOr(PaneTree)),
     /** How its plugin layout has it drawn; absent or null, as tmux has it. */
     drawing: Schema.optional(Schema.NullOr(Drawing)),
+    /** The plugin layout asked for (`@tmuxy-layout`), installed or not. */
+    layoutName: optionalFrom('layout_name', Schema.NullOr(Schema.String)),
+    /** What plugins keep on the tab (`@tmuxy-tab-state`), by `<plugin>.<key>`; absent is empty. */
+    tabState: optionalFrom(
+      'tab_state',
+      Schema.Record({ key: Schema.String, value: Schema.String }),
+    ),
   }),
 );
 export type TmuxWindow = Schema.Schema.Type<typeof TmuxWindow>;

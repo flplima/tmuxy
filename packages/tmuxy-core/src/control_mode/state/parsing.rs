@@ -182,6 +182,7 @@ impl StateAggregator {
         // whose shape is undone when it drops.
         let collapsible = row.flag(WindowColumn::Collapsible);
         let layout_tag = row.option(WindowColumn::LayoutTag);
+        let tab_state = crate::tab_state::parse(&row.text(WindowColumn::TabState));
         // Authoritative zoom state. Deriving it only from `%layout-change`
         // flags loses it whenever window state is rebuilt from list-windows —
         // e.g. every fresh client connect, which is exactly when a client
@@ -216,6 +217,7 @@ impl StateAggregator {
         window.sidebar_panel = sidebar_panel;
         window.collapsible = collapsible;
         window.layout_tag = layout_tag;
+        window.tab_state = tab_state;
         self.name_arrangement(&window_id);
 
         // tmux reports a layout only when it changes, so a connection made to

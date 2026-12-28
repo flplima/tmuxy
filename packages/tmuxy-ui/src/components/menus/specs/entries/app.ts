@@ -241,7 +241,7 @@ const DEBUG: Record<string, MenuEntry> = {
 const APP: Record<string, MenuEntry> = {
   'core.menu.window': (scope) => scope.windowMenu,
   'core.plugins.app': (scope) =>
-    pluginsSubmenu(scope.plugins, 'app', null, scope.ctx?.keybindings ?? null, scope.placed),
+    pluginsSubmenu(scope.plugins, 'app', null, scope.ctx, scope.placed),
   'core.config.reload': notDemo(() => actionItem(null, 'core.config.reload')),
   'core.app.restart': (scope) => scope.env.isTauri && actionItem(null, 'core.app.restart'),
   'core.app.quit': (scope) =>

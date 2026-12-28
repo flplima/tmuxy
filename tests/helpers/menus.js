@@ -62,7 +62,8 @@ async function clickMenuItem(page, labels) {
 
 /**
  * Open the app menu down `labels` and read the items of the last level, each
- * with its key hint, then close every level. `null` when a level is not in
+ * with its key hint, whether it is checked and whether it is greyed out, then
+ * close every level. `null` when a level is not in
  * the menu (a submenu with nothing to list), `undefined` when the menu
  * re-rendered under the read (an item gone as it was clicked): not yet known.
  */
@@ -97,6 +98,8 @@ async function menuItems(page, labels) {
       return [...menus[menus.length - 1].querySelectorAll('[role^="menuitem"]')].map((el) => ({
         text: el.textContent.trim(),
         hint: el.querySelector('.menu-keybinding')?.textContent.trim() ?? '',
+        checked: el.getAttribute('aria-checked') === 'true',
+        disabled: el.getAttribute('aria-disabled') === 'true',
       }));
     });
   } finally {
