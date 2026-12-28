@@ -2,8 +2,8 @@
 //! with its task, tagged so `agent wait` and the tree can name it.
 //!
 //! The pane goes in the caller's tab only: a new first-level row of a
-//! collapsible stack (`--place stack`, what `stack new` does), or a plain
-//! split. Focus stays with the caller unless `--focus`.
+//! collapsible stack (`--place stack`, what `stack new` does), a plain
+//! split, or wherever a plugin's layout puts it (`--place <plugin>.<layout>`). Focus stays with the caller unless `--focus`.
 //!
 //! The agent's command line comes from a small table per agent: how it takes
 //! a task, and how it takes a permission mode. The permission mode is passed
@@ -19,11 +19,12 @@ use tmuxy_core::argv::{shell_word, start_dir_argv};
 use tmuxy_core::constants::tmux_options;
 use tmuxy_core::paths::Layout;
 use tmuxy_core::run_shell;
+use tmuxy_core::tab_state::is_valid_name;
 use tmuxy_core::TmuxLiteral;
 
 use crate::run_cli::fail_to_run;
 
-use crate::cli_json::{self, Answer, EXIT_FAILED, EXIT_USAGE};
+use crate::cli_json::{self, Answer, EXIT_FAILED, EXIT_TARGET, EXIT_USAGE};
 
 /// The agents spawn knows how to hand a task to, and `cmd` for any other.
 #[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,12 +35,55 @@ pub enum SpawnAgent {
     Cmd,
 }
 
-#[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Place {
     /// A new first-level row of the caller's tab, made a collapsible stack.
     Stack,
     /// A split below the caller's pane.
     Split,
+    /// A row of the caller's tab, which the plugin's layout then arranges.
+    Layout { plugin: String, id: String },
+}
+
+impl std::str::FromStr for Place {
+    type Err = String;
+
+    fn from_str(text: &str) -> Result<Self, String> {
+        match text {
+            "stack" => return Ok(Place::Stack),
+            "split" => return Ok(Place::Split),
+            _ => {}
+        }
+        let name = |s: &str| is_valid_name(s).then(|| s.to_string());
+        text.split_once('.')
+            .and_then(|(plugin, id)| {
+                Some(Place::Layout {
+                    plugin: name(plugin)?,
+                    id: name(id)?,
+                })
+            })
+            .ok_or_else(|| "stack, split or <plugin>.<layout>".to_string())
+    }
+}
+
+impl Place {
+    /// Why nothing can be placed so: a layout no installed plugin has.
+    #[cfg(feature = "native")]
+    fn problem(&self, layout: &Layout) -> Option<String> {
+        let Place::Layout { plugin, id } = self else {
+            return None;
+        };
+        tmuxy_core::plugins::registry::Registry::load(layout)
+            .and_then(|registry| registry.layout(plugin, id).map(|_| ()))
+            .err()
+            .map(|e| e.to_string())
+    }
+
+    /// A build without plugins has no layout of one.
+    #[cfg(not(feature = "native"))]
+    fn problem(&self, _layout: &Layout) -> Option<String> {
+        matches!(self, Place::Layout { .. }).then(|| "this tmuxy runs no plugins".to_string())
+    }
 }
 
 #[derive(clap::Args, Debug)]
@@ -64,8 +108,9 @@ pub struct SpawnArgs {
     /// `--approval-mode`). Left out, the agent's own settings decide.
     #[arg(long)]
     permission_mode: Option<String>,
-    /// Where the pane goes, always in the caller's tab.
-    #[arg(long, value_enum, default_value = "stack")]
+    /// Where the pane goes, always in the caller's tab: `stack`, `split`, or
+    /// a plugin's layout as `<plugin>.<layout>`.
+    #[arg(long, default_value = "stack")]
     place: Place,
     /// Move the focus to the new pane.
     #[arg(long)]
@@ -168,7 +213,7 @@ pub fn wrapper(dir: &Path, argv: &[String]) -> String {
 /// The tmux command list that places the pane and prints its id. It starts
 /// in `cwd`, else in `folder`, the caller's own (`session::pane_path`).
 pub fn place_argv(
-    place: Place,
+    place: &Place,
     caller: &str,
     cwd: Option<&Path>,
     folder: &str,
@@ -177,19 +222,13 @@ pub fn place_argv(
 ) -> Vec<String> {
     let mut argv: Vec<String> = Vec::new();
     let mut split = vec!["split-window", "-v"];
-    if place == Place::Stack {
-        argv.extend(
-            [
-                "set-option",
-                "-w",
-                "-t",
-                caller,
-                tmux_options::COLLAPSIBLE,
-                "1",
-                ";",
-            ]
-            .map(String::from),
-        );
+    let tag = match place {
+        Place::Stack => Some((tmux_options::COLLAPSIBLE, "1".to_string())),
+        Place::Layout { plugin, id } => Some((tmux_options::LAYOUT, format!("{plugin}.{id}"))),
+        Place::Split => None,
+    };
+    if let Some((option, value)) = tag {
+        argv.extend(["set-option", "-w", "-t", caller, option, &value, ";"].map(String::from));
         // -f: a full-width first-level row, not a split of one pane.
         split.push("-f");
     }
@@ -359,6 +398,10 @@ pub fn spawn(answer: &Answer, args: &SpawnArgs) -> Option<Spawned> {
     if let Some(label) = &args.label {
         check_label(answer, label);
     }
+    let layout = Layout::current();
+    if let Some(problem) = args.place.problem(&layout) {
+        answer.exit(EXIT_TARGET, &problem);
+    }
     let dir = wrapper_dir().unwrap_or_else(|e| answer.exit(EXIT_FAILED, &e.to_string()));
     let script = dir.join("spawn.sh");
     if let Err(e) = std::fs::write(&script, wrapper(&dir, &argv)) {
@@ -374,11 +417,10 @@ pub fn spawn(answer: &Answer, args: &SpawnArgs) -> Option<Spawned> {
                 .unwrap_or_else(|_| dir.to_path_buf())
         }
     });
-    let layout = Layout::current();
     let placed = run_shell::tmux(
         &layout,
         &place_argv(
-            args.place,
+            &args.place,
             &caller,
             explicit_cwd.as_deref(),
             &tmuxy_core::session::pane_cwd(&caller).unwrap_or_default(),

@@ -11,7 +11,7 @@ An agent (or a script) that hands work to other agents runs each one in a pane o
 | `--agent claude\|codex\|gemini\|cmd` | the agent; `cmd` runs the command after `--` as it is |
 | `--prompt TEXT`, `--prompt-file F` | the task, up to 256 KiB |
 | `--label L` | names the pane for `agent wait`, `-t` and the tree; refused when a pane already has it |
-| `--place stack\|split` | a new full-width row of the tab, made a collapsible stack (the default), or a split below the caller |
+| `--place stack\|split\|<plugin>.<layout>` | a new full-width row of the tab, made a collapsible stack (the default); a split below the caller; or a row the plugin's layout arranges with the rest of the tab ([PLUGIN-API-LAYOUTS.md](PLUGIN-API-LAYOUTS.md)), refused when no installed plugin has it |
 | `--focus` | moves the focus to the new pane; without it the focus stays with the caller |
 | `--permission-mode M` | passed to the agent as written; see below |
 | `--cwd DIR` | where it starts; default: the caller's directory |

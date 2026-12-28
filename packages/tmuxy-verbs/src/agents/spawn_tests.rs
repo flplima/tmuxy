@@ -98,7 +98,7 @@ fn the_wrapper_cleans_up_and_becomes_the_agent_with_every_word_quoted() {
 fn the_pane_goes_in_the_callers_tab_and_the_focus_stays() {
     let script = Path::new("/tmp/d/spawn.sh");
     assert_eq!(
-        place_argv(Place::Stack, "%3", None, "/w/a#b;", false, script),
+        place_argv(&Place::Stack, "%3", None, "/w/a#b;", false, script),
         [
             "set-option",
             "-w",
@@ -122,7 +122,7 @@ fn the_pane_goes_in_the_callers_tab_and_the_focus_stays() {
         ]
     );
     let split = place_argv(
-        Place::Split,
+        &Place::Split,
         "%3",
         Some(Path::new("/w")),
         "/x",
@@ -136,6 +136,24 @@ fn the_pane_goes_in_the_callers_tab_and_the_focus_stays() {
     );
     assert!(!split.contains(&"-f".to_string()));
     assert!(split.windows(2).any(|w| w == ["-c", "/w"]));
+
+    // A plugin's layout: the tab asks for it, then gets the row it arranges.
+    let layout: Place = "rows.main".parse().unwrap();
+    assert_eq!(
+        place_argv(&layout, "%3", None, "/w", false, script)[..10].join(" "),
+        "set-option -w -t %3 @tmuxy-layout rows.main ; split-window -v -f"
+    );
+}
+
+#[test]
+fn a_place_is_a_word_or_a_plugins_layout() {
+    assert_eq!("stack".parse(), Ok(Place::Stack));
+    assert_eq!("split".parse(), Ok(Place::Split));
+    for text in [
+        "", "rows", "rows.", ".main", "a.b.c", "a.b c", "a.#{pid}", "A.b",
+    ] {
+        assert!(text.parse::<Place>().is_err(), "{text:?}");
+    }
 }
 
 #[test]
@@ -154,7 +172,7 @@ fn the_new_pane_is_tagged_with_its_spawner_agent_and_label() {
 fn a_label_or_path_reaches_tmux_formats_as_text() {
     let script = Path::new("/tmp/d/spawn.sh");
     let placed = place_argv(
-        Place::Split,
+        &Place::Split,
         "%3",
         Some(Path::new("/w/#(touch x)")),
         "/x",
@@ -184,7 +202,7 @@ fn a_label_or_path_reaches_tmux_formats_as_text() {
 #[test]
 fn a_label_or_path_ending_in_a_semicolon_stays_one_argument() {
     let placed = place_argv(
-        Place::Stack,
+        &Place::Stack,
         "%3",
         Some(Path::new("/w/odd;")),
         "/x",

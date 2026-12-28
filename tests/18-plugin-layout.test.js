@@ -27,6 +27,7 @@ const {
   tmuxRunAsOperator,
   TMUXY_CLI,
 } = require('./helpers');
+const { tmuxyCliAsync } = require('./helpers/cli');
 const { menuItems } = require('./helpers/menus');
 const { pluginCli, pluginStateDir } = require('./helpers/plugins');
 
@@ -207,6 +208,32 @@ describeE2E("Scenario: a tab arranged by a plugin's layout", {}, (ctx) => {
       'the shell to answer in it',
     );
     expect(mainPane(await drawn(page))).toBeNull();
+  }, 120000);
+
+  test("agents spawned with --place go where the plugin's layout puts them, the caller still in focus → a layout no plugin has opens nothing", async () => {
+    const { page } = ctx;
+    await ctx.setupPage();
+    await waitForShellPrompt(page);
+    expect(pluginCli('install', '--path', pluginDir, '--yes')).toContain(`linked ${PLUGIN}`);
+    const caller = await page.evaluate(() => window.app?.view().activePaneId);
+    const spawn = (place) =>
+      tmuxyCliAsync(['agent', 'spawn', '--agent', 'cmd', '--place', place, '--', 'sleep', '600'], {
+        TMUX_PANE: caller,
+      });
+    const refused = await spawn(`${PLUGIN}.spiral`);
+    expect(refused.code).toBe(3);
+    expect(refused.stderr).toContain('has no layout "spiral"');
+    for (const count of [2, 3]) {
+      const spawned = await spawn(`${PLUGIN}.main-column`);
+      expect(spawned.code).toBe(0);
+      await waitForPaneCount(page, count);
+    }
+    await waitForCondition(
+      page,
+      async () => mainPane(await drawn(page)) === caller,
+      15000,
+      async () => `the caller beside a column of its agents (${JSON.stringify(await drawn(page))})`,
+    );
   }, 120000);
 
   test("a plugin's menu item turns its layout on for the tab → the item is checked and the other greyed out → a new tab has neither → picked again, both are as they were", async () => {
