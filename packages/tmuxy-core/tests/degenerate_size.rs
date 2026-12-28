@@ -174,3 +174,18 @@ fn huge_insert_and_scroll_counts_end_at_the_region() {
     parser.process(b"\x1b[2;1H\x1b[65535L\x1b[1;1H\x1b[65535T");
     assert_eq!(parser.screen().contents(), "");
 }
+
+#[test]
+fn huge_tab_counts_end_at_the_row_edges() {
+    // `CSI 65535 I` and `CSI 65535 Z` go as far as the row's tab stops go,
+    // which is all a count the size of the row would do.
+    let mut parser = vt100::Parser::new(2, 20, 0);
+    parser.process(b"\x1b[1;3H\x1b[65535I");
+    assert_eq!(parser.screen().cursor_position(), (0, 19));
+    parser.process(b"\x1b[65535Z");
+    assert_eq!(parser.screen().cursor_position(), (0, 0));
+    parser.process(b"\x1b[2;1H\x1b[2I");
+    assert_eq!(parser.screen().cursor_position(), (1, 16));
+    parser.process(b"\x1b[1Z");
+    assert_eq!(parser.screen().cursor_position(), (1, 8));
+}

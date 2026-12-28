@@ -60,7 +60,8 @@ and upstream vt100 another, and tmuxy re-emulates tmux's output cell for cell
   REP follows tmux's `INPUT_CSI_REP`: it repeats only a character printed
   right before it (any control, escape, CSI — REP included — or OSC clears
   `last_char`), and no further than the end of the line, so a huge count
-  neither wraps where tmux did not nor costs 65,535 writes.
+  neither wraps where tmux did not nor costs 65,535 writes. CHT and CBT stop
+  counting at the row's tab stops (one per 8 columns), for the same reason.
 
 ## Hyperlinks and text sizes are cell attributes
 
