@@ -189,7 +189,7 @@ describe('the Claude review workflow runs on a trusted comment only', () => {
   it('fences Claude and every QA surface from a script on the default branch', () => {
     expect(workflow).toContain('ref: ${{ github.event.repository.default_branch }}');
     expect(workflow).toContain(
-      'cp bin/ci/claude-sandbox bin/ci/claude-api-proxy.mjs "$RUNNER_TEMP/trusted/"',
+      'cp bin/ci/claude-sandbox bin/ci/claude-api-proxy.mjs bin/ci/agent-output.mjs "$RUNNER_TEMP/trusted/"',
     );
     expect(workflow).toMatch(
       /"\$SANDBOX" setup\n\s+"\$SANDBOX" proxy\n\s+"\$SANDBOX" lock\n\s+"\$SANDBOX" check/,
@@ -247,9 +247,40 @@ describe('the Claude review workflow runs on a trusted comment only', () => {
     expect(sandbox).toContain('"CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"');
   });
 
-  it('withholds a review that carries anything shaped like an Anthropic token', () => {
+  it('withholds a review that carries anything shaped like a token, in the job that publishes it too', () => {
     const publish = read('bin/ci/claude-review-publish');
-    expect(publish).toContain("grep -rqaiE 'sk-ant-[a-z0-9_-]{8}'");
+    expect(publish).toContain('agent-output.mjs" scan "$dir"');
+  });
+});
+
+describe.each([
+  ['.github/workflows/claude-review.yml', 'claude-agent', '/tmp/claude-review'],
+  ['.github/workflows/agy-review.yml', 'agy-agent', '/tmp/agy-ci'],
+  ['.github/workflows/agy-nightly-triage.yml', 'agy-agent', '/tmp/agy-ci'],
+])('%s carries the agent output out of its reach', (file, agent, out) => {
+  const workflow = read(file);
+  const job = workflow.split('\n  publish:\n')[0];
+  const steps = job.split(/\n(?= {6}- )/);
+
+  it('reads it as the agent, from the default branch, never with a privileged copy', () => {
+    expect(job).toContain('bin/ci/agent-output.mjs "$RUNNER_TEMP/trusted/"');
+    expect(job).toContain(`node "$COLLECT" collect ${agent} "$RUNNER_TEMP/`);
+    // A privileged copy FROM the agent's directory follows whatever link it left.
+    expect(job).not.toMatch(new RegExp(`sudo (?:cp|find)(?: -\\S+)* ${out}/`));
+  });
+
+  it('uploads only what a collect step scanned, from a directory it alone wrote', () => {
+    const uploads = steps.flatMap((step, i) => (step.includes('upload-artifact@') ? [i] : []));
+    expect(uploads.length).toBeGreaterThan(0);
+    for (const i of uploads) {
+      const path = /path: (.+)/.exec(steps[i])?.[1];
+      expect(path, steps[i]).toMatch(/^\$\{\{ runner\.temp \}\}\/[a-z-]+$/);
+      const dir = path.split('/').pop();
+      const collects = steps
+        .slice(0, i)
+        .filter((step) => step.includes(`collect ${agent} "$RUNNER_TEMP/${dir}`));
+      expect(collects, `${file}: ${path}`).not.toEqual([]);
+    }
   });
 });
 

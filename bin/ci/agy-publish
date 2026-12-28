@@ -6,8 +6,10 @@
 #   agy-publish review  <dir> <pr-number>
 #
 # Scans every file in <dir> for Google OAuth tokens, Google API keys, OAuth JSON
-# token fields, and Anthropic keys before posting anything. Markdown reports are
-# capped at 60,000 bytes.
+# token fields, and Anthropic keys before posting anything, and posts nothing
+# the fenced job already withheld (bin/ci/agent-output.mjs, which both run).
+# The scan is a last net, not the fence. Markdown reports are capped at 60,000
+# bytes.
 set -euo pipefail
 
 mode="${1:-}"
@@ -19,7 +21,6 @@ dir="${2:-}"
 MAX_REPORT_BYTES=60000
 MAX_GIF_BYTES=$((5 * 1024 * 1024))
 MAX_GIFS=4
-LEAK_REGEX='ya29\.[a-z0-9._-]{16}|1//[a-z0-9._-]{16}|AIza[0-9a-z_-]{20}|"(refresh_token|access_token|id_token)"[[:space:]]*:|sk-ant-[a-z0-9_-]{8}'
 
 abort_nightly() {
   echo "::error::agy-publish: $1" >&2
@@ -34,8 +35,7 @@ abort_review() {
 }
 
 scan_for_leaks() {
-  local target_dir="$1"
-  grep -rqaiE "$LEAK_REGEX" "$target_dir"
+  ! node "$(dirname -- "$0")/agent-output.mjs" scan "$1"
 }
 
 valid_gif() {

@@ -34,7 +34,7 @@ describe('the agy nightly triage workflow fences its OAuth token and network', (
     expect(secretSteps).toEqual(['Fence the agent']);
     expect(triageBody).toContain('ref: ${{ github.event.repository.default_branch }}');
     expect(triageBody).toContain(
-      'cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs "$RUNNER_TEMP/trusted/"',
+      'cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs bin/ci/agent-output.mjs "$RUNNER_TEMP/trusted/"',
     );
     expect(triageBody).toMatch(
       /"\$SANDBOX" setup\n\s+"\$SANDBOX" auth\n\s+"\$SANDBOX" proxy\n\s+"\$SANDBOX" lock\n\s+"\$SANDBOX" check/,
@@ -110,12 +110,8 @@ describe('the agy nightly triage workflow fences its OAuth token and network', (
     expect(publishJob).toContain('persist-credentials: false');
     expect(publishJob).toContain('bin/ci/agy-publish nightly');
 
-    const publish = read('bin/ci/agy-publish');
-    expect(publish).toContain('ya29\\.[a-z0-9._-]{16}');
-    expect(publish).toContain('1//[a-z0-9._-]{16}');
-    expect(publish).toContain('AIza[0-9a-z_-]{20}');
-    expect(publish).toContain('"(refresh_token|access_token|id_token)"[[:space:]]*:');
-    expect(publish).toContain('sk-ant-[a-z0-9_-]{8}');
+    // The shapes themselves: bin/ci/agent-output.test.mjs.
+    expect(read('bin/ci/agy-publish')).toContain('agent-output.mjs" scan "$1"');
   });
 });
 
@@ -154,7 +150,7 @@ describe('the agy review workflow runs on a trusted comment only', () => {
   it('runs Gemini Neon, resolves PR stacks, and boots all live QA surfaces inside the default-branch fence', () => {
     expect(reviewBody).toContain('ref: ${{ github.event.repository.default_branch }}');
     expect(reviewBody).toContain(
-      'cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs "$RUNNER_TEMP/trusted/"',
+      'cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs bin/ci/agent-output.mjs "$RUNNER_TEMP/trusted/"',
     );
     expect(reviewBody).toMatch(
       /"\$SANDBOX" setup\n\s+"\$SANDBOX" auth\n\s+"\$SANDBOX" proxy\n\s+"\$SANDBOX" lock\n\s+"\$SANDBOX" check/,

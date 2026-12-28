@@ -113,9 +113,11 @@ proxy() {
   : "${CLAUDE_REVIEW_TOKEN:?the subscription token}"
   local here
   here="$(dirname "$(realpath "$0")")"
-  # The token goes in on stdin, so no process environment carries it.
+  # The token goes in on stdin, and the variable that brought it here is
+  # dropped, so no process environment carries it for the rest of the job.
   printf '%s' "$CLAUDE_REVIEW_TOKEN" |
-    setsid node "$here/claude-api-proxy.mjs" "$PROXY_PORT" >/tmp/claude-api-proxy.log 2>&1 &
+    env -u CLAUDE_REVIEW_TOKEN setsid node "$here/claude-api-proxy.mjs" "$PROXY_PORT" \
+      >"${CLAUDE_PROXY_LOG:-/tmp/claude-api-proxy.log}" 2>&1 &
   bin_wait "http://127.0.0.1:$PROXY_PORT/healthz"
 }
 
