@@ -97,12 +97,22 @@ describeE2E("Scenario 4h: A stack's fold area", {}, (ctx) => {
     );
 
     // The cards behind the nearest are thinner than a header. A click on the
-    // thinnest, in its middle and then at its right end, where the header has
-    // a button it does not draw, opens that pane and closes none.
+    // furthest, in its middle and then at its right end, where the header has
+    // a button it does not draw, opens that pane and closes none. The furthest
+    // is an end row, so every other row is folded on one side of it: with rows
+    // on both sides only the nearest cards show, and the rest take no click.
+    // The last split is still moving when its boxes first look right.
+    await waitForLayoutSettled(page);
     for (const across of [0.5, 0.985]) {
       const card = await page.evaluate((part) => {
+        const middle = (pane) => {
+          const box = pane.getBoundingClientRect();
+          return box.top + box.height / 2;
+        };
+        const open = middle(document.querySelector('.pane-layout-item.pane-active'));
+        const away = (pane) => Math.abs(middle(pane) - open);
         const el = [...document.querySelectorAll('.pane-layout-item.pane-stack-card')].sort(
-          (a, b) => a.getBoundingClientRect().height - b.getBoundingClientRect().height,
+          (a, b) => away(b) - away(a),
         )[0];
         const r = el.querySelector('.pane-wrapper').getBoundingClientRect();
         return {

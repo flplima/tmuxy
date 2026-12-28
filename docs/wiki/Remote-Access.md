@@ -230,7 +230,7 @@ TMUXY_PASSWORD='pick-a-long-one' tmuxy server --host 0.0.0.0
 
 Open `http://<this machine's LAN address>:9000` from the other device. To use a hostname there, add `--allowed-host <hostname>`.
 
-Basic auth is not encryption. Over plain HTTP, the password travels as base64. Anyone on the same network can read it, and can read your terminal too. A wrong password also costs time: after a few tries the server delays each refusal, up to 30 seconds.
+Basic auth is not encryption. Over plain HTTP, the password travels as base64. Anyone on the same network can read it, and can read your terminal too. Wrong passwords also cost time: after a few, the server refuses every try from that address for a while, up to 30 seconds, even with the right password.
 
 ## What not to do
 
