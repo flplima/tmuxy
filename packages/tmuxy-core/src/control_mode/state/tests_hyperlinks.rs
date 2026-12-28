@@ -10,7 +10,10 @@ fn linked_text(pane: &mut PaneState) -> Vec<(String, String)> {
     for line in sent(pane).content.iter() {
         let mut run: Option<(String, String)> = None;
         for cell in line {
-            let url = cell.style.as_ref().and_then(|s| s.url.clone());
+            let url = cell
+                .style
+                .as_ref()
+                .and_then(|s| s.url.as_deref().map(str::to_string));
             match (url, &mut run) {
                 (Some(u), Some((cur, text))) if *cur == u => text.push_str(&cell.char),
                 (Some(u), _) => {
@@ -335,6 +338,40 @@ fn an_oversized_url_opens_no_link() {
     pane.process_output(&osc8(&url, "text"));
     assert!(linked_text(&mut pane).is_empty());
     assert_eq!(sent_text(&mut pane), "text");
+}
+
+#[test]
+fn a_url_is_honoured_up_to_two_kib() {
+    // A cell is copied out with its link's URL, so the cap is what a
+    // screenful of linked text can cost; VTE and kitty stop at 2 KiB too.
+    let base = "https://example.com/";
+    let longest = base.to_string() + &"a".repeat(2048 - base.len());
+    let mut pane = PaneState::new(pid("%1"), 40, 6);
+    pane.process_output(&osc8(&longest, "ok"));
+    assert_eq!(
+        linked_text(&mut pane),
+        vec![(longest.clone(), "ok".to_string())]
+    );
+
+    let mut pane = PaneState::new(pid("%1"), 40, 6);
+    pane.process_output(&osc8(&(longest + "a"), "no"));
+    assert!(linked_text(&mut pane).is_empty());
+    assert_eq!(sent_text(&mut pane), "no");
+}
+
+#[test]
+fn every_cell_under_a_link_shares_one_copy_of_its_url() {
+    let url = "https://example.com/".to_string() + &"a".repeat(1000);
+    let mut pane = PaneState::new(pid("%1"), 80, 6);
+    let label = "x".repeat(80);
+    pane.process_output(&osc8(&url, &label));
+    let content = sent(&mut pane).content;
+    let urls: Vec<_> = content[0]
+        .iter()
+        .filter_map(|cell| cell.style.as_ref()?.url.clone())
+        .collect();
+    assert_eq!(urls.len(), 80);
+    assert!(urls.iter().all(|u| std::sync::Arc::ptr_eq(u, &urls[0])));
 }
 
 #[test]

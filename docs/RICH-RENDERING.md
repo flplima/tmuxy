@@ -25,7 +25,7 @@ link moves, reflows, scrolls and is overwritten with its text: an application
 that repaints in place (Claude Code, vim, htop) leaves no link on the text it
 redrew, and an erase paints none. The URLs live in a per-screen table that,
 as tmux's does, forgets the oldest past 5000 links (or 1 MiB of URLs), so a
-cell under a forgotten link reads as plain text. A colour reset (`SGR 0`)
+cell under a forgotten link reads as plain text. A URL over 2 KiB opens none. A colour reset (`SGR 0`)
 does not close a link. A capture refresh, which follows every resize, reads
 the capture through the same terminal, and `capture-pane -e` writes the
 screen's OSC 8 links (tmux 3.4 and later), so a link survives the refill even

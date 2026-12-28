@@ -206,9 +206,11 @@ pub struct CellStyle {
     #[serde(skip_serializing_if = "is_false")]
     #[serde(default)]
     pub inverse: bool,
-    /// OSC 8 hyperlink URL.
+    /// OSC 8 hyperlink URL: the screen's one copy, shared by every cell
+    /// written under the link, so a screenful of linked text holds the URL
+    /// once rather than once per cell.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub url: Option<String>,
+    pub url: Option<std::sync::Arc<str>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     pub size: Option<CellSize>,
@@ -365,7 +367,7 @@ pub fn extract_cells_from_screen(screen: &vt100::Screen) -> PaneContent {
             }
 
             let style = CellStyle {
-                url: screen.hyperlink(cell).map(str::to_string),
+                url: screen.hyperlink_shared(cell).cloned(),
                 size,
                 ..CellStyle::of_sgr(cell)
             };

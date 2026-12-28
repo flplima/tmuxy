@@ -79,8 +79,11 @@ them, so they move, reflow, scroll and get overwritten with their text.
   grow and the oldest link is forgotten past `MAX_HYPERLINKS` (5000, tmux's
   number) or `MAX_HYPERLINK_BYTES` (1 MiB of URLs); a cell under a forgotten
   link reads as having none, never someone else's. A URL longer than
-  `MAX_HYPERLINK_URL_BYTES` (8 KiB) opens no link. Reopening the newest link
-  (an application repainting a frame) reuses its entry.
+  `MAX_HYPERLINK_URL_BYTES` (2 KiB, VTE's and kitty's cap) opens no link.
+  Each URL is an `Arc<str>`, and `Screen::hyperlink_shared` hands it out, so
+  a reader that copies cells out holds one URL per link, not one per cell.
+  Reopening the newest link (an application repainting a frame) reuses its
+  entry.
 - **`screen.rs`**: a pen beside the SGR attributes, `pen_link` and `pen_size`,
   that `SGR 0` and DECSC/DECRC leave alone (`ls --hyperlink --color` resets
   its colours inside a link). Only a drawn character and its wide
