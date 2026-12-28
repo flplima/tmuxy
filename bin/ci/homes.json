@@ -380,6 +380,7 @@
         "packages/tmuxy-core/src/process.rs",
         "packages/tmuxy-core/src/safe_git.rs",
         "packages/tmuxy-core/src/session.rs",
+        "packages/tmuxy-core/src/session/command.rs",
         "packages/tmuxy-core/src/session_snapshot/autosave.rs",
         "packages/tmuxy-server/src/dev.rs",
         "packages/tmuxy-server/src/server/lifecycle.rs",

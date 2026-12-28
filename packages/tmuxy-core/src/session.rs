@@ -5,6 +5,7 @@ use crate::error::TmuxError;
 
 mod assets;
 mod check;
+mod command;
 mod config;
 mod doctor;
 pub mod keymap;
@@ -15,6 +16,7 @@ mod state;
 
 pub use assets::*;
 pub use check::*;
+pub use command::{remote_word, TmuxCommand};
 pub use config::*;
 pub use doctor::*;
 pub use launcher::*;
@@ -199,14 +201,11 @@ pub fn tmux_argv(pty: bool) -> Vec<String> {
 
 /// A tmux `Command` for one-off reads and writes (no remote tty).
 ///
-/// Nothing a client sends may be appended to this: over ssh the trailing
-/// arguments are joined into one remote shell command line. A client's
-/// command rides the control-mode connection instead.
-pub fn tmux_command() -> Command {
-    let argv = tmux_argv(false);
-    let mut cmd = crate::process::command(&argv[0]);
-    cmd.args(&argv[1..]);
-    cmd
+/// A word added to it reaches tmux whole, over ssh too ([`TmuxCommand`]).
+/// A client's command still never goes here: it rides the control-mode
+/// connection.
+pub fn tmux_command() -> TmuxCommand {
+    TmuxCommand::new(&tmux_argv(false), ssh_target().is_some())
 }
 
 /// The argv to run a fixed command on the remote machine over an ssh target
@@ -534,6 +533,8 @@ mod tests;
 
 #[cfg(test)]
 mod tests_check;
+#[cfg(test)]
+mod tests_command;
 #[cfg(test)]
 mod tests_doctor;
 #[cfg(test)]
