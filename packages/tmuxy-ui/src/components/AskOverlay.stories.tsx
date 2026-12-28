@@ -31,6 +31,7 @@ const meta: Meta<typeof FixtureApp> = {
 export default meta;
 type Story = StoryObj<typeof FixtureApp>;
 
+/** The question on `paneId`, once it can be read and takes keys: a send's ignores Enter and digits at first. */
 async function waitForOverlay(paneId: string): Promise<HTMLElement> {
   return waitFor(
     () => {
@@ -40,6 +41,7 @@ async function waitForOverlay(paneId: string): Promise<HTMLElement> {
       // In the DOM is not on screen: a pane collapsed to a single row would
       // hold an overlay nobody can read or click.
       if (box.width < 40 || box.height < 20) throw new Error(`overlay on ${paneId} is not visible`);
+      if (el.dataset.askArmed !== 'true') throw new Error(`overlay on ${paneId} takes no keys yet`);
       return el;
     },
     { timeout: 8000, interval: 100 },
