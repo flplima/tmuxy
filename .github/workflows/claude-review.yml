@@ -69,15 +69,22 @@ jobs:
             echo "::error::#$ROOT_PR is not open (merged or closed): there is nothing to review"
             exit 1
           fi
-          root_json="$(gh pr view "$ROOT_PR" --json number,title,headRefName,headRefOid,baseRefName,url,author,isDraft)"
-          open_prs="$(gh pr list --state open --limit 200 --json number,title,headRefName,headRefOid,baseRefName,url,author,isDraft)"
+          root_json="$(gh pr view "$ROOT_PR" --json number,title,headRefName,headRefOid,baseRefName,url,author,isDraft,isCrossRepository)"
+          open_prs="$(gh pr list --state open --limit 200 --json number,title,headRefName,headRefOid,baseRefName,url,author,isDraft,isCrossRepository)"
 
           node - "$ROOT_PR" "$root_json" "$open_prs" <<'EOF'
           const fs = require('node:fs');
           const [, , rootNumStr, rootRaw, openRaw] = process.argv;
           const rootPr = JSON.parse(rootRaw);
-          const openPrs = JSON.parse(openRaw);
+          // A fork names its own branch, and that branch is not on origin: only
+          // this repository's pull requests make a stack.
+          if (rootPr.isCrossRepository) {
+            console.error(`::error::#${rootPr.number} comes from a fork: its branch is not on origin, so there is no stack to check out`);
+            process.exit(1);
+          }
+          const openPrs = JSON.parse(openRaw).filter((p) => !p.isCrossRepository);
 
+          const out = process.env.PR_STACK_DIR || '/tmp';
           const byNumber = new Map(openPrs.map((p) => [p.number, p]));
           byNumber.set(rootPr.number, rootPr);
 
@@ -99,6 +106,15 @@ jobs:
 
           const bottom = chain[0];
           const top = chain[chain.length - 1];
+
+          // The names go into a file the next lines and later steps read.
+          const SAFE_REF = /^[A-Za-z0-9._/+-]+$/;
+          for (const ref of [top.headRefName, bottom.baseRefName]) {
+            if (!SAFE_REF.test(ref)) {
+              console.error(`::error::branch name ${JSON.stringify(ref)} holds a character outside ${SAFE_REF}`);
+              process.exit(1);
+            }
+          }
 
           const lines = [
             '# PR Stack Context',
@@ -126,7 +142,7 @@ jobs:
             );
           });
 
-          fs.writeFileSync('/tmp/pr-stack.md', lines.join('\n'), 'utf8');
+          fs.writeFileSync(`${out}/pr-stack.md`, lines.join('\n'), 'utf8');
 
           const envLines = [
             `ROOT_PR=${rootPr.number}`,
@@ -137,13 +153,13 @@ jobs:
             `STACK_COUNT=${chain.length}`,
           ];
           const envText = `${envLines.join('\n')}\n`;
-          fs.writeFileSync('/tmp/pr-stack.env', envText, 'utf8');
+          fs.writeFileSync(`${out}/pr-stack.env`, envText, 'utf8');
           fs.appendFileSync(process.env.GITHUB_ENV, envText, 'utf8');
           EOF
 
           cat /tmp/pr-stack.md
-          # shellcheck disable=SC1091
-          source /tmp/pr-stack.env
+          # Read as text, never sourced: a branch name is not shell.
+          TOP_HEAD_REF="$(sed -n 's/^TOP_HEAD_REF=//p' /tmp/pr-stack.env)"
           echo "root_pr=$ROOT_PR" >> "$GITHUB_OUTPUT"
           git checkout -B "$TOP_HEAD_REF" "origin/$TOP_HEAD_REF"
 
