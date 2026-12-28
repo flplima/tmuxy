@@ -8,7 +8,8 @@ name: agy review
 # AGY_OAUTH_TOKEN_B64 and never runs the pull request's code, scans the output
 # for credential shapes and posts the review and its GIFs (bin/ci/agy-publish).
 # Whoever triggers it vouches for the PR's code, whose build runs before the
-# fence goes up.
+# fence goes up. The QA surfaces start where agy's OAuth token is hidden
+# (`agy-sandbox qa`).
 on:
   issue_comment:
     types: [created]
@@ -211,27 +212,29 @@ jobs:
           set -euo pipefail
           cd "$QA_ROOT"
 
+          # Every surface starts through `qa`: the agent's uid, in a namespace
+          # that hides its home, so neither a pane's shell nor a page the
+          # browser opens can read the OAuth token there.
           # 1. tmuxy-server on :9000 with action trace; its tmux shells are the agent's
-          "$SANDBOX" run env RUST_LOG='info,tmuxy_server::sse=debug' TMUXY_TRACE_LEVEL=labeled \
+          "$SANDBOX" qa env RUST_LOG='info,tmuxy_server::sse=debug' TMUXY_TRACE_LEVEL=labeled \
             ./target/debug/tmuxy-server --port 9000 --no-auth --trace /tmp/tmuxy-qa-trace.ndjson \
             2>/tmp/tmuxy-server.log &
           bin/ci/wait-for-server http://localhost:9000
 
           # 2. Storybook on :6006
           mkdir -p packages/tmuxy-ui/v86-assets packages/tmuxy-wasm/pkg
-          "$SANDBOX" run npm run storybook -w tmuxy-ui -- --ci --quiet 2>/tmp/storybook.log &
+          "$SANDBOX" qa npm run storybook -w tmuxy-ui -- --ci --quiet 2>/tmp/storybook.log &
           bin/ci/wait-for-server http://localhost:6006/index.json 180000
 
           # 3. tauri-driver on :4444 + Tauri debug binary on Xvfb :99
-          "$SANDBOX" run tauri-driver --port 4444 2>/tmp/tauri-driver.log &
+          "$SANDBOX" qa tauri-driver --port 4444 2>/tmp/tauri-driver.log &
           bin/ci/wait-for-server http://localhost:4444/status
-          "$SANDBOX" run ./target/debug/tmuxy 2>/tmp/tauri-app.log &
+          "$SANDBOX" qa ./target/debug/tmuxy 2>/tmp/tauri-app.log &
 
           # 4. The browser sessions, started here so their daemon outlives each of
           #    agy's commands: every command runs in its own terminal sandbox,
           #    which takes a daemon it started down with it.
-          "$SANDBOX" run agent-browser --session qa-web open http://localhost:9000
-          "$SANDBOX" run agent-browser --session qa-sb open http://localhost:6006
+          "$SANDBOX" browsers qa-web=http://localhost:9000 qa-sb=http://localhost:6006
 
       - name: Run agy review (Gemini Neon)
         env:

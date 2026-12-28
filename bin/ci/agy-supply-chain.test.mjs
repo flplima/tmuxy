@@ -160,15 +160,16 @@ describe('the agy review workflow runs on a trusted comment only', () => {
     expect(reviewBody).toContain('/tmp/pr-stack.md');
     expect(reviewBody).toContain('--trace /tmp/tmuxy-qa-trace.ndjson');
     for (const launch of [
-      '"$SANDBOX" run env RUST_LOG=',
-      '"$SANDBOX" run npm run storybook',
-      '"$SANDBOX" run tauri-driver',
-      '"$SANDBOX" run ./target/debug/tmuxy 2>',
-      '"$SANDBOX" run agent-browser --session qa-web',
-      '"$SANDBOX" run agent-browser --session qa-sb',
+      '"$SANDBOX" qa env RUST_LOG=',
+      '"$SANDBOX" qa npm run storybook',
+      '"$SANDBOX" qa tauri-driver',
+      '"$SANDBOX" qa ./target/debug/tmuxy 2>',
+      '"$SANDBOX" browsers qa-web=http://localhost:9000 qa-sb=http://localhost:6006',
     ]) {
       expect(reviewBody).toContain(launch);
     }
+    // A surface the agent drives never starts where it could read the token.
+    expect(reviewBody).not.toContain('"$SANDBOX" run ');
     expect(reviewBody).not.toMatch(
       /^\s+(?:\.\/target\/debug\/tmuxy 2>|tauri-driver --port|npm run storybook|agent-browser --session)/m,
     );
