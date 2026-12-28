@@ -1,0 +1,288 @@
+name: agy nightly triage
+
+# Automated root-cause triage for scheduled nightly failures on main.
+#
+# Runs Antigravity CLI (`agy`) as `agy-agent`, fenced to loopback with port 53
+# blocked (bin/ci/agy-sandbox) behind a port-443 CONNECT allowlist proxy
+# (bin/ci/agy-connect-proxy.mjs). On workflow_run, it runs only when the
+# nightly's own ci-nightly tracking issue is open, so one-off flakes that the
+# nightly ledger filtered out never spend quota. A separate job without the
+# OAuth secret scans the report for credential shapes and comments on the
+# tracking issue (bin/ci/agy-publish).
+
+on:
+  workflow_run:
+    workflows:
+      - nightly tmux matrix
+      - nightly v86 sweep
+      - nightly fuzz
+      - nightly perf
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Workflow run ID to triage'
+        required: true
+        type: string
+      workflow_name:
+        description: 'Nightly workflow that produced the run'
+        required: true
+        type: choice
+        options:
+          - nightly tmux matrix
+          - nightly v86 sweep
+          - nightly fuzz
+          - nightly perf
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agy-nightly-triage-${{ inputs.workflow_name || github.event.workflow_run.name }}-${{ inputs.run_id || github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    name: agy nightly triage
+    runs-on: ubuntu-26.04
+    timeout-minutes: 35
+    if: >-
+      (github.event_name == 'workflow_dispatch' && contains(fromJSON('["flplima", "laika-assistant"]'), github.actor)) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'schedule')
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+    outputs:
+      should_publish: ${{ steps.gate.outputs.should_publish }}
+      issue_title: ${{ steps.gate.outputs.issue_title }}
+      target_run_url: ${{ steps.gate.outputs.target_run_url }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 50
+
+      - name: Stage trusted fence scripts from default branch
+        run: |
+          mkdir -p "$RUNNER_TEMP/trusted"
+          cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs "$RUNNER_TEMP/trusted/"
+          chmod +x "$RUNNER_TEMP/trusted/agy-sandbox" "$RUNNER_TEMP/trusted/agy-connect-proxy.mjs"
+          echo "SANDBOX=$RUNNER_TEMP/trusted/agy-sandbox" >> "$GITHUB_ENV"
+
+      - name: Resolve target run and tracking issue
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET_RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+          TARGET_WORKFLOW: ${{ inputs.workflow_name || github.event.workflow_run.name }}
+        run: |
+          set -euo pipefail
+
+          if ! [[ "$TARGET_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid run_id: $TARGET_RUN_ID"
+            exit 1
+          fi
+
+          has_tracking_issue=true
+          case "$TARGET_WORKFLOW" in
+            'nightly tmux matrix')
+              ISSUE_TITLE='Nightly tmux version matrix is failing'
+              ;;
+            'nightly v86 sweep')
+              ISSUE_TITLE='Nightly v86 sweep is failing'
+              ;;
+            'nightly fuzz')
+              ISSUE_TITLE='Nightly parser fuzzing is failing'
+              ;;
+            'nightly perf')
+              ISSUE_TITLE='Nightly performance budgets are failing'
+              has_tracking_issue=false
+              ;;
+            *)
+              echo "::error::Unsupported workflow_name: $TARGET_WORKFLOW"
+              exit 1
+              ;;
+          esac
+
+          TARGET_RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${TARGET_RUN_ID}"
+
+          open_issue="$(
+            TITLE="$ISSUE_TITLE" gh issue list \
+              --repo "$GITHUB_REPOSITORY" \
+              --state open \
+              --label ci-nightly \
+              --search "$ISSUE_TITLE in:title" \
+              --json number,title \
+              --jq 'map(select(.title == env.TITLE)) | .[0].number // empty'
+          )"
+
+          if [ -n "$open_issue" ]; then
+            issue_open=true
+          else
+            issue_open=false
+          fi
+
+          if [ "$EVENT_NAME" = "workflow_run" ] && [ "$has_tracking_issue" = "true" ] && [ "$issue_open" != "true" ]; then
+            echo "::notice::No open ci-nightly issue titled \"$ISSUE_TITLE\"; skipping triage."
+            should_run=false
+            should_publish=false
+          else
+            should_run=true
+            should_publish=true
+          fi
+
+          {
+            echo "TARGET_RUN_ID=$TARGET_RUN_ID"
+            echo "TARGET_WORKFLOW=$TARGET_WORKFLOW"
+            echo "TARGET_RUN_URL=$TARGET_RUN_URL"
+            echo "ISSUE_TITLE=$ISSUE_TITLE"
+          } >> "$GITHUB_ENV"
+
+          {
+            echo "should_run=$should_run"
+            echo "should_publish=$should_publish"
+            echo "issue_title=$ISSUE_TITLE"
+            echo "target_run_url=$TARGET_RUN_URL"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Download failed run logs and artifacts
+        if: steps.gate.outputs.should_run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/agy-triage-in/artifacts
+
+          gh run view "$TARGET_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json databaseId,name,headSha,headBranch,conclusion,event,createdAt,url,jobs \
+            > /tmp/agy-triage-in/run-metadata.json
+
+          gh run view "$TARGET_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --log-failed 2>&1 | tail -c 204800 > /tmp/agy-triage-in/failed-jobs.log || true
+
+          gh run download "$TARGET_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --dir /tmp/agy-triage-in/artifacts 2>/tmp/agy-triage-in/artifact-download.log || true
+
+      - name: Fence the agent
+        if: steps.gate.outputs.should_run == 'true'
+        env:
+          AGY_OAUTH_TOKEN_B64: ${{ secrets.AGY_OAUTH_TOKEN_B64 }}
+        run: |
+          "$SANDBOX" setup
+          "$SANDBOX" auth
+          "$SANDBOX" proxy
+          "$SANDBOX" lock
+          "$SANDBOX" check
+
+      - name: Stage triage inputs for the fenced agent
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          sudo cp -R /tmp/agy-triage-in/. /tmp/agy-ci/artifacts/
+          sudo chown -R agy-agent:agy-agent /tmp/agy-ci/artifacts
+          sudo chmod -R u+rwX,go-rwx /tmp/agy-ci/artifacts
+          rm -rf /tmp/agy-triage-in
+
+      - name: Run agy nightly triage
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          set -euo pipefail
+          cd "$QA_ROOT"
+
+          PROMPT="$(cat <<EOF
+          You are triaging a failed scheduled nightly CI run on main for flplima/tmuxy.
+
+          Target workflow: ${TARGET_WORKFLOW}
+          Failed run ID: ${TARGET_RUN_ID}
+          Failed run URL: ${TARGET_RUN_URL}
+          Tracking issue title: ${ISSUE_TITLE}
+
+          Environment constraints:
+          - You are running in an air-gapped CI sandbox with no external internet, no GitHub CLI access, and no package registry access. Do not attempt network downloads or external builds that fetch dependencies.
+          - All evidence from the failed run is staged locally in /tmp/agy-ci/artifacts:
+            - /tmp/agy-ci/artifacts/run-metadata.json (run metadata, headSha, and per-job status)
+            - /tmp/agy-ci/artifacts/failed-jobs.log (tail of failed job logs, up to 200 KB)
+            - /tmp/agy-ci/artifacts/artifacts/ (any uploaded run artifacts: perf reports, traces, screenshots, fuzz regressions, verdicts)
+
+          Instructions:
+          1. Inspect /tmp/agy-ci/artifacts/run-metadata.json, /tmp/agy-ci/artifacts/failed-jobs.log, and everything under /tmp/agy-ci/artifacts/artifacts/.
+          2. Cross-reference recent repository history (git log -n 30 --oneline, git show <sha> on candidate commits) and read docs/CI-TRIAGE.md, docs/INVARIANTS.md, and docs/NIGHTLY-SWEEP.md.
+          3. Determine:
+             - Which job(s), test(s), story IDs, perf ratios, or fuzz targets failed and the exact symptom.
+             - Root cause hypothesis grounded in the source files and relevant invariants in docs/INVARIANTS.md.
+             - Most likely offending commit(s) from git log (SHA + subject), or why recent commits look unrelated (e.g. runner contention or upstream tmux HEAD drift).
+             - Exact local reproduction command from docs/CI-TRIAGE.md.
+             - Concrete fix proposal naming the files, functions, and test layer to update.
+          4. Write your complete Markdown triage report to /tmp/agy-ci/triage.md (keep it concise, well-structured, and strictly under 50,000 bytes).
+          5. If Target workflow is "nightly fuzz" and you identify a clean, self-contained parser fix, also write a unified diff patch to /tmp/agy-ci/fuzz.patch (and leave the git working tree clean afterwards).
+          EOF
+          )"
+
+          "$SANDBOX" agy \
+            --model gemini-4-neon-medium \
+            --print-timeout 25m \
+            --output-format json \
+            --dangerously-skip-permissions \
+            -p "$PROMPT" >/tmp/agy-run-result.json
+
+      - name: Stop the sandbox
+        if: always()
+        run: |
+          "${SANDBOX:-true}" stop
+
+      - name: Collect triage output
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/triage"
+          if ! sudo test -s /tmp/agy-ci/triage.md; then
+            echo "::error::agy did not write a non-empty /tmp/agy-ci/triage.md"
+            exit 1
+          fi
+          sudo cp /tmp/agy-ci/triage.md "$RUNNER_TEMP/triage/triage.md"
+          if sudo test -s /tmp/agy-ci/fuzz.patch; then
+            sudo cp /tmp/agy-ci/fuzz.patch "$RUNNER_TEMP/triage/fuzz.patch"
+          fi
+          sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/triage"
+
+      - name: Upload triage output
+        if: steps.gate.outputs.should_run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: agy-triage-output-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/triage
+          retention-days: 14
+          if-no-files-found: error
+
+  publish:
+    name: agy nightly triage / publish
+    needs: triage
+    if: needs.triage.outputs.should_publish == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: agy-triage-output-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/triage
+
+      - name: Post triage comment on the open nightly issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_TITLE: ${{ needs.triage.outputs.issue_title }}
+          TARGET_RUN_URL: ${{ needs.triage.outputs.target_run_url }}
+        run: bin/ci/agy-publish nightly "$RUNNER_TEMP/triage" "$ISSUE_TITLE" "$TARGET_RUN_URL"

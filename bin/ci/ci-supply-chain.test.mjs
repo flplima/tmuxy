@@ -250,3 +250,109 @@ describe('the Claude review workflow runs on a trusted comment only', () => {
     expect(publish).toContain("grep -rqaiE 'sk-ant-[a-z0-9_-]{8}'");
   });
 });
+
+describe('the agy nightly triage workflow fences its OAuth token and network', () => {
+  const workflow = read('.github/workflows/agy-nightly-triage.yml');
+  const [triageJob, publishJob] = workflow.split('\n  publish:\n');
+  const triageBody = triageJob.slice(triageJob.indexOf('\n  triage:\n'));
+  const [triageHeader, ...triageSteps] = triageBody.split(/\n(?= {6}- )/);
+  const stepName = (step) => /name: (.+)/.exec(step)?.[1] ?? step.split('\n')[0].trim();
+
+  it('triggers only on failed scheduled nightly runs on main or trusted manual dispatch', () => {
+    expect(workflow).toMatch(/^permissions:\n\s+contents: read$/m);
+    expect(workflow).not.toMatch(/^ {2}pull_request:/m);
+    expect(workflow).not.toMatch(/^ {2}pull_request_target:/m);
+    expect(workflow).not.toMatch(/^ {2}issue_comment:/m);
+    expect(workflow).toMatch(/workflow_run:[\s\S]*?branches:\s*\[main\]/);
+    expect(workflow).toContain(
+      `(github.event_name == 'workflow_dispatch' && contains(fromJSON('["flplima", "laika-assistant"]'), github.actor))`,
+    );
+    expect(workflow).toContain("github.event.workflow_run.conclusion == 'failure'");
+    expect(workflow).toContain("github.event.workflow_run.head_branch == 'main'");
+    expect(workflow).toContain("github.event.workflow_run.event == 'schedule'");
+  });
+
+  it('passes AGY_OAUTH_TOKEN_B64 exclusively to the Fence the agent step', () => {
+    expect(workflow.match(/secrets\.AGY_OAUTH_TOKEN_B64/g)).toHaveLength(1);
+    expect(triageHeader).not.toContain('AGY_OAUTH_TOKEN_B64');
+    const secretSteps = triageSteps.filter((s) => s.includes('AGY_OAUTH_TOKEN_B64')).map(stepName);
+    expect(secretSteps).toEqual(['Fence the agent']);
+    expect(triageBody).toContain('ref: ${{ github.event.repository.default_branch }}');
+    expect(triageBody).toContain(
+      'cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs "$RUNNER_TEMP/trusted/"',
+    );
+    expect(triageBody).toMatch(
+      /"\$SANDBOX" setup\n\s+"\$SANDBOX" auth\n\s+"\$SANDBOX" proxy\n\s+"\$SANDBOX" lock\n\s+"\$SANDBOX" check/,
+    );
+    const stopIdx = triageSteps.findIndex((s) => stepName(s) === 'Stop the sandbox');
+    const runIdx = triageSteps.findIndex((s) => stepName(s) === 'Run agy nightly triage');
+    expect(stopIdx).toBeGreaterThan(runIdx);
+    expect(triageSteps[stopIdx]).toMatch(/if: always\(\)/);
+    expect(triageSteps[stopIdx]).toContain('"${SANDBOX:-true}" stop');
+  });
+
+  it('locks agy to monthly quota, a pinned SHA-512 binary, loopback iptables, and the CONNECT allowlist', () => {
+    const sandbox = read('bin/ci/agy-sandbox');
+    expect(sandbox).toContain('"useG1Credits": false');
+    expect(sandbox).toContain('"enableTerminalSandbox": true');
+    expect(sandbox).toContain('"disableSlashCommands": true');
+    expect(sandbox).toContain('"read_file(/home/agy-agent/.gemini/**)"');
+    expect(sandbox).toContain('"write_file(/home/agy-agent/.gemini/**)"');
+    expect(sandbox).toContain('"read_file(/proc/**)"');
+    expect(sandbox).toContain('"read_file(/etc/agy-ci/**)"');
+    expect(sandbox).toContain('"command(sudo)"');
+    expect(sandbox).toContain('"command(docker)"');
+    expect(sandbox).toContain('"read_url(*)"');
+
+    expect(sandbox).toMatch(/^AGY_VERSION=1\.6\.4$/m);
+    expect(sandbox).toMatch(/^AGY_SHA512=[0-9a-f]{128}$/m);
+    expect(sandbox).toContain('sha512sum "$tarball"');
+
+    expect(sandbox).toContain('--uid-owner "$uid" -j AGY_AGENT');
+    expect(sandbox).toContain('-p udp --dport 53 -j REJECT');
+    expect(sandbox).toContain('-p tcp --dport 53 -j REJECT');
+    expect(sandbox).toMatch(/-A AGY_AGENT -o lo -j ACCEPT\n\s+sudo "\$fw" -A AGY_AGENT -j REJECT/);
+    expect(sandbox).not.toMatch(/--preserve-env=[^\n]*TOKEN/);
+    expect(sandbox).toContain('--no-server');
+    expect(sandbox).toContain('--sandbox');
+    expect(sandbox).toContain('--settings /etc/agy-ci/settings.json');
+    expect(sandbox).toContain(
+      'sudo rm -f "$AGENT_HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified"',
+    );
+
+    for (const fence of [
+      'no web',
+      'no direct Google API',
+      'no GitHub',
+      'no GitHub via proxy',
+      'no arbitrary host via proxy',
+      'no DNS',
+      'no sudo',
+      'no docker',
+    ]) {
+      expect(sandbox).toContain(`assert_blocked "${fence}"`);
+    }
+
+    const proxy = read('bin/ci/agy-connect-proxy.mjs');
+    expect(proxy).toContain("server.listen(port, '127.0.0.1'");
+    expect(proxy).toContain('port === 443 && ALLOWED_HOSTS.has(target.host)');
+  });
+
+  it('publishes from a separate job without the OAuth secret and scans for Google and Anthropic tokens', () => {
+    expect(triageBody).toMatch(
+      /permissions:\n\s+contents: read\n\s+actions: read\n\s+issues: read\n/,
+    );
+    expect(publishJob).toBeDefined();
+    expect(publishJob).not.toContain('AGY_OAUTH_TOKEN_B64');
+    expect(publishJob).toMatch(/permissions:\n\s+contents: read\n\s+issues: write\n/);
+    expect(publishJob).toContain('persist-credentials: false');
+    expect(publishJob).toContain('bin/ci/agy-publish nightly');
+
+    const publish = read('bin/ci/agy-publish');
+    expect(publish).toContain('ya29\\.[a-z0-9._-]{16}');
+    expect(publish).toContain('1//[a-z0-9._-]{16}');
+    expect(publish).toContain('AIza[0-9a-z_-]{20}');
+    expect(publish).toContain('"(refresh_token|access_token|id_token)"[[:space:]]*:');
+    expect(publish).toContain('sk-ant-[a-z0-9_-]{8}');
+  });
+});

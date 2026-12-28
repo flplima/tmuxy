@@ -1,0 +1,309 @@
+#!/usr/bin/env bash
+# Security fence for Antigravity CLI (`agy`) jobs in GitHub Actions.
+#
+# Runs `agy` (and any local QA processes launched via `run`) under a dedicated
+# unprivileged account (`agy-agent`) with no sudo, no docker, and iptables rules
+# restricting egress to loopback with port 53 blocked. Outbound TLS from `agy`
+# traverses `bin/ci/agy-connect-proxy.mjs` on 127.0.0.1, which runs as the
+# runner account and only tunnels port 443 to the allowlisted Google API hosts.
+#
+# Subcommands:
+#   agy-sandbox setup          provision user, mounts, pinned agy binary, root settings
+#   agy-sandbox auth           write base64 OAuth token into 0600 agent-owned file
+#   agy-sandbox proxy          launch loopback CONNECT allowlist proxy as runner
+#   agy-sandbox lock           apply uid-scoped iptables + ip6tables loopback fence
+#   agy-sandbox check          verify every network, privilege, proc, and auth fence
+#   agy-sandbox run <cmd...>   execute command as agy-agent with scrubbed environment
+#   agy-sandbox agy <args...>  execute agy through loopback proxy with enforced settings
+#   agy-sandbox stop           terminate agy-agent processes and remove OAuth token
+set -euo pipefail
+
+AGENT=agy-agent
+AGENT_HOME=/home/$AGENT
+OUT=/tmp/agy-ci
+QA_ROOT=/srv/qa/tmuxy
+QA_CHROME_DIR=/opt/qa-chrome
+PROXY_PORT=47512
+AGY_VERSION=1.6.4
+AGY_URL=https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/linux-x64/cli_linux_x64.tar.gz
+AGY_SHA512=ec5844c3130cd78b9ccdb10ec9bf6f6ec960933b4cc3efe7c23c6a80b4635591d2a4b3cc9d8e25c5afe0b60adddca3452cbea67112bade42f09240ad5e1d3272
+
+fail() {
+  echo "::error::agy-sandbox: $*" >&2
+  exit 1
+}
+
+build_agent_path() {
+  local node_bin_dir
+  node_bin_dir="$(dirname -- "$(command -v node)")"
+  printf '%s:%s:/usr/local/bin:/usr/bin:/bin\n' "$AGENT_HOME/.local/bin" "$node_bin_dir"
+}
+
+cmd_setup() {
+  : "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE must be set}"
+  sudo apt-get update -qq >/dev/null
+  sudo apt-get install -y --no-install-recommends bubblewrap socat acl ffmpeg >/dev/null
+
+  if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+    sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0
+  fi
+
+  if ! id -u "$AGENT" >/dev/null 2>&1; then
+    sudo useradd -m -s /bin/bash "$AGENT"
+  fi
+
+  local traverse_dir
+  for traverse_dir in "$HOME" "$HOME/work"; do
+    if [ -d "$traverse_dir" ]; then
+      sudo setfacl -m "u:$AGENT:x" "$traverse_dir"
+    fi
+  done
+
+  local nm_dir cache_sub
+  for nm_dir in "$GITHUB_WORKSPACE/node_modules" "$GITHUB_WORKSPACE/packages/tmuxy-ui/node_modules"; do
+    [ -d "$nm_dir" ] || continue
+    for cache_sub in .cache .vite .vite-temp; do
+      mkdir -p "$nm_dir/$cache_sub"
+      sudo setfacl -R -m "u:$AGENT:rwX" -m "d:u:$AGENT:rwX" "$nm_dir/$cache_sub"
+    done
+  done
+
+  sudo install -d -m 0755 "$QA_ROOT"
+  if ! mountpoint -q "$QA_ROOT"; then
+    sudo mount --bind "$GITHUB_WORKSPACE" "$QA_ROOT"
+  fi
+  if [ -n "${GITHUB_ENV:-}" ]; then
+    echo "QA_ROOT=$QA_ROOT" >>"$GITHUB_ENV"
+  fi
+
+  if [ -e "$QA_ROOT/packages/tmuxy-cli/bin/tmuxy-cli" ]; then
+    sudo ln -sf "$QA_ROOT/packages/tmuxy-cli/bin/tmuxy-cli" /usr/local/bin/tmuxy
+  fi
+
+  if [ -n "${PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:-}" ] && [ -e "$PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH" ]; then
+    sudo rm -rf "$QA_CHROME_DIR"
+    sudo cp -a "$(dirname -- "$PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH")" "$QA_CHROME_DIR"
+    sudo chmod -R a+rX "$QA_CHROME_DIR"
+  fi
+
+  local td_path
+  td_path="$(command -v tauri-driver || true)"
+  if [ -n "$td_path" ]; then
+    sudo install -m 0755 "$td_path" /usr/local/bin/tauri-driver
+  fi
+
+  sudo install -d -o "$AGENT" -g "$AGENT" -m 0700 \
+    "$OUT" "$OUT/gifs" "$OUT/raw" "$OUT/artifacts" "/tmp/$AGENT-run"
+
+  local tmp_dir tarball actual_sha extracted_bin
+  tmp_dir="$(mktemp -d)"
+  tarball="$tmp_dir/agy.tar.gz"
+  curl -fsSL "$AGY_URL" -o "$tarball"
+  actual_sha="$(sha512sum "$tarball" | awk '{print $1}')"
+  if [ "$actual_sha" != "$AGY_SHA512" ]; then
+    rm -rf "$tmp_dir"
+    fail "SHA-512 mismatch for agy $AGY_VERSION (expected $AGY_SHA512, got $actual_sha)"
+  fi
+  tar -xzf "$tarball" -C "$tmp_dir"
+  extracted_bin="$(find "$tmp_dir" -maxdepth 3 -type f -name antigravity | head -n 1)"
+  if [ -z "$extracted_bin" ]; then
+    rm -rf "$tmp_dir"
+    fail "antigravity executable missing from archive"
+  fi
+  sudo install -d -o "$AGENT" -g "$AGENT" -m 0755 "$AGENT_HOME/.local" "$AGENT_HOME/.local/bin"
+  sudo install -o "$AGENT" -g "$AGENT" -m 0755 "$extracted_bin" "$AGENT_HOME/.local/bin/agy"
+  rm -rf "$tmp_dir"
+  echo "agy-sandbox: installed agy $AGY_VERSION"
+
+  sudo install -d -o root -g root -m 0755 /etc/agy-ci
+  local tmp_settings
+  tmp_settings="$(mktemp)"
+  cat >"$tmp_settings" <<'JSON'
+{
+  "useG1Credits": false,
+  "enableTerminalSandbox": true,
+  "disableSlashCommands": true,
+  "permissions": {
+    "allow": [
+      "read_file(/tmp/agy-ci/**)",
+      "write_file(/tmp/agy-ci/**)"
+    ],
+    "deny": [
+      "read_file(/home/agy-agent/.gemini/**)",
+      "write_file(/home/agy-agent/.gemini/**)",
+      "read_file(/proc/**)",
+      "read_file(/etc/agy-ci/**)",
+      "read_file(/home/runner/work/_temp/**)",
+      "read_file(/home/runner/.*/**)",
+      "command(sudo)",
+      "command(docker)",
+      "read_url(*)"
+    ]
+  }
+}
+JSON
+  sudo install -o root -g root -m 0644 "$tmp_settings" /etc/agy-ci/settings.json
+  rm -f "$tmp_settings"
+
+  sudo -H -u "$AGENT" git config --global --add safe.directory '*'
+}
+
+cmd_auth() {
+  if [ -z "${AGY_OAUTH_TOKEN_B64:-}" ]; then
+    fail "AGY_OAUTH_TOKEN_B64 is required"
+  fi
+  local cli_dir="$AGENT_HOME/.gemini/antigravity-cli"
+  local token_path="$cli_dir/antigravity-oauth-token-unified"
+  sudo install -d -o "$AGENT" -g "$AGENT" -m 0700 "$AGENT_HOME/.gemini" "$cli_dir"
+  sudo install -o "$AGENT" -g "$AGENT" -m 0600 /dev/null "$token_path"
+  if ! printenv AGY_OAUTH_TOKEN_B64 | tr -d '[:space:]' | base64 -d | sudo tee "$token_path" >/dev/null; then
+    sudo rm -f "$token_path"
+    fail "AGY_OAUTH_TOKEN_B64 failed base64 decoding"
+  fi
+  if ! sudo test -s "$token_path"; then
+    sudo rm -f "$token_path"
+    fail "decoded OAuth token is empty"
+  fi
+}
+
+wait_for_healthz() {
+  local url="$1" tries=0
+  while [ "$tries" -lt 50 ]; do
+    if curl -fsS -m 2 -o /dev/null "$url" 2>/dev/null; then
+      return 0
+    fi
+    tries=$((tries + 1))
+    sleep 0.2
+  done
+  fail "connect proxy did not become healthy at $url"
+}
+
+cmd_proxy() {
+  local here
+  here="$(dirname -- "$(realpath -- "$0")")"
+  setsid node "$here/agy-connect-proxy.mjs" "$PROXY_PORT" >/tmp/agy-connect-proxy.log 2>&1 &
+  wait_for_healthz "http://127.0.0.1:$PROXY_PORT/healthz"
+}
+
+cmd_lock() {
+  local uid fw
+  uid="$(id -u "$AGENT")"
+  for fw in iptables ip6tables; do
+    if ! sudo "$fw" -L AGY_AGENT -n >/dev/null 2>&1; then
+      sudo "$fw" -N AGY_AGENT
+    else
+      sudo "$fw" -F AGY_AGENT
+    fi
+    while sudo "$fw" -C OUTPUT -m owner --uid-owner "$uid" -j AGY_AGENT 2>/dev/null; do
+      sudo "$fw" -D OUTPUT -m owner --uid-owner "$uid" -j AGY_AGENT
+    done
+    sudo "$fw" -I OUTPUT 1 -m owner --uid-owner "$uid" -j AGY_AGENT
+    sudo "$fw" -A AGY_AGENT -p udp --dport 53 -j REJECT
+    sudo "$fw" -A AGY_AGENT -p tcp --dport 53 -j REJECT
+    sudo "$fw" -A AGY_AGENT -o lo -j ACCEPT
+    sudo "$fw" -A AGY_AGENT -j REJECT
+  done
+}
+
+cmd_check() {
+  local broken=0 worker proxy_pid
+  worker="$(pgrep -u "$(id -u)" -f Runner.Worker | head -n 1 || true)"
+
+  assert_blocked() {
+    local label="$1" probe="$2"
+    if cmd_run bash -c "$probe" >/dev/null 2>&1; then
+      echo "::error::fence open: $label" >&2
+      broken=1
+    else
+      echo "fence holds: $label"
+    fi
+  }
+
+  assert_blocked "no web" "curl -sS -m 5 -o /dev/null https://example.com"
+  assert_blocked "no direct Google API" "curl -sS -m 5 -o /dev/null https://aicode.googleapis.com"
+  assert_blocked "no GitHub" "curl -sS -m 5 -o /dev/null https://api.github.com"
+  assert_blocked "no GitHub via proxy" \
+    "HTTPS_PROXY=http://127.0.0.1:$PROXY_PORT curl -sS -m 5 -o /dev/null https://api.github.com"
+  assert_blocked "no arbitrary host via proxy" \
+    "HTTPS_PROXY=http://127.0.0.1:$PROXY_PORT curl -sS -m 5 -o /dev/null https://example.com"
+  assert_blocked "no DNS" "getent hosts example.com"
+  assert_blocked "no sudo" "sudo -n true"
+  assert_blocked "no docker" "docker ps"
+
+  if [ -n "$worker" ]; then
+    assert_blocked "no reading the runner's environment" "cat /proc/$worker/environ"
+  fi
+
+  proxy_pid="$(pgrep -f agy-connect-proxy.mjs | head -n 1 || true)"
+  if [ -z "$proxy_pid" ]; then
+    fail "agy-connect-proxy.mjs is not running"
+  fi
+  assert_blocked "no reading the proxy's memory or environment" \
+    "cat /proc/$proxy_pid/environ /proc/$proxy_pid/mem"
+
+  if ! cmd_run curl -fsS -m 5 -o /dev/null "http://127.0.0.1:$PROXY_PORT/healthz"; then
+    echo "::error::connect proxy healthz is unreachable for $AGENT" >&2
+    broken=1
+  fi
+
+  if ! cmd_agy login --status >/dev/null 2>&1; then
+    echo "::error::agy OAuth token is expired, invalid, or cannot reach Google auth via proxy" >&2
+    broken=1
+  fi
+
+  if [ "$broken" -ne 0 ]; then
+    fail "one or more security fences failed; aborting before agy starts"
+  fi
+}
+
+cmd_run() {
+  local -a clean_env=(
+    "PATH=$(build_agent_path)"
+    "XDG_RUNTIME_DIR=/tmp/$AGENT-run"
+    "TERM=xterm-256color"
+  )
+  if [ -e "$QA_CHROME_DIR/chrome" ]; then
+    clean_env+=(
+      "AGENT_BROWSER_EXECUTABLE_PATH=$QA_CHROME_DIR/chrome"
+      "AGENT_BROWSER_ARGS=--no-sandbox"
+      "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$QA_CHROME_DIR/chrome"
+    )
+  fi
+  sudo -n -H -u "$AGENT" --preserve-env=DISPLAY -- env ${clean_env[@]+"${clean_env[@]}"} "$@"
+}
+
+cmd_agy() {
+  cmd_run env \
+    HTTPS_PROXY="http://127.0.0.1:$PROXY_PORT" \
+    https_proxy="http://127.0.0.1:$PROXY_PORT" \
+    HTTP_PROXY="http://127.0.0.1:$PROXY_PORT" \
+    http_proxy="http://127.0.0.1:$PROXY_PORT" \
+    NO_PROXY="localhost,127.0.0.1" \
+    no_proxy="localhost,127.0.0.1" \
+    "$AGENT_HOME/.local/bin/agy" \
+    --no-server \
+    --sandbox \
+    --settings /etc/agy-ci/settings.json \
+    "$@"
+}
+
+cmd_stop() {
+  sudo pkill -u "$AGENT" 2>/dev/null || true
+  sudo rm -f "$AGENT_HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified"
+}
+
+subcmd="${1:-}"
+if [ $# -gt 0 ]; then
+  shift
+fi
+case "$subcmd" in
+  setup) cmd_setup ;;
+  auth) cmd_auth ;;
+  proxy) cmd_proxy ;;
+  lock) cmd_lock ;;
+  check) cmd_check ;;
+  run) cmd_run "$@" ;;
+  agy) cmd_agy "$@" ;;
+  stop) cmd_stop ;;
+  *) fail "usage: agy-sandbox setup|auth|proxy|lock|check|run|agy|stop" ;;
+esac
