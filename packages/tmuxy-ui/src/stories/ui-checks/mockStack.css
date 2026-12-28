@@ -100,7 +100,12 @@
 }
 
 @container uim-stack (max-height: 15px) {
-  .uim .uim-pane[data-stack-step] > :is(.uim-head, .uim-text-area) {
+  .uim .uim-pane[data-stack-step] > .uim-text-area {
     visibility: hidden;
+  }
+
+  /* Undrawn but there, as the app keeps it for the pointer. */
+  .uim .uim-pane[data-stack-step] > .uim-head {
+    opacity: 0;
   }
 }
