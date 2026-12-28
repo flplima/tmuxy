@@ -52,6 +52,7 @@ pub fn read_page(facts: &PaneFacts<'_>) -> Result<Option<PageCapture>, CommandEr
     let Some(file) = page_file(facts.widget, facts.preview) else {
         return Ok(None);
     };
+    super::refuse_remote()?;
     let document = read_document(&Authorisation {
         document: file.clone(),
         net: false,

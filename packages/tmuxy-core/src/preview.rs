@@ -41,8 +41,7 @@ pub use answer::*;
 pub use capture::{page_file, read_page, PageCapture};
 pub use data::{parse_data_authorisation, read_data, read_preview_data, MAX_DATA_BYTES};
 pub use methods::*;
-pub(crate) use remote::refuse_remote;
-pub use remote::REMOTE_PREVIEW;
+pub use remote::{refuse_remote, REMOTE_PREVIEW};
 
 /// The largest document a preview reads.
 pub const MAX_DOCUMENT_BYTES: u64 = 8 * 1024 * 1024;

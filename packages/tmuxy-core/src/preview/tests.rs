@@ -436,6 +436,7 @@ async fn a_pane_over_ssh_never_has_this_machines_file_read_or_staged_for_it() {
                 .map(|_| ()),
             stage_page(&tx, &pages, pane.clone(), "<p>x</p>".to_string()).await,
             read_preview_data(&tx, &pane).await.map(|_| ()),
+            read_facts(&tx, &pane).await.map(|_| ()),
         ] {
             let Err(e) = refused else {
                 panic!("a pane over ssh had a local file read for it");

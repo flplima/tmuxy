@@ -10,7 +10,7 @@ pub const REMOTE_PREVIEW: &str = "Preview needs a local tmux server: this pane i
 /// show this machine's file, chosen by the remote, with the network the
 /// remote's option grants. Asked in the caller's task, before any blocking
 /// thread, which would not carry a window's own target.
-pub(crate) fn refuse_remote() -> Result<(), CommandError> {
+pub fn refuse_remote() -> Result<(), CommandError> {
     if crate::session::ssh_target().is_some() {
         return Err(CommandError::forbidden(REMOTE_PREVIEW));
     }
