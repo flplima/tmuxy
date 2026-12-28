@@ -137,6 +137,8 @@ pub enum Surface {
     Popup,
     /// A split, zoomed to fill the tab.
     Zoomed,
+    /// No pane: the command runs behind the target, as a tmux job.
+    None,
 }
 
 impl Surface {
@@ -147,6 +149,7 @@ impl Surface {
             Surface::Float => "float",
             Surface::Popup => "popup",
             Surface::Zoomed => "zoomed",
+            Surface::None => "none",
         }
     }
 

@@ -23,18 +23,18 @@ mod surface;
 mod token;
 
 pub use surface::{
-    exec_command_line, notify_failure, open, pane_running, surface_argv, wait, OpenRequest, Opened,
-    Target,
+    exec_command_line, job_argv, notify_failure, open, pane_running, surface_argv, wait,
+    OpenRequest, Opened, Target,
 };
 pub use token::{is_pane_id, prepare, status_path, PaneInfo, Token, Trigger, MAX_SELECTION_BYTES};
 
 use std::path::Path;
 
-use super::manifest::Action;
+use super::manifest::{Action, Surface};
 use super::registry::{resolve_command, Installed, Registry};
 use super::{private_dir, PluginError, Result};
 use crate::paths::Layout;
-use token::selection_path;
+use token::{selection_path, stderr_path};
 
 #[derive(Debug, Clone, Copy)]
 pub struct Context<'a> {
@@ -124,16 +124,18 @@ fn command_for(
 
 /// Run an action's command as the process of the pane [`open`] made, and
 /// return its exit status. Never returns an `Err`: what went wrong is
-/// printed in the pane and logged, so the user sees it there.
+/// printed in the pane and logged, so the user sees it there; with no pane
+/// (`surface = "none"`), the target's status line says it.
 pub fn exec(dirs: &Layout, name: &str, action_id: &str, token_id: &str) -> i32 {
-    let (status, waited) = match exec_inner(dirs, name, action_id, token_id) {
-        Ok(ran) => ran,
+    let target = Token::read(dirs, token_id).map(|t| t.pane);
+    let (status, waited, problem) = match exec_inner(dirs, name, action_id, token_id) {
+        Ok(ran) => (ran.status, ran.waited, ran.problem),
         Err(e) => {
             super::log::append(dirs, name, &format!("exec {name}:{action_id} failed: {e}"));
             eprintln!("tmuxy plugin {name}: {e}");
             // The token may be gone with whatever failed: a waiter that gets
             // no status stops when the pane closes.
-            (1, true)
+            (1, true, Some(e.to_string()))
         }
     };
     if waited {
@@ -145,7 +147,11 @@ pub fn exec(dirs: &Layout, name: &str, action_id: &str, token_id: &str) -> i32 {
             eprintln!("tmuxy plugin {name}: {message}");
         }
     }
-    if status != 0 && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+    let in_a_pane = std::io::IsTerminal::is_terminal(&std::io::stdin());
+    if let (false, Some(problem), Ok(pane)) = (in_a_pane, &problem, &target) {
+        notify_failure(dirs, pane, name, problem);
+    }
+    if status != 0 && in_a_pane {
         eprintln!("\n[{name}:{action_id} exited with status {status}; press Enter to close]");
         let mut line = String::new();
         let _ = std::io::stdin().read_line(&mut line);
@@ -153,8 +159,16 @@ pub fn exec(dirs: &Layout, name: &str, action_id: &str, token_id: &str) -> i32 {
     status
 }
 
-/// The command's exit status, and whether someone waits for it.
-fn exec_inner(dirs: &Layout, name: &str, action_id: &str, token_id: &str) -> Result<(i32, bool)> {
+/// How an action's command ended.
+struct Ran {
+    status: i32,
+    /// Someone waits for the status.
+    waited: bool,
+    /// Why it failed, for a command with no pane to say it in.
+    problem: Option<String>,
+}
+
+fn exec_inner(dirs: &Layout, name: &str, action_id: &str, token_id: &str) -> Result<Ran> {
     let token = Token::take(dirs, token_id)?;
     if token.plugin != name || token.action != action_id {
         return Err(PluginError::Invalid(
@@ -195,18 +209,54 @@ fn exec_inner(dirs: &Layout, name: &str, action_id: &str, token_id: &str) -> Res
         name,
         &format!("start {name}:{action_id} in {}", token.pane),
     );
+    let stderr = (action.surface == Surface::None).then(|| stderr_path(dirs, token_id));
+    if let Some(path) = &stderr {
+        // No pane of its own: `tmuxy` in it acts from the target pane.
+        cmd.env("TMUX_PANE", &token.pane);
+        let file = crate::private_files::create(path)
+            .map_err(|e| PluginError::io(format!("writing {}", path.display()), e))?;
+        cmd.stderr(file);
+    }
     let result = run_waiting(&mut cmd);
+    let said = stderr.map(|path| {
+        let last = last_line(&path);
+        let _ = std::fs::remove_file(&path);
+        last
+    });
     if let Some(file) = &selection_file {
         let _ = std::fs::remove_file(file);
     }
     let code =
         result.map_err(|e| PluginError::io(format!("running {:?}", action.command[0]), e))?;
+    let said = said.filter(|_| code != 0);
+    let why = said.as_deref().filter(|l| !l.is_empty());
+    let why = why.map(|l| format!(": {l}")).unwrap_or_default();
     super::log::append(
         dirs,
         name,
-        &format!("exit {name}:{action_id} status {code}"),
+        &format!("exit {name}:{action_id} status {code}{why}"),
     );
-    Ok((code, token.wait))
+    Ok(Ran {
+        status: code,
+        waited: token.wait,
+        problem: said.map(|_| format!("{action_id} exited with status {code}{why}")),
+    })
+}
+
+/// The last line with text in it near the end of a file, cut to a status
+/// line's length.
+fn last_line(path: &Path) -> String {
+    use std::io::{Read, Seek, SeekFrom};
+    const TAIL: u64 = 4096;
+    let mut tail = Vec::new();
+    if let Ok(mut file) = std::fs::File::open(path) {
+        let len = file.metadata().map_or(0, |m| m.len());
+        let _ = file.seek(SeekFrom::Start(len.saturating_sub(TAIL)));
+        let _ = file.take(TAIL).read_to_end(&mut tail);
+    }
+    let text = String::from_utf8_lossy(&tail);
+    let line = text.lines().rev().map(str::trim).find(|l| !l.is_empty());
+    line.unwrap_or_default().chars().take(200).collect()
 }
 
 /// Spawn and wait, with this process ignoring the interrupt and quit keys

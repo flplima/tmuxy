@@ -71,7 +71,7 @@ requires = ["node"]                       # commands checked on PATH at install
 id = "open"
 title = "Open DevTools"                   # the menu label
 menu = "pane"                             # "app" | "pane" | "selection", or leave out
-surface = "popup"                         # "split" | "tab" | "float" | "popup" | "zoomed"
+surface = "popup"                         # "split" | "tab" | "float" | "popup" | "zoomed" | "none"
 size = { width = "80%", height = 30 }     # float and popup only; numbers are cells
 command = ["bin/open", "--port", "9222"]  # an argv inside the plugin, never a shell line
 platforms = ["macos"]                     # this action only here; leave out for the plugin's own list
@@ -102,6 +102,7 @@ unknown field 'surfce'`).
 | `surface = "float"` | A float over the target's tab, with its header. |
 | `surface = "popup"` | A float without a header over a dimmed tab; it closes when its command exits. |
 | `surface = "zoomed"` | A split, zoomed to fill the tab. |
+| `surface = "none"` | No pane: the command runs behind the target, its output dropped. |
 
 The Plugins submenu is the home of the actions nobody placed. A user's
 `ui.toml` can put any plugin action anywhere in the menus, as an item whose
@@ -113,6 +114,8 @@ table, and ship whole looks as `[[presets]]`: [PLUGINS-UI.md](PLUGINS-UI.md).
 
 Every surface's pane closes when its command exits. A command that exits
 with a failure keeps its pane open until Enter, so its error stays readable.
+With `surface = "none"` the last line it wrote to stderr goes to the status
+line and the plugin's log instead.
 
 A `[[cli]]` verb runs as `tmuxy plugin <verb> [args…]`, so it may not be one
 of `tmuxy plugin`'s own commands (`install`, `list`, … `new`) or another
@@ -147,7 +150,7 @@ action = "open"
 
 [[keys]]
 key = "M-a"                                # C-/M-/S-, then a letter, digit, F1-F12 or a named key
-table = "prefix"                           # "prefix" (default) or "root"
+table = "prefix"                           # or "root", "pane" (after prefix p), "tab" (after prefix t)
 action = "open"
 
 [[settings]]

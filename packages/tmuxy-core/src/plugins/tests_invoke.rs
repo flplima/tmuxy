@@ -34,6 +34,13 @@ fn each_surface_is_one_command_list() {
     assert!(joined(&surface_for(Surface::Zoomed, None)).ends_with("RUN ; resize-pane -Z"));
     assert!(joined(&surface_for(Surface::Tab, None)).ends_with("RUN ; break-pane -n name"));
 
+    // No pane: a job tmux says nothing of, whatever it prints or returns.
+    assert_eq!(
+        invoke::job_argv("RUN", false),
+        ["run-shell", "-b", "(RUN) </dev/null >/dev/null 2>&1 || :"]
+    );
+    assert_eq!(invoke::job_argv("RUN", true).len(), 2, "--wait: not -b");
+
     let float = joined(&surface_for(Surface::Float, None));
     assert!(float.contains("break-pane -d -n float -t $1:7"), "{float}");
     assert!(float.contains("@tmuxy-float-parent @2"), "{float}");

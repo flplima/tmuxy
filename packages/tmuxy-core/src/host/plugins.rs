@@ -156,20 +156,14 @@ pub async fn apply_plugin_keys(
     // empty registry would take every plugin key away.
     let registry = Registry::load(&crate::paths::Layout::current())
         .map_err(|e| CommandError::invalid(e.to_string()))?;
-    let mut listings = Vec::new();
-    for table in [KeyTable::Prefix, KeyTable::Root] {
+    let mut listings = std::collections::BTreeMap::new();
+    for table in KeyTable::ALL {
         let listing = crate::list_keys::listing(
             crate::control_mode::query(tx, &keys::list_command(table)).await,
         )?;
-        listings.push((table, listing));
+        listings.insert(table, listing);
     }
-    let (planned, cmds) = keys::commands(&registry, |table| {
-        listings
-            .iter()
-            .find(|(t, _)| *t == table)
-            .map(|(_, l)| l.clone())
-            .unwrap_or_default()
-    });
+    let (planned, cmds) = keys::commands(&registry, |table| listings[&table].clone());
     let lines: Vec<String> = cmds
         .iter()
         .map(|argv| crate::argv::control_line(argv))

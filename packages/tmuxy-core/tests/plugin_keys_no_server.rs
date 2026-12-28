@@ -35,7 +35,7 @@ fn with_no_server_running_the_key_reads_start_none_and_nothing_holds_a_key() {
     };
     assert!(no_server());
 
-    for table in [KeyTable::Prefix, KeyTable::Root] {
+    for table in KeyTable::ALL {
         assert_eq!(tmuxy_core::plugins::keys::user_binding(table, "M-a"), None);
     }
     // The user's own plugin asks for a key: with no server it is planned,

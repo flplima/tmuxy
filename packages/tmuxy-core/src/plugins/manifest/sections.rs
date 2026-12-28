@@ -39,13 +39,26 @@ pub struct Key {
 pub enum KeyTable {
     Prefix,
     Root,
+    /// PANE mode: the key after `prefix p`.
+    Pane,
+    /// TAB mode: the key after `prefix t`.
+    Tab,
 }
 
 impl KeyTable {
+    pub const ALL: [KeyTable; 4] = [
+        KeyTable::Prefix,
+        KeyTable::Root,
+        KeyTable::Pane,
+        KeyTable::Tab,
+    ];
+
     pub fn as_str(self) -> &'static str {
         match self {
             KeyTable::Prefix => "prefix",
             KeyTable::Root => "root",
+            KeyTable::Pane => "pane",
+            KeyTable::Tab => "tab",
         }
     }
 }

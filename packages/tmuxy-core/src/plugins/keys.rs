@@ -172,7 +172,7 @@ pub fn commands(
     registry: &Registry,
     listing: impl Fn(KeyTable) -> String,
 ) -> (Vec<Planned>, Vec<Vec<String>>) {
-    let tables = [KeyTable::Prefix, KeyTable::Root].map(|t| (t, listing(t)));
+    let tables = KeyTable::ALL.map(|t| (t, listing(t)));
     let of = |table: KeyTable| {
         tables
             .iter()
@@ -210,15 +210,15 @@ pub fn commands(
 /// plan. A table that does not read stops it before anything is bound.
 pub fn apply(dirs: &Layout) -> Result<Vec<Planned>> {
     let registry = Registry::load(dirs)?;
-    let (Some(prefix), Some(root)) = (read_table(KeyTable::Prefix)?, read_table(KeyTable::Root)?)
-    else {
-        // No server to bind into: one binds them as it attaches.
-        return Ok(plan_with(&registry, |_, _| None));
-    };
-    let (planned, cmds) = commands(&registry, |table| match table {
-        KeyTable::Prefix => prefix.clone(),
-        KeyTable::Root => root.clone(),
-    });
+    let mut listings = BTreeMap::new();
+    for table in KeyTable::ALL {
+        let Some(listing) = read_table(table)? else {
+            // No server to bind into: one binds them as it attaches.
+            return Ok(plan_with(&registry, |_, _| None));
+        };
+        listings.insert(table, listing);
+    }
+    let (planned, cmds) = commands(&registry, |table| listings[&table].clone());
     let argv: Vec<String> = cmds.join(&[";".to_string()][..]);
     if !argv.is_empty() {
         crate::run_shell::tmux(dirs, &argv)?;
