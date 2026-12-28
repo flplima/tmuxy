@@ -188,7 +188,11 @@ impl ImageParser {
                 let limit = limit.min(self.decode_budget.available(now));
                 match zlib_decompress_bounded(&encoded, limit) {
                     Some(decoded) => decoded,
-                    None => return Some((consumed, None)),
+                    // Dropped, but inflated up to the limit all the same.
+                    None => {
+                        self.decode_budget.take(limit, now);
+                        return Some((consumed, None));
+                    }
                 }
             }
             Some(_) => return Some((consumed, None)),

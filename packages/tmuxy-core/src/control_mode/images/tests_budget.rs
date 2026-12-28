@@ -51,6 +51,18 @@ fn a_compressed_file_inflating_past_what_an_uncompressed_one_could_be_is_dropped
 }
 
 #[test]
+fn a_compressed_picture_dropped_while_inflating_spends_the_budget_too() {
+    let now = Instant::now();
+    let mut parser = ImageParser::new();
+    let bomb = kitty_png_inflating_to(2 * MAX_CHUNKED_IMAGE, 1);
+    assert_eq!(images_at(&mut parser, &bomb, now), 0);
+    assert_eq!(
+        parser.decode_budget.available(now),
+        DECODE_BURST_BYTES - MAX_CHUNKED_IMAGE
+    );
+}
+
+#[test]
 fn a_sixel_canvas_past_a_screens_worth_is_dropped() {
     let now = Instant::now();
     let mut parser = ImageParser::new();
