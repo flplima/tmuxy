@@ -36,7 +36,7 @@ import { sidebarsGlobalEvents, sidebarsIdleEvents } from './states/sidebars';
 import { sidebarsActions } from './actions/sidebars';
 import { sidebarPanelsActions } from './actions/sidebarPanels';
 import { layoutGlobalEvents, layoutState } from './states/layout';
-import { askState } from './states/ask';
+import { askGlobalEvents, askState } from './states/ask';
 import { previewViewsState } from './states/previewViews';
 import { tabOverviewGlobalEvents } from './states/tabOverview';
 import { phoneGlobalEvents } from './states/phone';
@@ -218,6 +218,7 @@ export const appMachine = setup({
     ...gesturesGlobalEvents,
     ...connectionGlobalEvents,
     ...viewportGlobalEvents,
+    ...askGlobalEvents,
 
     TMUX_FATAL: { target: '.disconnected', actions: 'connection_fatal' },
     TMUX_RECONNECTING: { target: '.reconnecting', actions: 'connection_reconnecting' },
@@ -246,6 +247,7 @@ export const appMachine = setup({
         TMUX_MODEL_UPDATE: {
           actions: [
             'layout_modelUpdate',
+            'ask_armNew',
             'keyboard_markPrompts',
             'palette_land',
             'viewport_announceCellSize',
@@ -287,7 +289,7 @@ export const appMachine = setup({
         ...paneInput,
         TMUX_STATE_UPDATE: relayState,
         TMUX_MODEL_UPDATE: {
-          actions: 'layout_reconnectingModelUpdate',
+          actions: ['layout_reconnectingModelUpdate', 'ask_armNew'],
         },
       },
     },

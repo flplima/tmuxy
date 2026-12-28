@@ -76,6 +76,13 @@ export type AskAnswer = 'yes' | 'no';
 /** A send question's answers, in the order they are shown. */
 export const SEND_ANSWERS: readonly AskAnswer[] = ['yes', 'no'];
 
+/**
+ * How long a send question is on a pane before a key can answer it. One that
+ * appears while the user types in the pane would otherwise take the Enter
+ * already on its way as a Yes. Escape declines at once.
+ */
+export const SEND_ASK_ARM_MS = 400;
+
 /** How a question was answered: a choice by its place, a line typed, or dismissed. */
 export type QuestionReply = { choice: number } | { text: string } | 'dismiss';
 

@@ -167,7 +167,9 @@ export type AppMachineEvent =
   | { type: 'ANSWER_QUESTION'; paneId: PaneId; reply: QuestionReply }
   | { type: 'ANSWER_VISIBLE_ASKS'; answer: AskAnswer }
   /** A plain key typed into a pane with a question on it; the ask slice decides what it does. */
-  | { type: 'ASK_KEY'; paneId: PaneId; key: string }
+  | { type: 'ASK_KEY'; paneId: PaneId; key: string; repeat?: boolean }
+  /** A send question has been on screen long enough for a key to answer it. */
+  | { type: 'ASK_ARMED'; paneId: PaneId; token: string }
   /** A preview page's kept value and/or scroll, for `file`. */
   | {
       type: 'KEEP_PREVIEW_VIEW';

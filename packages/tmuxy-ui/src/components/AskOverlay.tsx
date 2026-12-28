@@ -49,11 +49,17 @@ export const AskOverlay = memo(function AskOverlay({ paneId }: AskOverlayProps) 
   const phoneSheetPaneId = useAppSelector(selectPhoneBottomAskPaneId);
   const count = ask ? askAnswerCount(ask) : 0;
   const selected = useAppSelector((context) => askSelection(context.askSelections, paneId, count));
+  const armed = useAppSelector((context) => context.askShown[paneId]?.armed !== false);
 
   if (!pane || !ask || phoneSheetPaneId === paneId) return null;
 
   return (
-    <AskShell paneId={paneId} label={askDialogLabel(ask)} selected={askSelectedAttr(ask, selected)}>
+    <AskShell
+      paneId={paneId}
+      label={askDialogLabel(ask)}
+      selected={askSelectedAttr(ask, selected)}
+      armed={armed}
+    >
       <AskBody paneId={paneId} ask={ask} selected={selected} />
     </AskShell>
   );
@@ -64,10 +70,12 @@ interface ShellProps {
   label: string;
   /** The highlighted answer, as `data-ask-selected` says it. */
   selected: string;
+  /** Whether Enter answers yet (`SEND_ASK_ARM_MS`), as `data-ask-armed` says it. */
+  armed: boolean;
   children: ReactNode;
 }
 
-function AskShell({ paneId, label, selected, children }: ShellProps) {
+function AskShell({ paneId, label, selected, armed, children }: ShellProps) {
   return (
     <div
       className="ask-overlay"
@@ -75,6 +83,7 @@ function AskShell({ paneId, label, selected, children }: ShellProps) {
       aria-label={label}
       data-pane-ask={paneId}
       data-ask-selected={selected}
+      data-ask-armed={armed}
       // The pane keeps the keyboard: a click on the text must not take focus
       // from it, or the arrows and Enter would stop reaching the answers.
       onMouseDown={(e) => e.preventDefault()}

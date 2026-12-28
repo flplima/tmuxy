@@ -102,6 +102,7 @@ export const FIELD_OWNERS = {
   enableAnimations: 'layout',
 
   askSelections: 'ask',
+  askShown: 'ask',
   previewViews: 'previewViews',
   previewMethods: 'previewViews',
 
@@ -201,6 +202,7 @@ export function createInitialContext(): AppMachineContext {
     totalHeight: 0,
     paneGroups: {},
     askSelections: {},
+    askShown: {},
     previewViews: {},
     previewMethods: {},
     targetCols: DEFAULT_COLS,
