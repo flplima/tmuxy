@@ -258,7 +258,12 @@ fn a_plugin_key_command_prints_back_as_itself() {
 fn key_commands_keep_a_users_binding_and_drop_stale_plugin_ones() {
     let base = scratch("key-commands");
     let dirs = dirs_in(&base);
-    let manifest = format!("{LINKS}\n[[keys]]\nkey = \"M-b\"\naction = \"open\"\n");
+    let manifest = format!(
+        "{LINKS}\n[[keys]]\nkey = \"M-b\"\naction = \"open\"\n\
+         [[keys]]\nkey = \"y\"\ntable = \"pane\"\naction = \"open\"\n\
+         [[keys]]\nkey = \"x\"\ntable = \"pane\"\naction = \"open\"\n\
+         [[keys]]\nkey = \"x\"\ntable = \"tab\"\naction = \"open\"\n"
+    );
     let dir = plugin_dir(&base, &manifest, &["bin/open"]);
     let mut lock = Lockfile::default();
     lock.upsert(Entry::from_path("artifacts", &dir));
@@ -270,9 +275,12 @@ fn key_commands_keep_a_users_binding_and_drop_stale_plugin_ones() {
          bind-key -r -T prefix       M-z                  run-shell -b \"{}\"\n",
         keys::binding_command("gone", "x")
     );
+    // The modes a prefix key opens (`prefix p`, `prefix t`) are tables too.
+    let pane = "bind-key    -T pane         x                    kill-pane\n".to_string();
     let (planned, cmds) = keys::commands(&registry, |table| match table {
         manifest::KeyTable::Prefix => prefix.clone(),
-        manifest::KeyTable::Root => String::new(),
+        manifest::KeyTable::Pane => pane.clone(),
+        _ => String::new(),
     });
     let taken: Vec<_> = planned
         .iter()
@@ -282,13 +290,21 @@ fn key_commands_keep_a_users_binding_and_drop_stale_plugin_ones() {
         taken,
         vec![
             ("M-a", Some("bind-key -T prefix M-a kill-pane")),
-            ("M-b", None)
+            ("M-b", None),
+            ("y", None),
+            ("x", Some("bind-key -T pane x kill-pane")),
+            ("x", None),
         ]
     );
     let words = |cmd: &Vec<String>| cmd[..4].join(" ");
     assert_eq!(
         cmds.iter().map(words).collect::<Vec<_>>(),
-        vec!["unbind-key -T prefix M-z", "bind-key -T prefix M-b"]
+        vec![
+            "unbind-key -T prefix M-z",
+            "bind-key -T prefix M-b",
+            "bind-key -T pane y",
+            "bind-key -T tab x",
+        ]
     );
     assert_eq!(cmds[1][6], keys::binding_command("artifacts", "open"));
     std::fs::remove_dir_all(base).unwrap();
@@ -358,6 +374,7 @@ action = "go"
     let (planned, cmds) = keys::commands(&registry, |table| match table {
         manifest::KeyTable::Root => root.to_string(),
         manifest::KeyTable::Prefix => prefix.to_string(),
+        _ => String::new(),
     });
     assert_eq!(planned.len(), 3, "{planned:?}");
     assert!(

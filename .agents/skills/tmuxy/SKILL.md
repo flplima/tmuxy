@@ -241,7 +241,7 @@ version = "0.1.0"
 id = "hello"
 title = "Say hello"            # the menu label
 menu = "pane"                  # "app" | "pane" | "selection", or leave out
-surface = "popup"              # "split" | "tab" | "float" | "popup" | "zoomed"
+surface = "popup"              # "split" | "tab" | "float" | "popup" | "zoomed" | "none"
 command = ["bin/hello"]        # an argv inside the plugin, never a shell line
 
 [[cli]]

@@ -118,6 +118,11 @@ pub fn status_path(dirs: &Layout, id: &str) -> PathBuf {
     dirs.run_dir().join(format!("{id}.status"))
 }
 
+/// What a command with no pane says on stderr, for the log.
+pub(super) fn stderr_path(dirs: &Layout, id: &str) -> PathBuf {
+    dirs.run_dir().join(format!("{id}.stderr"))
+}
+
 pub(super) fn selection_path(dirs: &Layout, id: &str) -> PathBuf {
     dirs.run_dir().join(format!("{id}.selection"))
 }

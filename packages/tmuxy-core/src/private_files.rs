@@ -24,9 +24,8 @@ pub fn create_dir_all(dir: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// `std::fs::write`, owner-only, refusing symlinks at the target path.
-pub fn write(path: &Path, contents: impl AsRef<[u8]>) -> io::Result<()> {
-    use std::io::Write;
+/// `File::create`, owner-only, refusing symlinks at the target path.
+pub fn create(path: &Path) -> io::Result<std::fs::File> {
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create(true).truncate(true);
     #[cfg(unix)]
@@ -34,13 +33,19 @@ pub fn write(path: &Path, contents: impl AsRef<[u8]>) -> io::Result<()> {
         use std::os::unix::fs::OpenOptionsExt;
         opts.mode(0o600).custom_flags(libc::O_NOFOLLOW);
     }
-    let mut file = opts.open(path)?;
+    let file = opts.open(path)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
     }
-    file.write_all(contents.as_ref())
+    Ok(file)
+}
+
+/// `std::fs::write` into a file [`create`] makes.
+pub fn write(path: &Path, contents: impl AsRef<[u8]>) -> io::Result<()> {
+    use std::io::Write;
+    create(path)?.write_all(contents.as_ref())
 }
 
 /// Replace the file at `path` with `contents`, owner-only (`0600`): written

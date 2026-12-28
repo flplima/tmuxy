@@ -19,7 +19,7 @@ platforms = ["linux", "macos"]
 id = "hello"
 title = "Say hello"
 menu = "pane"                          # "app" | "pane" | "selection", or leave it out
-surface = "popup"                      # "split" | "tab" | "float" | "popup" | "zoomed"
+surface = "popup"                      # "split" | "tab" | "float" | "popup" | "zoomed" | "none"
 size = {{ width = "60%", height = "50%" }}
 command = ["bin/hello"]                # an argv inside this directory; never run by a shell
 "#

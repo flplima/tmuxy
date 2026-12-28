@@ -323,10 +323,7 @@ fn action(
         }
     };
     if wait {
-        let status = match &opened.pane {
-            Some(pane) => invoke::wait(dirs, &opened.token, pane),
-            None => 1,
-        };
+        let status = invoke::wait(dirs, &opened.token, opened.pane.as_deref());
         if json {
             if status == 0 {
                 println!(

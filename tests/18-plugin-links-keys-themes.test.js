@@ -43,6 +43,13 @@ title = "E2E Record"
 menu = "pane"
 command = ["bin/record"]
 
+[[actions]]
+id = "quiet"
+title = "E2E Quiet"
+menu = "pane"
+surface = "none"
+command = ["bin/quiet"]
+
 [[link_handlers]]
 id = "site"
 match = "url"
@@ -64,6 +71,16 @@ action = "record"
 key = "M-u"
 action = "record"
 
+[[keys]]
+key = "y"
+table = "pane"
+action = "quiet"
+
+[[keys]]
+key = "x"
+table = "pane"
+action = "quiet"
+
 [[themes]]
 id = "night"
 file = "themes/night.css"
@@ -74,6 +91,12 @@ const RECORD = `#!/bin/sh
 n=$(date +%s%N)
 printf '%s' "$TMUXY_PLUGIN_CONTEXT_JSON" > "$TMUXY_PLUGIN_STATE_DIR/ctx-$n.json"
 printf '%s\\n' "$@" > "$TMUXY_PLUGIN_STATE_DIR/args-$n.txt"
+`;
+
+/** Runs with no pane: records as `record` does, and fails from the second time on. */
+const QUIET = `${RECORD}echo "$TMUX_PANE" > "$TMUXY_PLUGIN_STATE_DIR/tmux-pane"
+[ ! -e "$TMUXY_PLUGIN_STATE_DIR/ran" ] || { echo "E2E: nothing left to do" >&2; exit 3; }
+touch "$TMUXY_PLUGIN_STATE_DIR/ran"
 `;
 
 const NIGHT = ':root.theme-dark, :root.theme-light { --term-background: #0a0b0c; }\n';
@@ -133,11 +156,11 @@ const termBackground = (page) =>
     getComputedStyle(document.documentElement).getPropertyValue('--term-background').trim(),
   );
 
-/** The key hint the menu shows beside the plugin's action; null while the menu lists no action. */
-const pluginKeyHint = async (page) => {
+/** The key hint the menu shows beside a plugin's action; null while the menu lists no action. */
+const pluginKeyHint = async (page, title = 'E2E Record') => {
   const items = await menuItems(page, ['Pane', 'Plugins']);
   if (items === undefined) return undefined;
-  return (items ?? []).find((i) => i.text.includes('E2E Record'))?.hint ?? null;
+  return (items ?? []).find((i) => i.text.includes(title))?.hint ?? null;
 };
 
 /** Click the run of `text` in the active pane with `modifiers` held. */
@@ -153,7 +176,11 @@ describeE2E('Scenario 33: Plugin keys, links and themes', {}, (ctx) => {
 
   beforeEach(async () => {
     fs.rmSync(pluginStateDir(PLUGIN), { recursive: true, force: true });
-    pluginDir = writePluginDir(MANIFEST, { record: RECORD }, { 'themes/night.css': NIGHT });
+    pluginDir = writePluginDir(
+      MANIFEST,
+      { record: RECORD, quiet: QUIET },
+      { 'themes/night.css': NIGHT },
+    );
     // A key the user bound: the plugin's M-u must leave it alone.
     tmuxRunAsOperator('bind-key -T prefix M-u display-message user-key');
   }, ctx.hookTimeout);
@@ -226,6 +253,49 @@ describeE2E('Scenario 33: Plugin keys, links and themes', {}, (ctx) => {
       'the plugin action and its key to leave the menu',
     );
     expect(tmuxRunAsOperator('list-keys -T prefix')).not.toContain('--trigger key');
+  });
+
+  test('a plugin key after prefix p runs its action with no pane → the mode’s own keys stay → a failure is on the status line and in the log', async () => {
+    const page = await installAndOpen();
+    const paneTable = () => tmuxRunAsOperator('list-keys -T pane');
+    // The menu shows the key once the app has it, a moment after tmux does.
+    await waitForCondition(
+      page,
+      async () => Boolean(await pluginKeyHint(page, 'E2E Quiet')),
+      15000,
+      () => `the menu to show the plugin's PANE mode key; tmux has:\n${paneTable()}`,
+    );
+    // PANE mode's own x closes a pane, and still does.
+    expect(paneTable()).toMatch(/\sx\s+kill-pane/);
+    expect(pluginCli('list')).toMatch(/key\s+pane x -> quiet\s+NOT BOUND: kept .*kill-pane/);
+
+    const active = await page.evaluate(() => window.app?.view().activePaneId);
+    const press = async () => {
+      await sendPrefixCommand(page, 'p');
+      await page.keyboard.press('y');
+    };
+    const before = runs().length;
+    await press();
+    const run = await nextRun(page, before, 'prefix p, y');
+    expect(run.context.trigger).toBe('key');
+    expect(run.context.pane.id).toBe(active);
+    const log = () => pluginCli('log', PLUGIN);
+    await waitForCondition(
+      page,
+      () => log().includes(`exit ${PLUGIN}:quiet status 0`),
+      10000,
+      () => `the command to end; the log says:\n${log()}`,
+    );
+    expect(log()).toMatch(/quiet \(key\) as none on %\d+ -> no pane/);
+    const own = fs.readFileSync(path.join(pluginStateDir(PLUGIN), 'tmux-pane'), 'utf8').trim();
+    expect(own).toBe(active);
+
+    await press();
+    await page
+      .getByText('quiet exited with status 3: E2E: nothing left to do')
+      .waitFor({ state: 'visible', timeout: 15000 });
+    expect(log()).toContain(`exit ${PLUGIN}:quiet status 3: E2E: nothing left to do`);
+    await waitForPaneCount(page, 1);
   });
 
   test('a clicked URL or text a link handler takes opens its action; Shift and other URLs go to the browser', async () => {

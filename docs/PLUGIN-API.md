@@ -47,7 +47,7 @@ runs in the plugin's directory, has an empty `TMUXY_TARGET_PANE`, and has `trigg
 "ui"` and `item` in its context.
 
 As every process in a tmuxy pane, a command also has `TMUX`, `TMUX_PANE` (the
-pane it runs in) and the `tmuxy` CLI.
+pane it runs in; the target pane with `surface = "none"`) and the `tmuxy` CLI.
 
 ### `TMUXY_PLUGIN_CONTEXT_JSON`
 

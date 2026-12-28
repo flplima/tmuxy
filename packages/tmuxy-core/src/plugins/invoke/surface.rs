@@ -115,6 +115,19 @@ pub fn surface_argv(
     argv
 }
 
+/// The tmux command that runs `run` with no pane. Its output and its status
+/// are kept from tmux, which would show either in a view mode over the
+/// user's pane: [`exec`](super::exec) reports a failure. `wait` returns when
+/// the command does.
+pub fn job_argv(run: &str, wait: bool) -> Vec<String> {
+    let mut argv = vec!["run-shell".to_string()];
+    if !wait {
+        argv.push("-b".into());
+    }
+    argv.push(format!("({run}) </dev/null >/dev/null 2>&1 || :"));
+    argv
+}
+
 /// The new pane's command: this build's binary running `plugin exec`, as a
 /// shell line. Only the binary's path is free text, and a path with `#` is
 /// refused rather than escaped: tmux format-expands what it hands the shell,
@@ -246,14 +259,17 @@ pub fn open(dirs: &Layout, request: &OpenRequest) -> Result<Opened> {
 
     let (exe, sub) = own_command()?;
     let run = exec_command_line(&exe, sub, &plugin.name, &action.id, &id)?;
-    let argv = surface_argv(
-        action.surface,
-        action.size,
-        &target,
-        &plugin.root,
-        &run,
-        &plugin.name,
-    );
+    let argv = match action.surface {
+        Surface::None => job_argv(&run, request.wait),
+        surface => surface_argv(
+            surface,
+            action.size,
+            &target,
+            &plugin.root,
+            &run,
+            &plugin.name,
+        ),
+    };
     let out = match crate::run_shell::tmux(dirs, &argv) {
         Ok(out) => out,
         Err(e) => {
@@ -266,7 +282,7 @@ pub fn open(dirs: &Layout, request: &OpenRequest) -> Result<Opened> {
         .map(str::trim)
         .find(|l| is_pane_id(l))
         .map(str::to_string);
-    if request.wait && pane.is_none() {
+    if request.wait && pane.is_none() && action.surface != Surface::None {
         return Err(PluginError::Invalid(
             "tmux did not say which pane it opened, so there is nothing to wait for".into(),
         ));
@@ -281,7 +297,7 @@ pub fn open(dirs: &Layout, request: &OpenRequest) -> Result<Opened> {
             request.trigger.as_str(),
             action.surface.as_str(),
             request.pane,
-            pane.as_deref().unwrap_or("?"),
+            pane.as_deref().unwrap_or("no pane"),
         ),
     );
     Ok(Opened {
@@ -311,13 +327,17 @@ pub fn notify_failure(dirs: &Layout, pane: &str, plugin: &str, error: &str) {
 /// Wait for the command a token launched to exit, and return its status
 /// (`tmuxy plugin action --wait`). A pane that closed or whose process
 /// died without writing one (killed before its command started, a status
-/// file that could not be written) is a failure, status 1.
-pub fn wait(dirs: &Layout, token_id: &str, pane: &str) -> i32 {
+/// file that could not be written) is a failure, status 1. A command with no
+/// pane has ended by the time [`open`] returns.
+pub fn wait(dirs: &Layout, token_id: &str, pane: Option<&str>) -> i32 {
     let path = status_path(dirs, token_id);
     let read_status = || {
         let code = std::fs::read_to_string(&path).ok()?.trim().parse().ok()?;
         let _ = std::fs::remove_file(&path);
         Some(code)
+    };
+    let Some(pane) = pane else {
+        return read_status().unwrap_or(1);
     };
     for tick in 0u64.. {
         if let Some(code) = read_status() {

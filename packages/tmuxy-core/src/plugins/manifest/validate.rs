@@ -196,17 +196,18 @@ pub(super) fn keys(
     let mut out = Vec::new();
     for raw in raw {
         let k = raw.into_inner();
-        let table = match k.table.as_ref().map(|t| t.get_ref().as_str()) {
-            None | Some("prefix") => KeyTable::Prefix,
-            Some("root") => KeyTable::Root,
-            Some(other) => {
+        let table = k.table.as_ref().map_or(KeyTable::Prefix, |named| {
+            let name = named.get_ref();
+            let known = KeyTable::ALL.into_iter().find(|t| t.as_str() == name);
+            known.unwrap_or_else(|| {
+                let names = KeyTable::ALL.map(|t| format!("{:?}", t.as_str()));
                 report.at(
-                    k.table.as_ref().map(Spanned::span).unwrap_or_default(),
-                    format!("table {other:?}: \"prefix\" or \"root\""),
+                    named.span(),
+                    format!("table {name:?}: one of {}", names.join(", ")),
                 );
                 KeyTable::Prefix
-            }
-        };
+            })
+        });
         let key = match normalize_key(k.key.get_ref()) {
             Some(key) => key,
             None => {
