@@ -188,7 +188,9 @@ pub const SETTLE_TAG: &str = "TMUXY_EFFECT=settle";
 
 /// What a tmuxy script that writes options tmux does not announce puts ahead
 /// of its shell command, the same way (the stack script and its
-/// `@tmuxy-collapsible`): the windows are re-listed behind it.
+/// `@tmuxy-collapsible`): the windows are re-listed behind it. A plugin's
+/// action ends long after the command that started it was answered, so it
+/// sends the tag as a message instead (`plugins::invoke::surface::announce_options`).
 pub const RELIST_TAG: &str = "TMUXY_EFFECT=relist-windows";
 
 pub fn settles(list: &CommandList) -> bool {

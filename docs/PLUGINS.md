@@ -102,7 +102,7 @@ unknown field 'surfce'`).
 | `surface = "float"` | A float over the target's tab, with its header. |
 | `surface = "popup"` | A float without a header over a dimmed tab; it closes when its command exits. |
 | `surface = "zoomed"` | A split, zoomed to fill the tab. |
-| `surface = "none"` | No pane: the command runs behind the target, its output dropped. |
+| `surface = "none"` | No pane: the command runs behind the target, its output dropped. A tab option it sets shows as soon as it ends. |
 
 The Plugins submenu is the home of the actions nobody placed. A user's
 `ui.toml` can put any plugin action anywhere in the menus, as an item whose

@@ -268,3 +268,14 @@ fn a_dead_pane_ends_the_wait() {
     assert!(!invoke::pane_running("", "%4"));
     assert!(!invoke::pane_running("%5 0", "%4"));
 }
+
+#[test]
+fn a_finished_action_is_announced_to_control_clients_only() {
+    let argv = invoke::announcement("1 client-10\n0 /dev/pts/3\n1 client-12\n");
+    let tag = crate::tmux_compat::RELIST_TAG;
+    assert_eq!(
+        argv.join(" "),
+        format!("display-message -c client-10 {tag} ; display-message -c client-12 {tag}")
+    );
+    assert!(invoke::announcement("0 /dev/pts/3\n").is_empty());
+}
