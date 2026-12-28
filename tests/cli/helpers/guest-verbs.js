@@ -20,6 +20,11 @@ const { seal } = require('./seal');
  * `native` feature, or with it for a test of a verb the guests leave out.
  */
 function buildGuestVerbs(native = false) {
+  // Keep guest (`--no-default-features`) and native builds in separate target
+  // directories under `target/` so parallel Jest workers cannot overwrite each
+  // other's `tmuxy-verbs` binary before `copyFileSync` reads it.
+  const baseTargetDir = process.env.CARGO_TARGET_DIR || path.join(REPO_ROOT, 'target');
+  const targetDir = path.join(baseTargetDir, native ? 'cli-verbs-native' : 'cli-verbs-guest');
   const out = execFileSync(
     process.env.CARGO ?? 'cargo',
     [
@@ -29,6 +34,8 @@ function buildGuestVerbs(native = false) {
       '--bin',
       'tmuxy-verbs',
       ...(native ? [] : ['--no-default-features']),
+      '--target-dir',
+      targetDir,
       '--message-format=json-render-diagnostics',
     ],
     { cwd: REPO_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], env: sealedEnv() },
