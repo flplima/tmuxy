@@ -7,6 +7,7 @@ function mount(fingerprint: string | null) {
   const connect = vi.fn((_form: SshForm) => Promise.resolve({ fingerprint }));
   render(
     <SplashSshForm
+      disabled={false}
       connect={connect}
       hosts={() => Promise.resolve([])}
       pickFile={() => Promise.resolve(null)}
