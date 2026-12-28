@@ -1,6 +1,6 @@
 //! A host's keys, from the moment the strict first attempt meets one it does
-//! not know to the moment it is trusted: read with `ssh-keyscan` into a file
-//! of the window's own, shown as a fingerprint, checked against on the
+//! not know to the moment it is trusted: read with `ssh-keyscan`, the one shown
+//! as a fingerprint kept in a file of the window's own, checked against on the
 //! confirmed attempt, and added to the user's known hosts once that is up.
 
 use std::fs;
@@ -81,13 +81,29 @@ pub fn pinned_lines(scan: &str, name: &str) -> String {
         .collect()
 }
 
-/// The file the keys shown to the page are kept in, until they are trusted.
+/// The file the key shown to the page is kept in, until it is trusted.
 pub(super) fn pin_path(dir: &Path, label: &str) -> PathBuf {
     dir.join(format!("{label}.known"))
 }
 
-/// Read the host's keys into the window's pin file and give the fingerprint
-/// of the one ssh asked about. `None`, and no file, when none could be read.
+/// `ssh-keygen -l`'s line for one known-hosts line.
+fn listing(line: &str) -> Option<String> {
+    let mut keygen = tmuxy_core::process::command("ssh-keygen")
+        .args(["-l", "-f", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    keygen.stdin.take()?.write_all(line.as_bytes()).ok()?;
+    let out = keygen.wait_with_output().ok()?;
+    Some(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// Read the host's keys, keep the one ssh asked about in the window's pin
+/// file, and give its fingerprint. That one alone: the scan may have been
+/// answered by someone in between, who shows the host's real key and slips
+/// one of their own beside it. `None`, and no file, when none could be read.
 pub(super) fn scan_keys(resolved: &Resolved, pin: &Path, stderr: &str) -> Option<String> {
     let _ = fs::remove_file(pin);
     let scan = tmuxy_core::process::command("ssh-keyscan")
@@ -97,23 +113,16 @@ pub(super) fn scan_keys(resolved: &Resolved, pin: &Path, stderr: &str) -> Option
         .output()
         .ok()?;
     let lines = pinned_lines(&String::from_utf8_lossy(&scan.stdout), &resolved.key_name());
-    if lines.is_empty() || write_private(pin, &lines, 0o600).is_err() {
-        return None;
-    }
-    let listed = tmuxy_core::process::command("ssh-keygen")
-        .args(["-l", "-f", &pin.to_string_lossy()])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
-    let found = pick_fingerprint(&String::from_utf8_lossy(&listed.stdout), stderr);
-    if found.is_none() {
-        let _ = fs::remove_file(pin);
-    }
-    found
+    let listed: Vec<(String, String)> = lines
+        .split_inclusive('\n')
+        .filter_map(|line| Some((line.to_string(), listing(line)?)))
+        .collect();
+    let (line, fingerprint) = pick_key(&listed, stderr)?;
+    write_private(pin, &line, 0o600).ok()?;
+    Some(fingerprint)
 }
 
-/// Add the pinned keys to the user's known hosts, hashed when their config
+/// Add the pinned key to the user's known hosts, hashed when their config
 /// hashes names, so a plain `ssh` to the host trusts them too.
 pub(super) fn remember_keys(pin: &Path, resolved: &Resolved) -> Result<(), String> {
     let Some(known) = resolved.known_hosts.first() else {
@@ -132,7 +141,11 @@ pub(super) fn remember_keys(pin: &Path, resolved: &Resolved) -> Result<(), Strin
             return Err("ssh-keygen could not hash the key's name".to_string());
         }
     }
-    let lines = fs::read_to_string(pin).map_err(|e| e.to_string())?;
+    let mut lines = fs::read_to_string(pin).map_err(|e| e.to_string())?;
+    // A last line left open would swallow the key.
+    if fs::read(known).is_ok_and(|text| text.last().is_some_and(|&b| b != b'\n')) {
+        lines.insert(0, '\n');
+    }
     if let Some(parent) = known.parent() {
         fs::DirBuilder::new()
             .recursive(true)
@@ -158,20 +171,21 @@ pub const KEY_CHANGED: &str = "The host answered with a key other than the one y
 /// What the page is told when it confirms a key that was never read.
 pub const NOTHING_PINNED: &str = "The host's key was not read here, so there is nothing to trust: connect again to see its fingerprint.";
 
-/// From `ssh-keygen -l` lines (`256 SHA256:… host (ED25519)`), the one for the
-/// key type ssh's complaint named, else the first, as `ED25519 SHA256:…`.
-pub fn pick_fingerprint(listed: &str, stderr: &str) -> Option<String> {
-    let entries: Vec<(String, String)> = listed
-        .lines()
-        .filter_map(|l| {
-            let hash = l.split_whitespace().nth(1)?.to_string();
-            let kind = l.rsplit_once('(')?.1.trim_end_matches(')').to_string();
-            Some((kind, hash))
+/// Of a host's keys, each a known-hosts line with its `ssh-keygen -l` line
+/// (`256 SHA256:… host (ED25519)`), the one of the type ssh's complaint named,
+/// else the first, with its fingerprint as `ED25519 SHA256:…`.
+pub fn pick_key(listed: &[(String, String)], stderr: &str) -> Option<(String, String)> {
+    let entries: Vec<(&str, &str, &str)> = listed
+        .iter()
+        .filter_map(|(line, l)| {
+            let hash = l.split_whitespace().nth(1)?;
+            let kind = l.trim_end().rsplit_once('(')?.1.trim_end_matches(')');
+            Some((line.as_str(), kind, hash))
         })
         .collect();
-    let wanted = entries
+    let (line, kind, hash) = entries
         .iter()
-        .find(|(kind, _)| stderr.contains(&format!("No {kind} host key")))
+        .find(|(_, kind, _)| stderr.contains(&format!("No {kind} host key")))
         .or_else(|| entries.first())?;
-    Some(format!("{} {}", wanted.0, wanted.1))
+    Some((line.to_string(), format!("{kind} {hash}")))
 }

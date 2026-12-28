@@ -14,7 +14,7 @@
 //!
 //! A host whose key is not known is not trusted silently: every attempt is
 //! strict. The first one that meets an unknown key reads the host's keys
-//! (`ssh-keyscan`) into a file of the window's own and shows their
+//! (`ssh-keyscan`), keeps one in a file of the window's own and shows its
 //! fingerprint; once the page confirms it, the next attempt is checked against
 //! that file alone, so the key trusted is the key that was shown, and it is
 //! added to the user's known hosts only once that connection is up.
@@ -347,7 +347,7 @@ pub fn open(label: &str, form: &Checked) -> Result<Opened, String> {
         known_hosts_override().as_deref(),
     );
     if form.trust_new_host {
-        // Checked against the keys that were shown, and nothing else.
+        // Checked against the key that was shown, and nothing else.
         if !pin.is_file() {
             return Err(NOTHING_PINNED.to_string());
         }
