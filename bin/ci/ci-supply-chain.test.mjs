@@ -316,6 +316,7 @@ describe('the agy nightly triage workflow fences its OAuth token and network', (
     expect(sandbox).toContain('--no-server');
     expect(sandbox).toContain('--sandbox');
     expect(sandbox).toContain('--settings /etc/agy-ci/settings.json');
+    expect(sandbox).toContain('"$AGENT_HOME/.gemini/antigravity-unified-session"');
     expect(sandbox).toContain(
       'sudo rm -f "$AGENT_HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified"',
     );

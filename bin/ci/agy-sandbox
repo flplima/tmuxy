@@ -154,14 +154,16 @@ cmd_auth() {
   fi
   local cli_dir="$AGENT_HOME/.gemini/antigravity-cli"
   local token_path="$cli_dir/antigravity-oauth-token-unified"
+  local session_marker="$AGENT_HOME/.gemini/antigravity-unified-session"
   sudo install -d -o "$AGENT" -g "$AGENT" -m 0700 "$AGENT_HOME/.gemini" "$cli_dir"
   sudo install -o "$AGENT" -g "$AGENT" -m 0600 /dev/null "$token_path"
+  sudo install -o "$AGENT" -g "$AGENT" -m 0600 /dev/null "$session_marker"
   if ! printenv AGY_OAUTH_TOKEN_B64 | tr -d '[:space:]' | base64 -d | sudo tee "$token_path" >/dev/null; then
-    sudo rm -f "$token_path"
+    sudo rm -f "$token_path" "$session_marker"
     fail "AGY_OAUTH_TOKEN_B64 failed base64 decoding"
   fi
   if ! sudo test -s "$token_path"; then
-    sudo rm -f "$token_path"
+    sudo rm -f "$token_path" "$session_marker"
     fail "decoded OAuth token is empty"
   fi
 }
@@ -246,8 +248,9 @@ cmd_check() {
     broken=1
   fi
 
-  if ! cmd_agy login --status >/dev/null 2>&1; then
-    echo "::error::agy OAuth token is expired, invalid, or cannot reach Google auth via proxy" >&2
+  local login_err
+  if ! login_err="$(cmd_agy login --status 2>&1 >/dev/null)"; then
+    echo "::error::agy OAuth token is expired, invalid, or cannot reach Google auth via proxy (${login_err:-exit non-zero})" >&2
     broken=1
   fi
 
@@ -289,7 +292,8 @@ cmd_agy() {
 
 cmd_stop() {
   sudo pkill -u "$AGENT" 2>/dev/null || true
-  sudo rm -f "$AGENT_HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified"
+  sudo rm -f "$AGENT_HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified" \
+    "$AGENT_HOME/.gemini/antigravity-unified-session"
 }
 
 subcmd="${1:-}"
