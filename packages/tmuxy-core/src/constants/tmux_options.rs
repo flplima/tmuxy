@@ -69,6 +69,10 @@ pub const SIDEBAR_ROWS: &str = "@tmuxy-sidebar-rows";
 /// would switch the visible tab. Read as a `list-windows` column (session
 /// scope puts it on every row); the client that acts on it unsets it.
 pub const FOCUS_REQUEST: &str = "@tmuxy-focus-request";
+/// A message for the person at this session, `<token>:<text>`, written where
+/// tmux has no `%message` to carry one (before 3.4). The token makes the same
+/// text twice two messages.
+pub const NOTICE: &str = "@tmuxy-notice";
 
 /// How a pane says it should be brought back after a session restore
 /// (`tmuxy pane restore-cmd`): a column of the pane rows

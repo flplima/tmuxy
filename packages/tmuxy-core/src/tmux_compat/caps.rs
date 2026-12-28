@@ -108,6 +108,13 @@ impl TmuxCaps {
         self.version == Version::Unknown || self.at_least(3, 4)
     }
 
+    /// A `display-message` reaches a control client as `%message` (3.4). A
+    /// version not known is taken to send it: two cards for one message are
+    /// worse than none, and what is worth keeping is logged as well.
+    pub fn sends_messages(self) -> bool {
+        self.version == Version::Unknown || self.at_least(3, 4)
+    }
+
     /// `swap-pane` is followed by a `%layout-change` (3.3; 3.2 sends none).
     pub fn announces_pane_swaps(self) -> bool {
         self.at_least(3, 3)

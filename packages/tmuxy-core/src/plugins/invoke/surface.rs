@@ -317,11 +317,7 @@ pub fn notify_failure(dirs: &Layout, pane: &str, plugin: &str, error: &str) {
         .chars()
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect::<String>();
-    let text = crate::argv::format_literal(&text);
-    let _ = crate::run_shell::tmux(
-        dirs,
-        &["display-message".into(), "-t".into(), pane.into(), text],
-    );
+    crate::notice::show(dirs, pane, &text);
 }
 
 /// Wait for the command a token launched to exit, and return its status

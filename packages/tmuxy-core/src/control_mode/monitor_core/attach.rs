@@ -82,6 +82,7 @@ impl<W> MonitorCore<W> {
         commands.push(tmux_formats::subscribe_cell_px_command());
         commands.push(tmux_formats::subscribe_window_meta_command());
         commands.push(tmux_formats::subscribe_session_meta_command());
+        commands.push(tmux_formats::subscribe_notice_command());
         commands
     }
 }

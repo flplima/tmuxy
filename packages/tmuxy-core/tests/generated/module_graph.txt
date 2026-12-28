@@ -64,6 +64,12 @@ host -> worktrees
 layout -> ids
 logging -> private_files
 logging -> trace
+notice -> argv
+notice -> constants
+notice -> paths
+notice -> random
+notice -> run_shell
+notice -> tmux_compat
 paste_image -> image_header
 paste_image -> session
 plugins -> argv
@@ -72,6 +78,7 @@ plugins -> constants
 plugins -> float
 plugins -> layout
 plugins -> list_keys
+plugins -> notice
 plugins -> paths
 plugins -> private_files
 plugins -> process

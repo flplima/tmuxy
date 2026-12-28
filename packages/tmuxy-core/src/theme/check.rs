@@ -31,6 +31,7 @@ const KNOWN: &[&str] = &[
     o::TAB_STATE,
     o::SIDEBAR_ROWS,
     o::FOCUS_REQUEST,
+    o::NOTICE,
     o::PANE_RESTORE,
     o::GROUP_ID,
     o::GROUP_POS,

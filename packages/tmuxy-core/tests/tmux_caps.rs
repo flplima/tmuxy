@@ -76,6 +76,37 @@ fn cell_size_query_is_answered(server: &common::ScratchServer) -> bool {
     false
 }
 
+/// A `display-message` run outside the control client, and whether it reaches
+/// that client as `%message`. tmux sends it before the command returns, so a
+/// round trip on the client's own connection has it behind it.
+fn message_is_sent(server: &common::ScratchServer) -> bool {
+    let mut client = tmuxy_core::session::local_tmux_on(&server.socket)
+        .args(["-C", "attach", "-t", "caps"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut lines = std::io::BufReader::new(client.stdout.take().unwrap()).lines();
+    let input = client.stdin.as_mut().unwrap();
+    let mut sent = false;
+    for trip in ["tmuxy-attached", "tmuxy-told"] {
+        writeln!(input, "display-message -p {trip}").unwrap();
+        for line in lines.by_ref() {
+            let line = line.unwrap();
+            sent |= line == "%message hello";
+            if line == trip {
+                break;
+            }
+        }
+        if trip == "tmuxy-attached" {
+            server.tmux(&["display-message", "-t", "caps", "hello"]);
+        }
+    }
+    let _ = writeln!(input, "detach");
+    let _ = client.wait();
+    sent
+}
+
 #[test]
 fn the_version_tmux_reports_is_read_as_its_own_and_its_swaps_as_caps_say() {
     let server = common::ScratchServer::new("caps");
@@ -112,6 +143,11 @@ fn the_version_tmux_reports_is_read_as_its_own_and_its_swaps_as_caps_say() {
     assert_eq!(
         cell_size_query_is_answered(&server),
         caps.answers_pixel_size_queries(),
+        "tmux {version}"
+    );
+    assert_eq!(
+        message_is_sent(&server),
+        caps.sends_messages(),
         "tmux {version}"
     );
 }

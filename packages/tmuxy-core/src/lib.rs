@@ -32,6 +32,8 @@ pub mod list_keys;
 #[cfg(feature = "native")]
 pub mod logging;
 pub mod mime;
+#[cfg(feature = "cli")]
+pub mod notice;
 #[cfg(feature = "native")]
 pub mod paste_image;
 #[cfg(feature = "cli")]

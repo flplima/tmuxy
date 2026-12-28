@@ -463,6 +463,18 @@ pub const THEME_SUBSCRIPTION_NAME: &str = "tmuxy-theme";
 /// it is watched the same way: tmux announces no change to a global option.
 pub const CELL_PX_SUBSCRIPTION_NAME: &str = "tmuxy-cell-px";
 
+/// The control-mode subscription that reports the session's notice
+/// (`@tmuxy-notice`): what a process outside the monitor says to the person
+/// on a tmux with no `%message` (`TmuxCaps::sends_messages`).
+pub const NOTICE_SUBSCRIPTION_NAME: &str = "tmuxy-notice";
+
+pub fn subscribe_notice_command() -> String {
+    format!(
+        "refresh-client -B '{NOTICE_SUBSCRIPTION_NAME}::{}'",
+        Field::Var(tmux_options::NOTICE).format()
+    )
+}
+
 pub fn subscribe_cell_px_command() -> String {
     format!(
         "refresh-client -B '{CELL_PX_SUBSCRIPTION_NAME}::{}'",

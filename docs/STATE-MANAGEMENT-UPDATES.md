@@ -60,7 +60,8 @@ no expiry, and its sender takes it down with `WITHDRAW_NOTIFICATION { text }`.
 
 tmux's own messages share the corner. A `display-message` aimed at the
 control client reaches it as a `%message` notification (tmux 3.4+; older tmux
-sends nothing). The parser strips its control characters and caps its length,
+sends nothing, so a failed plugin action also writes the session's
+`@tmuxy-notice`, which the monitor subscribes to). The parser strips its control characters and caps its length,
 the monitor hands it straight to the emitter (`show_message`, never through
 the aggregator), and it goes out as `tmux-message` on SSE and on the desktop
 event channel. The tmux actor raises `NOTIFY { text, kind: 'info' }`: the same
