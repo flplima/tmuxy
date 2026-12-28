@@ -7,7 +7,8 @@ impl StateAggregator {
         // A window closing needs the same re-list as one appearing: with
         // renumber-windows on, tmux shifts every later window's index and
         // announces none of them, and the tab strip is ordered by index. So
-        // does a window option or index a subscription saw change.
+        // does a window option or index a subscription saw change, and a plugin
+        // that says it may have written one (`RELIST_TAG` as a message).
         let is_window_add = match &event {
             ControlModeEvent::WindowAdd { .. }
             | ControlModeEvent::UnlinkedWindowAdd { .. }
@@ -16,6 +17,7 @@ impl StateAggregator {
             ControlModeEvent::SessionSubscriptionChanged { name, .. } => {
                 crate::constants::tmux_formats::relists_windows(name)
             }
+            ControlModeEvent::Message { text } => text == crate::tmux_compat::RELIST_TAG,
             _ => false,
         };
         let mut result = self.process_event(event);

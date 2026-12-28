@@ -23,8 +23,8 @@ mod surface;
 mod token;
 
 pub use surface::{
-    exec_command_line, job_argv, notify_failure, open, pane_running, surface_argv, wait,
-    OpenRequest, Opened, Target,
+    announce_options, announcement, exec_command_line, job_argv, notify_failure, open,
+    pane_running, surface_argv, wait, OpenRequest, Opened, Target,
 };
 pub use token::{is_pane_id, prepare, status_path, PaneInfo, Token, Trigger, MAX_SELECTION_BYTES};
 
@@ -218,6 +218,9 @@ fn exec_inner(dirs: &Layout, name: &str, action_id: &str, token_id: &str) -> Res
         cmd.stderr(file);
     }
     let result = run_waiting(&mut cmd);
+    if action.surface == Surface::None {
+        announce_options(dirs);
+    }
     let said = stderr.map(|path| {
         let last = last_line(&path);
         let _ = std::fs::remove_file(&path);

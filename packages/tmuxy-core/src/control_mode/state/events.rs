@@ -338,7 +338,7 @@ impl StateAggregator {
             ControlModeEvent::Exit { .. } => ProcessEventResult::default(),
 
             ControlModeEvent::Message { text } => ProcessEventResult {
-                messages: if text.is_empty() {
+                messages: if text.is_empty() || text == crate::tmux_compat::RELIST_TAG {
                     Vec::new()
                 } else {
                     vec![text]

@@ -88,6 +88,7 @@ plugins -> safe_git
 plugins -> session
 plugins -> stamp
 plugins -> tab_state
+plugins -> tmux_compat
 plugins -> ui_layout
 preview -> ask
 preview -> constants

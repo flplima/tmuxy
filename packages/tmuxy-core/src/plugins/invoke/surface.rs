@@ -320,6 +320,44 @@ pub fn notify_failure(dirs: &Layout, pane: &str, plugin: &str, error: &str) {
     crate::notice::show(dirs, pane, &text);
 }
 
+/// Tell every attached tmuxy that a plugin's command may have written a tab's
+/// options, `@tmuxy-layout` or a state of its own: tmux reports those at most
+/// once a second, and the key would seem slow for as long. Only control
+/// clients are told; a plain terminal would print the message. Before tmux
+/// 3.4 they get none (`TmuxCaps::sends_messages`), and the report shows it.
+pub fn announce_options(dirs: &Layout) {
+    let clients = tmux(&[
+        "list-clients".into(),
+        "-F".into(),
+        "#{client_control_mode} #{client_name}".into(),
+    ]);
+    let argv = announcement(&clients.unwrap_or_default());
+    if !argv.is_empty() {
+        let _ = crate::run_shell::tmux(dirs, &argv);
+    }
+}
+
+/// The command list that messages each control client of a `list-clients`
+/// answer; empty when there is none.
+pub fn announcement(clients: &str) -> Vec<String> {
+    let mut argv: Vec<String> = Vec::new();
+    for client in clients.lines().filter_map(|l| l.strip_prefix("1 ")) {
+        if !argv.is_empty() {
+            argv.push(";".into());
+        }
+        argv.extend(
+            [
+                "display-message",
+                "-c",
+                client,
+                crate::tmux_compat::RELIST_TAG,
+            ]
+            .map(String::from),
+        );
+    }
+    argv
+}
+
 /// Wait for the command a token launched to exit, and return its status
 /// (`tmuxy plugin action --wait`). A pane that closed or whose process
 /// died without writing one (killed before its command started, a status

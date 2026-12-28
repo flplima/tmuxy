@@ -136,3 +136,35 @@ fn a_new_current_window_is_shown_before_it_is_listed() {
     assert_eq!(state.active_window_id, Some(wid("@1")));
     assert!(state.windows.iter().any(|w| w.id == wid("@1")));
 }
+
+/// A plugin's action says when it ended, in a message no one is shown: tmux
+/// reports the option it wrote up to a second later.
+#[test]
+fn a_plugin_that_wrote_an_option_has_the_windows_re_listed_at_once() {
+    let step = |text: &str| {
+        let mut agg = StateAggregator::new();
+        agg.step(ControlModeEvent::Message {
+            text: text.to_string(),
+        })
+        .effects
+    };
+    let effects = step(crate::tmux_compat::RELIST_TAG);
+    assert!(
+        matches!(
+            effects.as_slice(),
+            [SideEffect::Send {
+                batch: Batch::WindowRelist,
+                ..
+            }]
+        ),
+        "{effects:?}"
+    );
+    let effects = step("hello");
+    assert!(
+        matches!(
+            effects.as_slice(),
+            [SideEffect::Notify(Notice::Message(text))] if text == "hello"
+        ),
+        "{effects:?}"
+    );
+}
