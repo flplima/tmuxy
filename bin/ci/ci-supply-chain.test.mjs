@@ -356,3 +356,81 @@ describe('the agy nightly triage workflow fences its OAuth token and network', (
     expect(publish).toContain('sk-ant-[a-z0-9_-]{8}');
   });
 });
+
+describe('the agy review workflow runs on a trusted comment only', () => {
+  const workflow = read('.github/workflows/agy-review.yml');
+  const [reviewJob, publishJob] = workflow.split('\n  publish:\n');
+  const reviewBody = reviewJob.slice(reviewJob.indexOf('\n  review:\n'));
+  const [reviewHeader, ...reviewSteps] = reviewBody.split(/\n(?= {6}- )/);
+  const stepName = (step) => /name: (.+)/.exec(step)?.[1] ?? step.split('\n')[0].trim();
+
+  it('starts only when flplima or laika-assistant comments `@agy review`', () => {
+    expect(workflow).toMatch(/^permissions:\n(?:#.*\n)*\s+contents: read$/m);
+    expect(workflow).not.toMatch(/^ {2}pull_request:/m);
+    expect(workflow).not.toMatch(/^ {2}pull_request_target:/m);
+    expect(workflow).toContain(
+      `contains(fromJSON('["flplima", "laika-assistant"]'), github.actor) &&`,
+    );
+    expect(workflow).toContain(
+      "(github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, '@agy review'))",
+    );
+    expect(workflow).toContain(
+      "(github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@agy review'))",
+    );
+    expect(workflow).toContain(
+      "(github.event_name == 'pull_request_review' && contains(github.event.review.body, '@agy review'))",
+    );
+  });
+
+  it('passes AGY_OAUTH_TOKEN_B64 exclusively to the Fence the agent step', () => {
+    expect(workflow.match(/secrets\.AGY_OAUTH_TOKEN_B64/g)).toHaveLength(1);
+    expect(reviewHeader).not.toContain('AGY_OAUTH_TOKEN_B64');
+    const secretSteps = reviewSteps.filter((s) => s.includes('AGY_OAUTH_TOKEN_B64')).map(stepName);
+    expect(secretSteps).toEqual(['Fence the agent']);
+  });
+
+  it('runs Gemini Neon, resolves PR stacks, and boots all live QA surfaces inside the default-branch fence', () => {
+    expect(reviewBody).toContain('ref: ${{ github.event.repository.default_branch }}');
+    expect(reviewBody).toContain(
+      'cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs "$RUNNER_TEMP/trusted/"',
+    );
+    expect(reviewBody).toMatch(
+      /"\$SANDBOX" setup\n\s+"\$SANDBOX" auth\n\s+"\$SANDBOX" proxy\n\s+"\$SANDBOX" lock\n\s+"\$SANDBOX" check/,
+    );
+    expect(reviewBody).toContain('"$SANDBOX" agy');
+    expect(reviewBody).toContain('--model gemini-4-neon-medium');
+    expect(reviewBody).toContain('/tmp/pr-stack.md');
+    expect(reviewBody).toContain('--trace /tmp/tmuxy-qa-trace.ndjson');
+    for (const launch of [
+      '"$SANDBOX" run env RUST_LOG=',
+      '"$SANDBOX" run npm run storybook',
+      '"$SANDBOX" run tauri-driver',
+      '"$SANDBOX" run ./target/debug/tmuxy 2>',
+      '"$SANDBOX" run agent-browser --session qa-web',
+      '"$SANDBOX" run agent-browser --session qa-sb',
+    ]) {
+      expect(reviewBody).toContain(launch);
+    }
+    expect(reviewBody).not.toMatch(
+      /^\s+(?:\.\/target\/debug\/tmuxy 2>|tauri-driver --port|npm run storybook|agent-browser --session)/m,
+    );
+
+    const stopIdx = reviewSteps.findIndex((s) => stepName(s) === 'Stop background QA services');
+    const runIdx = reviewSteps.findIndex((s) => stepName(s) === 'Run agy review (Gemini Neon)');
+    expect(stopIdx).toBeGreaterThan(runIdx);
+    expect(reviewSteps[stopIdx]).toMatch(/if: always\(\)/);
+    expect(reviewSteps[stopIdx]).toContain('"${SANDBOX:-true}" stop');
+  });
+
+  it('posts from a separate job without the OAuth secret that never runs PR code', () => {
+    expect(reviewBody).toMatch(
+      /permissions:\n\s+contents: read\n\s+pull-requests: read\n\s+actions: read\n/,
+    );
+    expect(publishJob).toBeDefined();
+    expect(publishJob).not.toContain('AGY_OAUTH_TOKEN_B64');
+    expect(publishJob).not.toContain('pr-stack');
+    expect(publishJob).toMatch(/permissions:\n\s+contents: write\n\s+pull-requests: write\n/);
+    expect(publishJob).toContain('persist-credentials: false');
+    expect(publishJob).toContain('bin/ci/agy-publish review');
+  });
+});
