@@ -378,3 +378,43 @@ fn a_star_is_any_run_of_characters_anywhere_in_the_pattern() {
         assert_eq!(glob(pattern, text), matches, "{pattern:?} against {text:?}");
     }
 }
+
+/// A control character can erase what came before it on the line: `echo
+/// <Ctrl-U>rm -rf ~` runs `rm`. Each one ends a piece for the deny rules, and
+/// a line holding one is no command an ask or allow rule can match.
+#[test]
+fn a_control_character_ends_a_piece_and_makes_no_command() {
+    let file = rules(FILE);
+    for erase in ["\u{15}", "\u{7f}\u{7f}", "\u{1}\u{b}", "\u{17}"] {
+        let typed = format!("echo {erase}rm -rf ~/work");
+        assert_eq!(
+            says(&file, "claude", &[&typed, "Enter"]),
+            Decision::Deny("denied by `Send(rm *)` (callers.claude)".into()),
+            "{typed:?}"
+        );
+    }
+    assert_eq!(command_of(&keys(&["gh \u{15}pr list", "Enter"])), None);
+    assert_eq!(
+        command_of(&keys(&["gh\tpr list", "Enter"])),
+        Some("gh\tpr list".into())
+    );
+    assert!(matches!(
+        says(&file, "claude", &["gh \u{15}pr list", "Enter"]),
+        Decision::Ask(_)
+    ));
+}
+
+/// The list of key names the overlay reads the same way (`namesAKey` in
+/// `packages/tmuxy-ui/src/domain/paneAsk.ts`, tested against `packages/protocol-fixtures/key_names.json` too): what
+/// tmux reads as a key is drawn as one, and judged as one here.
+#[test]
+fn key_names_read_as_tmux_reads_them_and_as_the_overlay_does() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("../../../protocol-fixtures/key_names.json")).unwrap();
+    for (list, want) in [("keys", true), ("text", false)] {
+        for arg in fixture[list].as_array().unwrap() {
+            let arg = arg.as_str().unwrap();
+            assert_eq!(super::names_a_key(arg), want, "{arg:?}");
+        }
+    }
+}

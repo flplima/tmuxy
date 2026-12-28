@@ -76,6 +76,13 @@ export type AskAnswer = 'yes' | 'no';
 /** A send question's answers, in the order they are shown. */
 export const SEND_ANSWERS: readonly AskAnswer[] = ['yes', 'no'];
 
+/**
+ * How long a send question is on a pane before a key can answer it. One that
+ * appears while the user types in the pane would otherwise take the Enter
+ * already on its way as a Yes. Escape declines at once.
+ */
+export const SEND_ASK_ARM_MS = 400;
+
 /** How a question was answered: a choice by its place, a line typed, or dismissed. */
 export type QuestionReply = { choice: number } | { text: string } | 'dismiss';
 
@@ -167,6 +174,17 @@ export function askSelection(
   return Math.min(selections[paneId] ?? 0, Math.max(0, count - 1));
 }
 
+/**
+ * Whether Enter and the digits answer the question on `paneId` yet, from the
+ * app's `askShown`: a send's takes them only after `SEND_ASK_ARM_MS`.
+ */
+export function askArmed(
+  shown: Readonly<Record<string, { armed: boolean }>>,
+  paneId: string,
+): boolean {
+  return shown[paneId]?.armed !== false;
+}
+
 /** C0, DEL and C1: what would let free text move the cursor or start an escape. */
 function isControl(ch: string): boolean {
   const code = ch.codePointAt(0) ?? 0;
@@ -218,28 +236,91 @@ export function questionAnswer(reply: QuestionReply): string {
   return `text:${encodeBase64Text(reply.text.slice(0, QUESTION_LIMITS.answerChars))}`;
 }
 
-/** Key names `send-keys` turns into a character rather than a chord. */
+/**
+ * Key names `send-keys` turns into a character rather than a chord, by their
+ * lower-case spelling: tmux reads a key's name without case.
+ */
 const KEY_TEXT: Record<string, string> = {
-  Enter: '\n',
-  'C-m': '\n',
-  KPEnter: '\n',
-  Space: ' ',
-  Tab: '\t',
+  enter: '\n',
+  'c-m': '\n',
+  '^m': '\n',
+  kpenter: '\n',
+  space: ' ',
+  tab: '\t',
 };
 
-/** An argument `send-keys` reads as a key name rather than as text. */
-const KEY_NAME =
-  /^(?:(?:[CMS]-)+\S+|Escape|BSpace|BTab|Up|Down|Left|Right|Home|End|PageUp|PageDown|PgUp|PgDn|PPage|NPage|IC|DC|Insert|Delete|F\d{1,2})$/;
+/**
+ * tmux's named keys (`key-string.c`), lower case. The same list as
+ * `NAMED_KEYS` in `packages/tmuxy-core/src/permissions/keys.rs`; both are
+ * tested against `packages/protocol-fixtures/key_names.json`.
+ */
+const NAMED_KEYS = new Set([
+  ...Array.from({ length: 12 }, (_, i) => `f${i + 1}`),
+  ...['ic', 'insert', 'dc', 'delete', 'home', 'end', 'npage', 'pagedown', 'pgdn', 'ppage'],
+  ...['pageup', 'pgup', 'btab', 'space', 'bspace', 'tab', 'enter', 'escape'],
+  ...['up', 'down', 'left', 'right', 'kp/', 'kp*', 'kp-', 'kp+', 'kp.', 'kpenter'],
+  ...Array.from({ length: 10 }, (_, i) => `kp${i}`),
+  ...['any', 'none', 'focusin', 'focusout', 'pastestart', 'pasteend'],
+]);
+
+/** The families of key names tmux numbers or suffixes (`MouseDown1Pane`, `User0`). */
+const KEY_FAMILIES = ['mouse', 'wheel', 'doubleclick', 'tripleclick', 'secondclick', 'user'];
+
+/**
+ * Whether `send-keys` reads `arg` as a key rather than as text: a named key
+ * without case, a `C-`/`M-`/`S-` chord, `^X`, or `0x..`. The rule of
+ * `names_a_key` in `packages/tmuxy-core/src/permissions/keys.rs`.
+ */
+export function namesAKey(arg: string): boolean {
+  const lower = arg.replace(/[A-Z]/g, (c) => c.toLowerCase());
+  const modified = (prefix: string) => lower.length > prefix.length && lower.startsWith(prefix);
+  return (
+    NAMED_KEYS.has(lower) ||
+    KEY_FAMILIES.some((family) => lower.startsWith(family)) ||
+    ['c-', 'm-', 's-'].some(modified) ||
+    (arg.length === 2 && arg[0] === '^' && arg.charCodeAt(1) < 0x80) ||
+    modified('0x')
+  );
+}
+
+/**
+ * Characters that draw as nothing, or reorder what is drawn around them: the
+ * question would show other text than the shell gets. Every format character
+ * (bidi controls, zero-width ones, the soft hyphen, tags) and the fillers.
+ */
+const INVISIBLE = /[\p{Cf}\u115f\u1160\u3164\uffa0]/u;
+
+/**
+ * One character of typed text as the question shows it: a control as its
+ * caret name (`‹^U›`, `‹^?›`) or code (`‹U+0085›`), an invisible one as its
+ * code, a CR as the line break it types. Tab and LF show as themselves.
+ */
+function shownChar(ch: string): string {
+  const code = ch.codePointAt(0) ?? 0;
+  if (ch === '\t' || ch === '\n') return ch;
+  if (ch === '\r') return '\n';
+  if (code < 0x20) return `‹^${String.fromCharCode(code + 0x40)}›`;
+  if (code === 0x7f) return '‹^?›';
+  if (isControl(ch) || INVISIBLE.test(ch)) {
+    return `‹U+${code.toString(16).toUpperCase().padStart(4, '0')}›`;
+  }
+  return ch;
+}
 
 /**
  * What the keys type, as the user would read it: arguments joined with
- * nothing between them (as `send-keys` sends them), `Enter` as a line break,
- * any other key name as `‹C-c›`. The Enter that ends the last line is what
- * runs it, so it is not shown as an empty line of its own.
+ * nothing between them (as `send-keys` sends them), a key that types a line
+ * break (`Enter`, `enter`, `C-m`) as one, any other key name as `‹C-c›`, and
+ * every control or invisible character in the text as a visible mark. The
+ * Enter that ends the last line is what runs it, so it is not shown as an
+ * empty line of its own.
  */
 export function sentText(keys: readonly string[]): string {
-  const text = keys.map((key) => KEY_TEXT[key] ?? (KEY_NAME.test(key) ? `‹${key}›` : key)).join('');
-  return text.replace(/\n$/, '');
+  const shown = (key: string) => {
+    if (!namesAKey(key)) return [...key].map(shownChar).join('');
+    return KEY_TEXT[key.replace(/[A-Z]/g, (c) => c.toLowerCase())] ?? `‹${key}›`;
+  };
+  return keys.map(shown).join('').replace(/\n$/, '');
 }
 
 const INLINE_MAX_CHARS = 48;

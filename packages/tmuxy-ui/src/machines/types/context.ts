@@ -64,6 +64,13 @@ export interface AppMachineContext {
    * Entries are dropped when the question goes away.
    */
   askSelections: Record<PaneId, number>;
+  /**
+   * The send question each pane shows, by its token, and whether it has been
+   * on screen for `SEND_ASK_ARM_MS` yet. Until it has, the keys that answer
+   * it are ignored: a question that appears while the user types is not
+   * answered by the Enter already on its way. Entries go with the question.
+   */
+  askShown: Record<PaneId, { token: string; armed: boolean }>;
   /** What each preview page keeps (`tmuxy.keep`, its scroll), by pane id; held per client. */
   previewViews: Record<PaneId, PreviewView>;
   /** The methods each preview page declares, by pane id; a page with none has no entry. */

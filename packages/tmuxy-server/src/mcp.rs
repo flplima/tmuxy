@@ -24,6 +24,8 @@ mod tests;
 #[cfg(test)]
 mod tests_ask;
 #[cfg(test)]
+mod tests_keys;
+#[cfg(test)]
 mod tests_methods;
 #[cfg(test)]
 mod tests_open;

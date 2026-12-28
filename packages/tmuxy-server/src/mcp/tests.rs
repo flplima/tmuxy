@@ -15,13 +15,13 @@ use std::sync::Arc;
 use tmuxy_core::PaneId;
 use tower::ServiceExt;
 
-fn app() -> Router {
+pub(super) fn app() -> Router {
     api_routes(HostPolicy::Loopback { allowed: vec![] }).with_state(Arc::new(AppState::default()))
 }
 
 /// A JSON-RPC message posted the way an MCP client posts it: no browser
 /// headers, JSON in, either JSON or an event stream accepted back.
-fn rpc(path: &str, message: Value) -> Request<Body> {
+pub(super) fn rpc(path: &str, message: Value) -> Request<Body> {
     Request::post(path)
         .header("host", "127.0.0.1:9000")
         .header("content-type", "application/json")
@@ -30,7 +30,7 @@ fn rpc(path: &str, message: Value) -> Request<Body> {
         .unwrap()
 }
 
-async fn json_body(response: axum::response::Response) -> Value {
+pub(super) async fn json_body(response: axum::response::Response) -> Value {
     let bytes = axum::body::to_bytes(response.into_body(), 1 << 20)
         .await
         .unwrap();

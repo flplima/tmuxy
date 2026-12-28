@@ -49,7 +49,7 @@ The payload is base64 rather than the text itself because `list-panes` rows are 
 
 The question lives on the pane, not in a client, so every client attached to the session shows it and answering in one answers it in all. Answering is a pane-scoped option write, which is why the monitor re-lists PANES behind such a write (see below) — otherwise the question would stay on screen until the next event moved it. A pane with a pending question also reads as `needs-input` in the sidebar tree whatever it last declared about itself, so the tab holding it is the one the tree points at.
 
-Answering from the keyboard is handled in `machines/actors/keyboardActor.ts` before any key is forwarded: while a pane holds a question it is not a terminal to type into, ↑/↓ or 1/2 move between the answers, Enter takes one, Escape declines, and Cmd+Enter (Ctrl+Enter off macOS) allows every send pending in the ACTIVE tab — deliberately not the others, since agreeing to something you cannot see is what the confirmation exists to prevent.
+Answering from the keyboard is handled in `machines/actors/keyboardActor.ts` before any key is forwarded: while a pane holds a question it is not a terminal to type into, ↑/↓ or 1/2 move between the answers, Enter takes one, Escape declines (at once; Enter and the digits do nothing for the first 400 ms a send question is on the pane, or while held, so an Enter already on its way is no yes), and Cmd+Enter (Ctrl+Enter off macOS) allows every send pending in the ACTIVE tab — deliberately not the others, since agreeing to something you cannot see is what the confirmation exists to prevent.
 
 ### Questions a script asks (`tmuxy pane ask`)
 

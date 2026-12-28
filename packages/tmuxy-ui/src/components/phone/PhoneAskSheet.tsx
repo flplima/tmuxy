@@ -9,6 +9,7 @@ import { memo } from 'react';
 import { useAppSelector, usePane } from '../../machines/appHooks';
 import {
   askAnswerCount,
+  askArmed,
   askDialogLabel,
   askSelectedAttr,
   askSelection,
@@ -23,6 +24,7 @@ export const PhoneAskSheet = memo(function PhoneAskSheet({ paneId }: { paneId: P
   const ask = paneOverlayAskFor(pane);
   const count = ask ? askAnswerCount(ask) : 0;
   const selected = useAppSelector((context) => askSelection(context.askSelections, paneId, count));
+  const armed = useAppSelector((context) => askArmed(context.askShown, paneId));
 
   if (!pane || !ask) return null;
 
@@ -33,6 +35,7 @@ export const PhoneAskSheet = memo(function PhoneAskSheet({ paneId }: { paneId: P
       aria-label={askDialogLabel(ask)}
       data-pane-ask={paneId}
       data-ask-selected={askSelectedAttr(ask, selected)}
+      data-ask-armed={armed}
       data-own-touch
       onMouseDown={(e) => e.preventDefault()}
     >

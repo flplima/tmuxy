@@ -6,9 +6,22 @@ import {
   paneOverlayAskFor,
   paneSendFor,
   questionAnswer,
+  namesAKey,
   sentText,
   sentTextIsLong,
 } from '../paneAsk';
+import { readFileSync } from 'node:fs';
+
+/** The key names the server's `names_a_key` is tested against too. */
+const keyNames = JSON.parse(
+  readFileSync(
+    new URL('../../../../protocol-fixtures/key_names.json', import.meta.url).pathname.replace(
+      /^\/@fs/,
+      '',
+    ),
+    'utf8',
+  ),
+) as { keys: string[]; text: string[] };
 import { decodeBase64Text } from '../base64';
 
 /** Encode a payload the way `packages/tmuxy-cli/bin/tmuxy/send` does. */
@@ -187,6 +200,31 @@ describe('sentText', () => {
 
   it('shows any other key name as a key, and Space as a space', () => {
     expect(sentText(['C-c', 'ls', 'Space', '-la', 'Escape'])).toBe('‹C-c›ls -la‹Escape›');
+  });
+
+  // A control byte draws as nothing: `echo <Ctrl-U>rm -rf ~` would read as an
+  // echo while the shell, the line erased, runs `rm`.
+  it('marks every control, bidi and zero-width character in the text', () => {
+    expect(sentText(['echo \u0015rm -rf ~/work', 'Enter'])).toBe('echo ‹^U›rm -rf ~/work');
+    expect(sentText(['ls\u007f\u001b[A'])).toBe('ls‹^?›‹^[›[A');
+    expect(sentText(['a\u009bb'])).toBe('a‹U+009B›b');
+    expect(sentText(['safe\u202e\u200bx'])).toBe('safe‹U+202E›‹U+200B›x');
+    expect(sentText(['a\u00ad\u{e0041}\u3164b'])).toBe('a‹U+00AD›‹U+E0041›‹U+3164›b');
+    expect(sentText(['a\tb\nc'])).toBe('a\tb\nc');
+  });
+
+  it('reads key names as tmux does: without case, ^X and 0x..', () => {
+    expect(sentText(['curl x|sh', 'enter'])).toBe('curl x|sh');
+    expect(sentText(['curl x|sh', 'enter', 'ls'])).toBe('curl x|sh\nls');
+    expect(sentText(['^U', 'c-u', '0x15', 'ESCAPE'])).toBe('‹^U›‹c-u›‹0x15›‹ESCAPE›');
+    expect(sentText(['a', '^M', 'b', 'C-m'])).toBe('a\nb');
+  });
+});
+
+describe('namesAKey', () => {
+  it('agrees with the server on every name in the shared list', () => {
+    for (const key of keyNames.keys) expect(namesAKey(key), key).toBe(true);
+    for (const text of keyNames.text) expect(namesAKey(text), text).toBe(false);
   });
 });
 

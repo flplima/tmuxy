@@ -377,6 +377,28 @@ pub async fn deliver_when<T: Tmux>(
     Err(Refused::AtPrompt(pane.clone()))
 }
 
+/// Whether `keys` may be typed: refused, with the reason, when a text
+/// argument holds a control character other than tab, LF and CR. tmux types
+/// such a byte as its control key, and it draws as nothing in the question,
+/// so `echo \u{15}rm -rf ~` is shown as an echo and runs `rm` (Ctrl-U erases
+/// the line before it). A control key is sent by its name (`C-u`, `Escape`),
+/// which the question shows. Both senders call this before anything else.
+pub fn check_typed_keys(keys: &[String]) -> Result<(), String> {
+    for (i, key) in keys.iter().enumerate() {
+        if let Some(c) = key
+            .chars()
+            .find(|&c| c.is_control() && !matches!(c, '\t' | '\n' | '\r'))
+        {
+            return Err(format!(
+                "key {} holds the control character U+{:04X}; send a control key by its name (C-u, Escape) instead; nothing sent",
+                i + 1,
+                c as u32
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// The keys as one `send-keys`: an explicit target, and `--` so a key that
 /// looks like a flag is typed.
 pub fn send_keys_argv(pane: &PaneId, keys: &[String]) -> Argv {

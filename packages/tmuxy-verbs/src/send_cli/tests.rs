@@ -515,3 +515,20 @@ async fn interrupt_always_wins_over_concurrent_gone_failure() {
 
 mod inbox;
 mod rules_file;
+
+/// A control byte in typed text runs as its control key and draws as nothing
+/// in the question: refused as a bad command line, nobody asked, nothing typed.
+#[tokio::test]
+async fn typed_keys_holding_a_control_character_are_refused_before_asking() {
+    let tmux = Fake {
+        reply: Some("yes"),
+        ..Fake::default()
+    };
+    let mut send = args(None);
+    send.keys = vec!["echo \u{15}rm -rf ~/work".into(), "Enter".into()];
+    let (code, message) = run(&tmux, send).await.unwrap_err();
+    assert_eq!(code, 2, "{message}");
+    assert!(message.contains("U+0015"), "{message}");
+    assert!(!tmux.asked());
+    assert!(tmux.typed().is_empty());
+}

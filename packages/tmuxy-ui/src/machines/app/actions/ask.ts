@@ -18,10 +18,13 @@ import { sendTo } from 'xstate';
 import { act, assignCtx, type Ctx } from '../actionTypes';
 import {
   askAnswerCount,
+  askArmed,
   askSelection,
   paneAskFor,
+  paneSendFor,
   questionAnswer,
   SEND_ANSWERS,
+  SEND_ASK_ARM_MS,
 } from '../../../domain/paneAsk';
 import { TmuxOp } from '../../../domain/commands';
 import { selectVisibleSendAsks } from '../../selectors/keyboard';
@@ -40,12 +43,65 @@ export function pruneAskSelections(context: Ctx): Record<PaneId, number> {
   return kept;
 }
 
+/** The id of the delayed `ASK_ARMED` for a pane's question. */
+const armTimerId = (paneId: PaneId) => `ask-arm-${paneId}`;
+
 /** The question on `paneId`, if it still has one. */
 function askOn(context: Ctx, paneId: PaneId) {
   return paneAskFor(context.panes.find((p) => p.tmuxId === paneId));
 }
 
+/**
+ * An Enter or a digit (what picks an answer, or the one Enter will take)
+ * typed before the question was read: held down, or on a send question not
+ * yet armed (`ask_armNew`).
+ */
+function strayAnswer(
+  context: Ctx,
+  kind: 'send' | 'question',
+  event: { paneId: PaneId; key: string; repeat?: boolean },
+): boolean {
+  if (event.key !== 'Enter' && !/^[0-9]$/.test(event.key)) return false;
+  return event.repeat === true || (kind === 'send' && !askArmed(context.askShown, event.paneId));
+}
+
 export const askActions = {
+  /**
+   * After the panes change: a send question new on a pane (a token this
+   * client has not shown there) starts unarmed, and arms `SEND_ASK_ARM_MS`
+   * later on the machine's clock. Entries of questions gone are dropped.
+   */
+  ask_armNew: act(({ context, enqueue }) => {
+    const shown: Ctx['askShown'] = {};
+    let changed = false;
+    for (const pane of context.panes) {
+      const send = paneSendFor(pane);
+      if (!send) continue;
+      const before = context.askShown[pane.tmuxId];
+      if (before?.token === send.token) {
+        shown[pane.tmuxId] = before;
+        continue;
+      }
+      changed = true;
+      shown[pane.tmuxId] = { token: send.token, armed: false };
+      const paneId = pane.tmuxId;
+      enqueue.cancel(armTimerId(paneId));
+      enqueue.raise(
+        { type: 'ASK_ARMED' as const, paneId, token: send.token },
+        { delay: SEND_ASK_ARM_MS, id: armTimerId(paneId) },
+      );
+    }
+    changed ||= Object.keys(shown).length !== Object.keys(context.askShown).length;
+    if (changed) enqueue.assign({ askShown: shown });
+  }),
+
+  ask_armed: assignCtx(({ context, event }) => {
+    if (event.type !== 'ASK_ARMED') return {};
+    const entry = context.askShown[event.paneId];
+    if (entry?.token !== event.token || entry.armed) return {};
+    return { askShown: { ...context.askShown, [event.paneId]: { ...entry, armed: true } } };
+  }),
+
   ask_moveSelection: assignCtx(({ context, event }) => {
     if (event.type !== 'MOVE_ASK_SELECTION') return {};
     if (context.askSelections[event.paneId] === event.to) return {};
@@ -91,6 +147,7 @@ export const askActions = {
     // exists to prevent. Sends only: allowing what an agent asked is the
     // shortcut's job, and re-running every restored program at once is not.
     for (const paneId of selectVisibleSendAsks(context)) {
+      if (!askArmed(context.askShown, paneId)) continue;
       enqueue.raise({ type: 'ANSWER_ASK' as const, paneId, answer: event.answer });
     }
   }),
@@ -100,7 +157,9 @@ export const askActions = {
    * runs it, anything else drops it. A send or a question with buttons: ↑/↓
    * or a digit move the highlight, Enter takes it, Escape declines. A text
    * question's keys are its field's; one that reaches the pane is claimed,
-   * and Escape still dismisses.
+   * and Escape still dismisses. A held Enter or digit (auto-repeat) does
+   * nothing, nor does one on a send question not yet armed (`ask_armNew`):
+   * both are keys typed before the question was read.
    */
   ask_key: act(({ context, event, enqueue }) => {
     if (event.type !== 'ASK_KEY') return;
@@ -131,6 +190,7 @@ export const askActions = {
       );
     if (key === 'Escape') return pick(null);
     if (ask.kind === 'question' && ask.text) return;
+    if (strayAnswer(context, ask.kind, event)) return;
     const count = askAnswerCount(ask);
     const selected = askSelection(context.askSelections, paneId, count);
     const move = (to: number) => enqueue.raise({ type: 'MOVE_ASK_SELECTION' as const, paneId, to });

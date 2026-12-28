@@ -14,3 +14,8 @@ export const askState = {
     ASK_KEY: { actions: 'ask_key' },
   },
 } as const;
+
+/** Taken in every state: the delay that arms a question runs through an outage too. */
+export const askGlobalEvents = {
+  ASK_ARMED: { actions: 'ask_armed' },
+} as const;

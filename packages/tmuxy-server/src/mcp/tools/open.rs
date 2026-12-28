@@ -80,8 +80,17 @@ pub(in crate::mcp) async fn pane_split(
 #[serde(deny_unknown_fields)]
 pub(in crate::mcp) struct SendArgs {
     pane: String,
+    #[serde(deserialize_with = "typed_keys")]
     keys: Vec<String>,
     timeout_seconds: Option<u64>,
+}
+
+/// Keys holding a control character are refused as the arguments are read,
+/// before any session or pane is looked up (`ask::check_typed_keys`).
+fn typed_keys<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    let keys = Vec::<String>::deserialize(d)?;
+    tmuxy_core::ask::check_typed_keys(&keys).map_err(serde::de::Error::custom)?;
+    Ok(keys)
 }
 
 const SEND_DEFAULT: Duration = Duration::from_secs(120);

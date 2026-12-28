@@ -36,18 +36,20 @@ A rule is `Send(<pattern>)`. The pattern is matched against the whole command, `
 
 ## What a rule is tried against
 
+Before any rule, both senders refuse typed keys whose text holds a control character other than tab, LF and CR (exit 2, `invalid` over MCP; `ask::check_typed_keys` in `tmuxy-core/src/ask.rs`). tmux types such a byte as its control key, and it draws as nothing in the question: `echo <Ctrl-U>rm -rf ~` would read as an echo while the shell, its line erased, runs `rm`. A control key is sent by its name (`C-u`, `Escape`), which the question shows as a key. The question also marks any such character, and the bidi and zero-width ones, that reach it by another way (`sentText` in `tmuxy-ui/src/domain/paneAsk.ts`), and reads key names as tmux does, by the same list the rules use (`packages/protocol-fixtures/key_names.json`).
+
 The two kinds of rule are tried against different things, on purpose. Being wrong about a `deny` only refuses a send, so it is tried wide. Being wrong about an `allow` would skip a question, so it is tried narrow.
 
 **A `deny` rule** is tried first, against everything in the keys that could be a command:
 
-- the text as a whole, each of its lines, and each piece of a line between shell operators (`ls; rm -rf x` is refused by `Send(rm *)`, as `rm -rf x` alone is);
+- the text as a whole, each of its lines, and each piece of a line between shell operators or control characters (`ls; rm -rf x` is refused by `Send(rm *)`, as `rm -rf x` alone is);
 - with or without an Enter, typed or pasted, and with key names read both as keys and as text;
 - whatever program the target pane runs. A shell behind `ssh` or `sudo -s`, a shell the list does not name and an editor all read the same keys.
 
 **An `ask` or `allow` rule** judges one command a shell will run, so three things must hold before one is tried. Where one does not, the send is asked:
 
 1. **The target pane runs a shell** from `shells`. In any other program the rules cannot tell what the keys will do.
-2. **The keys are text and then exactly one `Enter`, last.** No Enter, an Enter in the middle, `C-m`, a newline inside the text, a paste, or a key name among the text (tmux reads `Up`, `C-c` and the like as keys) is not one command.
+2. **The keys are text and then exactly one `Enter`, last.** No Enter, an Enter in the middle, `C-m`, a newline inside the text, a control character but tab inside it, a paste, or a key name among the text (tmux reads `Up`, `C-c`, `enter`, `^U` and `0x15` as keys, without case) is not one command.
 3. **The line holds no shell operator**: `;`, `|`, `&`, `>`, `<`, a backtick, `$(`, a parenthesis, a brace, `!`, or `^` at its start, quoted or not. Such a line may run more than the command its first word names (`gh pr list; ls` matches `Send(gh *)`).
 
 ## What a send gets

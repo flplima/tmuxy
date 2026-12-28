@@ -91,6 +91,8 @@ export function handleModalOrCopyKeyDown(
     keys.sendPendingOnScreen
   ) {
     event.preventDefault();
+    // A held chord is the same yes again, not a new one.
+    if (event.repeat) return true;
     parent.send({ type: 'ANSWER_VISIBLE_ASKS', answer: 'yes' });
     return true;
   }
@@ -100,7 +102,12 @@ export function handleModalOrCopyKeyDown(
   // other key declines it and goes on to the pane as typed.
   const plainKey = !event.ctrlKey && !event.metaKey && !event.altKey;
   if (keys.ask && keys.focusPaneId && plainKey) {
-    parent.send({ type: 'ASK_KEY', paneId: keys.focusPaneId, key: event.key });
+    parent.send({
+      type: 'ASK_KEY',
+      paneId: keys.focusPaneId,
+      key: event.key,
+      repeat: event.repeat,
+    });
     if (keys.ask.kind !== 'offer' || event.key === 'Enter' || event.key === 'Escape') {
       event.preventDefault();
       return true;
