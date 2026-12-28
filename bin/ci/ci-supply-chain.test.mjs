@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -250,3 +252,89 @@ describe('the Claude review workflow runs on a trusted comment only', () => {
     expect(publish).toContain("grep -rqaiE 'sk-ant-[a-z0-9_-]{8}'");
   });
 });
+
+describe.each(['.github/workflows/claude-review.yml', '.github/workflows/agy-review.yml'])(
+  'the stack walk of %s takes no branch name as shell',
+  (file) => {
+    const workflow = read(file);
+    const walk = workflow
+      .slice(
+        workflow.indexOf("<<'EOF'\n") + "<<'EOF'\n".length,
+        workflow.indexOf('\n          EOF\n'),
+      )
+      .replace(/^ {10}/gm, '');
+    const pr = (number, headRefName, baseRefName, more = {}) => ({
+      number,
+      title: `pr ${number}`,
+      headRefName,
+      headRefOid: SHA,
+      baseRefName,
+      url: `https://example.test/${number}`,
+      author: { login: 'someone' },
+      isDraft: false,
+      isCrossRepository: false,
+      ...more,
+    });
+    /** The walk's exit status, what it said, and the env file it wrote, if it got that far. */
+    const walked = (root, open) => {
+      const dir = mkdtempSync(join(tmpdir(), 'pr-stack-'));
+      try {
+        const run = spawnSync(
+          process.execPath,
+          ['-', String(root.number), JSON.stringify(root), JSON.stringify(open)],
+          {
+            input: walk,
+            encoding: 'utf8',
+            env: { PATH: process.env.PATH, PR_STACK_DIR: dir, GITHUB_ENV: join(dir, 'github-env') },
+          },
+        );
+        const env = join(dir, 'pr-stack.env');
+        return {
+          status: run.status,
+          stderr: run.stderr,
+          env: existsSync(env) ? readFileSync(env, 'utf8') : null,
+        };
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    };
+    const hostile = 'x$(touch${IFS}/tmp/owned)';
+
+    it('reads what the walk wrote as text, and asks GitHub which PRs come from a fork', () => {
+      expect(workflow).not.toMatch(/^\s*(source|\.) \/tmp\/pr-stack\.env/m);
+      expect(workflow).toContain(
+        `TOP_HEAD_REF="$(sed -n 's/^TOP_HEAD_REF=//p' /tmp/pr-stack.env)"`,
+      );
+      expect(workflow.match(/isDraft,isCrossRepository\)"/g)).toHaveLength(2);
+    });
+
+    it('refuses a root PR that comes from a fork', () => {
+      const root = pr(7, 'feature', 'main', { isCrossRepository: true });
+      expect(walked(root, [root])).toMatchObject({
+        status: 1,
+        stderr: expect.stringContaining('comes from a fork'),
+        env: null,
+      });
+    });
+
+    it('refuses a branch name that holds shell syntax, and writes nothing', () => {
+      const root = pr(7, hostile, 'main');
+      expect(walked(root, [root])).toMatchObject({
+        status: 1,
+        stderr: expect.stringContaining('branch name'),
+        env: null,
+      });
+    });
+
+    it("leaves a fork's PR out of the stack, and puts this repository's on top", () => {
+      const root = pr(7, 'feature', 'main');
+      const fork = pr(8, hostile, 'feature', { isCrossRepository: true });
+      expect(walked(root, [root, fork])).toMatchObject({
+        status: 0,
+        env: expect.stringContaining('TOP_PR=7\nTOP_HEAD_REF=feature\n'),
+      });
+      const ours = pr(9, 'feature-2', 'feature');
+      expect(walked(root, [root, fork, ours]).env).toContain('TOP_PR=9\nTOP_HEAD_REF=feature-2\n');
+    });
+  },
+);
