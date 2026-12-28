@@ -1,3 +1,4 @@
+use super::decode_budget::MAX_CANVAS_BYTES;
 use super::*;
 use std::io::Read;
 
@@ -172,19 +173,31 @@ impl ImageParser {
         };
 
         let encoded = base64_decode(&entry.payload).unwrap_or_default();
+        // A file is stored as it comes and the browser decodes it; raw pixels
+        // are encoded here, on the pane's monitor, so they spend its budget.
         let limit = match entry.format {
             100 => MAX_PASSED_THROUGH_FILE,
-            _ => MAX_DECODED_IMAGE_BYTES,
+            _ => MAX_CANVAS_BYTES,
         };
         let raw = match entry.compression {
+            None if encoded.len() > limit => return Some((consumed, None)),
             None => encoded,
-            Some(b'z') => match zlib_decompress_bounded(&encoded, limit) {
-                Some(decoded) => decoded,
-                None => return Some((consumed, None)),
-            },
+            // Inflating is work too, bounded by what the pane may still spend.
+            Some(b'z') => {
+                let now = self.now();
+                let limit = limit.min(self.decode_budget.available(now));
+                match zlib_decompress_bounded(&encoded, limit) {
+                    Some(decoded) => decoded,
+                    None => return Some((consumed, None)),
+                }
+            }
             Some(_) => return Some((consumed, None)),
         };
         if raw.is_empty() {
+            return Some((consumed, None));
+        }
+        let decoded = entry.compression.is_some() || entry.format != 100;
+        if decoded && !self.take_decode(raw.len()) {
             return Some((consumed, None));
         }
 

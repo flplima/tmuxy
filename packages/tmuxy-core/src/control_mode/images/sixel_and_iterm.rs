@@ -1,10 +1,11 @@
+use super::decode_budget::MAX_CANVAS_BYTES;
 use super::sixel_plan::sixel_plan;
 use super::*;
 use base64::Engine;
 
 /// The most a Sixel payload's canvas may copy growing, when it cannot be
 /// sized up front (`SixelPlan::size_at`).
-pub(super) const MAX_SIXEL_GROWTH_BYTES: usize = 4 * MAX_DECODED_IMAGE_BYTES;
+pub(super) const MAX_SIXEL_GROWTH_BYTES: usize = 4 * MAX_CANVAS_BYTES;
 
 /// What opens tmux's DCS passthrough wrapper.
 const PASSTHROUGH: &[u8] = b"\x1bPtmux;";
@@ -118,9 +119,20 @@ impl ImageParser {
 
         // The decoder allocates the whole canvas, sized by what the payload
         // declares or draws; a 30-byte raster attribute can ask for gigabytes.
+        // The canvas is decoded and encoded here, on the pane's monitor, so
+        // it spends the pane's decode budget too: one escape declaring a
+        // full canvas is bounded, and so is a file made of them.
         let plan = sixel_plan(sixel_payload);
         let (max_width, max_height) = plan.extent();
-        if max_width.saturating_mul(max_height).saturating_mul(4) > MAX_DECODED_IMAGE_BYTES {
+        let canvas = max_width.saturating_mul(max_height).saturating_mul(4);
+        let growth = match plan.size_at {
+            Some(_) => 0,
+            None => plan.growth_bytes,
+        };
+        if canvas > MAX_CANVAS_BYTES
+            || growth > MAX_SIXEL_GROWTH_BYTES
+            || !self.take_decode(canvas.saturating_add(growth))
+        {
             return Some((consumed, None));
         }
 
@@ -135,7 +147,6 @@ impl ImageParser {
                 &sixel_payload[at..],
             ]
             .concat(),
-            None if plan.growth_bytes > MAX_SIXEL_GROWTH_BYTES => return Some((consumed, None)),
             None => sixel_payload.to_vec(),
         };
         let sixel_payload = &sized[..];

@@ -17,6 +17,7 @@
 //! tmux **control mode** forwards passthrough sequences verbatim through
 //! `%output`, so the original bytes arrive here (docs/RICH-RENDERING.md).
 
+mod decode_budget;
 mod escape_string;
 mod kitty;
 mod kitty_placeholders;
@@ -24,6 +25,7 @@ mod sixel_and_iterm;
 mod sixel_plan;
 mod stream;
 
+use decode_budget::DecodeBudget;
 use escape_string::{find_osc_end, string_end, Ends};
 use escape_string::{StringEnd, StringKind};
 use kitty::rgba_to_png;
@@ -152,6 +154,10 @@ pub struct ImageParser {
     /// The last few bytes passed to the terminal, in earlier chunks too: a
     /// cursor home there makes the erase-below that follows clear the screen.
     clean_tail: Vec<u8>,
+    /// What this pane's pictures may still be decoded into.
+    decode_budget: DecodeBudget,
+    /// When the output being processed was read.
+    now: Option<Instant>,
 }
 
 /// What vt100 reads where an image escape was taken out of the stream: a
@@ -170,8 +176,8 @@ const MAX_PENDING_IMAGE: usize = 8 * 1024 * 1024;
 /// well-formed escapes (`MAX_PENDING_IMAGE` bounds only the unparsed tail).
 const MAX_CHUNKED_IMAGE: usize = MAX_PENDING_IMAGE;
 
-/// Upper bound on a ZLIB-compressed Kitty payload once inflated, so a small
-/// payload cannot expand into an unbounded buffer.
+/// Upper bound on what a passed-through picture file (iTerm2, Kitty
+/// `f=100`) declares, in its header, it decodes to.
 const MAX_DECODED_IMAGE_BYTES: usize = 64 * 1024 * 1024;
 
 /// How many kitty image ids a pane remembers for placeholder lookup: the
@@ -305,7 +311,7 @@ impl ImageParser {
 
     pub fn process(&mut self, content: &[u8]) -> ImageProcessResult {
         let mut clean_bytes = Vec::with_capacity(content.len());
-        let new_images = self.process_with(content, |chunk, _| {
+        let new_images = self.process_with(content, Instant::now(), |chunk, _| {
             clean_bytes.extend_from_slice(chunk);
         });
         ImageProcessResult {
@@ -318,11 +324,17 @@ impl ImageParser {
     /// `on_clean_bytes` before each image placement or screen switch so the
     /// caller can advance its terminal emulator and update `(cursor_row,
     /// cursor_col)` and scroll offsets at the exact point in the byte stream
-    /// where each image escape appears.
-    pub fn process_with<F>(&mut self, content: &[u8], on_clean_bytes: F) -> Vec<(u32, StoredImage)>
+    /// where each image escape appears. `now` is the decode budget's clock.
+    pub fn process_with<F>(
+        &mut self,
+        content: &[u8],
+        now: Instant,
+        on_clean_bytes: F,
+    ) -> Vec<(u32, StoredImage)>
     where
         F: FnMut(&[u8], &mut Self),
     {
+        self.now = Some(now);
         let mut on_terminal = on_clean_bytes;
         let mut on_clean_bytes = |bytes: &[u8], parser: &mut Self| {
             parser.note_clean(bytes);

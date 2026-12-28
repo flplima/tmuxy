@@ -298,14 +298,25 @@ fn picture_as_sent(input: &[u8]) -> Option<Vec<u8>> {
 
 /// The picture the parser should make of `input`, whose Sixel payload is
 /// `payload`: the one icy_sixel makes of it as sent, unless its decoded
-/// extent exceeds `MAX_DECODED_IMAGE_BYTES` or its canvas can be sized up
-/// front only by changing it and growing it would copy too much.
+/// extent exceeds `MAX_CANVAS_BYTES`, its canvas can be sized up front
+/// only by changing it and growing it would copy too much, or a fresh
+/// pane's decode budget cannot pay for it.
 fn picture_expected(input: &[u8], payload: &[u8]) -> Option<Vec<u8>> {
     let plan = sixel_plan::sixel_plan(payload);
     let (max_width, max_height) = plan.extent();
-    let too_big = max_width.saturating_mul(max_height).saturating_mul(4) > MAX_DECODED_IMAGE_BYTES;
-    let dropped = too_big
-        || (plan.size_at.is_none() && plan.growth_bytes > sixel_and_iterm::MAX_SIXEL_GROWTH_BYTES);
+    let too_big =
+        max_width.saturating_mul(max_height).saturating_mul(4) > decode_budget::MAX_CANVAS_BYTES;
+    let growth = if plan.size_at.is_none() {
+        plan.growth_bytes
+    } else {
+        0
+    };
+    let over_budget = max_width
+        .saturating_mul(max_height)
+        .saturating_mul(4)
+        .saturating_add(growth)
+        > decode_budget::DECODE_BURST_BYTES;
+    let dropped = too_big || growth > sixel_and_iterm::MAX_SIXEL_GROWTH_BYTES || over_budget;
     (!dropped).then(|| picture_as_sent(input)).flatten()
 }
 
@@ -367,7 +378,7 @@ proptest! {
 }
 
 /// Regression: concatenated raster digits producing an extent past
-/// `MAX_DECODED_IMAGE_BYTES` are dropped by both `try_parse_sixel` and
+/// `MAX_CANVAS_BYTES` are dropped by both `try_parse_sixel` and
 /// `picture_expected` without decoding a 64+ MiB canvas.
 #[test]
 fn oversize_raster_attributes_are_dropped_fast() {

@@ -17,7 +17,8 @@ impl PaneState {
         self.image_parser.update_cursor(init_row, init_col);
 
         let mut image_parser = std::mem::take(&mut self.image_parser);
-        let new_images = image_parser.process_with(content, |clean_bytes, parser| {
+        let now = Instant::now();
+        let new_images = image_parser.process_with(content, now, |clean_bytes, parser| {
             // Put placements on `self.image_parser` while vt100 runs so
             // `sync_image_scroll` shifts them by any scroll delta caused by
             // `clean_bytes`.
