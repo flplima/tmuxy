@@ -157,6 +157,18 @@ about 1,300 lines no caller reached. `Screen::contents`, `rows`,
   a stale wide flag at the edge clears nothing instead of panicking.
   Covered by `tests/degenerate_size.rs` in tmuxy-core.
 
+## `parser.rs`
+
+- **An OSC has a length cap**, `MAX_OSC_BYTES` (4 MiB, above the 2 MiB
+  clipboard write tmuxy honours). vte 0.15 built with `std` keeps an OSC's
+  bytes in a `Vec` with no cap (its 1024-byte bound exists only without
+  `std`), so `ESC ]` followed by output that never ends it grew that buffer
+  for as long as the output ran. `Parser::advance` follows the stream the
+  way vte reads an OSC (`ESC ]` opens one; BEL, CAN, SUB or ESC ends it); at
+  the cap it starts vte afresh, dropping the OSC undispatched, and skips the
+  rest of it, its BEL too, as tmux discards an OSC past its input buffer.
+  Covered by `control_mode/osc/tests.rs` in tmuxy-core.
+
 ## DEC line sizes
 
 - **`ESC # 3`..`ESC # 6`** (DECDHL top and bottom, DECSWL, DECDWL) set a
