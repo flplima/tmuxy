@@ -3,7 +3,9 @@
 
 /// The command `keys` type and run: text, then exactly one `Enter`, last.
 /// `None` for anything else: no Enter, an Enter in the middle or spelled
-/// another way (`C-m`, a newline in the text), or a key name among the text.
+/// another way (`C-m`, a newline in the text), a key name among the text, or
+/// a control character other than tab in it (Ctrl-U erases the line typed
+/// before it, so the text is not the command the shell runs).
 /// tmux reads an argument that names a key as that key, so text and keys can
 /// only be told apart the way tmux does it.
 pub fn command_of(keys: &[String]) -> Option<String> {
@@ -11,7 +13,8 @@ pub fn command_of(keys: &[String]) -> Option<String> {
     if last != "Enter" || text.is_empty() {
         return None;
     }
-    if text.iter().any(|arg| names_a_key(arg)) {
+    let control = |arg: &String| arg.chars().any(|c| c.is_control() && c != '\t');
+    if text.iter().any(|arg| names_a_key(arg) || control(arg)) {
         return None;
     }
     let command = text.concat();

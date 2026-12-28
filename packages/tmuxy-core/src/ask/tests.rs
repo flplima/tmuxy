@@ -2,6 +2,7 @@ use super::*;
 use base64::Engine as _;
 use std::sync::Mutex;
 
+mod check_typed_keys;
 mod holds_question;
 mod key_writes;
 

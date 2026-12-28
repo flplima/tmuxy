@@ -84,6 +84,10 @@ async fn send<T: ask::Tmux>(
     if keys.is_empty() {
         return Err((EXIT_USAGE, "keys required".into()));
     }
+    // A paste drops its controls below; typed keys with one are refused.
+    if !args.paste {
+        ask::check_typed_keys(&keys).map_err(|why| (EXIT_USAGE, why))?;
+    }
     if args.paste {
         let Some(text) = prepare_paste_keys(&keys) else {
             answer.done(

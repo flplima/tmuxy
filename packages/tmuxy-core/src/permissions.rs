@@ -47,7 +47,13 @@ const SHELL_OPERATORS: &[&str] = &[
 /// Where a line is cut into the commands it may hold, for the `deny` rules:
 /// each piece is matched on its own, so `ls; rm -rf x` is refused by
 /// `Send(rm *)` as `rm -rf x` alone is.
+/// Every control character but tab ends a piece too: one may erase what
+/// came before it on the line (Ctrl-U, DEL) or end the line.
 const PIECE_ENDS: &[char] = &[';', '|', '&', '>', '<', '`', '(', ')', '{', '}', '\n', '\r'];
+
+fn ends_a_piece(c: char) -> bool {
+    PIECE_ENDS.contains(&c) || (c.is_control() && c != '\t')
+}
 
 /// One `Send(<pattern>)` rule, kept as written for the messages that name it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -333,7 +339,7 @@ fn pieces_of(keys: &[String], paste: bool) -> Vec<String> {
         pieces.push(squeeze(&text));
         for line in text.split(['\n', '\r']) {
             pieces.push(squeeze(line));
-            pieces.extend(line.split(PIECE_ENDS).map(squeeze));
+            pieces.extend(line.split(ends_a_piece).map(squeeze));
         }
     }
     pieces.retain(|piece| !piece.is_empty());

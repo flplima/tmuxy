@@ -21,6 +21,7 @@ shared artefact that makes the drift visible.
 | `command_errors.json`           | The error bodies a client has to render: `{ error, kind }`, one of each kind                                                                                                                                      |
 | `cell_rows.json`                | Rows of text whose cells are not one UTF-16 unit and one column each (CJK, emoji, a flag, combining marks), as the server sends them; read by the UI's copy, search and word tests through `src/test/cellRows.ts` |
 | `wrap_rows.json`                | Rows at 20 columns: a rule as wide as the pane, the line after it, a path that wrapped; each full row's last cell says whether it did (`w`), read by the UI's copy tests                                          |
+| `key_names.json`                | Arguments `send-keys` reads as a key (`keys`) and as text (`text`), hand-written; `names_a_key` (`tmuxy-core/src/permissions/keys.rs`) and the overlay's `namesAKey` (`tmuxy-ui/src/domain/paneAsk.ts`) are each tested against it |
 
 Each state and delta populates **every** field, so nothing is skipped by
 `skip_serializing_if` and hidden from the decoder.
