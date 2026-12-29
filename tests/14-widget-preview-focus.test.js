@@ -73,10 +73,20 @@ describeE2E('Scenario: a previewed page and the keyboard', {}, (ctx) => {
     fs.writeFileSync(quiet, pageOf('Quiet', 'window.grabOnce = grab;'));
     await openPreview(ctx, quiet);
     await waitForPage(ctx, 'Quiet');
+    // Chromium lets a page take the keyboard only once the user has been in it.
+    await clickInPage(ctx, 'field');
+    await waitForCondition(page, () => focusInPage(page), 5000, 'the page to have the keyboard');
     const shell = await splitWithKeys(ctx);
 
     // Taken once while the user is in another pane: given back, the pane kept.
+    await page.evaluate(() => {
+      window.grabs = 0;
+      window.addEventListener('blur', () => {
+        if (document.activeElement?.tagName === 'IFRAME') window.grabs += 1;
+      });
+    });
     await previewFrame(page).evaluate(() => window.grabOnce());
+    await waitUntil(() => page.evaluate(() => window.grabs), { what: 'the page to take it' });
     await waitForCondition(page, async () => !(await focusInPage(page)), 5000, 'the keyboard back');
     await page.keyboard.type('echo KEPT_$((6*7))');
     await pressEnter(page);
@@ -113,7 +123,8 @@ describeE2E('Scenario: a previewed page and the keyboard', {}, (ctx) => {
     await waitForPage(ctx, 'Greedy');
     // In its own pane it may have the keyboard; once the prefix has gone to the
     // app it may not, and the binding's key reaches the app.
-    await waitForCondition(page, () => focusInPage(page), 5000, 'the page to take the keyboard');
+    await clickInPage(ctx, 'field');
+    await waitForCondition(page, () => focusInPage(page), 5000, 'the page to have the keyboard');
     await splitWithKeys(ctx);
     let closed = null;
     await waitForCondition(
