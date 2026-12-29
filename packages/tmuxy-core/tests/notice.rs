@@ -80,8 +80,9 @@ fn a_notice_reaches_a_control_client_once_and_an_old_one_never() {
     });
     assert!(before.is_empty(), "{before:?}");
 
-    // The same text twice is two messages; a `#` or a quote is only text.
-    let text = "plugin x: it's #{pane_id} at 100% #(id)";
+    // The same text twice is two messages; a `#`, a `%`
+    // or a quote is only text.
+    let text = "plugin x: it's #{pane_id} at 100% #(id) %d %H %%";
     for count in 1..=2 {
         tmuxy_core::notice::show(&dirs, &pane, text);
         // tmux looks at a subscription once a second: a second copy, come the

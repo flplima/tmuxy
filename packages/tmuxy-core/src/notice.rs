@@ -16,7 +16,10 @@ pub fn show(dirs: &Layout, pane: &str, text: &str) {
         let argv: Vec<String> = argv.iter().map(|word| word.to_string()).collect();
         run_shell::tmux(dirs, &argv)
     };
-    let _ = tmux(&["display-message", "-t", pane, &format_literal(text)]);
+    // tmux reads the message as a time format first (`%d` is the day), and
+    // expands the `#` formats in what comes of it.
+    let message = format_literal(text).replace('%', "%%");
+    let _ = tmux(&["display-message", "-t", pane, &message]);
     let Ok(server) = tmux(&[
         "display-message",
         "-p",
