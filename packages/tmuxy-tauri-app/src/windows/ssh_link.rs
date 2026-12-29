@@ -377,6 +377,20 @@ fn start_master(
     Ok((outcome, stderr))
 }
 
+/// Save the key the user confirmed, and go back to the config that checks the
+/// user's known hosts, which hold it from here on: later calls ride the
+/// master, and a fresh one asks nothing.
+fn keep_trusted(config: &Path, base: &str, pin: &Path, host: &str) -> Result<(), String> {
+    write_private(config, base, 0o600)?;
+    if let Some(resolved) = resolve(config, host) {
+        if let Err(e) = remember_keys(pin, &resolved) {
+            tracing::warn!(error = %e, "the trusted host key was not saved");
+        }
+    }
+    let _ = fs::remove_file(pin);
+    Ok(())
+}
+
 /// Open the window `label`'s connection: write its config, start the master,
 /// and hand back the link, or the host's fingerprint when its key is not known yet.
 pub fn open(label: &str, form: &Checked) -> Result<Opened, String> {
@@ -412,15 +426,7 @@ pub fn open(label: &str, form: &Checked) -> Result<Opened, String> {
     match outcome {
         Ok(true) => {
             if form.trust_new_host {
-                // Later calls ride the master; a fresh one checks the user's
-                // known hosts, which hold the key from here on.
-                write_private(&config, &base, 0o600)?;
-                if let Some(resolved) = resolve(&config, &form.host) {
-                    if let Err(e) = remember_keys(&pin, &resolved) {
-                        tracing::warn!(error = %e, "the trusted host key was not saved");
-                    }
-                }
-                let _ = fs::remove_file(&pin);
+                keep_trusted(&config, &base, &pin, &form.host)?;
             }
             Ok(Opened::Link(SshLink {
                 config,
@@ -441,7 +447,14 @@ pub fn open(label: &str, form: &Checked) -> Result<Opened, String> {
             let _ = fs::remove_file(&config);
             Ok(Opened::UnknownHost { fingerprint })
         }
-        Ok(false) => failed(ssh_reason(&stderr)),
+        Ok(false) => {
+            // ssh had nothing against the key the user confirmed: a wrong
+            // password does not take that back.
+            if form.trust_new_host {
+                keep_trusted(&config, &base, &pin, &form.host)?;
+            }
+            failed(ssh_reason(&stderr))
+        }
         Err(e) => failed(e),
     }
 }

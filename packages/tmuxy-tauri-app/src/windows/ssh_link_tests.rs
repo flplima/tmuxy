@@ -124,8 +124,8 @@ fn a_confirmed_fingerprint_is_checked_against_the_keys_shown_never_taken_on_firs
     );
     // Whatever key the host shows on connecting must already be in the file
     // its fingerprint was read from: ssh never adds one on its own.
-    assert!(text.contains("  StrictHostKeyChecking yes\n"), "{text}");
-    assert!(!text.contains("accept-new"), "{text}");
+    assert!(text.contains("  StrictHostKeyChecking yes\n"));
+    assert!(!text.contains("accept-new"));
     assert!(text.contains("  UserKnownHostsFile \"/tmp/tmuxy-ssh-1/win2.known\"\n"));
 }
 

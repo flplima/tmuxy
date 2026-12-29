@@ -1,7 +1,7 @@
 //! A host's keys, from the moment the strict first attempt meets one it does
 //! not know to the moment it is trusted: read with `ssh-keyscan`, the one shown
 //! as a fingerprint kept in a file of the window's own, checked against on the
-//! confirmed attempt, and added to the user's known hosts once that is up.
+//! confirmed attempt, and added to the user's known hosts once ssh accepts it.
 
 use std::fs;
 use std::io::Write;
