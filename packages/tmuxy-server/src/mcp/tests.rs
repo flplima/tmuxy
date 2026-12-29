@@ -163,6 +163,12 @@ async fn a_read_only_endpoint_offers_only_the_tools_that_change_nothing() {
         ]
     );
     assert_eq!(listed_tools("/mcp?read-only=0").await, all);
+    // A misspelt one is an error, never the full list.
+    for uri in ["/mcp?readonly", "/mcp?read_only=1", "/mcp?READ-ONLY"] {
+        let list = json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/list" });
+        let response = app().oneshot(rpc(uri, list)).await.unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{uri}");
+    }
 
     let response = app()
         .oneshot(rpc(

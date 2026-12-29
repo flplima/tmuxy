@@ -65,7 +65,10 @@ their label; tabs by their id (@2). pane_send_keys types into a pane only once t
 there, and blocks until they answer. Wait for output with pane_wait_for rather than polling \
 pane_capture.";
 
+/// An unknown key is refused: `?readonly` taken as nothing would hand out the
+/// tools the user meant to withhold.
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct McpQuery {
     session: Option<String>,
     #[serde(rename = "read-only")]
