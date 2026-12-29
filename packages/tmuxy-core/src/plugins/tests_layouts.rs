@@ -97,6 +97,23 @@ fn a_layout_that_breaks_is_off_after_one_line_in_the_log() {
     }
 }
 
+/// Three panes stacked take five rows: at three, no answer may be right. The
+/// tab stays as tmux has it, and the layout is asked again once there is room.
+#[test]
+fn a_window_too_small_for_its_panes_does_not_turn_the_layout_off() {
+    let three = "0000,80x24,0,0[80x8,0,0,1,80x7,0,9,2,80x7,0,17,3]";
+    let (layout, said) = layout(MODULE);
+    assert_eq!(layout.arrange(three, 1, Some((80, 3))), None);
+    assert_eq!(said.lock().unwrap().as_slice(), [] as [String; 0]);
+    assert!(layout.arrange(three, 1, Some((80, 24))).is_some());
+
+    // With room for them, a bad answer is the module's own.
+    let holed = answers(r#"{"layout":"80x9,0,0{40x9,0,0,1,30x9,41,0,2}"}"#);
+    let (layout, said) = self::layout(&holed);
+    assert_eq!(layout.arrange(TWO, 1, Some((80, 9))), None);
+    assert_eq!(said.lock().unwrap().len(), 1);
+}
+
 #[test]
 fn a_drawing_that_leaves_the_grid_or_names_another_pane_turns_the_layout_off() {
     let slot = |over: &str, along: &str| {

@@ -89,8 +89,10 @@ A zoomed tab is drawn as tmux has it.
 | `drawing` | on the grid; 256 slots, 200 pixels of `inset`, 1000 `ms` |
 
 A module that traps, goes past a limit or gives a bad answer is turned off
-until the plugins are read again (an install, an update, `tmuxy config
-reload`), and the tab stays as tmux has it. The reason is in `tmuxy plugin log
+until the plugins change (an install, an update, or `tmuxy config reload`
+after the module's file did), and the tab stays as tmux has it. A bad answer
+for a window too small to hold its panes in one row and in one column is
+only not used. The reason is in `tmuxy plugin log
 <plugin>`. `tmuxy plugin check <dir>` loads every module and says what is
 wrong with one that cannot run.
 

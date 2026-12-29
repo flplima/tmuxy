@@ -160,6 +160,11 @@ fn item_problems(
             _ if def.data.is_some() => problem(DATA_IS_A_PAGE_PANELS.into()),
             _ => {}
         }
+        for (key, text) in [("title", &def.title), ("text", &def.text)] {
+            if text.as_deref().is_some_and(|text| has_hostile(text, true)) {
+                problem(format!("{key} contains a control or invisible character"));
+            }
+        }
         if let Some(why) = def.exec.as_deref().and_then(command_problem) {
             problem(format!("exec: {why}"));
         }

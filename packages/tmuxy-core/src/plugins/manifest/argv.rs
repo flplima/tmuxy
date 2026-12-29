@@ -14,7 +14,7 @@ pub fn is_hostile_char(c: char, allow_joiners: bool) -> bool {
             c.is_control()
                 || matches!(c,
                     '\u{00AD}' | '\u{061C}' | '\u{115F}'..='\u{1160}' | '\u{180E}'
-                    | '\u{200B}' | '\u{3164}' | '\u{FFA0}'
+                    | '\u{200B}' | '\u{2800}' | '\u{3164}' | '\u{FFA0}'
                     | '\u{200E}'..='\u{200F}' | '\u{2028}'..='\u{202E}'
                     | '\u{2060}'..='\u{206F}' | '\u{FEFF}' | '\u{FFF9}'..='\u{FFFB}'
                     | '\u{E0000}'..='\u{E007F}')

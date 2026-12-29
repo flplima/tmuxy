@@ -250,26 +250,36 @@ pub(super) fn keys(
     out
 }
 
+/// A setting's key, reported when it is not one or is there twice.
+fn setting_key(
+    raw: &Spanned<String>,
+    seen: &mut HashSet<String>,
+    report: &mut Report<'_>,
+) -> String {
+    let key = raw.get_ref().clone();
+    let key_ok = !key.is_empty()
+        && key.len() <= 40
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    if !key_ok {
+        report.at(
+            raw.span(),
+            format!("setting key {key:?}: lowercase letters, digits and '_'"),
+        );
+    } else if !seen.insert(key.clone()) {
+        report.at(raw.span(), format!("setting {key:?} is declared twice"));
+    }
+    key
+}
+
 pub(super) fn settings(raw: Vec<Spanned<RawSetting>>, report: &mut Report<'_>) -> Vec<Setting> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
     for raw in raw {
         let span = raw.span();
         let s = raw.into_inner();
-        let key = s.key.get_ref().clone();
-        let key_ok = !key.is_empty()
-            && key.len() <= 40
-            && key
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
-        if !key_ok {
-            report.at(
-                s.key.span(),
-                format!("setting key {key:?}: lowercase letters, digits and '_'"),
-            );
-        } else if !seen.insert(key.clone()) {
-            report.at(s.key.span(), format!("setting {key:?} is declared twice"));
-        }
+        let key = setting_key(&s.key, &mut seen, report);
         let kind = match (s.kind.get_ref().as_str(), s.values) {
             ("string", None) => SettingType::String,
             ("bool", None) => SettingType::Bool,
@@ -308,6 +318,12 @@ pub(super) fn settings(raw: Vec<Spanned<RawSetting>>, report: &mut Report<'_>) -
             let value = kind.accept(d.get_ref());
             if value.is_none() {
                 report.at(d.span(), format!("default is not {}", kind.describe()));
+            }
+            if d.get_ref().as_str().is_some_and(|v| has_hostile(v, true)) {
+                report.at(
+                    d.span(),
+                    "default contains a control or invisible character",
+                );
             }
             if s.secret {
                 report.at(

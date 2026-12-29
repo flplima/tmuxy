@@ -3,7 +3,8 @@
 //! reach nothing: it has no imports, and each question is asked of a fresh
 //! instance with a budget of instructions and memory. What it answers is
 //! checked before tmux sees it, and the first bad answer turns the layout
-//! off until the plugins are read again, the tab left as tmux has it.
+//! off until the plugins are read again, the tab left as tmux has it. Only a
+//! window too small for its panes is let off: no answer may be right there.
 
 use std::collections::VecDeque;
 use std::path::Path;
@@ -202,6 +203,8 @@ impl PluginLayout {
                 kept.push_front((request, answer.clone()));
                 answer
             }
+            // No layout may exist that fits: the tab stays as tmux has it.
+            Err(_) if crowded(&request) => Answer::default(),
             Err(why) => {
                 if !self.off.swap(true, Ordering::Relaxed) {
                     (self.on_failure)(&why);
@@ -243,6 +246,22 @@ impl PluginLayout {
         }
         Ok(answer)
     }
+}
+
+/// Whether a window is asked about at a size that cannot hold its panes in
+/// one column and in one row, a cell each and a border between: a phone, or a
+/// browser made short. A bad answer there says nothing about the module.
+fn crowded(request: &Request) -> bool {
+    let Request::Arrange {
+        layout,
+        size: Some((cols, rows)),
+        ..
+    } = request
+    else {
+        return false;
+    };
+    let panes = parse(layout).map_or(0, |now| now.panes().len());
+    (*cols.min(rows) as usize) < (2 * panes).saturating_sub(1)
 }
 
 /// Whether tmux can take `answered` for a window that is `asked` now: every

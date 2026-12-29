@@ -248,7 +248,7 @@ fn exec_inner(dirs: &Layout, name: &str, action_id: &str, token_id: &str) -> Res
 
 /// The last line with text in it near the end of a file, cut to a status
 /// line's length.
-fn last_line(path: &Path) -> String {
+pub(super) fn last_line(path: &Path) -> String {
     use std::io::{Read, Seek, SeekFrom};
     const TAIL: u64 = 4096;
     let mut tail = Vec::new();
@@ -259,7 +259,9 @@ fn last_line(path: &Path) -> String {
     }
     let text = String::from_utf8_lossy(&tail);
     let line = text.lines().rev().map(str::trim).find(|l| !l.is_empty());
-    line.unwrap_or_default().chars().take(200).collect()
+    let cut: String = line.unwrap_or_default().chars().take(200).collect();
+    // It is shown inside tmuxy's own words, in the app and on a terminal.
+    crate::plugins::manifest::escape_hostile(&cut)
 }
 
 /// Spawn and wait, with this process ignoring the interrupt and quit keys
