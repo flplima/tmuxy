@@ -290,6 +290,12 @@
      --zoom-collapse-scale about their own centre, and on zoom out come back
      --zoom-others-in-delay after the zoomed pane starts to give room. */
   --transition-pane-zoom-fade: 100ms ease-out;
+  /* The focus moving among a layout's cards (components/paneRefold.ts): the
+     pane that opens and the card the other folds into fade in on the first
+     clock, what they take the place of fades out on the second, shorter so
+     two texts are not read at once; all slide on --transition-pane-size. */
+  --transition-pane-refold-fade: 130ms ease-out;
+  --transition-pane-refold-gone: 60ms ease-out;
   --zoom-collapse-scale: 0.96;
   --zoom-others-in-delay: 60ms;
   /* Pane groups (components/paneGroupMotion.ts): a member a switch brings

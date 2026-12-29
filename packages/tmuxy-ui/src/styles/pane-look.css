@@ -132,3 +132,53 @@
   pointer-events: none;
   animation: group-cue-in var(--transition-group-cue);
 }
+
+/* The focus moving among a layout's cards (components/paneRefold.ts): how far
+   each piece slides is its own `--refold-by`. */
+@keyframes pane-refold-slide {
+  from {
+    translate: var(--refold-by);
+  }
+}
+
+@keyframes pane-refold-away {
+  to {
+    translate: var(--refold-by);
+  }
+}
+
+@keyframes pane-refold-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pane-refold-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The boxes land at once, and so does the surface of the pane that opens: its
+   card had none of its own (`.pane-look`), so a fade would show through it. */
+.pane-layout-refolding .pane-layout-item {
+  transition: none;
+}
+
+/* The still copies: the text of the pane that folded, over the pane that
+   opened, whose surface stays drawn under both; and the card that opened. */
+.pane-layout-item.pane-refold-text,
+.pane-layout-item.pane-refold-card {
+  pointer-events: none;
+}
+
+.pane-layout-item.pane-refold-text {
+  z-index: var(--z-pane-anim);
+  background: none;
+  box-shadow: none;
+  outline-color: transparent;
+}
+
+.pane-layout-item.pane-refold-card {
+  z-index: 0;
+}

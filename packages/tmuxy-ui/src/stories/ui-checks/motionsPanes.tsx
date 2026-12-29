@@ -13,11 +13,13 @@ import {
   PANE_FADE_IN,
   PANE_LEAVE,
   PANE_LEAVE_FADE,
+  PANE_REFOLD_FADE,
   PANE_SIZE,
   PANE_ZOOM,
 } from './motionReference';
 import {
   closeAfterSplit,
+  refoldReference,
   settle,
   splitReference,
   zoomInReference,
@@ -98,8 +100,8 @@ const STACK: MotionEntry = {
   id: 'stack',
   name: 'Stack row opens',
   area: 'Panes',
-  when: 'The focus moves to another row of a stack: that row opens, the one left folds to its header.',
-  source: `--transition-pane-size (styles.css); .pane-layout-item (${LAYOUT})`,
+  when: 'The focus moves to another row of a stack: that row slides out of its card and fades in, the one left slides into its own.',
+  source: `--transition-pane-size, --transition-pane-refold-fade (styles.css); components/paneRefold.ts; the keyframes in styles/pane-look.css`,
   timing: PANE_SIZE,
   checked: 'app',
 };
@@ -228,7 +230,15 @@ export const PANE_DEMOS: DemoEntry[] = [
       label,
       timing: PANE_SIZE,
       motion,
-      play: (s, tl, at) => settle(BOTH, PANE_SIZE)(s.sides(from, to), tl, at),
+      ...(motion === 'stack' && {
+        note: `each row fades in over ${PANE_REFOLD_FADE.duration}ms as it slides, a row at most`,
+      }),
+      play: (s, tl, at) =>
+        (motion === 'stack' ? refoldReference(BOTH) : settle(BOTH, PANE_SIZE))(
+          s.sides(from, to),
+          tl,
+          at,
+        ),
     })),
   }),
   sceneDemo({

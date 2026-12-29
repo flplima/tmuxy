@@ -58,6 +58,7 @@ import { slideClasses, useLayoutSlide } from './layoutSlide';
 import { layoutMotionProps, lookClasses, lookStyle } from '../domain/paneLook';
 import { detectGroupMotions, useGroupMotionCommit, usePaneGroupMotion } from './paneGroupMotion';
 import { useDropGlide } from './paneDropGlide';
+import { detectRefold, refoldClass, useRefold, useRefoldCommit } from './paneRefold';
 
 interface PaneLayoutProps {
   children: (pane: TmuxPane) => ReactNode;
@@ -162,6 +163,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   // transition so they do not snap back to their slots.
   const zoomExpandRef = useRef<ZoomExpand | null>(null);
   const leavingRef = useRef(new Map<string, LeaveAnim>());
+  const refoldRef = useRefold();
   const prevViewRef = useRef<Map<string, RenderedPaneView> | null>(null);
   const prevActiveWindowIdRef = useRef<string | null | undefined>(undefined);
   const prevAllPaneIdsRef = useRef<Set<string>>(new Set());
@@ -290,6 +292,17 @@ export function PaneLayout({ children }: PaneLayoutProps) {
     groupSwitchPanes,
   });
 
+  detectRefold({
+    enabled: lifecycleEnabled,
+    zoomedPaneId,
+    enters: enterAnimsRef.current,
+    leaves: leavingRef.current,
+    refold: refoldRef,
+    prevView,
+    currView,
+    container: containerRef.current,
+  });
+
   const renderItems: RenderItem[] = [
     ...renderedPanes.map(({ pane, hidden, zoomCollapsed, swipeSide }) => ({
       key: paneKeyOverrides[pane.tmuxId] ?? pane.tmuxId,
@@ -328,6 +341,9 @@ export function PaneLayout({ children }: PaneLayoutProps) {
 
   useGroupMotionCommit(groupMotion, containerRef, bumpAnimTick);
 
+  // What comes and goes slides by a row at most.
+  useRefoldCommit(refoldRef, containerRef, charHeight, bumpAnimTick);
+
   useMorphContentAnchor(containerRef, currView);
 
   useDropGlide({
@@ -353,7 +369,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   return (
     <div
       ref={containerRef}
-      className={`pane-layout ${isDragging ? 'pane-layout-dragging' : ''} ${isResizing || suppressLayoutTransition ? 'pane-layout-resizing' : ''} ${!enableAnimations ? 'pane-layout-no-animations' : ''}${motion.className}${leavingClass(leavingRef.current, enterAnimsRef.current)}`}
+      className={`pane-layout ${isDragging ? 'pane-layout-dragging' : ''} ${isResizing || suppressLayoutTransition ? 'pane-layout-resizing' : ''} ${!enableAnimations ? 'pane-layout-no-animations' : ''}${motion.className}${leavingClass(leavingRef.current, enterAnimsRef.current)}${refoldClass(refoldRef.current)}`}
       style={motion.style}
     >
       {renderItems.map((item) => (

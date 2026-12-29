@@ -54,6 +54,13 @@ export const PANE_SIZE: Timing = { duration: 150, ...PANE_CURVE };
  */
 export const STACK_SLIDE: Timing = { duration: 150, ...PANE_CURVE };
 
+/**
+ * `--transition-pane-refold-fade`: the focus moving in a stack, the row that
+ * opens and the card the other folds into fading in as they slide on the
+ * pane clock (components/paneRefold.ts).
+ */
+export const PANE_REFOLD_FADE: Timing = { duration: 130, ...CSS_EASE_OUT };
+
 /** `--transition-pane-zoom`: a pane zooming to fill the grid, and back. */
 export const PANE_ZOOM: Timing = { duration: 160, ...PANE_CURVE };
 

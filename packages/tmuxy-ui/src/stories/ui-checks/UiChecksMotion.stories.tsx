@@ -32,6 +32,7 @@ import {
 } from './motionReference';
 import {
   closeAfterSplit,
+  refoldReference,
   reversed,
   settle,
   splitReference,
@@ -204,6 +205,15 @@ export const ClosePane: Story = {
   play: ({ canvasElement }) => runMotionCheck(canvasElement, CLOSE, loop),
 };
 
+/**
+ * The app's side of a row opening: the open pane's text moves inside its box,
+ * the folded one's card moves whole.
+ */
+const refoldLocator: Locate = (root, id) => {
+  const pane = paneLocator([])(root, id);
+  return id === '%0' ? (pane?.querySelector<HTMLElement>('.pane-wrapper') ?? pane) : pane;
+};
+
 export const StackOpensARow: Story = {
   tags: ['nightly'],
   args: {
@@ -218,14 +228,11 @@ export const StackOpensARow: Story = {
       {
         label: 'open the upper row',
         ids: BOTH,
-        locate: paneLocator([]),
+        locate: refoldLocator,
+        swapped: true,
         act: run('select-pane -t %0'),
-        reference: settle(BOTH, PANE_SIZE),
-        back: {
-          label: 'open the lower row',
-          timing: PANE_SIZE,
-          reference: (m, tl, at) => settle(BOTH, PANE_SIZE)(reversed(m), tl, at),
-        },
+        // Swapped in at its first frame, it has no way back that ends where it starts.
+        reference: refoldReference(BOTH),
       },
       loop,
     ),
