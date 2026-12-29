@@ -140,42 +140,6 @@ impl WindowState {
     }
 }
 
-pub(super) struct LayoutPane {
-    pub(super) id: PaneId,
-    pub(super) index: u32,
-    pub(super) x: u32,
-    pub(super) y: u32,
-    pub(super) width: u32,
-    pub(super) height: u32,
-}
-
-/// The leaves of a tmux layout string, in order; positions are relative to
-/// the window origin. A layout that does not parse yields no panes.
-pub(super) fn parse_layout_panes(layout: &str) -> Vec<LayoutPane> {
-    fn leaves(node: &crate::layout::Node, out: &mut Vec<LayoutPane>) {
-        match node {
-            crate::layout::Node::Leaf { w, h, x, y, pane } => out.push(LayoutPane {
-                id: PaneId::from_number(*pane),
-                index: *pane,
-                x: *x,
-                y: *y,
-                width: *w,
-                height: *h,
-            }),
-            crate::layout::Node::Split { children, .. } => {
-                for child in children {
-                    leaves(child, out);
-                }
-            }
-        }
-    }
-    let mut panes = Vec::new();
-    if let Some(root) = crate::layout::parse(layout) {
-        leaves(&root, &mut panes);
-    }
-    panes
-}
-
 impl StateAggregator {
     /// Registers captures as in flight and returns the panes not already
     /// pending. The caller must send `markers().capture_command(..)` for each:

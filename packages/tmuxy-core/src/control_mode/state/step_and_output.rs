@@ -289,7 +289,10 @@ impl StateAggregator {
             .collect();
         let parsed_panes: Vec<LayoutPane> = parsed_panes
             .into_iter()
-            .map(|lp| drawn.remove(&lp.id).unwrap_or(lp))
+            .map(|lp| LayoutPane {
+                place: lp.place,
+                ..drawn.remove(&lp.id).unwrap_or(lp)
+            })
             .map(|cell| self.pane_in_cell(window_id, cell))
             .collect();
 
@@ -320,9 +323,10 @@ impl StateAggregator {
                     resized_panes.push(lp.id.clone());
                 }
             } else {
+                self.make_place(window_id, lp.place);
                 let mut pane = self.arriving_pane(&lp.id, lp.width, lp.height);
                 pane.window_id = Some(window_id.clone());
-                pane.index = lp.index;
+                pane.index = lp.place;
                 pane.x = lp.x;
                 pane.y = lp.y;
                 pane.active = active_pane_id.as_ref() == Some(&lp.id);
@@ -354,4 +358,41 @@ fn layout_panes(layout: &str) -> Vec<LayoutPane> {
         .split_once(',')
         .map(|(_, rest)| parse_layout_panes(rest))
         .unwrap_or_default()
+}
+
+pub(super) struct LayoutPane {
+    pub(super) id: PaneId,
+    /// Where the pane is among the layout's leaves.
+    pub(super) place: u32,
+    pub(super) x: u32,
+    pub(super) y: u32,
+    pub(super) width: u32,
+    pub(super) height: u32,
+}
+
+/// The leaves of a tmux layout string, in order; positions are relative to
+/// the window origin. A layout that does not parse yields no panes.
+pub(super) fn parse_layout_panes(layout: &str) -> Vec<LayoutPane> {
+    fn leaves(node: &crate::layout::Node, out: &mut Vec<LayoutPane>) {
+        match node {
+            crate::layout::Node::Leaf { w, h, x, y, pane } => out.push(LayoutPane {
+                id: PaneId::from_number(*pane),
+                place: u32::try_from(out.len()).unwrap_or(u32::MAX),
+                x: *x,
+                y: *y,
+                width: *w,
+                height: *h,
+            }),
+            crate::layout::Node::Split { children, .. } => {
+                for child in children {
+                    leaves(child, out);
+                }
+            }
+        }
+    }
+    let mut panes = Vec::new();
+    if let Some(root) = crate::layout::parse(layout) {
+        leaves(&root, &mut panes);
+    }
+    panes
 }
