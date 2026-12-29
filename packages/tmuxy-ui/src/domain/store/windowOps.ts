@@ -8,7 +8,7 @@ import {
   type PaneId,
   type WindowId,
 } from '../ids';
-import type { PredictContext, PredictResult } from './predict';
+import { FOCUS_STAYS, type PredictContext, type PredictResult } from './predict';
 import { makePlaceholderPane } from './paneOps';
 import { selectWindowTarget, stripTabs } from '../windows';
 
@@ -119,6 +119,8 @@ export function predictSelectWindow(
   snapshot: TmuxSnapshot,
 ): PredictResult | null {
   if (!snapshot.activeWindowId) return null;
+  const current = snapshot.windows.find((w) => w.id === snapshot.activeWindowId);
+  if (op.target === current?.id || op.target === current?.index) return FOCUS_STAYS;
   const target = selectWindowTarget(op.target, snapshot.windows, snapshot.activeWindowId);
   if (!target) return null;
 

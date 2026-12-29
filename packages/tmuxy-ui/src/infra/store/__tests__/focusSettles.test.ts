@@ -97,4 +97,50 @@ describe('a focus this client moved', () => {
     store.reconcile(on('@1', 5));
     expect(store.getModel().derived.activeWindowId).toBe(wid('@1'));
   });
+
+  it('is not let go of, nor counted twice, by a key that has nowhere to go', async () => {
+    const side = (active: Pane, moves: number) =>
+      wireSession({
+        panes: PANES.map((id, i) =>
+          wirePane({ tmux_id: pid(id), active: id === active, x: i * 41, width: 40 - i }),
+        ),
+        active_pane_id: pid(active),
+        focus_rev: moves,
+      });
+    const nowhere = [
+      TmuxOp.Navigate({ direction: 'R', script: true }),
+      TmuxOp.Navigate({ direction: 'U', script: true }),
+      TmuxOp.SelectPane({ paneId: pid('%2') }),
+      TmuxOp.SelectWindow({ target: wid('@0') }),
+    ];
+    for (const op of nowhere) {
+      for (const before of [0, 1, 2]) {
+        for (const after of [0, 1, 2]) {
+          const fake = fakeTransport();
+          const store = makeTmuxStore();
+          const shown = () => store.getModel().derived.activePaneId;
+          const send = async (sent: TmuxOp) => {
+            fake.setNextResult({ kind: 'ok', value: undefined });
+            await fake.runtime.runPromise(store.dispatch(sent));
+          };
+          const label = `${JSON.stringify(op)}, ${before} before and ${after} after the move`;
+
+          // At the right edge, where the key goes nowhere, by a move from the left.
+          store.reconcile(side('%2', 5));
+          for (let i = 0; i < before; i++) await send(op);
+          await send(TmuxOp.Navigate({ direction: 'L', script: true }));
+          await send(TmuxOp.Navigate({ direction: 'R', script: true }));
+          for (let i = 0; i < after; i++) {
+            await send(op);
+            expect(shown(), label).toBe(pid('%2'));
+          }
+          store.reconcile(side('%1', 6));
+          expect(shown(), `${label}, an older state`).toBe(pid('%2'));
+          store.reconcile(side('%2', 7));
+          store.reconcile(side('%1', 8));
+          expect(shown(), `${label}, moved back elsewhere`).toBe(pid('%1'));
+        }
+      }
+    }
+  });
 });

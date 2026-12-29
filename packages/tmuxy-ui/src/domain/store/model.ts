@@ -210,7 +210,8 @@ export function makePendingOp(args: {
  * The `focusRev` at which the server will have made the focus move `op` asks
  * for: one past the state shown, and past every move still on its way. Asked
  * before the op joins the log and drops the pins it supersedes, whose
- * commands were sent all the same. A command that turns out to move nothing
+ * commands were sent all the same. An op known to move nothing (`FOCUS_STAYS`)
+ * is not asked about. One that moves nothing for a reason not known here
  * leaves the count too high, and the pin then waits out its linger.
  */
 export function focusSettlesAt(model: TmuxClientModel, op: TmuxOp): number | null {
