@@ -25,14 +25,18 @@ export interface LayoutDrop {
   line: { along: readonly PaneId[]; edge: 'top' | 'bottom' };
 }
 
+/** A place beside the pane's own: a release there leaves the tab as it is. */
+export const STAYS = 'stays';
+
 export interface LayoutDrag {
   /** The panes the drag takes with it; null when it is dragged as in any tab. */
   lifts: (scene: DragScene) => readonly PaneId[] | null;
   /**
    * The drop with the pointer at `at`, in cells of the grid on screen,
-   * fractions kept; null where the drag is any tab's (a rest swaps).
+   * fractions kept; `STAYS` where a release changes nothing; null where the
+   * drag is any tab's (a rest swaps).
    */
-  drop: (scene: DragScene, at: { x: number; y: number }) => LayoutDrop | null;
+  drop: (scene: DragScene, at: { x: number; y: number }) => LayoutDrop | typeof STAYS | null;
 }
 
 /** How a layout has its tab drawn and dragged. */

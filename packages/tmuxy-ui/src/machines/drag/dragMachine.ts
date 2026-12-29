@@ -48,6 +48,7 @@ import {
   shiftJoinAt,
   sideOf,
 } from './groupDrop';
+import { STAYS } from '../../domain/layoutDrag';
 import { layoutDropAt, sameDrop } from './layoutDrop';
 import { centeringOffset, gridExtent, paneBox } from '../../domain/paneGeometry';
 import { NO_SLACK } from '../../domain/paneSlack';
@@ -272,11 +273,13 @@ export const dragMachine = setup({
               return;
             }
 
-            // Where the tab's layout has a place for the pane, the release puts it there.
+            // Where the tab's layout has a place for the pane, the release puts it
+            // there, or leaves it when the place is its own: nothing swaps.
             const { layout } = context.drag;
-            const drop =
+            const over =
               layout && layoutDropAt(layout, draggedId, grid, cursorContainerX, cursorContainerY);
-            if (drop) {
+            if (over) {
+              const drop = over === STAYS ? null : over;
               restOver({
                 ...base,
                 layoutDrop: sameDrop(drop, context.drag.layoutDrop)

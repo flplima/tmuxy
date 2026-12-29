@@ -5,7 +5,7 @@
  */
 
 import { PaneId } from './ids';
-import type { LayoutView } from './layoutDrag';
+import { STAYS, type LayoutView } from './layoutDrag';
 import type { PaneLook } from './paneLook';
 import type { Drawing } from './wireDrawing';
 
@@ -51,7 +51,8 @@ export function viewOfDrawing(drawing: Drawing): LayoutView {
             at.y >= over.y &&
             at.y < over.y + over.height,
         );
-        if (!slot || dragOf(dragged)?.not?.includes(slot.place)) return null;
+        if (!slot) return null;
+        if (dragOf(dragged)?.not?.includes(slot.place)) return STAYS;
         return { place: slot.place, line: { along: slot.along.map(idOf), edge: slot.edge } };
       },
     },

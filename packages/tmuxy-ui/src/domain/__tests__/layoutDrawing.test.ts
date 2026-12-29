@@ -1,3 +1,4 @@
+import { STAYS } from '../layoutDrag';
 import { describe, expect, it } from 'vitest';
 import { PaneId } from '../ids';
 import { viewOfDrawing } from '../layoutDrawing';
@@ -64,7 +65,7 @@ describe('a tab its layout draws', () => {
     });
   });
 
-  it('has a pane dropped at the slot under the pointer, and nowhere that changes nothing', () => {
+  it('has a pane dropped at the slot under the pointer, and left alone where that changes nothing', () => {
     const { lifts, drop } = viewOfDrawing(DRAWING).drag!;
     const scene = (n: number) => ({ panes: PANES, tree: null, dragged: id(n) });
     expect(lifts(scene(3))).toEqual([id(3)]);
@@ -73,7 +74,7 @@ describe('a tab its layout draws', () => {
       place: 0,
       line: { along: [id(2)], edge: 'top' },
     });
-    expect(drop(scene(2), { x: 50, y: 3 })).toBeNull();
+    expect(drop(scene(2), { x: 50, y: 3 })).toBe(STAYS);
     expect(drop(scene(3), { x: 5, y: 3 })).toBeNull();
   });
 });
