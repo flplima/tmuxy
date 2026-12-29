@@ -7,6 +7,12 @@
 # traverses `bin/ci/agy-connect-proxy.mjs` on 127.0.0.1, which runs as the
 # runner account and only tunnels port 443 to the allowlisted Google API hosts.
 #
+# `agy` reads its OAuth token from the agent's home. The QA surfaces the agent
+# drives (the server and the shells of its tmux, Storybook, the desktop app,
+# the browser) start through `qa`, in a namespace where that home is an empty
+# tmpfs and no process outside it is visible: a command typed into a pane or a
+# page opened in the browser cannot reach the token.
+#
 # Subcommands:
 #   agy-sandbox setup          provision user, mounts, pinned agy binary, root settings
 #   agy-sandbox auth           write base64 OAuth token into 0600 agent-owned file
@@ -14,6 +20,10 @@
 #   agy-sandbox lock           apply uid-scoped iptables + ip6tables loopback fence
 #   agy-sandbox check          verify every network, privilege, proc, and auth fence
 #   agy-sandbox run <cmd...>   execute command as agy-agent with scrubbed environment
+#   agy-sandbox qa <cmd...>    the same, in a namespace that hides the agent's home
+#   agy-sandbox browsers <session>=<url>...
+#                              open agent-browser sessions in one such namespace,
+#                              which outlives the call, and wait until they answer
 #   agy-sandbox agy <args...>  execute agy through loopback proxy with enforced settings
 #   agy-sandbox stop           terminate agy-agent processes and remove OAuth token
 set -euo pipefail
@@ -24,6 +34,7 @@ OUT=/tmp/agy-ci
 QA_ROOT=/srv/qa/tmuxy
 QA_CHROME_DIR=/opt/qa-chrome
 PROXY_PORT=47512
+QA_BROWSERS_LOG=/tmp/agy-qa-browsers.log
 AGY_VERSION=1.6.4
 AGY_URL=https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/linux-x64/cli_linux_x64.tar.gz
 AGY_SHA512=ec5844c3130cd78b9ccdb10ec9bf6f6ec960933b4cc3efe7c23c6a80b4635591d2a4b3cc9d8e25c5afe0b60adddca3452cbea67112bade42f09240ad5e1d3272
@@ -217,8 +228,8 @@ cmd_check() {
   worker="$(pgrep -u "$(id -u)" -f Runner.Worker | head -n 1 || true)"
 
   assert_blocked() {
-    local label="$1" probe="$2"
-    if cmd_run bash -c "$probe" >/dev/null 2>&1; then
+    local label="$1" probe="$2" runner="${3:-cmd_run}"
+    if "$runner" bash -c "$probe" >/dev/null 2>&1; then
       echo "::error::fence open: $label" >&2
       broken=1
     else
@@ -247,6 +258,13 @@ cmd_check() {
   fi
   assert_blocked "no reading the proxy's memory or environment" \
     "cat /proc/$proxy_pid/environ /proc/$proxy_pid/mem"
+
+  assert_blocked "no reading the OAuth token from a QA surface" \
+    "test -e $AGENT_HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified" cmd_qa
+  if ! cmd_qa test -d "/tmp/$AGENT-run"; then
+    echo "::error::a QA surface cannot start: the namespace that hides the token does not come up" >&2
+    broken=1
+  fi
 
   if ! cmd_run curl -fsS -m 5 -o /dev/null "http://127.0.0.1:$PROXY_PORT/healthz"; then
     echo "::error::connect proxy healthz is unreachable for $AGENT" >&2
@@ -278,6 +296,36 @@ cmd_run() {
     )
   fi
   sudo -n -H -u "$AGENT" --preserve-env=DISPLAY -- env ${clean_env[@]+"${clean_env[@]}"} "$@"
+}
+
+# The agent's home is an empty tmpfs (its git config put back), and the
+# namespace sees only its own processes, so neither the token file nor agy's
+# memory is in reach. The network, the display and /tmp are shared: tmux
+# sockets and agent-browser's (in XDG_RUNTIME_DIR) reach the agent outside.
+cmd_qa() {
+  cmd_run bwrap --dev-bind / / \
+    --tmpfs "$AGENT_HOME" \
+    --ro-bind-try "$AGENT_HOME/.gitconfig" "$AGENT_HOME/.gitconfig" \
+    --unshare-pid --proc /proc \
+    -- "$@"
+}
+
+# A browser session's daemon dies with the namespace it started in, so all of
+# them start in one that then waits; the agent's `agent-browser` reaches them
+# through their sockets.
+cmd_browsers() {
+  local ready="/tmp/$AGENT-run/qa-browsers-ready" opens="" pair pid
+  [ $# -gt 0 ] || fail "usage: agy-sandbox browsers <session>=<url>..."
+  for pair in "$@"; do
+    opens+="agent-browser --session $(printf '%q' "${pair%%=*}") open $(printf '%q' "${pair#*=}") && "
+  done
+  sudo -n rm -f "$ready"
+  cmd_qa bash -c "${opens}: >$ready && exec sleep infinity" >"$QA_BROWSERS_LOG" 2>&1 &
+  pid=$!
+  until sudo -n test -e "$ready"; do
+    kill -0 "$pid" 2>/dev/null || fail "a browser session did not open"
+    sleep 0.2
+  done
 }
 
 cmd_agy() {
@@ -314,7 +362,9 @@ case "$subcmd" in
   lock) cmd_lock ;;
   check) cmd_check ;;
   run) cmd_run "$@" ;;
+  qa) cmd_qa "$@" ;;
+  browsers) cmd_browsers "$@" ;;
   agy) cmd_agy "$@" ;;
   stop) cmd_stop ;;
-  *) fail "usage: agy-sandbox setup|auth|proxy|lock|check|run|agy|stop" ;;
+  *) fail "usage: agy-sandbox setup|auth|proxy|lock|check|run|qa|browsers|agy|stop" ;;
 esac

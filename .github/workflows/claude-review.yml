@@ -53,8 +53,9 @@ jobs:
       - name: Keep the fence from the default branch
         run: |
           mkdir -p "$RUNNER_TEMP/trusted"
-          cp bin/ci/claude-sandbox bin/ci/claude-api-proxy.mjs "$RUNNER_TEMP/trusted/"
+          cp bin/ci/claude-sandbox bin/ci/claude-api-proxy.mjs bin/ci/agent-output.mjs "$RUNNER_TEMP/trusted/"
           echo "SANDBOX=$RUNNER_TEMP/trusted/claude-sandbox" >> "$GITHUB_ENV"
+          echo "COLLECT=$RUNNER_TEMP/trusted/agent-output.mjs" >> "$GITHUB_ENV"
 
       - name: Resolve PR stack and check out stack top
         id: stack
@@ -287,18 +288,21 @@ jobs:
             ./target/debug/tmuxy-server trace --check --github /tmp/tmuxy-qa-trace.ndjson || true
           fi
 
+      # Read as the agent, so a file it swapped for a link carries nothing it
+      # could not read itself, and scanned before anything uploads it.
+      - name: Collect QA logs and trace on failure
+        if: failure()
+        run: |
+          node "$COLLECT" collect claude-agent "$RUNNER_TEMP/qa-logs" \
+            /tmp/pr-stack.md /tmp/tmuxy-qa-trace.ndjson /tmp/tmuxy-server.log \
+            /tmp/storybook.log /tmp/tauri-driver.log /tmp/tauri-app.log
+
       - name: Upload QA logs and trace on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: claude-review-${{ github.run_id }}-attempt-${{ github.run_attempt }}
-          path: |
-            /tmp/pr-stack.md
-            /tmp/tmuxy-qa-trace.ndjson
-            /tmp/tmuxy-server.log
-            /tmp/storybook.log
-            /tmp/tauri-driver.log
-            /tmp/tauri-app.log
+          path: ${{ runner.temp }}/qa-logs
           retention-days: 14
           if-no-files-found: ignore
 
@@ -310,13 +314,13 @@ jobs:
             kill "$XVFB_PID" 2>/dev/null || true
           fi
 
-      # Only the report and the GIFs cross to the publishing job.
+      # Only the report and the GIFs cross to the publishing job: read as the
+      # agent, never through a link, and withheld here when one carries
+      # something shaped like a token (bin/ci/agent-output.mjs).
       - name: Collect the review
         run: |
-          mkdir -p "$RUNNER_TEMP/review/gifs"
-          sudo cp /tmp/claude-review/review.md "$RUNNER_TEMP/review/" 2>/dev/null || true
-          sudo find /tmp/claude-review/gifs -maxdepth 1 -type f -name '*.gif' -exec cp {} "$RUNNER_TEMP/review/gifs/" \;
-          sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/review"
+          node "$COLLECT" collect claude-agent "$RUNNER_TEMP/review" /tmp/claude-review/review.md
+          node "$COLLECT" collect claude-agent "$RUNNER_TEMP/review/gifs" '/tmp/claude-review/gifs/*.gif'
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
