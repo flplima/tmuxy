@@ -117,6 +117,7 @@ describe('PhoneAskSheet in PhoneBottomView', () => {
     const promptRule = cssRule(PHONE_ASK_CSS, '.phone-ask .ask-overlay-prompt {');
     const promptFont = Number(promptRule.match(/font-size:\s*(\d+)px;/)?.[1]);
     expect(promptFont).toBeGreaterThanOrEqual(14);
+    expect(promptRule).toMatch(/flex:\s*0 0 auto;/);
 
     const inputRule = cssRule(PHONE_ASK_CSS, '.phone-ask .ask-overlay-input {');
     const inputFont = Number(inputRule.match(/font-size:\s*(\d+)px;/)?.[1]);

@@ -387,7 +387,13 @@ export const QuestionOnAPhone: Story = {
     expect(document.querySelector('[data-pane-id="%0"] [data-pane-ask="%0"]')).toBeNull();
 
     const prompt = overlay.querySelector('.ask-overlay-prompt') as HTMLElement;
-    expect(parseFloat(getComputedStyle(prompt).fontSize)).toBeGreaterThanOrEqual(14);
+    const promptStyle = getComputedStyle(prompt);
+    expect(parseFloat(promptStyle.fontSize)).toBeGreaterThanOrEqual(14);
+    // The question is read first: the sheet squeezes the answers, never it,
+    // so a whole line of it shows (a pixel's rounding aside).
+    expect(prompt.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+      parseFloat(promptStyle.lineHeight) - 1,
+    );
     const answers = [...overlay.querySelectorAll('[data-ask-choice]')];
     const dismiss = overlay.querySelector('[data-ask-dismiss]')!;
     insideBox(bottom.getBoundingClientRect(), [prompt, ...answers, dismiss]);
