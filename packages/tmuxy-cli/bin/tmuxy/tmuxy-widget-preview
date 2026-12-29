@@ -394,33 +394,55 @@ watch_file() {
   #    is shown as `?`: a character cut in half is finished by the next
   #    frame's first byte, ahead of the marker. The log has the line whole;
   #  - the last line ends with no newline, which on the last row scrolls;
-  #  - the cursor is left on the last marker line. A pane made shorter
-  #    loses the rows under its cursor first, the received lines, and only
-  #    then the ones above it, which come back when it grows again: a
-  #    preview collapsed in a stack is one row tall for a while;
-  #  - a pane with no room for the marker lines is left as it is, for the
-  #    same reason: clearing it would lose what comes back.
+  #  - the cursor is left on the widget's marker. A pane made shorter loses
+  #    the rows under its cursor first, so the marker stays on the screen
+  #    until the frame for the new size is drawn;
+  #  - a pane too short for all of it gives up the file's name, then has the
+  #    rest on one row, then only the marker: the app keeps the page it had.
   draw() {
     local LC_ALL=C
-    local size rows cols text frame="" used=0 first
-    local -a header=("${WIDGET_MARKER}preview")
-    [ -n "$THEME" ] || header+=("$PREVIEW_NO_THEME")
-    header+=("${PREVIEW_FILE}${NAME}" "${PREVIEW_REV}${last}")
-    [ -z "$DATA" ] || header+=("${PREVIEW_DATA}${data_last}")
+    local size rows cols text frame="" used mark first marker="${WIDGET_MARKER}preview"
+    local -a flags=("${PREVIEW_REV}${last}")
+    [ -z "$DATA" ] || flags+=("${PREVIEW_DATA}${data_last}")
+    [ -n "$THEME" ] || flags+=("$PREVIEW_NO_THEME")
+    local -a header=("$marker" "${PREVIEW_FILE}${NAME}" ${flags[@]+"${flags[@]}"})
     size="$(stty size 2>/dev/null)" || size=""
     rows="${size% *}"
     cols="${size#* }"
     [[ "$rows" =~ ^[1-9][0-9]*$ ]] || rows=24
     [[ "$cols" =~ ^[1-9][0-9]*$ ]] || cols=200
-    for text in "${header[@]}"; do
-      frame+="${frame:+$'\n'}$text"
-      used=$((used + (${#text} + cols - 1) / cols))
-    done
+    # The rows the header takes, a line wider than the pane wrapped.
+    header_rows() {
+      used=0
+      for text in "${header[@]}"; do
+        used=$((used + (${#text} + cols - 1) / cols))
+      done
+    }
+    header_rows
+    if [ "$used" -gt "$rows" ]; then
+      header=("$marker" ${flags[@]+"${flags[@]}"})
+      header_rows
+    fi
+    if [ "$used" -gt "$rows" ]; then
+      text="${flags[*]-}"
+      header=("$marker")
+      # Cut in two by a wrap, it could not be read.
+      [ "${#text}" -gt "$cols" ] || header+=("$text")
+      header_rows
+    fi
+    if [ "$used" -gt "$rows" ]; then
+      header=("$marker")
+      header_rows
+    fi
     room=$((rows - used))
     if [ "$room" -lt 0 ]; then
       room=0
       return
     fi
+    for text in "${header[@]}"; do
+      frame+="${frame:+$'\n'}$text"
+    done
+    mark=$(((${#marker} + cols - 1) / cols))
     first=$((${#inputs[@]} - room))
     [ "$first" -gt 0 ] || first=0
     while [ "$first" -lt "${#inputs[@]}" ]; do
@@ -428,7 +450,7 @@ watch_file() {
       frame+=$'\n'"${text//[^ -~]/?}"
       first=$((first + 1))
     done
-    printf '\033[H\033[2J%s\033[%d;1H' "$frame" "$used"
+    printf '\033[H\033[2J%s\033[%d;1H' "$frame" "$mark"
   }
   # A frame is drawn for the size the pane has, so a resize draws another:
   # it runs this from its trap, in the middle of whatever the loop is doing.

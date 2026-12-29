@@ -139,7 +139,7 @@ describe('CLI widget subcommands', () => {
      * to a row, and text a row cannot be sure to hold (two columns to a
      * character) is shown as `?`. Rows are counted as the terminal lays the
      * frame out: a line wider than the pane takes the rows it wraps onto.
-     * The cursor is left on the last marker line, so a pane made shorter
+     * The cursor is left on the widget's marker, so a pane made shorter
      * loses the lines under it and keeps the marker. The listener's log has
      * every line whole all the same.
      */
@@ -177,7 +177,7 @@ describe('CLI widget subcommands', () => {
             ];
             const room = Math.max(0, size.rows - rowsOf(header));
             const newest = sent.slice(sent.length - room).map(asShown);
-            const fitted = { lines: [...header, ...newest], cursorRow: rowsOf(header) };
+            const fitted = { lines: [...header, ...newest], cursorRow: rowsOf(header.slice(0, 1)) };
             for (const line of sent) preview.type(line);
             await waitFor(
               'the frame that shows the last line received',
@@ -188,6 +188,58 @@ describe('CLI widget subcommands', () => {
             );
             expect(rowsOf(fitted.lines)).toBe(size.rows);
             expect(preview.received()).toEqual(sent);
+          } finally {
+            await preview.stop();
+          }
+        }),
+      30000,
+    );
+
+    /**
+     * With no room for a row each, the file's name goes first, then the rest
+     * shares a row; the last to go is all but the marker, which is what the
+     * app knows the preview by. Never the other way round: what is left
+     * without the marker is drawn as terminal text.
+     */
+    test.each([
+      ['a row short', { rows: 3, cols: 60 }, [], 'rows'],
+      [
+        'a row short, with the page in its own colours',
+        { rows: 3, cols: 80 },
+        ['--no-theme'],
+        'one row',
+      ],
+      ['two rows tall', { rows: 2, cols: 60 }, [], 'one row'],
+      ['narrow and short', { rows: 5, cols: 18 }, [], 'rows'],
+      ['one row tall', { rows: 1, cols: 60 }, [], 'marker'],
+    ])(
+      'a preview in a pane that is %s keeps its marker on the screen',
+      (_, size, flags, kept) =>
+        withScratchDir('tmuxy-preview-short-', async (home) => {
+          const page = path.join(home, 'page.html');
+          fs.writeFileSync(page, '<!doctype html><title>Page</title>\n');
+          const marker = '__TMUXY_WIDGET__:preview';
+          const preview = startPreview(home, page, '%5', size, flags);
+          try {
+            const frame = await preview.waitForFrame('a frame', () => true);
+            const rest = frame.lines.slice(1).map((line) => line.replace(/\d+-\d+/, '<rev>'));
+            expect(frame.lines[0]).toBe(marker);
+            expect(rest).toEqual(
+              {
+                rows: ['__REV__:<rev>', '__DATA__:missing'],
+                'one row': [
+                  [
+                    '__REV__:<rev>',
+                    '__DATA__:missing',
+                    ...(flags.length ? ['__NO_THEME__'] : []),
+                  ].join(' '),
+                ],
+                marker: [],
+              }[kept],
+            );
+            const rows = frame.lines.reduce((n, line) => n + Math.ceil(line.length / size.cols), 0);
+            expect(rows).toBeLessThanOrEqual(size.rows);
+            expect(frame.cursorRow).toBe(Math.ceil(marker.length / size.cols));
           } finally {
             await preview.stop();
           }

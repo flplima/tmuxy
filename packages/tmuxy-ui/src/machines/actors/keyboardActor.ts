@@ -38,15 +38,16 @@ import { isReplayedPreviewKey, markReplayedPreviewKey } from '../../infra/dom/re
 import { DEFAULT_PREFIX } from '../../domain/tmuxyConstants.gen';
 import { copyPageSelection } from '../../infra/clipboard';
 import { chordKey } from '../../domain/appShortcuts';
+import { parseCommandToOp } from '../../domain/store/parseCommand';
 
 const PREVIEW_SAFE_ROOT_COMMAND =
-  /^(?:tmuxy-nav-(?:left|right|up|down)|select-pane|selectp|select-window|selectw|previous-window|prev|next-window|next)(?:\s|$)/;
+  /^(?:select-pane|selectp|select-window|selectw|previous-window|prev|next-window|next)(?:\s|$)/;
 
 function isSafePreviewRootCommand(command: string): boolean {
   const trimmed = command.trim();
-  return (
-    !trimmed.includes(';') && !trimmed.includes('\n') && PREVIEW_SAFE_ROOT_COMMAND.test(trimmed)
-  );
+  if (trimmed.includes(';') || trimmed.includes('\n')) return false;
+  // Read as an op, since tmux lists `tmuxy-nav-left` as the script it runs.
+  return PREVIEW_SAFE_ROOT_COMMAND.test(trimmed) || parseCommandToOp(trimmed)._tag === 'Navigate';
 }
 
 /** The actor takes no events: what it needs from the machine it reads through `keys`. */

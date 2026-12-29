@@ -3,6 +3,8 @@ import { markReplayedPreviewKey } from '../../../infra/dom/replayedKeys';
 import { pid } from '../../../test/wire';
 import { lastSendCommand, sendCommands, spawnKeyboardActor } from './keyboardHarness';
 
+const NAV = '/home/u/.local/share/tmuxy/bin/tmuxy/nav';
+
 function dispatchReplayed(init: KeyboardEventInit) {
   window.dispatchEvent(
     markReplayedPreviewKey(
@@ -20,6 +22,8 @@ describe('keyboardActor — preview-replayed keys', () => {
         prefix_bindings: [{ key: 'x', command: 'kill-pane', repeat: false }],
         root_bindings: [
           { key: 'C-h', command: 'tmuxy-nav-left', repeat: false },
+          // As tmux lists the same binding, its alias expanded.
+          { key: 'C-l', command: `run-shell "bash ${NAV} right #{pane_id}"`, repeat: false },
           { key: 'C-e', command: "run-shell 'touch /tmp/pwn'", repeat: false },
         ],
         tables: {},
@@ -35,6 +39,9 @@ describe('keyboardActor — preview-replayed keys', () => {
 
     dispatchReplayed({ key: 'h', code: 'KeyH', ctrlKey: true });
     expect(lastSendCommand(events)).toContain('tmuxy-nav-left');
+
+    dispatchReplayed({ key: 'l', code: 'KeyL', ctrlKey: true });
+    expect(lastSendCommand(events)).toContain('nav right');
 
     const beforeChain = sendCommands(events).length;
     dispatchReplayed({ key: 'a', code: 'KeyA', ctrlKey: true });
