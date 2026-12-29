@@ -23,6 +23,7 @@ fn row(pane_id: &str, state: &str, status: &str) -> String {
 fn writes(pane_id: &str, status: &str, state: &str) -> Vec<String> {
     vec![
         format!("set-option -p -t {pane_id} @tmuxy-pane-status '{status}'"),
+        format!("set-option -pu -t {pane_id} @tmuxy-rules-state"),
         format!("set-option -p -t {pane_id} @tmuxy-pane-state {state}"),
     ]
 }

@@ -290,6 +290,7 @@ fn a_held_status_write_goes_out_when_its_interval_is_over() {
         sent(&core.tick(wake)),
         [
             "set-option -p -t %0 @tmuxy-pane-status 'state=done'",
+            "set-option -pu -t %0 @tmuxy-rules-state",
             "set-option -p -t %0 @tmuxy-pane-state unread",
         ]
     );
