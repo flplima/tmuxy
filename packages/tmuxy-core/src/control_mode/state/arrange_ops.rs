@@ -85,6 +85,12 @@ impl StateAggregator {
     /// The keyboard is given back only when a swap takes it: `swap-pane -d`
     /// leaves it on its `-s` pane and on any pane it does not swap, and a
     /// `select-pane` landing behind a newer focus would undo that one.
+    ///
+    /// tmux makes the move only while the window holds the panes it was
+    /// worked out from. 3.8 reports the split of a `splitw ; breakp` though
+    /// the pane is in a window of its own by the time an answer arrives, and
+    /// `swap-pane` trades panes across windows: a new tab took a pane of the
+    /// one it was opened from. Not made, the reply says how the window is.
     fn move_panes(&mut self, wid: &WindowId, row_move: &RowMove) {
         let (listed, keyboard) = self.listed_and_keyboard(wid);
         let swaps = |keyboard| row_move_commands(wid.as_str(), row_move, &listed, keyboard);
@@ -97,9 +103,17 @@ impl StateAggregator {
                 commands = swaps(keyboard).unwrap_or(commands);
             }
         }
-        commands.push(format!("list-panes -t {wid} -F '{MOVED_FORMAT}'"));
+        // Each on its own: tmux 3.8 loops over panes in an order that is not
+        // the window's.
+        let all_here = listed.iter().fold("1".to_string(), |rest, pane| {
+            format!("#{{&&:#{{m:*%{pane} *,#{{P:#{{pane_id}} }}}},{rest}}}")
+        });
         self.landed(wid, row_move);
-        self.pane_moves.push(commands.join(" ; "));
+        self.pane_moves.push(format!(
+            "if-shell -F -t {wid} '{all_here}' {{ {} }} ; \
+             list-panes -t {wid} -F '{MOVED_FORMAT}'",
+            commands.join(" ; ")
+        ));
     }
 
     /// The reply to `reply`'s pane moves: each window as tmux has it behind

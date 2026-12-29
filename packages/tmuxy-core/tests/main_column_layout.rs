@@ -142,6 +142,22 @@ async fn the_pane_in_focus_is_the_main_one_through_a_burst_of_focus_a_resize_and
     monitor.ask("select-pane -t %1").await;
     main_is(&server, "the pane focused as the main one again", "%1", 3).await;
 
+    // A pane split off and broken out in one line, as a new tab is made: 3.8
+    // reports it in the window it has already left.
+    let here = order(&server);
+    for _ in 0..5 {
+        monitor.ask("splitw -f ; breakp -d -n other").await;
+        monitor.ask("display-message -p settled").await;
+        let mut now = order(&server);
+        now.sort();
+        let mut want = here.clone();
+        want.sort();
+        assert_eq!(now, want, "the tab keeps its own panes");
+        monitor.ask("kill-window -t work:other").await;
+    }
+    monitor.ask("select-pane -t %1").await;
+    main_is(&server, "the main pane still the main one", "%1", 3).await;
+
     // Each is sent before tmux has answered for the one ahead of it.
     for _ in 0..5 {
         for pane in ["%0", "%2", "%3", "%0", "%2"] {

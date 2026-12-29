@@ -87,10 +87,15 @@ fn a_focused_pane_is_moved_once_and_the_window_held_until_the_reply() {
     // No `select-pane`: the swap leaves the keyboard on `%3`, and one landing
     // behind a newer focus would take it back.
     assert!(
-        lines[0].starts_with("swap-pane -d -s %3 -t %1 ; select-layout -t @0 '"),
+        lines[0].contains("{ swap-pane -d -s %3 -t %1 ; select-layout -t @0 '"),
         "{lines:?}"
     );
-    let landed = lines[0].split('\'').nth(1).expect("the layout");
+    assert!(
+        (1..=3).all(|k| lines[0].contains(&format!("#{{m:*%{k} *,#{{P:#{{pane_id}} }}}}")))
+            && lines[0].starts_with("if-shell -F -t @0 '"),
+        "only while the window holds its panes: {lines:?}"
+    );
+    let landed = lines[0].split('\'').nth(3).expect("the layout");
 
     // The keyboard goes by way of the pane traded with, tmux 3.8 tells of the
     // window halfway, and a layout from before the move is still on its way:
