@@ -14,6 +14,19 @@ describe('tmuxy pane state', () => {
     ]);
   });
 
+  // The screen rules change a state only while it equals their note of the
+  // one they last wrote: the note goes first, so no declared word is theirs.
+  test("a declared state takes the screen rules' note off, then sets the state", () => {
+    const { exitCode, tmuxCalls } = runCLI(['pane', 'state', 'working'], { env: IN_PANE_3 });
+    expect(exitCode).toBe(0);
+    expect(runShells(tmuxCalls).map((call) => call.args)).toEqual([
+      [
+        'run-shell',
+        `TMUX_PANE=%3 tmux -L ${SOCKET} -u set-option -p -u -t '%3' @tmuxy-rules-state \\; set-option -p -t '%3' @tmuxy-pane-state 'working'`,
+      ],
+    ]);
+  });
+
   // A send into another pane is refused while that pane needs the user: a
   // caller that could lower another pane's needs-input could then type
   // into the prompt it guards.

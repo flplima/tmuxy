@@ -35,7 +35,7 @@ Nothing in the rules sends keys to a pane: they read the screen and write two pa
 
 ## A declared state wins
 
-The rules write the state and, beside it, `@tmuxy-rules-state`: what they last wrote. They change `@tmuxy-pane-state` only while it is unset or still equal to that. So `tmuxy pane state`, a program's OSC 7501 report or a send's question is never overwritten, and the order of precedence holds without any of those writers knowing about the rules. Each write is an `if-shell -F` on the state the pass read, so a state declared between the read and the write is not overwritten either. When the agent's process ends, a state that is still the rules' own is taken off.
+The rules write the state and, beside it, `@tmuxy-rules-state`: what they last wrote. They change `@tmuxy-pane-state` only while it is unset or still equal to that. `tmuxy pane state` and a program's OSC 7501 report take that note off as they write, so what they declare is never overwritten, even the word the rules wrote last. A send's question is left alone too. Each write is an `if-shell -F` on the state and the note the pass read, so a state declared between the read and the write is not overwritten either. When the agent's process ends, a state that is still the rules' own is taken off.
 
 ## Explain
 
@@ -54,7 +54,7 @@ The rules write their reason beside the state as a token (`@tmuxy-rules-why`: `d
 
 - **A long silent step reads as idle**: a tool that runs for minutes without printing stops the screen, and after 4.5 s the pane says idle. Herdr's users report the same, which is why the rules never say `done`.
 - **A spinner keeps a pane working**, which is right while the agent thinks, and wrong for an agent that animates at its prompt.
-- **A declared state equal to the rules' last one** (the agent says working while the rules' note says working too) is taken for the rules' own, and the next sign can change it. A change counter every writer bumps would tell them apart.
+- **A state written straight to `@tmuxy-pane-state`**, past `tmuxy pane state`, is taken for the rules' own when it equals their last one, and the next sign can change it.
 - **A wrapped agent** (a script that starts `gemini`) is read only when the agent is the foreground command.
 
 ## Tests

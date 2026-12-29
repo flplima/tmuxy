@@ -134,7 +134,11 @@ cmd_pane() {
       if [ "$value" = clear ]; then
         _mutate "set-option -p -u -t $(shquote "$target") $OPT_PANE_STATE"
       else
-        _mutate "set-option -p -t $(shquote "$target") $OPT_PANE_STATE $(shquote "$value")"
+        # The screen rules' note goes first: a state equal to what they last
+        # wrote would pass for theirs, and the next sign would change it.
+        local pane_t
+        pane_t="$(shquote "$target")"
+        _mutate "set-option -p -u -t $pane_t $OPT_RULES_STATE \\; set-option -p -t $pane_t $OPT_PANE_STATE $(shquote "$value")"
       fi
       _done "paneId=$(json_string "$target")" "state=$(json_string "$value")"
       ;;

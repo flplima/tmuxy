@@ -90,8 +90,14 @@ fn a_coding_agent_is_read_and_no_other_program() {
 }
 
 #[test]
-fn a_write_happens_only_while_the_state_still_reads_what_the_pass_read() {
-    let set = guarded_command("%5", "working", &Change::Set("idle", "still".into())).unwrap();
+fn a_write_happens_only_while_the_state_and_the_note_still_read_what_the_pass_read() {
+    let set = guarded_command(
+        "%5",
+        "working",
+        "working",
+        &Change::Set("idle", "still".into()),
+    )
+    .unwrap();
     assert_eq!(
         set,
         [
@@ -99,13 +105,16 @@ fn a_write_happens_only_while_the_state_still_reads_what_the_pass_read() {
             "-F",
             "-t",
             "%5",
-            "#{==:#{@tmuxy-pane-state},working}",
+            "#{&&:#{==:#{@tmuxy-pane-state},working},#{==:#{@tmuxy-rules-state},working}}",
             "set-option -p -t %5 @tmuxy-pane-state idle ; set-option -p -t %5 @tmuxy-rules-state idle ; \
              set-option -p -t %5 @tmuxy-rules-why still",
         ]
     );
-    let clear = guarded_command("%5", "", &Change::Clear).unwrap();
-    assert_eq!(clear[4], "#{==:#{@tmuxy-pane-state},}");
+    let clear = guarded_command("%5", "", "idle", &Change::Clear).unwrap();
+    assert_eq!(
+        clear[4],
+        "#{&&:#{==:#{@tmuxy-pane-state},},#{==:#{@tmuxy-rules-state},idle}}"
+    );
     assert_eq!(
         clear[5],
         "set-option -pu -t %5 @tmuxy-pane-state ; set-option -pu -t %5 @tmuxy-rules-state ; \
@@ -115,9 +124,10 @@ fn a_write_happens_only_while_the_state_still_reads_what_the_pass_read() {
 
 #[test]
 fn a_state_that_is_not_a_state_word_is_never_put_in_the_condition() {
-    assert_eq!(guarded_command("%5", "idle},1}", &Change::Clear), None);
+    assert_eq!(guarded_command("%5", "idle},1}", "", &Change::Clear), None);
+    assert_eq!(guarded_command("%5", "", "idle},1}", &Change::Clear), None);
     assert_eq!(
-        guarded_command("%5", "busy", &Change::Set("idle", "still".into())),
+        guarded_command("%5", "busy", "", &Change::Set("idle", "still".into())),
         None
     );
 }
