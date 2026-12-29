@@ -150,7 +150,15 @@ export interface PreviewLines {
   data: string;
 }
 
+/**
+ * The widget's content lines. A pane too short for a line each has the
+ * fingerprints and the flag on one line, `__REV__:… __DATA__:… __NO_THEME__`
+ * (`draw` in `tmuxy-widget-preview`), and no file name.
+ */
 export function parsePreviewLines(lines: string[]): PreviewLines {
+  const joined = lines.find((line) => line.startsWith(PREVIEW_LINES.rev) && / __/.test(line));
+  if (joined) lines = joined.trim().split(' ');
+
   let file = '';
   let rev = '';
   let themed = true;

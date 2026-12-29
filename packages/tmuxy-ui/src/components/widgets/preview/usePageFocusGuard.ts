@@ -40,8 +40,11 @@ const PRESS_HOLDS_MS = 2000;
 /** How late a press may arrive and still get back the focus it came with. */
 const HAND_BACK_MS = 500;
 
+/** How long after a key typed in the app its next key is due. */
+const TYPING_MS = 1000;
+
 /** How often a focus no event told of (taken while the window was away) is looked for. */
-const LOOK_EVERY_MS = 200;
+const LOOK_EVERY_MS = 50;
 
 const isAppField = (el: Element | null) =>
   el !== null && el !== getMobileInput() && el.matches('input, textarea, [contenteditable]');
@@ -56,7 +59,7 @@ export interface PageFocusGuard {
 interface FrameFocusRules {
   framesRef: RefObject<Map<string, HTMLIFrameElement>>;
   /** How long to wait before judging the focus that just landed in a frame. */
-  wait: () => number;
+  wait: (frame: HTMLIFrameElement) => number;
   /** Whether a frame may hold the focus it took from `takenFrom` (null: not known). */
   mayHold: (takenFrom: HTMLElement | null) => boolean;
   /** A frame took the focus and it was taken back. */
@@ -85,7 +88,8 @@ function watchFrameFocus({ framesRef, wait, mayHold, onGrab }: FrameFocusRules):
   };
   // Never judged at once: focus is still on its way, and a blur made now is lost.
   const look = () => {
-    if (holder() && timer === undefined) timer = setTimeout(check, wait());
+    const held = holder();
+    if (held && timer === undefined) timer = setTimeout(check, wait(held[1]));
   };
   const onFocusOut = (e: FocusEvent) => {
     losing = e.target as HTMLElement;
@@ -120,14 +124,19 @@ export function usePageFocusGuard(
   const appHasIt = useRef(false);
   const releasedAt = useRef(Number.NEGATIVE_INFINITY);
   const grabs = useRef(new WeakMap<HTMLIFrameElement, number>());
+  const typedAt = useRef(Number.NEGATIVE_INFINITY);
   const lastGrab = useRef<{ frame: HTMLIFrameElement; at: number } | null>(null);
 
   useEffect(
     () =>
       watchFrameFocus({
         framesRef,
-        wait: () =>
-          appHasIt.current && performance.now() - releasedAt.current < CHORD_MS
+        // A key is due in the app, so the page would read it: while the user
+        // types there and has no pointer over the page to press it with. A
+        // tap has none either, and is handed its focus back (`pressed`).
+        wait: (frame) =>
+          (appHasIt.current && performance.now() - releasedAt.current < CHORD_MS) ||
+          (performance.now() - typedAt.current < TYPING_MS && !frame.matches(':hover'))
             ? 0
             : PRESS_GRACE_MS,
         mayHold: (takenFrom) =>
@@ -142,6 +151,13 @@ export function usePageFocusGuard(
       }),
     [framesRef],
   );
+
+  // Keys pressed in a frame are its own: the app's window hears only the app's.
+  useEffect(() => {
+    const onKey = () => (typedAt.current = performance.now());
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
 
   // The keyboard leaves the page with its pane, and comes back clean.
   useEffect(() => {

@@ -120,7 +120,8 @@ async function watchDrawnText(page, needles) {
     const sample = () => {
       if (!on) return;
       frames += 1;
-      const drawn = document.body.innerText;
+      // A command line wider than its pane wraps, wherever it falls in a needle.
+      const drawn = document.body.innerText.replaceAll('\n', '');
       for (const needle of wanted) {
         const at = drawn.indexOf(needle);
         if (at >= 0) seen[needle].push(drawn.slice(Math.max(0, at - 40), at + 80));

@@ -83,6 +83,20 @@ describe('preview widget lines', () => {
     expect(parsePreviewLines(['__NO_THEME__', '__FILE__:a.html', '__REV__:1']).themed).toBe(false);
   });
 
+  it('reads the one line a short pane has room for', () => {
+    const short = { file: '', rev: '1-2', data: 'missing', themed: true };
+    expect(parsePreviewLines(['__REV__:1-2 __DATA__:missing'])).toEqual(short);
+    expect(parsePreviewLines(['__REV__:1-2 __DATA__:missing __NO_THEME__'])).toEqual({
+      ...short,
+      themed: false,
+    });
+    expect(parsePreviewLines(['__REV__:1-2 __NO_THEME__'])).toEqual({
+      ...short,
+      data: '',
+      themed: false,
+    });
+  });
+
   it('takes the last rev on a line rewritten in place', () => {
     expect(parsePreviewLines(['__REV__:old__REV__:new']).rev).toBe('new');
   });

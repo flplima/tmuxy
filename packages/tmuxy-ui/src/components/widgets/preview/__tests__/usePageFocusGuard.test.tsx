@@ -76,6 +76,31 @@ describe('a page that takes the keyboard for itself', () => {
     expect(onStop).not.toHaveBeenCalled();
   });
 
+  it('does not read the next key while the user types in the app, unless the pointer is over the page', async () => {
+    const { frame, terminal, focusFrame, press } = guarded(false);
+    terminal.focus();
+    const type = () =>
+      terminal.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+    type();
+    focusFrame();
+    await settle(1);
+    expect(document.activeElement).toBe(terminal);
+    // A tap has no pointer over the page first: its press gets the focus back.
+    press();
+    await settle();
+    expect(document.activeElement).toBe(frame);
+
+    await settle(3000);
+    terminal.focus();
+    type();
+    vi.spyOn(frame, 'matches').mockImplementation((selector) => selector === ':hover');
+    focusFrame();
+    await settle(20);
+    expect(document.activeElement).toBe(frame);
+    await settle();
+    expect(document.activeElement).toBe(terminal);
+  });
+
   it('waits for a press as long after a page has grabbed as before', async () => {
     const { frame, field, focusFrame, press } = guarded(false);
     field.focus();

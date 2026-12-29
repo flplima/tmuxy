@@ -46,8 +46,16 @@ function usePageActions(paneId: PaneId, source: PreviewSource) {
   return { onLine, onEmit, onCall, onPress };
 }
 
+/** The marker's lines; a pane with room for the marker alone keeps the page it had. */
+function usePreviewLines(lines: WidgetProps['lines']) {
+  const read = parsePreviewLines(lines);
+  const lastRead = useRef(read);
+  if (read.rev) lastRead.current = read;
+  return lastRead.current;
+}
+
 export function PreviewWidget({ paneId, lines }: WidgetProps) {
-  const { rev, themed, data: dataRev } = parsePreviewLines(lines);
+  const { rev, themed, data: dataRev } = usePreviewLines(lines);
 
   const source = usePreviewSource(paneId);
   const [box, setBox] = useState<HTMLDivElement | null>(null);
