@@ -9,7 +9,7 @@ import {
 } from './types';
 import type { TmuxOp } from '../commands';
 import { reconcile as opReconcile } from './ops';
-import { supersedesPin } from '../opTraits';
+import { movesFocus, supersedesPin } from '../opTraits';
 import type { PaneId, WindowId } from '../ids';
 
 let opIdCounter = 0;
@@ -192,6 +192,7 @@ export function makePendingOp(args: {
   patch: Patch;
   meta: Readonly<Record<string, unknown>>;
   now?: number;
+  focusSettlesAt?: number | null;
 }): PendingOp {
   return {
     id: args.id,
@@ -201,7 +202,25 @@ export function makePendingOp(args: {
     meta: args.meta,
     createdAt: args.now ?? Date.now(),
     status: 'pending',
+    focusSettlesAt: args.focusSettlesAt ?? null,
   };
+}
+
+/**
+ * The `focusRev` at which the server will have made the focus move `op` asks
+ * for: one past the state shown, and past every move still on its way. Asked
+ * before the op joins the log and drops the pins it supersedes, whose
+ * commands were sent all the same. A command that turns out to move nothing
+ * leaves the count too high, and the pin then waits out its linger.
+ */
+export function focusSettlesAt(model: TmuxClientModel, op: TmuxOp): number | null {
+  if (!movesFocus(op)) return null;
+  return (
+    model.ops.reduce(
+      (latest, pending) => Math.max(latest, pending.focusSettlesAt ?? 0),
+      model.committed.focusRev,
+    ) + 1
+  );
 }
 
 /**

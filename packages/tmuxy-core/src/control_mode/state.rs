@@ -225,6 +225,7 @@ pub struct StateAggregator {
     panes: HashMap<PaneId, PaneState>,
     windows: HashMap<WindowId, WindowState>,
     active_window_id: Option<WindowId>,
+    focus_moves: current_window::FocusMoves,
     /// Panes with a capture in flight: no second one is sent while one is
     /// pending (`queue_captures`: the one on its way shows every change
     /// reported before its answer), and the first state waits for the
@@ -329,24 +330,6 @@ impl StateAggregator {
         Self::with_session_name("")
     }
 
-    /// The client's session as a target tmux reads as that session alone:
-    /// its id (`$3`) from the client's latest `%session-changed`, which a
-    /// rename leaves and a `switch-client` moves; its whole name (`=work`)
-    /// before, as tmux last named it. `None` while neither is known.
-    pub fn session_target(&self) -> Option<String> {
-        match self.session_id.as_ref() {
-            Some(id) => Some(id.clone()),
-            None if self.session_name.is_empty() => None,
-            None => Some(format!("={}", self.session_name)),
-        }
-    }
-
-    /// The id (`$3`) of the session the client is on, from its latest
-    /// `%session-changed`; `None` before the first.
-    pub fn session_id(&self) -> Option<&str> {
-        self.session_id.as_deref()
-    }
-
     /// An aggregator for the session `session_name`: session events about
     /// any other are not its own (`names_our_session`).
     pub fn with_session_name(session_name: &str) -> Self {
@@ -357,6 +340,7 @@ impl StateAggregator {
             panes: HashMap::new(),
             windows: HashMap::new(),
             active_window_id: None,
+            focus_moves: current_window::FocusMoves::default(),
             pending_captures: std::collections::VecDeque::new(),
             panes_synced: false,
             windows_synced: false,
@@ -462,6 +446,8 @@ mod tests_capture_cursor;
 mod tests_cell_size;
 #[cfg(test)]
 mod tests_delta_fields;
+#[cfg(test)]
+mod tests_focus_moves;
 #[cfg(test)]
 mod tests_hidden_and_mirror;
 #[cfg(test)]

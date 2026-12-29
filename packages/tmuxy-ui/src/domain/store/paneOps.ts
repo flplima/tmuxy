@@ -198,13 +198,14 @@ export function reconcileFocus(
   serverActivePaneId: PaneId | null,
   ageMs: number,
   committedPanes?: ReadonlyArray<TmuxPane>,
+  settled = false,
 ): ReconcileVerdict {
   const target = meta.targetPaneId as PaneId;
   const previous = meta.previousActivePaneId as PaneId | null | undefined;
   if (committedPanes && !committedPanes.some((p) => p.tmuxId === target)) {
     return { _tag: 'matched' };
   }
-  return lingerVerdict(target, previous, serverActivePaneId, ageMs);
+  return lingerVerdict(target, previous, serverActivePaneId, ageMs, settled);
 }
 
 /**

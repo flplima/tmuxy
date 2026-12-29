@@ -18,11 +18,49 @@ pub enum CurrentWindow {
     Chrome(WindowId),
 }
 
+/// How often the session's focus, its current window and that window's active
+/// pane, has moved since this monitor started: `TmuxState::focus_rev`. tmux
+/// reports every move in the order it made them, so the count says whether a
+/// state holds a move a client asked for or is from before it.
+#[derive(Debug, Default)]
+pub(super) struct FocusMoves {
+    last: (Option<WindowId>, Option<crate::PaneId>),
+    pub(super) count: u64,
+}
+
 fn is_chrome(window: &WindowState) -> bool {
     window.window_type.is_some_and(|t| t != WindowType::Tab)
 }
 
 impl StateAggregator {
+    /// Count the step just taken if it moved the focus. Taken on each step,
+    /// not each emission: a move there and back between two emissions is two.
+    pub(super) fn count_focus_move(&mut self) {
+        let focus = (self.active_window_id.clone(), self.active_pane_id());
+        if focus != self.focus_moves.last {
+            self.focus_moves.last = focus;
+            self.focus_moves.count += 1;
+        }
+    }
+
+    /// The client's session as a target tmux reads as that session alone:
+    /// its id (`$3`) from the client's latest `%session-changed`, which a
+    /// rename leaves and a `switch-client` moves; its whole name (`=work`)
+    /// before, as tmux last named it. `None` while neither is known.
+    pub fn session_target(&self) -> Option<String> {
+        match self.session_id.as_ref() {
+            Some(id) => Some(id.clone()),
+            None if self.session_name.is_empty() => None,
+            None => Some(format!("={}", self.session_name)),
+        }
+    }
+
+    /// The id (`$3`) of the session the client is on, from its latest
+    /// `%session-changed`; `None` before the first.
+    pub fn session_id(&self) -> Option<&str> {
+        self.session_id.as_deref()
+    }
+
     /// Drop a window's `@tmuxy-window-type` optimistically when the client
     /// sends `set-option -u -w -t <window> @tmuxy-window-type` (promoting a
     /// float into a tab): the `select-window` in the same command list emits

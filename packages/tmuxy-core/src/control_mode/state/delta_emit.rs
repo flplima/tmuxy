@@ -177,6 +177,10 @@ pub(super) fn session_delta(
         delta.active_pane_id = Some(current.active_pane_id.clone());
     }
 
+    if current.focus_rev != prev.focus_rev {
+        delta.focus_rev = Some(current.focus_rev);
+    }
+
     // A queued focus request, or its clearing. The empty string is the
     // "cleared" signal — `None` on the delta means "unchanged", so the
     // absence of the option cannot be expressed by `None`.

@@ -21,6 +21,7 @@ impl StateAggregator {
             _ => false,
         };
         let mut result = self.process_event(event);
+        self.count_focus_move();
         let mut effects = Vec::new();
         let send = |batch, commands: Vec<String>| SideEffect::Send { batch, commands };
 
@@ -115,7 +116,7 @@ impl StateAggregator {
     }
 
     /// The pane a keystroke would reach: the active pane of the active window.
-    fn active_pane_id(&self) -> Option<PaneId> {
+    pub(super) fn active_pane_id(&self) -> Option<PaneId> {
         self.active_window_id
             .as_ref()
             .and_then(|id| self.windows.get(id))

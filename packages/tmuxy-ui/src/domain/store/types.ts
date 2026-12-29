@@ -33,6 +33,12 @@ export interface TmuxSnapshot {
    */
   readonly themeRev: string;
   /**
+   * How often the session's focus has moved, from whichever side: what says
+   * whether a snapshot already holds a move this client asked for
+   * (`focusSettlesAt`).
+   */
+  readonly focusRev: number;
+  /**
    * The cell size programs in panes are told (`@tmuxy-cell-px`, `9x24`), as
    * the client that measured last announced it; `''` while none is.
    */
@@ -50,6 +56,7 @@ export const EMPTY_SNAPSHOT: TmuxSnapshot = {
   focusRequest: '',
   pluginsRev: '',
   themeRev: '',
+  focusRev: 0,
   cellPx: '',
 };
 
@@ -78,6 +85,11 @@ export interface PendingOp {
   readonly patch: Patch;
   readonly createdAt: number;
   readonly status: OpStatus;
+  /**
+   * The `focusRev` from which a snapshot holds the focus move this op asked
+   * for, and every one asked for before it; null for an op that moves none.
+   */
+  readonly focusSettlesAt: number | null;
   /** What the op's reconciler needs from dispatch time (a Split's prior pane IDs). */
   readonly meta: Readonly<Record<string, unknown>>;
 }
@@ -168,23 +180,27 @@ export const CONFIRM_LINGER_MS = 4000;
  */
 export const FOCUS_SUPERSEDE_GRACE_MS = 800;
 
-/**
- * The verdict for an op that pins a value on `target` (a pane's, a window's or
- * a group's focus, a sidebar's hidden flag); `previous` is the value when the
- * op was predicted, `server` the one the server now reports.
- */
 /** A confirmed op, held until `CONFIRM_LINGER_MS` so a snapshot from before it cannot undo it. */
 export function confirmedVerdict(ageMs: number): ReconcileVerdict {
   return ageMs >= CONFIRM_LINGER_MS ? { _tag: 'matched' } : { _tag: 'pending' };
 }
 
+/**
+ * The verdict for an op that pins a value on `target` (a pane's, a window's or
+ * a group's focus, a sidebar's hidden flag); `previous` is the value when the
+ * op was predicted, `server` the one the server now reports. `settled` says
+ * the server's state is known to hold this op: `previous` is then where
+ * someone moved it back to, and is followed at once.
+ */
 export function lingerVerdict<Id>(
   target: Id,
   previous: Id | null | undefined,
   server: Id | null,
   ageMs: number,
+  settled = false,
 ): ReconcileVerdict {
   if (server === target) return confirmedVerdict(ageMs);
+  if (server === previous && settled) return { _tag: 'matched' };
   if (server === previous && ageMs < CONFIRM_LINGER_MS) return { _tag: 'pending' };
   if (ageMs < FOCUS_SUPERSEDE_GRACE_MS) return { _tag: 'pending' };
   return { _tag: 'matched' };

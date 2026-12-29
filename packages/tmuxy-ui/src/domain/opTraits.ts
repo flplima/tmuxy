@@ -120,6 +120,10 @@ export function isStructural(op: TmuxOp): boolean {
   return OP_TRAITS[op._tag].predicts === 'layout';
 }
 
+export function movesFocus(op: TmuxOp): boolean {
+  return OP_TRAITS[op._tag].focus !== null;
+}
+
 /**
  * Whether `later` moves the focus the pending op `pinned` pins (a window move
  * takes the pane with it), so that pin must stop holding it.
