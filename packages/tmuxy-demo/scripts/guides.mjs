@@ -7,6 +7,15 @@ import { readWiki, slugify, summarize } from './agent-docs.mjs';
 
 const HOME = 'Home';
 
+/** What a search result calls a guide whose page name doesn't say what it
+ *  answers. The page's own heading stays the wiki's name. */
+export const SEARCH_TITLES = {
+  'AI-Agents': 'See which Claude Code session is waiting for you in tmux',
+  'Coming-from-herdr': 'A herdr alternative on top of tmux',
+  'Desktop-or-Web': 'tmux in a desktop app or a web UI',
+  'Phone-and-Tablet': "Use tmux from your phone's browser",
+};
+
 /** The path of a wiki page on the site. Its Home is the index. */
 export const guidePath = (page) =>
   page === HOME ? '/guides' : `/guides/${page.toLowerCase().replace(/ /g, '-')}`;
@@ -41,6 +50,7 @@ export function readGuides(wikiDir) {
       path: guidePath(page),
       slug: page === HOME ? null : guidePath(page).slice('/guides/'.length),
       title: page === HOME ? 'tmuxy guides' : page.replace(/-/g, ' '),
+      searchTitle: SEARCH_TITLES[page],
       description: summarize(markdown),
       body: toMarkdown(markdown, pages),
     })),

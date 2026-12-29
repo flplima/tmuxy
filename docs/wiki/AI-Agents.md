@@ -2,6 +2,12 @@
 
 How to run coding agents in tmuxy so you can see which one needs you, and how to give them the CLI.
 
+## Which Claude Code session is waiting for me?
+
+Run `tmuxy agent install claude` once. When Claude Code asks for permission, a warning triangle shows up on its pane and its tab. Click the tab to go there, or press `prefix U` to jump to the most urgent pane in any session.
+
+Codex and Antigravity have hooks too. For the others, tmuxy reads the screen: see [Agents without hooks](#agents-without-hooks).
+
 ## Why tmuxy for agents
 
 Agents already love tmux. Each one gets a pane. You see them all at once, scroll them, and type into them when they ask.
