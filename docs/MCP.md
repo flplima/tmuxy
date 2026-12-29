@@ -19,7 +19,7 @@ MCP's Streamable HTTP transport, the JSON half of it: every request is one JSON-
 | Query             | Meaning                                                                                              |
 | ----------------- | ---------------------------------------------------------------------------------------------------- |
 | `?session=<name>` | The session to drive. Default: `tmuxy`. A session that does not exist is never created for an agent. |
-| `?read-only`      | Only the tools that change nothing are listed or callable: eyes, no hands. The eyes see a page pane's file and its data file, which may be in any folder. |
+| `?read-only`      | Only the tools that change nothing are listed or callable: eyes, no hands. The eyes see a page pane's file and its data file, which may be in any folder. Any other query is refused with a 400, so a misspelt `?readonly` never lists every tool. |
 
 The handshake hands out an `Mcp-Session-Id`; the server keeps only the name the client introduced itself with under it (a bounded list), which is what the question over a pane calls the sender. A request without one still works, and its sender is "an MCP client".
 

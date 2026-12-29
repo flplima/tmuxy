@@ -63,6 +63,11 @@ async function pageRefusal(response: Response): Promise<EstablishProbeOutcome> {
   return { kind: 'fatal', message: `The server refused this page${reason ? `: ${reason}` : ''}` };
 }
 
+/** The reason in a refusal's body, or `fallback` for an empty one. */
+async function reasonOf(response: Response, fallback: string): Promise<string> {
+  return (await response.text()).trim() || fallback;
+}
+
 /**
  * Find out why the event stream would not open. `EventSource` hides the
  * response, so a server that refuses every request looks exactly like one
@@ -71,6 +76,7 @@ async function pageRefusal(response: Response): Promise<EstablishProbeOutcome> {
  *
  * - A 403 is the request guard's verdict on this page's Host or origin, with
  *   the reason in the body; that ends retrying and is shown.
+ * - A 400 is a session name the server does not take: no retry changes it.
  * - A 429 is the server holding this address out for wrong passwords (its
  *   `Retry-After` is the wait). Every retry inside the window is refused
  *   too, so it ends retrying and says how long to wait; Retry tries again.
@@ -94,6 +100,10 @@ export async function probeRefusalReason(
   });
   if (isConnected()) return null;
   if (response.status === 403) return pageRefusal(response);
+  if (response.status === 400) {
+    const reason = await reasonOf(response, 'its name is not one it takes');
+    return { kind: 'fatal', message: `The server refused this session: ${reason}` };
+  }
   if (response.status === 429) {
     const wait = Number(response.headers.get('Retry-After'));
     const after =
@@ -106,10 +116,10 @@ export async function probeRefusalReason(
     };
   }
   if (response.status === 503) {
-    const reason = (await response.text()).trim();
+    const reason = await reasonOf(response, 'it is busy');
     return {
       kind: 'fatal',
-      message: `The server refused this page: ${reason || 'it is busy'}. Close another tmuxy tab or window, then retry.`,
+      message: `The server refused this page: ${reason}. Close another tmuxy tab or window, then retry.`,
     };
   }
   if (response.status === 404) {

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useAppSend, useAppSelector } from '../machines/appHooks';
 import {
   SEND_ANSWERS,
+  callerText,
   sentText,
   sentTextIsLong,
   type QuestionAsk,
@@ -310,7 +311,7 @@ function SendQuestionBody({
 }) {
   const send = useAppSend();
   const text = sentText(ask.keys);
-  const caller = <code className="ask-overlay-caller">{ask.caller}</code>;
+  const caller = <code className="ask-overlay-caller">{callerText(ask.caller)}</code>;
   return (
     <>
       {sentTextIsLong(text) ? (
@@ -354,7 +355,7 @@ function PaneQuestionBody({
   return (
     <>
       <p className="ask-overlay-question">
-        <code className="ask-overlay-caller">{ask.caller}</code> asks:
+        <code className="ask-overlay-caller">{callerText(ask.caller)}</code> asks:
       </p>
       <p className="ask-overlay-prompt">{ask.question}</p>
       {ask.text ? (

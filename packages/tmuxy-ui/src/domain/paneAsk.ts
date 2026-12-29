@@ -286,9 +286,9 @@ export function namesAKey(arg: string): boolean {
 /**
  * Characters that draw as nothing, or reorder what is drawn around them: the
  * question would show other text than the shell gets. Every format character
- * (bidi controls, zero-width ones, the soft hyphen, tags) and the fillers.
+ * (bidi controls, zero-width ones, the soft hyphen, tags), the fillers and the blank braille cell.
  */
-const INVISIBLE = /[\p{Cf}\u115f\u1160\u3164\uffa0]/u;
+const INVISIBLE = /[\p{Cf}\u115f\u1160\u2800\u3164\uffa0]/u;
 
 /**
  * One character of typed text as the question shows it: a control as its
@@ -323,6 +323,15 @@ export function sentText(keys: readonly string[]): string {
   return keys.map(shown).join('').replace(/\n$/, '');
 }
 
+/**
+ * Who is asking, as the question shows it: on one line, with every control or
+ * invisible character marked as in the text it sends. An asker picks its own
+ * name, and one that reorders what follows would show another command.
+ */
+export function callerText(caller: string): string {
+  return [...caller.replace(/[\t\r\n]+/g, ' ')].map(shownChar).join('');
+}
+
 const INLINE_MAX_CHARS = 48;
 
 export function sentTextIsLong(text: string): boolean {
@@ -332,8 +341,8 @@ export function sentTextIsLong(text: string): boolean {
 /** Accessible dialog label for a pane question (`AskOverlay` and `PhoneAskSheet`). */
 export function askDialogLabel(ask: SendAsk | QuestionAsk): string {
   return ask.kind === 'send'
-    ? `${ask.caller} wants to send ${sentText(ask.keys)}. Allow?`
-    : `${ask.caller} asks: ${ask.question}`;
+    ? `${callerText(ask.caller)} wants to send ${sentText(ask.keys)}. Allow?`
+    : `${callerText(ask.caller)} asks: ${ask.question}`;
 }
 
 /** Value for `data-ask-selected`: the highlighted answer id, or empty for text questions. */

@@ -183,6 +183,23 @@ describe('HttpAdapter connect() lifecycle', () => {
     adapter.disconnect();
   });
 
+  it('a session whose name the server does not take is refused in words, not retried behind "Connecting…"', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        status: 400,
+        text: () => Promise.resolve('invalid session name\n'),
+      }),
+    );
+    const adapter = new HttpAdapter({ reconnectSchedule: Schedule.spaced('1 millis') });
+    const fatals = fatalsOf(adapter);
+    adapter.connect().catch(() => {});
+
+    (await stream(0)).onerror?.(new Event('error'));
+    expect(await fatals.first).toBe('The server refused this session: invalid session name');
+    adapter.disconnect();
+  });
+
   it('a server holding this address out for wrong passwords says how long, not "Connecting…" for ever', async () => {
     vi.stubGlobal(
       'fetch',
