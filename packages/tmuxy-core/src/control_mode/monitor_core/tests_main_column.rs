@@ -71,7 +71,6 @@ fn a_focused_pane_is_moved_once_and_the_window_held_until_the_reply() {
     assert!(core.aggregator.set_layouts(layouts).is_empty());
     core.step(layout(SHAPED), now);
     let told = core.aggregator.to_tmux_state().windows.remove(0);
-    assert!(!told.collapsible, "the client is not told of a stack");
     assert_eq!(told.layout_name.as_deref(), Some("test.main-column"));
     assert_eq!(told.tab_state, crate::tab_state::parse("test.on=yes"));
 

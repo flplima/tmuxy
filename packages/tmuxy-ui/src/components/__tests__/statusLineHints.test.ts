@@ -13,21 +13,8 @@ const COLUMNS = 80 - 2;
 const CHIP_PADDING = 1;
 const RIGHT_END_SPACING = 3;
 
-/** The shipped config's bindings, with the PANE keys the guest leaves out put back. */
-const BINDINGS: KeyBindings = {
-  ...DEFAULT_KEYBINDINGS,
-  tables: {
-    ...DEFAULT_KEYBINDINGS.tables,
-    pane: [
-      ...(DEFAULT_KEYBINDINGS.tables.pane ?? []),
-      {
-        key: 's',
-        command: 'run-shell "bash $TMUXY_DATA_DIR/bin/tmuxy/stack new #{pane_id}"',
-        description: '',
-      },
-    ],
-  },
-};
+/** The shipped config's bindings. */
+const BINDINGS: KeyBindings = DEFAULT_KEYBINDINGS;
 
 describe('status line hints', () => {
   it('normal mode names the bound keys and fits beside a host and a session', () => {
@@ -42,13 +29,14 @@ describe('status line hints', () => {
       '[-|] split · [c] new tab · [p] pane · [t] tab · [s/S] sidebars',
     );
     expect(hintLineText(modeHints(BINDINGS, 'pane'))).toBe(
-      '[hjkl] focus · [-|] split · [x] close · [z] zoom · [s] stack',
+      '[hjkl] focus · [-|] split · [x] close · [z] zoom',
     );
     expect(hintLineText(modeHints(BINDINGS, 'tab'))).toBe(
       '[hl] prev/next · [c] new · [,] rename · [x] close · [1-9] go',
     );
     // A key the config does not bind is not offered.
-    expect(modeHints(DEFAULT_KEYBINDINGS, 'pane').map((h) => h.label)).not.toContain('stack');
+    const unbound = { ...BINDINGS, tables: { ...BINDINGS.tables, pane: [] } };
+    expect(modeHints(unbound, 'pane')).toEqual([]);
     expect(modeHints(BINDINGS, 'nosuchtable')).toEqual([]);
   });
 

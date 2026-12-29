@@ -62,16 +62,9 @@ Other ways: drag the pane onto the empty part of the tab strip, use Pane ▸ Mov
 
 Closing a pane asks first while a pane in it says it is working or waiting for you. Set `@tmuxy-confirm-close off` to close at once.
 
-## Stack panes
+## Arrange a tab with a plugin
 
-Stacking collapses a tab's panes into rows. Only the row with the active pane stays open, and the others shrink to their headers. Click a collapsed header to open it.
-
-| What                                                       | Key                  |
-| ---------------------------------------------------------- | -------------------- |
-| Add a row and turn stacking on                             | `prefix p`, then `s` |
-| Switch stacking on or off for the rows the tab already has | `prefix p`, then `S` |
-
-The Tab menu has a **Stacked Panes** item for the same switch.
+A plugin can keep a tab's panes in a layout of its own, such as rows that fold to their headers except the one you are in. The [Plugins](Plugins) page says how to find and install one.
 
 ## Group panes
 

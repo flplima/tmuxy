@@ -82,30 +82,28 @@ describe('paneBox — no gaps between panes (mosaic)', () => {
   });
 });
 
-describe('paneBox — collapsed stacked pane', () => {
+describe('paneBox — collapsed card', () => {
   it('renders a collapsed (height 1) pane as 2 rows: header title + blank content', () => {
-    // tmux collapses a stacked pane to height 1; the box is therefore 2 cells
+    // a layout's card is one row in tmux; the box is therefore 2 cells
     // tall (header row + one content row). TerminalPane hides the content of
     // that row, leaving a header title row and a blank row — matching tmux.
     const collapsed: PaneBoxInput = { x: 0, y: 3, width: 160, height: 1 };
-    expect(isCollapsedPane(collapsed, true)).toBe(true);
+    expect(
+      isCollapsedPane({ ...collapsed, look: { box: { x: 0, y: 3, width: 160, height: 1 } } }),
+    ).toBe(true);
     const box = paneBox(collapsed, CW, CH);
     expect(box.height).toBe(2 * CH);
   });
 
   it('does not treat a normal-height pane as collapsed', () => {
-    expect(isCollapsedPane({ height: 24 }, true)).toBe(false);
+    expect(
+      isCollapsedPane({ height: 24, look: { box: { x: 0, y: 0, width: 80, height: 24 } } }),
+    ).toBe(false);
   });
 
   // A tiled tab split down to one row is a pane like any other: drawn as a
   // card, it showed no text and no cursor, and typing into it showed nothing.
   it('does not treat a one-row pane of a tiled tab as collapsed', () => {
-    expect(isCollapsedPane({ height: 1 }, false)).toBe(false);
-  });
-
-  it('treats a folded card as collapsed, whatever its window says', () => {
-    expect(
-      isCollapsedPane({ height: 1, look: { box: { x: 0, y: 0, width: 80, height: 1 } } }, false),
-    ).toBe(true);
+    expect(isCollapsedPane({ height: 1 })).toBe(false);
   });
 });

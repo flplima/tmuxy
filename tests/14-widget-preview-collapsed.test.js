@@ -1,8 +1,8 @@
 /**
- * `tmuxy open` in a stacked window: a preview collapsed to its header is still
- * a preview, and expanding it shows the page it already drew; loaded with the
- * preview already collapsed, the tree still names it, and expanding it opens
- * the document.
+ * `tmuxy open` in a pane one row tall: a preview collapsed to its header is
+ * still a preview, and made taller again it shows the page it already drew;
+ * loaded with the preview already collapsed, the tree still names it, and
+ * made taller it opens the document.
  */
 
 const fs = require('fs');
@@ -14,42 +14,45 @@ const {
   describeE2E,
   waitForShellPrompt,
   waitForCondition,
-  sendPrefixCommand,
+  splitPaneKeyboard,
   waitForPaneCount,
 } = require('./helpers');
-const { activePreview, openPreview, pressPrefixed, treeRow } = require('./helpers/preview-widget');
+const {
+  activePreview,
+  makeActivePaneTall,
+  openPreview,
+  pressPrefixed,
+  treeRow,
+} = require('./helpers/preview-widget');
 
 const lines = (n) => Array.from({ length: n }, (_, i) => `Line ${i + 1}`).join('\n\n');
 
-describeE2E('Scenario: a preview in a pane stack', {}, (ctx) => {
+describeE2E('Scenario: a preview collapsed to its header', {}, (ctx) => {
   let dir;
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-preview-stack-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-preview-collapsed-'));
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-  // A stacked window (PANE mode's s) collapses every row but the active one
-  // to its header. A preview there is still a preview: one row cannot hold
-  // the widget marker, and reading that row as a terminal named the preview
-  // `bash` in the tree and unmounted it, so expanding it read the document
-  // again from the top.
-  test('a preview collapsed in a stack keeps its name and icon in the tree, and comes back where the reader left it', async () => {
+  // One row cannot hold the widget marker, and reading that row as a terminal
+  // named the preview `bash` in the tree and unmounted it, so making it taller
+  // read the document again from the top.
+  test('a preview made one row tall keeps its name and icon in the tree, and comes back where the reader left it', async () => {
     await ctx.setupPage();
     const page = ctx.page;
     await waitForShellPrompt(page);
 
-    await sendPrefixCommand(page, 'p');
-    await page.keyboard.press('s');
+    await splitPaneKeyboard(page, 'horizontal');
     await waitForPaneCount(page, 2);
     await waitForShellPrompt(page);
 
-    const doc = path.join(dir, 'stacked.md');
-    fs.writeFileSync(doc, `# Stacked\n\n${lines(80)}\n`);
+    const doc = path.join(dir, 'collapsed.md');
+    fs.writeFileSync(doc, `# Collapsed\n\n${lines(80)}\n`);
     await openPreview(ctx, doc);
     let shown = null;
     await waitForCondition(
       page,
-      async () => (shown = await activePreview(page)).heading === 'Stacked',
+      async () => (shown = await activePreview(page)).heading === 'Collapsed',
       30000,
       () => `the document (${JSON.stringify(shown)})`,
     );
@@ -72,7 +75,7 @@ describeE2E('Scenario: a preview in a pane stack', {}, (ctx) => {
     // The document's element, to tell the same page shown again from one
     // composed afresh.
     await page.evaluate((id) => {
-      window.stackedPreview = document.querySelector(
+      window.collapsedPreview = document.querySelector(
         `.pane-wrapper[data-pane-id="${id}"] .preview-markdown`,
       );
     }, previewId);
@@ -81,34 +84,16 @@ describeE2E('Scenario: a preview in a pane stack', {}, (ctx) => {
       await pressPrefixed(page, 's');
     }
 
-    // The shell's header, clicked: its row expands and the preview's
-    // collapses to its header.
-    const shellId = await page.evaluate(
-      (id) =>
-        [...document.querySelectorAll('.pane-layout .pane-wrapper[data-pane-id]')]
-          .map((el) => el.dataset.paneId)
-          .find((paneId) => paneId !== id),
-      previewId,
-    );
-    await page.click(`.pane-wrapper[data-pane-id="${shellId}"] .pane-header`);
+    // One row tall: the header alone is left of it.
+    const tall = (await ctx.session.getPaneInfo()).find(({ id }) => id === previewId).height;
+    await makeActivePaneTall(ctx, 1);
     const headerVisible = () =>
       page.evaluate((id) => {
         const item = document.querySelector(`.pane-wrapper[data-pane-id="${id}"]`);
         const header = item?.querySelector('.pane-header')?.getBoundingClientRect();
         return Boolean(header && header.width > 20 && header.height > 8);
       }, previewId);
-    let height = null;
-    await waitForCondition(
-      page,
-      async () => {
-        height = String(
-          await ctx.session.runCommand(`display-message -p -t '${previewId}' '#{pane_height}'`),
-        ).trim();
-        return height === '1' && (await headerVisible());
-      },
-      10000,
-      () => `the preview's row to collapse to its header (height ${height})`,
-    );
+    await waitForCondition(page, headerVisible, 10000, "the collapsed preview's header");
     await waitForSettled(page);
     let row = null;
     await waitForCondition(
@@ -120,10 +105,10 @@ describeE2E('Scenario: a preview in a pane stack', {}, (ctx) => {
       15000,
       () => `the collapsed preview's tree row to name it (${JSON.stringify(row)})`,
     );
-    expect(row).toMatchObject({ icon: '\uf0f6', title: 'stacked.md' });
+    expect(row).toMatchObject({ icon: '\uf0f6', title: 'collapsed.md' });
 
-    // Its header, clicked: the same page, at the same place, nothing read again.
-    await page.click(`.pane-wrapper[data-pane-id="${previewId}"] .pane-header`);
+    // Tall again: the same page, at the same place, nothing read again.
+    await makeActivePaneTall(ctx, tall);
     let back = null;
     await waitForCondition(
       page,
@@ -135,7 +120,7 @@ describeE2E('Scenario: a preview in a pane stack', {}, (ctx) => {
           const r = md?.getBoundingClientRect();
           return {
             active: window.app.view().activePaneId === id,
-            same: window.stackedPreview === md,
+            same: window.collapsedPreview === md,
             height: r?.height ?? 0,
             scrollTop: md?.scrollTop ?? 0,
           };
@@ -149,18 +134,23 @@ describeE2E('Scenario: a preview in a pane stack', {}, (ctx) => {
     expect(Math.abs(back.scrollTop - readTo)).toBeLessThanOrEqual(2);
     expect((await treeRow(page, previewId)).name).toBe('preview');
 
-    // Collapsed again and the page loaded anew: the client never sees the
-    // marker, which sits in the history, yet the tree names it preview, and
-    // its header, clicked, opens the document.
+    // Collapsed again and the page loaded anew, the shell in focus: the client
+    // never sees the marker, which sits in the history, yet the tree names it
+    // preview, and made taller it opens the document.
+    await makeActivePaneTall(ctx, 1);
+    const shellId = await page.evaluate(
+      (id) =>
+        [...document.querySelectorAll('.pane-layout .pane-wrapper[data-pane-id]')]
+          .map((el) => el.dataset.paneId)
+          .find((paneId) => paneId !== id),
+      previewId,
+    );
     await page.click(`.pane-wrapper[data-pane-id="${shellId}"] .pane-header`);
     await waitForCondition(
       page,
-      async () =>
-        String(
-          await ctx.session.runCommand(`display-message -p -t '${previewId}' '#{pane_height}'`),
-        ).trim() === '1',
+      async () => (await ctx.session.getActivePaneId()) === shellId,
       10000,
-      "the preview's row to collapse again",
+      'the shell to have the focus',
     );
     await page.reload();
     await waitForShellPrompt(page);
@@ -176,11 +166,18 @@ describeE2E('Scenario: a preview in a pane stack', {}, (ctx) => {
       15000,
       () => `the tree to name the preview collapsed at load (${JSON.stringify(row)})`,
     );
-    expect(row).toMatchObject({ icon: '\uf0f6', title: 'stacked.md' });
+    expect(row).toMatchObject({ icon: '\uf0f6', title: 'collapsed.md' });
     await page.click(`.pane-wrapper[data-pane-id="${previewId}"] .pane-header`);
     await waitForCondition(
       page,
-      async () => (shown = await activePreview(page)).heading === 'Stacked',
+      async () => (await ctx.session.getActivePaneId()) === previewId,
+      10000,
+      'the preview to have the focus',
+    );
+    await makeActivePaneTall(ctx, tall);
+    await waitForCondition(
+      page,
+      async () => (shown = await activePreview(page)).heading === 'Collapsed',
       30000,
       () => `the document after expanding (${JSON.stringify(shown)})`,
     );

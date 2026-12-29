@@ -257,7 +257,7 @@ export function wholeMockOff(root: HTMLElement): string[] {
     const stage = figure.querySelector('[role=img]')!.getBoundingClientRect();
     const mock = figure.querySelector<HTMLElement>('[data-ui-mock]');
     const parts = WHOLE[mock?.classList.contains('uim-phone') ? 'phone' : 'desk'];
-    // Any one of them: a stack's card tucked behind another has no height.
+    // Any one of them: a pane squeezed to no height is not in the figure.
     return Object.entries(parts).flatMap(([name, selector]) => {
       const inside = [...(mock?.querySelectorAll(selector) ?? [])].some((el) => {
         const r = el.getBoundingClientRect();

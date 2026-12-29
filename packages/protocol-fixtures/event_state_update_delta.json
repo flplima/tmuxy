@@ -130,7 +130,6 @@
         "@1": {
           "active": false,
           "active_pane_id": "%4",
-          "collapsible": false,
           "drawing": {
             "drags": [
               {

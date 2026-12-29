@@ -62,7 +62,6 @@
       "core.tab.previous",
       "core.tab.last",
       "core.sep.tab-2",
-      "core.tab.stack-toggle",
       "core.tab.rename",
       "core.sep.tab-3",
       "core.tab.close"
@@ -120,7 +119,6 @@
       "core.tab.jump-hint"
     ],
     "tab.right": [
-      "core.tab.stacked-badge",
       "core.tab.zoom-badge",
       "core.tab.close-button"
     ],
@@ -708,13 +706,6 @@
     },
     "core.tab.rename": {
       "kind": "action"
-    },
-    "core.tab.stack-toggle": {
-      "kind": "action"
-    },
-    "core.tab.stacked-badge": {
-      "kind": "builtin",
-      "title": "Stacked Panes"
     },
     "core.tab.zoom-badge": {
       "kind": "builtin",

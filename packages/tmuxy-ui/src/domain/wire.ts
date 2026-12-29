@@ -120,7 +120,6 @@ const WINDOW_TAGS = {
   sidebar_cols: OptionalNull(Schema.Number),
   sidebar_hidden: Schema.optional(Schema.Boolean),
   sidebar_panel: OptionalNull(Schema.String),
-  collapsible: Schema.optional(Schema.Boolean),
   zoomed: Schema.optional(Schema.Boolean),
   active_pane_id: OptionalNull(PaneId),
   pane_tree: OptionalNull(PaneTree),

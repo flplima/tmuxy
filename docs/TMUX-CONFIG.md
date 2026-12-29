@@ -125,7 +125,7 @@ The ones that actually bite, and why each is in the essentials file rather than 
 - **`destroy-unattached on`** — a reasonable thing to have in a personal config, and fatal here. tmuxy's client is a control-mode connection that comes and goes with every page reload, so the session would be destroyed the moment a browser tab closed.
 - **`default-terminal screen-256color`** — the renderer decodes 24-bit colour from the control-mode stream; a 256-colour TERM makes every truecolour application render in the wrong palette.
 - **`history-limit 500`** — scrollback is a client-side reimplementation over tmux's history. A small limit reads to the user as "tmuxy lost my scrollback".
-- **`command-alias[100…130]`** — every tmuxy binding and the whole CLI resolve through these. A config that sets the same indices silently replaces them, and nav, pane groups and stacks stop working with no error anywhere.
+- **`command-alias[100…130]`** — every tmuxy binding and the whole CLI resolve through these. A config that sets the same indices silently replaces them, and nav and pane groups stop working with no error anywhere.
 - **`escape-time`** — a non-zero value makes Escape feel broken in vim.
 
 What is deliberately NOT protected, because protecting it would defeat the point: the prefix, the status line, `mode-keys`, `base-index`, key bindings, colours, and anything a plugin does. A user who opts in gets their own.
@@ -167,9 +167,9 @@ The defaults:
   PANE                                      TAB
     h j k l   focus          H J K L  resize    h l   prev / next     c   new
     - |       split          x        close     ,     rename          x   close
-    z         zoom           s / S    stack     1-9   go              < > move (client)
-    = group   < > swap       f float  b break   o     overview (client)
-    m mark    , rename       g join
+    z         zoom           f float  b break   1-9   go              < > move (client)
+    = group   < > swap       g join             o     overview (client)
+    m mark    , rename
 ```
 
 A few keys have no tmux command behind them and are answered by the client in

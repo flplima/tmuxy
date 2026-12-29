@@ -7,9 +7,8 @@ import { centeringOffset, gridExtent, gridPixelSize, paneBox } from '../../../do
 import { NO_SLACK } from '../../../domain/paneSlack';
 import { toTmuxCommand, type TmuxOp } from '../../../domain/commands';
 import { pid, wid } from '../../../test/wire';
-import { STACK_PANES, STACK_TREE } from '../../../test/stackPanes';
+import { CARD_DRAG, CARD_PANES, CARD_TREE } from '../../../test/cardLayout';
 import { STAYS } from '../../../domain/layoutDrag';
-import { stackDrag } from '../../../domain/stackDrag';
 import { layoutDragOf, type LayoutPaneDrag } from '../layoutDrop';
 
 const CW = 10;
@@ -158,14 +157,14 @@ describe('a Shift drag is about the group, never a swap', () => {
   });
 });
 
-describe('a folded card dragged in its fold area moves, never swaps', () => {
+describe('a card dragged among its layout’s cards moves, never swaps', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  // The tests' stack, the card of lint | test dragged by its right half.
+  // The card of lint | test, dragged by its right half.
   const byRight = (p: TmuxPane) => (p.tmuxId === pid('%5') ? 0 : 1);
-  const panes = [...STACK_PANES].sort((a, b) => byRight(a) - byRight(b));
-  const stack = layoutDragOf(stackDrag, STACK_TREE, STACK_PANES, pid('%5'))!;
+  const panes = [...CARD_PANES].sort((a, b) => byRight(a) - byRight(b));
+  const cards = layoutDragOf(CARD_DRAG, CARD_TREE, CARD_PANES, pid('%5'))!;
   const grid = gridPixelSize(gridExtent(panes, null, { cols: 0, rows: 0 }).cols, 1, CW, CH);
   const drawn = centeringOffset(CONTAINER_WIDTH, grid.width);
   const box = (id: string) =>
@@ -177,7 +176,7 @@ describe('a folded card dragged in its fold area moves, never swaps', () => {
   });
 
   it('shows the slot it would take while it rests anywhere, and moves the row there on release', () => {
-    const { send, updates, ops, stop } = startDrag(panes, false, stack);
+    const { send, updates, ops, stop } = startDrag(panes, false, cards);
     // Over the edge of the card above logs, resting longer than a swap would wait.
     send({ type: 'DRAG_MOVE', ...at('%1', 1) });
     vi.advanceTimersByTime(SWAP_DWELL_MS * 2);
@@ -188,8 +187,8 @@ describe('a folded card dragged in its fold area moves, never swaps', () => {
     stop();
   });
 
-  it('leaves the fold area to today’s drag: resting on the open row swaps', () => {
-    const { send, updates, ops, stop } = startDrag(panes, false, stack);
+  it('leaves the cards to today’s drag: resting on the open pane swaps', () => {
+    const { send, updates, ops, stop } = startDrag(panes, false, cards);
     send({ type: 'DRAG_MOVE', ...at('%1', 1) });
     send({ type: 'DRAG_MOVE', ...at('%3', 5 * CH) });
     expect(last(updates)?.layoutDrop).toBeNull();
@@ -221,12 +220,12 @@ describe('a pane dragged in a layout whose places are beside the pointer', () =>
   });
 });
 
-describe('a Shift drag of a folded card is about the group, as any pane’s is', () => {
-  it('joins the open pane’s group on release, and leaves the stack’s rows alone', () => {
-    const panes = [...STACK_PANES].sort((a, b) =>
+describe('a Shift drag of a card is about the group, as any pane’s is', () => {
+  it('joins the open pane’s group on release, and leaves the layout’s rows alone', () => {
+    const panes = [...CARD_PANES].sort((a, b) =>
       a.tmuxId === pid('%1') ? -1 : b.tmuxId === pid('%1') ? 1 : 0,
     );
-    const card = layoutDragOf(stackDrag, STACK_TREE, STACK_PANES, pid('%1'));
+    const card = layoutDragOf(CARD_DRAG, CARD_TREE, CARD_PANES, pid('%1'));
     const { send, updates, ops, stop } = startDrag(panes, false, card);
     const grid = gridPixelSize(gridExtent(panes, null, { cols: 0, rows: 0 }).cols, 1, CW, CH);
     const drawn = centeringOffset(CONTAINER_WIDTH, grid.width);

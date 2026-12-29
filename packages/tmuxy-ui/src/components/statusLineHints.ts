@@ -7,7 +7,6 @@
 
 import type { KeyBindings } from '../domain/wire';
 import { renameWindowPrompt, TmuxOp, type PaneDirection } from '../domain/commands';
-import { script } from '../domain/commandHelpers';
 import { formatKey, tableKeysFor } from '../domain/keyLabels';
 import { CLIENT_KEYS, splitTableSwitch, TAB_POSITION_CHORDS } from '../domain/keyTables';
 import type { CoreActionId } from '../domain/actions/registry';
@@ -84,10 +83,6 @@ const MODE_HINTS: Readonly<Record<string, readonly HintSpec[]>> = {
     { keys: bound(...SPLITS), label: 'split' },
     { keys: bound(TmuxOp.KillPane({ paneId: null })), label: 'close' },
     { keys: bound(TmuxOp.ZoomToggle({ paneId: null })), label: 'zoom' },
-    {
-      keys: bound(TmuxOp.RawCommand({ command: script('stack', 'new', '#{pane_id}') })),
-      label: 'stack',
-    },
   ],
   tab: [
     {

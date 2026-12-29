@@ -73,7 +73,6 @@ items = [
   "core.tab.previous",
   "core.tab.last",
   "core.sep.tab-2",
-  "core.tab.stack-toggle",
   "core.tab.rename",
   "core.sep.tab-3",
   "core.tab.close",
@@ -122,7 +121,7 @@ items = ["core.topbar.right-sidebar-title", "core.topbar.right-sidebar"]
 
 # Inside every tab, around its title: its icon (or what its panes are
 # doing, while they are doing something) and the jump hint before it, the
-# stacked and zoom badges and the close button after. A `text` item here is
+# zoom badge and the close button after. A `text` item here is
 # expanded for that tab.
 
 [areas."tab.left"]
@@ -130,7 +129,6 @@ items = ["core.tab.icon", "core.tab.jump-hint"]
 
 [areas."tab.right"]
 items = [
-  "core.tab.stacked-badge",
   "core.tab.zoom-badge",
   "core.tab.close-button",
 ]
@@ -396,10 +394,6 @@ title = "Tab Icon"
 kind = "builtin"
 title = "Jump Hint"
 
-[items."core.tab.stacked-badge"]
-kind = "builtin"
-title = "Stacked Panes"
-
 [items."core.tab.zoom-badge"]
 kind = "builtin"
 title = "Pane Zoom"
@@ -517,9 +511,6 @@ kind = "action"
 kind = "action"
 
 [items."core.tab.last"]
-kind = "action"
-
-[items."core.tab.stack-toggle"]
 kind = "action"
 
 [items."core.tab.rename"]

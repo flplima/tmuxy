@@ -151,8 +151,8 @@ const cases: Array<[TmuxOp, string]> = [
   [TmuxOp.SelectLayout({ layout: 'next' }), 'next-layout'],
   [TmuxOp.SelectLayout({ layout: 'previous' }), 'previous-layout'],
   [
-    TmuxOp.SetWindowTag({ windowId: wid('@2'), tag: 'collapsible', value: '1' }),
-    'set-option -w -t @2 @tmuxy-collapsible 1',
+    TmuxOp.SetWindowTag({ windowId: wid('@2'), tag: 'sidebar-rows', value: '9' }),
+    'set-option -w -t @2 @tmuxy-sidebar-rows 9',
   ],
   [
     TmuxOp.SetWindowTag({ windowId: wid('@2'), tag: 'sidebar-hidden', value: null }),

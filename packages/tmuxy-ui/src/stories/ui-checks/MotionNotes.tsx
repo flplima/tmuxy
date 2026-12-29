@@ -1,11 +1,9 @@
 /**
- * The `Notes on pane motion` section of the `Every motion` page: the stack
- * look (one, three and five folded rows in the fixed fold area), how the
+ * The `Notes on pane motion` section of the `Every motion` page: how the
  * pane clock reads, what a second action mid-motion does, and the pane
  * motions looked at and left alone.
  */
 
-import { StackLook } from './StackLook';
 import './motionPage.css';
 
 /** Pane motions looked at, and why each is fine as it is. */
@@ -13,10 +11,6 @@ const LEFT_ALONE: [string, string][] = [
   [
     'Resize',
     'the boxes glide on one clock and keep their edges together; the text keeps its cells and is clipped, never stretched.',
-  ],
-  [
-    'Stack, stack rows, unstack',
-    'the same clock as a resize; a folding row clips down to its header, which is what it keeps.',
   ],
   ['Divider drag', 'it follows the pointer; any easing there would make it lag the hand.'],
   [
@@ -36,8 +30,6 @@ const LEFT_ALONE: [string, string][] = [
 export function MotionNotes() {
   return (
     <div data-motion-notes className="mp-page">
-      <h3 id="stack-look">Pane stack</h3>
-      <StackLook />
       <p>
         <strong>Timing.</strong> The pane curve puts a third of the travel in the first frame and
         four fifths in the first three, so 150, 160 and 180ms all read as a quick move and a soft

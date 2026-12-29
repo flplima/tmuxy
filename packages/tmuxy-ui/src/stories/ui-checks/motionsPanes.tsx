@@ -6,7 +6,6 @@
 import { asFixture } from '../fixtures/FixtureAdapter';
 import panes from '../fixtures/gen/ui-check-panes.json';
 import moves from '../fixtures/gen/ui-check-moves.json';
-import stack from '../fixtures/gen/ui-check-stack.json';
 import zoom from '../fixtures/gen/ui-check-zoom.json';
 import {
   PANE_ENTER,
@@ -79,26 +78,6 @@ const RESIZE: MotionEntry = {
   name: 'Resize',
   area: 'Panes',
   when: 'A pane is resized by a command or a key (a divider drag follows the pointer instead).',
-  source: `--transition-pane-size (styles.css); .pane-layout-item (${LAYOUT})`,
-  timing: PANE_SIZE,
-  checked: 'app',
-};
-
-const STACK_TOGGLE: MotionEntry = {
-  id: 'stack-toggle',
-  name: 'Stack and unstack',
-  area: 'Panes',
-  when: 'A tab’s rows are stacked (`prefix p S`, or the tab menu): every row but the active one folds to its header. Toggled again, the rows even out.',
-  source: `--transition-pane-size (styles.css); .pane-layout-item (${LAYOUT}); the server's relayout (collapsible_layout_commands, tmuxy-core layout/stack.rs)`,
-  timing: PANE_SIZE,
-  checked: 'documented',
-};
-
-const STACK: MotionEntry = {
-  id: 'stack',
-  name: 'Stack row opens',
-  area: 'Panes',
-  when: 'The focus moves to another row of a stack: that row opens, the one left folds to its header.',
   source: `--transition-pane-size (styles.css); .pane-layout-item (${LAYOUT})`,
   timing: PANE_SIZE,
   checked: 'app',
@@ -211,25 +190,6 @@ export const PANE_DEMOS: DemoEntry[] = [
         play: (s, tl, at) => settle(BOTH, PANE_SIZE)(s.sides('left-grown', 'left-active'), tl, at),
       },
     ],
-  }),
-  sceneDemo({
-    id: 'stack',
-    name: 'Stack, move through it, unstack',
-    motions: [STACK_TOGGLE, STACK],
-    fixture: asFixture(stack),
-    show: 'top-open',
-    states: ['evened', 'top-open', 'bottom-open'],
-    steps: [
-      ['stack', 'stack-toggle', 'evened', 'top-open'],
-      ['open the lower row', 'stack', 'top-open', 'bottom-open'],
-      ['open the upper row', 'stack', 'bottom-open', 'top-open'],
-      ['unstack', 'stack-toggle', 'top-open', 'evened'],
-    ].map(([label, motion, from, to]) => ({
-      label,
-      timing: PANE_SIZE,
-      motion,
-      play: (s, tl, at) => settle(BOTH, PANE_SIZE)(s.sides(from, to), tl, at),
-    })),
   }),
   sceneDemo({
     id: 'zoom',

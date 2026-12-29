@@ -378,7 +378,6 @@ describe('GUI windows', () => {
         'menu-pane',
         'pane-split-below',
         'tab-overview',
-        'tab-stack-toggle',
         'window-close',
         'trace-enabled',
         'menu-theme',

@@ -43,10 +43,10 @@ pub const PANEL: &str = "@tmuxy-panel";
 /// waits in the queue at the bottom of the tab, unset while it is shown.
 /// Its pane keeps running either way.
 pub const FLOAT_MINIMIZED: &str = "@tmuxy-float-minimized";
-/// `1` while the window keeps only the first-level row that holds the
-/// active pane expanded and collapses the others to one row per pane
-/// (see `layout.rs`). Unset for a normally tiled window.
-pub const COLLAPSIBLE: &str = "@tmuxy-collapsible";
+/// Window: `1` on a stack of an older tmuxy, which kept every first-level
+/// row but the active one folded. Read and unset by the one-time repair
+/// only (`control_mode/state/legacy_stack.rs`).
+pub const LEGACY_STACK: &str = "@tmuxy-collapsible";
 /// Window: the plugin layout keeping its panes in shape, `<plugin>.<layout>`
 /// (`layout::Layouts`). A name no plugin here has leaves the window alone.
 pub const LAYOUT: &str = "@tmuxy-layout";

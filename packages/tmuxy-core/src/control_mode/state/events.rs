@@ -73,7 +73,7 @@ impl StateAggregator {
                     state_changed: !self.suppress_window_emissions,
                     panes_needing_refresh: resized_panes,
                     change_type: ChangeType::Layout,
-                    commands: self.collapsible_layout_commands(Some(&window_id)),
+                    commands: self.arrangement_commands(Some(&window_id)),
                     ..Default::default()
                 }
             }
@@ -140,7 +140,7 @@ impl StateAggregator {
                 ProcessEventResult {
                     state_changed: !self.suppress_window_emissions,
                     change_type: ChangeType::Focus,
-                    commands: self.collapsible_layout_commands(Some(&window_id)),
+                    commands: self.arrangement_commands(Some(&window_id)),
                     relist_panes: unlisted,
                     ..Default::default()
                 }

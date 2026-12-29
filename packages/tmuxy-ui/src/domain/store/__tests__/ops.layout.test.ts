@@ -43,11 +43,11 @@ const SNAPSHOT: TmuxSnapshot = {
 const CTX = { defaultShell: 'bash', paneActivationOrder: [] as PaneId[] };
 
 describe('KillPane predict/reconcile', () => {
-  it('predicts nothing in a stack, which tmuxy-core folds again after the close', () => {
+  it('predicts nothing in a tab its layout draws, which the layout shapes again after the close', () => {
     const snap: TmuxSnapshot = {
       ...EMPTY_SNAPSHOT,
       panes: [pane(pid('%0'), 0, 0, 80, 1), pane(pid('%1'), 0, 2, 80, 18)],
-      windows: [{ ...win(wid('@0'), 0, true), collapsible: true }],
+      windows: [{ ...win(wid('@0'), 0, true), drawing: {} }],
       activePaneId: pid('%1'),
       activeWindowId: wid('@0'),
       totalWidth: 80,

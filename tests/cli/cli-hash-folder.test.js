@@ -10,7 +10,6 @@ const path = require('path');
 const { runCLI } = require('./helpers/run-cli');
 const { SOCKET } = require('./helpers/env');
 
-const STACK = path.resolve(__dirname, '../../packages/tmuxy-cli/bin/tmuxy/stack');
 const IN_PANE_1 = { TMUX_PANE: '%1' };
 
 const runShells = (tmuxCalls) =>
@@ -40,17 +39,6 @@ describe('a folder holding # is the folder tmux starts in', () => {
     expect(exitCode).toBe(0);
     const [split] = runShells(tmuxCalls);
     expect(split).toContain(` -c '/tmp/a####Sb' `);
-  });
-
-  // `stack new` runs inside run-shell already: one doubling, for `-c`.
-  test('stack new, in the folder of the pane it stacks on', () => {
-    const { exitCode, tmuxCalls } = runCLI(['new', '%1'], {
-      cli: STACK,
-      env: { MOCK_TMUX_PANE_PATH: '/tmp/a#Sb;', MOCK_TMUX_WINDOW_ID: '@1' },
-    });
-    expect(exitCode).toBe(0);
-    const split = tmuxCalls.find((call) => call.args[0] === 'split-window');
-    expect(split.args).toEqual(['split-window', '-v', '-f', '-t', '%1', '-c', '/tmp/a##Sb\\;']);
   });
 
   test('pane split and pane run read the named anchor pane cwd literally', () => {

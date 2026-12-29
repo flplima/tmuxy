@@ -1,6 +1,6 @@
 /**
  * Panes changing size animate, over states recorded from real tmux: the eye
- * can follow a row opening up, where a jump cut reads as a glitch. A swap only
+ * can follow a pane growing, where a jump cut reads as a glitch. A swap only
  * changes which pane is in which box and must keep snapping (animated, the two
  * panes slide through each other); that, and `@tmuxy-animations off`, are
  * Animations Tabs & Groups' `SwapPanes` and `ConfigAnimationsOff`.
@@ -14,7 +14,6 @@ import { expect, within, waitFor, fireEvent } from 'storybook/test';
 import { FixtureApp } from './FixtureHarness';
 import { asFixture } from './fixtures/FixtureAdapter';
 import moves from './fixtures/gen/side-by-side-moves.json';
-import stack from './fixtures/gen/stack-rows.json';
 import {
   getPaneLayout,
   paneNodes,
@@ -22,8 +21,6 @@ import {
   waitForPaneCount,
 } from './animationStoryHelpers';
 import { storyApp } from './storyApp';
-
-import { cursorPolygon } from './cursorShape';
 
 const SIDE_BY_SIDE = {
   fixture: asFixture(moves),
@@ -34,13 +31,6 @@ const SIDE_BY_SIDE = {
   ],
 };
 
-/** A stack with the bottom row open; the server opens the row the focus moves to. */
-const STACK = {
-  fixture: asFixture(stack),
-  start: 'bottom-open',
-  transitions: [{ match: /^select-pane -t %0$/, to: 'top-open' }],
-};
-
 const meta: Meta<typeof FixtureApp> = {
   title: 'Mocked App/Pane Size Animation',
   component: FixtureApp,
@@ -49,8 +39,7 @@ const meta: Meta<typeof FixtureApp> = {
     docs: {
       story: { inline: false, iframeHeight: 600 },
       description: {
-        component:
-          'Pane size changes animate: a commanded resize, a stack opening the row the focus moved to.',
+        component: 'Pane size changes animate: a commanded resize.',
       },
     },
   },
@@ -116,80 +105,6 @@ export const AResizeGrowsOnAClock: Story = {
     expect(animated).not.toEqual([]);
     const after = paneNodes(canvasElement).map((n) => n.getBoundingClientRect().width);
     expect(Math.max(...after.map((w, i) => Math.abs(w - before[i])))).toBeGreaterThan(4);
-  },
-};
-
-export const AStackOpensTheRowItMovesTo: Story = {
-  args: STACK,
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'Stacked panes keep only the row holding the focus expanded, so moving the focus swaps which row is open. Both rows are drawn at heights in between on the way, which is the whole point of animating it — the row that opens is where the eye should end up.',
-      },
-    },
-  },
-  play: async ({ canvasElement }) => {
-    await waitForPanes(2, canvasElement);
-    await waitForAnimationsEnabled(getPaneLayout(canvasElement));
-
-    const before = paneNodes(canvasElement).map((n) => n.getBoundingClientRect().height);
-    const animated = await geometryTransitions(canvasElement, () => run('select-pane -t %0'));
-
-    // A stack opening one row closes another, and they have to share the clock
-    // or the boxes shear apart mid-flight.
-    expect(animated).not.toEqual([]);
-    const after = paneNodes(canvasElement).map((n) => n.getBoundingClientRect().height);
-    const moved = after.filter((h, i) => Math.abs(h - before[i]) > 4);
-    expect(moved.length).toBeGreaterThan(1);
-  },
-};
-
-export const TheCursorStaysInsideTheOpeningRow: Story = {
-  tags: ['nightly'],
-  args: STACK,
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'A pane’s terminal is sized to its ROW COUNT and anchored to the bottom of the pane, so while a row is opening the terminal is taller than the pane and hangs off the top of it. A cursor on the first row is then inside the terminal and outside the pane — and the overlay used to follow it there, dragging in from above the window and landing with a jump when the pane caught up. Sampled per paint: while it is drawn at all, it is inside the pane area.',
-      },
-    },
-  },
-  play: async ({ canvasElement }) => {
-    await waitForPanes(2, canvasElement);
-    await waitForAnimationsEnabled(getPaneLayout(canvasElement));
-
-    const overlay = () => document.querySelector<HTMLElement>('.smooth-cursor');
-    const shape = () => document.querySelector<HTMLElement>('.smooth-cursor-shape');
-    const gridBox = () => getPaneLayout(canvasElement).getBoundingClientRect();
-
-    const paintedTop = (): number | null => {
-      const el = shape();
-      if (!el || overlay()?.style.opacity !== '1') return null;
-      const ys = cursorPolygon(getComputedStyle(el).clipPath).map(([, y]) => y);
-      return ys.length ? Math.min(...ys) : null;
-    };
-
-    const seen: number[] = [];
-    let sampling = true;
-    const frame = () => {
-      const top = paintedTop();
-      if (top !== null) seen.push(top);
-      if (sampling) requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-    run('select-pane -t %0');
-    await new Promise((r) => setTimeout(r, 1200));
-    sampling = false;
-
-    expect(seen.length, 'the cursor was never drawn').toBeGreaterThan(0);
-    const top = gridBox().top;
-    const highest = Math.min(...seen);
-    expect(
-      highest,
-      `the cursor was drawn ${Math.round(top - highest)}px above the pane grid`,
-    ).toBeGreaterThanOrEqual(top - 2);
   },
 };
 

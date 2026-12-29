@@ -127,7 +127,6 @@
         {
           "active": true,
           "active_pane_id": "%2",
-          "collapsible": true,
           "drawing": {
             "drags": [
               {

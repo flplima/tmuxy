@@ -1,14 +1,26 @@
-//! A stacked tab's window is taller than the client by the lines its folded
-//! rows take past the two rows the UI draws them in, so the open row keeps
-//! the client's rows minus two (`layout::fold_extra_rows`); zoomed or
-//! unstacked, it is the client's size again.
+//! The monitor's side of a plugin's layout, through a test arrangement that
+//! folds every first-level row but the open one (`tests_rows_layout::Rows`): a tab arranged
+//! taller than the client by the lines its arrangement asks for, and the
+//! client's size again when zoomed or no longer arranged; a drop sent as one
+//! line; a window held still while a line moves its panes (M15); a split
+//! drawn in the shape on its way (M21); and a layout undone once when its
+//! plugin goes (M24).
 
 use super::tests::{core, marked, response, sent, Core};
+use super::tests_rows_layout::{rows_layouts, ROWS_LAYOUT};
 use super::*;
 use crate::constants::tmux_formats::{PaneColumn, RowBuilder, TmuxList, WindowColumn};
 use crate::control_mode::state::{
     LIST_BEGIN_MARKER, LIST_END_MARKER, REPLY_BEGIN_MARKER, REPLY_END_MARKER,
 };
+use crate::layout::{parse, Layouts};
+
+/// A core whose plugins have `Rows`.
+fn arranged_core() -> (Core, Instant) {
+    let (mut core, now) = core("app");
+    core.aggregator.set_layouts(rows_layouts());
+    (core, now)
+}
 
 const ROWS: u32 = 6;
 
@@ -75,15 +87,16 @@ fn panes_at(core: &Core, rows: u32) -> [ControlModeEvent; 3] {
     list(core, TmuxList::Panes, lines)
 }
 
-fn windows(core: &Core, collapsible: bool, zoomed: bool) -> [ControlModeEvent; 3] {
+fn windows(core: &Core, arranged: bool, zoomed: bool) -> [ControlModeEvent; 3] {
     list(
         core,
         TmuxList::Windows,
-        window_row(collapsible, zoomed).build(),
+        window_row(arranged, zoomed).build(),
     )
 }
 
-fn window_row(collapsible: bool, zoomed: bool) -> RowBuilder<WindowColumn> {
+/// The tab's row, its `@tmuxy-layout` asking for `Rows` when `arranged`.
+fn window_row(arranged: bool, zoomed: bool) -> RowBuilder<WindowColumn> {
     RowBuilder::<WindowColumn>::new()
         .set(WindowColumn::WindowId, "@0")
         .set(WindowColumn::Index, 0)
@@ -91,10 +104,10 @@ fn window_row(collapsible: bool, zoomed: bool) -> RowBuilder<WindowColumn> {
         .set(WindowColumn::WindowType, "tab")
         .set(WindowColumn::Zoomed, u8::from(zoomed))
         .set(
-            WindowColumn::Collapsible,
-            if collapsible { "1" } else { "" },
+            WindowColumn::LayoutTag,
+            if arranged { ROWS_LAYOUT } else { "" },
         )
-        .set(WindowColumn::Name, "stack")
+        .set(WindowColumn::Name, "rows")
 }
 
 fn steps(
@@ -126,8 +139,8 @@ fn heights(line: &str) -> Option<Vec<u32>> {
 }
 
 #[test]
-fn a_stacked_tab_is_made_taller_and_given_back_its_size_when_zoomed_or_unstacked() {
-    let (mut core, now) = core("app");
+fn an_arranged_tab_is_made_taller_and_given_back_its_size_when_zoomed_or_no_longer_arranged() {
+    let (mut core, now) = arranged_core();
     let events = [panes_at(&core, 40), windows(&core, true, false)].concat();
     steps(&mut core, events, now);
     steps(&mut core, [layout_at(40)], now);
@@ -160,7 +173,7 @@ fn a_stacked_tab_is_made_taller_and_given_back_its_size_when_zoomed_or_unstacked
     assert_eq!(heights(&lines[resize + 1]), Some(vec![2, 1, 1, 1, 1, 37]));
     feed(&mut core, |c| panes_at(c, 48).to_vec(), now);
 
-    // Unstacked: the client's 40 rows again, and no fold layout with it.
+    // No longer arranged: the client's 40 rows again, and no fold with it.
     let lines = feed(&mut core, |c| windows(c, false, false).to_vec(), now);
     assert!(
         lines.iter().any(|l| l == "resizew -t @0 -x 80 -y 40"),
@@ -174,12 +187,12 @@ fn a_stacked_tab_is_made_taller_and_given_back_its_size_when_zoomed_or_unstacked
     );
 }
 
-/// A connection made to a stack already in its shape hears no
-/// `%layout-change`: the window list alone tells the client which panes stack,
-/// and a folded pane picked then opens.
+/// A connection made to an arranged tab already in its shape hears no
+/// `%layout-change`: the window list alone tells the client how its panes
+/// lie, and a folded pane picked then opens.
 #[test]
-fn a_stack_met_on_connecting_is_known_from_the_window_list_and_opens_the_pane_picked() {
-    let (mut core, now) = core("app");
+fn an_arranged_tab_met_on_connecting_is_known_from_the_window_list_and_opens_the_pane_picked() {
+    let (mut core, now) = arranged_core();
     let row = window_row(true, false).set(WindowColumn::Layout, layout_text(48));
     let events = [
         panes_at(&core, 48),
@@ -190,7 +203,7 @@ fn a_stack_met_on_connecting_is_known_from_the_window_list_and_opens_the_pane_pi
     let state = core.aggregator.to_tmux_state();
     assert_eq!(
         state.windows[0].pane_tree,
-        crate::layout::parse(&layout_text(48))
+        parse(&layout_text(48))
             .as_ref()
             .map(crate::layout::PaneTree::from)
     );
@@ -204,12 +217,12 @@ fn a_stack_met_on_connecting_is_known_from_the_window_list_and_opens_the_pane_pi
     assert_eq!(fold, Some(vec![2, 1, 37, 1, 1, 1]), "{lines:?}");
 }
 
-/// A client moves a folded row (`tmuxy-layout-drop <pane> <place>`): the
+/// A client drops a folded row (`tmuxy-layout-drop <pane> <place>`): the
 /// monitor sends one line that swaps the panes into the new order, gives the
 /// keyboard back and sets the reordered layout, every row its height kept.
 #[test]
-fn a_stack_move_is_one_line_of_swaps_and_the_reordered_layout() {
-    let (mut core, now) = core("app");
+fn a_drop_is_one_line_of_swaps_and_the_reordered_layout() {
+    let (mut core, now) = arranged_core();
     let events = [panes_at(&core, 48), windows(&core, true, false)].concat();
     steps(&mut core, events, now);
     steps(&mut core, [layout_at(48)], now);
@@ -238,7 +251,7 @@ fn a_stack_move_is_one_line_of_swaps_and_the_reordered_layout() {
         crate::layout::first_level_heights(layout),
         Some(vec![2, 1, 1, 1, 1, 37])
     );
-    let tree = crate::layout::PaneTree::from(&crate::layout::parse(layout).expect("parses"));
+    let tree = crate::layout::PaneTree::from(&parse(layout).expect("parses"));
     let crate::layout::PaneTree::Split { children, .. } = tree else {
         panic!("not rows: {tree:?}")
     };
@@ -282,7 +295,7 @@ fn layout_change(layout: String) -> ControlModeEvent {
 /// the panes land in their own cells.
 #[test]
 fn a_second_move_swaps_from_the_order_the_first_made() {
-    let (mut core, now) = core("app");
+    let (mut core, now) = arranged_core();
     let events = [panes_at(&core, 48), windows(&core, true, false)].concat();
     steps(&mut core, events, now);
     steps(&mut core, [layout_at(48)], now);
@@ -329,7 +342,7 @@ fn swapped(heights: [u32; ROWS as usize]) -> ControlModeEvent {
 /// in shape again.
 #[test]
 fn a_move_reported_command_by_command_is_not_folded_back_into_its_old_rows() {
-    let (mut core, now) = core("app");
+    let (mut core, now) = arranged_core();
     let events = [panes_at(&core, 40), windows(&core, true, false)].concat();
     steps(&mut core, events, now);
     steps(&mut core, [layout_at(40)], now);
@@ -383,49 +396,13 @@ fn a_move_reported_command_by_command_is_not_folded_back_into_its_old_rows() {
     );
 }
 
-/// A stack as a plugin's layout draws it: only one in shape, the rows that
-/// are not open as cards.
-#[derive(Debug)]
-struct DrawnStack;
-
-impl crate::layout::Arrangement for DrawnStack {
-    fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<String> {
-        crate::layout::Stack.arrange(layout, active, size)
-    }
-
-    fn undo(&self, layout: &str) -> Option<String> {
-        crate::layout::Stack.undo(layout)
-    }
-
-    fn draw(&self, layout: &str, active: u32) -> Option<tmuxy_layout::Drawing> {
-        if self.arrange(layout, active, None).is_some() {
-            return None;
-        }
-        let card = |pane: u32| tmuxy_layout::Look {
-            card: pane != active,
-            ..Default::default()
-        };
-        let panes = crate::layout::parse(layout)?.panes();
-        Some(tmuxy_layout::Drawing {
-            looks: panes.into_iter().map(|p| (p, card(p))).collect(),
-            ..Default::default()
-        })
-    }
-}
-
 /// A split opens a second row until tmux has carried out the `select-layout`
 /// that folds it. The clients are told of that moment, so it is drawn as the
 /// fold will leave it: drawn as it is, every card opened for a frame or more.
 #[test]
-fn a_stack_a_split_put_out_of_shape_is_drawn_folded() {
-    let (mut core, now) = core("app");
-    let mut layouts = crate::layout::Layouts::default();
-    layouts.insert("test.rows".to_string(), std::sync::Arc::new(DrawnStack));
-    core.aggregator.set_layouts(layouts);
-    let window = window_row(false, false)
-        .set(WindowColumn::LayoutTag, "test.rows")
-        .build();
-    let events = [panes_at(&core, 40), list(&core, TmuxList::Windows, window)].concat();
+fn a_tab_a_split_put_out_of_shape_is_drawn_folded() {
+    let (mut core, now) = arranged_core();
+    let events = [panes_at(&core, 40), windows(&core, true, false)].concat();
     steps(&mut core, events, now);
     let cards = |core: &mut Core| -> Option<Vec<u32>> {
         let drawing = core.aggregator.to_tmux_state().windows.remove(0).drawing?;
@@ -448,28 +425,23 @@ fn a_stack_a_split_put_out_of_shape_is_drawn_folded() {
 /// The option still names the layout, which nothing answers for any more: left
 /// alone, the folded rows would stay one line high with no card to open them.
 #[test]
-fn a_stack_whose_plugin_is_removed_has_its_rows_made_even() {
+fn a_tab_whose_plugin_is_removed_has_its_rows_made_even() {
     let (mut core, now) = core("app");
-    let mut layouts = crate::layout::Layouts::default();
-    layouts.insert("test.rows".to_string(), std::sync::Arc::new(DrawnStack));
-    sent(&core.set_layouts(layouts.clone(), now));
-    let window = window_row(false, false)
-        .set(WindowColumn::LayoutTag, "test.rows")
-        .build();
-    let events = [panes_at(&core, 40), list(&core, TmuxList::Windows, window)].concat();
+    sent(&core.set_layouts(rows_layouts(), now));
+    let events = [panes_at(&core, 40), windows(&core, true, false)].concat();
     steps(&mut core, events, now);
     steps(&mut core, [layout_at(40)], now);
 
     let undone = |actions: &[Action<&'static str>]| -> Vec<Vec<u32>> {
         sent(actions).into_iter().filter_map(heights).collect()
     };
-    let read_again = core.set_layouts(layouts, now);
+    let read_again = core.set_layouts(rows_layouts(), now);
     assert!(
         undone(&read_again).is_empty(),
         "still there: {read_again:?}"
     );
-    let removed = core.set_layouts(crate::layout::Layouts::default(), now);
+    let removed = core.set_layouts(Layouts::default(), now);
     assert_eq!(undone(&removed), [vec![6, 6, 6, 6, 6, 5]]);
-    let again = core.set_layouts(crate::layout::Layouts::default(), now);
+    let again = core.set_layouts(Layouts::default(), now);
     assert!(undone(&again).is_empty(), "undone once: {again:?}");
 }

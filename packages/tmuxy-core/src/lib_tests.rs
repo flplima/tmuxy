@@ -102,7 +102,6 @@ fn every_window_delta_field_makes_it_non_empty() {
         "float_noheader": true,
         "sidebar_cols": 30,
         "sidebar_hidden": true,
-        "collapsible": true,
         "zoomed": true,
         "active_pane_id": "%3",
         "pane_tree": { "vertical": true, "children": ["%1", "%3"] },

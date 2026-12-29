@@ -365,12 +365,11 @@ export const selectPaneById = createMemoizedSelectorWithArg(
   },
 );
 
-/** The pane is a folded card of a stack (`isCollapsedPane`). */
+/** The pane is a card of its layout's drawing (`isCollapsedPane`). */
 export function selectPaneCollapsed(context: AppMachineContext, paneId: PaneId): boolean {
   const pane = selectPaneById(context, paneId);
   if (!pane) return false;
-  const window = context.windows.find((w) => w.id === pane.windowId);
-  return isCollapsedPane(pane, Boolean(window?.collapsible && !window.zoomed));
+  return isCollapsedPane(pane);
 }
 
 export function selectPaneTakesCopyMode(context: AppMachineContext, paneId: PaneId): boolean {

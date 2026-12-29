@@ -362,3 +362,20 @@ fn a_name_or_command_that_starts_with_a_dash_comes_back_as_itself() {
         "{reads:?}"
     );
 }
+
+/// A snapshot an older tmuxy saved of a stack: its folded rows come back, so
+/// its mark has to as well, after them, for the monitor to open them.
+#[test]
+fn an_old_stack_comes_back_with_its_mark_behind_its_layout() {
+    let mut snapshot = fixture();
+    snapshot.windows[0]
+        .options
+        .insert(tmux_options::LEGACY_STACK.into(), "1".into());
+    let lines = joined(&plan(&snapshot, &RestoreOptions::default()));
+    let at = |start: &str| lines.iter().position(|l| l.starts_with(start)).unwrap();
+    assert!(
+        at("run: select-layout -t work:0 ")
+            < at("run: set-option -w -t work:0 @tmuxy-collapsible 1"),
+        "{lines:#?}"
+    );
+}

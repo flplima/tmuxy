@@ -61,7 +61,6 @@ export type SplitDirection = 'horizontal' | 'vertical';
 
 /** A tmuxy window option (`@tmuxy-<tag>`) the client writes. */
 export type WindowTag =
-  | 'collapsible'
   | 'sidebar-hidden'
   | 'sidebar-rows'
   | 'sidebar-cols'

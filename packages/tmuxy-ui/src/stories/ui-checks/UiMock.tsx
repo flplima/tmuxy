@@ -18,11 +18,7 @@ import { gridSlack } from '../../domain/paneSlack';
 import type { PaneTree } from '../../domain/wire';
 import { CloseGlyph, MenuGlyph, OverviewGlyph, SidebarGlyph, TERMINAL_GLYPH } from './mockGlyphs';
 import type { MockRun } from './mockCells';
-import { stackSteps } from './mockStack';
-import type { PaneLook } from '../../domain/paneLook';
-import { foldOf, stackFade, stackInset } from '../../domain/stackFold';
 import './uiMock.css';
-import './mockStack.css';
 
 export interface MockPaneSpec {
   id: string;
@@ -43,12 +39,6 @@ export interface MockPaneSpec {
   members?: string[];
   /** Which member is shown, by its place in `members`. */
   shown?: number;
-  /**
-   * The look its tab's layout gives it (domain/paneLook.ts, as the app maps
-   * it): a stack's folded card, drawn on its rows of the fold area, a step
-   * back, its card standing in on its outer sides.
-   */
-  look?: PaneLook;
 }
 
 export interface MockHint {
@@ -57,8 +47,7 @@ export interface MockHint {
 }
 
 export interface MockScene {
-  /** `stacked`: the tab's rows are a stack (`@tmuxy-collapsible`), which its badge shows. */
-  tabs: { name: string; active: boolean; stacked?: boolean }[];
+  tabs: { name: string; active: boolean }[];
   panes: MockPaneSpec[];
   /** tmux's split tree, which the padding is shared along. */
   tree: PaneTree | null;
@@ -107,9 +96,6 @@ export function useThemeCell(): ThemeCell {
 const NUMERALS = '➊➋➌➍➎➏➐➑➒';
 
 /** The tab list, then the new tab and Tab Overview buttons after it (the phone's strip too). */
-/** The Nerd Font stacked-panes glyph a stacked tab's badge shows (components/bars/TabArea.tsx). */
-const STACK_GLYPH = '\uf51e';
-
 export function MockTabStrip({ tabs }: { tabs: MockScene['tabs'] }) {
   return (
     <>
@@ -122,11 +108,6 @@ export function MockTabStrip({ tabs }: { tabs: MockScene['tabs'] }) {
           >
             <span className="uim-tab-n">{NUMERALS[i]}</span>
             <span className="uim-tab-name">{tab.name}</span>
-            {tab.stacked && (
-              <span className="uim-tab-flag" aria-label="Stacked Panes">
-                {STACK_GLYPH}
-              </span>
-            )}
             <span className="uim-tab-x">
               <span>
                 <CloseGlyph />
@@ -253,18 +234,17 @@ function MockText({ pane }: { pane: MockPaneSpec }) {
 /** A pane's box on the grid, in cells and the pixels of its theme padding. */
 function paneVars(pane: MockPaneSpec, slack: Slack): CSSProperties {
   const headerRows = pane.y > 0 ? 1 : 0;
-  const box = pane.look?.box;
   return {
     '--col': pane.x - 0.5,
-    '--row': box ? box.y : pane.y - headerRows,
+    '--row': pane.y - headerRows,
     '--cols': pane.width + 1,
-    '--rows': box ? box.height : pane.height + headerRows,
+    '--rows': pane.height + headerRows,
     '--text-cols': pane.width,
-    '--text-rows': box ? box.height - 1 : pane.height,
+    '--text-rows': pane.height,
     '--sx': `${slack.beforeX}px`,
-    '--sy': `${box ? 0 : slack.beforeY}px`,
+    '--sy': `${slack.beforeY}px`,
     '--sw': `${slack.extraX}px`,
-    '--sh': `${box ? 0 : slack.extraY}px`,
+    '--sh': `${slack.extraY}px`,
   } as CSSProperties;
 }
 
@@ -280,32 +260,19 @@ export function MockPane({
   pane,
   slack,
   plain,
-  stack,
 }: {
   pane: MockPaneSpec;
   slack: Slack;
   plain: boolean;
-  /** In a stack, how far back the pane is drawn when folded (`mockStack.ts`): its card is a child then. */
-  stack?: number;
 }) {
   const { Tag, label } = mark(plain, 'section', `Mock pane ${pane.id}`);
-  const fold = foldOf(pane);
-  const step = fold?.step ?? stack;
-  // The step back's inset and strength, as the app draws them (PaneLayout).
-  const stepLook = step && {
-    '--uim-stack-in': `${stackInset(step)}px`,
-    '--uim-stack-fade': stackFade(step),
-  };
   return (
     <Tag
       className={pane.active ? 'uim-pane uim-pane-on' : 'uim-pane'}
       data-pane-id={pane.id}
-      data-stack-step={step}
-      data-stack-half={fold?.half}
       aria-label={label}
-      style={{ ...paneVars(pane, slack), ...stepLook }}
+      style={paneVars(pane, slack)}
     >
-      {(fold || stack) && <span className="uim-stack-card" aria-hidden="true" />}
       {pane.members ? (
         <MockGroupHead members={pane.members} shown={pane.shown ?? 0} />
       ) : (
@@ -403,7 +370,6 @@ export function UiMock({
   const { cw, gap, padding } = useThemeCell();
   const tiles = scene.panes.map((p) => ({ ...p, tmuxId: p.id }));
   const slack = gridSlack(tiles, padding, scene.tree);
-  const stack = stackSteps(scene.panes);
   const grid = {
     width: `calc(${cols} * var(--cw) + ${slack.width}px)`,
     height: `calc(${rows} * var(--ch) + ${slack.height}px)`,
@@ -445,7 +411,6 @@ export function UiMock({
               pane={pane}
               slack={slack.panes.get(pane.id) ?? NONE}
               plain={plain}
-              stack={stack?.get(pane.id)}
             />
           ))}
           {scene.panes.map((pane) => (

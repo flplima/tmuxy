@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { layoutDragOf, layoutDropAt, DROP_LINE_PX, type DrawnGrid } from '../layoutDrop';
-import { stackDrag } from '../../../domain/stackDrag';
 import { STAYS, type LayoutDrag } from '../../../domain/layoutDrag';
 import { paneBox } from '../../../domain/paneGeometry';
 import { NO_SLACK } from '../../../domain/paneSlack';
 import { pid } from '../../../test/wire';
-import { STACK_PANES as PANES, STACK_TREE as TREE } from '../../../test/stackPanes';
+import { CARD_DRAG, CARD_PANES as PANES, CARD_TREE as TREE } from '../../../test/cardLayout';
 
 const CW = 10;
 const CH = 20;
@@ -19,17 +18,14 @@ const GRID: DrawnGrid = {
 const box = (id: string) => paneBox(PANES.find((p) => p.tmuxId === pid(id))!, CW, CH);
 const inside = box('%0').left + 40;
 
-/** The drop of the stack's card `id` with the pointer at `x`, `y`. */
+/** The drop of the layout's card `id` with the pointer at `x`, `y`. */
 const dropOf = (id: string, x: number, y: number, grid = GRID) =>
-  layoutDropAt(layoutDragOf(stackDrag, TREE, PANES, pid(id))!, pid(id), grid, x, y);
+  layoutDropAt(layoutDragOf(CARD_DRAG, TREE, PANES, pid(id))!, pid(id), grid, x, y);
 
-describe('a folded card dragged among the cards', () => {
+describe('a card dragged among its layout’s cards', () => {
   it('lifts the row it belongs to, both halves of a row side by side; the open row is not one', () => {
-    expect(layoutDragOf(stackDrag, TREE, PANES, pid('%5'))?.lifted).toEqual([pid('%4'), pid('%5')]);
-    expect(layoutDragOf(stackDrag, TREE, PANES, pid('%3'))).toBeNull();
-    const columns = { vertical: false, children: [pid('%0')] };
-    expect(layoutDragOf(stackDrag, columns, PANES, pid('%0'))).toBeNull();
-    expect(layoutDragOf(stackDrag, null, PANES, pid('%0'))).toBeNull();
+    expect(layoutDragOf(CARD_DRAG, TREE, PANES, pid('%5'))?.lifted).toEqual([pid('%4'), pid('%5')]);
+    expect(layoutDragOf(CARD_DRAG, TREE, PANES, pid('%3'))).toBeNull();
   });
 
   it('shows the line at the slot nearest the pointer, as wide as the card under it', () => {
@@ -49,7 +45,7 @@ describe('a folded card dragged among the cards', () => {
     });
   });
 
-  it('leaves the row alone where it already is, and has no drop off the fold area', () => {
+  it('leaves the row alone where it already is, and has no drop off the cards', () => {
     const own = box('%4');
     expect(dropOf('%4', inside, own.top + 1)).toBe(STAYS);
     expect(dropOf('%4', inside, own.top + own.height)).toBe(STAYS);

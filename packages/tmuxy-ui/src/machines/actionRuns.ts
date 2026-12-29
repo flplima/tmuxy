@@ -80,10 +80,6 @@ const RUNS: Record<Exclude<CoreActionId, OpActionId>, RunBuilder> = {
 
   'core.tab.new': send({ type: 'CREATE_TAB' }),
   'core.overview.toggle': send({ type: 'TOGGLE_TAB_OVERVIEW' }),
-  'core.tab.stack-toggle': event((t) => ({
-    type: 'TOGGLE_STACKED_PANES',
-    ...(t.windowId ? { windowId: t.windowId } : {}),
-  })),
   // A tab named: the surface showing it renames in its own field. None: the
   // active tab, renamed in the strip.
   'core.tab.rename': (t, a) =>

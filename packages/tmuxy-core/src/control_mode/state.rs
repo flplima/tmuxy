@@ -208,7 +208,7 @@ pub struct StateAggregator {
     /// sent AFTER it (see `monitor_core::sizing::needs_resize`).
     pub pane_reports: u64,
     /// Windows whose arrangement just dropped, with the one they had: it is
-    /// undone on the next step (see `collapsible_layout_commands`).
+    /// undone on the next step (see `arrangement_commands`).
     undo_pending: Vec<(WindowId, std::sync::Arc<dyn crate::layout::Arrangement>)>,
     /// The layouts plugins add (`set_layouts`).
     layouts: crate::layout::Layouts,
@@ -276,6 +276,9 @@ pub struct StateAggregator {
     cell_px: Option<cell_size::CellPx>,
     /// The notice subscription reported its starting value.
     notice_reported: bool,
+    /// The token this monitor claimed the old stacks' notice with
+    /// (`legacy_stack.rs`), once it has.
+    legacy_stack_claim: Option<String>,
     prev_state: Option<crate::TmuxState>,
     /// Panes on no client's screen, sent less often (`hidden_panes`).
     hidden_panes: hidden_panes::HiddenPanes,
@@ -356,6 +359,7 @@ impl StateAggregator {
             theme_rev: None,
             cell_px: None,
             notice_reported: false,
+            legacy_stack_claim: None,
             undo_pending: Vec::new(),
             layouts: crate::layout::Layouts::default(),
             prev_state: None,
@@ -403,6 +407,7 @@ mod current_window;
 mod delta_emit;
 mod events;
 pub(crate) mod hidden_panes;
+mod legacy_stack;
 mod markers;
 mod pane_state;
 mod parsing;

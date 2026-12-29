@@ -9,8 +9,6 @@ import type { Fixture } from '../fixtures/FixtureAdapter';
 import type { PaneTree } from '../../domain/wire';
 import type { MockScene } from './UiMock';
 import { rowRuns } from './mockCells';
-import { foldStack } from '../../domain/stackFold';
-import { PaneId } from '../../domain/ids';
 
 type State = Fixture['states'][string];
 type WirePane = State['panes'][number];
@@ -31,7 +29,6 @@ export function sceneFromFixture(fixture: Fixture, stateName: string): MockScene
     .map((w) => ({
       name: w.name,
       active: w.id === state.active_window_id,
-      ...(w.collapsible && { stacked: true }),
     }));
   const floats = state.windows
     .filter((w) => w.window_type === 'float' && !w.float_drawer)
@@ -45,25 +42,14 @@ export function sceneFromFixture(fixture: Fixture, stateName: string): MockScene
   // An open float holds the keyboard, and no tiled pane reads as active then.
   const keyboardInFloat = floats.length > 0;
   const tree = (window?.pane_tree ?? null) as PaneTree | null;
-  // A stacked tab drawn as the app maps it: its folded rows in the fold area.
-  const cells = state.panes
+  const panes = state.panes
     .filter((p) => p.window_id === state.active_window_id)
     .map((p) => ({
-      tmuxId: PaneId.make(p.tmux_id),
+      id: p.tmux_id,
       x: p.x,
       y: p.y,
       width: p.width,
       height: p.height,
-    }));
-  const stacked = window?.collapsible && !window.zoomed;
-  const shown = new Map(
-    (stacked ? foldStack(cells, tree) : cells).map((c) => [c.tmuxId as string, c]),
-  );
-  const panes = state.panes
-    .filter((p) => p.window_id === state.active_window_id)
-    .map((p) => ({
-      ...shown.get(p.tmux_id)!,
-      id: p.tmux_id,
       title: titleOf(p),
       active: p.tmux_id === state.active_pane_id && !keyboardInFloat,
       rows: p.content.map(rowRuns),

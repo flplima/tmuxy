@@ -91,7 +91,7 @@ const MENU_CLOSE: MotionEntry = {
 const TAB_MENU = [
   ['New Tab', 'Show All Tabs'],
   ['Next Tab', 'Previous Tab', 'Last Tab'],
-  ['Stacked Panes', 'Rename Tab'],
+  ['Rename Tab'],
   ['Close Tab'],
 ];
 

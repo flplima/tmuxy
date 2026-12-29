@@ -12,7 +12,7 @@ Zellij's own docs: [zellij.dev/documentation](https://zellij.dev/documentation/)
 | tab                                     | tab                                                         |
 | pane                                    | pane                                                        |
 | floating pane                           | float                                                       |
-| stacked panes                           | stack (`prefix p` then `s`)                                 |
+| stacked panes                           | a plugin's layout, see [[Plugins]]                          |
 | layout (a KDL file)                     | session snapshot (saved on every change, restored on start) |
 | mode (pane, tab, resize...)             | PANE and TAB modes, plus the prefix                         |
 | locked mode                             | no equivalent                                               |

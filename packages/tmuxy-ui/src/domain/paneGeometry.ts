@@ -127,16 +127,11 @@ export function paneContentPadding(charWidth: number): number {
 }
 
 /**
- * A pane drawn as its header alone: one tmux gives a single row in a box of
- * its layout's own, or a one-row pane of a stacked tab (`stacked`) while its
- * look is not yet worked out. A tiled tab's pane split down to one row shows
- * that row.
+ * A pane drawn as its header alone: one tmux gives a single row, in a box of
+ * its layout's own. A tiled tab's pane split down to one row shows that row.
  */
-export function isCollapsedPane(
-  pane: { height: number; look?: PaneLook },
-  stacked = false,
-): boolean {
-  return pane.height <= 1 && (stacked || pane.look?.box !== undefined);
+export function isCollapsedPane(pane: { height: number; look?: PaneLook }): boolean {
+  return pane.height <= 1 && pane.look?.box !== undefined;
 }
 
 /**

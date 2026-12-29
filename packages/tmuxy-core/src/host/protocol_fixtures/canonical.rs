@@ -125,7 +125,6 @@ pub(super) fn canonical_state() -> TmuxState {
                 sidebar_cols: None,
                 sidebar_hidden: false,
                 sidebar_panel: None,
-                collapsible: true,
                 zoomed: true,
                 active_pane_id: Some("%2".parse().unwrap()),
                 pane_tree: Some(crate::layout::PaneTree::Split {
@@ -155,7 +154,6 @@ pub(super) fn canonical_state() -> TmuxState {
                 sidebar_cols: Some(30),
                 sidebar_hidden: true,
                 sidebar_panel: Some("user.git".to_string()),
-                collapsible: false,
                 zoomed: false,
                 active_pane_id: None,
                 pane_tree: None,
@@ -239,7 +237,6 @@ pub(super) fn canonical_delta() -> TmuxDelta {
             sidebar_cols: Some(Some(40)),
             sidebar_hidden: Some(true),
             sidebar_panel: Some(Some("core.panel.tree".to_string())),
-            collapsible: Some(false),
             zoomed: Some(false),
             active_pane_id: Some(Some("%4".parse().unwrap())),
             pane_tree: Some(Some(crate::layout::PaneTree::Split {
@@ -289,7 +286,6 @@ pub(super) fn canonical_delta() -> TmuxDelta {
             sidebar_cols: None,
             sidebar_hidden: false,
             sidebar_panel: None,
-            collapsible: false,
             zoomed: false,
             active_pane_id: None,
             pane_tree: None,

@@ -3,7 +3,7 @@
   "versionEarlyReturns": 5,
   "duplicatedLines": {
     "typescript": 138,
-    "rust": 72,
+    "rust": 50,
     "shell": 0
   },
   "complexity": {
@@ -34,7 +34,7 @@
     "tests/13-send-permission.test.js": 17,
     "tests/14-widget-authorisation.test.js": 1,
     "tests/14-widget-preview-emit.test.js": 1,
-    "tests/14-widget-preview-stack.test.js": 1,
+    "tests/14-widget-preview-collapsed.test.js": 1,
     "tests/14-widget-preview.test.js": 3,
     "tests/16-personalization.test.js": 3,
     "tests/17-plugins.test.js": 2,
@@ -47,7 +47,7 @@
     "tests/2-layout-navigation-groups.test.js": 5,
     "tests/2-layout-navigation-overview.test.js": 3,
     "tests/2-layout-navigation-palette.test.js": 2,
-    "tests/2-layout-navigation-panes.test.js": 10,
+    "tests/2-layout-navigation-panes.test.js": 8,
     "tests/2-layout-navigation-peek.test.js": 2,
     "tests/2-layout-navigation-tree-drag.test.js": 2,
     "tests/2-layout-navigation-tree.test.js": 1,
@@ -81,5 +81,5 @@
     "featuresUncovered": 5,
     "featuresFileOnly": 71
   },
-  "mcpUndecided": 37
+  "mcpUndecided": 36
 }

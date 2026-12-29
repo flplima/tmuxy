@@ -178,9 +178,8 @@ impl StateAggregator {
         let sidebar_cols = row.parse_field(WindowColumn::SidebarCols);
         // A sidebar column the user has closed (its pane is kept alive).
         let sidebar_hidden = row.flag(WindowColumn::SidebarHidden);
-        // The tags naming the window's arrangement (`WindowState::arrangement`),
+        // The tag naming the window's arrangement (`WindowState::arrangement`),
         // whose shape is undone when it drops.
-        let collapsible = row.flag(WindowColumn::Collapsible);
         let layout_tag = row.option(WindowColumn::LayoutTag);
         let tab_state = crate::tab_state::parse(&row.text(WindowColumn::TabState));
         // Authoritative zoom state. Deriving it only from `%layout-change`
@@ -215,7 +214,7 @@ impl StateAggregator {
         window.sidebar_hidden = sidebar_hidden;
         window.sidebar_rows = sidebar_rows;
         window.sidebar_panel = sidebar_panel;
-        window.collapsible = collapsible;
+        window.legacy_stack = row.flag(WindowColumn::LegacyStack);
         window.layout_tag = layout_tag;
         window.tab_state = tab_state;
         self.name_arrangement(&window_id);

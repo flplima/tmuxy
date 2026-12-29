@@ -19,7 +19,7 @@ impl StateAggregator {
         for wid in self.windows.keys().cloned().collect::<Vec<_>>() {
             self.name_arrangement(&wid);
         }
-        self.collapsible_layout_commands(None)
+        self.arrangement_commands(None)
     }
 
     /// The plugins' revision, as the last `list-panes` read it.
@@ -33,9 +33,7 @@ impl StateAggregator {
         let Some(window) = self.windows.get_mut(wid) else {
             return;
         };
-        let asked = self
-            .layouts
-            .of(window.layout_tag.as_deref(), window.collapsible);
+        let asked = self.layouts.of(window.layout_tag.as_deref());
         let dropped = asked.is_none();
         let was = std::mem::replace(&mut window.arrangement, asked);
         if let Some(was) = was.filter(|_| dropped) {
@@ -48,11 +46,9 @@ impl StateAggregator {
     /// arranged tab is arranged around its active pane. Idempotent — a window
     /// already in shape yields nothing, so the %layout-change our own command
     /// causes does not echo another. Zoomed windows are left alone until they
-    /// unzoom, and a window a verb is reshaping until its reply is in.
-    pub(super) fn collapsible_layout_commands(
-        &mut self,
-        only_window: Option<&WindowId>,
-    ) -> Vec<String> {
+    /// unzoom, and a window a verb is reshaping until its reply is in. An
+    /// older tmuxy's stack is repaired here too (`legacy_stack.rs`).
+    pub(super) fn arrangement_commands(&mut self, only_window: Option<&WindowId>) -> Vec<String> {
         let mut cmds = Vec::new();
         for (wid, was) in std::mem::take(&mut self.undo_pending) {
             if let Some(layout) = self.windows.get(&wid).and_then(|w| was.undo(&w.layout)) {
@@ -73,6 +69,7 @@ impl StateAggregator {
         for (wid, row_move) in moved {
             self.move_panes(&wid, &row_move);
         }
+        cmds.extend(self.legacy_stack_repairs(only_window));
         cmds
     }
 
@@ -182,8 +179,9 @@ impl StateAggregator {
     /// How the window's layout has it drawn; None for one drawn as tmux has
     /// it, a zoomed one included. A window not in shape yet (a split tmux
     /// just told of) is drawn in the shape its `select-layout`, already sent,
-    /// gives it: drawn from the one it is leaving, a stack has two rows open,
-    /// so every card would open for the moment in between.
+    /// gives it: drawn from the one it is leaving, a layout that folds rows
+    /// into cards has two rows open, so every card would open for the moment
+    /// in between.
     pub(super) fn drawing(&self, wid: &WindowId) -> Option<tmuxy_layout::Drawing> {
         let (arrangement, active) = self.arranged(wid)?;
         let layout = &self.windows.get(wid)?.layout;
@@ -302,7 +300,7 @@ impl StateAggregator {
             .iter()
             .flat_map(|wid| {
                 self.shifting.remove(wid);
-                self.collapsible_layout_commands(Some(wid))
+                self.arrangement_commands(Some(wid))
             })
             .collect()
     }

@@ -1,7 +1,6 @@
 /**
  * The `Notes on pane motion` section of the `Every motion` page, in a
- * story: the stack look drawn whole, one, three and five rows folded, for
- * the probe's eye and axe.
+ * story, for the probe's eye and axe.
  */
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -20,18 +19,17 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-/** Every stack look drawn with a size, its folded rows as many as it says. */
+/** Every note is on screen as wide as its text needs, none cut off by the page. */
 export const Notes: Story = {
-  play: async ({ canvasElement }) => {
-    const looks = () => [...canvasElement.querySelectorAll<HTMLElement>('[data-fold]')];
-    await waitFor(() => expect(looks().map((l) => l.dataset.fold)).toEqual(['1', '3', '5']), {
-      timeout: 10000,
+  play: async ({ canvas }) => {
+    const notes = await canvas.findAllByRole('listitem');
+    await waitFor(() => {
+      for (const note of notes) {
+        const { width, height, left, right } = note.getBoundingClientRect();
+        const name = note.querySelector('strong')?.textContent;
+        expect(width * height, `the note on ${name} is drawn`).toBeGreaterThan(0);
+        expect(left >= 0 && right <= window.innerWidth, `${name} is inside the page`).toBe(true);
+      }
     });
-    for (const look of looks()) {
-      const box = look.getBoundingClientRect();
-      expect(box.width * box.height, `the ${look.dataset.fold}-row look is drawn`).toBeGreaterThan(
-        0,
-      );
-    }
   },
 };

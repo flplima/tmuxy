@@ -9,7 +9,7 @@
  * invents a second path to the server.
  */
 
-import { assign, sendTo } from 'xstate';
+import { assign } from 'xstate';
 import { act, assignCtx, type Ctx } from '../actionTypes';
 import { isPlaceholderId, realId } from '../../../domain/ids';
 import { selectVisibleWindows } from '../../selectors/panesAndSidebars';
@@ -126,24 +126,6 @@ export const tabOverviewActions = {
       type: 'DISPATCH_OP',
       op: TmuxOp.RenameWindow({ target: event.windowId, name: event.name }),
     });
-  }),
-
-  /** Stacked panes on a tab: a window option the backend reads (docs/TMUX.md). */
-  tabOverview_toggleStacked: act(({ context, event, enqueue }) => {
-    if (event.type !== 'TOGGLE_STACKED_PANES') return;
-    const windowId = event.windowId ?? context.activeWindowId;
-    const window = context.windows.find((w) => w.id === windowId);
-    if (!window || isPlaceholderId(window.id)) return;
-    enqueue(
-      sendTo('tmux', {
-        type: 'SEND_OP' as const,
-        op: TmuxOp.SetWindowTag({
-          windowId: window.id,
-          tag: 'collapsible',
-          value: window.collapsible ? null : '1',
-        }),
-      }),
-    );
   }),
 
   /** The slot's ✕ (and the tab strip's): close that tab, not the current one. */

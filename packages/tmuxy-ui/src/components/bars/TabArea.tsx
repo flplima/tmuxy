@@ -17,7 +17,6 @@ import { actionRun } from '../../machines/actionRuns';
 import { useAppSend } from '../../machines/appHooks';
 import { MenuIcon } from '../menus/MenuIcons';
 import { keyHint, withKeyHint } from '../../domain/keyLabels';
-import { actionKeyHint } from '../../domain/actions/keys';
 import type { PaneStateName } from '../../domain/paneState';
 import type { TmuxWindow } from '../../domain/client';
 import type { KeyBindings } from '../../domain/wire';
@@ -101,16 +100,6 @@ function tabBuiltin(id: string, scope: TabScope): ReactNode {
       return <TabClose scope={scope} />;
     case 'core.tab.jump-hint':
       return <TabJumpHint position={scope.position} />;
-    case 'core.tab.stacked-badge':
-      return window.collapsible ? (
-        <Tooltip
-          label={withKeyHint('Stacked Panes', actionKeyHint(keybindings, 'core.tab.stack-toggle'))}
-        >
-          <span className="tab-flag" aria-label="Stacked Panes">
-            {''}
-          </span>
-        </Tooltip>
-      ) : null;
     case 'core.tab.zoom-badge':
       return window.zoomed ? (
         <Tooltip label={withKeyHint('Pane Zoom', keyHint(keybindings, ZOOM_TOGGLE))}>

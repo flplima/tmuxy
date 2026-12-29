@@ -22,7 +22,7 @@
  * move and on the key itself, so pressing or letting it go mid-drag changes
  * the drop where the pointer rests.
  *
- * In a tab whose layout has drags of its own (a stack's folded cards), the
+ * In a tab whose layout has drags of its own (a plugin's cards), the
  * panes lifted stay where they are, faint, and where the layout names a
  * place under the pointer the release puts them there rather than swapping
  * (machines/drag/layoutDrop).

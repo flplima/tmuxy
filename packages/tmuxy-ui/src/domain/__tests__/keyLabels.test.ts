@@ -81,8 +81,8 @@ const MODES: KeyBindings = {
     pane: [
       { key: 'h', command: 'tmuxy-nav-left', description: '' },
       {
-        key: 'S',
-        command: 'run-shell "bash /home/u/.local/share/tmuxy/bin/tmuxy/stack toggle #{window_id}"',
+        key: 'G',
+        command: 'run-shell "bash /home/u/.local/share/tmuxy/bin/tmuxy/pane-group add #{pane_id}"',
         description: '',
       },
       { key: 'BSpace', command: 'kill-pane', description: '' },
@@ -93,8 +93,8 @@ const MODES: KeyBindings = {
 
 describe('keys in every table', () => {
   it('names a mode key after the prefix key that enters the mode', () => {
-    const stackToggle = TmuxOp.RawCommand({ command: script('stack', 'toggle', '#{window_id}') });
-    expect(keyHint(MODES, stackToggle)).toBe('ctrl+a p S');
+    const groupAdd = TmuxOp.RawCommand({ command: script('pane-group', 'add', '#{pane_id}') });
+    expect(keyHint(MODES, groupAdd)).toBe('ctrl+a p G');
     expect(keyHint(MODES, TmuxOp.KillPane({ paneId: null }))).toBe('ctrl+a p BS');
     expect(tableKeyLabel(MODES, 'nowhere', 'x')).toBeUndefined();
   });

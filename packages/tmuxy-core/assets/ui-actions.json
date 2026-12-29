@@ -191,13 +191,6 @@
       "menu": "tab-last"
     },
     {
-      "id": "core.tab.stack-toggle",
-      "title": "Stacked Panes",
-      "scope": "tab",
-      "menu": "tab-stack-toggle",
-      "key": "pane S"
-    },
-    {
       "id": "core.tab.rename",
       "title": "Rename Tab",
       "scope": "tab",

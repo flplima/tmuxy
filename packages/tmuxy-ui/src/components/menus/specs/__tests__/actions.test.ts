@@ -5,15 +5,11 @@ import type { KeyBindings } from '../../../../domain/wire';
 
 describe('actionRun', () => {
   // Rename Tab renames in the strip, where the name is — not in tmux's prompt
-  // at the bottom of the window; Stacked Panes flips the active tab's option.
-  it('routes Rename Tab and Stacked Panes to the machine, not to a tmux command', () => {
+  // at the bottom of the window.
+  it('routes Rename Tab to the machine, not to a tmux command', () => {
     expect(actionRun('core.tab.rename')).toEqual({
       kind: 'event',
       event: { type: 'RENAME_ACTIVE_TAB' },
-    });
-    expect(actionRun('core.tab.stack-toggle')).toEqual({
-      kind: 'event',
-      event: { type: 'TOGGLE_STACKED_PANES' },
     });
   });
 });

@@ -42,7 +42,7 @@ server <verb>`); the script resolves its target and caller and forwards.
   tmuxy-core reads them): `TMUXY_EFFECT=settle` for one that changes tmux in
   several steps (`pane-group add`, `float-create`), so the clients are not
   shown the steps; `TMUXY_EFFECT=relist-windows` for one that writes options tmux does
-  not announce (`stack`), so the windows are re-listed behind it.
+  not announce, so the windows are re-listed behind it.
 - **The contract with scripts and agents** (`tmuxy --help`): exit codes
   0 ok · 1 failed · 2 bad command line · 3 target not found or ambiguous ·
   4 no tmux server · 5 sent, but the wait after it failed (`pane send --wait`) ·
