@@ -48,7 +48,7 @@ does not know and answers a `call` it does not know with `{}`.
 | `arrange` | `layout`, `active`, `size` | For the tab in shape around the pane `active`. `size` is `[columns, rows]` when the tab is about to be resized, else `null` | `layout`, or nothing when it is in shape |
 | `extra_rows` | `layout`, `active` | How many rows taller than the screen to make the tab | `rows` |
 | `draw` | `layout`, `active` | How the tab is drawn, and where its panes can be dragged | `drawing`, or nothing to draw it as tmux has it |
-| `undo` | `layout` | For the layout to leave when the tab no longer asks for this one | `layout`, or nothing to leave it |
+| `undo` | `layout` | For the layout to leave when the tab no longer asks for this one, or its plugin is removed | `layout`, or nothing to leave it |
 | `land` | `layout`, `active`, `pane`, `place` | For the tab with `pane` dropped at `place`, the `place` of a slot in its drawing | `layout`, or nothing to refuse |
 
 A `layout` is tmux's own string (`#{window_layout}`), its checksum included,
