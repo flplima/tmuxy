@@ -11,6 +11,7 @@ import { pinPrefix, quote } from '../commandHelpers';
 import { OWN_SHELL_IN_FRONT, PANE_PREVIEWS, SHELL_HOLDS_TERMINAL } from '../tmuxyConstants.gen';
 import { pid, wid } from '../../test/wire';
 
+const RENUMBER = " \\; if-shell -F '#{renumber-windows}' 'move-window -r'";
 const S = '$TMUXY_DATA_DIR/bin/tmuxy';
 
 /** A paste's last line for %3: the pane alone, or every synchronized pane of its window. */
@@ -140,11 +141,11 @@ const cases: Array<[TmuxOp, string]> = [
   [TmuxOp.RenameWindow({ target: wid('@2'), name: "a'b" }), "rename-window -t @2 -- 'a'\\''b'"],
   [
     TmuxOp.MoveWindow({ windowId: wid('@3'), anchorId: wid('@1'), placement: 'before' }),
-    'move-window -b -s @3 -t @1',
+    `move-window -b -s @3 -t @1${RENUMBER}`,
   ],
   [
     TmuxOp.MoveWindow({ windowId: wid('@3'), anchorId: wid('@1'), placement: 'after' }),
-    'move-window -a -s @3 -t @1',
+    `move-window -a -s @3 -t @1${RENUMBER}`,
   ],
   [TmuxOp.SelectLayout({ layout: 'tiled' }), 'select-layout tiled'],
   [TmuxOp.SelectLayout({ layout: 'next' }), 'next-layout'],

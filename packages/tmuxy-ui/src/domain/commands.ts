@@ -360,7 +360,12 @@ function spell(op: TmuxOp): string {
         ? `rename-window -t ${op.target} ${operand(formatLiteral(op.name))}`
         : `rename-window ${operand(formatLiteral(op.name))}`;
     case 'MoveWindow':
-      return `move-window -${op.placement === 'before' ? 'b' : 'a'} -s ${op.windowId} -t ${op.anchorId}`;
+      // tmux renumbers by itself only when a window closes: the place left
+      // would be a gap, and `select-window -t :1` find no window.
+      return list([
+        `move-window -${op.placement === 'before' ? 'b' : 'a'} -s ${op.windowId} -t ${op.anchorId}`,
+        "if-shell -F '#{renumber-windows}' 'move-window -r'",
+      ]);
     case 'LayoutDrop':
       return spellLayoutDrop(op);
     case 'SelectLayout':

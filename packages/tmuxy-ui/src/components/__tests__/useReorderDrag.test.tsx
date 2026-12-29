@@ -86,6 +86,33 @@ describe('useReorderDrag', () => {
     expect(hook.result.current.dragging).toBeNull();
   });
 
+  it('Escape ends the drag: the card goes back, the key goes no further, and the release drops nothing', () => {
+    const { hook, ids, cards, onReorder, pointer } = setup();
+    const heard = vi.fn();
+    window.addEventListener('keydown', heard);
+    const escape = () =>
+      act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    act(() => hook.result.current.handlePointerDown(pointer(cards[0], { x: 40 }), ids[0], 0));
+    act(() => hook.result.current.handlePointerMove(pointer(cards[0], { x: 150 })));
+    escape();
+    expect(hook.result.current.dragging).toBeNull();
+    expect(heard).not.toHaveBeenCalled();
+
+    act(() => hook.result.current.handlePointerMove(pointer(cards[0], { x: 250 })));
+    expect(hook.result.current.dragging).toBeNull();
+    let released: ReturnType<typeof hook.result.current.handlePointerUp> = null;
+    act(() => {
+      released = hook.result.current.handlePointerUp(pointer(cards[0], { x: 250 }));
+    });
+    // Still a drag to its caller, so no click follows.
+    expect(released).toMatchObject({ active: true });
+    expect(onReorder).not.toHaveBeenCalled();
+
+    escape();
+    expect(heard).toHaveBeenCalledTimes(1);
+    window.removeEventListener('keydown', heard);
+  });
+
   it('a press released in place is handed back as a click, and reorders nothing', () => {
     const { hook, ids, cards, onReorder, pointer } = setup();
     act(() => hook.result.current.handlePointerDown(pointer(cards[1], { x: 140 }), ids[1], 1));
