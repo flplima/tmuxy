@@ -9,7 +9,6 @@ import {
   useIsResizing,
   useIsSinglePane,
 } from '../machines/appHooks';
-import { useFramedPaneFocus } from './useFramedPaneFocus';
 import { selectPaneHoldsKeyboard } from '../machines/selectors/keyboard';
 import type { PaneId } from '../domain/ids';
 import { TmuxOp } from '../domain/commands';
@@ -25,10 +24,6 @@ export function WidgetPane({ paneId, widget }: WidgetPaneProps) {
   const pane = usePane(paneId);
   const { definition } = widget;
   const isSinglePane = useIsSinglePane();
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  // A widget that embeds a frame (a page preview) swallows the mousedown that
-  // would otherwise activate its pane; this reads the focus change instead.
-  useFramedPaneFocus(paneId, wrapperRef);
   // Both hooks run every render: `||` between two hook calls would make the
   // second one conditional.
   const dragging = useIsDragging();
@@ -74,7 +69,6 @@ export function WidgetPane({ paneId, widget }: WidgetPaneProps) {
 
   return (
     <div
-      ref={wrapperRef}
       className={`pane-wrapper ${isSinglePane ? 'pane-single' : ''}`}
       style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
       role="group"

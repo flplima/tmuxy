@@ -14,6 +14,8 @@
  *   reach the widget (it quits the preview) and the prefix would never reach
  *   the app. A copy with something to copy stays the page's (`pageChord`);
  * - **open** — a link the user followed, handed to the system browser;
+ * - **press** — the user pressed in the page: what gives it the keyboard and
+ *   selects its pane, since a page can focus itself (`usePageFocusGuard`);
  * - **emit** — a value the page handed to `window.tmuxy.emit`, as one line of
  *   JSON, which the app types into the preview's own pane (`{"emit":…}`).
  *
@@ -48,6 +50,7 @@ export type BridgeMessage =
       shiftKey: boolean;
     }
   | { type: 'open'; url: string }
+  | { type: 'press' }
   | { type: 'emit'; json: string }
   | { type: 'keep'; json: string }
   | { type: 'call'; method: string; json: string };
@@ -117,6 +120,7 @@ interface PageHelpers {
   budgetOf: typeof emitBudget;
   emitIn: typeof installEmit;
   targetsIn: typeof installTargets;
+  pressIn: typeof installPress;
   dataIn: typeof installData;
   viewIn: typeof installView;
   callIn: typeof installCall;
@@ -263,6 +267,21 @@ function installTargets() {
   return { inField, linkUrl };
 }
 
+/**
+ * Says when the user presses in the page. A finger that scrolls presses too:
+ * only its tap, which is a mouse press, counts. Run by the bridge; standalone.
+ */
+function installPress(
+  listen: typeof window.addEventListener,
+  post: (message: unknown) => void,
+): void {
+  const onPress = (e: Event) => {
+    if (e.isTrusted && (e as PointerEvent).pointerType !== 'touch') post({ type: 'press' });
+  };
+  listen('pointerdown', onPress, true);
+  listen('mousedown', onPress, true);
+}
+
 /** The script's body: a function of where to scroll to once the page loads. */
 function bridge(
   start: { x: number; y: number },
@@ -277,7 +296,7 @@ function bridge(
   // replace the functions we post and listen with. `isTrusted` needs no
   // capture: it is an unforgeable own property of every event.
   document.currentScript?.remove();
-  const { chordOf, targetsIn, emitIn, dataIn, viewIn, callIn } = helpers;
+  const { chordOf, pressIn, targetsIn, emitIn, dataIn, viewIn, callIn } = helpers;
   const { token, targetOrigin, dataToken } = channel;
   const postToParent = parent.postMessage.bind(parent);
   const addWin = window.addEventListener.bind(window);
@@ -308,6 +327,7 @@ function bridge(
     },
     { passive: true },
   );
+  pressIn(addWin, post);
   addWin(
     'keydown',
     (e) => {
@@ -362,7 +382,7 @@ export function bridgeScript(
     keep: { maxBytes: KEEP_MAX_BYTES, ...KEEP_RATE },
     call: { maxBytes: CALL_MAX_BYTES, nameMax: CALL_NAME_MAX, ...CALL_RATE },
   };
-  const helpers = `{chordOf:${pageChord.toString()},lineOf:${emitLine.toString()},ascii:${asciiJson.toString()},budgetOf:${emitBudget.toString()},emitIn:${installEmit.toString()},targetsIn:${installTargets.toString()},dataIn:${installData.toString()},viewIn:${installView.toString()},callIn:${installCall.toString()}}`;
+  const helpers = `{chordOf:${pageChord.toString()},lineOf:${emitLine.toString()},ascii:${asciiJson.toString()},budgetOf:${emitBudget.toString()},emitIn:${installEmit.toString()},targetsIn:${installTargets.toString()},pressIn:${installPress.toString()},dataIn:${installData.toString()},viewIn:${installView.toString()},callIn:${installCall.toString()}}`;
   return `(${bridge.toString()})(${JSON.stringify(start)},${JSON.stringify(channel)},${JSON.stringify(limits)},${helpers},${data === null ? 'null' : scriptLiteral(data)},${view === null ? 'null' : scriptLiteral(view)});`;
 }
 
@@ -396,6 +416,8 @@ export function readBridgeMessage(data: unknown, token: string): BridgeMessage |
       if (key === 'Enter' || code === 'Enter') return null;
       return { type: 'key', key, code, ctrlKey, altKey, shiftKey: shiftKey === true };
     }
+    case 'press':
+      return { type: 'press' };
     case 'open':
       return short(message.url, 4096) ? { type: 'open', url: message.url } : null;
     case 'emit':

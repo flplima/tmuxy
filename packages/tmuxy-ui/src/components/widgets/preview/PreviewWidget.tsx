@@ -8,7 +8,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { HtmlPreview } from './HtmlPreview';
 import { MarkdownPreview } from './MarkdownPreview';
-import { usePreviewSource } from './previewSource';
+import { usePreviewSource, type PreviewSource } from './previewSource';
 import { usePaneTheme, usePreviewTheme } from './previewTheme';
 import { useKeyedRequest } from './useKeyedRequest';
 import { usePreviewMethods } from './usePreviewMethods';
@@ -19,14 +19,36 @@ import type { WidgetProps } from '../registry';
 import { logFailure } from '../../../infra/logFailure';
 import { parsePreviewLines } from '../../../domain/preview';
 import { TmuxOp } from '../../../domain/commands';
+import type { PaneId } from '../../../domain/ids';
 import './preview.css';
 import { useAppSelector, useAppSend } from '../../../machines/appHooks';
 import { selectPaneHoldsKeyboard } from '../../../machines/selectors/keyboard';
 
+/** What a page or a markdown form may have the app do. */
+function usePageActions(paneId: PaneId, source: PreviewSource) {
+  const send = useAppSend();
+  // What a form control or the page says, typed into this pane as one line
+  // for `tmuxy-widget-preview`, and only while tmux finds it previewing.
+  const onLine = useCallback(
+    (json: string) => send({ type: 'DISPATCH_OP', op: TmuxOp.SendPreviewLine({ paneId, json }) }),
+    [send, paneId],
+  );
+  const onEmit = useCallback((json: string) => onLine(`{"emit":${json}}`), [onLine]);
+  // A method the page asks for runs on the host; the page gets no answer, and
+  // sees what the method changes through its data file.
+  const onCall = useCallback(
+    (method: string, json: string) =>
+      source.callMethod(method, json).catch((e: unknown) => logFailure('preview call', e)),
+    [source],
+  );
+  // A press in a page never reaches the pane around it: its bridge says so.
+  const onPress = useCallback(() => send({ type: 'SELECT_PANE', paneId }), [send, paneId]);
+  return { onLine, onEmit, onCall, onPress };
+}
+
 export function PreviewWidget({ paneId, lines }: WidgetProps) {
   const { rev, themed, data: dataRev } = parsePreviewLines(lines);
 
-  const send = useAppSend();
   const source = usePreviewSource(paneId);
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const theme = usePaneTheme(usePreviewTheme(), box);
@@ -44,20 +66,7 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
   const pageUp = useRef(false);
   const firstDataPending = hasData && data.value === null && data.error === null && !pageUp.current;
   useSwallowedTyping(active);
-  // What a form control or the page says, typed into this pane as one line
-  // for `tmuxy-widget-preview`, and only while tmux finds it previewing.
-  const onLine = useCallback(
-    (json: string) => send({ type: 'DISPATCH_OP', op: TmuxOp.SendPreviewLine({ paneId, json }) }),
-    [send, paneId],
-  );
-  const onEmit = useCallback((json: string) => onLine(`{"emit":${json}}`), [onLine]);
-  // A method the page asks for runs on the host; the page gets no answer, and
-  // sees what the method changes through its data file.
-  const onCall = useCallback(
-    (method: string, json: string) =>
-      source.callMethod(method, json).catch((e: unknown) => logFailure('preview call', e)),
-    [source],
-  );
+  const { onLine, onEmit, onCall, onPress } = usePageActions(paneId, source);
   // What the page keeps and where it was scrolled to, held by the app for this
   // pane and file: a page drawn again, or brought back, opens as it was.
   const view = usePreviewView(paneId, doc.value);
@@ -87,6 +96,7 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
         />
       ) : (
         <HtmlPreview
+          active={active}
           key={doc.value.name}
           doc={doc.value}
           theme={themed ? theme : null}
@@ -97,6 +107,7 @@ export function PreviewWidget({ paneId, lines }: WidgetProps) {
           onKeep={view.onKeep}
           onCall={onCall}
           onScroll={view.onScroll}
+          onPress={onPress}
         />
       )}
     </div>
