@@ -316,7 +316,7 @@ pub(super) fn new(name: &str, preset: bool, json: bool) -> Outcome {
         json,
         format!(
             "try it:  tmuxy plugin install --path {} && {then}",
-            dir.display()
+            tmuxy_core::session::shell_quote(&dir.to_string_lossy())
         ),
     );
     Ok(serde_json::json!({ "path": dir }))

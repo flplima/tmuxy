@@ -43,13 +43,18 @@ key = "mode"
 type = "enum"
 values = ["fast", "@@value@@"]
 
+[[settings]]
+key = "greeting"
+type = "string"
+default = "hi @@default@@"
+
 [[themes]]
 id = "dark"
 file = "themes/@@theme@@dark.css"
 
 [ui.items."hostile.time"]
 kind = "exec"
-title = "Time"
+title = "Time @@item_title@@"
 exec = ["bin/time", "@@exec@@"]
 interval = 10
 
@@ -57,11 +62,18 @@ interval = 10
 kind = "panel"
 page = "pages/@@page@@site.html"
 
+[ui.items."hostile.note"]
+kind = "text"
+text = "note @@item_text@@"
+
 [ui.areas."status.right"]
 add = ["hostile.time"]
 "#;
 
-const FIELDS: [&str; 13] = [
+const FIELDS: [&str; 16] = [
+    "default",
+    "item_title",
+    "item_text",
     "version",
     "description",
     "title",
@@ -88,7 +100,8 @@ fn text_with(field: &str, payload: &str) -> String {
 }
 
 /// TOML escapes, as a manifest author would write them.
-const HOSTILE: [&str; 9] = [
+const HOSTILE: [&str; 10] = [
+    r"\u2800",
     r"\u001b[2K\u001b[1A\r",
     r"\n  commit  abc",
     r"\u0007",

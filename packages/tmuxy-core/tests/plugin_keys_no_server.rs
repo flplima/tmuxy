@@ -1,6 +1,6 @@
 //! The plugin keys' reads of the key tables, with no tmux server running.
 //!
-//! `tmuxy plugin install`'s gate and `tmuxy plugin info` ask which keys a
+//! `tmuxy plugin install`'s gate and `tmuxy plugin list` ask which keys a
 //! binding of the user's holds, and `install` binds a plugin's keys. tmux
 //! starts a server to answer `list-keys`, and a server started that way reads
 //! the user's own `~/.tmux.conf`, which may run anything: with no server

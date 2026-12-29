@@ -279,3 +279,16 @@ fn a_finished_action_is_announced_to_control_clients_only() {
     );
     assert!(invoke::announcement("0 /dev/pts/3\n").is_empty());
 }
+
+/// What a program said last goes inside tmuxy's own message, in the app and
+/// on a terminal: it can neither reorder that nor drive the terminal.
+#[test]
+fn the_last_words_of_a_failed_action_are_escaped() {
+    let dir = scratch("last-words");
+    let path = dir.join("stderr");
+    std::fs::write(&path, "first\nerro: ü \u{202e}RTL\u{1b}[31m 100%\n\n").unwrap();
+    assert_eq!(
+        invoke::last_line(&path),
+        "erro: ü \\u{202e}RTL\\u{1b}[31m 100%"
+    );
+}
