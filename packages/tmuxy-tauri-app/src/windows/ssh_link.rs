@@ -334,32 +334,14 @@ fn sweep_stale_masters(dir: &Path) {
     }
 }
 
-/// Open the window `label`'s connection: write its config, start the master
-/// in the background once it has authenticated, and hand back the link, or
-/// the host's fingerprint when its key is not known yet.
-pub fn open(label: &str, form: &Checked) -> Result<Opened, String> {
-    let dir = link_dir()?;
-    sweep_stale_masters(&dir);
-    let config = dir.join(format!("{label}.conf"));
-    let pin = pin_path(&dir, label);
-    let base = form.config(
-        &control_path(&dir, label),
-        known_hosts_override().as_deref(),
-    );
-    if form.trust_new_host {
-        // Checked against the key that was shown, and nothing else.
-        if !pin.is_file() {
-            return Err(NOTHING_PINNED.to_string());
-        }
-        write_private(
-            &config,
-            &form.config(&control_path(&dir, label), Some(&pin)),
-            0o600,
-        )?;
-    } else {
-        let _ = fs::remove_file(&pin);
-        write_private(&config, &base, 0o600)?;
-    }
+/// Start the master for `config` in the background once it has
+/// authenticated: whether it did, and what ssh said on its stderr.
+fn start_master(
+    dir: &Path,
+    label: &str,
+    config: &Path,
+    form: &Checked,
+) -> Result<(Result<bool, String>, String), String> {
     let errors = dir.join(format!("{label}.err"));
     let secret = dir.join(format!("{label}.pass"));
     let askpass = dir.join("askpass");
@@ -392,6 +374,35 @@ pub fn open(label: &str, form: &Checked) -> Result<Opened, String> {
     let _ = fs::remove_file(&secret);
     let stderr = fs::read_to_string(&errors).unwrap_or_default();
     let _ = fs::remove_file(&errors);
+    Ok((outcome, stderr))
+}
+
+/// Open the window `label`'s connection: write its config, start the master,
+/// and hand back the link, or the host's fingerprint when its key is not known yet.
+pub fn open(label: &str, form: &Checked) -> Result<Opened, String> {
+    let dir = link_dir()?;
+    sweep_stale_masters(&dir);
+    let config = dir.join(format!("{label}.conf"));
+    let pin = pin_path(&dir, label);
+    let base = form.config(
+        &control_path(&dir, label),
+        known_hosts_override().as_deref(),
+    );
+    if form.trust_new_host {
+        // Checked against the key that was shown, and nothing else.
+        if !pin.is_file() {
+            return Err(NOTHING_PINNED.to_string());
+        }
+        write_private(
+            &config,
+            &form.config(&control_path(&dir, label), Some(&pin)),
+            0o600,
+        )?;
+    } else {
+        let _ = fs::remove_file(&pin);
+        write_private(&config, &base, 0o600)?;
+    }
+    let (outcome, stderr) = start_master(&dir, label, &config, form)?;
 
     let failed = |reason: String| {
         let _ = fs::remove_file(&config);
