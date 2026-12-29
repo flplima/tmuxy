@@ -1,46 +1,6 @@
-Every subcommand and flag of `tmuxy agent`, `tmuxy plugin` and `tmuxy server`. The rest of the CLI is on [[CLI Reference]].
+Every subcommand and flag of `tmuxy plugin` and `tmuxy server`. The rest of the CLI is on [[CLI Reference]].
 
 The flags common to every command (targets, `--json`, exit codes) are on [[CLI Reference]].
-
-## agent
-
-Show what Claude Code, Codex and Antigravity are doing on their tree rows: working, waiting for you, done, failed. Their hooks report to tmuxy, and the tmuxy skill is installed alongside so the agent knows the CLI.
-
-| Command                                            | What it does                                                                 |
-| -------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `tmuxy agent install [agents...]`                  | Add the hooks and the skill. Default: every agent found                      |
-| `tmuxy agent uninstall [agents...]`                | Remove them and leave everything else as it was                              |
-| `tmuxy agent status [agents...]`                   | Each item is current, outdated, missing, foreign, unreadable or unsupported  |
-| `tmuxy agent wait <pane>...`            | Wait for agents in panes to stop                                             |
-| `tmuxy agent spawn [-- cmd...]`         | Start an agent in a new pane of your own tab, with its task                  |
-| `tmuxy agent start <label> [-- cmd...]` | Spawn an agent by name and return once it is ready                           |
-| `tmuxy agent revive <pane>`             | Bring an exited agent back into the same conversation                        |
-| `tmuxy agent fork <pane>`               | Carry a pane's agent conversation on in a new worktree and tab (Claude Code) |
-
-The agents are `claude`, `codex`, `agy`, `opencode`, `pi` and `crush`. OpenCode, Pi and Crush take the skill only.
-
-| Flag                    | Applies to                 | Meaning                                                                                                         |
-| ----------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `--hooks-only`          | install                    | Only the hooks                                                                                                  |
-| `--skill-only`          | install                    | Only the skill                                                                                                  |
-| `--project`             | install, uninstall, status | This project's config (`./.claude`, `./.codex`, `./.agents`) instead of the home folder's                       |
-| `--dry-run`             | install, uninstall         | Say what would change, write nothing                                                                            |
-| `--force`               | install                    | Replace a tmuxy skill tmuxy did not write                                                                       |
-| `--until <states>`      | wait                       | States to wait for, comma-separated: `idle`, `needs-input`, `error`, `done`, `exited`. Default: any but working |
-| `--all`                 | wait                       | Wait until every pane counts, not the first                                                                     |
-| `--now`                 | wait                       | Count a pane already in a wanted state                                                                          |
-| `--for <duration>`      | wait, start                | Give up after `30s`, `10m`, `2h` (exit 1). `start` defaults to `60s`                                            |
-| `--agent <name>`        | spawn, start               | `claude` (default), `codex`, `gemini` or `cmd` (runs the command after `--`)                                    |
-| `--label <L>`           | spawn                      | Name the pane. Must be unused                                                                                   |
-| `--cwd <dir>`           | spawn, start               | Start in this folder                                                                                            |
-| `--prompt <text>`       | spawn, start               | The agent's task                                                                                                |
-| `--prompt-file <file>`  | spawn, start               | The task, from a file                                                                                           |
-| `--permission-mode <M>` | spawn, start               | Passed to the agent as written                                                                                  |
-| `--place stack\|split`  | spawn, start               | `stack` (default) is a collapsible row, `split` is a split below the caller's pane                              |
-| `--focus`               | spawn, start               | Move the focus to the new pane                                                                                  |
-| `--check`               | revive                     | Only say whether it can be revived: `ok`, or why not with exit 1                                                |
-| `--branch <B>`          | fork                       | The new worktree's branch. Default: `fork-<start of the id>`                                                    |
-| `--untracked`           | fork                       | Copy the pane's untracked files too                                                                             |
 
 ## plugin
 

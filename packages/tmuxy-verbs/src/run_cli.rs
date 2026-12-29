@@ -55,7 +55,7 @@ pub fn run(args: RunArgs) {
         CliRun::Refused(why) => answer.exit(EXIT_FAILED, &why),
         CliRun::NewTab { name } => {
             eprintln!("Note: new-window intercepted for safety. Using split-window + break-pane.");
-            let id = new_tab(&answer, name.as_deref(), None, None);
+            let id = new_tab(&answer, name.as_deref());
             answer.done(&[("tabId", cli_json::string(&id))], &id);
         }
         CliRun::Run => run_words(&answer, &words),
@@ -64,7 +64,7 @@ pub fn run(args: RunArgs) {
 
 pub fn tab_create(args: NewTabArgs) {
     let answer = Answer::new(args.json);
-    let id = new_tab(&answer, args.name.as_deref(), None, None);
+    let id = new_tab(&answer, args.name.as_deref());
     answer.done(&[("tabId", cli_json::string(&id))], &id);
 }
 
@@ -109,14 +109,8 @@ pub(crate) fn fail_to_run(answer: &Answer, e: RunShellError) -> ! {
     }
 }
 
-/// A new tab beside the caller's pane, in the caller's session, in `cwd`
-/// and running `program` (one shell line) when given; its id.
-pub(crate) fn new_tab(
-    answer: &Answer,
-    name: Option<&str>,
-    cwd: Option<&str>,
-    program: Option<&str>,
-) -> String {
+/// A new tab beside the caller's pane, in the caller's session; its id.
+fn new_tab(answer: &Answer, name: Option<&str>) -> String {
     let caller = run_shell::caller_pane();
     let mut read = vec!["display-message".to_string(), "-p".to_string()];
     if let Some(pane) = &caller {
@@ -133,21 +127,16 @@ pub(crate) fn new_tab(
     // Only resolve the anchor pane's cwd when called from inside a pane;
     // outside tmux (no TMUX_PANE), leave cwd unset so tmux inherits the
     // caller's working directory (including an AppImage's restored $OWD).
-    let folder = if cwd.is_none() {
-        caller
-            .as_deref()
-            .and_then(tmuxy_core::session::pane_cwd)
-            .filter(|p| !p.is_empty())
-            .map(|p| tmuxy_core::argv::start_dir(&p))
-    } else {
-        None
-    };
+    let folder = caller
+        .as_deref()
+        .and_then(tmuxy_core::session::pane_cwd)
+        .filter(|p| !p.is_empty())
+        .map(|p| tmuxy_core::argv::start_dir(&p));
     let tab = NewTab {
         from: caller.as_deref(),
         into: Some(&session).filter(|s| !s.is_empty()).map(String::as_str),
         name,
-        cwd: cwd.or(folder.as_deref()),
-        program,
+        cwd: folder.as_deref(),
         print_id: true,
         ..NewTab::default()
     };

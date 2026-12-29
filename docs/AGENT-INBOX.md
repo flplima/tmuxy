@@ -21,10 +21,10 @@ What the docs do not give is the line a script writes to post a message. Only th
 
 ```
  Claude Code session in pane %3
-   │ SessionStart hook (tmuxy agent install)
+   │ a SessionStart hook of your own (tmuxy ships none)
    │   records the Claude process above it (pid and start time) and
    │   CLAUDE_CODE_MESSAGING_SOCKET's path, never the token, in the
-   │   pane's @tmuxy-agent-inbox (only with @tmuxy-send-inbox on)
+   │   pane's @tmuxy-agent-inbox, as pid|started|path
    ▼
  tmuxy pane send -t %3 --inbox 'the tests pass now'
    │ the same question as any send into another pane
@@ -38,14 +38,14 @@ What the docs do not give is the line a script writes to post a message. Only th
  one line posted to the socket, then the connection closes
 ```
 
-- **The path, never the token.** A pane option is readable by anything that can talk to the tmux server. The token would let a process pass as the session's own child. The hook never records it, and tmuxy never reads another process's environment to find it.
+- **The path, never the token.** A pane option is readable by anything that can talk to the tmux server. The token would let a process pass as the session's own child. A hook must not record it, and tmuxy never reads another process's environment to find it.
 - **No fallback to typing.** If the bridge cannot post, the send fails with exit 1 and nothing is typed.
 - **Still refused at a prompt.** The inbox could take a message while the agent waits at a permission prompt, and Claude Code guarantees the message cannot answer it. tmuxy refuses anyway, so the rule stays one rule: nothing is delivered to a pane at a prompt.
-- **Pinned to the session's own process.** The hook records the Claude Code process it runs under, by pid and start time, beside the path. A post goes only while that very process still runs and `claude` is in front of the pane. A session that dies without its `SessionEnd` hook leaves its record behind, but a later process at the same pid, or at the same path, never receives its posts. `SessionEnd` takes the record off.
+- **Pinned to the session's own process.** The hook records the Claude Code process it runs under, by pid and start time, beside the path. A post goes only while that very process still runs and `claude` is in front of the pane. A session that dies without its `SessionEnd` hook leaves its record behind, but a later process at the same pid, or at the same path, never receives its posts. A `SessionEnd` hook should take the record off.
 - **Same entry points.** `--inbox` goes with `--queue` and `--wait`. The question, the queue and the wait work as for typed keys. Only the last step changes.
 - **Text, not keys.** With `--inbox` the arguments are joined with spaces into one message, and a final `Enter` is dropped. A message is submitted whole, so any other key name (`C-c`, `Up`, `Escape`) is refused.
 
-`tmuxy-core/src/ask/inbox.rs` holds the path checks and the post. `tmuxy-verbs/src/send_cli.rs` routes `--inbox`, and `packages/tmuxy-cli/bin/tmuxy/agent-hook` records the path.
+`tmuxy-core/src/ask/inbox.rs` holds the path checks and the post. `tmuxy-verbs/src/send_cli.rs` routes `--inbox`.
 
 ## how it is tested
 
@@ -54,7 +54,6 @@ Only against a fake socket server that the tests start in a private temporary di
 - The post: one line arrives at the fake server, with the text intact.
 - The checks: a symlink to a socket, a plain file, a relative path, a path without `.sock`, and a socket in a directory others can write are each refused, and nothing is posted.
 - The send: bridge off, no inbox recorded, a program other than Claude Code, a record whose process has ended (a stale path), a pane at a prompt, and a key name each exit 1 with nothing posted and nothing typed.
-- The hook: with the bridge on it records the Claude process and the path, and never passes the token to tmux. Off, with no Claude process above it, or with a path with odd characters, it records nothing. `SessionEnd` takes the record off.
 - The record: it holds for a process that still runs, not for the same pid with another start time.
 
 ## open questions

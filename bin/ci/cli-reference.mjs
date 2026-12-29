@@ -33,7 +33,7 @@ const SKIP = new Map([['help', 'clap lists its own help subcommand; `--help` is 
 const FLAT = new Map([
   [
     'server',
-    "its subcommands are the server binary's verbs, which the commands above run (trace, keymap, session, agent, plugin, config); its own help lists them",
+    "its subcommands are the server binary's verbs, which the commands above run (trace, keymap, session, plugin, config); its own help lists them",
   ],
 ]);
 

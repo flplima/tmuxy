@@ -32,8 +32,6 @@ export interface PaneMenuOptions {
   navigation?: boolean;
   /** Offer "Rename Pane" (the surface showing the title owns the field). */
   rename?: boolean;
-  /** "Revive Agent Session", when revive's own check says it can (`useReviveItems`). */
-  reviveItems?: AppMenuSpec;
 }
 
 export interface TabMenuOptions {

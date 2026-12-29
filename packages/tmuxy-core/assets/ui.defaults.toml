@@ -29,8 +29,6 @@ items = [
 
 [areas."menu.pane"]
 items = [
-  "core.pane.revive-items",
-  "core.sep.pane-1",
   "core.pane.widget-items",
   "core.sep.pane-2",
   "core.pane.rename",
@@ -289,10 +287,6 @@ title = "Plugins"
 [items."core.plugins.selection"]
 kind = "builtin"
 title = "Plugin Actions"
-
-[items."core.pane.revive-items"]
-kind = "builtin"
-title = "Revive Agent Session"
 
 [items."core.pane.widget-items"]
 kind = "builtin"
@@ -656,9 +650,6 @@ kind = "action"
 # Separators.
 
 [items."core.sep.app-1"]
-kind = "separator"
-
-[items."core.sep.pane-1"]
 kind = "separator"
 
 [items."core.sep.pane-2"]

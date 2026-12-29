@@ -30,7 +30,7 @@ fn fixture_dir() -> std::path::PathBuf {
 }
 
 /// `value` with every object's keys in order. serde_json keeps insertion
-/// order (the agent installer needs it), and a `HashMap` field — a delta's
+/// order (a command's JSON answer keeps its own), and a `HashMap` field — a delta's
 /// windows — inserts in no fixed order, so the file is rendered sorted.
 fn sorted_keys(value: &serde_json::Value) -> serde_json::Value {
     match value {

@@ -197,13 +197,6 @@ export const CORE_ACTIONS = {
     keyOp: TmuxOp.KillPane({ paneId: null }),
     destructive: true,
   },
-  'core.pane.revive': {
-    title: 'Revive Agent Session',
-    icon: 'restart',
-    scope: 'pane',
-    menu: 'pane-revive',
-    op: (target) => TmuxOp.ReviveAgent({ paneId: targetPane(target) }),
-  },
   'core.preview.call': {
     title: 'Call Page Method',
     scope: 'pane',

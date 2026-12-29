@@ -23,6 +23,7 @@ const DEFAULTS_CONF = 'packages/tmuxy-core/assets/tmuxy.defaults.conf';
 const CLI_DISPATCH = 'packages/tmuxy-cli/bin/tmuxy-cli';
 const CLI_SCRIPTS = 'packages/tmuxy-cli/bin/tmuxy';
 const VERBS = 'packages/tmuxy-verbs/src';
+const SERVER_VERBS = 'packages/tmuxy-server/src/server.rs';
 const CONSTANTS = 'packages/tmuxy-core/src/constants';
 
 const COLUMNS = { menu: 'Menu', keys: 'Keybinding', cli: 'CLI', config: 'Config / Tag' };
@@ -172,7 +173,7 @@ export function checkFeaturesCatalog(root, addError) {
     read(CLI_DISPATCH),
     filesUnder(root, CLI_SCRIPTS, /^cli-.*\.sh$/).map(read),
   );
-  const rust = rustVerbs(filesUnder(root, VERBS, /\.rs$/).map(read));
+  const rust = rustVerbs([SERVER_VERBS, ...filesUnder(root, VERBS, /\.rs$/)].map(read));
   const constants = [`${CONSTANTS}.rs`, ...filesUnder(root, CONSTANTS, /\.rs$/)]
     .map(read)
     .join('\n');

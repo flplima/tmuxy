@@ -11,7 +11,6 @@ import { tabMenuSpec } from '../tabMenu';
 import { selectionMenuSpec } from '../selectionMenu';
 import { windowMenuSpec } from '../windowMenu';
 import { sessionSwitcherSpec } from '../sessionSwitcher';
-import { reviveItems } from '../../useReviveItems';
 import { previewWidget } from '../../../widgets/preview/definition';
 import type { AppMenuNode, AppMenuSpec } from '../actions';
 import {
@@ -94,7 +93,6 @@ function everyMenu(): AppMenuSpec[] {
     paneMenuSpec(CTX, {
       paneId: pid('%2'),
       rename: true,
-      reviveItems: reviveItems(pid('%2'), 'ok'),
       widgetItems: previewWidget.selectMenuItems?.(CTX, pid('%2'), []) ?? [],
     }),
     tabMenuSpec(CTX, { windowId: wid('@2'), navigation: false }),

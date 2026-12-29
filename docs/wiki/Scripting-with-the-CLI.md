@@ -69,7 +69,7 @@ tmuxy pane wait logs --for 10m
 
 `--for` takes `30s`, `10m` or `2h` and gives up with exit 1. `pane wait` keeps the pane open so it can read the status. Close it with `tmuxy pane kill`.
 
-`pane send --wait` types into an agent's pane, then waits for the agent to take it up and finish. It needs the hooks from `tmuxy agent install`. It exits 5 if the agent never starts working (`--stall-after`, 5 seconds), stops at a prompt, errors or is replaced. Only an exit 1 is safe to retry. See [[AI Agents]].
+`pane send --wait` types into an agent's pane, then waits for the agent to take it up and finish. It goes by the pane's state. It exits 5 if the agent never starts working (`--stall-after`, 5 seconds), stops at a prompt, errors or is replaced. Only an exit 1 is safe to retry. See [[AI Agents]].
 
 The one thing worth polling is a server's ready line, with a time limit.
 

@@ -133,29 +133,7 @@ impl AnchorFixture {
 fn non_focused_anchor_pane_sets_start_dir_for_every_open_caller() {
     let f = AnchorFixture::setup("startdir-open");
 
-    // 1. `agent spawn --place split` from non-focused anchor pane.
-    let spawn_split = assert_ok_json(
-        &f.cli_from_anchor(&[
-            "agent", "spawn", "--agent", "cmd", "--place", "split", "--json", "--", "sleep", "60",
-        ]),
-        "agent spawn split",
-    );
-    let p_spawn_split = spawn_split["paneId"].as_str().unwrap().to_string();
-    f.assert_in_anchor_dir(&p_spawn_split, "agent spawn --place split");
-    f.env.tmux(&["kill-pane", "-t", &p_spawn_split]);
-
-    // 2. `agent spawn --place stack` from non-focused anchor pane.
-    let spawn_stack = assert_ok_json(
-        &f.cli_from_anchor(&[
-            "agent", "spawn", "--agent", "cmd", "--place", "stack", "--json", "--", "sleep", "60",
-        ]),
-        "agent spawn stack",
-    );
-    let p_spawn_stack = spawn_stack["paneId"].as_str().unwrap().to_string();
-    f.assert_in_anchor_dir(&p_spawn_stack, "agent spawn --place stack");
-    f.env.tmux(&["kill-pane", "-t", &p_spawn_stack]);
-
-    // 3. `pane split` from non-focused anchor pane.
+    // 1. `pane split` from non-focused anchor pane.
     let split = assert_ok_json(
         &f.cli_from_anchor(&["pane", "split", "-h", "--json"]),
         "pane split",
@@ -164,7 +142,7 @@ fn non_focused_anchor_pane_sets_start_dir_for_every_open_caller() {
     f.assert_in_anchor_dir(&p_split, "pane split");
     f.env.tmux(&["kill-pane", "-t", &p_split]);
 
-    // 4. `pane run` (no `--cwd`) from non-focused anchor pane.
+    // 2. `pane run` (no `--cwd`) from non-focused anchor pane.
     let run = assert_ok_json(
         &f.cli_from_anchor(&[
             "pane",
@@ -181,7 +159,7 @@ fn non_focused_anchor_pane_sets_start_dir_for_every_open_caller() {
     f.assert_in_anchor_dir(&p_run, "pane run");
     f.env.tmux(&["kill-pane", "-t", &p_run]);
 
-    // 5. `tab create` from non-focused anchor pane.
+    // 3. `tab create` from non-focused anchor pane.
     let tab = assert_ok_json(
         &f.cli_from_anchor(&["tab", "create", "from-anchor", "--json"]),
         "tab create",
@@ -196,7 +174,7 @@ fn non_focused_anchor_pane_sets_start_dir_for_every_open_caller() {
     // Re-focus window 0 (tab create without -d may have focused the new tab).
     f.env.tmux(&["select-window", "-t", "work:0"]);
 
-    // 6. `pane float --detach` from non-focused anchor pane.
+    // 4. `pane float --detach` from non-focused anchor pane.
     let float = assert_ok_json(
         &f.cli_from_anchor(&["pane", "float", "--detach", "--json", "--", "sleep", "60"]),
         "pane float",
@@ -205,7 +183,7 @@ fn non_focused_anchor_pane_sets_start_dir_for_every_open_caller() {
     f.assert_in_anchor_dir(&p_float, "pane float");
     f.env.tmux(&["kill-pane", "-t", &p_float]);
 
-    // 7. `stack new <anchor>` script directly against the non-focused anchor.
+    // 5. `stack new <anchor>` script directly against the non-focused anchor.
     let before_panes: std::collections::BTreeSet<String> = f
         .env
         .tmux(&["list-panes", "-t", &f.anchor_win, "-F", "#{pane_id}"])
@@ -240,7 +218,7 @@ fn non_focused_anchor_pane_sets_start_dir_for_every_open_caller() {
     f.assert_in_anchor_dir(stacked, "stack new");
     f.env.tmux(&["kill-pane", "-t", stacked]);
 
-    // 8. `pane group add` from non-focused anchor pane (last, since it parks
+    // 6. `pane group add` from non-focused anchor pane (last, since it parks
     //    `anchor_pane` in the stash and swaps the new member into its slot).
     assert_ok_json(
         &f.cli_from_anchor(&["pane", "group", "add", &f.anchor_pane, "--json"]),

@@ -101,7 +101,6 @@ If you open tmuxy again after that, your floats show up as tabs, because the opt
 Before you uninstall, take back what you asked tmuxy to add elsewhere:
 
 ```bash
-tmuxy agent uninstall     # the hooks in Claude Code, Codex and others
 tmuxy server uninstall    # the background service, if you installed it
 ```
 

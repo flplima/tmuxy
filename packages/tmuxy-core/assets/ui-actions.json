@@ -139,12 +139,6 @@
       "key": "pane x"
     },
     {
-      "id": "core.pane.revive",
-      "title": "Revive Agent Session",
-      "scope": "pane",
-      "menu": "pane-revive"
-    },
-    {
       "id": "core.preview.call",
       "title": "Call Page Method",
       "scope": "pane",

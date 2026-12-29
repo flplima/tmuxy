@@ -19,7 +19,7 @@ Rex's own docs: [superlogical.com/rex/docs](https://www.superlogical.com/rex/doc
 | program status (OSC 7501)            | pane state, from the same protocol      |
 | `rex` CLI                            | `tmuxy` CLI                             |
 | `init.lua` and `rex.bind`            | `tmuxy.conf` and tmux `bind` lines      |
-| agent skill (`rex skill setup`)      | `tmuxy agent install` and `tmuxy skill` |
+| agent skill (`rex skill setup`)      | `tmuxy skill`                           |
 
 Both understand OSC 7501, the status protocol. A program that reports it shows up in either tool.
 

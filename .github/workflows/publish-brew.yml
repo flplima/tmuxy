@@ -346,7 +346,7 @@ jobs:
           [ "$VERSION_LINE" = "$EXPECTED" ] || {
             echo "brew installed '$VERSION_LINE', tag says '$EXPECTED'"; exit 1; }
           test ! -f "$HOME/Library/Application Support/tmuxy/launcher"
-          tmuxy agent status
+          tmuxy config paths >/dev/null
           tmuxy session snapshots
 
       - name: The installed build serves its page

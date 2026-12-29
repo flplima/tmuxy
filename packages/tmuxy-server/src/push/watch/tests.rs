@@ -15,7 +15,7 @@ fn rows_reporting(states: &[(&str, &str, &str)], notify: &str) -> Vec<PaneRow> {
         &states
             .iter()
             .map(|(pane, state, status)| {
-                format!("{pane}\twork\t{notify}\t{state}\t2.1.314\t@1\t\t\t\t100\t{status}\tmain")
+                format!("{pane}\twork\t{notify}\t{state}\t2.1.314\t@1\t\t\t\t100\t{status}\t\tmain")
             })
             .collect::<Vec<_>>()
             .join("\n"),
@@ -61,17 +61,19 @@ fn a_pane_coming_to_need_the_user_is_one_notice() {
         .is_empty());
 }
 
+/// A report body (`@tmuxy-pane-status`) in which `claude` asks `text`.
+fn question(text: &str) -> String {
+    use base64::Engine;
+    let msg = base64::engine::general_purpose::STANDARD.encode(text);
+    format!("state=blocked:kind=question:app=claude:msg={msg}")
+}
+
 /// A notification says what the pane said behind its state, above where it
-/// is: the question an agent's hook wrote, cut to a banner's length. Text an
+/// is: the question the program reported, cut to a banner's length. Text an
 /// earlier state left behind is not this state's, and is not said.
 #[test]
 fn a_notice_says_the_question_the_pane_waits_on() {
-    let asked = tmuxy_core::control_mode::blocked_status(
-        "question",
-        "claude",
-        "Which framework should the dashboard use?",
-    )
-    .unwrap();
+    let asked = question("Which framework should the dashboard use?");
     let mut watch = Watch::default();
     watch.update(&rows(&[("%1", "working")], "on"), "");
     let notices = watch.update(
@@ -85,18 +87,17 @@ fn a_notice_says_the_question_the_pane_waits_on() {
         "Which framework should the dashboard use?\ndevbox · work · main (%1)"
     );
 
-    let long = tmuxy_core::control_mode::blocked_status("question", "claude", &"why ".repeat(100))
-        .unwrap();
+    let long = question(&"why ".repeat(100));
     watch.update(&rows(&[("%1", "working")], "on"), "");
     let notices = watch.update(&rows_reporting(&[("%1", "needs-input", &long)], "on"), "");
     let said = notices[0].body.lines().next().unwrap();
     assert_eq!(said.chars().count(), 240);
     assert!(said.ends_with("why\u{2026}"), "{said}");
 
-    // An agent's hook that ran in a shell names the agent, not the shell.
+    // A program that reported from a shell names itself, not the shell.
     let in_a_shell = |state: &str, status: &str| {
         parse_rows(&format!(
-            "%1\twork\ton\t{state}\tbash\t@1\t\t\t\t100\t{status}\tmain"
+            "%1\twork\ton\t{state}\tbash\t@1\t\t\t\t100\t{status}\t\tmain"
         ))
     };
     watch.update(&in_a_shell("working", ""), "");

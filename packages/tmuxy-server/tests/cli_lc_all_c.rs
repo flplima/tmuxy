@@ -60,7 +60,7 @@ fn tab_and_pane_list_stay_valid_json_without_stash_under_lc_all_c() {
 }
 
 #[test]
-fn capture_run_agent_wait_and_info_succeed_under_lc_all_c() {
+fn capture_run_state_and_info_succeed_under_lc_all_c() {
     let env = CliEnv::with_server("lc-ops");
     let pane = env.initial_pane();
     env.tmux(&["set-option", "-p", "-t", &pane, "@tmuxy-pane-state", "idle"]);
@@ -101,15 +101,12 @@ fn capture_run_agent_wait_and_info_succeed_under_lc_all_c() {
     );
     assert_eq!(run_json["status"], 0, "{run_json}");
 
-    let waited = assert_ok_json(
-        &env.cli_with_env(
-            &["agent", "wait", &pane, "--now", "--json"],
-            NON_UTF8_LOCALE,
-        ),
-        "agent wait --now --json under LC_ALL=C",
+    let listed = assert_valid_json(
+        &env.cli_with_env(&["pane", "list", "--json"], NON_UTF8_LOCALE),
+        "pane list --json under LC_ALL=C",
     );
-    assert_eq!(waited["panes"][0]["paneId"], pane, "{waited}");
-    assert_eq!(waited["panes"][0]["state"], "idle", "{waited}");
+    assert_eq!(listed[0]["id"], pane, "{listed}");
+    assert_eq!(listed[0]["state"], "idle", "{listed}");
 }
 
 #[test]

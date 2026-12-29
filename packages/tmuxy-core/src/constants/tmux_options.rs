@@ -129,8 +129,8 @@ pub const SEND_HELD: &str = "@tmuxy-send-held";
 /// option per send: `@tmuxy-send-queued-<id>`, base64 of who and what.
 pub const SEND_QUEUED: &str = "@tmuxy-send-queued";
 /// The agent inbox bridge, a spike (docs/AGENT-INBOX.md): global, `on`
-/// lets the agent hook record a session's inbox and `pane send --inbox`
-/// post to it. Off unless set.
+/// lets `pane send --inbox` post to the inbox an agent's own hook recorded.
+/// Off unless set.
 pub const SEND_INBOX: &str = "@tmuxy-send-inbox";
 /// The path of the inbox socket of the agent session in a pane, recorded
 /// by its SessionStart hook while [`SEND_INBOX`] is on. The path only,
@@ -142,26 +142,9 @@ pub const AGENT_INBOX: &str = "@tmuxy-agent-inbox";
 /// shell scripts' `_contract`).
 pub const PANE_LABEL: &str = "@tmuxy-label";
 
-/// Pane-scoped: the pane `tmuxy agent spawn` was run from, on the pane
-/// it made.
-pub const SPAWNED_BY: &str = "@tmuxy-spawned-by";
-
-/// Pane-scoped: the agent `tmuxy agent spawn` started in the pane
-/// (`claude`, `codex`, `gemini`, or a `cmd`'s program).
-pub const AGENT: &str = "@tmuxy-agent";
-
 /// Pane-scoped: when the pane's report was written (Unix seconds),
 /// by `tmuxy pane report`. The report counts only while this is set.
 pub const REPORT_AT: &str = "@tmuxy-report-at";
-
-/// Pane-scoped: the agent session the pane runs, `<agent>:<uuid>`, from
-/// its hooks; `tmuxy agent revive` resumes it. Never a command line.
-pub const AGENT_SESSION: &str = "@tmuxy-agent-session";
-
-/// Pane-scoped: `ok` when `tmuxy agent revive --check` last said the pane
-/// can be revived, written by the `agent-revive --mark` script for the
-/// pane menu to read. A display hint only: revive checks again when run.
-pub const REVIVABLE: &str = "@tmuxy-revivable";
 
 /// Pane-scoped: the state the screen rules last wrote on a pane whose
 /// agent has no hooks (`host::socket_watch::agent_rules`). They change

@@ -51,6 +51,7 @@ host -> plugins
 host -> preview
 host -> process
 host -> profiles
+host -> program
 host -> servers
 host -> session
 host -> session_snapshot

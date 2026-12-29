@@ -16,7 +16,7 @@ cmd_pane() {
 
   case "$sub" in
     report)
-      # A pane's report for whoever started it (docs/SUB-AGENTS.md). Writing
+      # A pane's report for whoever started it (docs/PANE-REPORT.md). Writing
       # is the caller's own pane only, as for restore-cmd; `-t` reads one.
       local target="" text=() own
       while [ $# -gt 0 ]; do

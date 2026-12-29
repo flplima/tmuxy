@@ -9,12 +9,6 @@ SELF="$0"
 if [ -L "$SELF" ]; then
   SELF="$(readlink -f "$SELF")"
 fi
-# An agent hook runs on every tool call: straight to its script, before any
-# of the set-up below.
-if [ "${1:-}" = agent ] && [ "${2:-}" = hook ]; then
-  shift 2
-  exec "${SELF%/*}/tmuxy/agent-hook" "$@"
-fi
 SCRIPTS_DIR="$(cd "$(dirname -- "$SELF")/tmuxy" && pwd)"
 
 # The binary that mirrors this file into the data dir writes its own version
@@ -85,13 +79,12 @@ unset _args _arg _own _prev _valued
 # once, with the same preference the server has (an attached real session,
 # else the first real one) hands tmux an answer it honours for an unattached
 # client the way it does for a pane's own — and `_run_safe` passes it on to
-# the client it spawns inside run-shell. Never for `tmuxy agent`: an agent
-# hook outside any tmuxy pane must change nothing, not some other pane's state.
+# the client it spawns inside run-shell.
 # The caller's own pane, before that: `pane send` asks the user before typing
 # into any other. `_lib` has already dropped TMUX_PANE when $TMUX names a
 # different server from TMUX_SOCKET.
 export TMUXY_CALLER_PANE="${TMUX_PANE:-}"
-if [ -z "${TMUX_PANE:-}" ] && [ "${1:-}" != agent ]; then
+if [ -z "${TMUX_PANE:-}" ]; then
   _outside_pane="$(_tmux list-panes -a \
     -f '#{&&:#{window_active},#{pane_active}}' \
     -F '#{session_attached}	#{session_name}	#{pane_id}' 2>/dev/null \
@@ -137,7 +130,6 @@ Usage: tmuxy <command> [args...]
 Commands:
   info        Show multiplexer and session status [--json]
   skill       Show AI agent guide and safety rules
-  agent       Show Claude Code / Codex / Antigravity state in tmuxy (install, uninstall, status)
   pane        Manage panes (split, kill, select, resize, group, float)
   tab         Manage tabs (create, kill, select, rename, layout)
   session     Manage sessions (new, rename, kill, switch, connect, save, restore, snapshots, forget)
@@ -445,10 +437,6 @@ CEOF
   skill)
     shift
     cmd_skill "$@"
-    ;;
-  agent)
-    shift
-    cmd_agent "$@"
     ;;
   --version|-V|version)
     if [ "$JSON_OUT" = true ]; then

@@ -126,6 +126,23 @@ fn a_needs_input_the_screen_never_backed_is_left_to_the_hooks() {
     assert_eq!(corrector.correct(&row("error"), true), None);
 }
 
+/// The screen rules read the same agents: a state is corrected here or
+/// changed there, by whether something else declared it, never both.
+#[test]
+fn a_state_belongs_to_the_rules_or_to_whoever_declared_it() {
+    let ruled = PaneRow {
+        rules_state: "working".into(),
+        ..row("working")
+    };
+    assert!(ruled.state_is_the_rules() && !ruled.state_is_declared());
+    let declared = PaneRow {
+        rules_state: "idle".into(),
+        ..row("working")
+    };
+    assert!(declared.state_is_declared() && !declared.state_is_the_rules());
+    assert!(!row("").state_is_declared() && !row("").state_is_the_rules());
+}
+
 #[test]
 fn the_agents_are_known_by_their_process_names() {
     assert!(is_agent("claude") && is_agent("antigravity") && is_agent("2.1.30"));

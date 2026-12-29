@@ -1,7 +1,7 @@
 /**
  * Drives the web app and records it, frame by frame, at twice its size. Runs
  * inside marketing/box.sh, by take.sh: `node film.mjs <scene>`. The agent is
- * Claude Code, so a take waits on its state (`tmuxy agent wait`), never on a
+ * Claude Code, so a take waits on its pane's state (`tmuxy pane list`), never on a
  * guess of how long it thinks.
  */
 import { execFile, spawn } from 'node:child_process';
@@ -161,12 +161,21 @@ async function startClaude(page, flags = '') {
   }
 }
 /**
- * Wait for Claude Code in `pane` to reach one of `states`; with `now`, a pane
+ * Wait for Claude Code in `pane` to reach `state`; with `now`, a pane
  * already there counts. Start the wait before what should lead there.
  */
-const claudeIs = (pane, states, now = false) =>
-  tmuxy('agent', 'wait', pane, '--until', states, ...(now ? ['--now'] : []));
-const finished = (pane) => claudeIs(pane, 'idle,done');
+async function claudeIs(pane, state, now = false) {
+  let counts = now;
+  for (;;) {
+    const { stdout } = await tmuxy('pane', 'list', '--all', '--json');
+    const is = JSON.parse(stdout).find(({ id }) => id === pane)?.state;
+    if (is === undefined) throw new Error(`no pane ${pane}`);
+    if (is === state && counts) return;
+    counts ||= is !== state;
+    await sleep(250);
+  }
+}
+const finished = (pane) => claudeIs(pane, 'idle');
 
 /** Glide the pointer to the middle of `target`, a locator or an [x, y]. */
 async function point(page, target) {

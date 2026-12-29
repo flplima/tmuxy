@@ -1,5 +1,5 @@
 //! The `tmuxy server <verb>` tools that serve nothing: plugins, session
-//! snapshots, coding agents, pane groups, floats, tabs, sends, questions, the config
+//! snapshots, pane groups, floats, tabs, sends, questions, the config
 //! files, trace files and a pane capture as HTML. The CLI scripts call them;
 //! every binary (`tmuxy-server`, the desktop app's `tmuxy server …`, and
 //! `tmuxy-verbs` where neither is installed) runs them through [`Verb`]
@@ -13,7 +13,6 @@
 // what ships, which clippy also builds without `cfg(test)`.
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
 
-mod agents;
 mod ask_cli;
 #[cfg(feature = "native")]
 mod call_cli;
@@ -39,6 +38,7 @@ mod run_cli;
 mod send_cli;
 #[cfg(feature = "native")]
 mod session_cli;
+mod skill_cli;
 #[cfg(feature = "native")]
 mod state_cli;
 #[cfg(feature = "native")]
@@ -63,9 +63,6 @@ pub enum Verb {
     // Hidden: `tmuxy pane group` is the user's way in.
     #[command(hide = true)]
     Group(group_cli::GroupArgs),
-    /// Wire coding agents (Claude Code, Codex, Antigravity) into tmuxy: hooks
-    /// that show their state, and the tmuxy skill. Backs `tmuxy agent`.
-    Agent(agents::AgentArgs),
     /// Install, list, update and remove plugins, and run their actions.
     /// Backs `tmuxy plugin` (docs/PLUGINS.md).
     #[cfg(feature = "native")]
@@ -113,7 +110,7 @@ pub enum Verb {
     #[command(hide = true)]
     SessionConnect(connect_cli::SessionConnectArgs),
     /// Print the agent guide (the tmuxy skill). Backs `tmuxy skill`.
-    Skill(agents::SkillArgs),
+    Skill(skill_cli::SkillArgs),
     /// Run a tmux command that reads, arranges or closes, inside run-shell.
     /// Backs `tmuxy run`.
     #[command(hide = true)]
@@ -192,8 +189,9 @@ where
 fn verb_display_bin(subcommand: &str) -> Option<&'static str> {
     match subcommand {
         "group" => Some("tmuxy pane"),
-        "trace" | "session" | "agent" | "plugin" | "config" | "keymap" | "ui" | "preset"
-        | "skill" => Some("tmuxy"),
+        "trace" | "session" | "plugin" | "config" | "keymap" | "ui" | "preset" | "skill" => {
+            Some("tmuxy")
+        }
         _ => None,
     }
 }
@@ -228,7 +226,6 @@ pub async fn run(verb: Verb) {
         #[cfg(feature = "native")]
         Verb::Session(args) => session_cli::run(args).await,
         Verb::Group(args) => group_cli::run(args),
-        Verb::Agent(args) => agents::run(args),
         #[cfg(feature = "native")]
         Verb::Plugin(args) => plugin_cli::run(args),
         Verb::Config(args) => config_cli::run(args),
@@ -246,7 +243,7 @@ pub async fn run(verb: Verb) {
         Verb::Connect(args) => connect_cli::run(args),
         #[cfg(feature = "native")]
         Verb::SessionConnect(args) => connect_cli::session_connect(args),
-        Verb::Skill(args) => agents::skill(args),
+        Verb::Skill(args) => skill_cli::run(args),
         Verb::Float(args) => float_cli::run(args),
         Verb::Run(args) => run_cli::run(args),
         Verb::NewTab(args) => run_cli::tab_create(args),
@@ -307,7 +304,6 @@ mod tests {
             &["trace", "--health", "--json"],
             &["skill", "--json"],
             &["session", "snapshots", "--json"],
-            &["agent", "status", "--json"],
             &["config", "paths", "--json"],
             &["ui", "show", "--json"],
             &["ui", "hide", "core.x", "--json"],

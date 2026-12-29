@@ -55,7 +55,6 @@ const notToMarked = (f: ReturnType<typeof facts>) => !f.hasMarked || f.isMarked;
 const noPrompts = (f: ReturnType<typeof facts>) => f.noShellPrompts;
 
 export const PANE_ENTRIES: Readonly<Record<string, MenuEntry>> = {
-  'core.pane.revive-items': (scope) => scope.pane.reviveItems ?? [],
   'core.pane.widget-items': (scope) => scope.pane.widgetItems ?? [],
   'core.pane.rename': (scope, item) =>
     Boolean(scope.pane.rename) && forPane('core.pane.rename')(scope, item),
