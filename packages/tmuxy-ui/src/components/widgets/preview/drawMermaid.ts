@@ -119,6 +119,15 @@ function framedMarkup(frameHtml: string): string {
   return decodeBase64Text(data);
 }
 
+/**
+ * `chart` with a zero-width space between every two adjacent dollars, so no
+ * `$$` is left for mermaid to treat as a formula (it writes a formula's line
+ * into the app's own document). One pass over a run of three leaves a pair.
+ */
+export function breakMath(chart: string): string {
+  return chart.replace(/\$(?=\$)/g, '$\u200b');
+}
+
 async function draw(chart: string, theme: PreviewTheme, net: boolean) {
   configure(theme);
   const id = `preview-mermaid-${++renderCounter}`;
@@ -136,7 +145,7 @@ async function draw(chart: string, theme: PreviewTheme, net: boolean) {
   });
   document.body.appendChild(host);
   try {
-    const { svg } = await mermaid.render(id, chart.replace(/\$\$/g, '$​$'), host);
+    const { svg } = await mermaid.render(id, breakMath(chart), host);
     if (!frame()) throw new Error('mermaid did not draw the diagram in its frame');
     return { id, markup: framedMarkup(svg) };
   } finally {
