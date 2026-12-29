@@ -11,6 +11,8 @@
 import type { ClientState, TmuxPane, TmuxWindow } from '../../domain/client';
 import type { PaneId, WindowId } from '../../domain/ids';
 import type { TerminalCell } from '../../domain/wireCells';
+import { findPaneWidget } from '../../domain/paneWidget';
+import { parsePreviewLines } from '../../domain/preview';
 import { stripTabs } from '../../domain/windows';
 import { isWideChar } from '../../components/terminal/terminalShared';
 
@@ -90,9 +92,20 @@ function shownPanes(window: TmuxWindow, panes: readonly TmuxPane[]): TmuxPane[] 
   return zoomed ? [{ ...zoomed, x: 0, y: 0 }] : [];
 }
 
+/**
+ * What a pane shows here. A preview's own lines are the app's cue to draw its
+ * file, which this page cannot, so it names the file.
+ */
+function paneContent(pane: TmuxPane): TmuxPane['content'] {
+  const widget = findPaneWidget(pane.content, pane.paneWidget);
+  if (widget?.name !== 'preview') return pane.content;
+  return [Array.from(`Preview: ${parsePreviewLines(widget.lines).file}`, (c) => ({ c }))];
+}
+
 function paint(grid: Cell[][], pane: TmuxPane, showCursor: boolean): void {
+  const content = paneContent(pane);
   for (let row = 0; row < pane.height; row++) {
-    const line = pane.content[row] ?? [];
+    const line = content[row] ?? [];
     const out = grid[pane.y + row];
     if (!out) continue;
     for (let col = 0, src = 0; col < pane.width && src < line.length; col++, src++) {
@@ -107,7 +120,11 @@ function paint(grid: Cell[][], pane: TmuxPane, showCursor: boolean): void {
       }
     }
   }
-  if (!showCursor || pane.cursorHidden || pane.inMode) return;
+  if (showCursor && content === pane.content) paintCursor(grid, pane);
+}
+
+function paintCursor(grid: Cell[][], pane: TmuxPane): void {
+  if (pane.cursorHidden || pane.inMode) return;
   const cursor = grid[pane.y + pane.cursorY]?.[pane.x + pane.cursorX];
   if (cursor) cursor.inverse = !cursor.inverse;
 }
