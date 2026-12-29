@@ -11,15 +11,13 @@ use crate::{PaneId, WindowId, WindowType};
 
 impl StateAggregator {
     /// The layouts plugins add, as this machine has them now, and the
-    /// commands that arrange every window by them. A window whose layout is
-    /// gone is left as tmux has it: only the module that is no longer there
-    /// could say how to undo it.
+    /// commands that arrange every window by them. A window whose layout went
+    /// with its plugin has it undone by the module read before, which it
+    /// still holds.
     pub fn set_layouts(&mut self, layouts: Layouts) -> Vec<String> {
         self.layouts = layouts;
-        for window in self.windows.values_mut() {
-            window.arrangement = self
-                .layouts
-                .of(window.layout_tag.as_deref(), window.collapsible);
+        for wid in self.windows.keys().cloned().collect::<Vec<_>>() {
+            self.name_arrangement(&wid);
         }
         self.collapsible_layout_commands(None)
     }
