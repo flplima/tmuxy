@@ -53,8 +53,8 @@ interface Standing {
   acked: boolean;
   /** The snapshot as the ops ahead of it leave it: the state it was predicted over. */
   before: TmuxSnapshot;
-  /** The server's state holds the focus move this op asked for. */
-  settled: boolean;
+  /** Focus moves the server's state is past the one this op asked for; negative when it is from before it, or the op moves none. */
+  movesPast: number;
 }
 
 interface Predictor<O extends TmuxOp> {
@@ -69,8 +69,13 @@ interface Predictor<O extends TmuxOp> {
   ): ReconcileVerdict;
 }
 
-const reconcileFocusOf: Predictor<TmuxOp>['reconcile'] = (meta, s, _claimed, ageMs, { settled }) =>
-  reconcileFocus(meta, s.activePaneId, ageMs, s.panes, settled);
+const reconcileFocusOf: Predictor<TmuxOp>['reconcile'] = (
+  meta,
+  s,
+  _claimed,
+  ageMs,
+  { movesPast },
+) => reconcileFocus(meta, s.activePaneId, ageMs, s.panes, movesPast);
 
 /**
  * One predictor per op `OP_TRAITS` says predicts something (its
@@ -96,8 +101,8 @@ const PREDICTORS: { readonly [T in PredictedTag]: Predictor<TmuxOpOf<T>> } = {
   },
   SelectWindow: {
     predict: predictSelectWindow,
-    reconcile: (meta, s, _claimed, ageMs, { settled }) =>
-      reconcileSelectWindow(meta, s.activeWindowId, ageMs, s.windows, settled),
+    reconcile: (meta, s, _claimed, ageMs, { movesPast }) =>
+      reconcileSelectWindow(meta, s.activeWindowId, ageMs, s.windows, movesPast),
   },
   KillPane: {
     predict: predictKillPane,
@@ -167,7 +172,7 @@ export function reconcile(
   return predictor.reconcile(pending.meta, committed, claimed, now - pending.createdAt, {
     acked: pending.status === 'awaiting-confirm',
     before,
-    settled: pending.focusSettlesAt !== null && committed.focusRev >= pending.focusSettlesAt,
+    movesPast: pending.focusSettlesAt === null ? -1 : committed.focusRev - pending.focusSettlesAt,
   });
 }
 
