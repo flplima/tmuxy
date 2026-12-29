@@ -50,7 +50,7 @@ describe('a page previewed while its file changes', () => {
     const source = countingSource();
     let doc = docOf('<p>1');
     let data: string | null = null;
-    const ui = () => <HtmlPreview doc={doc} theme={null} source={source} data={data} />;
+    const ui = () => <HtmlPreview active doc={doc} theme={null} source={source} data={data} />;
     const view = render(ui());
     await settle();
     fireEvent.load(frames()[0]);
@@ -198,6 +198,7 @@ describe('a page previewed while its file changes', () => {
     let doc = docOf('<p>1');
     const ui = () => (
       <HtmlPreview
+        active
         doc={doc}
         theme={null}
         source={source}
@@ -303,7 +304,7 @@ describe('a chord pressed in a page as its file reloads', () => {
   async function open() {
     const source = countingSource();
     let doc = docOf('<p>1');
-    const ui = () => <HtmlPreview doc={doc} theme={null} source={source} data={null} />;
+    const ui = () => <HtmlPreview active doc={doc} theme={null} source={source} data={null} />;
     const pane = document.createElement('div');
     pane.className = 'pane-wrapper';
     pane.tabIndex = -1;

@@ -9,7 +9,7 @@ import {
   groupMemberInTab,
   selectGridSlack,
   selectPaneJumpOrder,
-  selectRightSidebarPane,
+  selectSidebarPane,
   selectVisiblePanes,
   selectZoomedPaneId,
 } from '../../selectors/panesAndSidebars';
@@ -57,7 +57,7 @@ export const layoutActions = {
 
   /**
    * The user picked a pane — clicked it, its header tab, its tree row, a
-   * notification for it. The machine works out how to get there: the dock
+   * notification for it. The machine works out how to get there: a column
    * and a float take the keyboard where they are; a group member out of view
    * is swapped into its group's slot (GroupSwitch; a `select-pane` into the
    * stash would race the swap); a pane in another tab switches to that tab
@@ -68,8 +68,11 @@ export const layoutActions = {
     // A pane drawn by a stand-in is picked through it: the stand-in is the
     // one in a tab, and selecting the source would switch to its hidden window.
     const paneId = mirrorStandInOf(context.panes, event.paneId) ?? event.paneId;
-    if (selectRightSidebarPane(context)?.tmuxId === paneId) {
-      enqueue.raise({ type: 'FOCUS_SIDEBAR', side: 'right' });
+    const column = (['left', 'right'] as const).find(
+      (side) => selectSidebarPane(context, side)?.tmuxId === paneId,
+    );
+    if (column) {
+      enqueue.raise({ type: 'FOCUS_SIDEBAR', side: column });
       return;
     }
     if (context.floatPanes[paneId]) {

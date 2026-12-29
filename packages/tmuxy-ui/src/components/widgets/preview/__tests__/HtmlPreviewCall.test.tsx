@@ -35,6 +35,7 @@ describe('a page that calls its plugin methods', () => {
     const onEmit = vi.fn();
     render(
       <HtmlPreview
+        active
         doc={doc}
         theme={null}
         source={source}

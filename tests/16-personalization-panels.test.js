@@ -279,5 +279,13 @@ describeE2E('Scenario 31e: sidebar panels from ui.toml', {}, (ctx) => {
     await waitUntil(async () => (await shownInColumn(page, 'iframe.preview-frame')).length === 1, {
       what: 'the preview frame drawn inside the left column',
     });
+
+    // A click gives the page the keyboard, and it keeps it past the time a
+    // press alone counts for: the column's pane is the one keys go to.
+    await page.click('iframe.preview-frame');
+    const hasKeyboard = () =>
+      page.evaluate(() => document.activeElement?.matches('iframe.preview-frame') ?? false);
+    await waitUntil(hasKeyboard, { what: 'the panel page to have the keyboard' });
+    expect(await settled(hasKeyboard, { what: 'its keyboard', stableFor: 3000 })).toBe(true);
   });
 });

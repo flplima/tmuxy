@@ -427,3 +427,13 @@
   max-width: 100%;
   height: auto;
 }
+
+.preview-stopped button {
+  margin-left: 1ch;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  cursor: pointer;
+}

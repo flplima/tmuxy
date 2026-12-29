@@ -52,6 +52,7 @@ describe('the preview bridge', () => {
       altKey: false,
       shiftKey: false,
     });
+    expect(read(wrap({ type: 'press' }))).toEqual({ type: 'press' });
     expect(read(wrap({ type: 'open', url: 'https://example.com/' }))).toEqual({
       type: 'open',
       url: 'https://example.com/',
@@ -305,6 +306,34 @@ describe('the preview bridge', () => {
     } finally {
       Element.prototype.closest = closest;
       Object.defineProperty(HTMLAnchorElement.prototype, 'href', hrefGet);
+      stop();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('says the user pressed only for a trusted press, and not for a finger that may be scrolling', async () => {
+    const { posted, stop } = collect();
+    const presses: Array<(e: unknown) => void> = [];
+    const add = vi
+      .spyOn(window, 'addEventListener')
+      .mockImplementation((type: string, fn: unknown) => {
+        if (type === 'pointerdown') presses.push(fn as (e: unknown) => void);
+      });
+    try {
+      runBridge();
+      add.mockRestore();
+      for (const e of [
+        { isTrusted: false, pointerType: 'mouse' },
+        { isTrusted: true, pointerType: 'touch' },
+        { isTrusted: true, pointerType: 'mouse' },
+      ]) {
+        presses[0](e);
+      }
+      await vi.waitFor(() => expect(posted.length).toBeGreaterThan(0));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(posted.map(read).filter(Boolean)).toEqual([{ type: 'press' }]);
+    } finally {
+      add.mockRestore();
       stop();
       vi.unstubAllGlobals();
     }
