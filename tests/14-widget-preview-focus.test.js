@@ -43,10 +43,13 @@ const stopped = (page) =>
     return line ? { text: line.innerText, button: { ...button?.toJSON() } } : null;
   });
 
-/** Split the active pane with the keyboard; resolves with the new pane, once it has a shell. */
-async function splitWithKeys(ctx) {
+/**
+ * Split the active pane with the keyboard; resolves with the new pane, once it
+ * has a shell. `beforeKey` runs between the prefix and the key.
+ */
+async function splitWithKeys(ctx, beforeKey) {
   const from = await activePane(ctx.page);
-  await pressPrefixed(ctx.page, '-');
+  await pressPrefixed(ctx.page, '-', beforeKey);
   await waitForCondition(
     ctx.page,
     async () => (await activePane(ctx.page)) !== from,
@@ -122,16 +125,18 @@ describeE2E('Scenario: a previewed page and the keyboard', {}, (ctx) => {
     await openPreview(ctx, greedy);
     await waitForPage(ctx, 'Greedy');
     // In its own pane it may have the keyboard; once the prefix has gone to the
-    // app it may not, and the binding's key reaches the app.
+    // app it may not. A browser tells of a grab only after it happened, so the
+    // page may read a key until it is closed: the binding's key comes after.
     await clickInPage(ctx, 'field');
     await waitForCondition(page, () => focusInPage(page), 5000, 'the page to have the keyboard');
-    await splitWithKeys(ctx);
     let closed = null;
-    await waitForCondition(
-      page,
-      async () => (closed = await stopped(page)) !== null,
-      5000,
-      'the greedy page to be closed',
+    await splitWithKeys(ctx, () =>
+      waitForCondition(
+        page,
+        async () => (closed = await stopped(page)) !== null,
+        5000,
+        'the greedy page to be closed',
+      ),
     );
     expect(closed.text).toContain('kept taking the keyboard');
     expect(closed.button.height).toBeGreaterThan(0);
