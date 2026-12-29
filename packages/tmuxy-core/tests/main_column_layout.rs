@@ -75,6 +75,12 @@ fn main_and_column(layout: &str) -> Option<(String, usize)> {
     }
 }
 
+/// The window's panes as tmux lists them: the main one, then the column.
+fn order(server: &common::ScratchServer) -> Vec<String> {
+    let listed = server.tmux(&["list-panes", "-t", "work", "-F", "#{pane_id}"]);
+    listed.lines().map(str::to_string).collect()
+}
+
 async fn main_is(server: &common::ScratchServer, what: &str, pane: &str, column: usize) {
     common::wait_until(what, WITHIN, || async {
         let now = seen(server);
@@ -116,6 +122,25 @@ async fn the_pane_in_focus_is_the_main_one_through_a_burst_of_focus_a_resize_and
 
     monitor.ask("select-pane -t %1").await;
     main_is(&server, "the pane focused as the main one", "%1", 3).await;
+
+    // A new pane is the main one, over the last main one and the column as
+    // it was. Then it goes again.
+    let was = order(&server);
+    monitor.ask("split-window -h -t %1").await;
+    main_is(&server, "the new pane as the main one", "%4", 4).await;
+    let mut now = vec!["%4".to_string()];
+    now.extend(was.iter().cloned());
+    for _ in 0..5 {
+        monitor.ask("display-message -p settled").await;
+        assert_eq!(order(&server), now, "the column keeps its order");
+    }
+    monitor.ask("kill-pane -t %4").await;
+    common::wait_until("the new pane gone", WITHIN, || async {
+        order(&server).len() == 4
+    })
+    .await;
+    monitor.ask("select-pane -t %1").await;
+    main_is(&server, "the pane focused as the main one again", "%1", 3).await;
 
     // Each is sent before tmux has answered for the one ahead of it.
     for _ in 0..5 {

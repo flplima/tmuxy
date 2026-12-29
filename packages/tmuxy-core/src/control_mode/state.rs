@@ -425,8 +425,10 @@ use stash_and_helpers::{
     accepted_clipboard_write, normalize_pane_command, StashMember, MAX_STORED_IMAGES_PER_PANE,
 };
 pub use stash_and_helpers::{MAX_CLIPBOARD_BYTES, MAX_PANE_IMAGE_BYTES, MIN_CLIPBOARD_INTERVAL};
+#[cfg(test)]
+use step_and_output::parse_layout_panes;
+use step_and_output::LayoutPane;
 pub use window_state::WindowState;
-use window_state::{parse_layout_panes, LayoutPane};
 
 #[cfg(test)]
 mod test_pane;

@@ -215,6 +215,19 @@ impl StateAggregator {
         (listed.iter().map(|p| p.id.number()).collect(), keyboard)
     }
 
+    /// Free `place` in the window's list for a pane a layout names before
+    /// `list-panes` has listed it: the panes from there on move up one. A
+    /// shape that moves panes is worked out from their places now, and one
+    /// given the last place swapped the panes after it out of their order.
+    pub(super) fn make_place(&mut self, wid: &WindowId, place: u32) {
+        let (listed, _) = self.listed_and_keyboard(wid);
+        for (at, pane) in (0u32..).zip(listed) {
+            if let Some(p) = self.panes.get_mut(&PaneId::from_number(pane)) {
+                p.index = at + u32::from(at >= place);
+            }
+        }
+    }
+
     /// The commands that drop a pane where a client asks
     /// ([`LAYOUT_DROP_VERB`]). None when `verb` is another, or the pane's
     /// window is not arranged or has no such place.

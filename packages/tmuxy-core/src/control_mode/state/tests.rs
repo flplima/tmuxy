@@ -129,35 +129,35 @@ fn a_scrollback_range_from_i64_min_reads_all_history() {
 
 /// The geometry walk over `layout::parse` yields the same panes, in the
 /// same order, as the parser it replaced (output captured from the old
-/// one before it was deleted). Only the body is passed: the call sites
+/// one before it was deleted), each with its place in that order. Only the body is passed: the call sites
 /// strip the checksum first.
 #[test]
 fn layout_panes_match_the_previous_parser() {
     fn dump(layout: &str) -> Vec<(String, u32, u32, u32, u32, u32)> {
         parse_layout_panes(layout)
             .iter()
-            .map(|p| (p.id.to_string(), p.index, p.x, p.y, p.width, p.height))
+            .map(|p| (p.id.to_string(), p.place, p.x, p.y, p.width, p.height))
             .collect()
     }
     let nested = "200x50,0,0{100x50,0,0,1,99x50,101,0[99x25,101,0,2,99x24,101,26{49x24,101,26,3,49x24,151,26,4}]}";
     assert_eq!(
         dump(nested),
         vec![
-            ("%1".to_string(), 1, 0, 0, 100, 50),
-            ("%2".to_string(), 2, 101, 0, 99, 25),
-            ("%3".to_string(), 3, 101, 26, 49, 24),
-            ("%4".to_string(), 4, 151, 26, 49, 24),
+            ("%1".to_string(), 0, 0, 0, 100, 50),
+            ("%2".to_string(), 1, 101, 0, 99, 25),
+            ("%3".to_string(), 2, 101, 26, 49, 24),
+            ("%4".to_string(), 3, 151, 26, 49, 24),
         ]
     );
     assert_eq!(
         dump("80x24,0,0,7"),
-        vec![("%7".to_string(), 7, 0, 0, 80, 24)]
+        vec![("%7".to_string(), 0, 0, 0, 80, 24)]
     );
     assert_eq!(
         dump("80x24,0,0[80x11,0,0,1,80x12,0,12,2]"),
         vec![
-            ("%1".to_string(), 1, 0, 0, 80, 11),
-            ("%2".to_string(), 2, 0, 12, 80, 12),
+            ("%1".to_string(), 0, 0, 0, 80, 11),
+            ("%2".to_string(), 1, 0, 12, 80, 12),
         ]
     );
     assert!(dump("garbage").is_empty());
