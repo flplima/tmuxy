@@ -173,7 +173,7 @@ export const CONFIRM_LINGER_MS = 4000;
 /**
  * How long an in-flight focus op holds its pin when the server reports focus
  * on some THIRD pane (neither our target nor the pane that was active when we
- * predicted). Below this age the server may simply not have processed our
+ * predicted) and its count of moves does not say that move is a newer one. Below this age the server may simply not have processed our
  * command yet (rapid multi-click); past it, the change is a genuine
  * supersession (another client, a nav alias resolving differently) and the
  * server must win — holding longer would freeze the UI on a stale focus.
@@ -188,19 +188,22 @@ export function confirmedVerdict(ageMs: number): ReconcileVerdict {
 /**
  * The verdict for an op that pins a value on `target` (a pane's, a window's or
  * a group's focus, a sidebar's hidden flag); `previous` is the value when the
- * op was predicted, `server` the one the server now reports. `settled` says
- * the server's state is known to hold this op: `previous` is then where
- * someone moved it back to, and is followed at once.
+ * op was predicted, `server` the one the server now reports. `movesPast` is how
+ * many focus moves the server's state is past this op's own, negative when it
+ * is from before it or that is not known. In a state that holds the op,
+ * `previous` is where someone moved the focus back to; any other value there
+ * could still be the move just before the op, and is a newer one a move later.
+ * A newer move is followed at once.
  */
 export function lingerVerdict<Id>(
   target: Id,
   previous: Id | null | undefined,
   server: Id | null,
   ageMs: number,
-  settled = false,
+  movesPast = -1,
 ): ReconcileVerdict {
   if (server === target) return confirmedVerdict(ageMs);
-  if (server === previous && settled) return { _tag: 'matched' };
+  if (movesPast >= (server === previous ? 0 : 1)) return { _tag: 'matched' };
   if (server === previous && ageMs < CONFIRM_LINGER_MS) return { _tag: 'pending' };
   if (ageMs < FOCUS_SUPERSEDE_GRACE_MS) return { _tag: 'pending' };
   return { _tag: 'matched' };

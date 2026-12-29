@@ -51,6 +51,35 @@ describe('a focus this client moved', () => {
     }
   });
 
+  it('is left at once for a third pane a newer move went to, and held where that move may be from before its own', async () => {
+    const third = (active: string, moves: number) =>
+      wireSession({
+        panes: ['%1', '%2', '%3'].map((id) =>
+          wirePane({ tmux_id: pid(id), active: id === active }),
+        ),
+        active_pane_id: pid(active),
+        focus_rev: moves,
+      });
+    for (const burst of [1, 2, 3]) {
+      const fake = fakeTransport();
+      const store = makeTmuxStore();
+      const shown = () => store.getModel().derived.activePaneId;
+      store.reconcile(third('%1', 0));
+      for (let i = 1; i <= burst; i++) {
+        fake.setNextResult({ kind: 'ok', value: undefined });
+        await fake.runtime.runPromise(
+          store.dispatch(TmuxOp.SelectPane({ paneId: pid(PANES[i % 2]) })),
+        );
+      }
+      const last = pid(PANES[burst % 2]);
+      // Someone else's move that tmux made just ahead of the last of its own.
+      store.reconcile(third('%3', burst));
+      expect(shown(), `burst of ${burst}, a move from before it`).toBe(last);
+      store.reconcile(third('%3', burst + 1));
+      expect(shown(), `burst of ${burst}, a newer move`).toBe(pid('%3'));
+    }
+  });
+
   it('is held when a later move is asked for with the first already seen', async () => {
     const fake = fakeTransport();
     const store = makeTmuxStore();
