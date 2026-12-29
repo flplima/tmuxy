@@ -8,6 +8,7 @@ import { NO_SLACK } from '../../../domain/paneSlack';
 import { toTmuxCommand, type TmuxOp } from '../../../domain/commands';
 import { pid, wid } from '../../../test/wire';
 import { STACK_PANES, STACK_TREE } from '../../../test/stackPanes';
+import { STAYS } from '../../../domain/layoutDrag';
 import { stackDrag } from '../../../domain/stackDrag';
 import { layoutDragOf, type LayoutPaneDrag } from '../layoutDrop';
 
@@ -195,6 +196,27 @@ describe('a folded card dragged in its fold area moves, never swaps', () => {
     vi.advanceTimersByTime(SWAP_DWELL_MS);
     send({ type: 'DRAG_END' });
     expect(ops.map(toTmuxCommand)).toEqual(['swap-pane -d -s %5 -t %3']);
+    stop();
+  });
+});
+
+describe('a pane dragged in a layout whose places are beside the pointer', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('swaps with no pane it rests on where a release changes nothing', () => {
+    const panes = [pane('%0', 0, 40), pane('%1', 41, 40)];
+    const layout: LayoutPaneDrag = {
+      rules: { lifts: ({ dragged }) => [dragged], drop: () => STAYS },
+      tree: null,
+      lifted: [pid('%0')],
+    };
+    const { send, updates, ops, stop } = startDrag(panes, false, layout);
+    send({ type: 'DRAG_MOVE', clientX: 700, clientY: 200, shift: false });
+    vi.advanceTimersByTime(SWAP_DWELL_MS * 2);
+    expect(last(updates)).toMatchObject({ layoutDrop: null, targetPaneId: null });
+    send({ type: 'DRAG_END' });
+    expect(ops).toEqual([]);
     stop();
   });
 });

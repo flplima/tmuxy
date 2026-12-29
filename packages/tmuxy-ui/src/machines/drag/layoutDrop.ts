@@ -7,7 +7,7 @@
 
 import type { TmuxPane } from '../../domain/client';
 import type { PaneId } from '../../domain/ids';
-import type { LayoutDrag } from '../../domain/layoutDrag';
+import { STAYS, type LayoutDrag } from '../../domain/layoutDrag';
 import type { PaneTree } from '../../domain/wire';
 import { fractionalCells } from '../../domain/cellGeometry';
 import { cellsOf, paneBox, type GridOffset } from '../../domain/paneGeometry';
@@ -77,17 +77,20 @@ function cellAt(grid: DrawnGrid, x: number, y: number) {
   };
 }
 
-/** The drop with the pointer at `x`, `y` (container px); null where the layout has none. */
+/**
+ * The drop with the pointer at `x`, `y` (container px): `STAYS` where a release
+ * changes nothing, null where the layout has none.
+ */
 export function layoutDropAt(
   drag: LayoutPaneDrag,
   dragged: PaneId,
   grid: DrawnGrid,
   x: number,
   y: number,
-): DrawnDrop | null {
+): DrawnDrop | typeof STAYS | null {
   const scene = { panes: grid.panes, tree: drag.tree, dragged };
   const drop = drag.rules.drop(scene, cellAt(grid, x, y));
-  if (!drop) return null;
+  if (!drop || drop === STAYS) return drop;
   const { along, edge } = drop.line;
   const boxes = grid.panes.filter((p) => along.includes(p.tmuxId)).map(boxIn(grid));
   if (boxes.length === 0) return null;
