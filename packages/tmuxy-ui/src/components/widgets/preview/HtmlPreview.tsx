@@ -71,16 +71,23 @@ function openLink(url: string) {
 /**
  * A chord pressed in the page, replayed to the app as if pressed outside it.
  *
- * Only while the user is in this page: a page that posts keys on its own has
- * no focus to post them from. And then the keyboard moves to the pane, so the
- * next key the user types reaches the app directly — the second key of a
- * prefix binding, say — and the page cannot follow one replayed key with
- * another. The key is dispatched on the pane, where the keyboard now is, so
- * it travels the path a real one does: the window's capture listeners, down
- * to the pane, and back up to the keyboard actor's.
+ * Only while the user is in this page (in any of its frames, `frames`): a
+ * page that posts keys on its own has no focus to post them from. And then the
+ * keyboard moves to the pane, so the next key the user types reaches the app
+ * directly — the second key of a prefix binding, say — and the page cannot
+ * follow one replayed key with another. The key is dispatched on the pane,
+ * where the keyboard now is, so it travels the path a real one does: the
+ * window's capture listeners, down to the pane, and back up to the keyboard
+ * actor's.
  */
-function replayKey(frame: HTMLIFrameElement, key: Extract<BridgeMessage, { type: 'key' }>) {
-  if (document.activeElement !== frame) return;
+function replayKey(
+  frame: HTMLIFrameElement,
+  frames: Iterable<HTMLIFrameElement>,
+  key: Extract<BridgeMessage, { type: 'key' }>,
+) {
+  // The keyboard may be in another frame of this preview than the one the
+  // chord came from: a file that reloads as it is pressed swaps the frame.
+  if (![...frames].includes(document.activeElement as HTMLIFrameElement)) return;
   const pane = frame.closest<HTMLElement>('.pane-wrapper');
   if (!pane) return;
   pane.focus({ preventScroll: true });
@@ -131,8 +138,16 @@ interface StagedPage {
 const LOAD_DEADLINE_MS = 1000;
 
 /**
+ * How long the frame a new page replaced stays mounted, out of sight and
+ * blank: a message it posted as it went (a chord pressed in it) still finds
+ * its frame.
+ */
+const RETIRE_MS = 1000;
+
+/**
  * The frames to draw for `latest`, the new page first: it lies under the page
- * on screen until `onLoad` says it is loaded, or the deadline passes.
+ * on screen until `onLoad` says it is loaded, or the deadline passes. A page
+ * that was on screen is `retired` for a moment after it goes.
  */
 function useFrameHandover(latest: StagedPage | null, frames: Map<string, HTMLIFrameElement>) {
   const [shown, setShown] = useState<StagedPage | null>(null);
@@ -140,6 +155,7 @@ function useFrameHandover(latest: StagedPage | null, frames: Map<string, HTMLIFr
   latestRef.current = latest;
   const shownRef = useRef(shown);
   shownRef.current = shown;
+  const [retired, setRetired] = useState<StagedPage[]>([]);
 
   const show = useCallback(
     (page: StagedPage) => {
@@ -147,6 +163,8 @@ function useFrameHandover(latest: StagedPage | null, frames: Map<string, HTMLIFr
       // The keyboard stays in the page when the frame that had it goes.
       const old = shownRef.current && frames.get(shownRef.current.token);
       if (old && document.activeElement === old) frames.get(page.token)?.focus();
+      const gone = shownRef.current;
+      if (gone) setRetired((held) => [...held, gone]);
       setShown(page);
     },
     [frames],
@@ -162,8 +180,14 @@ function useFrameHandover(latest: StagedPage | null, frames: Map<string, HTMLIFr
     return () => clearTimeout(timer);
   }, [latest, show]);
 
+  useEffect(() => {
+    if (retired.length === 0) return;
+    const timer = setTimeout(() => setRetired([]), RETIRE_MS);
+    return () => clearTimeout(timer);
+  }, [retired]);
+
   const pages = latest && shown && shown !== latest ? [latest, shown] : latest ? [latest] : [];
-  return { pages, onLoad };
+  return { pages, retired: retired.filter((r) => !pages.includes(r)), onLoad };
 }
 
 /** `fn`, run only while a budget of `rate` (a burst, then so many a second) has one left. */
@@ -216,7 +240,7 @@ function useBridgeMessages(
           openLink(message.url);
           return;
         case 'key':
-          replayKey(frame, message);
+          replayKey(frame, framesRef.current.values(), message);
           return;
         case 'emit':
           emits(message.json);
@@ -285,6 +309,39 @@ function useViewPosting(
   return { postView, onKeepRef };
 }
 
+/** One staged page's frame; a `retired` one is blank, and only there to be heard. */
+function PageFrame({
+  staged,
+  retired,
+  framesRef,
+  title,
+  onLoad,
+}: {
+  staged: StagedPage;
+  retired: boolean;
+  framesRef: RefObject<Map<string, HTMLIFrameElement>>;
+  title: string;
+  onLoad: () => void;
+}) {
+  return (
+    <iframe
+      ref={(frame) => {
+        if (frame) framesRef.current.set(staged.token, frame);
+        else framesRef.current.delete(staged.token);
+      }}
+      className="preview-frame"
+      data-retired={retired || undefined}
+      aria-hidden={retired || undefined}
+      tabIndex={retired ? -1 : undefined}
+      sandbox="allow-scripts"
+      referrerPolicy="no-referrer"
+      title={title}
+      src={retired ? 'about:blank' : staged.url}
+      onLoad={retired ? undefined : onLoad}
+    />
+  );
+}
+
 export function HtmlPreview({
   doc,
   theme,
@@ -334,7 +391,7 @@ export function HtmlPreview({
     );
     return { url, token: channel.token, dataToken: channel.dataToken, view };
   });
-  const { pages, onLoad } = useFrameHandover(page.value, framesRef.current);
+  const { pages, retired, onLoad } = useFrameHandover(page.value, framesRef.current);
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
 
@@ -358,18 +415,13 @@ export function HtmlPreview({
   if (!page.value) {
     return <WidgetMessage>{page.error ?? 'Loading...'}</WidgetMessage>;
   }
-  return pages.map((staged) => (
-    <iframe
+  return [...pages, ...retired].map((staged) => (
+    <PageFrame
       key={staged.token}
-      ref={(frame) => {
-        if (frame) framesRef.current.set(staged.token, frame);
-        else framesRef.current.delete(staged.token);
-      }}
-      className="preview-frame"
-      sandbox="allow-scripts"
-      referrerPolicy="no-referrer"
+      staged={staged}
+      retired={retired.includes(staged)}
+      framesRef={framesRef}
       title={title || doc.name}
-      src={staged.url}
       onLoad={() => {
         postData(staged);
         postView(staged);

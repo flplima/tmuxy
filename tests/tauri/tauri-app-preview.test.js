@@ -49,7 +49,7 @@ function frameInWindow(driver) {
   return driver.execute(() => {
     const { activePaneId } = window.app.view();
     const pane = document.querySelector(`.pane-wrapper[data-pane-id="${activePaneId}"]`);
-    const frames = pane?.querySelectorAll('iframe.preview-frame') ?? [];
+    const frames = pane?.querySelectorAll('iframe.preview-frame:not([data-retired])') ?? [];
     const r = frames[0]?.getBoundingClientRect();
     return {
       frames: frames.length,

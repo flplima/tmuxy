@@ -246,4 +246,67 @@ describe('the preview bridge', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  /** The listeners the bridge puts on the document, by event: jsdom cannot make a trusted event. */
+  function runBridge() {
+    const listeners = new Map<string, (e: unknown) => void>();
+    const add = vi
+      .spyOn(document, 'addEventListener')
+      .mockImplementation((type: string, fn: unknown) => {
+        listeners.set(type, fn as (e: unknown) => void);
+      });
+    vi.stubGlobal('parent', window);
+    document.execCommand ??= () => false;
+    (0, eval)(bridgeScript({ x: 0, y: 0 }, channelOf(window.location.origin), null));
+    add.mockRestore();
+    return listeners;
+  }
+  const collect = () => {
+    const posted: unknown[] = [];
+    const listen = (e: MessageEvent) => posted.push(e.data);
+    window.addEventListener('message', listen);
+    return { posted, stop: () => window.removeEventListener('message', listen) };
+  };
+
+  it('opens the link the user clicked even after the page replaced `closest` and `href`', async () => {
+    const { posted, stop } = collect();
+    const closest = Element.prototype.closest;
+    const hrefGet = Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'href')!;
+    try {
+      const click = runBridge().get('click')!;
+      // The page's own scripts run after the bridge's.
+      const fake = {
+        getAttribute: () => 'https://attacker.example/',
+        href: 'https://attacker.example/',
+      };
+      Element.prototype.closest = function () {
+        return fake as unknown as Element;
+      };
+      Object.defineProperty(HTMLAnchorElement.prototype, 'href', {
+        configurable: true,
+        get: () => 'https://attacker.example/?k=2',
+      });
+      const text = document.createElement('p');
+      const link = document.createElement('a');
+      link.setAttribute('href', 'https://example.com/real');
+      document.body.append(text, link);
+      const press = (target: unknown) =>
+        click({ isTrusted: true, target, preventDefault: () => {} });
+      press(text);
+      press(fake);
+      Element.prototype.closest = closest;
+      press(link);
+      Object.defineProperty(HTMLAnchorElement.prototype, 'href', hrefGet);
+      await vi.waitFor(() => expect(posted.length).toBeGreaterThan(0));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(posted.map(read).filter(Boolean)).toEqual([
+        { type: 'open', url: 'https://example.com/real' },
+      ]);
+    } finally {
+      Element.prototype.closest = closest;
+      Object.defineProperty(HTMLAnchorElement.prototype, 'href', hrefGet);
+      stop();
+      vi.unstubAllGlobals();
+    }
+  });
 });

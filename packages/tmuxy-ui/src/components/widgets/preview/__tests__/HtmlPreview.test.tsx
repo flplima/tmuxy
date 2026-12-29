@@ -28,7 +28,12 @@ function countingSource(composed: string[] = pagesComposed): PreviewSource {
   };
 }
 
-const frames = () => [...document.querySelectorAll('iframe')];
+const frames = () => [
+  ...document.querySelectorAll<HTMLIFrameElement>('iframe:not([data-retired])'),
+];
+const retiredFrames = () => [
+  ...document.querySelectorAll<HTMLIFrameElement>('iframe[data-retired]'),
+];
 const pages = () => frames().map((f) => f.getAttribute('src')?.split('#')[1]);
 const settle = (ms = 100) => act(() => vi.advanceTimersByTimeAsync(ms));
 
@@ -271,5 +276,89 @@ describe('a page previewed while its file changes', () => {
     expect(onScroll).not.toHaveBeenCalled();
     view.unmount();
     expect(onScroll).toHaveBeenCalledWith({ x: 0, y: 300 });
+  });
+});
+
+/** A chord a page's bridge posts, signed with `token`. */
+const chordMessage = (token: string, from: HTMLIFrameElement) =>
+  new MessageEvent('message', {
+    source: from.contentWindow,
+    data: {
+      tmuxyPreview: { type: 'key', key: 'b', code: 'KeyB', ctrlKey: true, altKey: false },
+      token,
+    },
+  });
+const signingToken = (page: string) => /\{"token":"(\w+)","targetOrigin"/.exec(page)![1];
+
+describe('a chord pressed in a page as its file reloads', () => {
+  beforeEach(() => {
+    pagesComposed.length = 0;
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.replaceChildren();
+  });
+
+  async function open() {
+    const source = countingSource();
+    let doc = docOf('<p>1');
+    const ui = () => <HtmlPreview doc={doc} theme={null} source={source} data={null} />;
+    const pane = document.createElement('div');
+    pane.className = 'pane-wrapper';
+    pane.tabIndex = -1;
+    document.body.append(pane);
+    const view = render(ui(), { container: pane.appendChild(document.createElement('div')) });
+    await settle();
+    fireEvent.load(frames()[0]);
+    await settle();
+    const replayed = vi.fn();
+    pane.addEventListener('keydown', replayed);
+    return {
+      replayed,
+      rewrite: async (text: string) => {
+        doc = docOf(text);
+        view.rerender(ui());
+        await settle();
+      },
+    };
+  }
+
+  it('keeps the frame it swapped out, out of sight, and drops it a second later', async () => {
+    const { rewrite } = await open();
+    await rewrite('<p>2');
+    fireEvent.load(frames()[0]);
+    await settle();
+    expect(pages()).toEqual(['2']);
+    expect(retiredFrames().map((f) => f.getAttribute('src'))).toEqual(['about:blank']);
+    expect(retiredFrames()[0].tabIndex).toBe(-1);
+    await settle(1000);
+    expect(retiredFrames()).toEqual([]);
+    expect(pages()).toEqual(['2']);
+  });
+
+  it('replays it from the frame that went, the keyboard being in the one that came', async () => {
+    const { rewrite, replayed } = await open();
+    frames()[0].focus();
+    await rewrite('<p>2');
+    fireEvent.load(frames()[0]);
+    await settle();
+    expect(document.activeElement).toBe(frames()[0]);
+    const gone = retiredFrames()[0];
+    await act(async () => {
+      window.dispatchEvent(chordMessage(signingToken(pagesComposed[0]), gone));
+    });
+    expect(replayed).toHaveBeenCalledTimes(1);
+    expect(replayed.mock.calls[0][0]).toMatchObject({ key: 'b', ctrlKey: true });
+  });
+
+  it('replays nothing while the keyboard is in no frame of the preview', async () => {
+    const { rewrite, replayed } = await open();
+    await rewrite('<p>2');
+    (document.activeElement as HTMLElement | null)?.blur();
+    await act(async () => {
+      window.dispatchEvent(chordMessage(signingToken(pagesComposed[0]), frames()[1]));
+    });
+    expect(replayed).not.toHaveBeenCalled();
   });
 });
