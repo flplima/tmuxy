@@ -6,6 +6,7 @@ import { headingIds } from '@/scripts/guides.mjs';
 export interface GuidePage {
   path: string;
   title: string;
+  searchTitle?: string;
   description: string;
   body: string;
 }
@@ -13,8 +14,11 @@ export interface GuidePage {
 const muted = { color: 'var(--text-muted, #8a8a8a)' };
 
 /** The title and description a search result or a shared link shows. */
-export function guideMetadata({ path, title, description }: GuidePage): Metadata {
-  const full = path === '/guides' ? 'tmuxy guides: using the tmux GUI' : `${title} - tmuxy guide`;
+export function guideMetadata({ path, title, searchTitle, description }: GuidePage): Metadata {
+  const full =
+    path === '/guides'
+      ? 'tmuxy guides: using the tmux GUI'
+      : `${searchTitle ?? title} - tmuxy guide`;
   return {
     title: full,
     description,

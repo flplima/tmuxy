@@ -4,9 +4,9 @@ import { GoogleAnalytics } from '@next/third-parties/google';
 import './globals.css';
 
 const SITE_URL = 'https://tmuxy.sh';
-const TITLE = 'tmuxy – The missing tmux GUI';
+const TITLE = 'tmuxy: an open source GUI and web UI for tmux';
 const DESCRIPTION =
-  'A GUI for the tmux you already run, in the browser and on macOS and Linux. See which coding agent needs you, use the mouse, and pick a session up from your phone.';
+  'An open source GUI for tmux, in the browser and on macOS and Linux. See which coding agent needs you, use the mouse, and pick a session up from your phone.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -46,7 +46,15 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: ['/og-image.png'],
   },
-  keywords: ['tmux', 'terminal', 'web interface', 'devtools', 'AI agents', 'remote terminal'],
+  keywords: [
+    'tmux',
+    'tmux GUI',
+    'tmux web UI',
+    'terminal',
+    'devtools',
+    'AI agents',
+    'remote terminal',
+  ],
   authors: [{ name: 'tmuxy' }],
   robots: 'index, follow',
 };

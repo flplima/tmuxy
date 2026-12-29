@@ -145,7 +145,7 @@ export function buildLlmsIndex(docs, wiki) {
   return [
     '# tmuxy',
     '',
-    '> A GUI for tmux, in the browser and as a desktop app for macOS and Linux. It drives a real tmux server over control mode, so every pane stays a plain tmux pane.',
+    '> An open source GUI and web UI for tmux, in the browser and as a desktop app for macOS and Linux. It drives a real tmux server over control mode, so every pane stays a plain tmux pane.',
     '',
     `Every doc below in one file: ${SITE}/llms-full.txt. One entry per section, as JSON: ${SITE}/search.json. What changed in each release: ${SITE}/updates.xml. Source: https://github.com/flplima/tmuxy`,
     '',
