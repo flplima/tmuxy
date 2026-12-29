@@ -7,7 +7,7 @@
     "shell": 0
   },
   "complexity": {
-    "typescriptBranchy": 55,
+    "typescriptBranchy": 54,
     "typescriptLong": 58,
     "rustLong": 30
   },

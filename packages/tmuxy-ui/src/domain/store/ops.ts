@@ -12,7 +12,6 @@ import type { GroupId, PaneId, WindowId } from '../ids';
 import type { PredictContext, PredictResult } from './predict';
 import {
   predictKillPane,
-  predictNavigate,
   predictSelectPane,
   predictSplit,
   predictSwap,
@@ -23,6 +22,7 @@ import {
   reconcileSwap,
   reconcileZoomToggle,
 } from './paneOps';
+import { predictNavigate } from './navigate';
 import { predictJoinPane, reconcileJoinPane } from './joinPane';
 import {
   predictGroupSwitch,

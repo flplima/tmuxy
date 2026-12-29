@@ -170,15 +170,16 @@ export function makeTmuxStore(): TmuxStore {
       { defaultShell, paneActivationOrder: activation },
       opId,
     );
+    const moves = !result?.focusStays;
     const pending = makePendingOp({
       id: opId,
       op,
       command,
       patch: result?.patch ?? ((s) => s),
       meta: result?.meta ?? {},
-      focusSettlesAt: focusSettlesAt(model, op),
+      focusSettlesAt: moves ? focusSettlesAt(model, op) : null,
     });
-    commit(addPendingOp(dropSupersededFocusOps(model, op), pending));
+    commit(addPendingOp(moves ? dropSupersededFocusOps(model, op) : model, pending));
     return opId;
   };
 
