@@ -80,11 +80,12 @@ function paneType(selector) {
   return type;
 }
 
-/** The prefix, then `key`, as the user presses them. */
-async function pressPrefixed(page, key) {
+/** The prefix, then `key`, as the user presses them; `beforeKey` runs between the two. */
+async function pressPrefixed(page, key, beforeKey = async () => {}) {
   const prefix = await getPrefixKey(page);
   await page.keyboard.press(prefix.modifier ? `${prefix.modifier}+${prefix.key}` : prefix.key);
   await waitForPrefixActive(page);
+  await beforeKey();
   await page.keyboard.press(key);
   await waitForPrefixConsumed(page);
 }
