@@ -125,7 +125,7 @@ export const AStackOpensTheRowItMovesTo: Story = {
     docs: {
       description: {
         story:
-          'Stacked panes keep only the row holding the focus expanded, so moving the focus swaps which row is open. Both rows are drawn at heights in between on the way, which is the whole point of animating it — the row that opens is where the eye should end up.',
+          'Stacked panes keep only the row holding the focus expanded, so moving the focus swaps which row is open. Both boxes land at once, so no terminal is drawn squeezed: what is in the row that opens slides in from its card and fades in, and the row left slides into its card the same way, over still copies of what was there.',
       },
     },
   },
@@ -134,11 +134,37 @@ export const AStackOpensTheRowItMovesTo: Story = {
     await waitForAnimationsEnabled(getPaneLayout(canvasElement));
 
     const before = paneNodes(canvasElement).map((n) => n.getBoundingClientRect().height);
-    const animated = await geometryTransitions(canvasElement, () => run('select-pane -t %0'));
+    const layout = getPaneLayout(canvasElement);
+    const fadedIn = new Set<string>();
+    const glided: string[] = [];
+    const onAnimation = (e: Event) => {
+      const pane = (e.target as Element).closest<HTMLElement>('.pane-layout-item');
+      if ((e as AnimationEvent).animationName === 'pane-refold-in' && pane?.dataset.paneId) {
+        fadedIn.add(pane.dataset.paneId);
+      }
+    };
+    const onTransition = (e: Event) => {
+      const { propertyName } = e as TransitionEvent;
+      const isPane = (e.target as Element).matches('.pane-layout-item');
+      if (isPane && ['left', 'top', 'width', 'height'].includes(propertyName)) {
+        glided.push(propertyName);
+      }
+    };
+    layout.addEventListener('animationstart', onAnimation);
+    layout.addEventListener('transitionstart', onTransition);
+    run('select-pane -t %0');
+    await waitFor(
+      () => {
+        expect([...fadedIn].sort()).toEqual(['%0', '%1']);
+        expect(layout).not.toHaveClass('pane-layout-refolding');
+        expect(layout.querySelector('[data-leaving-pane]')).toBeNull();
+      },
+      { timeout: 8000 },
+    );
+    layout.removeEventListener('animationstart', onAnimation);
+    layout.removeEventListener('transitionstart', onTransition);
 
-    // A stack opening one row closes another, and they have to share the clock
-    // or the boxes shear apart mid-flight.
-    expect(animated).not.toEqual([]);
+    expect(glided).toEqual([]);
     const after = paneNodes(canvasElement).map((n) => n.getBoundingClientRect().height);
     const moved = after.filter((h, i) => Math.abs(h - before[i]) > 4);
     expect(moved.length).toBeGreaterThan(1);
