@@ -472,7 +472,6 @@ describe('--json on every command', () => {
   test.each([
     [['session', 'snapshots'], 'session snapshots --json'],
     [['session', 'save', 'work'], 'session save --json work'],
-    [['agent', 'status'], 'agent status --json'],
   ])('%j --json asks its verb for JSON', (args, verb) => {
     const { stdout, exitCode } = runCLI([...args, '--json']);
     expect(exitCode).toBe(0);

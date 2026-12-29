@@ -181,8 +181,6 @@ export const ROWS = {
   },
   GroupAdd: { op: TmuxOp.GroupAdd({ pane: { paneId: pid('%1'), width: 80, height: 24 } }) },
   GroupClose: { op: TmuxOp.GroupClose({ paneId: pid('%1') }) },
-  ReviveAgent: { op: TmuxOp.ReviveAgent({ paneId: pid('%1') }) },
-  CheckRevive: { op: TmuxOp.CheckRevive({ paneId: pid('%1') }) },
   GroupSwitch: { op: TmuxOp.GroupSwitch({ clickedPaneId: pid('%1'), visiblePaneId: pid('%2') }) },
   GroupStep: { op: TmuxOp.GroupStep({ direction: 'next', paneId: pid('%1') }) },
   GroupMove: { op: TmuxOp.GroupMove({ paneId: pid('%1'), index: 2 }) },

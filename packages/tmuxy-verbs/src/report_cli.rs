@@ -1,9 +1,8 @@
 //! `tmuxy pane report`: a pane's report, for whoever started it.
 //!
 //! An agent in a pane says what it did with `tmuxy pane report <text>` (or
-//! `-` for stdin); its orchestrator reads it with `tmuxy pane report -t
-//! <pane>`, and `tmuxy agent wait --json` hands it over with the state. It
-//! survives scrollback and a cleared screen, which a capture does not.
+//! `-` for stdin); whoever started it reads it with `tmuxy pane report -t
+//! <pane>`. It survives scrollback and a cleared screen, which a capture does not.
 //!
 //! A report is what the pane said through tmuxy, not proof of anything:
 //! any process of the same user can write the file.

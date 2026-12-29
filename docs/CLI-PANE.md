@@ -187,8 +187,7 @@ Options:
                        the send's id, and `tmuxy pane queue -t <pane>
                        --retract <id>` takes it back (exit 1, nothing sent).
   --wait               Then wait for the agent in the pane to take the keys
-                       up and finish (it needs tmuxy's hooks: tmuxy agent
-                       install). Exits 5 if it has not started working
+                       up and finish, by the pane's state. Exits 5 if it has not started working
                        within --stall-after seconds (stalled), stops at a
                        prompt, reports an error, or another program takes
                        its place.

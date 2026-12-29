@@ -87,7 +87,7 @@ Types keys into a pane, as `tmux send-keys` does. Each argument is literal text 
 | `--timeout <seconds>`  | Give up on an unanswered question after this long                                                       |
 | `--queue`   | Wait in line while the pane is busy, then send. Prints the send's id                                    |
 | `--inbox`   | Post the text to the agent's inbox instead of typing. A spike, off unless `set -g @tmuxy-send-inbox on` |
-| `--wait`    | Then wait for the agent in the pane to take the keys up and finish. Needs `tmuxy agent install`         |
+| `--wait`    | Then wait for the agent in the pane to take the keys up and finish. Goes by the pane's state            |
 | `--for <duration>`     | With `--wait`: how long it may work. Default `30m`                                           |
 | `--stall-after <secs>` | With `--wait`: default `5`                                                                   |
 | `--`                   | Everything after it is keys, even one starting with `-`                                                 |

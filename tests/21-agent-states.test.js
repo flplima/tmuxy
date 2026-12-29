@@ -1,11 +1,12 @@
 /**
  * An agent's approval dialog is read off its screen: Antigravity has no hook
  * for one, and Claude Code and Codex fire none when it is answered — so the
- * server reads the bottom of every agent pane its hooks have marked
- * (tmuxy-core/src/host/socket_watch/agent_screen.rs).
+ * server reads the bottom of every agent pane, whether the agent declares a
+ * state (tmuxy-core/src/host/socket_watch/agent_screen.rs) or says nothing
+ * (agent_rules.rs beside it).
  *
  * The agent is a shell under the name `claude`, which is all the server goes
- * by: it plays the agent's hook (the pane marked working), draws a dialog,
+ * by: the test plays the hook (the pane marked working), and it draws a dialog
  * and waits for the answer the way an agent does, on the keyboard. It uses
  * builtins only, so it stays the pane's foreground command throughout, as an
  * agent does while its tools run.
@@ -62,92 +63,101 @@ describeE2E(
   'Scenario: an agent pane needs the user while its dialog is up, works on once it is answered, and goes idle when the turn is cancelled',
   {},
   (ctx) => {
-    test('a dialog on screen marks the pane needs-input → the answer marks it working → a running turn stays working → a cancelled one goes idle', async () => {
-      const { page } = ctx;
-      await ctx.setupPage();
-      await waitForShellPrompt(page);
-      // Two panes, so each has a header that shows its state.
-      await splitPaneKeyboard(page, 'horizontal');
-      await waitForPaneCount(page, 2);
-      await waitForShellPrompt(page);
-      const paneId = await page.evaluate(() => window.app?.view().activePaneId);
-      const { agent, remove } = fakeAgent();
-      try {
-        // The turn's first hook: the agent is working.
-        declarePaneState(paneId, 'working');
-        await waitForCondition(
-          page,
-          async () => (await headerMark(page, paneId)) === 'working',
-          10000,
-          () => seen(page, paneId, 'the pane to show it is working'),
-        );
+    test.each([
+      ['that declared it is working', true],
+      ['that declares nothing', false],
+    ])(
+      'an agent %s: a dialog on screen marks its pane needs-input → the answer marks it working → a running turn stays working → a cancelled one goes idle',
+      async (_, declares) => {
+        const { page } = ctx;
+        await ctx.setupPage();
+        await waitForShellPrompt(page);
+        // Two panes, so each has a header that shows its state.
+        await splitPaneKeyboard(page, 'horizontal');
+        await waitForPaneCount(page, 2);
+        await waitForShellPrompt(page);
+        const paneId = await page.evaluate(() => window.app?.view().activePaneId);
+        const { agent, remove } = fakeAgent();
+        try {
+          if (declares) {
+            // The turn's first hook: the agent is working.
+            declarePaneState(paneId, 'working');
+            await waitForCondition(
+              page,
+              async () => (await headerMark(page, paneId)) === 'working',
+              10000,
+              () => seen(page, paneId, 'the pane to show it is working'),
+            );
+          }
 
-        // After the dialog, the turn's spinner and its timer tick every
-        // second until a key cancels the turn; then the screen holds still.
-        const dialog = 'Do you want to proceed?\\n> 1. Yes\\n  2. No\\n';
-        const spinner =
-          'i=0; until read -t 1; do i=$((i+1)); printf "\\033[2J\\033[H* Percolating... (%ds)\\n" $i; done';
-        await typeInTerminal(
-          page,
-          `${agent} -c 'printf "\\033[2J\\033[H"; printf "${dialog}"; read; ${spinner}; printf "\\033[2J\\033[HInterrupted\\n"; read -t 120'`,
-          { target: `[data-pane-id="${paneId}"] [role="log"]` },
-        );
-        await pressEnter(page);
-        await waitForCondition(
-          page,
-          async () => (await headerMark(page, paneId)) === 'needs-input',
-          // The screen is read every 1.5 s and tmux reports the option within
-          // about a second: a mark that waits for the 15 s idle heartbeat is late.
-          5000,
-          () => seen(page, paneId, 'the dialog to mark the pane needs-input'),
-        );
+          // After the dialog, the turn's spinner and its timer tick every
+          // second until a key cancels the turn; then the screen holds still.
+          const dialog = 'Do you want to proceed?\\n> 1. Yes\\n  2. No\\n';
+          const spinner =
+            'i=0; until read -t 1; do i=$((i+1)); printf "\\033[2J\\033[H* Percolating... (%ds)\\n" $i; done';
+          await typeInTerminal(
+            page,
+            `${agent} -c 'printf "\\033[2J\\033[H"; printf "${dialog}"; read; ${spinner}; printf "\\033[2J\\033[HInterrupted\\n"; read -t 120'`,
+            { target: `[data-pane-id="${paneId}"] [role="log"]` },
+          );
+          await pressEnter(page);
+          await waitForCondition(
+            page,
+            async () => (await headerMark(page, paneId)) === 'needs-input',
+            // The screen is read every 1.5 s and tmux reports the option within
+            // about a second: a mark that waits for the 15 s idle heartbeat is late.
+            5000,
+            () => seen(page, paneId, 'the dialog to mark the pane needs-input'),
+          );
 
-        // Answered on the keyboard, as the user does: the tool runs, and no
-        // hook says so until it finishes.
-        await pressEnter(page);
-        await waitForCondition(
-          page,
-          async () => (await headerMark(page, paneId)) === 'working',
-          // The screen is read every 1.5 s and tmux reports the option within
-          // about a second: a mark that waits for the 15 s idle heartbeat is late.
-          5000,
-          () => seen(page, paneId, 'the answered dialog to mark the pane working again'),
-        );
+          // Answered on the keyboard, as the user does: the tool runs, and no
+          // hook says so until it finishes.
+          await pressEnter(page);
+          await waitForCondition(
+            page,
+            async () => (await headerMark(page, paneId)) === 'working',
+            // The screen is read every 1.5 s and tmux reports the option within
+            // about a second: a mark that waits for the 15 s idle heartbeat is late.
+            5000,
+            () => seen(page, paneId, 'the answered dialog to mark the pane working again'),
+          );
 
-        // A turn that runs without a hook for longer than the screen takes
-        // to settle (three still reads, 1.5 s apart) stays working: waited
-        // for on the spinner's own timer, not a sleep.
-        const state = () =>
-          ctx.session.runCommand(`show-options -pqv -t ${paneId} @tmuxy-pane-state`).trim();
-        const ticked = async () => {
-          const text = await screenText(page, paneId);
-          return Number(/Percolating\.\.\. \((\d+)s\)/.exec(text)?.[1] ?? 0);
-        };
-        await waitForCondition(
-          page,
-          async () => (await ticked()) >= 8,
-          30000,
-          () => seen(page, paneId, 'the running turn to tick for 8 seconds'),
-        );
-        expect(state()).toBe('working');
-        expect(
-          await settled(() => headerMark(page, paneId), { what: "the running turn's mark" }),
-        ).toBe('working');
+          // A turn that runs without a hook for longer than the screen takes
+          // to settle (three still reads, 1.5 s apart) stays working: waited
+          // for on the spinner's own timer, not a sleep.
+          const state = () =>
+            ctx.session.runCommand(`show-options -pqv -t ${paneId} @tmuxy-pane-state`).trim();
+          const ticked = async () => {
+            const text = await screenText(page, paneId);
+            return Number(/Percolating\.\.\. \((\d+)s\)/.exec(text)?.[1] ?? 0);
+          };
+          await waitForCondition(
+            page,
+            async () => (await ticked()) >= 8,
+            30000,
+            () => seen(page, paneId, 'the running turn to tick for 8 seconds'),
+          );
+          expect(state()).toBe('working');
+          expect(
+            await settled(() => headerMark(page, paneId), { what: "the running turn's mark" }),
+          ).toBe('working');
 
-        // Cancelled (Esc in the real agent), the screen holds still: idle.
-        await pressEnter(page);
-        await waitForCondition(
-          page,
-          async () => state() === 'idle' && (await headerMark(page, paneId)) !== 'working',
-          20000,
-          () => seen(page, paneId, 'the cancelled turn to mark the pane idle'),
-        );
-      } finally {
-        tmuxRunAsOperator(`send-keys -t ${paneId} C-c`);
-        declarePaneState(paneId, 'clear');
-        remove();
-      }
-    }, 120000);
+          // Cancelled (Esc in the real agent), the screen holds still: idle.
+          await pressEnter(page);
+          await waitForCondition(
+            page,
+            async () => state() === 'idle' && (await headerMark(page, paneId)) !== 'working',
+            20000,
+            () => seen(page, paneId, 'the cancelled turn to mark the pane idle'),
+          );
+        } finally {
+          tmuxRunAsOperator(`send-keys -t ${paneId} C-c`);
+          declarePaneState(paneId, 'clear');
+          remove();
+        }
+      },
+      120000,
+    );
   },
 );
 
@@ -230,116 +240,6 @@ describeE2E('Scenario: closing a pane that says it is working asks first', {}, (
     await killPaneKeyboard(page);
     await waitForPaneCount(page, 1);
     expect(await closeQuestion(page)).toBeNull();
-  }, 120000);
-});
-
-/**
- * An orchestrator waits on its agents' states, not their screens: a
- * collapsed row in a stack is one line tall, and its screen says nothing.
- * `tmuxy agent wait` reads `@tmuxy-pane-state`, which the agents' hooks set;
- * here the test sets it as a hook would (`declarePaneState`).
- */
-describeE2E("Scenario: an orchestrator waits on its agents' states", {}, (ctx) => {
-  test('agent wait ends when a labelled pane needs the user, --all waits for every one, and a timeout or an unknown label fails', async () => {
-    const { page } = ctx;
-    await ctx.setupPage();
-    await waitForShellPrompt(page);
-    const first = await page.evaluate(() => window.app?.view().activePaneId);
-    await splitPaneKeyboard(page, 'horizontal');
-    await waitForPaneCount(page, 2);
-    const second = await page.evaluate(() => window.app?.view().activePaneId);
-    const label = (pane, name) =>
-      ctx.session.runAsOperator(`set-option -p -t ${pane} @tmuxy-label ${name}`);
-    label(first, 'child-a');
-    label(second, 'child-b');
-    try {
-      // Working when the wait begins. `--now` counts a pane already in a
-      // wanted state, so the wait's first read and the writes below may
-      // come in either order; that an already-settled pane does not end a
-      // plain wait is the unit tests' (agents/wait_tests.rs).
-      declarePaneState(first, 'working');
-      declarePaneState(second, 'working');
-
-      const any = tmuxyCliAsync([
-        'agent',
-        'wait',
-        'child-a',
-        'child-b',
-        '--now',
-        '--until',
-        'needs-input',
-        '--for',
-        '30s',
-        '--json',
-      ]);
-      declarePaneState(first, 'needs-input');
-      const answered = await any;
-      expect(answered.code).toBe(0);
-      expect(JSON.parse(answered.stdout)).toEqual({
-        ok: true,
-        panes: [{ paneId: first, label: 'child-a', state: 'needs-input', report: null }],
-      });
-
-      const all = tmuxyCliAsync([
-        'agent',
-        'wait',
-        '--all',
-        '--now',
-        '--until',
-        'done,error',
-        first,
-        second,
-        '--for',
-        '30s',
-      ]);
-      declarePaneState(second, 'error');
-      declarePaneState(first, 'unread');
-      const both = await all;
-      expect(both.code).toBe(0);
-      expect(both.stdout.trim().split('\n').sort()).toEqual(
-        [`${first} child-a unread`, `${second} child-b error`].sort(),
-      );
-
-      const late = await tmuxyCliAsync([
-        'agent',
-        'wait',
-        'child-b',
-        '--until',
-        'idle',
-        '--for',
-        '2s',
-      ]);
-      expect(late.code).toBe(1);
-      expect(late.stderr).toContain('timed out');
-      const nobody = await tmuxyCliAsync(['agent', 'wait', 'nobody', '--for', '2s']);
-      expect(nobody.code).toBe(3);
-
-      // A pane that goes away is not a pane that finished: exit 3, unless
-      // the wait was for exactly that.
-      const gone = tmuxyCliAsync(['agent', 'wait', 'child-b', '--for', '30s']);
-      const goneAsked = tmuxyCliAsync([
-        'agent',
-        'wait',
-        'child-b',
-        '--until',
-        'exited',
-        '--for',
-        '30s',
-      ]);
-      tmuxyCli(['pane', 'kill', second]);
-      const ended = await gone;
-      expect(ended.code).toBe(3);
-      expect(ended.stderr).toContain(`${second} went away`);
-      expect((await goneAsked).code).toBe(0);
-    } finally {
-      for (const pane of [first, second]) {
-        try {
-          declarePaneState(pane, 'clear');
-        } catch {
-          // The test closed it.
-        }
-      }
-    }
   }, 120000);
 });
 

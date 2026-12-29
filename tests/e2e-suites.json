@@ -80,7 +80,7 @@
     },
     {
       "name": "agents",
-      "path": "tests/2[1245]-(agent-states|agent-spawn|process-icons|agent-lifecycle|agent-fork)\\.test\\.js"
+      "path": "tests/2[12]-(agent-states|pane-report|process-icons)\\.test\\.js"
     },
     {
       "name": "session-snapshot",

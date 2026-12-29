@@ -1,14 +1,14 @@
 //! `tmuxy pane send --wait`: after the keys go in, wait for the agent in the
 //! pane to take them up and finish. An agent that does not start working
 //! within a few seconds has "stalled" (the keys may have landed in a
-//! half-typed line, or the agent has no hooks to say so); one that stops at
+//! half-typed line, or nothing says what the agent is doing); one that stops at
 //! a prompt is reported, never answered. The wait is pinned to the program
 //! that was in front when the keys went in, so another one started in its
 //! place cannot end it.
 //!
-//! The states are the ones the agents' hooks write (`tmuxy agent install`,
-//! `@tmuxy-pane-state`): a pane with no hooks never says `working`, and a
-//! wait on it stalls. For a command in a shell, `tmuxy pane run --wait` is
+//! The states are the pane's own (`@tmuxy-pane-state`), declared by the
+//! program or read off a coding agent's screen: a pane with neither never
+//! says `working`, and a wait on it stalls. For a command in a shell, `tmuxy pane run --wait` is
 //! the wait.
 
 use std::time::Duration;

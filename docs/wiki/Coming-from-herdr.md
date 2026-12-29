@@ -23,7 +23,7 @@ herdr's own docs: [herdr.dev/tui/docs](https://herdr.dev/tui/docs/), source at [
 | socket API                       | the CLI, `--json`, and the [[MCP]] endpoint           |
 | plugins and marketplace          | [[Plugins]]                                           |
 
-herdr finds agents by watching foreground processes and screens. tmuxy learns a pane's state from hooks you install with `tmuxy agent install`, from programs that report it themselves, or from screen rules for agents without hooks. See [[AI Agents]].
+herdr finds agents by watching foreground processes and screens. tmuxy reads the screens of the agents it knows too, and takes a program's own word first when it reports a state. See [[AI Agents]].
 
 ## Keys: herdr to tmuxy
 
@@ -56,7 +56,6 @@ Both use the mouse a lot. In tmuxy you can drag dividers, drag panes between tab
 
 ## What you give up
 
-- **Agent detection out of the box.** herdr watches every pane. tmuxy wants a hook (`tmuxy agent install`), a program that reports its state, or a screen rule. See [[AI Agents]].
 - **herdr's shape.** Workspaces, its configuration in TOML and its marketplace are herdr's own. tmuxy configures through tmux options and `tmuxy.conf`.
 - **A terminal UI.** Herdr TUI runs inside your terminal. tmuxy is an app or a browser tab.
 - **Windows, and native phone apps.** herdr has both. tmuxy has no Windows build, and reaches a phone through the browser.

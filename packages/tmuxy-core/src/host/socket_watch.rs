@@ -19,11 +19,12 @@ pub const INTERVAL: Duration = Duration::from_millis(1500);
 
 /// Tab-separated, the free-text fields last (a window name may hold a tab).
 pub fn panes_format() -> String {
-    use crate::constants::tmux_options::{PANE_STATUS, PANE_WIDGET};
+    use crate::constants::tmux_options::{PANE_STATUS, PANE_WIDGET, RULES_STATE};
     format!(
         "#{{pane_id}}\t#{{session_name}}\t#{{@tmuxy-notify}}\t#{{@tmuxy-pane-state}}\t\
          #{{pane_current_command}}\t#{{window_id}}\t#{{{PANE_WIDGET}}}\t#{{@tmuxy-ask}}\t\
-         #{{@tmuxy-label}}\t#{{pane_pid}}\t#{{{PANE_STATUS}}}\t#{{window_name}}"
+         #{{@tmuxy-label}}\t#{{pane_pid}}\t#{{{PANE_STATUS}}}\t#{{{RULES_STATE}}}\t\
+         #{{window_name}}"
     )
 }
 
@@ -44,6 +45,8 @@ pub struct PaneRow {
     /// What a report said the state is about (`@tmuxy-pane-status`): empty
     /// when no program and no shell reported it.
     pub status: String,
+    /// The state the screen rules last wrote (`agent_rules`), empty for none.
+    pub rules_state: String,
     pub window: String,
     /// The tab, `@N`.
     pub window_id: String,
@@ -52,6 +55,17 @@ pub struct PaneRow {
 }
 
 impl PaneRow {
+    /// Whether the pane's state is the one the screen rules wrote.
+    pub fn state_is_the_rules(&self) -> bool {
+        !self.state.is_empty() && self.state == self.rules_state
+    }
+
+    /// Whether something declared the pane's state: a program, a hook of
+    /// its own, `tmuxy pane state` or a send.
+    pub fn state_is_declared(&self) -> bool {
+        !self.state.is_empty() && self.state != self.rules_state
+    }
+
     /// Whether a program reported the pane's `unread` as its own `done`
     /// (OSC 7501). Not when the state was set some other way (a send that
     /// skipped its question marks the pane it typed into): nothing finished.
@@ -78,8 +92,8 @@ pub fn parse_rows(listing: &str) -> Vec<PaneRow> {
     listing
         .lines()
         .filter_map(|line| {
-            let f: Vec<&str> = line.splitn(12, '\t').collect();
-            let [pane_id, session, notify, state, command, window_id, widget, ask, label, pid, status, window] =
+            let f: Vec<&str> = line.splitn(13, '\t').collect();
+            let [pane_id, session, notify, state, command, window_id, widget, ask, label, pid, status, rules_state, window] =
                 f[..]
             else {
                 return None;
@@ -94,6 +108,7 @@ pub fn parse_rows(listing: &str) -> Vec<PaneRow> {
                 label: label.to_string(),
                 pid: pid.parse().ok(),
                 status: status.to_string(),
+                rules_state: rules_state.to_string(),
                 window: window.to_string(),
                 window_id: window_id.to_string(),
                 widget: widget.to_string(),
@@ -135,8 +150,8 @@ fn sweep_questions(rows: &[PaneRow]) {
 }
 
 /// Read the panes every [`INTERVAL`] for as long as the future runs,
-/// correcting agent panes from their screens, giving agents without hooks a
-/// state from theirs (`agent_rules`), taking down questions their askers
+/// correcting declared agent states from their screens, giving the other
+/// agents a state from theirs (`agent_rules`), taking down questions their askers
 /// left ([`sweep_questions`]), and publishing each read (a server that
 /// cannot be asked publishes nothing).
 pub async fn run(watch: watch::Sender<Arc<Vec<PaneRow>>>) {
@@ -177,19 +192,21 @@ mod tests {
     fn the_format_has_a_field_for_each_one_a_row_reads() {
         let format = panes_format();
         let fields: Vec<&str> = format.split('\t').collect();
-        assert_eq!(fields.len(), 12);
+        assert_eq!(fields.len(), 13);
         let widget = format!("#{{{}}}", crate::constants::tmux_options::PANE_WIDGET);
         assert_eq!((fields[5], fields[6]), ("#{window_id}", widget.as_str()));
         let status = format!("#{{{}}}", crate::constants::tmux_options::PANE_STATUS);
         assert_eq!(fields[10], status);
+        let rules = format!("#{{{}}}", crate::constants::tmux_options::RULES_STATE);
+        assert_eq!(fields[11], rules);
     }
 
     #[test]
     fn a_pane_list_row_reads_into_its_fields() {
         let rows = parse_rows(
-            "%3\twork\ton\tworking\tclaude\t@1\t\t\t\t4021\t\tmain\n\
-             %4\twork\ton\t\tzsh\t@2\tdiff\t\tbuild\t\t\tside\twith\ttabs\n\
-             %5\twork\toff\tneeds-input\t2.1.30\t@1\t\tMay I?\t\t77\tstate=blocked\tmain\n\
+            "%3\twork\ton\tworking\tclaude\t@1\t\t\t\t4021\t\tidle\tmain\n\
+             %4\twork\ton\t\tzsh\t@2\tdiff\t\tbuild\t\t\t\tside\twith\ttabs\n\
+             %5\twork\toff\tneeds-input\t2.1.30\t@1\t\tMay I?\t\t77\tstate=blocked\t\tmain\n\
              %6\ttoo\tshort\n",
         );
         assert_eq!(rows.len(), 3);
@@ -205,6 +222,7 @@ mod tests {
                 label: String::new(),
                 pid: Some(4021),
                 status: String::new(),
+                rules_state: "idle".into(),
                 window: "main".into(),
                 window_id: "@1".into(),
                 widget: String::new(),

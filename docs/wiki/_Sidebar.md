@@ -43,5 +43,5 @@
 - [[Tips and Tricks]]
 - [[FAQ]]
 - [[Troubleshooting]]
-- [[CLI Reference]] · [[pane|CLI Reference pane]] · [[agent, plugin, server|CLI Reference agent plugin server]]
+- [[CLI Reference]] · [[pane|CLI Reference pane]] · [[plugin, server|CLI Reference plugin server]]
 - [[Contributing]]

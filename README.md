@@ -13,9 +13,6 @@ You need **tmux 3.2 or newer** (3.3+ recommended).
 ```bash
 brew install --cask flplima/tap/tmuxy   # macOS
 brew install flplima/tap/tmuxy          # Linux
-
-# optional: hooks and a skill for Claude Code, Codex and others
-tmuxy agent install
 ```
 
 Other options are on the [Releases page](https://github.com/flplima/tmuxy/releases).

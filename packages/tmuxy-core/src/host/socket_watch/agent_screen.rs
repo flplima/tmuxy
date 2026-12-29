@@ -1,9 +1,11 @@
-//! The screen's word on an agent's pane, for the moments its hooks say
-//! nothing: Antigravity has no hook for a permission prompt at all, and
-//! Claude Code and Codex fire none when the user answers one — the next
-//! hook is the tool finishing, which for a long command is minutes later.
+//! The screen's word on the pane of an agent whose own hooks declare its
+//! state (`tmuxy pane state`, OSC 7501), for the moments they say nothing:
+//! Antigravity has no hook for a permission prompt at all, and Claude Code
+//! and Codex fire none when the user answers one — the next hook is the
+//! tool finishing, which for a long command is minutes later. A pane whose
+//! state the screen rules wrote is theirs ([`super::agent_rules`]).
 //!
-//! So the bottom of every agent pane its hooks have marked is read, and the
+//! So the bottom of every agent pane with a declared state is read, and the
 //! state corrected on two signs. An approval dialog: one on screen is
 //! `needs-input`; one seen to go away again is `working`, the user having
 //! answered it. And a Claude Code turn cancelled with Esc, which fires no
@@ -130,12 +132,12 @@ fn tmux_output(args: &[&str]) -> Option<String> {
 }
 
 impl Corrector {
-    /// Only an agent pane a hook has marked (a non-empty state) is read.
+    /// Only an agent pane with a declared state is read.
     pub(super) fn pass(&mut self, rows: &[PaneRow]) {
         self.retain(rows);
         for row in rows
             .iter()
-            .filter(|row| !row.state.is_empty() && is_agent(&row.command))
+            .filter(|row| row.state_is_declared() && is_agent(&row.command))
         {
             let Some(screen) = tmux_output(&["capture-pane", "-p", "-t", &row.pane_id]) else {
                 continue;

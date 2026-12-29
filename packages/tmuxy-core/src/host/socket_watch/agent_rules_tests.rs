@@ -61,7 +61,7 @@ fn the_rules_write_only_over_their_own_state_or_none() {
         decide("idle", "idle", Some((Idle, Why::Still)), false),
         None
     );
-    // A hook declared it (it is not what the rules last wrote): hands off.
+    // The agent declared it (it is not what the rules last wrote): hands off.
     assert_eq!(
         decide(
             "needs-input",
@@ -79,16 +79,13 @@ fn the_rules_write_only_over_their_own_state_or_none() {
 }
 
 #[test]
-fn only_the_agents_without_hooks_are_read() {
-    for agent in RULE_AGENTS {
-        assert!(is_rule_agent(agent));
-        assert!(
-            !super::super::agent_screen::is_agent(agent),
-            "{agent} has hooks"
-        );
+fn a_coding_agent_is_read_and_no_other_program() {
+    // Claude Code's process is named after its version.
+    for agent in ["2.1.30", "claude", "codex", "agy", "opencode"] {
+        assert!(is_rule_agent(&program::program(None, agent)), "{agent}");
     }
-    for other in ["claude", "codex", "zsh", "bash", "vim"] {
-        assert!(!is_rule_agent(other), "{other}");
+    for other in ["zsh", "bash", "vim", "node"] {
+        assert!(!is_rule_agent(&program::program(None, other)), "{other}");
     }
 }
 

@@ -63,11 +63,7 @@ A label works anywhere a pane id does. A label that names no pane, or more than 
 
 ### Show what your coding agent is doing
 
-```sh
-tmuxy agent install
-```
-
-This adds hooks for Claude Code, Codex and Antigravity. Their rows in the tree then say working, waiting for you, done or failed. See [[AI Agents]].
+Nothing to set up. The rows of Claude Code, Codex, Gemini CLI and others in the tree say working or waiting for you, read off their screens. See [[AI Agents]].
 
 ### Let a script ask you a question
 
@@ -80,11 +76,11 @@ The question shows on every client you have open. The first answer wins and prin
 ### Start an agent and wait for it
 
 ```sh
-tmuxy agent spawn --label review --prompt "Review the last commit"
-tmuxy agent wait review --for 30m
+tmuxy pane run --label review --focus=false -- claude "Review the last commit"
+tmuxy pane send -t review --wait "Now fix what you found" Enter
 ```
 
-The agent gets a pane in your tab and the focus stays with you. `wait` returns when it stops: idle, needs input, error or done.
+The agent gets a pane in your tab and the focus stays with you. `send --wait` returns when it has finished that turn. See [[Sub-agents]].
 
 ## Remote
 

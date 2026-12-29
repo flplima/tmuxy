@@ -55,10 +55,6 @@ fn a_bad_file_is_refused_with_why() {
     assert!(parse("python3", "")
         .unwrap_err()
         .contains("is an interpreter"));
-    assert_eq!(
-        parse("claude", "").unwrap_err(),
-        "claude has hooks, which own its state"
-    );
 }
 
 /// The pattern is the user's and the text is any pane's output: a pattern

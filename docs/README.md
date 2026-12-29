@@ -69,9 +69,8 @@ Every file in this directory. A doc that outgrew the size cap (below) continues 
 | [TMUX-TAGS.md](TMUX-TAGS.md) | The `@tmuxy-*` window/pane tag schema: floats, hidden windows, mirrors, window filtering | Any tag read or written |
 | [TMUX-TAGS-GROUPS.md](TMUX-TAGS-GROUPS.md) | `@tmuxy-group-id`, `@tmuxy-group-pos`, the `__tmuxy_stash` session, `tmuxy_core::groups` | Pane groups and their order |
 | [TMUX-TAGS-LAYOUT.md](TMUX-TAGS-LAYOUT.md) | `@tmuxy-collapsible`, `@tmuxy-layout`, the marked pane | Stacks, layouts |
-| [SUB-AGENTS.md](SUB-AGENTS.md) | Agents that start and wait on other agents in panes: `agent spawn` and `agent wait` | An orchestrator, `@tmuxy-spawned-by`, `@tmuxy-agent` |
-| [SCREEN-RULES.md](SCREEN-RULES.md) | A state for agents without hooks, from their screens, and why it never overwrites a declared one | Agents with no hooks (Gemini CLI, Aider…), the socket watch |
-| [AGENT-SETUP.md](AGENT-SETUP.md) | `tmuxy agent install`: what goes where for each agent, and what `status` says of it | Adding an agent, changing the hooks or the skill, `tmuxy agent status` |
+| [PANE-REPORT.md](PANE-REPORT.md) | `tmuxy pane report`: what a program in a pane says it did, for whoever started it | Handing work to another pane, `@tmuxy-report-at` |
+| [SCREEN-RULES.md](SCREEN-RULES.md) | A state for coding agents that declare none, from their screens, and why it never overwrites a declared one | Coding agents (Claude Code, Codex, Gemini CLI…), the socket watch |
 | [TMUX-SIDEBARS.md](TMUX-SIDEBARS.md) | The two sidebar columns, `tmuxy pane send -t` and `tmuxy pane ask`, all built on the tags | The tree, the dock, cross-pane sends, questions to the person |
 | [TMUX-SIDEBAR-PANELS.md](TMUX-SIDEBAR-PANELS.md) | The panels a sidebar column switches between, and how a hidden panel's program keeps running | `list`, `pane` and `page` panels, the stash |
 | [TMUX-CONFIG.md](TMUX-CONFIG.md) | The dedicated socket, the config chain, session groups, servers and client-side key tables | The socket, the config chain and pins, PANE/TAB modes, remote servers |

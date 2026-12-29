@@ -89,13 +89,13 @@ fn a_state_that_differs_from_the_rules_note_was_declared() {
     let declared = explain(&facts("error", "working", "changed"), "gemini", &none);
     assert_eq!(declared.source, Source::Declared);
     assert_eq!(declared.rule, None);
-    let hooked = Facts {
-        command: "claude".into(),
+    let claude = Facts {
+        command: "2.1.30".into(),
         ..facts("working", "", "")
     };
-    let by_hook = explain(&hooked, "claude", &none);
-    assert_eq!(by_hook.source, Source::Declared);
-    assert_eq!(by_hook.read_by, ReadBy::Hooks);
+    let by_itself = explain(&claude, "claude", &none);
+    assert_eq!(by_itself.source, Source::Declared);
+    assert_eq!(by_itself.read_by, ReadBy::ScreenRules);
     let asking = Facts {
         asking: true,
         ..facts("needs-input", "", "")

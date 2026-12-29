@@ -44,10 +44,6 @@ A tab is named by its `@id`, its index or its name.
 
 `tmuxy skill`: print the AI agent guide and safety rules.
 
-## agent
-
-Set up coding agents, and start, wait for, revive and fork agents in panes. See [[CLI Reference agent plugin server]].
-
 ## pane
 
 Manage panes: split, kill, select, resize, group, float, run, send, capture. It has a page of its own: [[CLI Reference pane]].
@@ -168,7 +164,7 @@ tmuxy connect /tmp/tmux-1000/foo # a socket by full path
 
 ## server
 
-Run the web server, and install it as a service. See [[CLI Reference agent plugin server]].
+Run the web server, and install it as a service. See [[CLI Reference plugin server]].
 
 ## trace
 
@@ -214,7 +210,7 @@ Every key binding, and the file and line it comes from, including your own plugi
 
 ## plugin
 
-Install, list, update and remove plugins, and run their actions. See [[CLI Reference agent plugin server]].
+Install, list, update and remove plugins, and run their actions. See [[CLI Reference plugin server]].
 
 ## gui
 

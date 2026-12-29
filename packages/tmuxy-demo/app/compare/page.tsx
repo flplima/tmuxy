@@ -204,7 +204,7 @@ const ROWS: { label: string; cells: Cell[] }[] = [
     cells: [
       { text: 'Not built in.' },
       {
-        text: 'Hooks from `tmuxy agent install` (Claude Code, Codex, Antigravity), a program reporting OSC 7501, or `tmuxy pane state`.',
+        text: 'It reads the screen of the coding agents it knows. A program can also say it itself, with OSC 7501 or `tmuxy pane state`.',
         src: SRC.tmuxyAgents,
       },
       {
@@ -469,9 +469,8 @@ export default function Compare() {
           <li>Phones work through the browser, and that is experimental. There is no phone app.</li>
           <li>There is no Windows build.</li>
           <li>
-            Agent states need setup: <Code>tmuxy agent install</Code> for Claude Code, Codex and
-            Antigravity, or a program that reports OSC 7501. For agents without hooks, tmuxy reads
-            the screen and can guess wrong.
+            Agent states are read off the screen, so they can be wrong, unless the program reports
+            its own (OSC 7501 or <Code>tmuxy pane state</Code>).
           </li>
           <li>
             A reboot ends your running programs. tmuxy brings back the shape of each session (tabs,
