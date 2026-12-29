@@ -16,6 +16,12 @@
   background: var(--term-background);
 }
 
+/* The page a new one replaced, kept a moment so a key it posted as it went is read. */
+.preview-frame[data-retired] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .preview-error-banner {
   position: absolute;
   inset: 0 0 auto;

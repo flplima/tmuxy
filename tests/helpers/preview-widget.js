@@ -29,7 +29,7 @@ function activePreview(page) {
     const svg = md?.querySelector('.preview-diagram svg');
     const img = md?.querySelector('img');
     const frontMatter = md?.querySelector('.preview-front-matter');
-    const frame = pane?.querySelector('iframe.preview-frame');
+    const frame = pane?.querySelector('iframe.preview-frame:not([data-retired])');
     const box = (el) => {
       const r = el?.getBoundingClientRect();
       return r ? { width: r.width, height: r.height } : null;
@@ -47,7 +47,7 @@ function activePreview(page) {
       frame: frame
         ? { box: box(frame), title: frame.title, scrollY: Number(frame.dataset.scrollY ?? 0) }
         : null,
-      frames: pane?.querySelectorAll('iframe.preview-frame').length ?? 0,
+      frames: pane?.querySelectorAll('iframe.preview-frame:not([data-retired])').length ?? 0,
       widget: !!pane?.querySelector('.preview'),
     };
   });

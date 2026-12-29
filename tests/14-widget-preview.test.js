@@ -279,6 +279,7 @@ describeE2E('Scenario: tmuxy open previews a local file', {}, (ctx) => {
         doc,
         `# Diagrams\n\n${fence(`graph TD\n  A["<img src='${origin}/label.png'> Start"] --> B[End]`)}\n` +
           `${fence(`sequenceDiagram\n  Alice->>Bob: $$x$$ <img src='${origin}/formula.png'> Hello`)}\n` +
+          `${fence(`sequenceDiagram\n  Alice->>Bob: $$$x\\$$$ <img src='${origin}/triple.png'> Again`)}\n` +
           `${fence('gitGraph\n  commit\n  branch feature\n  commit', 'pele')}\n`,
       );
       await openPreview(ctx, doc);
@@ -296,14 +297,15 @@ describeE2E('Scenario: tmuxy open previews a local file', {}, (ctx) => {
               },
             ),
           );
-          return diagrams.length === 3 && diagrams.every((d) => d.width > 0 && d.height > 0);
+          return diagrams.length === 4 && diagrams.every((d) => d.width > 0 && d.height > 0);
         },
         30000,
-        () => `all three diagrams drawn (${JSON.stringify(diagrams)})`,
+        () => `all four diagrams drawn (${JSON.stringify(diagrams)})`,
       );
       expect(diagrams[0].text).toContain('Start');
       expect(diagrams[1].text).toContain('Hello');
-      expect(diagrams[2].text).toContain('feature');
+      expect(diagrams[2].text).toContain('Again');
+      expect(diagrams[3].text).toContain('feature');
       expect(await ctx.page.evaluate(() => window.beaconImages)).toEqual([]);
       expect(hits).toEqual([]);
     } finally {
