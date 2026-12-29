@@ -116,6 +116,63 @@ describeE2E(
       await waitForTerminalText(ctx.page, 'tapped=[no]', 20000, { notOnLineWith: 'echo' });
     }, 120000);
 
+    test('a long question with four answers has every answer on screen, over the terminal’s room, and gives it back', async () => {
+      await ctx.setupPage();
+      await waitForPhoneGrid(ctx.page);
+      const terminalHeight = async () => {
+        const box = await boxOf(ctx.page, '.phone-pty');
+        return box.bottom - box.top;
+      };
+      const before = await terminalHeight();
+      const rows = () => ctx.page.evaluate(() => window.app?.view().askedRows);
+      const rowsBefore = await rows();
+
+      const question =
+        'The tests pass on both systems, the release notes still name the last version and two guides link to a page that moved. What should happen before the release is tagged?';
+      const answers = ['fix both', 'fix the notes', 'tag it now', 'wait for me'];
+      await typeOnVirtualKeyboard(
+        ctx.page,
+        `a=$(${TMUXY_CLI} pane ask "${question}" ${answers.map((a) => `--choice "${a}"`).join(' ')}); echo "long=[$a]"`,
+      );
+      await ctx.page.keyboard.press('Enter');
+
+      /** The answers whose whole button is the topmost thing where it is drawn. */
+      const inView = () =>
+        ctx.page.evaluate(() =>
+          [...document.querySelectorAll('[data-testid="phone-bottom"] [data-ask-choice]')]
+            .filter((b) => {
+              const r = b.getBoundingClientRect();
+              return [r.top + 2, r.bottom - 2].every((y) =>
+                b.contains(document.elementFromPoint(r.left + r.width / 2, y)),
+              );
+            })
+            .map((b) => b.textContent),
+        );
+      const wanted = answers.map((a, i) => `${i + 1}.${a}`);
+      await waitForCondition(
+        ctx.page,
+        async () => (await inView()).join() === wanted.join(),
+        20000,
+        async () => `every answer whole on screen (whole: ${await inView()})`,
+      );
+      await waitForCondition(
+        ctx.page,
+        async () => (await rows()) === rowsBefore,
+        5000,
+        async () => `the rows asked of tmux to stay ${rowsBefore} (now ${await rows()})`,
+      );
+
+      const last = (await seenChoices(ctx.page))[3];
+      await ctx.page.touchscreen.tap(last.x, last.y);
+      await waitForTerminalText(ctx.page, 'long=[wait for me]', 20000, { notOnLineWith: 'echo' });
+      await waitForCondition(
+        ctx.page,
+        async () => Math.abs((await terminalHeight()) - before) <= 1,
+        5000,
+        'the terminal to have its height back',
+      );
+    }, 120000);
+
     // Enter on the phone keyboard answers the question, so with the keyboard
     // over the page the question and both its buttons are still in view.
     test('with the keyboard up, a question and its buttons are on screen above it, and Enter takes the one shown', async () => {
