@@ -112,22 +112,62 @@ fn the_config_carries_what_was_filled_ahead_of_the_users_own() {
 }
 
 #[test]
-fn a_confirmed_fingerprint_trusts_the_host_on_first_use_only() {
+fn a_confirmed_fingerprint_is_checked_against_the_keys_shown_never_taken_on_first_use() {
     let mut trusted = form("box");
     trusted.trust_new_host = true;
     let Ok(trusted) = trusted.checked() else {
         panic!("a form");
     };
-    assert!(trusted
-        .config(Path::new("/tmp/x"), None)
-        .contains("StrictHostKeyChecking accept-new\n"));
-    // A known-hosts file of the setup's own, when one is named.
-    assert!(trusted
-        .config(
-            Path::new("/tmp/x"),
-            Some(Path::new("/state/ssh_known_hosts"))
-        )
-        .contains("  UserKnownHostsFile \"/state/ssh_known_hosts\"\n"));
+    let text = trusted.config(
+        Path::new("/tmp/x"),
+        Some(Path::new("/tmp/tmuxy-ssh-1/win2.known")),
+    );
+    // Whatever key the host shows on connecting must already be in the file
+    // its fingerprint was read from: ssh never adds one on its own.
+    assert!(text.contains("  StrictHostKeyChecking yes\n"));
+    assert!(!text.contains("accept-new"));
+    assert!(text.contains("  UserKnownHostsFile \"/tmp/tmuxy-ssh-1/win2.known\"\n"));
+}
+
+#[test]
+fn the_keys_shown_are_filed_under_the_name_and_port_ssh_looks_them_up_by() {
+    let direct = "hostname box\nport 22\nhashknownhosts no\nuserknownhostsfile /home/me/.ssh/known_hosts /home/me/.ssh/known_hosts2\nproxycommand none\n";
+    let Some(direct) = parse_resolved(direct) else {
+        panic!("ssh -G output resolves");
+    };
+    assert_eq!(direct.key_name(), "box");
+    assert!(!direct.proxied && !direct.hash);
+    assert_eq!(
+        direct.known_hosts[0],
+        PathBuf::from("/home/me/.ssh/known_hosts")
+    );
+
+    let Some(other_port) =
+        parse_resolved("hostname box.lan\nport 2222\nhostkeyalias work\nhashknownhosts yes\n")
+    else {
+        panic!("ssh -G output resolves");
+    };
+    assert_eq!(other_port.key_name(), "[work]:2222");
+    assert!(other_port.hash);
+
+    // ssh-keyscan names the key as it reached the host; the file names it as
+    // ssh will ask for it, and drops the scan's comments.
+    let scan = "# box:2222 SSH-2.0-OpenSSH_9.6\n[box.lan]:2222 ssh-ed25519 AAAAC3Nz\n\n";
+    assert_eq!(
+        pinned_lines(scan, &other_port.key_name()),
+        "[work]:2222 ssh-ed25519 AAAAC3Nz\n"
+    );
+    assert_eq!(pinned_lines("", "box"), "");
+}
+
+#[test]
+fn a_host_behind_a_jump_is_not_offered_for_trust_from_here() {
+    for via in ["proxyjump bastion", "proxycommand ssh -W %h:%p bastion"] {
+        let Some(resolved) = parse_resolved(&format!("hostname box\nport 22\n{via}\n")) else {
+            panic!("ssh -G output resolves");
+        };
+        assert!(resolved.proxied, "{via}");
+    }
 }
 
 #[test]
@@ -149,16 +189,46 @@ fn ssh_unknown_host_is_told_apart_from_a_changed_one_and_a_refusal() {
 
 #[test]
 fn the_fingerprint_shown_is_for_the_key_type_ssh_asked_about() {
-    let listed = "3072 SHA256:rsaHASH box (RSA)\n256 SHA256:edHASH box (ED25519)\n";
+    let key = |line: &str, listed: &str| (line.to_string(), listed.to_string());
+    let listed = [
+        key("box ssh-rsa AAAAB3\n", "3072 SHA256:rsaHASH box (RSA)\n"),
+        key(
+            "box ssh-ed25519 AAAAC3\n",
+            "256 SHA256:edHASH box (ED25519)\n",
+        ),
+    ];
+    // The key kept is the one shown, and no other the scan answered with.
     assert_eq!(
-        pick_fingerprint(listed, "No ED25519 host key is known for box"),
-        Some("ED25519 SHA256:edHASH".to_string())
+        pick_key(&listed, "No ED25519 host key is known for box"),
+        Some(key("box ssh-ed25519 AAAAC3\n", "ED25519 SHA256:edHASH"))
     );
     assert_eq!(
-        pick_fingerprint(listed, ""),
-        Some("RSA SHA256:rsaHASH".to_string())
+        pick_key(&listed, ""),
+        Some(key("box ssh-rsa AAAAB3\n", "RSA SHA256:rsaHASH"))
     );
-    assert_eq!(pick_fingerprint("", ""), None);
+    assert_eq!(pick_key(&[], ""), None);
+}
+
+#[test]
+fn a_trusted_key_is_added_on_a_line_of_its_own() {
+    let dir = std::env::temp_dir().join(format!("tmuxy-known-{}", std::process::id()));
+    let _ = fs::create_dir_all(&dir);
+    let (pin, known) = (dir.join("win2.known"), dir.join("known_hosts"));
+    let Some(mut resolved) = parse_resolved("hostname box\nport 22\n") else {
+        panic!("ssh -G output resolves");
+    };
+    resolved.known_hosts = vec![known.clone()];
+    // The file ends in the middle of a line, as one edited by hand may.
+    let _ = fs::write(&known, "old ssh-rsa AAAAB3");
+    let _ = fs::write(&pin, "box ssh-ed25519 AAAAC3\n");
+    assert_eq!(remember_keys(&pin, &resolved), Ok(()));
+    assert_eq!(remember_keys(&pin, &resolved), Ok(()));
+    let saved = fs::read_to_string(&known).unwrap_or_default();
+    let _ = fs::remove_dir_all(&dir);
+    assert_eq!(
+        saved,
+        "old ssh-rsa AAAAB3\nbox ssh-ed25519 AAAAC3\nbox ssh-ed25519 AAAAC3\n"
+    );
 }
 
 #[test]

@@ -249,6 +249,30 @@ export const AHostWhoseKeyIsNotKnownYet: Story = {
   },
 };
 
+export const AHostWhoseKeyCouldNotBeRead: Story = {
+  args: {
+    attach: fn(() => Promise.resolve<AttachOutcome>({ unknownHost: { fingerprint: null } })),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'When the host key could not be read, there is no fingerprint to check, so the page cannot offer to trust it: it says to accept the key with ssh in a terminal first.',
+      },
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByLabelText('Host'), 'me@box{Enter}');
+    const ask = await canvas.findByRole('alertdialog', { name: 'Trust this host?' });
+    shown(ask);
+    expect(ask).toHaveTextContent('Connect to it once with ssh in a terminal');
+    expect(within(ask).queryByRole('button', { name: 'Trust and connect' })).toBeNull();
+    shown(within(ask).getByRole('button', { name: 'Cancel' }));
+    expect(args.attach).toHaveBeenCalledTimes(1);
+  },
+};
+
 export const NoSessionOnThisMachine: Story = {
   args: { list: () => Promise.resolve([]) },
   play: async ({ canvasElement }) => {

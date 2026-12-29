@@ -81,6 +81,7 @@ async fn go<T: Tmux>(tmux: &T, dirs: &Layout, args: CallArgs) -> Result<Rendered
         (false, Some(name)) => Some(name),
         (false, None) => return Err((EXIT_USAGE, "a method (or --list) is required".into())),
     };
+    preview::refuse_remote().map_err(|e| (EXIT_FAILED, e.to_string()))?;
     let said = ask::pane_read(tmux, &pane, &preview::pane_facts_format())
         .await
         .map_err(|_| (EXIT_TARGET, format!("no such pane: {pane}")))?;

@@ -96,6 +96,7 @@ preview -> control_mode
 preview -> mime
 preview -> paths
 preview -> plugins
+preview -> session
 private_files -> atomic_write
 profiles -> constants
 profiles -> paths

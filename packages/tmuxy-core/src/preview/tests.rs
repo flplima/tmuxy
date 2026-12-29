@@ -383,3 +383,70 @@ fn staged_pages_are_evicted_when_a_preview_clears_or_its_pane_closes() {
     );
     assert!(pages.page(&p3).is_none());
 }
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+
+/// A monitor that answers every read as a pane previewing `document` with
+/// the network on, and counts the reads it was asked.
+fn previewing(document: &Path) -> (MonitorCommandSender, Arc<AtomicUsize>) {
+    let (tx, mut rx) = tokio::sync::mpsc::channel(8);
+    let asked = Arc::new(AtomicUsize::new(0));
+    let seen = Arc::clone(&asked);
+    let answer = format!("preview\n{}\n1\n", document.display());
+    tokio::spawn(async move {
+        while let Some(cmd) = rx.recv().await {
+            if let crate::control_mode::MonitorCommand::RunCommandWithReply { reply, .. } = cmd {
+                seen.fetch_add(1, Ordering::SeqCst);
+                let _ = reply.send(crate::control_mode::CommandReply {
+                    output: answer.clone(),
+                    error: None,
+                });
+            }
+        }
+    });
+    (tx, asked)
+}
+
+#[tokio::test]
+async fn a_pane_over_ssh_never_has_this_machines_file_read_or_staged_for_it() {
+    use crate::session::{scoped, ConnectTarget};
+    let folder = Folder::new("remote");
+    let page = folder.write("page.html", b"<p>local</p>");
+    folder.write("style.css", b"p {}");
+    let pane = PaneId::parse("%3").unwrap();
+    let (tx, asked) = previewing(&page);
+
+    // On this machine's tmux the same pane reads its page: the refusal below
+    // is the remote's, not a broken fixture.
+    assert!(read_preview(&tx, &pane, None).await.is_ok());
+    let before = asked.load(Ordering::SeqCst);
+
+    let remote = Arc::new(std::sync::RwLock::new(Some(ConnectTarget {
+        socket: "tmuxy".to_string(),
+        session: "tmuxy".to_string(),
+        ssh: Some("me@box".to_string()),
+    })));
+    let pages = PreviewPages::default();
+    scoped::with_cell(remote, async {
+        for refused in [
+            read_preview(&tx, &pane, None).await.map(|_| ()),
+            read_preview(&tx, &pane, Some("style.css".to_string()))
+                .await
+                .map(|_| ()),
+            stage_page(&tx, &pages, pane.clone(), "<p>x</p>".to_string()).await,
+            read_preview_data(&tx, &pane).await.map(|_| ()),
+            read_facts(&tx, &pane).await.map(|_| ()),
+        ] {
+            let Err(e) = refused else {
+                panic!("a pane over ssh had a local file read for it");
+            };
+            assert_eq!(e.kind, crate::ErrorKind::Forbidden);
+            assert_eq!(e.error, REMOTE_PREVIEW);
+        }
+    })
+    .await;
+    assert!(pages.page(&pane).is_none());
+    // Refused before tmux was even asked which file.
+    assert_eq!(asked.load(Ordering::SeqCst), before);
+}
