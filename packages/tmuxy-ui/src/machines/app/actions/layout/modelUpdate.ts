@@ -25,7 +25,7 @@ import { withMirrorLabels } from '../../../../domain/paneMirror';
 import { drawPanes } from '../../../../domain/layoutViews';
 import { buildScrollbackState, fetchHistory, reconcilePaneMode } from '../copyMode/scrollback';
 import { pruneAskSelections } from '../ask';
-import { prunePreviewMethods, prunePreviewViews } from '../previewViews';
+import { prunePreviews } from '../previewViews';
 import { readPaneState } from '../../../../domain/paneState';
 import { paneStatesMoved } from '../../../../domain/activity';
 import { TmuxOp } from '../../../../domain/commands';
@@ -252,8 +252,7 @@ export const layoutModelUpdateActions = {
         paneGroups,
         floatPanes,
         askSelections: pruneAskSelections({ ...ctx, panes: transformed.panes }),
-        previewViews: prunePreviewViews({ ...ctx, panes: transformed.panes }),
-        previewMethods: prunePreviewMethods({ ...ctx, panes: transformed.panes }),
+        ...prunePreviews(ctx, transformed.panes),
         pendingClose: stillPending(ctx.pendingClose, transformed.panes),
         copyModeStates: updatedCopyModeStates,
         resize: heldResize,
