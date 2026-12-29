@@ -7,6 +7,42 @@ export const box = (el: Element | null) => {
   return el.getBoundingClientRect();
 };
 
+/**
+ * A touch event carrying `points`, as the browser would dispatch it. Desktop
+ * Safari has no `Touch` or `TouchEvent` constructor, so there it is a plain
+ * event with the three touch lists attached: the app reads only those lists,
+ * the event's target and its time.
+ */
+export function touchEvent(
+  el: Element,
+  type: 'touchstart' | 'touchmove' | 'touchend',
+  points: { id: number; x: number; y: number }[],
+): Event {
+  const native = typeof Touch === 'function' && typeof TouchEvent === 'function';
+  const make = (p: { id: number; x: number; y: number }) =>
+    native
+      ? new Touch({ identifier: p.id, target: el, clientX: p.x, clientY: p.y })
+      : { identifier: p.id, target: el, clientX: p.x, clientY: p.y, pageX: p.x, pageY: p.y };
+  const changed = points.map(make);
+  const touches = type === 'touchend' ? [] : changed;
+  const init = { bubbles: true, cancelable: true };
+  if (native) {
+    return new TouchEvent(type, {
+      ...init,
+      touches: touches as Touch[],
+      changedTouches: changed as Touch[],
+      targetTouches: touches as Touch[],
+    });
+  }
+  const event = new Event(type, init);
+  Object.defineProperties(event, {
+    touches: { value: touches },
+    changedTouches: { value: changed },
+    targetTouches: { value: touches },
+  });
+  return event;
+}
+
 /** One finger on `el`: a touch sequence, as the browser would dispatch it. */
 export function touch(
   el: Element,
@@ -14,17 +50,7 @@ export function touch(
   x: number,
   y: number,
 ) {
-  const point = new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
-  const touches = type === 'touchend' ? [] : [point];
-  el.dispatchEvent(
-    new TouchEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      touches,
-      changedTouches: [point],
-      targetTouches: touches,
-    }),
-  );
+  el.dispatchEvent(touchEvent(el, type, [{ id: 1, x, y }]));
 }
 
 export function tapAt(el: Element, x: number, y: number) {

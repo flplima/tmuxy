@@ -31,8 +31,7 @@
 }
 
 .phone-ask .ask-overlay-prompt {
-  flex: 0 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
   max-height: 38%;
   font-size: 16px;
   line-height: 1.4;

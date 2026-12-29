@@ -66,7 +66,9 @@ export const MarkdownWithMermaid: Story = {
 
     // The text is the page's to select, natively.
     const paragraph = pane('%0')!.querySelector('.preview-markdown p')!;
-    expect(getComputedStyle(paragraph).userSelect).toBe('text');
+    // Safari spells the property with its prefix.
+    const select = getComputedStyle(paragraph);
+    expect(select.userSelect ?? select.webkitUserSelect).toBe('text');
     await user.pointer([
       { keys: '[MouseLeft>]', target: paragraph, offset: 0 },
       { target: paragraph, offset: 4 },
