@@ -24,7 +24,7 @@ export const DragTabRowToReorder: Story = {
     // Tabs `one` (@0) and `two` (@1, active) beside the tree.
     fixture: asFixture(tabReorder),
     start: 'open',
-    transitions: [{ match: /^move-window -b -s @1 -t @0$/, to: 'reordered' }],
+    transitions: [{ match: /^move-window -b -s @1 -t @0 /, to: 'reordered' }],
     // Long enough to see the prediction before tmux's answer lands.
     commandDelayMs: 1500,
   },

@@ -102,7 +102,7 @@ describe('dropIndex', () => {
 describe('reorderOp', () => {
   const moveOf = (...args: Parameters<typeof reorderOp>) => {
     const op = reorderOp(...args);
-    return op && toTmuxCommand(op);
+    return op && toTmuxCommand(op).split(' \\; ')[0];
   };
   const tabs = [win(wid('@0'), 1), win(wid('@1'), 2), win(wid('@2'), 3)];
 

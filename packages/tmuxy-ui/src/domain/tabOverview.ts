@@ -124,8 +124,8 @@ export function dropIndex(
 /**
  * The move that puts `windowId` at strip position `toIndex` (0-based, among
  * the visible tabs, after removing it from its old place): right before the
- * tab that will follow it, or after the last one. `renumber-windows` keeps the
- * strip order equal to the index order; chrome windows (floats, sidebars) are
+ * tab that will follow it, or after the last one. The windows are renumbered
+ * with it (`toTmuxCommand`), so a tab's number is its window's index; chrome windows (floats, sidebars) are
  * never anchors, so they stay where they are.
  */
 export function reorderOp(
