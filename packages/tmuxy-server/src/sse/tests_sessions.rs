@@ -148,6 +148,7 @@ async fn session_with_resizing_monitor(state: &Arc<AppState>, session: &str) {
                         focus_request: None,
                         plugins_rev: None,
                         theme_rev: None,
+                        focus_rev: 0,
                         cell_px: None,
                         seq: 0,
                     });

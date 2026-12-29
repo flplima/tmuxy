@@ -139,6 +139,7 @@ export function preserveSnapshotIdentity(prev: TmuxSnapshot, next: TmuxSnapshot)
     prev.focusRequest === next.focusRequest &&
     prev.pluginsRev === next.pluginsRev &&
     prev.themeRev === next.themeRev &&
+    prev.focusRev === next.focusRev &&
     prev.cellPx === next.cellPx;
 
   if (panesSame && windowsSame && scalarsSame) return prev;

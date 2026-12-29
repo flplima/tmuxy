@@ -242,6 +242,7 @@ fn full_state() -> TmuxState {
         focus_request: Some("left".to_string()),
         plugins_rev: Some("rev".to_string()),
         theme_rev: Some("nord:dark".to_string()),
+        focus_rev: 3,
         cell_px: Some("9x24".to_string()),
         seq: 1,
     }

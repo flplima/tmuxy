@@ -159,13 +159,14 @@ export function reconcileSelectWindow(
   serverActiveWindowId: WindowId | null,
   ageMs: number,
   committedWindows?: ReadonlyArray<TmuxWindow>,
+  settled = false,
 ): ReconcileVerdict {
   const target = meta.targetWindowId as WindowId;
   const previous = meta.previousActiveWindowId as WindowId | null | undefined;
   if (committedWindows && !committedWindows.some((w) => w.id === target)) {
     return { _tag: 'matched' };
   }
-  return lingerVerdict(target, previous, serverActiveWindowId, ageMs);
+  return lingerVerdict(target, previous, serverActiveWindowId, ageMs, settled);
 }
 
 export function predictKillWindow(

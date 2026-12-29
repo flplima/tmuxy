@@ -16,6 +16,7 @@ const session = (overrides: Partial<ClientState>): ClientState => ({
   focusRequest: '',
   pluginsRev: '',
   themeRev: '',
+  focusRev: 0,
   cellPx: '',
   panes: [],
   windows: [],

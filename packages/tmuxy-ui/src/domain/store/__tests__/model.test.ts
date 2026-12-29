@@ -34,6 +34,7 @@ const snapshot = (over: Partial<TmuxSnapshot> = {}): TmuxSnapshot => ({
   focusRequest: '',
   pluginsRev: '',
   themeRev: '',
+  focusRev: 0,
   cellPx: '',
   sessionName: 'tmuxy',
   ...over,
