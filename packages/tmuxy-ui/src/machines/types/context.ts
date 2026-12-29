@@ -75,6 +75,8 @@ export interface AppMachineContext {
   previewViews: Record<PaneId, PreviewView>;
   /** The methods each preview page declares, by pane id; a page with none has no entry. */
   previewMethods: Record<PaneId, readonly PageMethod[]>;
+  /** When each preview that just left the pane list went: it may be on its way into a group. */
+  previewsGone: Record<PaneId, number>;
   targetCols: number;
   targetRows: number;
   /**
