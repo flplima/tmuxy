@@ -12,8 +12,8 @@ use std::io::{BufRead, IsTerminal, Write};
 
 use tmuxy_core::plugins::keys;
 use tmuxy_core::plugins::manifest::{
-    Action, Dependency, Guard, Key, LinkHandler, LinkMatch, Manifest, Method, Opener, Setting,
-    Theme, UiPage, UiRun,
+    escape_hostile, Action, Dependency, Guard, Key, LinkHandler, LinkMatch, Manifest, Method,
+    Opener, Setting, Theme, UiPage, UiRun,
 };
 use tmuxy_core::plugins::registry::on_path;
 use tmuxy_core::plugins::PluginError;
@@ -51,6 +51,17 @@ impl Style {
     }
 }
 
+/// A manifest's text as the gate prints it: control, bidi and invisible
+/// characters written out as `\u{..}`, never sent to the terminal.
+fn esc(text: &str) -> String {
+    escape_hostile(text)
+}
+
+/// An argv on one line, each word escaped.
+fn argv(words: &[String]) -> String {
+    esc(&words.join(" "))
+}
+
 fn describe_action(a: &Action) -> String {
     let mut where_ = a.surface.as_str().to_string();
     if let Some(size) = a.size {
@@ -59,7 +70,12 @@ fn describe_action(a: &Action) -> String {
     if let Some(menu) = a.menu {
         where_.push_str(&format!(", {} menu", menu.as_str()));
     }
-    format!("{} {:?} ({where_}): {}", a.id, a.title, a.command.join(" "))
+    format!(
+        "{} {:?} ({where_}): {}",
+        esc(&a.id),
+        esc(&a.title),
+        argv(&a.command)
+    )
 }
 
 /// The capability table, as text. `color` paints the warnings.
@@ -75,20 +91,24 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
         Some(_) => "Update",
         None => "Install",
     };
-    line(s.bold(&format!("{heading} plugin {} {}", m.name, m.version)));
+    line(s.bold(&format!(
+        "{heading} plugin {} {}",
+        esc(&m.name),
+        esc(&m.version)
+    )));
     if !m.description.is_empty() {
         line(format!(
             "  {}",
-            m.description.lines().next().unwrap_or_default()
+            esc(m.description.lines().next().unwrap_or_default())
         ));
     }
-    line(format!("  from    {}", subject.source));
+    line(format!("  from    {}", esc(subject.source)));
     match subject.sha {
-        Some(sha) => line(format!("  commit  {sha}")),
+        Some(sha) => line(format!("  commit  {}", esc(sha))),
         None => line("  commit  none: a linked directory, used as it is".to_string()),
     }
     if let Some((_, Some(old))) = subject.previous {
-        line(format!("  was     {old}"));
+        line(format!("  was     {}", esc(old)));
     }
     line(String::new());
     line(
@@ -103,8 +123,8 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
         let label = if i == 0 { "cli verbs" } else { "" };
         line(format!(
             "  {label:<10}tmuxy plugin {}: {}",
-            c.verb,
-            c.command.join(" ")
+            esc(&c.verb),
+            argv(&c.command)
         ));
     }
     if !m.requires.is_empty() {
@@ -113,9 +133,9 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
             .iter()
             .map(|r| {
                 if on_path(r) {
-                    r.clone()
+                    esc(r)
                 } else {
-                    s.red(&format!("{r} (not on PATH)"))
+                    s.red(&format!("{} (not on PATH)", esc(r)))
                 }
             })
             .collect();
@@ -128,7 +148,7 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
     for (i, k) in m.keys.iter().enumerate() {
         let label = if i == 0 { "keys" } else { "" };
         let taken = keys::user_binding(k.table, &k.key)
-            .map(|b| s.yellow(&format!(" (yours is kept: {b})")))
+            .map(|b| s.yellow(&format!(" (yours is kept: {})", esc(&b))))
             .unwrap_or_default();
         line(format!("  {label:<10}{}{taken}", describe_key(k)));
     }
@@ -147,7 +167,12 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
     }
     for (i, l) in m.layouts.iter().enumerate() {
         let label = if i == 0 { "layouts" } else { "" };
-        line(format!("  {label:<10}{}: {} ({})", l.id, l.title, l.file));
+        line(format!(
+            "  {label:<10}{}: {} ({})",
+            esc(&l.id),
+            esc(&l.title),
+            esc(&l.file)
+        ));
     }
     if !m.layouts.is_empty() {
         line("            a layout only moves the panes of a tab that asks for it: it can run no command".to_string());
@@ -189,7 +214,7 @@ pub fn render(subject: &Subject<'_>, color: bool) -> String {
     }
     let areas = m.ui_areas();
     if !areas.is_empty() {
-        line(format!("  {:<10}{}", "ui places", areas.join(", ")));
+        line(format!("  {:<10}{}", "ui places", esc(&areas.join(", "))));
     }
     for (i, d) in m.depends.iter().enumerate() {
         let label = if i == 0 { "depends" } else { "" };
@@ -223,50 +248,65 @@ fn describe_link(h: &LinkHandler) -> String {
             hosts, path_regex, ..
         } => format!(
             "{}{} -> {}",
-            hosts.join(", "),
+            esc(&hosts.join(", ")),
             path_regex
                 .as_deref()
-                .map(|r| format!(" path {r}"))
+                .map(|r| format!(" path {}", esc(r)))
                 .unwrap_or_default(),
-            h.action
+            esc(&h.action)
         ),
-        LinkMatch::Text { pattern } => format!("text {pattern} -> {}", h.action),
+        LinkMatch::Text { pattern } => format!("text {} -> {}", esc(pattern), esc(&h.action)),
     }
 }
 
 fn describe_key(k: &Key) -> String {
-    format!("{} {} -> {}", k.table.as_str(), k.key, k.action)
+    format!("{} {} -> {}", k.table.as_str(), esc(&k.key), esc(&k.action))
 }
 
 fn describe_setting(set: &Setting) -> String {
     let secret = if set.secret { ", secret" } else { "" };
-    format!("{} ({}{secret})", set.key, set.kind.describe())
+    format!("{} ({}{secret})", esc(&set.key), set.kind.describe())
 }
 
 fn describe_theme(t: &Theme) -> String {
-    format!("{}: {}", t.id, t.file)
+    format!("{}: {}", esc(&t.id), esc(&t.file))
 }
 
 fn describe_guard(g: &Guard) -> String {
-    format!("{} on {}: {}", g.id, g.on.as_str(), g.command.join(" "))
+    format!("{} on {}: {}", esc(&g.id), g.on.as_str(), argv(&g.command))
 }
 
 /// A `[[methods]]` entry: the page it belongs to, its call and its argv.
 fn describe_method(m: &Method) -> String {
-    format!("{} on {}: {}", m.signature(), m.page, m.command.join(" "))
+    format!(
+        "{} on {}: {}",
+        esc(&m.signature()),
+        esc(&m.page),
+        argv(&m.command)
+    )
 }
 
 /// An `[[openers]]` entry: the file types, the page that shows them and the
 /// argv that reads the file.
 fn describe_opener(o: &Opener) -> String {
     let types: Vec<String> = o.extensions.iter().map(|e| format!(".{e}")).collect();
-    format!("{} on {}: {}", types.join(" "), o.page, o.command.join(" "))
+    format!(
+        "{} on {}: {}",
+        esc(&types.join(" ")),
+        esc(&o.page),
+        argv(&o.command)
+    )
 }
 
 /// An `exec` item or `list` panel: it runs on its interval while an app is
 /// attached, unasked, so the gate shows its argv.
 fn describe_run(run: &UiRun) -> String {
-    format!("{} ({}): {}", run.item, run.from, run.argv.join(" "))
+    format!(
+        "{} ({}): {}",
+        esc(&run.item),
+        esc(&run.from),
+        argv(&run.argv)
+    )
 }
 
 /// A `page` panel: its page, and the file in the plugin's state dir the
@@ -275,15 +315,20 @@ fn describe_page(page: &UiPage) -> String {
     let data = page
         .data
         .as_ref()
-        .map(|data| format!(", data from {data} in its state dir"))
+        .map(|data| format!(", data from {} in its state dir", esc(data)))
         .unwrap_or_default();
-    format!("{} ({}): {}{data}", page.item, page.from, page.page)
+    format!(
+        "{} ({}): {}{data}",
+        esc(&page.item),
+        esc(&page.from),
+        esc(&page.page)
+    )
 }
 
 fn describe_dependency(d: &Dependency) -> String {
     match &d.git_ref {
-        Some(r) => format!("{} from {}@{r}", d.name, d.source),
-        None => format!("{} from {}", d.name, d.source),
+        Some(r) => format!("{} from {}@{}", esc(&d.name), esc(&d.source), esc(r)),
+        None => format!("{} from {}", esc(&d.name), esc(&d.source)),
     }
 }
 
@@ -306,7 +351,7 @@ fn diff_entries<T: PartialEq>(
     }
     for o in old {
         if !new.iter().any(|n| key(n) == key(o)) {
-            changes.push(format!("- {what} {}", key(o)));
+            changes.push(format!("- {what} {}", esc(&key(o))));
         }
     }
 }
@@ -330,7 +375,7 @@ pub fn diff(old: &Manifest, new: &Manifest) -> Vec<String> {
         &old.cli,
         &new.cli,
         |c| format!("tmuxy plugin {}", c.verb),
-        |c| format!("tmuxy plugin {}: {}", c.verb, c.command.join(" ")),
+        |c| format!("tmuxy plugin {}: {}", esc(&c.verb), argv(&c.command)),
     );
     diff_entries(
         &mut changes,
@@ -338,7 +383,7 @@ pub fn diff(old: &Manifest, new: &Manifest) -> Vec<String> {
         &old.requires,
         &new.requires,
         String::clone,
-        String::clone,
+        |r| esc(r),
     );
     diff_entries(
         &mut changes,
@@ -346,7 +391,7 @@ pub fn diff(old: &Manifest, new: &Manifest) -> Vec<String> {
         &old.link_handlers,
         &new.link_handlers,
         |h| h.id.clone(),
-        |h| format!("{}: {}", h.id, describe_link(h)),
+        |h| format!("{}: {}", esc(&h.id), describe_link(h)),
     );
     diff_entries(
         &mut changes,
@@ -391,7 +436,7 @@ pub fn diff(old: &Manifest, new: &Manifest) -> Vec<String> {
     diff_layout(&mut changes, old, new);
     diff_pages(&mut changes, old, new);
     if old.platforms != new.platforms {
-        changes.push(format!("~ platforms {}", platforms(new)));
+        changes.push(format!("~ platforms {}", esc(&platforms(new))));
     }
     changes
 }
@@ -451,7 +496,7 @@ fn diff_layout(changes: &mut Vec<String>, old: &Manifest, new: &Manifest) {
         &old.ui_areas(),
         &new.ui_areas(),
         String::clone,
-        String::clone,
+        |a| esc(a),
     );
 }
 

@@ -1,3 +1,4 @@
+use super::argv::escape_hostile;
 use serde::Serialize;
 
 /// A `[[link_handlers]]` entry: links in pane output that open an action.
@@ -97,7 +98,7 @@ impl SettingType {
             SettingType::String => "string".into(),
             SettingType::Bool => "bool".into(),
             SettingType::Int => "int".into(),
-            SettingType::Enum(values) => format!("one of {}", values.join(", ")),
+            SettingType::Enum(values) => format!("one of {}", escape_hostile(&values.join(", "))),
         }
     }
 

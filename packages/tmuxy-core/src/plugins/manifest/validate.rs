@@ -4,6 +4,7 @@ use serde::Deserialize;
 use toml::Spanned;
 
 use super::super::{is_valid_name, source};
+use super::argv::has_hostile;
 use super::report::Report;
 use super::sections::{
     compile, is_host, is_local_host, normalize_key, Dependency, Key, KeyTable, LinkHandler,
@@ -131,7 +132,12 @@ pub(super) fn links(
                     report.at(span.clone(), "ports are for localhost hosts only");
                 }
                 let path_regex = l.path_regex.map(|p| {
-                    if let Err(e) = compile(&format!("^(?:{})$", p.get_ref())) {
+                    if has_hostile(p.get_ref(), false) {
+                        report.at(
+                            p.span(),
+                            "path_regex contains a control or invisible character",
+                        );
+                    } else if let Err(e) = compile(&format!("^(?:{})$", p.get_ref())) {
                         report.at(p.span(), format!("path_regex: {e}"));
                     }
                     p.into_inner()
@@ -156,7 +162,12 @@ pub(super) fn links(
                 }
                 let pattern = match l.pattern {
                     Some(p) => {
-                        if let Err(e) = compile(p.get_ref()) {
+                        if has_hostile(p.get_ref(), false) {
+                            report.at(
+                                p.span(),
+                                "pattern contains a control or invisible character",
+                            );
+                        } else if let Err(e) = compile(p.get_ref()) {
                             report.at(p.span(), format!("pattern: {e}"));
                         }
                         p.into_inner()
@@ -263,6 +274,13 @@ pub(super) fn settings(raw: Vec<Spanned<RawSetting>>, report: &mut Report<'_>) -
             ("string", None) => SettingType::String,
             ("bool", None) => SettingType::Bool,
             ("int", None) => SettingType::Int,
+            ("enum", Some(values)) if values.iter().any(|v| has_hostile(v, false)) => {
+                report.at(
+                    s.kind.span(),
+                    "enum values contain a control or invisible character",
+                );
+                SettingType::Enum(Vec::new())
+            }
             ("enum", Some(values)) if !values.is_empty() => SettingType::Enum(values),
             ("enum", _) => {
                 report.at(
@@ -300,7 +318,7 @@ pub(super) fn settings(raw: Vec<Spanned<RawSetting>>, report: &mut Report<'_>) -
             value
         });
         let description = s.description.unwrap_or_default();
-        if description.chars().any(char::is_control) {
+        if has_hostile(&description, true) {
             report.at(span, "description must be one line of text");
         }
         out.push(Setting {
@@ -372,7 +390,7 @@ pub(super) fn themes(raw: Vec<Spanned<RawTheme>>, report: &mut Report<'_>) -> Ve
         let inside = std::path::Path::new(&file)
             .components()
             .all(|c| matches!(c, std::path::Component::Normal(_)));
-        if !inside || !file.ends_with(".css") {
+        if !inside || !file.ends_with(".css") || has_hostile(&file, false) {
             report.at(
                 t.file.span(),
                 format!("file {file:?}: a .css file inside the plugin"),

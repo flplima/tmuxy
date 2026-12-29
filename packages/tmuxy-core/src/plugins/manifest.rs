@@ -22,6 +22,7 @@ mod ui;
 mod validate;
 
 use argv::{command_problem, is_label};
+pub use argv::{escape_hostile, has_hostile, is_hostile_char};
 pub use guards::{Guard, GuardEvent};
 pub use methods::{ArgType, Method, MethodArg, MAX_ARGS, MAX_ARG_NAME};
 pub use openers::{Opener, BUILTIN_EXTENSIONS, MAX_EXTENSION, MAX_EXTENSIONS};
@@ -322,16 +323,14 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
     if let Some(problem) = manifest_name_problem(plugin.name.get_ref()) {
         report.at(plugin.name.span(), problem);
     }
-    if plugin.version.get_ref().trim().is_empty()
-        || plugin.version.get_ref().chars().any(char::is_control)
-    {
+    if plugin.version.get_ref().trim().is_empty() || has_hostile(plugin.version.get_ref(), false) {
         report.at(plugin.version.span(), "version must be non-empty text");
     }
     if let Some(description) = &plugin.description {
         if description
             .get_ref()
             .chars()
-            .any(|c| c.is_control() && c != '\n')
+            .any(|c| c != '\n' && is_hostile_char(c, true))
         {
             report.at(
                 description.span(),
@@ -393,7 +392,7 @@ fn validate(raw: RawManifest, report: &mut Report<'_>) -> Manifest {
         }
         if c.description
             .as_deref()
-            .is_some_and(|d| d.chars().any(char::is_control))
+            .is_some_and(|d| has_hostile(d, true))
         {
             report.at(cli_span.clone(), "description must be one line of text");
         }
