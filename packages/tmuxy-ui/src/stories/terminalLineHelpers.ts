@@ -55,8 +55,35 @@ export async function measureGlyphNaturalInk(
   await document.fonts.load(font, glyph);
   await document.fonts.ready;
 
-  const probe = document.createElement('canvas').getContext('2d')!;
-  probe.font = font;
-  const metrics = probe.measureText(glyph);
-  return metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
+  return paintedWidth(font, glyph, parseFloat(paneStyle.fontSize));
+}
+
+/**
+ * How wide the glyph really paints: drawn on a canvas and read back, the
+ * columns with any ink counted. Pixels rather than `actualBoundingBox*`, which
+ * is what the app measures with: a check of its answer needs another source.
+ */
+function paintedWidth(font: string, glyph: string, size: number): number {
+  const w = Math.ceil(size * 4);
+  const h = Math.ceil(size * 3);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.font = font;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#000';
+  ctx.fillText(glyph, Math.round(size), Math.round(size * 2));
+  const { data } = ctx.getImageData(0, 0, w, h);
+  let first = w;
+  let last = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3]! > 32) {
+        if (x < first) first = x;
+        if (x > last) last = x;
+      }
+    }
+  }
+  return last < first ? 0 : last - first + 1;
 }
