@@ -6,15 +6,18 @@
  *
  * The deck is a ring, and one pane goes round its end (`goesRound`): the one
  * that folds slides off the far edge of the open place, away from the cards,
- * and then its card appears in its new place, while the pane that opens comes out
- * of its own card, from behind the others. The other way round, the pane that
- * opens slides in from that far edge, over the one that folds into its card.
- * The other cards slide to their new places.
+ * while the pane that opens slides out of its own card, as wide and as strong
+ * as the card was, behind the other cards. It covers the last card's place
+ * until it has passed it, and the card of the pane that slid off is there when
+ * it has. The other way round is the same run back. The other cards slide to
+ * their new places, and what is behind a card does not show through it.
  *
- * Slides run on `--transition-pane-refold`, what comes fades in on
- * `--transition-pane-refold-fade` (on `--transition-pane-refold-appear`, once
- * its pane is on its way out, the card of the one that slid off) and what goes
- * out on the shorter `--transition-pane-refold-gone`; under reduced motion only the fades run.
+ * Each pane is drawn once at any moment, so no title is ever over its own.
+ *
+ * Slides run on `--transition-pane-refold`. On the way out of a card a pane
+ * gains its strength on `--transition-pane-refold-fade`; what comes late does on
+ * `--transition-pane-refold-appear`, what goes at once on
+ * `--transition-pane-refold-gone`. Under reduced motion only these fades run.
  * The keyframes are in styles/pane-look.css.
  */
 
@@ -40,6 +43,8 @@ export interface RefoldPane {
    * place is from the edge it slides off or in by, in pixels.
    */
   round?: { x: number; y: number };
+  /** The card it opens from or folds into, against its open box; none when it goes round. */
+  card?: { scale: number; shift: number; opacity: number };
 }
 
 export interface Refold {
@@ -58,6 +63,16 @@ const drawnKeys = (view: View) => [...view].filter(([, v]) => !v.hidden && v.box
 
 const back = (from: PaneBox, to: PaneBox) => ({ x: from.left - to.left, y: from.top - to.top });
 
+/** How `card`, a pane's drawing as a card, stands in its open box `width` wide. */
+function cardIn({ pane: { look } }: RenderedPaneView, width: number): RefoldPane['card'] {
+  const { left = 0, right = 0 } = look?.inset ?? {};
+  return {
+    scale: width > 0 ? (width - left - right) / width : 1,
+    shift: (left - right) / 2,
+    opacity: look?.opacity ?? 1,
+  };
+}
+
 /** What the pane `key` does between two views, `still` when nothing; null when it was not drawn before. */
 function partOf(
   key: string,
@@ -67,7 +82,10 @@ function partOf(
   if (!was?.box || was.hidden || !now.box) return null;
   const card = hasOwnBox(now.pane);
   const moved = back(was.box, now.box);
-  if (card !== hasOwnBox(was.pane)) return { key, part: card ? 'fold' : 'open', back: moved };
+  if (card !== hasOwnBox(was.pane)) {
+    const [folded, open] = card ? [now, was.box] : [was, now.box];
+    return { key, part: card ? 'fold' : 'open', back: moved, card: cardIn(folded, open.width) };
+  }
   return card && (moved.x !== 0 || moved.y !== 0) ? { key, part: 'card', back: moved } : 'still';
 }
 
@@ -116,11 +134,18 @@ export function refoldPanes(before: View, now: View): RefoldPane[] | null {
   const has = (part: RefoldPart) => panes.some((p) => p.part === part);
   if (!has('open') || !has('fold')) return null;
   const { part, round } = goesRound(panes, before, now);
-  return panes.map((p) => (p.part === part ? { ...p, round } : p));
+  return panes.map((p) => (p.part === part ? { ...p, round, card: undefined } : p));
 }
 
 const nodeOf = (container: HTMLElement | null, key: string) =>
   container?.querySelector<HTMLElement>(`[data-pane-key="${key}"]`) ?? null;
+
+/**
+ * Whether what the pane was is drawn as it goes: the pane that folds, and the
+ * card of one that comes in round the end. One that slides out of its card is
+ * that card.
+ */
+const isCopied = ({ part, round }: RefoldPane) => part === 'fold' || (part === 'open' && !!round);
 
 /** A copy of what `key` draws now. A page in it is left out: a copy would load it again. */
 function copyOf(container: HTMLElement | null, pane: RefoldPane) {
@@ -168,7 +193,7 @@ export function detectRefold({
   if (!panes) return;
   refold.current = {
     panes,
-    copies: panes.filter((p) => p.part !== 'card').flatMap((p) => copyOf(container, p)),
+    copies: panes.filter(isCopied).flatMap((p) => copyOf(container, p)),
     ...(running && { previous: running }),
   };
 }
@@ -213,35 +238,72 @@ const APPEAR = 'var(--transition-pane-refold-appear)';
 const GONE = 'var(--transition-pane-refold-gone)';
 const STILL = px(0, 0);
 
-/** How a pane now in its new place comes to it: from how far, and its animations. */
-function coming({ part, back: from, round }: RefoldPane): [by: string, animation: string] {
-  const by = px(from.x, from.y);
-  if (part === 'card') return [by, `pane-refold-slide ${SLIDE}`];
-  if (part === 'fold') {
-    if (round) return [STILL, `pane-refold-in ${APPEAR} backwards`];
-    return [by, `pane-refold-slide ${SLIDE}, pane-refold-in ${FADE}`];
-  }
-  if (round) return [px(round.x, round.y), `pane-refold-slide ${SLIDE}, pane-refold-over ${SLIDE}`];
-  return [by, `pane-refold-slide ${SLIDE}, pane-refold-in ${FADE}, pane-refold-under ${SLIDE}`];
+/** How a piece is drawn away from its place, and its animations; `content` is its terminal's own. */
+interface Play {
+  by: string;
+  card?: RefoldPane['card'];
+  animation: string;
+  content?: string;
 }
 
-/** How the copy of what a pane was goes: how far, and its animations. */
-function going({ part, back: from, round }: RefoldPane): [by: string, animation: string] {
-  if (round && part === 'fold') return [px(round.x, round.y), `pane-refold-away ${SLIDE} both`];
-  const by = round ? STILL : px(-from.x, -from.y);
-  // A folding pane is there until the one sliding in over it has covered it.
-  const fade = part === 'fold' ? APPEAR : GONE;
-  return [by, `pane-refold-away ${SLIDE} both, pane-refold-out ${fade} both`];
+/** `card`'s place in the open box, `by` off it. */
+const inCard = (by: { x: number; y: number }, card: RefoldPane['card']) => ({
+  by: px(by.x + (card?.shift ?? 0), by.y),
+  card,
+});
+
+/** How a pane now in its new place comes to it. */
+function coming({ part, back: from, round, card }: RefoldPane): Play {
+  if (part === 'card') return { by: px(from.x, from.y), animation: `pane-refold-slide ${SLIDE}` };
+  if (part === 'fold') {
+    // Its card is under the pane that slides out over its place, or is what its own copy becomes.
+    const animation = round
+      ? `pane-refold-in ${APPEAR} backwards, pane-refold-last ${SLIDE}`
+      : `pane-refold-hidden ${SLIDE}`;
+    return { by: STILL, animation };
+  }
+  if (round) {
+    const animation = `pane-refold-slide ${SLIDE}, pane-refold-over ${SLIDE}`;
+    return { by: px(round.x, round.y), animation };
+  }
+  return {
+    ...inCard(from, card),
+    animation: `pane-refold-slide ${SLIDE}, pane-refold-in ${FADE}, pane-refold-under ${SLIDE}`,
+    content: `pane-refold-text-in ${FADE}`,
+  };
 }
+
+/** How the copy of what a pane was goes. */
+function going({ part, back: from, round, card }: RefoldPane): Play {
+  const away = `pane-refold-away ${SLIDE} both`;
+  if (part === 'open') return { by: STILL, animation: `pane-refold-out ${GONE} both` };
+  if (round) return { by: px(round.x, round.y), animation: away };
+  return {
+    ...inCard({ x: -from.x, y: -from.y }, card),
+    animation: `${away}, pane-refold-out ${APPEAR} both`,
+    content: `pane-refold-text-out ${APPEAR} both`,
+  };
+}
+
+const VARS = ['--refold-by', '--refold-scale', '--refold-dim'];
 
 /** Runs `refold` on the panes just committed; `done` runs once, when nothing moves any more. */
 export function startRefold(container: HTMLElement, refold: Refold, done: () => void): void {
   const played: HTMLElement[] = [];
-  const play = (el: HTMLElement | null, [by, animation]: [string, string]) => {
-    if (!el) return;
-    el.style.setProperty('--refold-by', by);
+  const run = (el: HTMLElement | null, animation: string | undefined) => {
+    if (!el || !animation) return;
     el.style.animation = animation;
     played.push(el);
+  };
+  const play = (el: HTMLElement | null, { by, card, animation, content }: Play) => {
+    if (!el) return;
+    el.style.setProperty('--refold-by', by);
+    if (card) {
+      el.style.setProperty('--refold-scale', `${card.scale} 1`);
+      el.style.setProperty('--refold-dim', `${card.opacity}`);
+    }
+    run(el, animation);
+    run(el.querySelector<HTMLElement>('.pane-content'), content);
   };
 
   for (const { pane, copy } of refold.copies) {
@@ -261,7 +323,7 @@ export function startRefold(container: HTMLElement, refold: Refold, done: () => 
     for (const { copy } of refold.copies) copy.node.remove();
     for (const el of played) {
       el.style.animation = '';
-      el.style.removeProperty('--refold-by');
+      for (const name of VARS) el.style.removeProperty(name);
     }
   };
   const finish = () => {

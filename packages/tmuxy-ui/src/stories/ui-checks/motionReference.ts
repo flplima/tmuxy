@@ -63,7 +63,7 @@ export const PANE_REFOLD: Timing = {
   ...curve('cubic-bezier(0.4, 0, 0.2, 1)', cubicBezier(0.4, 0, 0.2, 1)),
 };
 
-/** `--transition-pane-refold-fade`: the row that opens fading in as it slides out of its card. */
+/** `--transition-pane-refold-fade`: the row that opens gaining its strength as it slides out of its card. */
 export const PANE_REFOLD_FADE: Timing = { duration: 160, ...CSS_EASE_OUT };
 
 /**

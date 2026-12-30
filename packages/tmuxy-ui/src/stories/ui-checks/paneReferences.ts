@@ -22,6 +22,7 @@ import {
   zoomFade,
   type Timing,
 } from './motionReference';
+import { stackFade, stackInset } from '../../domain/stackFold';
 
 /** The mock's side of a motion: its elements, and where each starts and ends in its grid. */
 export interface MockSides {
@@ -91,8 +92,8 @@ export const closeAfterSplit: PaneReference = (m, tl, at = 0) => {
 
 /**
  * The focus moved in a stack of two: each pane's box is where it ends from
- * the start. The pane that opens slides into it from where its card was,
- * fading in; the card of the other fades in where it ends, once its pane is
+ * the start. The pane that opens slides into it from where its card was, as
+ * wide and as strong as the card; the card of the other fades in where it ends, once its pane is
  * on its way off the edge. (That pane is a still copy, which no check follows.)
  */
 export const refoldReference =
@@ -102,12 +103,14 @@ export const refoldReference =
       const end = m.after(id);
       const start = m.before(id)!;
       const opens = end.height > start.height;
-      const from = opens ? { ...end, top: start.top } : end;
+      const inset = stackInset(1);
+      const card = { left: end.left + inset, width: end.width - 2 * inset };
+      const from = opens ? { ...end, ...card, top: start.top } : end;
       const [fade, wait] = opens
         ? [PANE_REFOLD_FADE, 0]
         : [PANE_REFOLD_APPEAR, PANE_REFOLD_APPEAR_DELAY];
       move(tl, m.el(id), boxMoves(from, end), PANE_REFOLD, at);
-      move(tl, m.el(id), { opacity: { from: 0, to: 1 } }, fade, at + wait);
+      move(tl, m.el(id), { opacity: { from: opens ? stackFade(1) : 0, to: 1 } }, fade, at + wait);
     }
   };
 
