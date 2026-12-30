@@ -1,13 +1,13 @@
 {
-  "generated": "2026-12-27T05:52:36.298Z",
+  "generated": "2026-12-30T06:37:54.180Z",
   "plugins": [
     {
       "name": "mini",
       "description": "Draw a pane at a smaller font: a 30x40 slot shows a 60x80 terminal",
       "source": "flplima/tmuxy-mini",
-      "sha": "cb061942c24ba0cda8f4e3cae0d670e4e3e04929",
+      "sha": "1d3db711ed553f2033b803c2b430d0740fea8607",
       "stars": 0,
-      "updated": "2026-12-26T23:59:06Z",
+      "updated": "2026-12-30T01:21:05Z",
       "capabilities": [
         "actions",
         "cli",
