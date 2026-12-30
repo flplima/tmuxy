@@ -11,6 +11,9 @@ export default defineConfig({
         test: {
           name: 'scripts',
           environment: 'node',
+          // These tests start real programs, many in a row, and a CI runner can be
+          // several times slower than usual: vitest's 5 s is for tests in memory.
+          testTimeout: 60_000,
           include: ['bin/**/*.test.mjs', 'packages/tmuxy-demo/scripts/**/*.test.mjs'],
         },
       },
