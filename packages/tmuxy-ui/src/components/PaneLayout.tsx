@@ -342,7 +342,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   useGroupMotionCommit(groupMotion, containerRef, bumpAnimTick);
 
   // What comes and goes slides by a row at most.
-  useRefoldCommit(refoldRef, containerRef, charHeight, bumpAnimTick);
+  useRefoldCommit(refoldRef, containerRef, bumpAnimTick);
 
   useMorphContentAnchor(containerRef, currView);
 

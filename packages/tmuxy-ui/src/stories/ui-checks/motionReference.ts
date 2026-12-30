@@ -55,11 +55,23 @@ export const PANE_SIZE: Timing = { duration: 150, ...PANE_CURVE };
 export const STACK_SLIDE: Timing = { duration: 150, ...PANE_CURVE };
 
 /**
- * `--transition-pane-refold-fade`: the focus moving in a stack, the row that
- * opens and the card the other folds into fading in as they slide on the
- * pane clock (components/paneRefold.ts).
+ * `--transition-pane-refold`: the focus moving in a stack, every row sliding
+ * to its new place (components/paneRefold.ts).
  */
-export const PANE_REFOLD_FADE: Timing = { duration: 130, ...CSS_EASE_OUT };
+export const PANE_REFOLD: Timing = {
+  duration: 260,
+  ...curve('cubic-bezier(0.4, 0, 0.2, 1)', cubicBezier(0.4, 0, 0.2, 1)),
+};
+
+/** `--transition-pane-refold-fade`: the row that opens fading in as it slides out of its card. */
+export const PANE_REFOLD_FADE: Timing = { duration: 160, ...CSS_EASE_OUT };
+
+/**
+ * `--transition-pane-refold-appear`: the card of the row that slid off the
+ * edge, fading in after `PANE_REFOLD_APPEAR_DELAY`.
+ */
+export const PANE_REFOLD_APPEAR: Timing = { duration: 140, ...CSS_EASE_OUT };
+export const PANE_REFOLD_APPEAR_DELAY = 120;
 
 /** `--transition-pane-zoom`: a pane zooming to fill the grid, and back. */
 export const PANE_ZOOM: Timing = { duration: 160, ...PANE_CURVE };

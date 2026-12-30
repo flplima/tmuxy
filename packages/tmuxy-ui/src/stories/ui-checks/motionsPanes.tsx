@@ -13,7 +13,7 @@ import {
   PANE_FADE_IN,
   PANE_LEAVE,
   PANE_LEAVE_FADE,
-  PANE_REFOLD_FADE,
+  PANE_REFOLD,
   PANE_SIZE,
   PANE_ZOOM,
 } from './motionReference';
@@ -100,9 +100,9 @@ const STACK: MotionEntry = {
   id: 'stack',
   name: 'Stack row opens',
   area: 'Panes',
-  when: 'The focus moves to another row of a stack: that row slides out of its card and fades in, the one left slides into its own.',
-  source: `--transition-pane-size, --transition-pane-refold-fade (styles.css); components/paneRefold.ts; the keyframes in styles/pane-look.css`,
-  timing: PANE_SIZE,
+  when: 'The focus moves to another row of a stack: that row slides out of its card, the one left slides off the edge and comes back as a card.',
+  source: `--transition-pane-refold, --transition-pane-refold-fade, --transition-pane-refold-appear (styles.css); components/paneRefold.ts; the keyframes in styles/pane-look.css`,
+  timing: PANE_REFOLD,
   checked: 'app',
 };
 
@@ -228,10 +228,10 @@ export const PANE_DEMOS: DemoEntry[] = [
       ['unstack', 'stack-toggle', 'top-open', 'evened'],
     ].map(([label, motion, from, to]) => ({
       label,
-      timing: PANE_SIZE,
+      timing: motion === 'stack' ? PANE_REFOLD : PANE_SIZE,
       motion,
       ...(motion === 'stack' && {
-        note: `each row fades in over ${PANE_REFOLD_FADE.duration}ms as it slides, a row at most`,
+        note: `the row that opens slides out of its card; the other's card comes once its row has slid off`,
       }),
       play: (s, tl, at) =>
         (motion === 'stack' ? refoldReference(BOTH) : settle(BOTH, PANE_SIZE))(

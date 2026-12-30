@@ -104,6 +104,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .pane-layout-own-motion {
     --transition-pane-size: var(--layout-motion);
+    --transition-pane-refold: var(--layout-motion);
   }
 }
 
@@ -159,26 +160,41 @@
   }
 }
 
-/* The boxes land at once, and so does the surface of the pane that opens: its
-   card had none of its own (`.pane-look`), so a fade would show through it. */
+/* The order of the deck while it turns: a pane that comes out of its card, or
+   goes into it, is behind the others; one that goes round the end is over
+   them. */
+@keyframes pane-refold-under {
+  from,
+  to {
+    z-index: -1;
+  }
+}
+
+@keyframes pane-refold-over {
+  from,
+  to {
+    z-index: var(--z-pane-anim);
+  }
+}
+
+/* A pane slides off the edge of the pane area, not over what is past it. */
+.pane-layout-refolding {
+  isolation: isolate;
+  clip-path: inset(-2px calc(-1 * var(--pane-container-padding-x)));
+}
+
+/* The boxes land at once; the panes slide to them. */
 .pane-layout-refolding .pane-layout-item {
   transition: none;
 }
 
-/* The still copies: the text of the pane that folded, over the pane that
-   opened, whose surface stays drawn under both; and the card that opened. */
-.pane-layout-item.pane-refold-text,
+/* The still copies: the pane that folded, and the card that opened. */
+.pane-layout-item.pane-refold-pane,
 .pane-layout-item.pane-refold-card {
+  z-index: -1;
   pointer-events: none;
 }
 
-.pane-layout-item.pane-refold-text {
+.pane-layout-item.pane-refold-pane.pane-refold-round {
   z-index: var(--z-pane-anim);
-  background: none;
-  box-shadow: none;
-  outline-color: transparent;
-}
-
-.pane-layout-item.pane-refold-card {
-  z-index: 0;
 }

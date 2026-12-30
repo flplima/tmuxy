@@ -125,7 +125,7 @@ export const AStackOpensTheRowItMovesTo: Story = {
     docs: {
       description: {
         story:
-          'Stacked panes keep only the row holding the focus expanded, so moving the focus swaps which row is open. Both boxes land at once, so no terminal is drawn squeezed: what is in the row that opens slides in from its card and fades in, and the row left slides into its card the same way, over still copies of what was there.',
+          'Stacked panes keep only the row holding the focus expanded, so moving the focus swaps which row is open. Both boxes land at once, so no terminal is drawn squeezed: the row that opens slides out of its card, and the row left slides whole off the far edge, a still copy, before its card appears.',
       },
     },
   },

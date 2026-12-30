@@ -6,7 +6,6 @@
  */
 
 import type { Timeline } from 'animejs';
-import { CHAR_HEIGHT } from '../../constants/layout';
 import type { Frame } from './motionCompare';
 import { move } from './motionEntry';
 import {
@@ -14,8 +13,10 @@ import {
   PANE_FADE_IN,
   PANE_LEAVE,
   PANE_LEAVE_FADE,
+  PANE_REFOLD,
+  PANE_REFOLD_APPEAR,
+  PANE_REFOLD_APPEAR_DELAY,
   PANE_REFOLD_FADE,
-  PANE_SIZE,
   PANE_ZOOM,
   glide,
   zoomFade,
@@ -89,20 +90,24 @@ export const closeAfterSplit: PaneReference = (m, tl, at = 0) => {
 };
 
 /**
- * The focus moved in a stack: each pane's box is where it ends from the
- * start, and the pane slides into it from the side it was on, a row at most,
- * fading in. (The app also fades out a still copy of what was there, which no
- * check follows.)
+ * The focus moved in a stack of two: each pane's box is where it ends from
+ * the start. The pane that opens slides into it from where its card was,
+ * fading in; the card of the other fades in where it ends, once its pane is
+ * on its way off the edge. (That pane is a still copy, which no check follows.)
  */
 export const refoldReference =
   (ids: string[]): PaneReference =>
   (m, tl, at = 0) => {
     for (const id of ids) {
       const end = m.after(id);
-      const back = m.before(id)!.top - end.top;
-      const slide = Math.sign(back) * Math.min(Math.abs(back), CHAR_HEIGHT);
-      move(tl, m.el(id), boxMoves({ ...end, top: end.top + slide }, end), PANE_SIZE, at);
-      move(tl, m.el(id), { opacity: { from: 0, to: 1 } }, PANE_REFOLD_FADE, at);
+      const start = m.before(id)!;
+      const opens = end.height > start.height;
+      const from = opens ? { ...end, top: start.top } : end;
+      const [fade, wait] = opens
+        ? [PANE_REFOLD_FADE, 0]
+        : [PANE_REFOLD_APPEAR, PANE_REFOLD_APPEAR_DELAY];
+      move(tl, m.el(id), boxMoves(from, end), PANE_REFOLD, at);
+      move(tl, m.el(id), { opacity: { from: 0, to: 1 } }, fade, at + wait);
     }
   };
 
