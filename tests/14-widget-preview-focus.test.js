@@ -100,6 +100,9 @@ describeE2E('Scenario: a previewed page and the keyboard', {}, (ctx) => {
       }),
     ).toEqual([shell, '']);
 
+    // The split's chord went to the app from this page, which for the second after
+    // it may not have the keyboard (usePageFocusGuard): no hand clicks that fast.
+    await page.waitForTimeout(1000);
     // Clicked: the pane is selected and the keys are the page's.
     await clickInPage(ctx, 'field');
     await waitForCondition(

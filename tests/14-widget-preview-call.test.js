@@ -32,6 +32,7 @@ const {
 const { TMUXY_CLI } = require('./helpers/config');
 const { clickInPage, openPreview, previewFrame, waitForPage } = require('./helpers/preview-widget');
 const { waitUntil } = require('./helpers/wait');
+const { appChord } = require('./helpers/platform');
 
 const PLUGIN = 'e2e-methods';
 const FIXTURE = path.join(__dirname, 'fixtures', 'plugins', PLUGIN);
@@ -145,7 +146,7 @@ describeE2E('Scenario: a page calls its plugin methods', {}, (ctx) => {
     await showsData('data: {"reset":1}', loaded);
 
     // The palette, while this pane is the active one.
-    await ctx.page.keyboard.press('Control+Shift+K');
+    await ctx.page.keyboard.press(appChord('K'));
     await ctx.page.waitForSelector(PALETTE, { timeout: 10000 });
     await ctx.page.keyboard.type(RESET);
     let rows = [];

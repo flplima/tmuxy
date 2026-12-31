@@ -17,6 +17,7 @@ const {
 } = require('./helpers');
 const { tmuxExec } = require('./helpers/tmux-socket');
 const { waitForMonitorGone } = require('./helpers/monitor');
+const { appChord } = require('./helpers/platform');
 
 const PALETTE = '[data-testid="command-palette"]';
 
@@ -118,7 +119,7 @@ describeE2E('Command palette', {}, (ctx) => {
     await ctx.setupPage();
     await waitForPaneCount(ctx.page, 1, 15000);
 
-    await ctx.page.keyboard.press('Control+Shift+K');
+    await ctx.page.keyboard.press(appChord('K'));
     const opened = await waitForPalette(ctx.page);
     expect(opened.mode).toBe('all');
 
@@ -258,7 +259,7 @@ describeE2E('Command palette', {}, (ctx) => {
       // From here, the sleeping pane is one search away. The sibling was left
       // a moment ago, so its monitor is still up and idle: a page that only
       // waited to be sent its state stayed empty here.
-      await ctx.page.keyboard.press('Control+Shift+K');
+      await ctx.page.keyboard.press(appChord('K'));
       await waitForPalette(ctx.page);
       await ctx.page.keyboard.type('sleep');
       const rows = await waitForRows(
