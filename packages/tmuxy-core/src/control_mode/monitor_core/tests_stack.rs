@@ -468,6 +468,10 @@ fn a_stack_whose_plugin_is_removed_has_its_rows_made_even() {
         undone(&read_again).is_empty(),
         "still there: {read_again:?}"
     );
+    assert!(
+        matches!(read_again.last(), Some(Action::Emit(_))),
+        "the clients are told how it is drawn now: {read_again:?}"
+    );
     let removed = core.set_layouts(crate::layout::Layouts::default(), now);
     assert_eq!(undone(&removed), [vec![6, 6, 6, 6, 6, 5]]);
     let again = core.set_layouts(crate::layout::Layouts::default(), now);

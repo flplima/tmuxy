@@ -38,7 +38,8 @@ fn layout(wasm: &[u8]) -> (PluginLayout, Arc<Mutex<Vec<String>>>) {
         move |why: &str| said.lock().unwrap().push(why.to_string())
     };
     let module = LayoutModule::new(wasm).unwrap();
-    (PluginLayout::new(module, Box::new(log)), said)
+    let settings = Settings::default();
+    (PluginLayout::new(module, settings, Box::new(log)), said)
 }
 
 #[test]
@@ -213,11 +214,51 @@ fn every_installed_layout_is_there_by_its_plugins_name_and_a_bad_file_is_in_the_
     assert!(log.contains("layout user.broken is off"), "{log}");
 
     // The inventory moves when a module's bytes do.
-    let rev =
-        |registry| crate::plugins::inventory::encode(&crate::plugins::inventory::build(registry)).1;
+    let rev = |registry| {
+        crate::plugins::inventory::encode(&crate::plugins::inventory::build(&dirs, registry)).1
+    };
     let before = rev(&registry);
     std::fs::write(dirs.config.join("broken.wasm"), "still not wasm").unwrap();
     assert_ne!(before, rev(&registry));
+}
+
+#[test]
+fn a_layout_is_told_its_plugins_settings_but_the_secrets_and_a_change_is_read_again() {
+    let tmp = scratch("layout-settings");
+    let dirs = dirs_in(&tmp);
+    std::fs::create_dir_all(&dirs.config).unwrap();
+    let setting = |key: &str, rest: &str| format!("[[settings]]\nkey = \"{key}\"\n{rest}\n");
+    let text = FIXTURE.replace("e2e-layout", "user")
+        + &setting("animation_ms", "type = \"int\"\ndefault = 200")
+        + &setting("token", "type = \"string\"\nsecret = true");
+    std::fs::write(dirs.user_plugin_manifest(), text).unwrap();
+    std::fs::write(dirs.config.join("main-column.wasm"), MODULE).unwrap();
+    let registry = Registry::load(&dirs).unwrap();
+    let plugin = registry.require("user").unwrap();
+
+    let told = |ms| {
+        let ms = ("animation_ms".to_string(), tmuxy_layout::Setting::Int(ms));
+        Settings::from([ms])
+    };
+    let rev =
+        || crate::plugins::inventory::encode(&crate::plugins::inventory::build(&dirs, &registry)).1;
+    assert_eq!(
+        crate::plugins::settings::for_layouts(&dirs, plugin),
+        told(200)
+    );
+    let before = rev();
+    crate::plugins::settings::set(&dirs, plugin, "token", "hush").unwrap();
+    assert_eq!(
+        crate::plugins::settings::for_layouts(&dirs, plugin),
+        told(200)
+    );
+    assert_eq!(rev(), before);
+    crate::plugins::settings::set(&dirs, plugin, "animation_ms", "0").unwrap();
+    assert_eq!(
+        crate::plugins::settings::for_layouts(&dirs, plugin),
+        told(0)
+    );
+    assert_ne!(rev(), before);
 }
 
 #[test]

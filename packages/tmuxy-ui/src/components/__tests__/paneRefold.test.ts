@@ -19,23 +19,23 @@ const view = (id: string, top: number, height: number, card: boolean): RenderedP
 const stack = (...panes: RenderedPaneView[]) =>
   new Map(panes.map((p) => [p.pane.tmuxId as string, p]));
 
-/** Cards %1 and %2 over the open %3, then the focus on %2: %3 goes to the back. */
+/** Cards %1 and %2 over the open %3, then the focus on %2: all go down, %3 round to the back. */
 const BEFORE = stack(view('%1', 0, 24, true), view('%2', 24, 24, true), view('%3', 48, 600, false));
 const AFTER = stack(view('%3', 0, 24, true), view('%1', 24, 24, true), view('%2', 48, 600, false));
 
 /** A card, against its open box: 20px in on each side. */
 const AS_CARD = { x: 0, scale: 0.95, opacity: 0.8 };
-const AS_OPEN = { x: 0, scale: 800 / 760, opacity: 1 };
 
 describe('what a change of focus does in a layout with cards', () => {
-  it('is every pane gliding from where it was, the one that opens in front, the one left at the back', () => {
+  it('is every pane gliding down a place, the one left out at the bottom and in at the top', () => {
     expect(refoldPanes(BEFORE, AFTER)).toEqual({
       height: 600,
       panes: [
         {
           key: '%3',
           opens: false,
-          from: { ...AS_OPEN, y: 48 },
+          from: { x: 0, y: -24, scale: 1, opacity: 0.8 },
+          leaves: { from: { x: 0, y: 0, scale: 1, opacity: 1 }, x: 0, y: 24 },
           depth: 99952,
           textComes: false,
         },
@@ -51,13 +51,36 @@ describe('what a change of focus does in a layout with cards', () => {
     });
   });
 
-  it('brings the card at the back over all the others when that one opens', () => {
+  it('is every pane gliding up when the first card opens: it comes in from below, over all the others', () => {
     const { panes } = refoldPanes(AFTER, BEFORE)!;
-    expect(panes.map(({ key, from, depth }) => [key, from.y, depth])).toEqual([
-      ['%1', 24, 99952],
-      ['%2', 24, 99976],
-      ['%3', -48, 100000],
+    expect(panes.map(({ key, from, depth, leaves }) => [key, from.y, depth, leaves?.y])).toEqual([
+      ['%1', 24, 99952, undefined],
+      ['%2', 24, 99976, undefined],
+      ['%3', 24, 100000, -24],
     ]);
+  });
+
+  it('has two panes go down, the way of the one that opens', () => {
+    const one = stack(view('%1', 0, 48, true), view('%2', 48, 600, false));
+    const other = stack(view('%2', 0, 48, true), view('%1', 48, 600, false));
+    for (const [from, to] of [
+      [one, other],
+      [other, one],
+    ]) {
+      const { panes } = refoldPanes(from, to)!;
+      expect(panes.map(({ from, leaves }) => [from.y, leaves?.y])).toEqual([
+        [-48, 48],
+        [-48, undefined],
+      ]);
+    }
+  });
+
+  it('sends no pane round an end where rows open in place, their order kept', () => {
+    const upper = stack(view('%1', 0, 600, false), view('%2', 600, 24, true));
+    const lower = stack(view('%1', 0, 24, true), view('%2', 24, 600, false));
+    for (const { panes } of [refoldPanes(upper, lower)!, refoldPanes(lower, upper)!]) {
+      expect(panes.some(({ leaves }) => leaves)).toBe(false);
+    }
   });
 
   it('has the order it ends in from the start, however many cards there are and whichever opens', () => {
@@ -71,6 +94,11 @@ describe('what a change of focus does in a layout with cards', () => {
       expect(front).toEqual(order);
       // Whole already: its text is there from the first frame.
       expect(panes.some(({ textComes }) => textComes)).toBe(false);
+      // All go one way, by as many places, the copies too: down to open one of the last, else up.
+      const by = opens >= 2 ? 12 * (4 - opens) : -12 * (opens + 1);
+      expect(panes.map(({ from }) => -from.y)).toEqual(panes.map(() => by));
+      const leaving = panes.flatMap(({ leaves }) => (leaves ? [leaves.y] : []));
+      expect(leaving).toEqual(Array(Math.abs(by) / 12).fill(by));
     }
   });
 
@@ -122,7 +150,7 @@ function area(now: ReadonlyMap<string, RenderedPaneView>) {
     node.className = 'pane-layout-item';
     node.dataset.paneId = key;
     node.dataset.paneKey = key;
-    node.innerHTML = `<div class="pane-wrapper">${key}<div class="pane-content"></div></div>`;
+    node.innerHTML = `<div class="pane-wrapper">${key}<div class="pane-content"></div><iframe></iframe></div>`;
     container.append(node);
     for (const side of ['left', 'top', 'width', 'height'] as const) {
       node.style[side] = `${box![side]}px`;
@@ -146,6 +174,7 @@ describe('a refold on the page', () => {
       currView,
       container,
     });
+  const copies = () => [...container.querySelectorAll<HTMLElement>('[data-leaving-pane]')];
   const node = (key: string) => container.querySelector<HTMLElement>(`[data-pane-key="${key}"]`)!;
 
   beforeEach(() => {
@@ -180,7 +209,7 @@ describe('a refold on the page', () => {
 
     const [folds, cards, opens] = [node('%3'), node('%1'), node('%2')];
     expect([folds, cards, opens].map((el) => [by(el), el.style.zIndex, text(el)])).toEqual([
-      ['0px 48px', '99952', []],
+      ['0px -24px', '99952', []],
       ['0px -24px', '99976', []],
       ['0px -24px', '100000', ['text-in']],
     ]);
@@ -191,11 +220,17 @@ describe('a refold on the page', () => {
     }
     // Every pane is as tall as the open one, however little of it a card shows.
     for (const el of [folds, cards]) expect(el.style.minHeight).toBe('600px');
-    // Each is drawn once: no copy.
-    expect(container.children).toHaveLength(3);
+    // What the one left was goes on down, behind them all, with no page of its own.
+    expect(copies().map((c) => [c.dataset.leavingPane, c.style.zIndex, runs(c)])).toEqual([
+      ['%3', '0', ['away']],
+    ]);
+    expect(copies()[0].style.getPropertyValue('--refold-to')).toBe('0px 24px');
+    expect(copies()[0].style.minHeight).toBe('600px');
+    expect(copies()[0].querySelector('iframe')).toBeNull();
 
     vi.runAllTimers();
     expect(done).toHaveBeenCalledTimes(1);
+    expect(copies()).toEqual([]);
     for (const el of [folds, cards, opens]) {
       const { animation, minHeight, zIndex } = el.style;
       expect([animation, minHeight, zIndex, by(el), scale(el), text(el)]).toEqual([
@@ -247,5 +282,13 @@ describe('a refold on the page', () => {
     const { from } = refold.current!.panes.find(({ key }) => key === '%2')!;
     expect(from.y).toBe(14);
     expect(from.scale).toBeCloseTo((0.98 * 800) / 760);
+
+    // The copy on its way out goes on till the new turn is over.
+    commit(BEFORE);
+    first.stop!(refold.current!);
+    startRefold(container, refold.current!, vi.fn());
+    expect(copies()).toHaveLength(2);
+    refold.current!.stop!();
+    expect(copies()).toEqual([]);
   });
 });
