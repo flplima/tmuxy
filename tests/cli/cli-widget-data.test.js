@@ -381,4 +381,28 @@ describe('tmuxy open --data', () => {
       }),
     30000,
   );
+
+  test(
+    'a pane resized while it waits is drawn again with the same lines, each on its own row',
+    () =>
+      inFolder(async (dir) => {
+        fs.writeFileSync(path.join(dir, 'report.data.json'), '{"n":1}\n');
+        const page = path.join(dir, 'report.html');
+        const preview = startPreview(dir, page, '%5', { rows: 24, cols: 100 });
+        try {
+          const first = await preview.waitForFrame('a first frame', (f) => dataLine(f));
+          // Nothing left to look at: it now waits for a line typed.
+          await preview.waitUntilNotRead(1500);
+          const drawn = preview.frames().length;
+          preview.resize({ rows: 24, cols: 60 });
+          await waitFor('a frame for the new size', () => preview.frames().length > drawn, {
+            saw: preview.said,
+          });
+          expect(preview.frame().lines).toEqual(first.lines);
+        } finally {
+          await preview.stop();
+        }
+      }),
+    30000,
+  );
 });

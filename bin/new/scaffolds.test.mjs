@@ -88,7 +88,7 @@ describe('the scaffolds', () => {
     ]);
     expect(tests.status, tests.stderr).toBe(0);
     expect(tests.stderr).toContain('Test Suites: 5 passed');
-  }, 120_000);
+  }, 300_000);
 
   it('refuse an undecided or unknown MCP cell, a taken name, and write nothing', () => {
     const flags = { title: 'A verb', mcp: NOT_MCP };

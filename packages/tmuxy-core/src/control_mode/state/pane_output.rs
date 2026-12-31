@@ -264,7 +264,7 @@ impl PaneState {
     /// `list-panes` agrees. The text goes first, so nothing reads the new
     /// state with the old one's text.
     pub(in crate::control_mode::state) fn status_commands(&mut self, now: Instant) -> Vec<String> {
-        use crate::constants::tmux_options::{PANE_STATE, PANE_STATUS};
+        use crate::constants::tmux_options::{PANE_STATE, PANE_STATUS, RULES_STATE};
         let Some(due) = self.program_status.due(self.pane_state.as_deref(), now) else {
             return Vec::new();
         };
@@ -280,6 +280,11 @@ impl PaneState {
             self.pane_status = due.status;
         }
         if due.write_state {
+            // The screen rules' note goes before a state: one equal to what
+            // they last wrote would pass for theirs.
+            if due.state.is_some() {
+                commands.push(format!("set-option -pu -t {id} {RULES_STATE}"));
+            }
             commands.push(match due.state {
                 Some(state) => format!("set-option -p -t {id} {PANE_STATE} {}", state.as_str()),
                 None => format!("set-option -pu -t {id} {PANE_STATE}"),

@@ -50,12 +50,16 @@ interface Target {
   letterSpacing: string;
 }
 
+/** A pane on its way to its place: entering, or in a stack that turns (paneRefold.ts) or gains or loses a card. */
+const ON_ITS_WAY = '.pane-entering, .pane-layout-refolding, .pane-layout-whole-cards';
+
 function targetOf(anchor: HTMLElement, overlay: HTMLElement): Target | null {
   // A pane still entering is on its way from the pane it split from to its
   // own box: its cursor rides that slide, and following it smeared a bar
-  // across the other pane's text. Drawn once the pane is in place, flying in
+  // across the other pane's text; in a stack that turns it is under the pane
+  // that goes. Drawn once the pane is in place, flying in
   // from where the cursor was, as any jump to another pane does.
-  if (anchor.closest('.pane-entering')) return null;
+  if (anchor.closest(ON_ITS_WAY)) return null;
   const r = anchor.getBoundingClientRect();
   if (r.width === 0 || r.height === 0) return null;
   const clip = clipRectOf(anchor);
@@ -242,7 +246,7 @@ export function SmoothCursor() {
     // The keyboard moved into a pane still entering: hidden from this commit
     // on, not from the next frame, which a commit made in the middle of a
     // frame's callbacks does not reach before that frame paints.
-    if (getCursorAnchor()?.closest('.pane-entering') && rootRef.current) {
+    if (getCursorAnchor()?.closest(ON_ITS_WAY) && rootRef.current) {
       if (m.target) m.lostAt = performance.now();
       m.target = null;
       rootRef.current.style.opacity = '0';
@@ -274,7 +278,7 @@ export function SmoothCursor() {
         // render announces the frames in between, nor the enter ending: a
         // busy browser can start the enter late and outlast FOLLOW_MS, so the
         // loop runs for as long as the pane is still entering.
-        if (now < m.followUntil || anchor?.closest('.pane-entering'))
+        if (now < m.followUntil || anchor?.closest(ON_ITS_WAY))
           m.raf = requestAnimationFrame(frame);
         return;
       }

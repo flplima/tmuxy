@@ -336,6 +336,7 @@ fn shell_tmux_names(out: &mut String) {
         ("PANE_RESTORE", o::PANE_RESTORE),
         ("PANE_STATE", o::PANE_STATE),
         ("PANE_STATUS", o::PANE_STATUS),
+        ("RULES_STATE", o::RULES_STATE),
         ("PANE_LABEL", o::PANE_LABEL),
         ("PANE_WIDGET", o::PANE_WIDGET),
         ("PANE_PREVIEW", o::PANE_PREVIEW),

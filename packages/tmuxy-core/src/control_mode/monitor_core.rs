@@ -324,7 +324,8 @@ impl<W> MonitorCore<W> {
     }
 
     /// The layouts plugins add, as they are now: every window is arranged by
-    /// them, at the size they ask for.
+    /// them, at the size they ask for, and the clients are told: a drawing can
+    /// change with no command for tmux to answer.
     pub fn set_layouts(&mut self, layouts: crate::layout::Layouts, now: Instant) -> Vec<Action<W>> {
         let mut actions = Vec::new();
         let commands = self.aggregator.set_layouts(layouts);
@@ -333,6 +334,7 @@ impl<W> MonitorCore<W> {
         }
         actions.extend(self.size_windows());
         actions.extend(self.send_pane_moves(now));
+        actions.push(Action::Emit(ChangeType::Layout));
         actions
     }
 

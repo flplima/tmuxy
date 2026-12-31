@@ -11,7 +11,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use tmuxy_layout::{Answer, Cells, Drawing, Motion, Request};
+use tmuxy_layout::{Answer, Cells, Drawing, Motion, Request, Settings};
 use wasmi::{Config, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBuilder};
 
 use super::registry::Registry;
@@ -27,8 +27,9 @@ pub const MAX_MEMORY_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_FUEL: u64 = 20_000_000;
 /// The longest answer read back.
 pub const MAX_ANSWER_BYTES: usize = 64 * 1024;
-/// The most lines a layout may make a window taller by.
-pub const MAX_EXTRA_ROWS: u32 = 1000;
+/// The most lines a layout may make a window taller by: tmux's own limit on a
+/// window's height.
+pub const MAX_EXTRA_ROWS: u32 = 10_000;
 /// The furthest a pane stands in from its box, in pixels.
 pub const MAX_INSET_PX: f64 = 200.0;
 /// The longest a pane takes to its next place.
@@ -150,6 +151,8 @@ type OnFailure = Box<dyn Fn(&str) + Send + Sync>;
 /// after the first answer that is not one.
 pub struct PluginLayout {
     module: LayoutModule,
+    /// Its plugin's, as they were when it was loaded: a change loads it again.
+    settings: Settings,
     remembered: Mutex<VecDeque<(Request, Answer)>>,
     off: AtomicBool,
     on_failure: OnFailure,
@@ -164,9 +167,10 @@ impl std::fmt::Debug for PluginLayout {
 }
 
 impl PluginLayout {
-    pub fn new(module: LayoutModule, on_failure: OnFailure) -> Self {
+    pub fn new(module: LayoutModule, settings: Settings, on_failure: OnFailure) -> Self {
         PluginLayout {
             module,
+            settings,
             remembered: Mutex::default(),
             off: AtomicBool::new(false),
             on_failure,
@@ -212,6 +216,16 @@ impl PluginLayout {
                 Answer::default()
             }
         }
+    }
+
+    fn extra(&self, layout: &str, active: u32, screen: Option<u32>) -> u32 {
+        self.ask(Request::ExtraRows {
+            layout: layout.to_string(),
+            active,
+            screen,
+        })
+        .rows
+        .unwrap_or_default()
     }
 
     fn checked(&self, request: &Request, answer: Answer) -> Result<Answer, String> {
@@ -349,10 +363,11 @@ fn drawable(layout: &str, drawing: &Drawing) -> Result<(), String> {
 
 impl Arrangement for PluginLayout {
     fn extra_rows(&self, layout: &str, active: u32) -> u32 {
-        let layout = layout.to_string();
-        self.ask(Request::ExtraRows { layout, active })
-            .rows
-            .unwrap_or_default()
+        self.extra(layout, active, None)
+    }
+
+    fn extra_rows_on(&self, layout: &str, active: u32, screen: u32) -> u32 {
+        self.extra(layout, active, Some(screen))
     }
 
     fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<String> {
@@ -372,7 +387,13 @@ impl Arrangement for PluginLayout {
 
     fn draw(&self, layout: &str, active: u32) -> Option<Drawing> {
         let layout = layout.to_string();
-        self.ask(Request::Draw { layout, active }).drawing
+        let settings = self.settings.clone();
+        self.ask(Request::Draw {
+            layout,
+            active,
+            settings,
+        })
+        .drawing
     }
 
     fn land(&self, layout: &str, active: u32, pane: u32, place: usize) -> Option<String> {
@@ -406,7 +427,9 @@ pub fn load(dirs: &Dirs, registry: &Registry) -> Layouts {
             };
             match LayoutModule::load(&plugin.root.join(&layout.file)) {
                 Ok(module) => {
-                    layouts.insert(name, Arc::new(PluginLayout::new(module, Box::new(log))));
+                    let settings = super::settings::for_layouts(dirs, plugin);
+                    let layout = PluginLayout::new(module, settings, Box::new(log));
+                    layouts.insert(name, Arc::new(layout));
                 }
                 Err(why) => log(&why),
             }

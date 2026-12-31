@@ -12,7 +12,7 @@ mod wire;
 
 pub use draw::{At, Cells, Drag, Drawing, Edge, Inset, Look, Motion, Slot};
 pub use tree::{checksum, parse, serialize, Node};
-pub use wire::{answer, answer_bytes, Answer, Request};
+pub use wire::{answer, answer_bytes, Answer, Request, Setting, Settings};
 
 /// Keeps a window's panes in shape around the active one. Only
 /// [`Arrangement::arrange`] has to be said.
@@ -24,6 +24,12 @@ pub trait Arrangement: std::fmt::Debug + Send + Sync {
     /// How many lines taller than the client the window is made.
     fn extra_rows(&self, _layout: &str, _active: u32) -> u32 {
         0
+    }
+
+    /// The same, for a layout that goes by the `screen`'s own rows: the
+    /// client's, which the window's height does not tell once it is taller.
+    fn extra_rows_on(&self, layout: &str, active: u32, _screen: u32) -> u32 {
+        self.extra_rows(layout, active)
     }
 
     /// The layout in shape around `active`; None when it already is, or
@@ -43,6 +49,12 @@ pub trait Arrangement: std::fmt::Debug + Send + Sync {
     /// panes can be dragged. None draws it as tmux has it.
     fn draw(&self, _layout: &str, _active: u32) -> Option<Drawing> {
         None
+    }
+
+    /// The same, for a layout that goes by its plugin's `[[settings]]`: how
+    /// fast its panes move, say.
+    fn draw_with(&self, layout: &str, active: u32, _settings: &Settings) -> Option<Drawing> {
+        self.draw(layout, active)
     }
 
     /// The window with `pane` dropped at `place`, a number that means what

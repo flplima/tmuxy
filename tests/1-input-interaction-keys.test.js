@@ -30,6 +30,7 @@ const {
   ensureMouseCaptureStopped,
 } = require('./helpers');
 const { settled } = require('./helpers/wait');
+const { appChord } = require('./helpers/platform');
 
 // ==================== Touch Scroll Helpers ====================
 
@@ -83,8 +84,8 @@ describeE2E('Scenario 8a: typed text reaches the shell verbatim', {}, (ctx) => {
 
 // ==================== Scenario 8b: the app's own shortcuts ====================
 
-describeE2E("Scenario 8b: the app's shortcuts on the Linux chords", {}, (ctx) => {
-  // docs/DESKTOP.md, "App shortcuts": Ctrl+Shift+<key> runs the app's action,
+describeE2E("Scenario 8b: the app's shortcuts", {}, (ctx) => {
+  // docs/DESKTOP.md, "App shortcuts": Ctrl+Shift+<key> (Cmd+<key> on a Mac) runs the app's action,
   // and none of it is typed into the pane; a plain Ctrl key is the program's.
   test('Ctrl+Shift+T opens a tab → Ctrl+Shift+D splits it → Ctrl+Shift+W closes the pane, then the tab', async () => {
     await ctx.setupPage();
@@ -92,7 +93,7 @@ describeE2E("Scenario 8b: the app's shortcuts on the Linux chords", {}, (ctx) =>
     await waitForShellPrompt(page);
     const firstTab = await page.evaluate(() => window.app?.view().activeTabId);
 
-    await page.keyboard.press('Control+Shift+T');
+    await page.keyboard.press(appChord('T'));
     await waitForWindowCount(page, 2);
     await waitForCondition(
       page,
@@ -102,15 +103,15 @@ describeE2E("Scenario 8b: the app's shortcuts on the Linux chords", {}, (ctx) =>
     );
     await waitForShellPrompt(page);
 
-    await page.keyboard.press('Control+Shift+D');
+    await page.keyboard.press(appChord('D'));
     await waitForPaneCount(page, 2);
     await assertLayoutInvariants(page);
 
     // Two closes: the pane, then the tab with its last pane. The first tab
     // stays, with its shell.
-    await page.keyboard.press('Control+Shift+W');
+    await page.keyboard.press(appChord('W'));
     await waitForPaneCount(page, 1);
-    await page.keyboard.press('Control+Shift+W');
+    await page.keyboard.press(appChord('W'));
     await waitForWindowCount(page, 1);
     await waitForCondition(
       page,

@@ -127,23 +127,27 @@ async fn agents_without_hooks_get_their_state_from_the_screen() {
     );
     assert_eq!(why.program, "gemini");
 
-    // A hook declares a state: the rules leave it, printing or not.
-    common::tmux(&[
-        "set-option",
-        "-p",
-        "-t",
-        &pane,
-        "@tmuxy-pane-state",
-        "needs-input",
-    ])
-    .unwrap();
+    // A hook declares a state, as `tmuxy pane state` writes it: the rules
+    // leave it while the agent prints, the word they wrote last included.
     std::fs::write(&flag, "").unwrap();
-    for _ in 0..5 {
-        rules.pass(&read_panes().unwrap());
-        tokio::time::sleep(Duration::from_millis(300)).await;
+    for declared in ["idle", "needs-input"] {
+        common::tmux(&["set-option", "-pu", "-t", &pane, "@tmuxy-rules-state"]).unwrap();
+        common::tmux(&[
+            "set-option",
+            "-p",
+            "-t",
+            &pane,
+            "@tmuxy-pane-state",
+            declared,
+        ])
+        .unwrap();
+        for _ in 0..5 {
+            rules.pass(&read_panes().unwrap());
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+        assert_eq!(option(&pane, "@tmuxy-pane-state"), declared);
+        assert_eq!(explained(&rules, &pane).source, Source::Declared);
     }
-    assert_eq!(option(&pane, "@tmuxy-pane-state"), "needs-input");
-    assert_eq!(explained(&rules, &pane).source, Source::Declared);
 
     a_user_rule_names_an_agent_and_its_text_gives_the_state().await;
     let _ = std::fs::remove_dir_all(&dir);

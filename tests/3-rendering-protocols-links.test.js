@@ -14,6 +14,8 @@ const {
 } = require('./helpers');
 const { tmuxPane } = require('./helpers/tmux-read');
 const { tmuxOlderThan } = require('./helpers/tmux-socket');
+const { LINK_MODIFIER } = require('./helpers/platform');
+
 // ==================== Detailed OSC Protocol Tests ====================
 
 describeE2E('Category 11: OSC Protocols (Detailed)', { snapshot: true }, (ctx) => {
@@ -87,7 +89,7 @@ describeE2E('Category 11: OSC Protocols (Detailed)', { snapshot: true }, (ctx) =
       // Hold the modifier as a real keydown first: the body class that turns
       // pointer-events back on is set by the link modifier actor on keydown,
       // and Playwright's click checks hit-testing before it presses modifiers.
-      const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
+      const modifier = LINK_MODIFIER;
       await ctx.page.keyboard.down(modifier);
       await waitForCondition(
         ctx.page,

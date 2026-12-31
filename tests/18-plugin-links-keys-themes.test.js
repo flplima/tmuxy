@@ -29,6 +29,7 @@ const {
   afterFrames,
 } = require('./helpers');
 const { writePluginDir, pluginCli, pluginStateDir, knownActions } = require('./helpers/plugins');
+const { LINK_MODIFIER } = require('./helpers/platform');
 
 const PLUGIN = 'e2e-hooks';
 
@@ -316,7 +317,7 @@ describeE2E('Scenario 33: Plugin keys, links and themes', {}, (ctx) => {
 
     // Text: the pattern runs on the server; captures and cwd reach the action.
     let seen = runs().length;
-    await clickText(page, 'src/main.rs:42', ['Control']);
+    await clickText(page, 'src/main.rs:42', [LINK_MODIFIER]);
     const text = await nextRun(page, seen, 'the clicked text');
     expect(text.context.trigger).toBe('link');
     expect(text.context.link.captures).toEqual({ path: 'src/main.rs', line: '42' });
@@ -325,7 +326,7 @@ describeE2E('Scenario 33: Plugin keys, links and themes', {}, (ctx) => {
     // A URL the handler takes: the URL in the context and as the command's
     // argument, the argv `tmuxy plugin action p:a -- <url>` gives it.
     seen = runs().length;
-    await clickText(page, 'https://example.com/allowed/abc1', ['Control']);
+    await clickText(page, 'https://example.com/allowed/abc1', [LINK_MODIFIER]);
     const url = await nextRun(page, seen, 'the clicked URL');
     expect(url.context.link.url).toBe('https://example.com/allowed/abc1');
     expect(url.args).toEqual(['https://example.com/allowed/abc1']);
@@ -333,8 +334,8 @@ describeE2E('Scenario 33: Plugin keys, links and themes', {}, (ctx) => {
 
     // Shift goes straight to the browser; so does a URL the server declines.
     seen = runs().length;
-    await clickText(page, 'https://example.com/allowed/abc1', ['Control', 'Shift']);
-    await clickText(page, 'https://example.com/other', ['Control']);
+    await clickText(page, 'https://example.com/allowed/abc1', [LINK_MODIFIER, 'Shift']);
+    await clickText(page, 'https://example.com/other', [LINK_MODIFIER]);
     await waitForCondition(
       page,
       async () => (await opened()).length === 2,

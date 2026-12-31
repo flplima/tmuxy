@@ -413,9 +413,9 @@ fn a_sixel_that_recolours_its_background_while_it_grows_is_bounded() {
 }
 
 /// A Sixel line with no raster attributes is drawn on a canvas sized once,
-/// so 4x the width takes about 4x the time, not 16x. Interleaved runs at
-/// 10k and 40k balance concurrent test load, and the 8x cap separates linear
-/// (4x) from quadratic (16x) with room for CI scheduling jitter.
+/// so 8x the width takes about 8x the time, not 64x. Interleaved runs at 5k
+/// and 40k balance concurrent test load, and the cap of 24x is as far from
+/// linear (8x) as from quadratic: a loaded Mac runner measured twice linear.
 #[test]
 fn a_wide_sixel_line_decodes_in_time_linear_in_its_width() {
     let make = |width: usize| {
@@ -429,7 +429,7 @@ fn a_wide_sixel_line_decodes_in_time_linear_in_its_width() {
         );
         [b"\x1bPq".as_slice(), &payload, b"\x1b\\"].concat()
     };
-    let narrow_input = make(10_000);
+    let narrow_input = make(5_000);
     let wide_input = make(40_000);
     let time_one = |input: &[u8]| {
         let started = std::time::Instant::now();
@@ -444,7 +444,7 @@ fn a_wide_sixel_line_decodes_in_time_linear_in_its_width() {
         wide = wide.min(time_one(&wide_input));
     }
     assert!(
-        wide < narrow * 8,
-        "10000 wide: {narrow:?}, 40000 wide: {wide:?}"
+        wide < narrow * 24,
+        "5000 wide: {narrow:?}, 40000 wide: {wide:?}"
     );
 }

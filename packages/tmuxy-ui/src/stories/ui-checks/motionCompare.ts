@@ -52,6 +52,9 @@ export function readFrame(el: HTMLElement, root: HTMLElement): Frame {
   return { ...relativeBox(el, root), opacity: parseFloat(getComputedStyle(el).opacity) };
 }
 
+/** When each recorded animation started: one the app takes off its element once over loses its own. */
+const startedAt = new WeakMap<Animation, number>();
+
 /**
  * Samples the app's elements every frame, and keeps every CSS animation that
  * runs on them, for the time it started. Also on each DOM change: a short
@@ -65,6 +68,9 @@ export function recordMotion(roots: Roots, ids: string[], locate: Locate) {
       locate(roots.app, id)
         ?.getAnimations()
         .forEach((a) => animations.add(a));
+    }
+    for (const a of animations) {
+      if (a.startTime !== null) startedAt.set(a, Number(a.startTime));
     }
   };
   const observer = new MutationObserver(collect);
@@ -101,8 +107,8 @@ export function motionSpan(animations: Iterable<Animation>): { start: number; en
   let start = Infinity;
   let end = -Infinity;
   for (const a of animations) {
-    if (a.startTime === null || !ofTheMotion(a)) continue;
-    const s = Number(a.startTime);
+    const s = a.startTime === null ? startedAt.get(a) : Number(a.startTime);
+    if (s === undefined || !ofTheMotion(a)) continue;
     const timing = a.effect?.getComputedTiming();
     start = Math.min(start, s);
     end = Math.max(end, s + Number(timing?.endTime ?? 0));
