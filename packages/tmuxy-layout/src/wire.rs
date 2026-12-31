@@ -12,6 +12,9 @@ pub enum Request {
     ExtraRows {
         layout: String,
         active: u32,
+        /// The client's rows; none from a tmuxy that did not say them.
+        #[serde(default)]
+        screen: Option<u32>,
     },
     Arrange {
         layout: String,
@@ -48,11 +51,19 @@ pub struct Answer {
 
 pub fn answer(to: &dyn Arrangement, request: &Request) -> Answer {
     let layout = match request {
-        Request::ExtraRows { layout, active } => {
+        Request::ExtraRows {
+            layout,
+            active,
+            screen,
+        } => {
+            let rows = match screen {
+                Some(screen) => to.extra_rows_on(layout, *active, *screen),
+                None => to.extra_rows(layout, *active),
+            };
             return Answer {
-                rows: Some(to.extra_rows(layout, *active)),
+                rows: Some(rows),
                 ..Answer::default()
-            }
+            };
         }
         Request::Draw { layout, active } => {
             return Answer {

@@ -14,6 +14,16 @@
   isolation: isolate;
 }
 
+/* How much of a card the ones in front of it cover, off its bottom: they let
+   what is under them through, so it is cut there. */
+.pane-layout-item.pane-look-covered {
+  clip-path: inset(-6px -6px var(--look-covered) -6px);
+}
+
+.pane-layout:not(.pane-layout-refolding, .pane-layout-whole-cards) .pane-look-cut .pane-content {
+  visibility: hidden;
+}
+
 /* The pane's own card, as `.pane-layout-item` draws it, on its border box. */
 .pane-layout-item.pane-look::before {
   content: '';
@@ -35,6 +45,15 @@
   box-shadow: var(--pane-shadow), var(--pane-seam);
   outline: var(--pane-outline-width) solid var(--pane-header-border);
   opacity: var(--look-opacity, 1);
+}
+
+/* What makes the card opaque while it is whole, below: there at rest too, so it
+   is always as wide as the card. */
+.pane-layout-item.pane-look::after {
+  content: '';
+  position: absolute;
+  inset: 0 var(--look-right, 0px) 0 var(--look-left, 0px);
+  z-index: -2;
 }
 
 .pane-layout-item.pane-look > .pane-wrapper {
@@ -60,7 +79,8 @@
 }
 
 /* A pane given another look takes it on the pane clock, with its box. */
-.pane-layout-item.pane-look::before {
+.pane-layout-item.pane-look::before,
+.pane-layout-item.pane-look::after {
   transition:
     inset var(--transition-pane-size),
     opacity var(--transition-pane-size);
@@ -74,7 +94,8 @@
 
 /* Moved with the panes of a split, a close or a drop, it takes its new look
    on the pane clock its box rides. */
-.pane-layout-item.pane-look.pane-shifting::before {
+.pane-layout-item.pane-look.pane-shifting::before,
+.pane-layout-item.pane-look.pane-shifting::after {
   transition:
     inset var(--transition-pane-enter),
     opacity var(--transition-pane-enter);
@@ -87,7 +108,8 @@
 }
 
 /* A close's shifts ride the leave clock (styles/pane-layout.css). */
-.pane-layout-leaving .pane-layout-item.pane-look.pane-shifting::before {
+.pane-layout-leaving .pane-layout-item.pane-look.pane-shifting::before,
+.pane-layout-leaving .pane-layout-item.pane-look.pane-shifting::after {
   transition:
     inset var(--transition-pane-leave),
     opacity var(--transition-pane-leave);
@@ -104,6 +126,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .pane-layout-own-motion {
     --transition-pane-size: var(--layout-motion);
+    --transition-pane-refold: var(--layout-motion);
   }
 }
 
@@ -131,4 +154,118 @@
   background: var(--theme-accent);
   pointer-events: none;
   animation: group-cue-in var(--transition-group-cue);
+}
+
+/* The focus moving among a layout's cards (components/paneRefold.ts): how far
+   each piece slides is its own `--refold-by`. */
+@keyframes pane-refold-slide {
+  from {
+    translate: var(--refold-by);
+    scale: var(--refold-scale, 1);
+  }
+}
+
+/* As strongly drawn as it was. */
+@keyframes pane-refold-in {
+  from {
+    opacity: var(--refold-dim, 1);
+  }
+}
+
+/* A pane tmux had at one line has its text a moment after it opens. */
+@keyframes pane-refold-text-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A pane held taller than its box is not drawn past the pane area. */
+.pane-layout-refolding {
+  isolation: isolate;
+  clip-path: inset(-2px calc(-1 * var(--pane-container-padding-x)));
+}
+
+/* The boxes land at once; the panes slide to them, whole. */
+.pane-layout-refolding .pane-layout-item {
+  transition: none;
+  clip-path: none;
+}
+
+/* A card has its new width at once, scaled from the one it had; its strength
+   changes as it slides. */
+.pane-layout-refolding .pane-layout-item.pane-look::before,
+.pane-layout-refolding .pane-layout-item.pane-look::after {
+  transition: opacity var(--transition-pane-refold);
+}
+
+.pane-layout-refolding .pane-layout-item.pane-look > .pane-wrapper {
+  transition: none;
+}
+
+/* A card that becomes an edge, or was one, has its title go or come as it
+   slides, for it is seen whole on the way. */
+:is(.pane-layout-refolding, .pane-layout-whole-cards) .pane-look.pane-look-edge > .pane-wrapper {
+  visibility: visible;
+  clip-path: none;
+}
+
+:is(.pane-layout-refolding, .pane-layout-whole-cards) .pane-look .pane-header {
+  transition:
+    background-color var(--transition-active),
+    opacity var(--transition-pane-refold);
+}
+
+/* A pane added to a stack, or closed in it: the cards are whole while it comes
+   up from the edge, or goes down to it, in front of them all. */
+.pane-layout-whole-cards {
+  isolation: isolate;
+}
+
+.pane-layout.pane-layout-whole-cards .pane-layout-item {
+  z-index: 1000000;
+  clip-path: none;
+}
+
+.pane-layout.pane-layout-whole-cards .pane-layout-item.pane-look {
+  z-index: var(--look-depth, 0);
+}
+
+.pane-layout.pane-layout-whole-cards .pane-layout-item:is(.pane-entering, .pane-leaving) {
+  z-index: 1000001;
+
+  /* Not its opacity: what it covers would show through. */
+  transition-property: left, top, width, height;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pane-layout-whole-cards .pane-layout-item:is(.pane-entering, .pane-leaving) {
+    /* Over the fade its lifecycle writes on it. */
+    opacity: 1 !important;
+  }
+}
+
+/* Nothing shows through a pane from the one behind it: the same colours, over
+   the app's background rather than letting it through. */
+:is(.pane-layout-refolding, .pane-layout-whole-cards) .pane-layout-item:not(.pane-look) {
+  --opaque: color-mix(
+    in srgb,
+    var(--term-background) calc(var(--inactive-pane-opacity) * 100%),
+    rgb(var(--window-bg-rgb))
+  );
+
+  /* A layer, for a colour would come in on its transition. */
+  background-image: var(--pane-bg-image), linear-gradient(var(--opaque), var(--opaque));
+}
+
+:is(.pane-layout-refolding, .pane-layout-whole-cards)
+  .pane-layout-item.pane-active:not(.pane-look) {
+  --opaque: color-mix(
+    in srgb,
+    var(--term-background) calc(var(--active-pane-opacity) * 100%),
+    rgb(var(--window-bg-rgb))
+  );
+}
+
+:is(.pane-layout-refolding, .pane-layout-whole-cards) .pane-layout-item.pane-look::after {
+  background: rgb(var(--window-bg-rgb));
 }

@@ -169,6 +169,7 @@ fn a_drawing_that_leaves_the_grid_or_names_another_pane_turns_the_layout_off() {
 fn a_window_is_made_only_so_much_taller() {
     let (ok, _) = layout(&answers(r#"{"rows":6}"#));
     assert_eq!(ok.extra_rows(TWO, 1), 6);
+    assert_eq!(ok.extra_rows_on(TWO, 1, 40), 6);
     let (greedy, said) = layout(&answers(r#"{"rows":4000000000}"#));
     assert_eq!(greedy.extra_rows(TWO, 1), 0);
     assert_eq!(said.lock().unwrap().len(), 1);

@@ -26,6 +26,12 @@ pub trait Arrangement: std::fmt::Debug + Send + Sync {
         0
     }
 
+    /// The same, for a layout that goes by the `screen`'s own rows: the
+    /// client's, which the window's height does not tell once it is taller.
+    fn extra_rows_on(&self, layout: &str, active: u32, _screen: u32) -> u32 {
+        self.extra_rows(layout, active)
+    }
+
     /// The layout in shape around `active`; None when it already is, or
     /// cannot be. With `size`, the box (columns, rows) the window is about
     /// to be given, the answer is fitted to it and given even when the shape

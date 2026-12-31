@@ -290,6 +290,12 @@
      --zoom-collapse-scale about their own centre, and on zoom out come back
      --zoom-others-in-delay after the zoomed pane starts to give room. */
   --transition-pane-zoom-fade: 100ms ease-out;
+  /* The focus moving among a layout's cards (components/paneRefold.ts): every
+     pane glides to its new place on the first clock, a spring's run with no
+     bounce, most of the way there in half its time. The text of one tmux had
+     at one line fades in on the second. */
+  --transition-pane-refold: 500ms cubic-bezier(0.2, 0.1, 0.2, 1);
+  --transition-pane-refold-fade: 160ms ease-out;
   --zoom-collapse-scale: 0.96;
   --zoom-others-in-delay: 60ms;
   /* Pane groups (components/paneGroupMotion.ts): a member a switch brings
@@ -413,6 +419,7 @@
     --transition-pane-leave: 0ms linear;
     --transition-pane-leave-fade: 80ms ease-out;
     --transition-pane-size: 0ms linear;
+    --transition-pane-refold: 0ms linear;
     /* The panes a zoom covers fade in place, with no movement and no wait. */
     --transition-pane-zoom-fade: 80ms ease-out;
     --zoom-collapse-scale: 1;
