@@ -55,12 +55,14 @@ describeE2E(
         page,
         async () => {
           after = await card();
-          return (await shown()) === first && after !== null && after.pane !== first;
+          // The pane that opens passes over the new card's place on its way.
+          const turned = after !== null && after.pane !== first && after.hit === after.pane;
+          return turned && (await shown()) === first;
         },
         15000,
-        () => `${first} open and the other pane folded (card: ${JSON.stringify(after)})`,
+        () =>
+          `${first} open and the other pane folded, under the finger (card: ${JSON.stringify(after)})`,
       );
-      expect(after.hit).toBe(after.pane);
       expect(heightOf(first)).toBeGreaterThan(1);
     }, 90000);
   },

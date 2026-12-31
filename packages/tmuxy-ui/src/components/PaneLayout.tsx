@@ -38,7 +38,7 @@ import {
 } from '../machines/selectors/ui';
 import { selectKeyboardElsewhere } from '../machines/selectors/keyboard';
 import type { TmuxPane } from '../domain/client';
-import { leavingClass, type LeaveAnim } from './paneLeave';
+import { leavingClass, liveLeaves, type LeaveAnim } from './paneLeave';
 import {
   detectPaneLifecycle,
   usePaneMorphCommit,
@@ -55,7 +55,7 @@ import { useMorphContentAnchor } from './paneContentAnchor';
 import { GroupDragCues } from './GroupDragCues';
 import { LayoutDragCues } from './LayoutDragCues';
 import { slideClasses, useLayoutSlide } from './layoutSlide';
-import { layoutMotionProps, lookClasses, lookStyle } from '../domain/paneLook';
+import { isCovered, layoutMotionProps, lookClasses, lookStyle } from '../domain/paneLook';
 import { detectGroupMotions, useGroupMotionCommit, usePaneGroupMotion } from './paneGroupMotion';
 import { useDropGlide } from './paneDropGlide';
 import { detectRefold, refoldClass, useRefold, useRefoldCommit } from './paneRefold';
@@ -67,6 +67,24 @@ interface PaneLayoutProps {
 /** An entering pane's classes: a member a Shift drag took out of its group also fades in on its own clock. */
 const enteringClasses = (anim: EnterAnim): string[] =>
   anim.groupLeave ? ['pane-entering', 'pane-group-leaving'] : ['pane-entering'];
+
+const hasCoveredCard = (view: ReadonlyMap<string, RenderedPaneView> | null) =>
+  view !== null && [...view.values()].some(({ pane, hidden }) => !hidden && isCovered(pane));
+
+/**
+ * The layout's class while a pane comes or goes where cards lie behind one
+ * another: held till it is done, since a stack closed down to one pane has no
+ * card left.
+ */
+function useWholeCards(
+  moving: number,
+  before: ReadonlyMap<string, RenderedPaneView> | null,
+  now: ReadonlyMap<string, RenderedPaneView>,
+): string {
+  const held = useRef(false);
+  held.current = moving > 0 && (held.current || [before, now].some(hasCoveredCard));
+  return held.current ? ' pane-layout-whole-cards' : '';
+}
 
 export function PaneLayout({ children }: PaneLayoutProps) {
   const send = useAppSend();
@@ -193,7 +211,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
         // Half the card's slack each side: the text centred in it.
         '--pane-slack-x': `${(paneSlack?.extraX ?? 0) / 2}px`,
         '--pane-slack-y': `${(paneSlack?.extraY ?? 0) / 2}px`,
-        ...(pane.look && lookStyle(pane.look)),
+        ...(pane.look && lookStyle(pane.look, charHeight)),
       } as React.CSSProperties;
     },
     [charWidth, charHeight, centeringOffset, hPadding, slack],
@@ -303,6 +321,9 @@ export function PaneLayout({ children }: PaneLayoutProps) {
     container: containerRef.current,
   });
 
+  const moving = enterAnimsRef.current.size + liveLeaves(leavingRef.current);
+  const wholeCards = useWholeCards(moving, prevView, currView);
+
   const renderItems: RenderItem[] = [
     ...renderedPanes.map(({ pane, hidden, zoomCollapsed, swipeSide }) => ({
       key: paneKeyOverrides[pane.tmuxId] ?? pane.tmuxId,
@@ -369,7 +390,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   return (
     <div
       ref={containerRef}
-      className={`pane-layout ${isDragging ? 'pane-layout-dragging' : ''} ${isResizing || suppressLayoutTransition ? 'pane-layout-resizing' : ''} ${!enableAnimations ? 'pane-layout-no-animations' : ''}${motion.className}${leavingClass(leavingRef.current, enterAnimsRef.current)}${refoldClass(refoldRef.current)}`}
+      className={`pane-layout ${isDragging ? 'pane-layout-dragging' : ''} ${isResizing || suppressLayoutTransition ? 'pane-layout-resizing' : ''} ${!enableAnimations ? 'pane-layout-no-animations' : ''}${motion.className}${leavingClass(leavingRef.current, enterAnimsRef.current)}${refoldClass(refoldRef.current)}${wholeCards}`}
       style={motion.style}
     >
       {renderItems.map((item) => (

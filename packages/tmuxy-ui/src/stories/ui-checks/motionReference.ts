@@ -63,16 +63,6 @@ export const PANE_REFOLD: Timing = {
   ...curve('cubic-bezier(0.4, 0, 0.2, 1)', cubicBezier(0.4, 0, 0.2, 1)),
 };
 
-/** `--transition-pane-refold-fade`: the row that opens gaining its strength as it slides out of its card. */
-export const PANE_REFOLD_FADE: Timing = { duration: 160, ...CSS_EASE_OUT };
-
-/**
- * `--transition-pane-refold-appear`: the card of the row that slid off the
- * edge, fading in after `PANE_REFOLD_APPEAR_DELAY`.
- */
-export const PANE_REFOLD_APPEAR: Timing = { duration: 140, ...CSS_EASE_OUT };
-export const PANE_REFOLD_APPEAR_DELAY = 120;
-
 /** `--transition-pane-zoom`: a pane zooming to fill the grid, and back. */
 export const PANE_ZOOM: Timing = { duration: 160, ...PANE_CURVE };
 

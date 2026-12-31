@@ -27,8 +27,9 @@ pub const MAX_MEMORY_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_FUEL: u64 = 20_000_000;
 /// The longest answer read back.
 pub const MAX_ANSWER_BYTES: usize = 64 * 1024;
-/// The most lines a layout may make a window taller by.
-pub const MAX_EXTRA_ROWS: u32 = 1000;
+/// The most lines a layout may make a window taller by: tmux's own limit on a
+/// window's height.
+pub const MAX_EXTRA_ROWS: u32 = 10_000;
 /// The furthest a pane stands in from its box, in pixels.
 pub const MAX_INSET_PX: f64 = 200.0;
 /// The longest a pane takes to its next place.
@@ -214,6 +215,16 @@ impl PluginLayout {
         }
     }
 
+    fn extra(&self, layout: &str, active: u32, screen: Option<u32>) -> u32 {
+        self.ask(Request::ExtraRows {
+            layout: layout.to_string(),
+            active,
+            screen,
+        })
+        .rows
+        .unwrap_or_default()
+    }
+
     fn checked(&self, request: &Request, answer: Answer) -> Result<Answer, String> {
         if answer.rows.is_some_and(|rows| rows > MAX_EXTRA_ROWS) {
             return Err(format!(
@@ -349,10 +360,11 @@ fn drawable(layout: &str, drawing: &Drawing) -> Result<(), String> {
 
 impl Arrangement for PluginLayout {
     fn extra_rows(&self, layout: &str, active: u32) -> u32 {
-        let layout = layout.to_string();
-        self.ask(Request::ExtraRows { layout, active })
-            .rows
-            .unwrap_or_default()
+        self.extra(layout, active, None)
+    }
+
+    fn extra_rows_on(&self, layout: &str, active: u32, screen: u32) -> u32 {
+        self.extra(layout, active, Some(screen))
     }
 
     fn arrange(&self, layout: &str, active: u32, size: Option<(u32, u32)>) -> Option<String> {

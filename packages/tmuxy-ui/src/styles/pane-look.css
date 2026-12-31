@@ -14,6 +14,16 @@
   isolation: isolate;
 }
 
+/* How much of a card the ones in front of it cover, off its bottom: they let
+   what is under them through, so it is cut there. */
+.pane-layout-item.pane-look-covered {
+  clip-path: inset(-6px -6px var(--look-covered) -6px);
+}
+
+.pane-layout:not(.pane-layout-refolding, .pane-layout-whole-cards) .pane-look-cut .pane-content {
+  visibility: hidden;
+}
+
 /* The pane's own card, as `.pane-layout-item` draws it, on its border box. */
 .pane-layout-item.pane-look::before {
   content: '';
@@ -150,28 +160,34 @@
   }
 }
 
-/* As strongly drawn as the card it was, or is to be; from nothing without one. */
+/* The deck's order, back to front, in step with the slide: two panes change
+   places where they meet. */
+@keyframes pane-refold-depth {
+  from {
+    z-index: var(--refold-depth-from);
+  }
+
+  to {
+    z-index: var(--refold-depth-to);
+  }
+}
+
+/* As strongly drawn as the card it was, or is to be. */
 @keyframes pane-refold-in {
   from {
-    opacity: var(--refold-dim, 0);
+    opacity: var(--refold-dim, 1);
   }
 }
 
 @keyframes pane-refold-out {
   to {
-    opacity: var(--refold-dim, 0);
+    opacity: var(--refold-dim, 1);
   }
 }
 
-/* A card shows no text of its terminal. */
+/* A pane tmux had at one line has its text a moment after it opens. */
 @keyframes pane-refold-text-in {
   from {
-    opacity: 0;
-  }
-}
-
-@keyframes pane-refold-text-out {
-  to {
     opacity: 0;
   }
 }
@@ -184,39 +200,16 @@
   }
 }
 
-/* The order of the deck while it turns: the pane that comes out of its card,
-   or goes into it, is behind the other cards, and over the last card, whose
-   place it passes; one that goes round the end is over them all. */
-@keyframes pane-refold-last {
-  from,
-  to {
-    z-index: -2;
-  }
-}
-
-@keyframes pane-refold-under {
-  from,
-  to {
-    z-index: -1;
-  }
-}
-
-@keyframes pane-refold-over {
-  from,
-  to {
-    z-index: var(--z-pane-anim);
-  }
-}
-
 /* A pane slides off the edge of the pane area, not over what is past it. */
 .pane-layout-refolding {
   isolation: isolate;
   clip-path: inset(-2px calc(-1 * var(--pane-container-padding-x)));
 }
 
-/* The boxes land at once; the panes slide to them. */
+/* The boxes land at once; the panes slide to them, whole. */
 .pane-layout-refolding .pane-layout-item {
   transition: none;
+  clip-path: none;
 }
 
 /* A card takes its new width and strength as it slides. */
@@ -232,44 +225,71 @@
     opacity var(--transition-pane-refold);
 }
 
-/* Nothing shows through a pane from the one that passes behind it: the same
-   colours, over the app's background rather than letting it through. */
-.pane-layout-refolding .pane-layout-item:not(.pane-look) {
-  background-color: color-mix(
+/* The still copies: the pane that folded, and the card that opened. */
+.pane-layout-item.pane-refold-pane,
+.pane-layout-item.pane-refold-card {
+  pointer-events: none;
+}
+
+.pane-layout-refolding .pane-layout-item.pane-look::after {
+  transition: inset var(--transition-pane-refold);
+}
+
+/* A pane added to a stack, or closed in it: the cards are whole while it comes
+   up from the edge, or goes down to it, in front of them all. */
+.pane-layout-whole-cards {
+  isolation: isolate;
+}
+
+.pane-layout.pane-layout-whole-cards .pane-layout-item {
+  z-index: 1000000;
+  clip-path: none;
+}
+
+.pane-layout.pane-layout-whole-cards .pane-layout-item.pane-look {
+  z-index: var(--look-depth, 0);
+}
+
+.pane-layout.pane-layout-whole-cards .pane-layout-item:is(.pane-entering, .pane-leaving) {
+  z-index: 1000001;
+
+  /* Not its opacity: what it covers would show through. */
+  transition-property: left, top, width, height;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pane-layout-whole-cards .pane-layout-item:is(.pane-entering, .pane-leaving) {
+    /* Over the fade its lifecycle writes on it. */
+    opacity: 1 !important;
+  }
+}
+
+/* Nothing shows through a pane from the one behind it: the same colours, over
+   the app's background rather than letting it through. */
+:is(.pane-layout-refolding, .pane-layout-whole-cards) .pane-layout-item:not(.pane-look) {
+  --opaque: color-mix(
     in srgb,
     var(--term-background) calc(var(--inactive-pane-opacity) * 100%),
     rgb(var(--window-bg-rgb))
   );
+
+  /* A layer, for a colour would come in on its transition. */
+  background-image: var(--pane-bg-image), linear-gradient(var(--opaque), var(--opaque));
 }
 
-.pane-layout-refolding .pane-layout-item.pane-active:not(.pane-look) {
-  background-color: color-mix(
+:is(.pane-layout-refolding, .pane-layout-whole-cards)
+  .pane-layout-item.pane-active:not(.pane-look) {
+  --opaque: color-mix(
     in srgb,
     var(--term-background) calc(var(--active-pane-opacity) * 100%),
     rgb(var(--window-bg-rgb))
   );
 }
 
-.pane-layout-refolding .pane-layout-item.pane-look::after {
+:is(.pane-layout-refolding, .pane-layout-whole-cards) .pane-layout-item.pane-look::after {
   content: '';
   position: absolute;
   inset: 0 var(--look-right, 0px) 0 var(--look-left, 0px);
   z-index: -2;
   background: rgb(var(--window-bg-rgb));
-  transition: inset var(--transition-pane-refold);
-}
-
-/* The still copies: the pane that folded, and the card that opened. */
-.pane-layout-item.pane-refold-pane,
-.pane-layout-item.pane-refold-card {
-  z-index: -1;
-  pointer-events: none;
-}
-
-.pane-layout-item.pane-refold-card {
-  z-index: -2;
-}
-
-.pane-layout-item.pane-refold-pane.pane-refold-round {
-  z-index: var(--z-pane-anim);
 }

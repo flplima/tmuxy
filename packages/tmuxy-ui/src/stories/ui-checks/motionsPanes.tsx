@@ -101,7 +101,7 @@ const STACK: MotionEntry = {
   name: 'Stack row opens',
   area: 'Panes',
   when: 'The focus moves to another row of a stack: that row slides out of its card, the one left slides off the edge and comes back as a card.',
-  source: `--transition-pane-refold, --transition-pane-refold-fade, --transition-pane-refold-appear (styles.css); components/paneRefold.ts; the keyframes in styles/pane-look.css`,
+  source: `--transition-pane-refold, --transition-pane-refold-fade (styles.css); components/paneRefold.ts; the keyframes in styles/pane-look.css`,
   timing: PANE_REFOLD,
   checked: 'app',
 };

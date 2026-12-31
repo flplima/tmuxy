@@ -29,18 +29,69 @@ const CARD = { scale: 0.95, shift: 0, opacity: 0.8 };
 describe('what a change of focus does in a layout with cards', () => {
   it('is one pane opening, one folding off the far edge into the last card, and the other cards moving', () => {
     expect(refoldPanes(BEFORE, AFTER)).toEqual([
-      { key: '%2', part: 'card', back: { x: 0, y: 24 } },
-      { key: '%3', part: 'fold', back: { x: 0, y: 24 }, round: { x: 0, y: 600 } },
-      { key: '%1', part: 'open', back: { x: 0, y: -48 }, card: CARD },
+      // The two meet a third of the way: from there on %1 is in front.
+      { key: '%2', part: 'card', back: { x: 0, y: 24 }, depth: { from: 333, to: 333 } },
+      {
+        key: '%3',
+        part: 'fold',
+        back: { x: 0, y: 24 },
+        round: { x: 0, y: 600 },
+        card: CARD,
+        depth: { from: -1, to: 999 },
+      },
+      {
+        key: '%1',
+        part: 'open',
+        back: { x: 0, y: -48 },
+        card: CARD,
+        depth: { from: 0, to: 1000 },
+      },
     ]);
   });
 
   it('is the same turn undone the other way: the last card opens, in from the far edge', () => {
     expect(refoldPanes(AFTER, BEFORE)).toEqual([
-      { key: '%1', part: 'fold', back: { x: 0, y: 48 }, card: CARD },
-      { key: '%2', part: 'card', back: { x: 0, y: -24 } },
-      { key: '%3', part: 'open', back: { x: 0, y: -24 }, round: { x: 0, y: 600 } },
+      {
+        key: '%1',
+        part: 'fold',
+        back: { x: 0, y: 48 },
+        card: CARD,
+        depth: { from: 1000, to: 0 },
+      },
+      { key: '%2', part: 'card', back: { x: 0, y: -24 }, depth: { from: 333, to: 333 } },
+      {
+        key: '%3',
+        part: 'open',
+        back: { x: 0, y: -24 },
+        round: { x: 0, y: 600 },
+        card: CARD,
+        depth: { from: 999, to: -1 },
+      },
     ]);
+  });
+
+  it('has the pane that opens pass each card where the two meet, however many there are', () => {
+    const ids = ['%1', '%2', '%3', '%4', '%5'];
+    const at = (order: string[]) =>
+      stack(...order.map((id, i) => view(id, i * 12, 600, i < order.length - 1)));
+    const before = at(ids);
+    const now = at([...ids.slice(1), '%1']);
+    const panes = refoldPanes(before, now)!;
+    const depth = (id: string, p: number) => {
+      const { from, to } = panes.find(({ key }) => key === id)!.depth!;
+      return from + (to - from) * p;
+    };
+    const top = (id: string, p: number) => {
+      const [from, to] = [before, now].map((v) => v.get(id)!.box!.top);
+      return from + (to - from) * p;
+    };
+    for (let p = 0.005; p < 1; p += 0.01) {
+      for (const card of ['%2', '%3', '%4']) {
+        expect(depth('%1', p) > depth(card, p)).toBe(top('%1', p) > top(card, p));
+      }
+      // The card at the deck's end, seen only once the pane that opens has passed it.
+      expect(depth('%5', p)).toBeLessThan(depth('%1', p));
+    }
   });
 
   it('sends the pane that folds off the edge away from the card that opens, with two panes too', () => {
@@ -135,17 +186,20 @@ describe('a refold on the page', () => {
     startRefold(container, refold.current!, done);
 
     const [opens, cards, folds] = [node('%1'), node('%2'), node('%3')];
-    expect([by(opens), runs(opens)]).toEqual(['0px -48px', ['slide', 'in', 'under']]);
-    expect([by(cards), runs(cards)]).toEqual(['0px 24px', ['slide']]);
-    // As wide as its card was, and its terminal, which a card does not show, fading in.
+    expect([by(opens), runs(opens)]).toEqual(['0px -48px', ['slide', 'depth']]);
+    expect([by(cards), runs(cards)]).toEqual(['0px 24px', ['slide', 'depth']]);
+    // As wide as its card was, and as strong: its surface stays opaque.
     expect([scale(opens), text(opens)]).toEqual(['0.95 1', ['text-in']]);
-    // Its card appears in its place, under the pane that slides over it.
-    expect([by(folds), runs(folds)]).toEqual(['0px 0px', ['in', 'last']]);
+    expect(runs(opens.querySelector<HTMLElement>('.pane-wrapper')!)).toEqual(['in']);
+    // Its card is in its place, behind the pane that slides over it.
+    expect([by(folds), runs(folds)]).toEqual(['0px 0px', ['slide', 'depth']]);
+    // Every pane is as tall as the open one, however little of it a card shows.
+    for (const el of [cards, folds]) expect(el.style.minHeight).toBe('600px');
 
     expect(
       copies().map((c) => [c.dataset.leavingPane, c.className.split(' ').slice(-1)[0], by(c)]),
-    ).toEqual([['%3', 'pane-refold-round', '0px 600px']]);
-    expect(runs(copies()[0])).toEqual(['away']);
+    ).toEqual([['%3', 'pane-refold-pane', '0px 600px']]);
+    expect(runs(copies()[0])).toEqual(['away', 'depth']);
     expect(container.querySelectorAll('[data-leaving-pane] iframe')).toHaveLength(0);
 
     vi.runAllTimers();
@@ -153,6 +207,7 @@ describe('a refold on the page', () => {
     expect(copies()).toEqual([]);
     for (const el of [opens, cards, folds]) {
       expect([el.style.animation, by(el), scale(el), text(el)]).toEqual(['', '', '', []]);
+      expect(el.style.minHeight).toBe('');
     }
   });
 
@@ -161,18 +216,16 @@ describe('a refold on the page', () => {
     detect(true, AFTER, BEFORE);
     commit(BEFORE);
     startRefold(container, refold.current!, vi.fn());
-    expect([by(node('%3')), runs(node('%3'))]).toEqual(['0px 600px', ['slide', 'over']]);
+    expect([by(node('%3')), runs(node('%3'))]).toEqual(['0px 600px', ['slide', 'depth']]);
     // Its copy is what slides into the card, so the card itself waits, undrawn.
     expect(runs(node('%1'))).toEqual(['hidden']);
     expect(copies().map((c) => [c.dataset.leavingPane, by(c), runs(c)])).toEqual([
-      ['%1', '0px -48px', ['away', 'out']],
-      ['%3', '0px 0px', ['out']],
+      ['%1', '0px -48px', ['away', 'depth']],
+      ['%3', '0px 0px', ['away', 'depth']],
     ]);
-    expect([scale(copies()[0]), text(copies()[0])]).toEqual(['0.95 1', ['text-out']]);
-    // The pane left stays drawn until the other covers it: no gap between them.
-    expect(copies()[0].style.animation).toContain(
-      'pane-refold-out var(--transition-pane-refold-appear)',
-    );
+    // Its text goes into the card with it, at the card's strength in the end.
+    expect([scale(copies()[0]), text(copies()[0])]).toEqual(['0.95 1', []]);
+    expect(runs(copies()[0].querySelector<HTMLElement>('.pane-wrapper')!)).toEqual(['out']);
   });
 
   it('holds the pane that opens as tall as the one that folded, while tmux has it at one line', () => {

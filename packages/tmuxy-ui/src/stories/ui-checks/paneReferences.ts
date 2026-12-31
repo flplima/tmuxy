@@ -14,15 +14,12 @@ import {
   PANE_LEAVE,
   PANE_LEAVE_FADE,
   PANE_REFOLD,
-  PANE_REFOLD_APPEAR,
-  PANE_REFOLD_APPEAR_DELAY,
-  PANE_REFOLD_FADE,
   PANE_ZOOM,
   glide,
   zoomFade,
   type Timing,
 } from './motionReference';
-import { stackFade, stackInset } from '../../domain/stackFold';
+import { stackInset } from '../../domain/stackFold';
 
 /** The mock's side of a motion: its elements, and where each starts and ends in its grid. */
 export interface MockSides {
@@ -92,25 +89,28 @@ export const closeAfterSplit: PaneReference = (m, tl, at = 0) => {
 
 /**
  * The focus moved in a stack of two: each pane's box is where it ends from
- * the start. The pane that opens slides into it from where its card was, as
- * wide and as strong as the card; the card of the other fades in where it ends, once its pane is
- * on its way off the edge. (That pane is a still copy, which no check follows.)
+ * the start, both as tall as the open one until the turn is over. The pane
+ * that opens slides into it from where its card was, as wide as the card; the
+ * card of the other is behind it, as wide as that one is, and is cut to what
+ * shows of it once it is there. (The pane that folds is a still copy, which no
+ * check follows.)
  */
 export const refoldReference =
   (ids: string[]): PaneReference =>
   (m, tl, at = 0) => {
+    const height = Math.max(...ids.map((id) => m.after(id).height));
+    const inset = stackInset(1);
     for (const id of ids) {
       const end = m.after(id);
-      const start = m.before(id)!;
-      const opens = end.height > start.height;
-      const inset = stackInset(1);
+      const whole = { ...end, height };
+      const opens = end.height === height;
       const card = { left: end.left + inset, width: end.width - 2 * inset };
-      const from = opens ? { ...end, ...card, top: start.top } : end;
-      const [fade, wait] = opens
-        ? [PANE_REFOLD_FADE, 0]
-        : [PANE_REFOLD_APPEAR, PANE_REFOLD_APPEAR_DELAY];
-      move(tl, m.el(id), boxMoves(from, end), PANE_REFOLD, at);
-      move(tl, m.el(id), { opacity: { from: opens ? stackFade(1) : 0, to: 1 } }, fade, at + wait);
+      const from = { ...whole, ...card, top: opens ? m.before(id)!.top : end.top };
+      move(tl, m.el(id), boxMoves(from, whole), PANE_REFOLD, at);
+      if (!opens) {
+        const cut = { duration: 1, ease: 'linear' };
+        tl.add(m.el(id), { height: [height, end.height], ...cut }, at + PANE_REFOLD.duration - 1);
+      }
     }
   };
 

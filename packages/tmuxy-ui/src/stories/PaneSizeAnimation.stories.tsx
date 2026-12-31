@@ -125,7 +125,7 @@ export const AStackOpensTheRowItMovesTo: Story = {
     docs: {
       description: {
         story:
-          'Stacked panes keep only the row holding the focus expanded, so moving the focus swaps which row is open. Both boxes land at once, so no terminal is drawn squeezed: the row that opens slides out of its card, and the row left slides whole off the far edge, a still copy, before its card appears.',
+          'Stacked panes keep only the row holding the focus expanded, so moving the focus swaps which row is open. Both boxes land at once, so no terminal is drawn squeezed: both rows are whole cards, and the row that opens slides out from behind to the front while the row left, a still copy, slides whole off the far edge, its card behind the other.',
       },
     },
   },
@@ -135,12 +135,12 @@ export const AStackOpensTheRowItMovesTo: Story = {
 
     const before = paneNodes(canvasElement).map((n) => n.getBoundingClientRect().height);
     const layout = getPaneLayout(canvasElement);
-    const fadedIn = new Set<string>();
+    const slid = new Set<string>();
     const glided: string[] = [];
     const onAnimation = (e: Event) => {
       const pane = (e.target as Element).closest<HTMLElement>('.pane-layout-item');
-      if ((e as AnimationEvent).animationName === 'pane-refold-in' && pane?.dataset.paneId) {
-        fadedIn.add(pane.dataset.paneId);
+      if ((e as AnimationEvent).animationName === 'pane-refold-slide' && pane?.dataset.paneId) {
+        slid.add(pane.dataset.paneId);
       }
     };
     const onTransition = (e: Event) => {
@@ -155,7 +155,7 @@ export const AStackOpensTheRowItMovesTo: Story = {
     run('select-pane -t %0');
     await waitFor(
       () => {
-        expect([...fadedIn].sort()).toEqual(['%0', '%1']);
+        expect([...slid].sort()).toEqual(['%0', '%1']);
         expect(layout).not.toHaveClass('pane-layout-refolding');
         expect(layout.querySelector('[data-leaving-pane]')).toBeNull();
       },
