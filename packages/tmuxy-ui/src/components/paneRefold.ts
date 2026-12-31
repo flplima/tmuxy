@@ -44,8 +44,8 @@ export interface RefoldPane {
   round?: { x: number; y: number };
   /** The card it opens from or folds into, against its open box; of one that goes round, that card's own. */
   card?: { scale: number; shift: number; opacity: number };
-  /** Its place from back to front, as the turn starts and as it ends. */
-  depth?: { from: number; to: number };
+  /** Its place from back to front, as the turn starts and as it ends, and the most it may be. */
+  depth?: { from: number; to: number; most?: number };
 }
 
 export interface Refold {
@@ -121,33 +121,30 @@ function goesRound(panes: RefoldPane[], before: View, now: View) {
   return { part, axis, round: axis === 'y' ? { x: 0, y: by } : { x: by, y: 0 } };
 }
 
-/** As deep as the deck goes: the pane that comes to the front rises through it as it slides. */
-const DEPTHS = 1000;
+/** The front of the deck, at the open place. */
+const FRONT = 100_000;
 
 /**
- * Each pane's place from back to front. The one that slides between its card
- * and the open place goes through the whole deck in step with its slide, so
- * it changes places with each card just where the two meet, one covering the
- * other. The card at the deck's end stays right behind it.
+ * Each pane's place from back to front: the nearer the open place, the nearer
+ * the front, to a tenth of a pixel. It changes in step with the slide, so any
+ * two panes change places just where they meet, one covering the other. The
+ * card of the pane that goes round the deck's end is in its place from the
+ * start, so it stays behind the one that slides over it until that one is past.
  */
 function depthsOf(panes: RefoldPane[], before: View, now: View, axis: 'x' | 'y') {
   const side = axis === 'y' ? 'top' : 'left';
-  const path = ({ key }: RefoldPane) => {
-    const from = before.get(key)!.box![side];
-    return { from, by: now.get(key)!.box![side] - from };
-  };
+  const boxOf = (view: View, { key }: RefoldPane) => view.get(key)!.box![side];
+  const place = boxOf(before, panes.find((p) => p.part === 'fold')!);
+  const at = (view: View, pane: RefoldPane) =>
+    FRONT - Math.round(Math.abs(boxOf(view, pane) - place) * 10);
   const through = panes.find((p) => p.part !== 'card' && !p.round)!;
-  const rises = through.part === 'open';
-  const depth = rises ? { from: 0, to: DEPTHS } : { from: DEPTHS, to: 0 };
-  const slide = path(through);
+  const depth = { from: at(before, through), to: at(now, through) };
   return (pane: RefoldPane): RefoldPane['depth'] => {
-    if (pane.round) return { from: depth.from - 1, to: depth.to - 1 };
-    if (pane.part !== 'card') return depth;
-    const card = path(pane);
-    const nearing = slide.by - card.by;
-    const met = nearing === 0 ? 0 : Math.min(1, Math.max(0, (card.from - slide.from) / nearing));
-    const at = Math.round(depth.from + (depth.to - depth.from) * met);
-    return { from: at, to: at };
+    if (pane.round) {
+      const most = at(pane.part === 'fold' ? now : before, pane);
+      return { from: depth.from - 1, to: depth.to - 1, most };
+    }
+    return pane.part === 'card' ? { from: at(before, pane), to: at(now, pane) } : depth;
   };
 }
 
@@ -270,7 +267,7 @@ const FADE = 'var(--transition-pane-refold-fade)';
 const SLIDE_IN = `pane-refold-slide ${SLIDE}, pane-refold-depth ${SLIDE}`;
 const SLIDE_AWAY = `pane-refold-away ${SLIDE} both, pane-refold-depth ${SLIDE} both`;
 /** In front of the whole deck. */
-const OVER = { from: DEPTHS + 1, to: DEPTHS + 1 };
+const OVER = { from: FRONT + 1, to: FRONT + 1 };
 
 /** How a piece is drawn away from its place, and its animations; `content` is its terminal's own. */
 interface Play {
@@ -330,7 +327,8 @@ const VARS = [
   '--refold-scale',
   '--refold-dim',
   '--refold-depth-from',
-  '--refold-depth-to',
+  '--refold-depth',
+  'z-index',
 ];
 
 /** The copy of the pane the focus left, its header as any pane's without it. */
@@ -355,7 +353,8 @@ export function startRefold(container: HTMLElement, refold: Refold, done: () => 
       '--refold-by': `${by.x}px ${by.y}px`,
       ...(card && { '--refold-scale': `${card.scale} 1`, '--refold-dim': card.opacity }),
       '--refold-depth-from': depth?.from ?? 0,
-      '--refold-depth-to': depth?.to ?? 0,
+      '--refold-depth': depth?.to ?? 0,
+      'z-index': `min(var(--refold-depth), ${depth?.most ?? OVER.to})`,
     };
     for (const [name, value] of Object.entries(vars)) el.style.setProperty(name, `${value}`);
     run(el, animation);

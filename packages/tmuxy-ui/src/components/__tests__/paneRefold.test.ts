@@ -29,22 +29,21 @@ const CARD = { scale: 0.95, shift: 0, opacity: 0.8 };
 describe('what a change of focus does in a layout with cards', () => {
   it('is one pane opening, one folding off the far edge into the last card, and the other cards moving', () => {
     expect(refoldPanes(BEFORE, AFTER)).toEqual([
-      // The two meet a third of the way: from there on %1 is in front.
-      { key: '%2', part: 'card', back: { x: 0, y: 24 }, depth: { from: 333, to: 333 } },
+      { key: '%2', part: 'card', back: { x: 0, y: 24 }, depth: { from: 99760, to: 99520 } },
       {
         key: '%3',
         part: 'fold',
         back: { x: 0, y: 24 },
         round: { x: 0, y: 600 },
         card: CARD,
-        depth: { from: -1, to: 999 },
+        depth: { from: 99519, to: 99999, most: 99760 },
       },
       {
         key: '%1',
         part: 'open',
         back: { x: 0, y: -48 },
         card: CARD,
-        depth: { from: 0, to: 1000 },
+        depth: { from: 99520, to: 100000 },
       },
     ]);
   });
@@ -56,41 +55,56 @@ describe('what a change of focus does in a layout with cards', () => {
         part: 'fold',
         back: { x: 0, y: 48 },
         card: CARD,
-        depth: { from: 1000, to: 0 },
+        depth: { from: 100000, to: 99520 },
       },
-      { key: '%2', part: 'card', back: { x: 0, y: -24 }, depth: { from: 333, to: 333 } },
+      { key: '%2', part: 'card', back: { x: 0, y: -24 }, depth: { from: 99520, to: 99760 } },
       {
         key: '%3',
         part: 'open',
         back: { x: 0, y: -24 },
         round: { x: 0, y: 600 },
         card: CARD,
-        depth: { from: 999, to: -1 },
+        depth: { from: 99999, to: 99519, most: 99760 },
       },
     ]);
   });
 
-  it('has the pane that opens pass each card where the two meet, however many there are', () => {
+  it('has any two panes change places where they meet, however many there are and whichever opens', () => {
     const ids = ['%1', '%2', '%3', '%4', '%5'];
     const at = (order: string[]) =>
       stack(...order.map((id, i) => view(id, i * 12, 600, i < order.length - 1)));
     const before = at(ids);
-    const now = at([...ids.slice(1), '%1']);
-    const panes = refoldPanes(before, now)!;
-    const depth = (id: string, p: number) => {
-      const { from, to } = panes.find(({ key }) => key === id)!.depth!;
-      return from + (to - from) * p;
-    };
-    const top = (id: string, p: number) => {
-      const [from, to] = [before, now].map((v) => v.get(id)!.box!.top);
-      return from + (to - from) * p;
-    };
-    for (let p = 0.005; p < 1; p += 0.01) {
-      for (const card of ['%2', '%3', '%4']) {
-        expect(depth('%1', p) > depth(card, p)).toBe(top('%1', p) > top(card, p));
+    for (let opens = 0; opens < 4; opens++) {
+      const now = at([...ids.slice(opens + 1), ...ids.slice(0, opens + 1)]);
+      const panes = refoldPanes(before, now)!;
+      const depth = (id: string, p: number) => {
+        const { from, to, most = Infinity } = panes.find(({ key }) => key === id)!.depth!;
+        return Math.min(from + (to - from) * p, most);
+      };
+      const top = (id: string, p: number) => {
+        const [from, to] = [before, now].map((v) => v.get(id)!.box!.top);
+        return from + (to - from) * p;
+      };
+      const round = panes.find((p) => p.round)!;
+      const [through] = panes.filter((p) => p.part !== 'card' && !p.round);
+      const slide = panes.filter((p) => !p.round).map(({ key }) => key);
+      // Where the card of the pane that goes round lies all along.
+      const lies = (round.part === 'fold' ? now : before).get(round.key)!.box!.top;
+      for (let p = 0.005; p < 1; p += 0.01) {
+        for (const a of slide) {
+          for (const b of slide) {
+            if (Math.abs(top(a, p) - top(b, p)) < 0.1) continue;
+            expect(depth(a, p) > depth(b, p)).toBe(top(a, p) > top(b, p));
+          }
+        }
+        // It is seen once the one that slides over it is past it, then in its order among the rest.
+        expect(depth(round.key, p)).toBeLessThan(depth(through.key, p));
+        if (top(through.key, p) < lies + 0.2) continue;
+        for (const card of slide) {
+          if (Math.abs(top(card, p) - lies) < 0.1) continue;
+          expect(depth(card, p) > depth(round.key, p)).toBe(top(card, p) > lies);
+        }
       }
-      // The card at the deck's end, seen only once the pane that opens has passed it.
-      expect(depth('%5', p)).toBeLessThan(depth('%1', p));
     }
   });
 

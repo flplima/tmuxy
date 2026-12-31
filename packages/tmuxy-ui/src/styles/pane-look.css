@@ -47,6 +47,15 @@
   opacity: var(--look-opacity, 1);
 }
 
+/* What makes the card opaque while it is whole, below: there at rest too, so it
+   is always as wide as the card. */
+.pane-layout-item.pane-look::after {
+  content: '';
+  position: absolute;
+  inset: 0 var(--look-right, 0px) 0 var(--look-left, 0px);
+  z-index: -2;
+}
+
 .pane-layout-item.pane-look > .pane-wrapper {
   margin-inline: var(--look-left, 0px) var(--look-right, 0px);
   opacity: var(--look-opacity, 1);
@@ -70,7 +79,8 @@
 }
 
 /* A pane given another look takes it on the pane clock, with its box. */
-.pane-layout-item.pane-look::before {
+.pane-layout-item.pane-look::before,
+.pane-layout-item.pane-look::after {
   transition:
     inset var(--transition-pane-size),
     opacity var(--transition-pane-size);
@@ -84,7 +94,8 @@
 
 /* Moved with the panes of a split, a close or a drop, it takes its new look
    on the pane clock its box rides. */
-.pane-layout-item.pane-look.pane-shifting::before {
+.pane-layout-item.pane-look.pane-shifting::before,
+.pane-layout-item.pane-look.pane-shifting::after {
   transition:
     inset var(--transition-pane-enter),
     opacity var(--transition-pane-enter);
@@ -97,7 +108,8 @@
 }
 
 /* A close's shifts ride the leave clock (styles/pane-layout.css). */
-.pane-layout-leaving .pane-layout-item.pane-look.pane-shifting::before {
+.pane-layout-leaving .pane-layout-item.pane-look.pane-shifting::before,
+.pane-layout-leaving .pane-layout-item.pane-look.pane-shifting::after {
   transition:
     inset var(--transition-pane-leave),
     opacity var(--transition-pane-leave);
@@ -162,13 +174,15 @@
 
 /* The deck's order, back to front, in step with the slide: two panes change
    places where they meet. */
+@property --refold-depth {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+
 @keyframes pane-refold-depth {
   from {
-    z-index: var(--refold-depth-from);
-  }
-
-  to {
-    z-index: var(--refold-depth-to);
+    --refold-depth: var(--refold-depth-from);
   }
 }
 
@@ -213,7 +227,8 @@
 }
 
 /* A card takes its new width and strength as it slides. */
-.pane-layout-refolding .pane-layout-item.pane-look::before {
+.pane-layout-refolding .pane-layout-item.pane-look::before,
+.pane-layout-refolding .pane-layout-item.pane-look::after {
   transition:
     inset var(--transition-pane-refold),
     opacity var(--transition-pane-refold);
@@ -225,14 +240,23 @@
     opacity var(--transition-pane-refold);
 }
 
+/* A card that becomes an edge, or was one, has its title go or come as it
+   slides, for it is seen whole on the way. */
+:is(.pane-layout-refolding, .pane-layout-whole-cards) .pane-look.pane-look-edge > .pane-wrapper {
+  visibility: visible;
+  clip-path: none;
+}
+
+:is(.pane-layout-refolding, .pane-layout-whole-cards) .pane-look .pane-header {
+  transition:
+    background-color var(--transition-active),
+    opacity var(--transition-pane-refold);
+}
+
 /* The still copies: the pane that folded, and the card that opened. */
 .pane-layout-item.pane-refold-pane,
 .pane-layout-item.pane-refold-card {
   pointer-events: none;
-}
-
-.pane-layout-refolding .pane-layout-item.pane-look::after {
-  transition: inset var(--transition-pane-refold);
 }
 
 /* A pane added to a stack, or closed in it: the cards are whole while it comes
@@ -287,9 +311,5 @@
 }
 
 :is(.pane-layout-refolding, .pane-layout-whole-cards) .pane-layout-item.pane-look::after {
-  content: '';
-  position: absolute;
-  inset: 0 var(--look-right, 0px) 0 var(--look-left, 0px);
-  z-index: -2;
   background: rgb(var(--window-bg-rgb));
 }
