@@ -28,6 +28,7 @@ const {
 } = require('./helpers/config-server');
 const { iconPixels } = require('./helpers/process-icon');
 const { tmuxPane, tmuxPanes } = require('./helpers/tmux-read');
+const { copyBashAs } = require('./helpers/platform');
 
 describeE2E(
   'Scenario: a pane header wears its process icon, an SVG in the text colour',
@@ -144,8 +145,7 @@ describeE2E(
       const paneId = await page.evaluate(() => window.app?.view().activePaneId);
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-e2e-agy-'));
       const agy = path.join(dir, 'agy');
-      fs.copyFileSync('/bin/bash', agy);
-      fs.chmodSync(agy, 0o755);
+      copyBashAs(agy);
       try {
         await typeInTerminal(page, `${agy} -c 'read -t 60'`, {
           target: `[data-pane-id="${paneId}"] [role="log"]`,

@@ -27,7 +27,10 @@ const { TMUXY_PORT } = require('./helpers/config');
 const { ownTmuxWorld } = require('./helpers/own-tmux');
 
 describe('Scenario 22e: The user has tmux sessions of their own', () => {
-  const root = path.join(os.tmpdir(), `tmuxy-own-tmux-e2e-${process.pid}`);
+  // Short: a socket's path has at most 104 bytes on macOS, whose own
+  // temporary directory takes half of them.
+  const tmp = process.platform === 'darwin' ? '/tmp' : os.tmpdir();
+  const root = path.join(tmp, `tmuxy-own-tmux-e2e-${process.pid}`);
   const world = ownTmuxWorld({ port: TMUXY_PORT + 120, root });
   let page;
 

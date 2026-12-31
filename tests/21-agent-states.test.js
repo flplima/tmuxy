@@ -34,6 +34,7 @@ const {
 const { declarePaneState, tmuxyCli, tmuxyCliAsync, tmuxRunAsOperator } = require('./helpers/cli');
 const { expectDialogCentredInMonospace } = require('./helpers/dialog');
 const { settled } = require('./helpers/wait');
+const { copyBashAs } = require('./helpers/platform');
 
 /** The text a pane shows. */
 function screenText(page, paneId) {
@@ -54,8 +55,7 @@ async function seen(page, paneId, waitingFor) {
 function fakeAgent() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-e2e-agent-'));
   const agent = path.join(dir, 'claude');
-  fs.copyFileSync('/bin/bash', agent);
-  fs.chmodSync(agent, 0o755);
+  copyBashAs(agent);
   return { agent, remove: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 

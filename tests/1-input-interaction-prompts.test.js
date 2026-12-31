@@ -22,6 +22,7 @@ const {
   enterCopyModeAndWait,
   clickMenuItem,
 } = require('./helpers');
+const { bashPath } = require('./helpers/platform');
 
 /**
  * A bash whose prompt is `mark$ ` and carries the three marks a shell
@@ -41,7 +42,7 @@ function markedShell() {
     ].join('\n'),
   );
   return {
-    command: `bash --noprofile --rcfile ${rc}`,
+    command: `${bashPath()} --noprofile --rcfile ${rc}`,
     remove: () => fs.rmSync(dir, { recursive: true, force: true }),
   };
 }
