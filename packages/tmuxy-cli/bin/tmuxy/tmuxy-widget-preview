@@ -399,8 +399,13 @@ watch_file() {
   #    until the frame for the new size is drawn;
   #  - a pane too short for all of it gives up the file's name, then has the
   #    rest on one row, then only the marker: the app keeps the page it had.
+  #
+  # A resize runs this from its trap, in the middle of the loop's
+  # `IFS= read`, and with that empty IFS bash 3.2 (macOS) joins an array's
+  # words into one: the flags' lines ran together, and the app read a new
+  # revision off them and loaded the page again. Hence an IFS of its own.
   draw() {
-    local LC_ALL=C
+    local LC_ALL=C IFS=$' \t\n'
     local size rows cols text frame="" used mark first marker="${WIDGET_MARKER}preview"
     local -a flags=("${PREVIEW_REV}${last}")
     [ -z "$DATA" ] || flags+=("${PREVIEW_DATA}${data_last}")

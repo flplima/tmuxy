@@ -166,14 +166,17 @@ pub async fn retract<T: Tmux>(tmux: &T, pane: &PaneId, id: &str) -> Result<bool,
 
 /// Not working, not waiting at a prompt for the user, and no other sender's
 /// question up: a send that skips the question must not type while the user
-/// reads one.
+/// reads one. The state and the question are one read, which alone rules out
+/// a pane at a prompt: were that left to [`at_prompt`]'s later read, a pane
+/// that got a question and then went idle between the two would look free.
 async fn free<T: Tmux>(tmux: &T, pane: &PaneId) -> Result<bool, CommandError> {
     let said = pane_read(tmux, pane, &format!("#{{{PANE_STATE}}}\t#{{{ASK}}}")).await?;
     let (state, asking) = said
         .trim_end()
         .split_once('\t')
         .unwrap_or((said.trim(), ""));
-    Ok(state != PaneStateName::Working.as_str()
+    let busy = [PaneStateName::Working, PaneStateName::NeedsInput];
+    Ok(!busy.iter().any(|name| state == name.as_str())
         && asking.is_empty()
         && !at_prompt(tmux, pane).await?)
 }
@@ -321,5 +324,43 @@ mod tests {
         assert!(!alive(&id, "a different start"));
         assert!(!alive(&id, ""));
         assert!(!alive("0000000000001-4294967295", &when));
+    }
+
+    /// A pane at a prompt when first read, which has a question put up and
+    /// goes idle before the next read.
+    struct AskedThenIdle(std::sync::Mutex<Vec<String>>);
+
+    impl Tmux for AskedThenIdle {
+        async fn read(&self, argv: super::super::Argv) -> Result<String, CommandError> {
+            let mut reads = self.0.lock().unwrap();
+            let format = argv.last().cloned().unwrap_or_default();
+            let (state, ask) = match reads.len() {
+                0 => (PaneStateName::NeedsInput.as_str(), ""),
+                _ => (PaneStateName::Idle.as_str(), "e30="),
+            };
+            let said = format
+                .replace("#{pane_id}", "%3")
+                .replace(&format!("#{{{PANE_STATE}}}"), state)
+                .replace(&format!("#{{{ASK}}}"), ask);
+            reads.push(format);
+            // The screen, once asked for, shows no dialog.
+            Ok(if argv[0] == "capture-pane" {
+                "> ".into()
+            } else {
+                said
+            })
+        }
+
+        async fn mutate(&self, _: Vec<super::super::Argv>) -> Result<(), CommandError> {
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn a_question_put_up_between_two_reads_keeps_the_pane_busy() {
+        let tmux = AskedThenIdle(Default::default());
+        let pane = PaneId::parse("%3").unwrap();
+        assert!(!free(&tmux, &pane).await.unwrap(), "read as at a prompt");
+        assert!(!free(&tmux, &pane).await.unwrap(), "read as asked");
     }
 }
