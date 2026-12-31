@@ -8,6 +8,7 @@ import {
   checkWorkflowPins,
   floatingRunners,
   imagelessKeys,
+  installScripts,
   unpinned,
   workflowFiles,
 } from './workflow-pins.mjs';
@@ -42,6 +43,49 @@ describe('every action and install a workflow runs is pinned', () => {
           '      - uses: ./.github/actions/install-tmux',
           '      # `cargo install x` in a comment is prose',
           '        run: cargo install tauri-webdriver --version 0.2.0 --locked',
+        ].join('\n'),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('every tool an install script fetches is pinned', () => {
+  it('holds for bin/install-dev-tools, bin/toolchain and every review fence', () => {
+    const scripts = installScripts(ROOT);
+    expect(scripts).toEqual(expect.arrayContaining(['bin/install-dev-tools', 'bin/toolchain']));
+    expect(scripts).toEqual(
+      expect.arrayContaining(['bin/ci/claude-sandbox', 'bin/ci/agy-sandbox']),
+    );
+    const problems = scripts.flatMap((file) =>
+      unpinned(read(file)).map(([line, problem]) => `${file}:${line}: ${problem}`),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  it('flags a loose binstall, a global npm package without a version and a download piped on', () => {
+    const flagged = unpinned(
+      [
+        'cargo binstall --no-confirm cargo-watch',
+        'npm install -g agent-browser',
+        'npm i --global left-pad@1.3.0 agent-browser',
+        'curl -fsSL https://example.test/install.sh | bash',
+        'curl -fsSL https://example.test/tmux.tar.gz |',
+        '  tar xz -C "$work"',
+        'curl -fsSL https://example.test/install.sh \\',
+        '  | sudo sh -s -- 1.2.3',
+      ].join('\n'),
+    ).map(([line]) => line);
+    expect(flagged).toEqual([1, 2, 3, 4, 5, 7]);
+
+    expect(
+      unpinned(
+        [
+          'cargo binstall --no-confirm "$crate" --version "$version" --locked',
+          'npm install -g "agent-browser@$agent_browser" @scope/tool@2.0.0',
+          'npm install --save-dev vitest',
+          'curl -fsSL -o "$work/tmux.tar.gz" "$url"',
+          'echo "$sum  $work/tmux.tar.gz" | sha256sum -c --quiet',
+          '# curl https://example.test | bash, in a comment, is prose',
         ].join('\n'),
       ),
     ).toEqual([]);
@@ -189,7 +233,7 @@ describe('the Claude review workflow runs on a trusted comment only', () => {
   it('fences Claude and every QA surface from a script on the default branch', () => {
     expect(workflow).toContain('ref: ${{ github.event.repository.default_branch }}');
     expect(workflow).toContain(
-      'cp bin/ci/claude-sandbox bin/ci/claude-api-proxy.mjs "$RUNNER_TEMP/trusted/"',
+      'cp bin/ci/claude-sandbox bin/ci/claude-api-proxy.mjs bin/ci/agent-output.mjs "$RUNNER_TEMP/trusted/"',
     );
     expect(workflow).toMatch(
       /"\$SANDBOX" setup\n\s+"\$SANDBOX" proxy\n\s+"\$SANDBOX" lock\n\s+"\$SANDBOX" check/,
@@ -247,9 +291,40 @@ describe('the Claude review workflow runs on a trusted comment only', () => {
     expect(sandbox).toContain('"CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"');
   });
 
-  it('withholds a review that carries anything shaped like an Anthropic token', () => {
+  it('withholds a review that carries anything shaped like a token, in the job that publishes it too', () => {
     const publish = read('bin/ci/claude-review-publish');
-    expect(publish).toContain("grep -rqaiE 'sk-ant-[a-z0-9_-]{8}'");
+    expect(publish).toContain('agent-output.mjs" scan "$dir"');
+  });
+});
+
+describe.each([
+  ['.github/workflows/claude-review.yml', 'claude-agent', '/tmp/claude-review'],
+  ['.github/workflows/agy-review.yml', 'agy-agent', '/tmp/agy-ci'],
+  ['.github/workflows/agy-nightly-triage.yml', 'agy-agent', '/tmp/agy-ci'],
+])('%s carries the agent output out of its reach', (file, agent, out) => {
+  const workflow = read(file);
+  const job = workflow.split('\n  publish:\n')[0];
+  const steps = job.split(/\n(?= {6}- )/);
+
+  it('reads it as the agent, from the default branch, never with a privileged copy', () => {
+    expect(job).toContain('bin/ci/agent-output.mjs "$RUNNER_TEMP/trusted/"');
+    expect(job).toContain(`node "$COLLECT" collect ${agent} "$RUNNER_TEMP/`);
+    // A privileged copy FROM the agent's directory follows whatever link it left.
+    expect(job).not.toMatch(new RegExp(`sudo (?:cp|find)(?: -\\S+)* ${out}/`));
+  });
+
+  it('uploads only what a collect step scanned, from a directory it alone wrote', () => {
+    const uploads = steps.flatMap((step, i) => (step.includes('upload-artifact@') ? [i] : []));
+    expect(uploads.length).toBeGreaterThan(0);
+    for (const i of uploads) {
+      const path = /path: (.+)/.exec(steps[i])?.[1];
+      expect(path, steps[i]).toMatch(/^\$\{\{ runner\.temp \}\}\/[a-z-]+$/);
+      const dir = path.split('/').pop();
+      const collects = steps
+        .slice(0, i)
+        .filter((step) => step.includes(`collect ${agent} "$RUNNER_TEMP/${dir}`));
+      expect(collects, `${file}: ${path}`).not.toEqual([]);
+    }
   });
 });
 

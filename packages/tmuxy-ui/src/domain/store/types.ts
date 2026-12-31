@@ -33,6 +33,12 @@ export interface TmuxSnapshot {
    */
   readonly themeRev: string;
   /**
+   * How often the session's focus has moved, from whichever side: what says
+   * whether a snapshot already holds a move this client asked for
+   * (`focusSettlesAt`).
+   */
+  readonly focusRev: number;
+  /**
    * The cell size programs in panes are told (`@tmuxy-cell-px`, `9x24`), as
    * the client that measured last announced it; `''` while none is.
    */
@@ -50,6 +56,7 @@ export const EMPTY_SNAPSHOT: TmuxSnapshot = {
   focusRequest: '',
   pluginsRev: '',
   themeRev: '',
+  focusRev: 0,
   cellPx: '',
 };
 
@@ -78,6 +85,11 @@ export interface PendingOp {
   readonly patch: Patch;
   readonly createdAt: number;
   readonly status: OpStatus;
+  /**
+   * The `focusRev` from which a snapshot holds the focus move this op asked
+   * for, and every one asked for before it; null for an op that moves none.
+   */
+  readonly focusSettlesAt: number | null;
   /** What the op's reconciler needs from dispatch time (a Split's prior pane IDs). */
   readonly meta: Readonly<Record<string, unknown>>;
 }
@@ -161,30 +173,37 @@ export const CONFIRM_LINGER_MS = 4000;
 /**
  * How long an in-flight focus op holds its pin when the server reports focus
  * on some THIRD pane (neither our target nor the pane that was active when we
- * predicted). Below this age the server may simply not have processed our
+ * predicted) and its count of moves does not say that move is a newer one. Below this age the server may simply not have processed our
  * command yet (rapid multi-click); past it, the change is a genuine
  * supersession (another client, a nav alias resolving differently) and the
  * server must win — holding longer would freeze the UI on a stale focus.
  */
 export const FOCUS_SUPERSEDE_GRACE_MS = 800;
 
-/**
- * The verdict for an op that pins a value on `target` (a pane's, a window's or
- * a group's focus, a sidebar's hidden flag); `previous` is the value when the
- * op was predicted, `server` the one the server now reports.
- */
 /** A confirmed op, held until `CONFIRM_LINGER_MS` so a snapshot from before it cannot undo it. */
 export function confirmedVerdict(ageMs: number): ReconcileVerdict {
   return ageMs >= CONFIRM_LINGER_MS ? { _tag: 'matched' } : { _tag: 'pending' };
 }
 
+/**
+ * The verdict for an op that pins a value on `target` (a pane's, a window's or
+ * a group's focus, a sidebar's hidden flag); `previous` is the value when the
+ * op was predicted, `server` the one the server now reports. `movesPast` is how
+ * many focus moves the server's state is past this op's own, negative when it
+ * is from before it or that is not known. In a state that holds the op,
+ * `previous` is where someone moved the focus back to; any other value there
+ * could still be the move just before the op, and is a newer one a move later.
+ * A newer move is followed at once.
+ */
 export function lingerVerdict<Id>(
   target: Id,
   previous: Id | null | undefined,
   server: Id | null,
   ageMs: number,
+  movesPast = -1,
 ): ReconcileVerdict {
   if (server === target) return confirmedVerdict(ageMs);
+  if (movesPast >= (server === previous ? 0 : 1)) return { _tag: 'matched' };
   if (server === previous && ageMs < CONFIRM_LINGER_MS) return { _tag: 'pending' };
   if (ageMs < FOCUS_SUPERSEDE_GRACE_MS) return { _tag: 'pending' };
   return { _tag: 'matched' };

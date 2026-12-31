@@ -31,6 +31,11 @@ export interface PaneLook {
   at?: { x: number; y: number };
   /** The box it is drawn in, off tmux's cells. With neither, the pane is where tmux has it. */
   box?: LookBox;
+  /**
+   * How many rows of `box` show, from its top, when the cards in front of it
+   * cover the rest. Left out, all of it does.
+   */
+  shown?: number;
   /** How far the card stands in from its box, in pixels; a side left out meets its neighbour. */
   inset?: { left?: number; right?: number };
   /** How strongly the pane is drawn, 0 to 1. */
@@ -57,10 +62,10 @@ export interface LookPane {
 export type Drawn<P> = P & { look?: PaneLook };
 
 /** Everything a look says, in one fixed order. */
-const sayings = ({ at, box, inset, opacity, className }: PaneLook) => [
+const sayings = ({ at, box, shown, inset, opacity, className }: PaneLook) => [
   ...[at?.x, at?.y],
   ...[box?.x, box?.y, box?.width, box?.height],
-  ...[inset?.left, inset?.right, opacity, className],
+  ...[shown, inset?.left, inset?.right, opacity, className],
 ];
 
 export function sameLook(a: PaneLook, b: PaneLook): boolean {
@@ -102,18 +107,33 @@ export function withLooks<P extends LookPane>(
 /** A pane drawn in a box of its own, off tmux's cells: no divider runs along it. */
 export const hasOwnBox = (pane: { look?: PaneLook }): boolean => pane.look?.box !== undefined;
 
+/** A card that lies behind others, which cover all but its top. */
+export const isCovered = (pane: { look?: PaneLook }): boolean => pane.look?.shown !== undefined;
+
 /** The classes a look puts on its pane. */
-export function lookClasses({ box, className }: PaneLook): string[] {
+export function lookClasses({ box, shown, className }: PaneLook): string[] {
   const classes = ['pane-look'];
   // Thinner than its header: only the card's edge shows.
-  if (box && box.height < 1) classes.push('pane-look-edge');
+  if (box && (shown ?? box.height) < 1) classes.push('pane-look-edge');
+  if (shown !== undefined) classes.push('pane-look-covered');
+  // A line of its text would show cut through.
+  if (shown !== undefined && shown % 1 !== 0) classes.push('pane-look-cut');
   if (className) classes.push(className);
   return classes;
 }
 
-/** What a look sets for styles/pane-look.css; a side with no inset is left unset. */
-export function lookStyle({ inset, opacity }: PaneLook): Record<string, string | number> {
+/** What a look sets for styles/pane-look.css, a row being `rowPx`; a side with no inset is left unset. */
+export function lookStyle(
+  { box, shown, inset, opacity }: PaneLook,
+  rowPx: number,
+): Record<string, string | number> {
   return {
+    ...(box &&
+      shown !== undefined && {
+        '--look-covered': `${(box.height - shown) * rowPx}px`,
+        // A card lower down is in front.
+        '--look-depth': Math.round(box.y * 100),
+      }),
     ...(inset?.left !== undefined && { '--look-left': `${inset.left}px` }),
     ...(inset?.right !== undefined && { '--look-right': `${inset.right}px` }),
     ...(opacity !== undefined && { '--look-opacity': opacity }),

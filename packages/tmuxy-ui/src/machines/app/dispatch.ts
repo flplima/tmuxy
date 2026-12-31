@@ -113,7 +113,6 @@ function routeSidebarNav(direction: 'L' | 'R', context: Ctx, enqueue: Enqueue): 
     }
     return true;
   }
-  if (owner === 'float') return false;
   const member = groupStepTarget(direction === 'L' ? 'prev' : 'next', false, context);
   if (member) {
     enqueue.raise({ type: 'SELECT_PANE', paneId: member });
@@ -285,6 +284,19 @@ function routeBreakPane(
   return true;
 }
 
+/** A step between panes the page takes itself; false leaves it to tmux. */
+function routeNavigate(
+  op: Extract<TmuxOp, { _tag: 'Navigate' }>,
+  context: Ctx,
+  enqueue: Enqueue,
+): boolean {
+  // A float's pane is alone in a window that is never tmux's current one, so
+  // the move would be made behind it, in the tab.
+  if (context.keyboardOwner.kind === 'float') return true;
+  const sideways = op.direction === 'L' || op.direction === 'R';
+  return op.script === true && sideways && routeSidebarNav(op.direction, context, enqueue);
+}
+
 /** Route an op nothing holds back: to the client's own handling, or the store. */
 function routeFreeOp(op: TmuxOp, wire: string | undefined, context: Ctx, enqueue: Enqueue) {
   if (routeCopyMode(op, context, enqueue)) return;
@@ -304,9 +316,7 @@ function routeFreeOp(op: TmuxOp, wire: string | undefined, context: Ctx, enqueue
       if (routeTabSwitch(op, context, enqueue)) return;
       break;
     case 'Navigate':
-      if (op.script && (op.direction === 'L' || op.direction === 'R')) {
-        if (routeSidebarNav(op.direction, context, enqueue)) return;
-      }
+      if (routeNavigate(op, context, enqueue)) return;
       break;
     case 'GroupStep': {
       // The optimistic swap + keyboard re-target a click on the group's tab

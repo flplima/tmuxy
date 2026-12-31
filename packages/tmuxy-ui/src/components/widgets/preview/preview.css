@@ -16,6 +16,12 @@
   background: var(--term-background);
 }
 
+/* The page a new one replaced, kept a moment so a key it posted as it went is read. */
+.preview-frame[data-retired] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .preview-error-banner {
   position: absolute;
   inset: 0 0 auto;
@@ -420,4 +426,14 @@
 .preview-diagram svg {
   max-width: 100%;
   height: auto;
+}
+
+.preview-stopped button {
+  margin-left: 1ch;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  cursor: pointer;
 }

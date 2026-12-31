@@ -166,7 +166,7 @@ The pane keeps one record per `id` and shows the one that wants you most. That s
 
 **What a pane's output can do with this.** A report is pane output, so a file that is `cat`ed or a remote host can send one. It can mark its own pane (`needs-input` included), put one line of its own text in the mark's tooltip, and raise the push notice that state raises. The bounds: the text is one line with no control characters, drawn as text only, 240 characters at most, with invisible and direction-changing characters taken out. Every byte written to tmux comes from the protocol's value set, which has no quote, space or `;`. The two options are rewritten five times a second per pane at most.
 
-**The feature-detection query (`OSC 7501 ; ?`) gets no reply.** A program that asks sends `CSI c` right behind the query, and takes the protocol as unsupported when the `CSI c` reply comes first. tmux answers `CSI c` itself, and a reply from tmuxy would have to go back through tmux, so it would come second. Claude Code 2.1.322 asks this way, so inside tmux it reports nothing: its state still comes from the hooks of `tmuxy agent install`.
+**The feature-detection query (`OSC 7501 ; ?`) gets no reply.** A program that asks sends `CSI c` right behind the query, and takes the protocol as unsupported when the `CSI c` reply comes first. tmux answers `CSI c` itself, and a reply from tmuxy would have to go back through tmux, so it would come second. Claude Code 2.1.322 asks this way, so inside tmux it reports nothing: its state comes from its screen ([SCREEN-RULES.md](SCREEN-RULES.md)).
 
 ## Testing
 

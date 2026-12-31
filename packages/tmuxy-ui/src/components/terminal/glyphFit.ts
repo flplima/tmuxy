@@ -70,6 +70,57 @@ if (typeof document !== 'undefined' && document.fonts) {
 }
 
 /**
+ * Drop every answer once `loaded` says there is something new to measure, for
+ * an engine that brings a face in without firing `loadingdone` (WebKit). Not
+ * when the event came first.
+ */
+function invalidateAfter(loaded: Promise<boolean>): void {
+  const seen = version;
+  loaded.then(
+    (fresh) => {
+      if (fresh && version === seen) invalidate();
+    },
+    () => {},
+  );
+}
+
+let awaitingFonts = false;
+
+/**
+ * WebKit says `loading` for a moment with no face to show for it, and measures
+ * in the fallback font then. How long to give it, and how many times: an
+ * engine that never stopped saying so would have every line redrawn forever.
+ */
+const UNNAMED_LOAD_MS = 100;
+const UNNAMED_LOADS = 3;
+let unnamedLoads = 0;
+
+/**
+ * Whether a face is on its way: a probe would measure the fallback font. If
+ * so, every glyph is asked about again once it is here. The faces themselves
+ * are waited for, not `document.fonts.ready`: WebKit's is already resolved
+ * when a later load starts.
+ */
+function fontsLoading(): boolean {
+  if (!document.fonts || document.fonts.status !== 'loading') return false;
+  if (awaitingFonts) return true;
+  const loading = [...document.fonts].filter((face) => face.status === 'loading');
+  if (loading.length === 0 && ++unnamedLoads > UNNAMED_LOADS) return false;
+  awaitingFonts = true;
+  const arrival =
+    loading.length > 0
+      ? Promise.allSettled(loading.map((face) => face.loaded))
+      : new Promise((resolve) => setTimeout(resolve, UNNAMED_LOAD_MS));
+  invalidateAfter(
+    arrival.then(() => {
+      awaitingFonts = false;
+      return true;
+    }),
+  );
+  return true;
+}
+
+/**
  * The `scale()` that fits a glyph of `ratio` cells into one cell, or null if
  * it already fits. A glyph that tiles in runs is held to a tighter bound.
  */
@@ -145,26 +196,35 @@ function measureRatio(s: string, host: HTMLElement): number | null {
   host.removeChild(probe);
   // No layout (jsdom, a hidden document): nothing to learn, nothing to cache.
   if (!(cell > 0) || !(advance > 0)) return null;
+  // Laying the glyph out may be what starts its face loading: what was just
+  // read is the fallback's.
+  if (fontsLoading()) return null;
   const advanceRatio = advance / cell;
   const ink = measureInk(s, font);
   if (ink !== null) return Math.max(advanceRatio, ink / cell);
   // Ink unknown: a fat advance (from the DOM, in the real font) is answer
   // enough, but a one-cell advance may still paint past it, so it is not
   // cached as fitting. A canvas never fetches a face itself, so ask for it;
-  // its `loadingdone` clears the cache.
+  // its arrival clears the cache.
   requestFace(font, s);
   return advanceRatio > (tilesInRuns(s) ? TILING_THRESHOLD : FAT_THRESHOLD) ? advanceRatio : null;
 }
 
+/** Faces already asked for, by font and glyph: each may clear the cache once. */
+const requested = new Set<string>();
+
 /**
- * Ask the document to load whatever face covers `s`. Not `document.fonts.ready`:
- * once the fonts have settled that promise is already resolved, and clearing
- * the cache on it re-rendered and re-asked forever. A load that brings a face
- * in fires `loadingdone`; one with nothing to bring fires nothing.
+ * Ask the document to load whatever face covers `s`, once. Not
+ * `document.fonts.ready`: once the fonts have settled that promise is already
+ * resolved, and clearing the cache on it re-rendered and re-asked forever.
+ * Only a load that brings a face in is worth another look.
  */
 function requestFace(font: string, s: string): void {
   if (typeof document.fonts?.load !== 'function') return;
-  document.fonts.load(font, s).catch(() => {});
+  const key = `${font}\n${s}`;
+  if (requested.has(key)) return;
+  requested.add(key);
+  invalidateAfter(document.fonts.load(font, s).then((faces) => faces.length > 0));
 }
 
 /**
@@ -177,7 +237,7 @@ export function glyphFit(s: string, host: HTMLElement = document.body): number |
   if (ratio === undefined) {
     if (typeof document === 'undefined') return null;
     // Mid-load the probe would measure the fallback font; wait for the swap.
-    if (document.fonts && document.fonts.status === 'loading') return null;
+    if (fontsLoading()) return null;
     if (unanswered.has(s)) return null;
     const measured = measureRatio(s, host);
     if (measured === null) {

@@ -32,6 +32,7 @@ import {
 } from './motionReference';
 import {
   closeAfterSplit,
+  refoldReference,
   reversed,
   settle,
   splitReference,
@@ -219,13 +220,10 @@ export const StackOpensARow: Story = {
         label: 'open the upper row',
         ids: BOTH,
         locate: paneLocator([]),
+        swapped: true,
         act: run('select-pane -t %0'),
-        reference: settle(BOTH, PANE_SIZE),
-        back: {
-          label: 'open the lower row',
-          timing: PANE_SIZE,
-          reference: (m, tl, at) => settle(BOTH, PANE_SIZE)(reversed(m), tl, at),
-        },
+        // Swapped in at its first frame, it has no way back that ends where it starts.
+        reference: refoldReference(BOTH),
       },
       loop,
     ),

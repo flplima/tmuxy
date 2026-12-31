@@ -2,7 +2,7 @@
 //! agent posted to the inbox socket its session binds, instead of keys typed
 //! into its pane. Off unless `@tmuxy-send-inbox` is `on`.
 //!
-//! The SessionStart hook records, in the pane's `@tmuxy-agent-inbox`, the
+//! A SessionStart hook of the session's records, in the pane's `@tmuxy-agent-inbox`, the
 //! Claude Code process it runs under (its pid and when it started) and the
 //! socket's path, never the session's token: `pid|started|path`. A post goes
 //! only while that very process still runs, so the path of a session that

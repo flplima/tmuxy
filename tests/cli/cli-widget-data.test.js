@@ -347,7 +347,7 @@ describe('tmuxy open --data', () => {
             dataLine(first),
           ]);
           expect(fitted.lines).toHaveLength(size.rows);
-          expect(fitted.cursorRow).toBe(4);
+          expect(fitted.cursorRow).toBe(1);
         } finally {
           await preview.stop();
         }

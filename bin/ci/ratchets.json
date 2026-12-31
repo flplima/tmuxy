@@ -7,7 +7,7 @@
     "shell": 0
   },
   "complexity": {
-    "typescriptBranchy": 55,
+    "typescriptBranchy": 54,
     "typescriptLong": 58,
     "rustLong": 30
   },
@@ -54,7 +54,6 @@
     "tests/2-layout-navigation-zoom-drag.test.js": 6,
     "tests/2-layout-navigation.test.js": 1,
     "tests/20-push.test.js": 1,
-    "tests/21-agent-spawn.test.js": 1,
     "tests/21-agent-states.test.js": 7,
     "tests/27-trace-share.test.js": 2,
     "tests/29-profiles.test.js": 5,
@@ -71,7 +70,6 @@
     "tests/7-regression-bugs-focus.test.js": 2,
     "tests/7-regression-bugs.test.js": 1,
     "tests/8-pane-group-tab.test.js": 2,
-    "tests/cli/cli-agent.test.js": 1,
     "tests/tauri/tauri-app-ipc.test.js": 2,
     "tests/tauri/tauri-app-own-tmux.test.js": 2,
     "tests/tauri/tauri-app-ssh.test.js": 1,
@@ -81,7 +79,7 @@
   "enforcers": {
     "invariantsUncovered": 19,
     "featuresUncovered": 5,
-    "featuresFileOnly": 78
+    "featuresFileOnly": 71
   },
-  "mcpUndecided": 41
+  "mcpUndecided": 37
 }

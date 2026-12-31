@@ -85,6 +85,7 @@ describe('TmuxStore — multiple in-flight ops compose', () => {
       focusRequest: '',
       pluginsRev: '',
       themeRev: '',
+      focusRev: 0,
       cellPx: '',
       sessionName: 'tmuxy',
     };
@@ -209,6 +210,7 @@ describe('Op predictions — tmux-output shape', () => {
       focusRequest: '',
       pluginsRev: '',
       themeRev: '',
+      focusRev: 0,
       cellPx: '',
       sessionName: 'tmuxy',
     });
@@ -268,6 +270,7 @@ describe('Op predictions — tmux-output shape', () => {
       focusRequest: '',
       pluginsRev: '',
       themeRev: '',
+      focusRev: 0,
       cellPx: '',
       sessionName: 'tmuxy',
     });
@@ -308,6 +311,7 @@ describe('Op predictions — tmux-output shape', () => {
       focusRequest: '',
       pluginsRev: '',
       themeRev: '',
+      focusRev: 0,
       cellPx: '',
       sessionName: 'tmuxy',
     });

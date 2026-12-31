@@ -27,6 +27,8 @@ export interface ReorderDragState {
   /** Where the card would land, as an index among the OTHER cards. */
   overIndex: number;
   active: boolean;
+  /** Escape ended it: the press goes on to its release, and drops nothing. */
+  cancelled?: boolean;
   /**
    * The room the card takes along the axis, gap included: what a sibling
    * moves by to make way for it, or to close up behind it.
@@ -82,6 +84,21 @@ export function useReorderDrag({
   }, []);
 
   useEffect(() => clearLongPress, [clearLongPress]);
+
+  // Ahead of every other listener: this Escape is the drag's, not the
+  // terminal's nor the overview's.
+  const isDragging = drag?.active === true && !drag.cancelled;
+  useEffect(() => {
+    if (!isDragging) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setDrag((d) => d && { ...d, cancelled: true });
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [isDragging]);
 
   const cardExtent = (card: HTMLElement): number => {
     const cards = Array.from(
@@ -153,7 +170,7 @@ export function useReorderDrag({
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLElement>) => {
-    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (!drag || drag.cancelled || e.pointerId !== drag.pointerId) return;
     const dx = e.clientX - drag.startX;
     const dy = e.clientY - drag.startY;
     let active = drag.active;
@@ -184,7 +201,7 @@ export function useReorderDrag({
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
     setDrag(null);
-    if (drag.active && drag.overIndex !== drag.fromIndex) {
+    if (drag.active && !drag.cancelled && drag.overIndex !== drag.fromIndex) {
       onReorder(drag.windowId, drag.overIndex);
     }
     return drag;
@@ -195,7 +212,7 @@ export function useReorderDrag({
     setDrag(null);
   };
 
-  const dragging = drag?.active ? drag : null;
+  const dragging = isDragging ? drag : null;
   /**
    * Strip index of the card the dragged one would be inserted before; equal
    * to the card count when it would land at the end, -1 with no drag.

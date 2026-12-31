@@ -54,6 +54,8 @@
 .ask-overlay-command {
   font-family: inherit;
   font-weight: 700;
+  /* Right-to-left text in one never reorders the words around it. */
+  unicode-bidi: isolate;
 }
 
 .ask-overlay-caller {

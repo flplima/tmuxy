@@ -371,3 +371,31 @@ fn a_picture_stored_while_another_is_read_is_kept() {
     writer.join().unwrap();
     assert!(runtime.image(&pane, 7).is_some());
 }
+
+#[tokio::test]
+async fn a_session_reached_over_ssh_is_neither_saved_nor_restored_on_this_machine() {
+    use crate::session::{scoped, ConnectTarget};
+    let (mut runtime, _) = runtime();
+    let fields = Arc::get_mut(&mut runtime).unwrap();
+    fields.restore = true;
+    fields.autosave = true;
+
+    let local = Arc::new(RwLock::new(Some(ConnectTarget {
+        socket: "tmuxy".to_string(),
+        session: "tmuxy".to_string(),
+        ssh: None,
+    })));
+    scoped::with_cell(local, async { runtime.note_target() }).await;
+    assert!(runtime.restores() && runtime.autosaves());
+
+    // The window's target is a task-local: read where it is set, the answer
+    // holds for the final save at shutdown, which runs outside that scope.
+    let remote = Arc::new(RwLock::new(Some(ConnectTarget {
+        socket: "tmuxy".to_string(),
+        session: "tmuxy".to_string(),
+        ssh: Some("me@box".to_string()),
+    })));
+    scoped::with_cell(remote, async { runtime.note_target() }).await;
+    assert!(!runtime.restores());
+    assert!(!runtime.autosaves());
+}

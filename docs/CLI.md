@@ -21,7 +21,6 @@ Usage: tmuxy <command> [args...]
 Commands:
   info        Show multiplexer and session status [--json]
   skill       Show AI agent guide and safety rules
-  agent       Show Claude Code / Codex / Antigravity state in tmuxy (install, uninstall, status)
   pane        Manage panes (split, kill, select, resize, group, float)
   tab         Manage tabs (create, kill, select, rename, layout)
   session     Manage sessions (new, rename, kill, switch, connect, save, restore, snapshots, forget)
@@ -84,35 +83,6 @@ Usage: tmuxy info [--json]
 
 ```text
 Usage: tmuxy skill
-```
-
-## `tmuxy agent`
-
-```text
-Usage: tmuxy agent <install|uninstall|status> [claude|codex|agy|opencode|pi|crush]...
-       tmuxy agent wait <pane>... [--until <states>] [--all] [--now] [--for 10m]
-       tmuxy agent spawn [--agent claude|codex|gemini|cmd] [--label L] [--prompt TEXT]
-                         [--place stack|split|<plugin>.<layout>] [--permission-mode M] [-- cmd...]
-       tmuxy agent start <label> [spawn's options] [--for 60s]
-       tmuxy agent revive <pane>
-       tmuxy agent fork <pane> [--branch B]
-
-Show what a coding agent is doing on its tree row: working, waiting for you,
-done, failed. Its lifecycle hooks report to tmuxy; the tmuxy skill is
-installed alongside, so the agent knows the CLI. OpenCode, Pi and Crush
-keep their hooks in code: they get the skill only.
-
-  install     Add the hooks and the skill (default: every agent found)
-  uninstall   Remove them, leaving everything else as it was
-  status      Each item: current, outdated, missing, foreign, unsupported
-  wait        Wait for agents in panes to stop: idle, needs input, error, done
-
-Options:
-  --hooks-only | --skill-only
-  --project   This project's config (./.claude, ./.codex, ./.agents)
-              instead of the home directory's
-  --dry-run   Say what would change; write nothing
-  --force     (install) Replace a tmuxy skill tmuxy did not write
 ```
 
 ## `tmuxy pane`

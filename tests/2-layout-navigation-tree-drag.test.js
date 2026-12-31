@@ -150,7 +150,7 @@ describeE2E('Scenario 11c: PANE and TAB modes, the sidebar keys and the keys vie
 });
 
 describeE2E('Scenario 6k: A coding agent’s state on its tree row', {}, (ctx) => {
-  test('an agent’s hooks show it working → it finishes while the user is in another pane → idle, its process icon back', async () => {
+  test('an agent says it is working → it finishes while the user is in another pane → idle, its process icon back', async () => {
     await ctx.setupPage();
     await waitForShellPrompt(ctx.page);
     // Two panes: the agent's on top, the one the user moves to below.
@@ -167,17 +167,17 @@ describeE2E('Scenario 6k: A coding agent’s state on its tree row', {}, (ctx) =
     );
     const agentPane = await activePane();
 
-    // A stand-in for an agent: it runs exactly the hook commands
-    // `tmuxy agent install` puts in Claude Code's settings — a prompt, then
-    // the turn ending — and ends its turn when the test says so.
+    // A stand-in for an agent: it says what it is doing as an agent's own
+    // hooks can, with `tmuxy pane state` — a prompt, then the turn ending —
+    // and ends its turn when the test says so.
     const os = require('os');
     const path = require('path');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tmuxy-agent-'));
     const go = path.join(dir, 'go');
-    const hook = (event) => `echo '{}' | '${TMUXY_CLI}' agent hook claude ${event}`;
+    const say = (state) => `'${TMUXY_CLI}' pane state ${state}`;
     await typeInTerminal(
       ctx.page,
-      `${hook('UserPromptSubmit')}; until [ -e '${go}' ]; do sleep 0.2; done; ${hook('Stop')}`,
+      `${say('working')}; until [ -e '${go}' ]; do sleep 0.2; done; ${say('idle')}`,
     );
     await pressEnter(ctx.page);
 

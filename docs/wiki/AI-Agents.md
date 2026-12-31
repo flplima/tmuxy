@@ -2,6 +2,12 @@
 
 How to run coding agents in tmuxy so you can see which one needs you, and how to give them the CLI.
 
+## Which Claude Code session is waiting for me?
+
+When Claude Code asks for permission, a warning triangle shows up on its pane and its tab. Click the tab to go there, or press `prefix U` to jump to the most urgent pane in any session. There is nothing to install.
+
+Codex, Antigravity, Gemini CLI, Aider, Cursor's agent, Amp, OpenCode, Pi and Crush work the same way: tmuxy [reads their screens](#how-tmuxy-knows).
+
 ## Why tmuxy for agents
 
 Agents already love tmux. Each one gets a pane. You see them all at once, scroll them, and type into them when they ask.
@@ -12,58 +18,23 @@ tmuxy adds three things on top:
 - **A CLI an agent can drive.** Split, run, capture, wait. Every command takes `--json` and has exit codes.
 - **A question before one agent types into another pane.** See [[Send Permissions]].
 
-## Set up an agent
-
-```sh
-# see what is installed and whether it is current
-tmuxy agent status
-
-# add the hooks and the skill for every agent found
-tmuxy agent install
-
-# or pick one: claude, codex, agy, opencode, pi, crush
-tmuxy agent install claude
-```
-
-`install` puts two things into the agent's own config. The first is lifecycle hooks that report the agent's state to tmuxy. The second is the tmuxy skill, so the agent knows the CLI.
-
-| Agent                     | Hooks                    | Skill |
-| ------------------------- | ------------------------ | ----- |
-| `claude` (Claude Code)    | yes                      | yes   |
-| `codex`                   | yes                      | yes   |
-| `agy` (Antigravity)       | yes                      | yes   |
-| `opencode`, `pi`, `crush` | no, their hooks are code | yes   |
-
-OpenCode, Pi and Crush take the skill only. `status` shows their hooks as `unsupported`.
-
-| Option                         | What it does                                                      |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `--dry-run`                    | Say what would change, write nothing                              |
-| `--project`                    | Install into this project's config instead of your home directory |
-| `--hooks-only`, `--skill-only` | Install just one half                                             |
-| `--force`                      | Replace a `tmuxy` skill that tmuxy did not write                  |
-
-Before it first changes a settings file, tmuxy keeps a `.tmuxy-bak` copy. `tmuxy agent uninstall` removes only what tmuxy added.
-
-`status` reports each item as one of:
-
-| State         | Means                                                     |
-| ------------- | --------------------------------------------------------- |
-| `current`     | What `install` would write now                            |
-| `outdated`    | tmuxy's, but not what `install` writes today. It says why |
-| `missing`     | Not there                                                 |
-| `foreign`     | A `tmuxy` skill that tmuxy did not write                  |
-| `unsupported` | The agent has no place for it                             |
-
-Run `tmuxy agent install` again after you upgrade tmuxy if `status` says `outdated`.
-
-## Print the guide
+## Teach your agent the CLI
 
 ```sh
 tmuxy skill
 ```
 
-This prints the agent guide: the CLI cheat sheet, the safety rules and the script contract. Point an agent at it if it cannot load skills.
+This prints the agent guide: the CLI cheat sheet, the safety rules and the script contract. Tell your agent to run it, or save it as a skill so it loads by itself:
+
+```sh
+# Claude Code
+mkdir -p ~/.claude/skills/tmuxy && tmuxy skill > ~/.claude/skills/tmuxy/SKILL.md
+
+# Codex
+mkdir -p ~/.agents/skills/tmuxy && tmuxy skill > ~/.agents/skills/tmuxy/SKILL.md
+```
+
+Save it again after you upgrade tmuxy.
 
 ## What each state means
 
@@ -84,23 +55,11 @@ tmuxy pane state explain     # where this pane's state came from
 
 A pane that never declared a state has no mark. Closing a `working` or `needs-input` pane asks first. Turn that off with `set -g @tmuxy-confirm-close off`.
 
-How the hooks map to states:
-
-| Agent event                       | State         |
-| --------------------------------- | ------------- |
-| A prompt, or a finished tool call | `working`     |
-| A permission request              | `needs-input` |
-| The agent stops                   | `idle`        |
-| A failed turn                     | `error`       |
-| The session ends                  | cleared       |
-
-tmuxy also reads the screen of a hooked agent's pane every 1.5 seconds. A dialog on screen reads as `needs-input`. A turn you cancel with Esc in Claude Code fires no hook, so a `working` Claude Code pane whose screen holds still for about five seconds goes `idle`. A running turn never holds still: its spinner and timer move every second. Codex has a hook of its own for a cancelled turn.
-
 A program can also declare its own state in its output, with the OSC 7501 escape sequence. See [[Rich Rendering and Previews]].
 
-## Agents without hooks
+## How tmuxy knows
 
-Gemini CLI, Aider, Cursor's agent, Amp, OpenCode, Pi and Crush have no hooks that tmuxy installs. tmuxy reads their screens instead. The pane's command must be one of `gemini`, `aider`, `cursor-agent`, `amp`, `opencode`, `pi` or `crush`. An agent started through `node` or `python3` is found by its script name.
+tmuxy reads the screen of a pane that runs a coding agent, every 1.5 seconds. The pane's command must be one of `claude`, `codex`, `agy`, `antigravity`, `gemini`, `aider`, `cursor-agent`, `amp`, `opencode`, `pi` or `crush`. An agent started through `node` or `python3` is found by its script name.
 
 | On screen                                                              | State         |
 | ---------------------------------------------------------------------- | ------------- |
@@ -108,7 +67,15 @@ Gemini CLI, Aider, Cursor's agent, Amp, OpenCode, Pi and Crush have no hooks tha
 | Changed since the last look                                            | `working`     |
 | Unchanged for about 4.5 seconds                                        | `idle`        |
 
-The rules never say `done`. A long silent step reads as `idle`, and a spinner at the prompt keeps a pane `working`. These are known limits.
+It is a reading, so it can be wrong. A long silent step reads as `idle`, and a spinner at the prompt keeps a pane `working`. The rules never say that something failed.
+
+An agent that says its own state is never overruled. If yours runs commands on its lifecycle events (Claude Code and Codex call them hooks), let them run `tmuxy pane state working`, `needs-input` or `idle`. tmuxy then corrects it only for what hooks miss: a dialog on screen, or a Claude Code turn you cancelled with Esc.
+
+### Coming from 0.1.16 or older
+
+`tmuxy agent` is gone, with the hooks it installed. Hooks it left in your agents' config do nothing now. To clean up, delete the entries that run `tmuxy agent hook` from `~/.claude/settings.json`, `~/.codex/hooks.json` and `~/.gemini/config/hooks.json`.
+
+### Your own rules
 
 To add your own rules, put a `<agent>.toml` file in `~/.config/tmuxy/agents/`. It can name a pane command with `command`, and holds `[[rule]]` entries. Each has a `match` regex and a `state` (`needs-input`, `working`, `idle` or `error`).
 
@@ -121,9 +88,9 @@ match = "Proceed\\? \\[y/N\\]"
 state = "needs-input"
 ```
 
-The first rule that matches the bottom of the screen wins. Files are read again every 10 seconds. A file for Claude Code, Codex or Antigravity is refused, since their hooks own their state. So is one naming a bare interpreter such as `node`.
+The first rule that matches the bottom of the screen wins. Files are read again every 10 seconds. A file naming a bare interpreter such as `node` is refused.
 
-A state set by a hook, by `tmuxy pane state`, by the program or by a send's question is never overwritten by the rules. Ask why a pane has its state with `tmuxy pane state explain`.
+A state set by `tmuxy pane state`, by the program or by a send's question is never overwritten by the rules. Ask why a pane has its state with `tmuxy pane state explain`.
 
 ## Find the pane that needs you
 

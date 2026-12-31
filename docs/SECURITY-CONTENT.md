@@ -22,7 +22,7 @@ its screen. That is a map of what the user was doing, kept on disk.
 
 ### Where it is kept
 
-Snapshots live under the state directory (`TMUXY_STATE_DIR`, else the XDG state dir), one directory per tmux socket (`sessions/<socket>/`, since a `tmuxy` session on `tmuxy-dev` is not the one on `tmuxy`), next to the trace, and no route serves them. The directory is `0700` and every snapshot `0600` (`tmuxy_core::private_files`), as are the trace, the desktop log and the app's managed state, whatever the umask. The commands that touch them are `list_snapshots` and `restore_session`.
+Snapshots live under the state directory (`TMUXY_STATE_DIR`, else the XDG state dir), one directory per tmux socket (`sessions/<socket>/`, since a `tmuxy` session on `tmuxy-dev` is not the one on `tmuxy`), next to the trace, and no route serves them. The directory is `0700` and every snapshot `0600` (`tmuxy_core::private_files`), as are the trace, the desktop log and the app's managed state, whatever the umask. The commands that touch them are `list_snapshots` and `restore_session`. A session reached over ssh (a saved ssh server, or a desktop window attached from the splash page's ssh form) is neither saved nor restored: its socket and name are the local default's, so its snapshots would overwrite the local session's, and a missing local session would come back in the remote's shape offering the remote's commands, or the other way round (X17).
 
 ### A restore offers, it does not run
 

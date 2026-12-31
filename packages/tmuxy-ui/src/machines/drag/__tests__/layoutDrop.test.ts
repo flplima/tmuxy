@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { layoutDragOf, layoutDropAt, DROP_LINE_PX, type DrawnGrid } from '../layoutDrop';
 import { stackDrag } from '../../../domain/stackDrag';
-import type { LayoutDrag } from '../../../domain/layoutDrag';
+import { STAYS, type LayoutDrag } from '../../../domain/layoutDrag';
 import { paneBox } from '../../../domain/paneGeometry';
 import { NO_SLACK } from '../../../domain/paneSlack';
 import { pid } from '../../../test/wire';
@@ -38,7 +38,7 @@ describe('a folded card dragged among the cards', () => {
       place: 1,
       line: { left: logs.left, top: logs.top - DROP_LINE_PX / 2, width: logs.width },
     });
-    expect(dropOf('%4', inside, 0)?.place).toBe(0);
+    expect(dropOf('%4', inside, 0)).toMatchObject({ place: 0 });
   });
 
   it('takes the open row’s edge as the slot after the last card', () => {
@@ -49,10 +49,10 @@ describe('a folded card dragged among the cards', () => {
     });
   });
 
-  it('shows no line where the row already is, nor off the fold area', () => {
+  it('leaves the row alone where it already is, and has no drop off the fold area', () => {
     const own = box('%4');
-    expect(dropOf('%4', inside, own.top + 1)).toBeNull();
-    expect(dropOf('%4', inside, own.top + own.height)).toBeNull();
+    expect(dropOf('%4', inside, own.top + 1)).toBe(STAYS);
+    expect(dropOf('%4', inside, own.top + own.height)).toBe(STAYS);
     // Well into the open row, and beside the grid.
     expect(dropOf('%4', inside, box('%3').top + 3 * CH)).toBeNull();
     expect(dropOf('%4', box('%0').left - 5, box('%1').top)).toBeNull();

@@ -35,13 +35,13 @@ config.update(hasResetAutoModeOptInForDefaultOffer=True)
 config["projects"] = {str(home / "todo-api"): {"hasTrustDialogAccepted": True}}
 (home / ".claude.json").write_text(json.dumps(config))
 EOF
-  # tmuxy's hooks, then reading and testing may run without asking: the edits
-  # and the deploy still ask.
-  tmuxy agent install claude >/out/agent-install.log 2>&1
+  # Reading and testing may run without asking: the edits and the deploy
+  # still ask.
   python3 - <<'EOF'
 import json, pathlib
 path = pathlib.Path.home() / ".claude/settings.json"
 settings = json.loads(path.read_text()) if path.exists() else {}
+path.parent.mkdir(parents=True, exist_ok=True)
 reads = ["python3 -m unittest*", "cat *", "ls *", "head *", "tail *", "grep *", "echo *"]
 # A fix made with sed would ask as a shell line, not as a diff.
 settings["permissions"] = {

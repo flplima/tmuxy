@@ -61,7 +61,7 @@ fn the_rules_write_only_over_their_own_state_or_none() {
         decide("idle", "idle", Some((Idle, Why::Still)), false),
         None
     );
-    // A hook declared it (it is not what the rules last wrote): hands off.
+    // The agent declared it (it is not what the rules last wrote): hands off.
     assert_eq!(
         decide(
             "needs-input",
@@ -79,22 +79,25 @@ fn the_rules_write_only_over_their_own_state_or_none() {
 }
 
 #[test]
-fn only_the_agents_without_hooks_are_read() {
-    for agent in RULE_AGENTS {
-        assert!(is_rule_agent(agent));
-        assert!(
-            !super::super::agent_screen::is_agent(agent),
-            "{agent} has hooks"
-        );
+fn a_coding_agent_is_read_and_no_other_program() {
+    // Claude Code's process is named after its version.
+    for agent in ["2.1.30", "claude", "codex", "agy", "opencode"] {
+        assert!(is_rule_agent(&program::program(None, agent)), "{agent}");
     }
-    for other in ["claude", "codex", "zsh", "bash", "vim"] {
-        assert!(!is_rule_agent(other), "{other}");
+    for other in ["zsh", "bash", "vim", "node"] {
+        assert!(!is_rule_agent(&program::program(None, other)), "{other}");
     }
 }
 
 #[test]
-fn a_write_happens_only_while_the_state_still_reads_what_the_pass_read() {
-    let set = guarded_command("%5", "working", &Change::Set("idle", "still".into())).unwrap();
+fn a_write_happens_only_while_the_state_and_the_note_still_read_what_the_pass_read() {
+    let set = guarded_command(
+        "%5",
+        "working",
+        "working",
+        &Change::Set("idle", "still".into()),
+    )
+    .unwrap();
     assert_eq!(
         set,
         [
@@ -102,13 +105,16 @@ fn a_write_happens_only_while_the_state_still_reads_what_the_pass_read() {
             "-F",
             "-t",
             "%5",
-            "#{==:#{@tmuxy-pane-state},working}",
+            "#{&&:#{==:#{@tmuxy-pane-state},working},#{==:#{@tmuxy-rules-state},working}}",
             "set-option -p -t %5 @tmuxy-pane-state idle ; set-option -p -t %5 @tmuxy-rules-state idle ; \
              set-option -p -t %5 @tmuxy-rules-why still",
         ]
     );
-    let clear = guarded_command("%5", "", &Change::Clear).unwrap();
-    assert_eq!(clear[4], "#{==:#{@tmuxy-pane-state},}");
+    let clear = guarded_command("%5", "", "idle", &Change::Clear).unwrap();
+    assert_eq!(
+        clear[4],
+        "#{&&:#{==:#{@tmuxy-pane-state},},#{==:#{@tmuxy-rules-state},idle}}"
+    );
     assert_eq!(
         clear[5],
         "set-option -pu -t %5 @tmuxy-pane-state ; set-option -pu -t %5 @tmuxy-rules-state ; \
@@ -118,9 +124,10 @@ fn a_write_happens_only_while_the_state_still_reads_what_the_pass_read() {
 
 #[test]
 fn a_state_that_is_not_a_state_word_is_never_put_in_the_condition() {
-    assert_eq!(guarded_command("%5", "idle},1}", &Change::Clear), None);
+    assert_eq!(guarded_command("%5", "idle},1}", "", &Change::Clear), None);
+    assert_eq!(guarded_command("%5", "", "idle},1}", &Change::Clear), None);
     assert_eq!(
-        guarded_command("%5", "busy", &Change::Set("idle", "still".into())),
+        guarded_command("%5", "busy", "", &Change::Set("idle", "still".into())),
         None
     );
 }

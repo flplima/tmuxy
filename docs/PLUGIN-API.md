@@ -19,7 +19,9 @@ alters an entry fails unless the API version moves. Record an addition with
 
 `[plugin] api = 1`, and the schema in [PLUGINS.md](PLUGINS.md#the-manifest).
 A tmuxy refuses a manifest whose `api` it does not implement, and one whose
-`min_tmuxy` is newer than itself. `[ui]` and `[[presets]]`
+`min_tmuxy` is newer than itself. It also refuses control and invisible
+characters in any text field of a manifest (stricter than before, and kept
+within `api = 1`: such input only ever forged the install gate). `[ui]` and `[[presets]]`
 ([PLUGINS-UI.md](PLUGINS-UI.md)) are additions: a plugin using them sets
 `min_tmuxy`. Their area ids, item keys and kinds are the ones
 [CUSTOMIZATION.md](CUSTOMIZATION.md) lists, and only grow.

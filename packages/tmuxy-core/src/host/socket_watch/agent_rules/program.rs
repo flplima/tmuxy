@@ -133,7 +133,7 @@ pub fn foreground_argv_by_ps(pane_pid: u32) -> Option<Vec<String>> {
 /// command.
 pub fn program(pane_pid: Option<u32>, command: &str) -> String {
     if !is_interpreter(command) {
-        return command.to_string();
+        return crate::program::program_name(command).to_string();
     }
     pane_pid
         .and_then(foreground_argv)

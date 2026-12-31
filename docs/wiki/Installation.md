@@ -73,14 +73,11 @@ tmuxy writes the config folder once, on the first run, and never again.
 
 ## Remove it
 
-Remove tmuxy the way you installed it. Three things it may have set up are yours to undo:
+Remove tmuxy the way you installed it. Two things it may have set up are yours to undo:
 
 ```bash
 # Stop the web server and remove its service file, if you ran `tmuxy server install`
 tmuxy server uninstall
-
-# Take tmuxy out of your coding agents' config, if you ran `tmuxy agent install`
-tmuxy agent uninstall
 
 # Remove a plugin (its config folder stays unless you add --purge)
 tmuxy plugin remove <name>

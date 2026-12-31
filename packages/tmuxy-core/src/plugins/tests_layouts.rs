@@ -38,7 +38,8 @@ fn layout(wasm: &[u8]) -> (PluginLayout, Arc<Mutex<Vec<String>>>) {
         move |why: &str| said.lock().unwrap().push(why.to_string())
     };
     let module = LayoutModule::new(wasm).unwrap();
-    (PluginLayout::new(module, Box::new(log)), said)
+    let settings = Settings::default();
+    (PluginLayout::new(module, settings, Box::new(log)), said)
 }
 
 #[test]
@@ -97,6 +98,23 @@ fn a_layout_that_breaks_is_off_after_one_line_in_the_log() {
     }
 }
 
+/// Three panes stacked take five rows: at three, no answer may be right. The
+/// tab stays as tmux has it, and the layout is asked again once there is room.
+#[test]
+fn a_window_too_small_for_its_panes_does_not_turn_the_layout_off() {
+    let three = "0000,80x24,0,0[80x8,0,0,1,80x7,0,9,2,80x7,0,17,3]";
+    let (layout, said) = layout(MODULE);
+    assert_eq!(layout.arrange(three, 1, Some((80, 3))), None);
+    assert_eq!(said.lock().unwrap().as_slice(), [] as [String; 0]);
+    assert!(layout.arrange(three, 1, Some((80, 24))).is_some());
+
+    // With room for them, a bad answer is the module's own.
+    let holed = answers(r#"{"layout":"80x9,0,0{40x9,0,0,1,30x9,41,0,2}"}"#);
+    let (layout, said) = self::layout(&holed);
+    assert_eq!(layout.arrange(TWO, 1, Some((80, 9))), None);
+    assert_eq!(said.lock().unwrap().len(), 1);
+}
+
 #[test]
 fn a_drawing_that_leaves_the_grid_or_names_another_pane_turns_the_layout_off() {
     let slot = |over: &str, along: &str| {
@@ -152,6 +170,7 @@ fn a_drawing_that_leaves_the_grid_or_names_another_pane_turns_the_layout_off() {
 fn a_window_is_made_only_so_much_taller() {
     let (ok, _) = layout(&answers(r#"{"rows":6}"#));
     assert_eq!(ok.extra_rows(TWO, 1), 6);
+    assert_eq!(ok.extra_rows_on(TWO, 1, 40), 6);
     let (greedy, said) = layout(&answers(r#"{"rows":4000000000}"#));
     assert_eq!(greedy.extra_rows(TWO, 1), 0);
     assert_eq!(said.lock().unwrap().len(), 1);
@@ -195,11 +214,51 @@ fn every_installed_layout_is_there_by_its_plugins_name_and_a_bad_file_is_in_the_
     assert!(log.contains("layout user.broken is off"), "{log}");
 
     // The inventory moves when a module's bytes do.
-    let rev =
-        |registry| crate::plugins::inventory::encode(&crate::plugins::inventory::build(registry)).1;
+    let rev = |registry| {
+        crate::plugins::inventory::encode(&crate::plugins::inventory::build(&dirs, registry)).1
+    };
     let before = rev(&registry);
     std::fs::write(dirs.config.join("broken.wasm"), "still not wasm").unwrap();
     assert_ne!(before, rev(&registry));
+}
+
+#[test]
+fn a_layout_is_told_its_plugins_settings_but_the_secrets_and_a_change_is_read_again() {
+    let tmp = scratch("layout-settings");
+    let dirs = dirs_in(&tmp);
+    std::fs::create_dir_all(&dirs.config).unwrap();
+    let setting = |key: &str, rest: &str| format!("[[settings]]\nkey = \"{key}\"\n{rest}\n");
+    let text = FIXTURE.replace("e2e-layout", "user")
+        + &setting("animation_ms", "type = \"int\"\ndefault = 200")
+        + &setting("token", "type = \"string\"\nsecret = true");
+    std::fs::write(dirs.user_plugin_manifest(), text).unwrap();
+    std::fs::write(dirs.config.join("main-column.wasm"), MODULE).unwrap();
+    let registry = Registry::load(&dirs).unwrap();
+    let plugin = registry.require("user").unwrap();
+
+    let told = |ms| {
+        let ms = ("animation_ms".to_string(), tmuxy_layout::Setting::Int(ms));
+        Settings::from([ms])
+    };
+    let rev =
+        || crate::plugins::inventory::encode(&crate::plugins::inventory::build(&dirs, &registry)).1;
+    assert_eq!(
+        crate::plugins::settings::for_layouts(&dirs, plugin),
+        told(200)
+    );
+    let before = rev();
+    crate::plugins::settings::set(&dirs, plugin, "token", "hush").unwrap();
+    assert_eq!(
+        crate::plugins::settings::for_layouts(&dirs, plugin),
+        told(200)
+    );
+    assert_eq!(rev(), before);
+    crate::plugins::settings::set(&dirs, plugin, "animation_ms", "0").unwrap();
+    assert_eq!(
+        crate::plugins::settings::for_layouts(&dirs, plugin),
+        told(0)
+    );
+    assert_ne!(rev(), before);
 }
 
 #[test]

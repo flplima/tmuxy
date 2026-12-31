@@ -102,6 +102,7 @@ pub async fn read_facts(
     tx: &MonitorCommandSender,
     pane: &PaneId,
 ) -> Result<OwnedFacts, CommandError> {
+    super::refuse_remote()?;
     let answer = query(tx, &facts_query(pane))
         .await
         .map_err(|e| e.context("Failed to read the pane"))?;
@@ -157,12 +158,16 @@ pub fn list_for(dirs: &Layout, facts: &PaneFacts<'_>) -> Result<Vec<MethodInfo>,
     }
 }
 
-/// `pane_methods`, as the app and the MCP tool answer it.
+/// `pane_methods`, as the app and the MCP tool answer it: none over ssh, where
+/// the page and its plugin are the remote machine's.
 pub async fn list(
     tx: &MonitorCommandSender,
     dirs: Layout,
     pane: &PaneId,
 ) -> Result<Vec<MethodInfo>, CommandError> {
+    if super::refuse_remote().is_err() {
+        return Ok(Vec::new());
+    }
     let owned = read_facts(tx, pane).await?;
     tokio::task::spawn_blocking(move || list_for(&dirs, &owned.facts()))
         .await

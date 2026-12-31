@@ -34,7 +34,7 @@ describe('the agy nightly triage workflow fences its OAuth token and network', (
     expect(secretSteps).toEqual(['Fence the agent']);
     expect(triageBody).toContain('ref: ${{ github.event.repository.default_branch }}');
     expect(triageBody).toContain(
-      'cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs "$RUNNER_TEMP/trusted/"',
+      'cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs bin/ci/agent-output.mjs "$RUNNER_TEMP/trusted/"',
     );
     expect(triageBody).toMatch(
       /"\$SANDBOX" setup\n\s+"\$SANDBOX" auth\n\s+"\$SANDBOX" proxy\n\s+"\$SANDBOX" lock\n\s+"\$SANDBOX" check/,
@@ -110,12 +110,8 @@ describe('the agy nightly triage workflow fences its OAuth token and network', (
     expect(publishJob).toContain('persist-credentials: false');
     expect(publishJob).toContain('bin/ci/agy-publish nightly');
 
-    const publish = read('bin/ci/agy-publish');
-    expect(publish).toContain('ya29\\.[a-z0-9._-]{16}');
-    expect(publish).toContain('1//[a-z0-9._-]{16}');
-    expect(publish).toContain('AIza[0-9a-z_-]{20}');
-    expect(publish).toContain('"(refresh_token|access_token|id_token)"[[:space:]]*:');
-    expect(publish).toContain('sk-ant-[a-z0-9_-]{8}');
+    // The shapes themselves: bin/ci/agent-output.test.mjs.
+    expect(read('bin/ci/agy-publish')).toContain('agent-output.mjs" scan "$1"');
   });
 });
 
@@ -154,7 +150,7 @@ describe('the agy review workflow runs on a trusted comment only', () => {
   it('runs Gemini Neon, resolves PR stacks, and boots all live QA surfaces inside the default-branch fence', () => {
     expect(reviewBody).toContain('ref: ${{ github.event.repository.default_branch }}');
     expect(reviewBody).toContain(
-      'cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs "$RUNNER_TEMP/trusted/"',
+      'cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs bin/ci/agent-output.mjs "$RUNNER_TEMP/trusted/"',
     );
     expect(reviewBody).toMatch(
       /"\$SANDBOX" setup\n\s+"\$SANDBOX" auth\n\s+"\$SANDBOX" proxy\n\s+"\$SANDBOX" lock\n\s+"\$SANDBOX" check/,
@@ -164,15 +160,16 @@ describe('the agy review workflow runs on a trusted comment only', () => {
     expect(reviewBody).toContain('/tmp/pr-stack.md');
     expect(reviewBody).toContain('--trace /tmp/tmuxy-qa-trace.ndjson');
     for (const launch of [
-      '"$SANDBOX" run env RUST_LOG=',
-      '"$SANDBOX" run npm run storybook',
-      '"$SANDBOX" run tauri-driver',
-      '"$SANDBOX" run ./target/debug/tmuxy 2>',
-      '"$SANDBOX" run agent-browser --session qa-web',
-      '"$SANDBOX" run agent-browser --session qa-sb',
+      '"$SANDBOX" qa env RUST_LOG=',
+      '"$SANDBOX" qa npm run storybook',
+      '"$SANDBOX" qa tauri-driver',
+      '"$SANDBOX" qa ./target/debug/tmuxy 2>',
+      '"$SANDBOX" browsers qa-web=http://localhost:9000 qa-sb=http://localhost:6006',
     ]) {
       expect(reviewBody).toContain(launch);
     }
+    // A surface the agent drives never starts where it could read the token.
+    expect(reviewBody).not.toContain('"$SANDBOX" run ');
     expect(reviewBody).not.toMatch(
       /^\s+(?:\.\/target\/debug\/tmuxy 2>|tauri-driver --port|npm run storybook|agent-browser --session)/m,
     );

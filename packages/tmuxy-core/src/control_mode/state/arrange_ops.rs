@@ -11,15 +11,13 @@ use crate::{PaneId, WindowId, WindowType};
 
 impl StateAggregator {
     /// The layouts plugins add, as this machine has them now, and the
-    /// commands that arrange every window by them. A window whose layout is
-    /// gone is left as tmux has it: only the module that is no longer there
-    /// could say how to undo it.
+    /// commands that arrange every window by them. A window whose layout went
+    /// with its plugin has it undone by the module read before, which it
+    /// still holds.
     pub fn set_layouts(&mut self, layouts: Layouts) -> Vec<String> {
         self.layouts = layouts;
-        for window in self.windows.values_mut() {
-            window.arrangement = self
-                .layouts
-                .of(window.layout_tag.as_deref(), window.collapsible);
+        for wid in self.windows.keys().cloned().collect::<Vec<_>>() {
+            self.name_arrangement(&wid);
         }
         self.collapsible_layout_commands(None)
     }
@@ -87,6 +85,12 @@ impl StateAggregator {
     /// The keyboard is given back only when a swap takes it: `swap-pane -d`
     /// leaves it on its `-s` pane and on any pane it does not swap, and a
     /// `select-pane` landing behind a newer focus would undo that one.
+    ///
+    /// tmux makes the move only while the window holds the panes it was
+    /// worked out from. 3.8 reports the split of a `splitw ; breakp` though
+    /// the pane is in a window of its own by the time an answer arrives, and
+    /// `swap-pane` trades panes across windows: a new tab took a pane of the
+    /// one it was opened from. Not made, the reply says how the window is.
     fn move_panes(&mut self, wid: &WindowId, row_move: &RowMove) {
         let (listed, keyboard) = self.listed_and_keyboard(wid);
         let swaps = |keyboard| row_move_commands(wid.as_str(), row_move, &listed, keyboard);
@@ -99,9 +103,17 @@ impl StateAggregator {
                 commands = swaps(keyboard).unwrap_or(commands);
             }
         }
-        commands.push(format!("list-panes -t {wid} -F '{MOVED_FORMAT}'"));
+        // Each on its own: tmux 3.8 loops over panes in an order that is not
+        // the window's.
+        let all_here = listed.iter().fold("1".to_string(), |rest, pane| {
+            format!("#{{&&:#{{m:*%{pane} *,#{{P:#{{pane_id}} }}}},{rest}}}")
+        });
         self.landed(wid, row_move);
-        self.pane_moves.push(commands.join(" ; "));
+        self.pane_moves.push(format!(
+            "if-shell -F -t {wid} '{all_here}' {{ {} }} ; \
+             list-panes -t {wid} -F '{MOVED_FORMAT}'",
+            commands.join(" ; ")
+        ));
     }
 
     /// The reply to `reply`'s pane moves: each window as tmux has it behind
@@ -157,12 +169,14 @@ impl StateAggregator {
             .map(|active| (arrangement, active.number()))
     }
 
-    /// How many lines taller than the client `wid` is made; zero for a window
+    /// How many lines taller than the client, `screen` rows, `wid` is made; zero for a window
     /// that is not arranged, a zoomed one included, so zooming gives the
     /// window the client's size back.
-    pub fn extra_rows(&self, wid: &WindowId) -> u32 {
+    pub fn extra_rows(&self, wid: &WindowId, screen: u32) -> u32 {
         match (self.arranged(wid), self.windows.get(wid)) {
-            (Some((arrangement, active)), Some(w)) => arrangement.extra_rows(&w.layout, active),
+            (Some((arrangement, active)), Some(w)) => {
+                arrangement.extra_rows_on(&w.layout, active, screen)
+            }
             _ => 0,
         }
     }
@@ -213,6 +227,19 @@ impl StateAggregator {
             .or(listed.iter().find(|p| p.active).map(|p| &p.id))
             .map(PaneId::number);
         (listed.iter().map(|p| p.id.number()).collect(), keyboard)
+    }
+
+    /// Free `place` in the window's list for a pane a layout names before
+    /// `list-panes` has listed it: the panes from there on move up one. A
+    /// shape that moves panes is worked out from their places now, and one
+    /// given the last place swapped the panes after it out of their order.
+    pub(super) fn make_place(&mut self, wid: &WindowId, place: u32) {
+        let (listed, _) = self.listed_and_keyboard(wid);
+        for (at, pane) in (0u32..).zip(listed) {
+            if let Some(p) = self.panes.get_mut(&PaneId::from_number(pane)) {
+                p.index = at + u32::from(at >= place);
+            }
+        }
     }
 
     /// The commands that drop a pane where a client asks

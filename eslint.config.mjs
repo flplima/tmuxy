@@ -74,8 +74,6 @@ export default [
             'json',
             // Waits for the popup's navigation (3-rendering-protocols-browser).
             'openedTab',
-            // Waits for the hook's writes (cli/cli-agent).
-            'writesAfterHook',
           ],
           ceilings: unsettledExpects,
         },

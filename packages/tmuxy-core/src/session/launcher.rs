@@ -154,7 +154,7 @@ exec \"$EXEC_PATH\" \"$@\"
 }
 
 /// `value` as one POSIX shell word.
-fn shell_quote(value: &str) -> String {
+pub fn shell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
 

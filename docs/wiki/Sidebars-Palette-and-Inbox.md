@@ -96,7 +96,7 @@ idle          said it is idle
 
 A pane that never declared a state is not listed. Each row shows the pane's name, what its program said (like "Needs your approval") and where it is (`session · tab`).
 
-A pane gets a state from a coding agent's hooks (`tmuxy agent install`), from a program's own report, or from you:
+A pane gets a state from a coding agent's screen, from a program's own report, or from you:
 
 ```bash
 # Say what this pane is doing: idle, working, needs-input, error or unread.

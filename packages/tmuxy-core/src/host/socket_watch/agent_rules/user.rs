@@ -13,9 +13,7 @@
 //! one they do. `command` is the program as the rules find it: for a Node
 //! or Python agent, its script's or module's name, never the interpreter
 //! (a file naming `node` would read every Node program, and is refused). A rule is a regex over the bottom of the screen; the first
-//! that matches gives the state, ahead of the built-in signs. A file for an
-//! agent with hooks (Claude Code, Codex, Antigravity) is ignored: its hooks
-//! own its state.
+//! that matches gives the state, ahead of the built-in signs.
 //!
 //! Pane output is untrusted and the pattern is the user's, so both are
 //! bounded: a pattern compiles with the plugins' limits (256 characters,
@@ -113,9 +111,6 @@ pub fn parse(name: &str, text: &str) -> Result<UserAgent, String> {
     }
     let file: File = toml::from_str(text).map_err(|e| e.message().to_string())?;
     let command = file.command.unwrap_or_else(|| name.to_string());
-    if super::super::agent_screen::is_agent(&command) {
-        return Err(format!("{command} has hooks, which own its state"));
-    }
     if super::program::is_interpreter(&command) {
         // It would read every program that interpreter runs.
         return Err(format!(

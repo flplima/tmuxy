@@ -8,7 +8,7 @@ import {
   type PaneId,
   type WindowId,
 } from '../ids';
-import type { PredictContext, PredictResult } from './predict';
+import { FOCUS_STAYS, type PredictContext, type PredictResult } from './predict';
 import { makePlaceholderPane } from './paneOps';
 import { selectWindowTarget, stripTabs } from '../windows';
 
@@ -119,6 +119,8 @@ export function predictSelectWindow(
   snapshot: TmuxSnapshot,
 ): PredictResult | null {
   if (!snapshot.activeWindowId) return null;
+  const current = snapshot.windows.find((w) => w.id === snapshot.activeWindowId);
+  if (op.target === current?.id || op.target === current?.index) return FOCUS_STAYS;
   const target = selectWindowTarget(op.target, snapshot.windows, snapshot.activeWindowId);
   if (!target) return null;
 
@@ -159,13 +161,14 @@ export function reconcileSelectWindow(
   serverActiveWindowId: WindowId | null,
   ageMs: number,
   committedWindows?: ReadonlyArray<TmuxWindow>,
+  movesPast = -1,
 ): ReconcileVerdict {
   const target = meta.targetWindowId as WindowId;
   const previous = meta.previousActiveWindowId as WindowId | null | undefined;
   if (committedWindows && !committedWindows.some((w) => w.id === target)) {
     return { _tag: 'matched' };
   }
-  return lingerVerdict(target, previous, serverActiveWindowId, ageMs);
+  return lingerVerdict(target, previous, serverActiveWindowId, ageMs, movesPast);
 }
 
 export function predictKillWindow(

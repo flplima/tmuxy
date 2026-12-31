@@ -12,7 +12,7 @@ import { TmuxyApp } from '../lib';
 import { FixtureApp, FixtureProvider } from './FixtureHarness';
 import { asFixture, type FixtureAdapter } from './fixtures/FixtureAdapter';
 import phoneTwoTabs from './fixtures/gen/phone-two-tabs.json';
-import { box, ctx } from './phoneStoryHelpers';
+import { box, ctx, touchEvent } from './phoneStoryHelpers';
 import { activePaneId } from './appStoryHelpers';
 import { HOLD_MS } from '../components/phone/touchGesture';
 
@@ -53,17 +53,8 @@ const sheet = () => document.querySelector('[data-testid="compose-sheet"]');
  * pulls a phone's sheet: the release speed the sheet measures is the slide's.
  */
 async function slideDown(el: HTMLElement, x: number, y: number, dy: number, steps = 8) {
-  const at = (py: number) => new Touch({ identifier: 9, target: el, clientX: x, clientY: py });
-  const send = (type: string, py: number) =>
-    el.dispatchEvent(
-      new TouchEvent(type, {
-        bubbles: true,
-        cancelable: true,
-        touches: type === 'touchend' ? [] : [at(py)],
-        targetTouches: type === 'touchend' ? [] : [at(py)],
-        changedTouches: [at(py)],
-      }),
-    );
+  const send = (type: 'touchstart' | 'touchmove' | 'touchend', py: number) =>
+    el.dispatchEvent(touchEvent(el, type, [{ id: 9, x, y: py }]));
   send('touchstart', y);
   for (let i = 1; i <= steps; i++) {
     await new Promise((r) => setTimeout(r, 16));
@@ -148,19 +139,7 @@ export const HoldKeyboardToCompose: Story = {
     //    it before then moves nothing.
     const slide = () => {
       const r = box(area);
-      const at = new Touch({
-        identifier: 7,
-        target: area,
-        clientX: r.left + 40,
-        clientY: r.top + 80,
-      });
-      const move = new TouchEvent('touchmove', {
-        bubbles: true,
-        cancelable: true,
-        touches: [at],
-        changedTouches: [at],
-        targetTouches: [at],
-      });
+      const move = touchEvent(area, 'touchmove', [{ id: 7, x: r.left + 40, y: r.top + 80 }]);
       area.dispatchEvent(move);
       return move.defaultPrevented;
     };

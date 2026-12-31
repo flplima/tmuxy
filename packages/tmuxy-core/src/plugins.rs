@@ -45,6 +45,8 @@ mod tests;
 #[cfg(test)]
 mod tests_guards;
 #[cfg(test)]
+mod tests_hostile;
+#[cfg(test)]
 mod tests_invoke;
 #[cfg(test)]
 mod tests_links;

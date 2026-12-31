@@ -152,7 +152,7 @@ impl<W> MonitorCore<W> {
         viewport_windows
             .into_iter()
             .map(|wid| {
-                let extra = self.aggregator.extra_rows(&wid);
+                let extra = self.aggregator.extra_rows(&wid, rows);
                 (wid, (cols, rows + extra))
             })
             .chain(

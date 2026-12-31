@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { headingIds, readGuides, toMarkdown } from './guides.mjs';
+import { headingIds, readGuides, SEARCH_TITLES, toMarkdown } from './guides.mjs';
 
 const WIKI = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'docs', 'wiki');
 const PAGES = ['Home', 'Quick-Start', 'Coming-from-Rex'];
@@ -46,6 +46,13 @@ describe('the wiki as guides', () => {
     expect(guides.length).toBeGreaterThan(30);
     expect(new Set(guides.map(({ path }) => path)).size).toBe(guides.length);
     expect(guides.filter(({ description }) => !description).map(({ path }) => path)).toEqual([]);
+  });
+
+  it('gives every search title to a page that exists', () => {
+    const titled = guides.filter(({ searchTitle }) => searchTitle);
+    expect(titled.map(({ searchTitle }) => searchTitle).sort()).toEqual(
+      Object.values(SEARCH_TITLES).sort(),
+    );
   });
 
   it('lists every guide in the sidebar', () => {

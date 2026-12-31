@@ -100,3 +100,85 @@ describe('glyphFit with settled fonts and ink the canvas cannot answer for', () 
     expect(redraw).not.toHaveBeenCalled();
   });
 });
+
+describe('glyphFit in an engine that fires no `loadingdone`', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(document, 'fonts');
+    vi.resetModules();
+  });
+
+  /** Fonts in the test's hands: `status` and `check` as set, no event ever. */
+  async function withFonts(fonts: { faces: Partial<FontFace>[]; check: boolean; stuck?: boolean }) {
+    const face = {} as FontFace;
+    const load = vi.fn(() => Promise.resolve([face]));
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: {
+        get status() {
+          return fonts.stuck || fonts.faces.some((f) => f.status === 'loading')
+            ? 'loading'
+            : 'loaded';
+        },
+        // Already resolved while a later load is on its way, as WebKit's is.
+        ready: Promise.resolve(),
+        [Symbol.iterator]: () => fonts.faces[Symbol.iterator](),
+        check: () => fonts.check,
+        load,
+        addEventListener: () => {},
+      },
+    });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 100,
+    } as DOMRect);
+    vi.resetModules();
+    const fit = await import('../glyphFit');
+    const redraw = vi.fn();
+    fit.subscribeGlyphFit(redraw);
+    return { fit, load, redraw };
+  }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('asks for a redraw once when the face that was loading is here', async () => {
+    let arrive = () => {};
+    const face = {
+      status: 'loading' as FontFaceLoadStatus,
+      loaded: new Promise<FontFace>((resolve) => (arrive = () => resolve({} as FontFace))),
+    };
+    const { fit, redraw } = await withFonts({ faces: [face], check: true });
+    for (let i = 0; i < 50; i++) expect(fit.glyphFit('●')).toBeNull();
+    await settle();
+    expect(redraw).not.toHaveBeenCalled();
+    face.status = 'loaded';
+    arrive();
+    await settle();
+    expect(redraw).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for a redraw once for a face it had to ask for, even if the canvas still refuses it', async () => {
+    const { fit, load, redraw } = await withFonts({ faces: [], check: false });
+    for (let render = 0; render < 5; render++) {
+      expect(fit.glyphFit('●')).toBeNull();
+      await settle();
+    }
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(redraw).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops asking for redraws in an engine that says `loading` forever', async () => {
+    const { fit, redraw } = await withFonts({ faces: [], check: true, stuck: true });
+    vi.useFakeTimers();
+    const render = async (times: number) => {
+      for (let i = 0; i < times; i++) {
+        fit.glyphFit('●');
+        await vi.advanceTimersByTimeAsync(200);
+      }
+    };
+    await render(10);
+    expect(redraw).toHaveBeenCalled();
+    redraw.mockClear();
+    await render(10);
+    vi.useRealTimers();
+    expect(redraw).not.toHaveBeenCalled();
+  });
+});

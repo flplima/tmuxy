@@ -16,6 +16,7 @@ const session = (overrides: Partial<ClientState>): ClientState => ({
   focusRequest: '',
   pluginsRev: '',
   themeRev: '',
+  focusRev: 0,
   cellPx: '',
   panes: [],
   windows: [],
@@ -65,6 +66,33 @@ describe('ereaderView', () => {
     // Exactly one inverted cell: the cursor, on `y` in the keyboard's pane.
     const inverted = view.rows.flatMap((row) => row.filter((run) => run.inverse));
     expect(inverted.map((run) => run.text)).toEqual(['y']);
+  });
+
+  it('names the file of a previewed page, whose own lines mean something only to the app', () => {
+    const pane = {
+      width: 26,
+      height: 3,
+      active: true,
+      content: [
+        line('__TMUXY_WIDGET__:preview'),
+        line('__FILE__:note.md'),
+        line('__REV__:675514727-33'),
+      ],
+    };
+    const shown = (paneWidget: string | null) =>
+      text(
+        ereaderView(
+          session({
+            activeWindowId: wid('@1'),
+            windows: [modelWindow(wid('@1'), 1)],
+            panes: [modelPane(pid('%1'), wid('@1'), { ...pane, paneWidget })],
+          }),
+        ),
+      ).map((row) => row.trimEnd());
+
+    expect(shown('preview')).toEqual(['Preview: note.md', '', '']);
+    // Text a program printed, in a pane that is no preview, is only text.
+    expect(shown(null)[1]).toBe('__FILE__:note.md');
   });
 
   it('draws only the zoomed pane of a zoomed tab, at the origin', () => {

@@ -243,6 +243,8 @@ const ClientSession = Schema.Struct({
   pluginsRev: withDefault('plugins_rev', Schema.String, () => ''),
   /** See `ServerState.theme_rev`; `''` before the theme is known. */
   themeRev: withDefault('theme_rev', Schema.String, () => ''),
+  /** See `ServerState.focus_rev`; 0 from a backend that counts none. */
+  focusRev: withDefault('focus_rev', Schema.Number, () => 0),
   /** See `ServerState.cell_px`; `''` while no client announced one. */
   cellPx: withDefault('cell_px', Schema.String, () => ''),
 });

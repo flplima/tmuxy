@@ -129,6 +129,53 @@ describeE2E('Scenario 4e: Tab Overview and ctrl+N by position', {}, (ctx) => {
         document.querySelector('.is-dragging, .is-drop-before, .is-drop-after'),
       ),
     ).toBeNull();
+
+    // Dragged back to the end, the numbers close up behind it: tmux renumbers
+    // by itself only when a window closes.
+    const indexes = async () =>
+      String(await ctx.session.query("list-windows -F '#{window_index}'"))
+        .split('\n')
+        .map(Number);
+    const first = await indexes();
+    const dragToEnd = async () => {
+      const tabs = await strip();
+      const [from, to] = [tabs[0], tabs[2]];
+      await page.mouse.move(from.x + from.w / 2, from.y + from.h / 2);
+      await page.mouse.down();
+      await page.mouse.move(to.x + to.w - 4, to.y + to.h / 2, { steps: 10 });
+      await waitForCondition(
+        page,
+        () => page.evaluate(() => !!document.querySelector('.tab-name.is-dragging')),
+        3000,
+        'the lifted tab',
+      );
+    };
+    // Escape mid-drag: the tab goes back, and the release drops nothing.
+    await dragToEnd();
+    await page.keyboard.press('Escape');
+    await waitForCondition(
+      page,
+      () => page.evaluate(() => !document.querySelector('.tab-name.is-dragging')),
+      3000,
+      'Escape to end the drag',
+    );
+    await page.mouse.up();
+
+    await dragToEnd();
+    await page.mouse.up();
+    // Had the first release dropped it too, another tab would now be last.
+    await waitForCondition(
+      page,
+      async () => (await strip())[2]?.id === dragged,
+      8000,
+      'the dragged tab to become the last',
+    );
+    await waitForCondition(
+      page,
+      async () => (await indexes()).join() === first.join(),
+      8000,
+      async () => `the windows numbered as before, ${first} (now ${await indexes()})`,
+    );
   }, 60000);
 });
 

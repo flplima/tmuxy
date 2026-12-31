@@ -223,14 +223,16 @@ _session_exists() {
   return 1
 }
 
-# A name tmux keeps as written: it turns `:` and `.` into `_`, and a leading
-# `-` would read as an option.
+# A name the app can open: the server takes letters, digits and `_ - @ +`, no
+# leading `-` (`SessionName::parse` in tmuxy-core), and tmux turns `:` and `.`
+# into `_`. The class is ASCII whatever the locale.
 _check_session_name() {
+  local LC_ALL=C
   case "$1" in
     "") _die_usage "the session needs a name" ;;
     -*) _die_usage "a session name cannot start with '-'" ;;
     *[:.]*) _die_usage "a session name cannot hold ':' or '.'" ;;
-    *[[:cntrl:]]*) _die_usage "a session name takes no control characters" ;;
+    *[!A-Za-z0-9_@+-]*) _die_usage "a session name takes letters, digits and _ - @ + only" ;;
   esac
   [ "$1" != "$STASH_SESSION" ] || _die_usage "'$1' is tmuxy's own"
 }
@@ -392,7 +394,8 @@ cmd_session() {
       case "${1:-}" in
         --help|-h) exec bash "$SCRIPTS_DIR/session-switch" --help ;;
       esac
-      exec bash "$SCRIPTS_DIR/session-switch" "$@"
+      [ $# -eq 0 ] || _die_usage "session switch takes no arguments, it asks which session (got '$1')"
+      exec bash "$SCRIPTS_DIR/session-switch"
       ;;
 
     connect)

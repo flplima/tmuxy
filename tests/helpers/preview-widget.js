@@ -29,7 +29,7 @@ function activePreview(page) {
     const svg = md?.querySelector('.preview-diagram svg');
     const img = md?.querySelector('img');
     const frontMatter = md?.querySelector('.preview-front-matter');
-    const frame = pane?.querySelector('iframe.preview-frame');
+    const frame = pane?.querySelector('iframe.preview-frame:not([data-retired])');
     const box = (el) => {
       const r = el?.getBoundingClientRect();
       return r ? { width: r.width, height: r.height } : null;
@@ -47,7 +47,7 @@ function activePreview(page) {
       frame: frame
         ? { box: box(frame), title: frame.title, scrollY: Number(frame.dataset.scrollY ?? 0) }
         : null,
-      frames: pane?.querySelectorAll('iframe.preview-frame').length ?? 0,
+      frames: pane?.querySelectorAll('iframe.preview-frame:not([data-retired])').length ?? 0,
       widget: !!pane?.querySelector('.preview'),
     };
   });
@@ -80,11 +80,12 @@ function paneType(selector) {
   return type;
 }
 
-/** The prefix, then `key`, as the user presses them. */
-async function pressPrefixed(page, key) {
+/** The prefix, then `key`, as the user presses them; `beforeKey` runs between the two. */
+async function pressPrefixed(page, key, beforeKey = async () => {}) {
   const prefix = await getPrefixKey(page);
   await page.keyboard.press(prefix.modifier ? `${prefix.modifier}+${prefix.key}` : prefix.key);
   await waitForPrefixActive(page);
+  await beforeKey();
   await page.keyboard.press(key);
   await waitForPrefixConsumed(page);
 }
@@ -120,7 +121,8 @@ async function watchDrawnText(page, needles) {
     const sample = () => {
       if (!on) return;
       frames += 1;
-      const drawn = document.body.innerText;
+      // A command line wider than its pane wraps, wherever it falls in a needle.
+      const drawn = document.body.innerText.replaceAll('\n', '');
       for (const needle of wanted) {
         const at = drawn.indexOf(needle);
         if (at >= 0) seen[needle].push(drawn.slice(Math.max(0, at - 40), at + 80));

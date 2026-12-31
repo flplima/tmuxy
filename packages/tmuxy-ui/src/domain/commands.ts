@@ -191,16 +191,6 @@ type TmuxOpFields = LayoutOps &
     GroupAdd: { readonly pane: SizedPane | null };
     GroupClose: { readonly paneId: PaneId };
     /**
-     * Bring the agent that exited in `paneId` back into the same conversation:
-     * `tmuxy agent revive`, whose own checks decide (`agent-revive` script).
-     */
-    ReviveAgent: { readonly paneId: PaneId };
-    /**
-     * Ask revive's own check about `paneId` and leave the answer on the pane
-     * for a query to read (`reviveCheckQuery`): the pane menu's question.
-     */
-    CheckRevive: { readonly paneId: PaneId };
-    /**
      * Swap a parked member into the visible slot `visiblePaneId` holds. Without
      * a visible member there is nothing to predict; the script still runs.
      */
@@ -360,7 +350,12 @@ function spell(op: TmuxOp): string {
         ? `rename-window -t ${op.target} ${operand(formatLiteral(op.name))}`
         : `rename-window ${operand(formatLiteral(op.name))}`;
     case 'MoveWindow':
-      return `move-window -${op.placement === 'before' ? 'b' : 'a'} -s ${op.windowId} -t ${op.anchorId}`;
+      // tmux renumbers by itself only when a window closes: the place left
+      // would be a gap, and `select-window -t :1` find no window.
+      return list([
+        `move-window -${op.placement === 'before' ? 'b' : 'a'} -s ${op.windowId} -t ${op.anchorId}`,
+        "if-shell -F '#{renumber-windows}' 'move-window -r'",
+      ]);
     case 'LayoutDrop':
       return spellLayoutDrop(op);
     case 'SelectLayout':
@@ -384,10 +379,6 @@ function spell(op: TmuxOp): string {
           );
     case 'GroupClose':
       return scriptWith('settle', 'pane-group', 'close', op.paneId);
-    case 'ReviveAgent':
-      return script('agent-revive', op.paneId);
-    case 'CheckRevive':
-      return script('agent-revive', '--mark', op.paneId);
     case 'GroupSwitch':
       return scriptWith('settle', 'pane-group', 'switch', op.clickedPaneId);
     case 'GroupStep':

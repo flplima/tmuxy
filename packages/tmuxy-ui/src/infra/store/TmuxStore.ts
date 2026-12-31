@@ -8,6 +8,7 @@ import {
   addPendingOp,
   applyServerSnapshot,
   dropSupersededFocusOps,
+  focusSettlesAt,
   generateOpId,
   makePendingOp,
   rollbackOp,
@@ -169,10 +170,16 @@ export function makeTmuxStore(): TmuxStore {
       { defaultShell, paneActivationOrder: activation },
       opId,
     );
-    const pending = result
-      ? makePendingOp({ id: opId, op, command, patch: result.patch, meta: result.meta })
-      : makePendingOp({ id: opId, op, command, patch: (s) => s, meta: {} });
-    commit(addPendingOp(dropSupersededFocusOps(model, op), pending));
+    const moves = !result?.focusStays;
+    const pending = makePendingOp({
+      id: opId,
+      op,
+      command,
+      patch: result?.patch ?? ((s) => s),
+      meta: result?.meta ?? {},
+      focusSettlesAt: moves ? focusSettlesAt(model, op) : null,
+    });
+    commit(addPendingOp(moves ? dropSupersededFocusOps(model, op) : model, pending));
     return opId;
   };
 

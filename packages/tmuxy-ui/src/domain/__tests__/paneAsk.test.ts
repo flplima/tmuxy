@@ -7,6 +7,8 @@ import {
   paneSendFor,
   questionAnswer,
   namesAKey,
+  askDialogLabel,
+  callerText,
   sentText,
   sentTextIsLong,
 } from '../paneAsk';
@@ -184,6 +186,18 @@ describe('paneAskFor', () => {
     expect(paneAskFor({ paneAsk: encode({ token: 't', keys: ['ls'] }) })?.token).toBe('t');
     expect(paneAskFor({ paneAsk: null })).toBeNull();
     expect(paneAskFor(undefined)).toBeNull();
+  });
+});
+
+describe('callerText', () => {
+  // Left as it came, an override in the name reversed the command after it.
+  it('marks what would reorder or hide the rest of the question, and stays on one line', () => {
+    expect(callerText('a\u202eb')).toBe('a‹U+202E›b');
+    expect(callerText('Your admin\u200b\napproved')).toBe('Your admin‹U+200B› approved');
+    expect(callerText('Claude Code')).toBe('Claude Code');
+    expect(askDialogLabel({ kind: 'send', token: 't', caller: '\u202ex', keys: ['ls'] })).toBe(
+      '‹U+202E›x wants to send ls. Allow?',
+    );
   });
 });
 

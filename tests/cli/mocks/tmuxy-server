@@ -1,12 +1,5 @@
 #!/bin/bash
 # Mock tmuxy-server binary for CLI tests
-if [ "${1:-} ${2:-}" = "agent state" ]; then
-  # What an agent event means is the real binary's (agents.rs); here it is
-  # whatever the test says it is.
-  cat >/dev/null
-  echo "${MOCK_AGENT_STATE:-}"
-  exit 0
-fi
 # A close's plugin guards (`_guard_close`): the call goes to MOCK_SERVER_LOG,
 # and the objections are MOCK_PLUGIN_OBJECTIONS, one a line (exit 1), or none.
 # Its --help is the generic answer below.

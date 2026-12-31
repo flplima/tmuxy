@@ -22,7 +22,7 @@ const QUESTIONS: [&str; 4] = [
 /// The glyphs a dialog's menu marks its chosen option with.
 const CURSORS: [char; 4] = ['❯', '›', '>', '▶'];
 
-/// The processes of the agents tmuxy installs hooks for (`tmuxy agent`),
+/// The processes of the agents whose lifecycle hooks can declare a state,
 /// Antigravity under either of its names.
 pub const AGENT_COMMANDS: [&str; 4] = ["claude", "codex", "agy", "antigravity"];
 

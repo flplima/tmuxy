@@ -12,7 +12,6 @@ import type { GroupId, PaneId, WindowId } from '../ids';
 import type { PredictContext, PredictResult } from './predict';
 import {
   predictKillPane,
-  predictNavigate,
   predictSelectPane,
   predictSplit,
   predictSwap,
@@ -23,6 +22,7 @@ import {
   reconcileSwap,
   reconcileZoomToggle,
 } from './paneOps';
+import { predictNavigate } from './navigate';
 import { predictJoinPane, reconcileJoinPane } from './joinPane';
 import {
   predictGroupSwitch,
@@ -53,6 +53,8 @@ interface Standing {
   acked: boolean;
   /** The snapshot as the ops ahead of it leave it: the state it was predicted over. */
   before: TmuxSnapshot;
+  /** Focus moves the server's state is past the one this op asked for; negative when it is from before it, or the op moves none. */
+  movesPast: number;
 }
 
 interface Predictor<O extends TmuxOp> {
@@ -67,8 +69,13 @@ interface Predictor<O extends TmuxOp> {
   ): ReconcileVerdict;
 }
 
-const reconcileFocusOf: Predictor<TmuxOp>['reconcile'] = (meta, s, _claimed, ageMs) =>
-  reconcileFocus(meta, s.activePaneId, ageMs, s.panes);
+const reconcileFocusOf: Predictor<TmuxOp>['reconcile'] = (
+  meta,
+  s,
+  _claimed,
+  ageMs,
+  { movesPast },
+) => reconcileFocus(meta, s.activePaneId, ageMs, s.panes, movesPast);
 
 /**
  * One predictor per op `OP_TRAITS` says predicts something (its
@@ -94,8 +101,8 @@ const PREDICTORS: { readonly [T in PredictedTag]: Predictor<TmuxOpOf<T>> } = {
   },
   SelectWindow: {
     predict: predictSelectWindow,
-    reconcile: (meta, s, _claimed, ageMs) =>
-      reconcileSelectWindow(meta, s.activeWindowId, ageMs, s.windows),
+    reconcile: (meta, s, _claimed, ageMs, { movesPast }) =>
+      reconcileSelectWindow(meta, s.activeWindowId, ageMs, s.windows, movesPast),
   },
   KillPane: {
     predict: predictKillPane,
@@ -165,6 +172,7 @@ export function reconcile(
   return predictor.reconcile(pending.meta, committed, claimed, now - pending.createdAt, {
     acked: pending.status === 'awaiting-confirm',
     before,
+    movesPast: pending.focusSettlesAt === null ? -1 : committed.focusRev - pending.focusSettlesAt,
   });
 }
 

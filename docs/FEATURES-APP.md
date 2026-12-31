@@ -44,7 +44,6 @@ On macOS, use the usual Cmd+V to paste images.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A1 | Status | — | — | — | `tmuxy info` | `status` | — | `tests/cli/cli-info.test.js`; `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes` |
 | A2 | The agent guide | — | — | — | `tmuxy skill` | no: the CLI's guide; tools describe themselves | — | `tests/cli/cli-help.test.js` |
-| A3 | Coding agents' hooks and skill | — | — | — | `tmuxy agent install` `tmuxy agent uninstall` `tmuxy agent status` | no: machine setup, run by a person | — | `tests/cli/cli-agent.test.js` |
 | A4 | The MCP endpoint | — | — | — | `tmuxy mcp` | no: prints the endpoint a client already has | — | `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes`, `› a float and a preview open over the tab, the keyboard stays with the user, and both close`, `› a tab opens in the strip without taking the keyboard, its panes and screen are read back, and closing its pane removes it` |
 | A5 | A safe raw tmux command | — | — | — | `tmuxy run` | — | — | `tests/cli/cli-run.test.js` |
 | A6 | Reap orphan shells | — | — | — | `tmuxy cleanup` | no: machine setup, run by a person | — | `tests/cli/cli-cleanup.test.js` |
@@ -52,12 +51,8 @@ On macOS, use the usual Cmd+V to paste images.
 | A8 | Traces | — | `menu-debug` `trace-enabled` `trace-level` `trace-open` `trace-copy-path` `debug-copy-state` `trace-copy-share` | — | `tmuxy trace` | — | — | — |
 | A9 | Plugins: actions, links, keys, themes, CLI verbs | — | — | — | `tmuxy plugin` | — | — | `tests/17-plugins.test.js` |
 | A10 | Copy a bug report snippet | — | `debug-copy-report` | — | — | no: copies to the person's clipboard | — | `tests/26-bug-report.test.js` |
-| A11 | Start an agent in a pane of your own tab with its task, and return once it is ready | — | — | — | `tmuxy agent spawn` `tmuxy agent start` | — | — | `tests/21-agent-spawn.test.js` |
-| A12 | Wait for agents in panes to stop, by their state | — | — | — | `tmuxy agent wait` | — | — | `tests/21-agent-states.test.js` |
-| A13 | An agent's report of what it did, for whoever started it | — | — | — | `tmuxy pane report` | — | — | `tests/21-agent-spawn.test.js` |
-| A14 | Bring an exited agent back into the same conversation | the pane menu's Revive Agent Session | `pane-revive` | — | `tmuxy agent revive` | — | — | `tests/25-agent-lifecycle.test.js` |
-| A15 | Fork an agent's conversation into a new worktree and tab | — | — | — | `tmuxy agent fork` | — | — | `tests/24-agent-fork.test.js` |
-| A17 | Post to a Claude Code session's inbox instead of typing (a spike, off by default) | — | — | — | `tmuxy pane send` | — | `@tmuxy-send-inbox` | `tests/cli/cli-agent.test.js` |
+| A13 | A program's report of what it did, for whoever started its pane | — | — | — | `tmuxy pane report` | — | — | `tests/21-pane-report.test.js › a pane's report is read by its label from another pane, and only the pane itself writes it` |
+| A17 | Post to a Claude Code session's inbox instead of typing (a spike, off by default) | — | — | — | `tmuxy pane send` | — | `@tmuxy-send-inbox` | `packages/tmuxy-verbs/src/send_cli/tests/inbox.rs › the_text_goes_to_the_agents_inbox_and_nothing_is_typed` |
 
 ## Configuration and themes
 

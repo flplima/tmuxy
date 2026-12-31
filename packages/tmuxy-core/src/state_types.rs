@@ -361,6 +361,11 @@ pub struct TmuxState {
     /// or its mode does, on any client, which then reads the theme settings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme_rev: Option<String>,
+    /// How often the session's focus has moved, from whichever side. A client
+    /// that asked for a move reads here whether this state holds it, and so
+    /// whether a focus back where it was is an older state or a newer move.
+    #[serde(default)]
+    pub focus_rev: u64,
     /// The global `@tmuxy-cell-px`: the size of a cell in CSS pixels
     /// (`9x24`), as the client that measured last announced it. What
     /// programs in panes are told, so a client scales its pixel mouse

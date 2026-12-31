@@ -32,6 +32,8 @@ use manage::{remove, update};
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_hostile;
+#[cfg(test)]
 mod tests_openers;
 
 #[derive(clap::Args, Debug)]

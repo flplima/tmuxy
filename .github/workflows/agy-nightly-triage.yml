@@ -68,9 +68,10 @@ jobs:
       - name: Stage trusted fence scripts from default branch
         run: |
           mkdir -p "$RUNNER_TEMP/trusted"
-          cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs "$RUNNER_TEMP/trusted/"
+          cp bin/ci/agy-sandbox bin/ci/agy-connect-proxy.mjs bin/ci/agent-output.mjs "$RUNNER_TEMP/trusted/"
           chmod +x "$RUNNER_TEMP/trusted/agy-sandbox" "$RUNNER_TEMP/trusted/agy-connect-proxy.mjs"
           echo "SANDBOX=$RUNNER_TEMP/trusted/agy-sandbox" >> "$GITHUB_ENV"
+          echo "COLLECT=$RUNNER_TEMP/trusted/agent-output.mjs" >> "$GITHUB_ENV"
 
       - name: Resolve target run and tracking issue
         id: gate
@@ -240,16 +241,14 @@ jobs:
         if: steps.gate.outputs.should_run == 'true'
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/triage"
-          if ! sudo test -s /tmp/agy-ci/triage.md; then
+          # Read as the agent, never through a link, and withheld here when a
+          # file carries something shaped like a token (bin/ci/agent-output.mjs).
+          node "$COLLECT" collect agy-agent "$RUNNER_TEMP/triage" /tmp/agy-ci/triage.md /tmp/agy-ci/fuzz.patch
+          if [ ! -s "$RUNNER_TEMP/triage/triage.md" ] && [ ! -e "$RUNNER_TEMP/triage/withheld" ]; then
             echo "::error::agy did not write a non-empty /tmp/agy-ci/triage.md"
             exit 1
           fi
-          sudo cp /tmp/agy-ci/triage.md "$RUNNER_TEMP/triage/triage.md"
-          if sudo test -s /tmp/agy-ci/fuzz.patch; then
-            sudo cp /tmp/agy-ci/fuzz.patch "$RUNNER_TEMP/triage/fuzz.patch"
-          fi
-          sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/triage"
+          [ -s "$RUNNER_TEMP/triage/fuzz.patch" ] || rm -f "$RUNNER_TEMP/triage/fuzz.patch"
 
       - name: Upload triage output
         if: steps.gate.outputs.should_run == 'true'

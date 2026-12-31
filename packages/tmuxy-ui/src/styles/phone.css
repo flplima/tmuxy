@@ -110,6 +110,16 @@
     z-index 0s linear var(--phone-sheet-settle-time);
 }
 
+/* A question is seen with its answers: the sheet is as tall as it needs (its
+   handle's 20px over `--phone-ask-height`, components/phone/PhoneAskSheet.tsx),
+   and the terminal above gives the room, kept on the cursor's row. tmux is
+   told nothing: the grid under the cut is the same. */
+html:not(.tmuxy-keyboard-up)
+  .app-body-phone:not(.is-landscape):has(.phone-ask-question)
+  .phone-lower {
+  min-height: min(calc(var(--phone-ask-height, 0px) + 20px), 72%);
+}
+
 /* The cursor is one layer over the whole app (SmoothCursor.css), so a sheet
    that covers the terminal, raised or under the finger, goes over that layer
    too, and stays there until it has settled back. Not while the side pane

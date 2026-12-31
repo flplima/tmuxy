@@ -5,7 +5,8 @@
 #   claude-review-publish <dir> <pr-number>
 #
 # <dir> holds review.md and gifs/*.gif. Nothing is posted when any file in it
-# carries something shaped like an Anthropic token. GIFs that are not GIFs,
+# carries something shaped like a token, or when the review job already
+# withheld one (bin/ci/agent-output.mjs scans both times). GIFs that are not GIFs,
 # too big or too many are dropped; the rest go on the orphan branch
 # pr-assets/claude-review-<pr>, linked by commit SHA. In review.md, a GIF is
 # written `![caption](gif:name.gif)`.
@@ -25,12 +26,12 @@ notice() {
   exit 1
 }
 
+if ! node "$(dirname "$0")/agent-output.mjs" scan "$dir"; then
+  notice "Claude review: withheld, its output carried something shaped like a token (run $GITHUB_RUN_ID)."
+fi
 [ -f "$review" ] || notice "Claude review: no review was written (run $GITHUB_RUN_ID)."
 [ "$(wc -c <"$review")" -le "$max_review_bytes" ] ||
   notice "Claude review: the review was over $max_review_bytes bytes and was not posted (run $GITHUB_RUN_ID)."
-if grep -rqaiE 'sk-ant-[a-z0-9_-]{8}' "$dir"; then
-  notice "Claude review: withheld, its output carried something shaped like an Anthropic token (run $GITHUB_RUN_ID)."
-fi
 
 publishable() {
   local gif="$1" magic

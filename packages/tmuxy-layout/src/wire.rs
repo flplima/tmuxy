@@ -1,9 +1,23 @@
 //! What tmuxy and a layout's module say to each other: one JSON
 //! [`Request`] in, one JSON [`Answer`] out.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::{Arrangement, Drawing};
+
+/// The value of one of the plugin's `[[settings]]`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Setting {
+    Bool(bool),
+    Int(i64),
+    Text(String),
+}
+
+/// The plugin's settings in force, by key: none that is a secret.
+pub type Settings = BTreeMap<String, Setting>;
 
 /// A question for a layout, as [`Arrangement`]'s methods ask it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -12,6 +26,9 @@ pub enum Request {
     ExtraRows {
         layout: String,
         active: u32,
+        /// The client's rows; none from a tmuxy that did not say them.
+        #[serde(default)]
+        screen: Option<u32>,
     },
     Arrange {
         layout: String,
@@ -25,6 +42,9 @@ pub enum Request {
     Draw {
         layout: String,
         active: u32,
+        /// None from a tmuxy that did not say them.
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        settings: Settings,
     },
     Land {
         layout: String,
@@ -48,15 +68,27 @@ pub struct Answer {
 
 pub fn answer(to: &dyn Arrangement, request: &Request) -> Answer {
     let layout = match request {
-        Request::ExtraRows { layout, active } => {
+        Request::ExtraRows {
+            layout,
+            active,
+            screen,
+        } => {
+            let rows = match screen {
+                Some(screen) => to.extra_rows_on(layout, *active, *screen),
+                None => to.extra_rows(layout, *active),
+            };
             return Answer {
-                rows: Some(to.extra_rows(layout, *active)),
+                rows: Some(rows),
                 ..Answer::default()
-            }
+            };
         }
-        Request::Draw { layout, active } => {
+        Request::Draw {
+            layout,
+            active,
+            settings,
+        } => {
             return Answer {
-                drawing: to.draw(layout, *active),
+                drawing: to.draw_with(layout, *active, settings),
                 ..Answer::default()
             }
         }
@@ -111,4 +143,48 @@ macro_rules! export_layout {
             ((answer.as_ptr() as usize as u64) << 32) | answer.len() as u64
         }
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Motion;
+
+    #[derive(Debug)]
+    struct Timed;
+
+    impl Arrangement for Timed {
+        fn arrange(&self, _: &str, _: u32, _: Option<(u32, u32)>) -> Option<String> {
+            None
+        }
+
+        fn draw_with(&self, _: &str, _: u32, settings: &Settings) -> Option<Drawing> {
+            let Some(Setting::Int(ms)) = settings.get("ms") else {
+                return None;
+            };
+            let motion = Some(Motion {
+                ms: u32::try_from(*ms).ok()?,
+                curve: [0.0, 0.0, 1.0, 1.0],
+            });
+            Some(Drawing {
+                motion,
+                ..Drawing::default()
+            })
+        }
+    }
+
+    #[test]
+    fn a_drawing_goes_by_the_settings_and_a_tmuxy_that_says_none_is_answered_too() {
+        let ask = |rest: &str| {
+            let request = format!(r#"{{"call":"draw","layout":"","active":1{rest}}}"#);
+            let answer: Answer =
+                serde_json::from_slice(&answer_bytes(&Timed, request.as_bytes())).unwrap();
+            answer.drawing.and_then(|d| d.motion).map(|m| m.ms)
+        };
+        assert_eq!(
+            ask(r#","settings":{"ms":90,"on":true,"name":"x"}"#),
+            Some(90)
+        );
+        assert_eq!(ask(""), None);
+    }
 }

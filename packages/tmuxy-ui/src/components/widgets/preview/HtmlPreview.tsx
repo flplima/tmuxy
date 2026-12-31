@@ -31,6 +31,9 @@
  * `EMIT_RATE` allows: past that an emit is dropped, here as in the bridge.
  * A method the page asks for (`tmuxy.call`) goes to `onCall` the same way, on
  * a budget of its own (`CALL_RATE`).
+ *
+ * The page holds the keyboard only when the user gave it (`usePageFocusGuard`).
+ * One that keeps taking it is unloaded, and a line in its place offers it back.
  */
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
@@ -47,6 +50,7 @@ import { CALL_RATE } from './previewCallBridge';
 import { KEEP_RATE, viewMessage } from './previewViewBridge';
 import { markReplayedPreviewKey } from '../../../infra/dom/replayedKeys';
 import { useKeyedRequest } from './useKeyedRequest';
+import { usePageFocusGuard, type PageFocusGuard } from './usePageFocusGuard';
 import type { PreviewSource } from './previewSource';
 import type { PreviewTheme } from './previewTheme';
 import type { PreviewDocument, PreviewView } from '../../../domain/preview';
@@ -71,18 +75,27 @@ function openLink(url: string) {
 /**
  * A chord pressed in the page, replayed to the app as if pressed outside it.
  *
- * Only while the user is in this page: a page that posts keys on its own has
- * no focus to post them from. And then the keyboard moves to the pane, so the
- * next key the user types reaches the app directly — the second key of a
- * prefix binding, say — and the page cannot follow one replayed key with
- * another. The key is dispatched on the pane, where the keyboard now is, so
- * it travels the path a real one does: the window's capture listeners, down
- * to the pane, and back up to the keyboard actor's.
+ * Only while the user is in this page (in any of its frames, `frames`): a
+ * page that posts keys on its own has no focus to post them from. And then the
+ * keyboard moves to the pane, so the next key the user types reaches the app
+ * directly — the second key of a prefix binding, say — and the page cannot
+ * follow one replayed key with another. The key is dispatched on the pane,
+ * where the keyboard now is, so it travels the path a real one does: the
+ * window's capture listeners, down to the pane, and back up to the keyboard
+ * actor's.
  */
-function replayKey(frame: HTMLIFrameElement, key: Extract<BridgeMessage, { type: 'key' }>) {
-  if (document.activeElement !== frame) return;
+function replayKey(
+  frame: HTMLIFrameElement,
+  frames: Iterable<HTMLIFrameElement>,
+  key: Extract<BridgeMessage, { type: 'key' }>,
+  released: () => void,
+) {
+  // The keyboard may be in another frame of this preview than the one the
+  // chord came from: a file that reloads as it is pressed swaps the frame.
+  if (![...frames].includes(document.activeElement as HTMLIFrameElement)) return;
   const pane = frame.closest<HTMLElement>('.pane-wrapper');
   if (!pane) return;
+  released();
   pane.focus({ preventScroll: true });
   pane.dispatchEvent(
     markReplayedPreviewKey(
@@ -131,8 +144,16 @@ interface StagedPage {
 const LOAD_DEADLINE_MS = 1000;
 
 /**
+ * How long the frame a new page replaced stays mounted, out of sight and
+ * blank: a message it posted as it went (a chord pressed in it) still finds
+ * its frame.
+ */
+const RETIRE_MS = 1000;
+
+/**
  * The frames to draw for `latest`, the new page first: it lies under the page
- * on screen until `onLoad` says it is loaded, or the deadline passes.
+ * on screen until `onLoad` says it is loaded, or the deadline passes. A page
+ * that was on screen is `retired` for a moment after it goes.
  */
 function useFrameHandover(latest: StagedPage | null, frames: Map<string, HTMLIFrameElement>) {
   const [shown, setShown] = useState<StagedPage | null>(null);
@@ -140,6 +161,7 @@ function useFrameHandover(latest: StagedPage | null, frames: Map<string, HTMLIFr
   latestRef.current = latest;
   const shownRef = useRef(shown);
   shownRef.current = shown;
+  const [retired, setRetired] = useState<StagedPage[]>([]);
 
   const show = useCallback(
     (page: StagedPage) => {
@@ -147,6 +169,8 @@ function useFrameHandover(latest: StagedPage | null, frames: Map<string, HTMLIFr
       // The keyboard stays in the page when the frame that had it goes.
       const old = shownRef.current && frames.get(shownRef.current.token);
       if (old && document.activeElement === old) frames.get(page.token)?.focus();
+      const gone = shownRef.current;
+      if (gone) setRetired((held) => [...held, gone]);
       setShown(page);
     },
     [frames],
@@ -162,8 +186,14 @@ function useFrameHandover(latest: StagedPage | null, frames: Map<string, HTMLIFr
     return () => clearTimeout(timer);
   }, [latest, show]);
 
+  useEffect(() => {
+    if (retired.length === 0) return;
+    const timer = setTimeout(() => setRetired([]), RETIRE_MS);
+    return () => clearTimeout(timer);
+  }, [retired]);
+
   const pages = latest && shown && shown !== latest ? [latest, shown] : latest ? [latest] : [];
-  return { pages, onLoad };
+  return { pages, retired: retired.filter((r) => !pages.includes(r)), onLoad };
 }
 
 /** `fn`, run only while a budget of `rate` (a burst, then so many a second) has one left. */
@@ -188,6 +218,8 @@ function useBridgeMessages(
   onEmitRef: RefObject<((json: string) => void) | undefined>,
   onKeepRef: RefObject<(json: string, from: string) => void>,
   onCallRef: RefObject<((method: string, json: string) => void) | undefined>,
+  guard: PageFocusGuard,
+  onPressRef: RefObject<(() => void) | undefined>,
 ) {
   useEffect(() => {
     const emits = rationed(EMIT_RATE, (json: string) => onEmitRef.current?.(json));
@@ -216,7 +248,11 @@ function useBridgeMessages(
           openLink(message.url);
           return;
         case 'key':
-          replayKey(frame, message);
+          replayKey(frame, framesRef.current.values(), message, guard.released);
+          return;
+        case 'press':
+          guard.pressed(frame);
+          onPressRef.current?.();
           return;
         case 'emit':
           emits(message.json);
@@ -231,7 +267,7 @@ function useBridgeMessages(
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [framesRef, scrollRef, setTitle, onEmitRef, onKeepRef, onCallRef]);
+  }, [framesRef, scrollRef, setTitle, onEmitRef, onKeepRef, onCallRef, guard, onPressRef]);
 }
 
 /**
@@ -285,7 +321,111 @@ function useViewPosting(
   return { postView, onKeepRef };
 }
 
+/** `doc` composed with what is known now and staged, again for each new document or theme. */
+function useStagedPage(
+  doc: PreviewDocument,
+  theme: PreviewTheme | null,
+  source: PreviewSource,
+  {
+    scrollRef,
+    viewRef,
+    dataRef,
+  }: {
+    scrollRef: RefObject<{ x: number; y: number }>;
+    viewRef: RefObject<string | null>;
+    dataRef: RefObject<string | null>;
+  },
+) {
+  return useKeyedRequest(`${keyOf(doc)}:${theme ? keyOf(theme) : 0}`, async () => {
+    const channel = newBridgeChannel();
+    const view = viewRef.current;
+    const url = await source.stagePage(
+      await composePage(doc.text, source.readResource, {
+        theme,
+        scroll: scrollRef.current,
+        channel,
+        data: dataRef.current,
+        view,
+      }),
+    );
+    return { url, token: channel.token, dataToken: channel.dataToken, view };
+  });
+}
+
+/** Posting the page's data into frames: a change of it to every one held, and on demand to one. */
+function useDataPosting(
+  framesRef: RefObject<Map<string, HTMLIFrameElement>>,
+  pagesRef: RefObject<StagedPage[]>,
+  data: string | null,
+  dataRef: RefObject<string | null>,
+) {
+  /** The data known now, into `staged`'s frame; the bridge ignores a text it already has. */
+  const postData = useCallback(
+    (staged: StagedPage) => {
+      const json = dataRef.current;
+      if (json === null) return;
+      // The frame's origin is opaque and cannot be named.
+      framesRef.current
+        .get(staged.token)
+        ?.contentWindow?.postMessage(dataMessage(json, staged.dataToken), '*');
+    },
+    [framesRef, dataRef],
+  );
+  useEffect(() => {
+    for (const staged of pagesRef.current) postData(staged);
+  }, [data, postData, pagesRef]);
+  return postData;
+}
+
+/** One staged page's frame; a `retired` one is blank, and only there to be heard. */
+function PageFrame({
+  staged,
+  retired,
+  framesRef,
+  title,
+  onLoad,
+}: {
+  staged: StagedPage;
+  retired: boolean;
+  framesRef: RefObject<Map<string, HTMLIFrameElement>>;
+  title: string;
+  onLoad: () => void;
+}) {
+  return (
+    <iframe
+      ref={(frame) => {
+        if (frame) framesRef.current.set(staged.token, frame);
+        else framesRef.current.delete(staged.token);
+      }}
+      className="preview-frame"
+      data-retired={retired || undefined}
+      aria-hidden={retired || undefined}
+      tabIndex={retired ? -1 : undefined}
+      sandbox="allow-scripts"
+      referrerPolicy="no-referrer"
+      title={title}
+      src={retired ? 'about:blank' : staged.url}
+      onLoad={retired ? undefined : onLoad}
+    />
+  );
+}
+
+/** What stands where a page was unloaded for taking the keyboard. */
+function StoppedPage({ onShow }: { onShow: () => void }) {
+  return (
+    <WidgetMessage>
+      <span className="preview-stopped">
+        This page kept taking the keyboard, so it was closed.
+        <button type="button" onClick={onShow}>
+          Show it again
+        </button>
+      </span>
+    </WidgetMessage>
+  );
+}
+
 export function HtmlPreview({
+  active,
   doc,
   theme,
   source,
@@ -295,7 +435,10 @@ export function HtmlPreview({
   onKeep,
   onCall,
   onScroll,
+  onPress,
 }: {
+  /** Whether this pane holds the keyboard. */
+  active: boolean;
   doc: PreviewDocument;
   /** Null when opened with `--no-theme`. */
   theme: PreviewTheme | null;
@@ -312,64 +455,54 @@ export function HtmlPreview({
   onCall?: (method: string, json: string) => void;
   /** Where the page was scrolled to, when this instance goes. */
   onScroll?: (scroll: { x: number; y: number }) => void;
+  /** The user pressed in the page. */
+  onPress?: () => void;
 }) {
   /** The frames on the page, by their page's token. */
   const framesRef = useRef(new Map<string, HTMLIFrameElement>());
   const onEmitRef = useLatest(onEmit);
   const onCallRef = useLatest(onCall);
+  const onPressRef = useLatest(onPress);
   const dataRef = useLatest(data);
   const { scrollRef, viewRef } = useHeldView(initial, onScroll);
   const [title, setTitle] = useState('');
-  const page = useKeyedRequest(`${keyOf(doc)}:${theme ? keyOf(theme) : 0}`, async () => {
-    const channel = newBridgeChannel();
-    const view = viewRef.current;
-    const url = await source.stagePage(
-      await composePage(doc.text, source.readResource, {
-        theme,
-        scroll: scrollRef.current,
-        channel,
-        data: dataRef.current,
-        view,
-      }),
-    );
-    return { url, token: channel.token, dataToken: channel.dataToken, view };
-  });
-  const { pages, onLoad } = useFrameHandover(page.value, framesRef.current);
+  const page = useStagedPage(doc, theme, source, { scrollRef, viewRef, dataRef });
+  const handover = useFrameHandover(page.value, framesRef.current);
+  const { retired, onLoad } = handover;
+  /** The page unloaded for taking the keyboard, by its token. */
+  const [stopped, setStopped] = useState<string | null>(null);
+  const pages = handover.pages.filter((staged) => staged.token !== stopped);
+  const guard = usePageFocusGuard(framesRef, active, setStopped);
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
 
-  /** The data known now, into `staged`'s frame; the bridge ignores a text it already has. */
-  const postData = useCallback((staged: StagedPage) => {
-    const json = dataRef.current;
-    if (json === null) return;
-    // The frame's origin is opaque and cannot be named.
-    framesRef.current
-      .get(staged.token)
-      ?.contentWindow?.postMessage(dataMessage(json, staged.dataToken), '*');
-  }, []);
-  useEffect(() => {
-    for (const staged of pagesRef.current) postData(staged);
-  }, [data, postData]);
-
+  const postData = useDataPosting(framesRef, pagesRef, data, dataRef);
   const { postView, onKeepRef } = useViewPosting(framesRef, pagesRef, viewRef, onKeep);
 
-  useBridgeMessages(framesRef, scrollRef, setTitle, onEmitRef, onKeepRef, onCallRef);
+  useBridgeMessages(
+    framesRef,
+    scrollRef,
+    setTitle,
+    onEmitRef,
+    onKeepRef,
+    onCallRef,
+    guard,
+    onPressRef,
+  );
 
   if (!page.value) {
     return <WidgetMessage>{page.error ?? 'Loading...'}</WidgetMessage>;
   }
-  return pages.map((staged) => (
-    <iframe
+  if (pages.length === 0) {
+    return <StoppedPage onShow={() => setStopped(null)} />;
+  }
+  return [...pages, ...retired].map((staged) => (
+    <PageFrame
       key={staged.token}
-      ref={(frame) => {
-        if (frame) framesRef.current.set(staged.token, frame);
-        else framesRef.current.delete(staged.token);
-      }}
-      className="preview-frame"
-      sandbox="allow-scripts"
-      referrerPolicy="no-referrer"
+      staged={staged}
+      retired={retired.includes(staged)}
+      framesRef={framesRef}
       title={title || doc.name}
-      src={staged.url}
       onLoad={() => {
         postData(staged);
         postView(staged);

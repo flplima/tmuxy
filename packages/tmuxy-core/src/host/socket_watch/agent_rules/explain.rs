@@ -144,8 +144,6 @@ pub enum ReadBy {
     ScreenRules,
     /// A user's file (and the signs after it).
     UserRules(String),
-    /// An agent with hooks: its hooks, and the screen for dialogs only.
-    Hooks,
     Nothing,
 }
 
@@ -181,8 +179,6 @@ pub fn explain(facts: &Facts, program: &str, user: &UserRules) -> Explanation {
         ReadBy::UserRules(agent.file.clone())
     } else if super::is_rule_agent(program) {
         ReadBy::ScreenRules
-    } else if super::super::agent_screen::is_agent(&facts.command) {
-        ReadBy::Hooks
     } else {
         ReadBy::Nothing
     };
@@ -222,7 +218,6 @@ impl Explanation {
         let read_by = match &self.read_by {
             ReadBy::ScreenRules => "the screen rules' built-in signs".to_string(),
             ReadBy::UserRules(file) => format!("the screen rules, with {file} first"),
-            ReadBy::Hooks => "its hooks; the screen only for approval dialogs".to_string(),
             ReadBy::Nothing => "nothing: only a declared state shows".to_string(),
         };
         let mut lines = vec![

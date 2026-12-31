@@ -104,7 +104,7 @@ export default function Home() {
           so, what is tmuxy?
         </h2>
         <p className="mb-3" style={{ lineHeight: '1.7' }}>
-          <strong>tmuxy is a GUI for tmux.</strong>
+          <strong>tmuxy is an open source GUI and web UI for tmux.</strong>
         </p>
         <p className="mb-3" style={{ lineHeight: '1.7' }}>
           The <b>desktop app</b> attaches to your local tmux server, or to a remote one over SSH.

@@ -68,7 +68,7 @@
     },
     {
       "name": "permissions",
-      "path": "tests/1[34]-(send-permission|send-question-keys|pane-ask|widget-authorisation|widget-preview|widget-preview-call|widget-preview-data|widget-preview-emit|widget-preview-marker|widget-preview-open|widget-preview-stack|widget-preview-view)\\.test\\.js"
+      "path": "tests/1[34]-(send-permission|send-question-keys|pane-ask|widget-authorisation|widget-preview|widget-preview-call|widget-preview-data|widget-preview-emit|widget-preview-focus|widget-preview-marker|widget-preview-open|widget-preview-stack|widget-preview-view)\\.test\\.js"
     },
     {
       "name": "personalization-plugins",
@@ -80,7 +80,7 @@
     },
     {
       "name": "agents",
-      "path": "tests/2[1245]-(agent-states|agent-spawn|process-icons|agent-lifecycle|agent-fork)\\.test\\.js"
+      "path": "tests/2[12]-(agent-states|pane-report|process-icons)\\.test\\.js"
     },
     {
       "name": "session-snapshot",

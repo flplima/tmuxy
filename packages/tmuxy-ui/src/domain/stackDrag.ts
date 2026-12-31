@@ -7,7 +7,7 @@
  */
 
 import type { PaneId } from './ids';
-import type { DragScene, LayoutDrag, LayoutDrop } from './layoutDrag';
+import { STAYS, type DragScene, type LayoutDrag } from './layoutDrag';
 import { cellsOf } from './paneGeometry';
 import { hasOwnBox } from './paneLook';
 import { firstLevelRows } from './stackFold';
@@ -55,7 +55,7 @@ function runAt(rows: RowBox[], at: { x: number; y: number }): [number, number] |
 }
 
 /** The slot nearest `at` between, above or below the cards it is over, the open row's edge included. */
-function drop(scene: DragScene, at: { x: number; y: number }): LayoutDrop | null {
+const drop: LayoutDrag['drop'] = (scene, at) => {
   const rows = rowBoxes(scene);
   const run = rows && runAt(rows, at);
   if (!run) return null;
@@ -66,13 +66,13 @@ function drop(scene: DragScene, at: { x: number; y: number }): LayoutDrop | null
   }
   // Either side of the dragged row itself moves nothing.
   const from = rows.findIndex((row) => row.ids.includes(scene.dragged));
-  if (slot === from || slot === from + 1) return null;
+  if (slot === from || slot === from + 1) return STAYS;
   const last = slot === rows.length;
   return {
     place: slot,
     line: { along: rows[last ? slot - 1 : slot].ids, edge: last ? 'bottom' : 'top' },
   };
-}
+};
 
 export const stackDrag: LayoutDrag = {
   lifts: ({ panes, tree, dragged }) => {

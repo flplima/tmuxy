@@ -27,8 +27,10 @@ OUT=/tmp/claude-review
 QA_ROOT=/srv/qa/tmuxy
 QA_CHROME_DIR=/opt/qa-chrome
 # The Claude Code version claude-code-action itself installs, at the SHA the
-# workflow pins (src/entrypoints/run.ts); move both together.
+# workflow pins (src/entrypoints/run.ts); move both together. The sha256 is the
+# linux-x64 binary's, from that release's manifest.json on downloads.claude.ai.
 CLAUDE_CODE_VERSION=2.1.325
+CLAUDE_CODE_SHA256=0dc4f4a9a165fc60746d7ae8489712e5fc352f1e7ad4eb22e7141bd0812eb0cf
 PROXY_PORT=47511
 
 die() {
@@ -83,8 +85,18 @@ setup() {
   sudo install -d -o "$AGENT" -m 700 "$OUT" "$OUT/gifs" "$OUT/raw"
   sudo install -d -o "$AGENT" -m 700 "/tmp/$AGENT-run"
   sudo -H -u "$AGENT" git config --global --add safe.directory '*'
-  sudo -H -u "$AGENT" bash -c \
-    "set -o pipefail; curl -fsSL https://claude.ai/install.sh | bash -s -- $CLAUDE_CODE_VERSION" >/dev/null
+  # The release binary by its sha256, which installs itself, rather than an
+  # installer script that changes on the server's own day.
+  [ "$(uname -m)" = x86_64 ] || die "Claude Code is pinned for linux-x64 only"
+  # shellcheck disable=SC2016 # expanded by the agent's shell, from its arguments
+  sudo -H -u "$AGENT" bash -c '
+    set -euo pipefail
+    bin="$(mktemp)"
+    curl -fsSL -o "$bin" "https://downloads.claude.ai/claude-code-releases/$1/linux-x64/claude"
+    echo "$2  $bin" | sha256sum -c --quiet
+    chmod 755 "$bin"
+    "$bin" install "$1"
+    rm -f "$bin"' _ "$CLAUDE_CODE_VERSION" "$CLAUDE_CODE_SHA256" >/dev/null
 
   # Managed settings outrank every other settings file, and the agent cannot
   # write them: no web tools, nothing read from /proc or the runner's files.
@@ -113,9 +125,11 @@ proxy() {
   : "${CLAUDE_REVIEW_TOKEN:?the subscription token}"
   local here
   here="$(dirname "$(realpath "$0")")"
-  # The token goes in on stdin, so no process environment carries it.
+  # The token goes in on stdin, and the variable that brought it here is
+  # dropped, so no process environment carries it for the rest of the job.
   printf '%s' "$CLAUDE_REVIEW_TOKEN" |
-    setsid node "$here/claude-api-proxy.mjs" "$PROXY_PORT" >/tmp/claude-api-proxy.log 2>&1 &
+    env -u CLAUDE_REVIEW_TOKEN setsid node "$here/claude-api-proxy.mjs" "$PROXY_PORT" \
+      >"${CLAUDE_PROXY_LOG:-/tmp/claude-api-proxy.log}" 2>&1 &
   bin_wait "http://127.0.0.1:$PROXY_PORT/healthz"
 }
 

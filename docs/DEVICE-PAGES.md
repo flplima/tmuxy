@@ -2,10 +2,10 @@
 
 Two browsers cannot use the app as it is, and get a page of their own.
 
-| Address            | Page           | For                                                                                                                                    | It can                                             |
-| ------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `/?device=ereader` | `ereader.html` | A browser too old for the app: the Kindle Scribe's Silk (Chrome 80) stops at the bundle's first unknown syntax and leaves a black page | Show the active tab, type, tap a pane, switch tabs |
-| `/?device=watch`   | `watch.html`   | An Apple Watch: about 208×186 CSS pixels, and no keyboard worth typing on                                                              | Show what each pane is doing, open a pane's text   |
+| Address            | Page           | For                                                                                                                                    | It can                                                    |
+| ------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `/?device=ereader` | `ereader.html` | A browser too old for the app: the Kindle Scribe's Silk (Chrome 80) stops at the bundle's first unknown syntax and leaves a black page | Show the active tab, type, tap a pane, switch tabs        |
+| `/?device=watch`   | `watch.html`   | An Apple Watch: about 208×186 CSS pixels, and no keyboard worth typing on                                                              | Show the tabs, the active tab's panes and the status line |
 
 `tmuxy-ui/public/device-redirect.js`, loaded first by `index.html`, makes the choice before the app's bundle runs, and keeps the query. Any other `device` value stays in the app. With none, a watch is recognised by itself: its browser sends an iPhone's user agent, and is the only one of those with no `WebSocket`. An e-reader has to ask.
 

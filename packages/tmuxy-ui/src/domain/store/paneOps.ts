@@ -14,7 +14,7 @@ import {
   type PaneId,
   type WindowId,
 } from '../ids';
-import type { PredictContext, PredictResult } from './predict';
+import { FOCUS_STAYS, type PredictContext, type PredictResult } from './predict';
 
 export function predictSplit(
   op: TmuxOpOf<'Split'>,
@@ -149,34 +149,12 @@ export function reconcileSplit(
   return { _tag: 'matched', realPaneId: realNew.tmuxId };
 }
 
-export function predictNavigate(
-  op: TmuxOpOf<'Navigate'>,
-  snapshot: TmuxSnapshot,
-  ctx: PredictContext,
-): PredictResult | null {
-  const activePaneId = snapshot.activePaneId;
-  if (!activePaneId) return null;
-  const activePane = snapshot.panes.find((p) => p.tmuxId === activePaneId);
-  if (!activePane) return null;
-
-  const targetId = findAdjacentPane(
-    snapshot.panes,
-    activePane,
-    op.direction,
-    ctx.paneActivationOrder,
-  );
-  if (!targetId) return null;
-
-  const patch = focusPatch(targetId);
-  return { patch, meta: { targetPaneId: targetId, previousActivePaneId: activePaneId } };
-}
-
 export function predictSelectPane(
   op: TmuxOpOf<'SelectPane'>,
   snapshot: TmuxSnapshot,
 ): PredictResult | null {
   if (!snapshot.panes.some((p) => p.tmuxId === op.paneId)) return null;
-  if (snapshot.activePaneId === op.paneId) return null;
+  if (snapshot.activePaneId === op.paneId) return FOCUS_STAYS;
   const patch = focusPatch(op.paneId);
   return {
     patch,
@@ -189,7 +167,7 @@ export function predictSelectPane(
  * op in the chain (KillPane) or a server update may remove the pane, and a
  * lingering focus op must never pin the UI to a dead id.
  */
-function focusPatch(targetId: PaneId): Patch {
+export function focusPatch(targetId: PaneId): Patch {
   return (s) => (s.panes.some((p) => p.tmuxId === targetId) ? { ...s, activePaneId: targetId } : s);
 }
 
@@ -198,95 +176,14 @@ export function reconcileFocus(
   serverActivePaneId: PaneId | null,
   ageMs: number,
   committedPanes?: ReadonlyArray<TmuxPane>,
+  movesPast = -1,
 ): ReconcileVerdict {
   const target = meta.targetPaneId as PaneId;
   const previous = meta.previousActivePaneId as PaneId | null | undefined;
   if (committedPanes && !committedPanes.some((p) => p.tmuxId === target)) {
     return { _tag: 'matched' };
   }
-  return lingerVerdict(target, previous, serverActivePaneId, ageMs);
-}
-
-/**
- * Find the pane adjacent to `current` in `direction` (matches tmux's
- * window_pane_find_* algorithm: adjacent edge + axis overlap + MRU tiebreak).
- */
-function findAdjacentPane(
-  panes: ReadonlyArray<TmuxPane>,
-  current: TmuxPane,
-  direction: 'L' | 'R' | 'U' | 'D',
-  paneActivationOrder: ReadonlyArray<PaneId>,
-): PaneId | null {
-  const candidates: TmuxPane[] = [];
-
-  for (const pane of panes) {
-    if (pane.tmuxId === current.tmuxId) continue;
-    if (pane.windowId !== current.windowId) continue;
-
-    let isAdjacent = false;
-    let hasOverlap = false;
-
-    switch (direction) {
-      case 'L':
-        isAdjacent = pane.x + pane.width + 1 === current.x;
-        if (isAdjacent)
-          hasOverlap = axisOverlap(
-            current.y,
-            current.y + current.height,
-            pane.y,
-            pane.y + pane.height - 1,
-          );
-        break;
-      case 'R':
-        isAdjacent = current.x + current.width + 1 === pane.x;
-        if (isAdjacent)
-          hasOverlap = axisOverlap(
-            current.y,
-            current.y + current.height,
-            pane.y,
-            pane.y + pane.height - 1,
-          );
-        break;
-      case 'U':
-        isAdjacent = pane.y + pane.height + 1 === current.y;
-        if (isAdjacent)
-          hasOverlap = axisOverlap(
-            current.x,
-            current.x + current.width,
-            pane.x,
-            pane.x + pane.width - 1,
-          );
-        break;
-      case 'D':
-        isAdjacent = current.y + current.height + 1 === pane.y;
-        if (isAdjacent)
-          hasOverlap = axisOverlap(
-            current.x,
-            current.x + current.width,
-            pane.x,
-            pane.x + pane.width - 1,
-          );
-        break;
-    }
-
-    if (isAdjacent && hasOverlap) candidates.push(pane);
-  }
-
-  if (candidates.length === 0) return null;
-  if (candidates.length === 1) return candidates[0].tmuxId;
-  for (const paneId of paneActivationOrder) {
-    const match = candidates.find((p) => p.tmuxId === paneId);
-    if (match) return match.tmuxId;
-  }
-  return candidates[0].tmuxId;
-}
-
-function axisOverlap(aStart: number, aEnd: number, bStart: number, bEnd: number): boolean {
-  return (
-    (bStart < aStart && bEnd > aEnd) ||
-    (bStart >= aStart && bStart <= aEnd) ||
-    (bEnd >= aStart && bEnd <= aEnd)
-  );
+  return lingerVerdict(target, previous, serverActivePaneId, ageMs, movesPast);
 }
 
 export function predictSwap(op: TmuxOpOf<'Swap'>, snapshot: TmuxSnapshot): PredictResult | null {

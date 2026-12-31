@@ -2,6 +2,8 @@
 
 The missing tmux GUI you didn't know you needed.
 
+**tmuxy** is an open source GUI and web UI for tmux. It runs as a desktop app on macOS and Linux, or in any browser, your phone's included.
+
 ![A laptop and a phone side by side, both showing the same tmuxy session. A task typed to Claude Code on the laptop appears on the phone as it is typed. Claude's edit is approved with a tap on the phone, the next one on the laptop, and a tap on a tab on the phone switches both screens.](https://raw.githubusercontent.com/flplima/tmuxy/bf1a7334aa0de5a4ea523b85a62f71934091a9fb/hero.gif)
 
 ## install
@@ -11,9 +13,6 @@ You need **tmux 3.2 or newer** (3.3+ recommended).
 ```bash
 brew install --cask flplima/tap/tmuxy   # macOS
 brew install flplima/tap/tmuxy          # Linux
-
-# optional: hooks and a skill for Claude Code, Codex and others
-tmuxy agent install
 ```
 
 Other options are on the [Releases page](https://github.com/flplima/tmuxy/releases).

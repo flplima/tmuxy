@@ -4,6 +4,7 @@ use serde::Deserialize;
 use toml::Spanned;
 
 use super::super::{is_valid_name, source};
+use super::argv::has_hostile;
 use super::report::Report;
 use super::sections::{
     compile, is_host, is_local_host, normalize_key, Dependency, Key, KeyTable, LinkHandler,
@@ -131,7 +132,12 @@ pub(super) fn links(
                     report.at(span.clone(), "ports are for localhost hosts only");
                 }
                 let path_regex = l.path_regex.map(|p| {
-                    if let Err(e) = compile(&format!("^(?:{})$", p.get_ref())) {
+                    if has_hostile(p.get_ref(), false) {
+                        report.at(
+                            p.span(),
+                            "path_regex contains a control or invisible character",
+                        );
+                    } else if let Err(e) = compile(&format!("^(?:{})$", p.get_ref())) {
                         report.at(p.span(), format!("path_regex: {e}"));
                     }
                     p.into_inner()
@@ -156,7 +162,12 @@ pub(super) fn links(
                 }
                 let pattern = match l.pattern {
                     Some(p) => {
-                        if let Err(e) = compile(p.get_ref()) {
+                        if has_hostile(p.get_ref(), false) {
+                            report.at(
+                                p.span(),
+                                "pattern contains a control or invisible character",
+                            );
+                        } else if let Err(e) = compile(p.get_ref()) {
                             report.at(p.span(), format!("pattern: {e}"));
                         }
                         p.into_inner()
@@ -239,30 +250,47 @@ pub(super) fn keys(
     out
 }
 
+/// A setting's key, reported when it is not one or is there twice.
+fn setting_key(
+    raw: &Spanned<String>,
+    seen: &mut HashSet<String>,
+    report: &mut Report<'_>,
+) -> String {
+    let key = raw.get_ref().clone();
+    let key_ok = !key.is_empty()
+        && key.len() <= 40
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    if !key_ok {
+        report.at(
+            raw.span(),
+            format!("setting key {key:?}: lowercase letters, digits and '_'"),
+        );
+    } else if !seen.insert(key.clone()) {
+        report.at(raw.span(), format!("setting {key:?} is declared twice"));
+    }
+    key
+}
+
 pub(super) fn settings(raw: Vec<Spanned<RawSetting>>, report: &mut Report<'_>) -> Vec<Setting> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
     for raw in raw {
         let span = raw.span();
         let s = raw.into_inner();
-        let key = s.key.get_ref().clone();
-        let key_ok = !key.is_empty()
-            && key.len() <= 40
-            && key
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
-        if !key_ok {
-            report.at(
-                s.key.span(),
-                format!("setting key {key:?}: lowercase letters, digits and '_'"),
-            );
-        } else if !seen.insert(key.clone()) {
-            report.at(s.key.span(), format!("setting {key:?} is declared twice"));
-        }
+        let key = setting_key(&s.key, &mut seen, report);
         let kind = match (s.kind.get_ref().as_str(), s.values) {
             ("string", None) => SettingType::String,
             ("bool", None) => SettingType::Bool,
             ("int", None) => SettingType::Int,
+            ("enum", Some(values)) if values.iter().any(|v| has_hostile(v, false)) => {
+                report.at(
+                    s.kind.span(),
+                    "enum values contain a control or invisible character",
+                );
+                SettingType::Enum(Vec::new())
+            }
             ("enum", Some(values)) if !values.is_empty() => SettingType::Enum(values),
             ("enum", _) => {
                 report.at(
@@ -291,6 +319,12 @@ pub(super) fn settings(raw: Vec<Spanned<RawSetting>>, report: &mut Report<'_>) -
             if value.is_none() {
                 report.at(d.span(), format!("default is not {}", kind.describe()));
             }
+            if d.get_ref().as_str().is_some_and(|v| has_hostile(v, true)) {
+                report.at(
+                    d.span(),
+                    "default contains a control or invisible character",
+                );
+            }
             if s.secret {
                 report.at(
                     d.span(),
@@ -300,7 +334,7 @@ pub(super) fn settings(raw: Vec<Spanned<RawSetting>>, report: &mut Report<'_>) -
             value
         });
         let description = s.description.unwrap_or_default();
-        if description.chars().any(char::is_control) {
+        if has_hostile(&description, true) {
             report.at(span, "description must be one line of text");
         }
         out.push(Setting {
@@ -372,7 +406,7 @@ pub(super) fn themes(raw: Vec<Spanned<RawTheme>>, report: &mut Report<'_>) -> Ve
         let inside = std::path::Path::new(&file)
             .components()
             .all(|c| matches!(c, std::path::Component::Normal(_)));
-        if !inside || !file.ends_with(".css") {
+        if !inside || !file.ends_with(".css") || has_hostile(&file, false) {
             report.at(
                 t.file.span(),
                 format!("file {file:?}: a .css file inside the plugin"),

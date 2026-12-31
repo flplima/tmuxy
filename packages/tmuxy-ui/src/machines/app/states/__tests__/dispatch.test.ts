@@ -117,3 +117,33 @@ describe('a tab command, with the app’s own windows numbered among the tabs', 
     expect(toTmux()).toEqual(['select-window -t :=1 \\; split-window -h']);
   });
 });
+
+describe('ctrl+h/j/k/l with the keyboard in a float', () => {
+  const TAB = wid('@0');
+  const FLOAT = wid('@1');
+  const split = {
+    windows: [
+      modelWindow(TAB, 1),
+      modelWindow(FLOAT, 2, { windowType: 'float', floatParent: TAB }),
+    ],
+    panes: [
+      modelPane(pid('%0'), TAB, { y: 0, height: 11 }),
+      modelPane(pid('%1'), TAB, { y: 12, height: 11, active: true }),
+      modelPane(pid('%2'), FLOAT, { active: true }),
+    ],
+    activeWindowId: TAB,
+    activePaneId: pid('%1'),
+  };
+
+  it('moves nothing in the tab behind it, and moves there once the float is gone', () => {
+    const up = { type: 'SEND_TMUX_COMMAND', command: 'tmuxy-nav-up' } as const;
+    const float = mountDispatch({ ...split, keyboardOwner: { kind: 'float', paneId: pid('%2') } });
+    float.actor.send(up);
+    float.actor.send({ type: 'SEND_TMUX_COMMAND', command: 'tmuxy-nav-left' });
+    expect(float.sent()).toEqual([]);
+
+    const tab = mountDispatch({ ...split, keyboardOwner: { kind: 'panes' } });
+    tab.actor.send(up);
+    expect(tab.sent()).toHaveLength(1);
+  });
+});

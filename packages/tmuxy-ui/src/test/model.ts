@@ -90,6 +90,7 @@ export const modelUpdate = (
     focusRequest: '',
     pluginsRev: '',
     themeRev: '',
+    focusRev: 0,
     cellPx: extra.cellPx ?? '',
   };
   const model: TmuxClientModel = {

@@ -134,22 +134,6 @@
       }
     },
     {
-      "id": "tmuxy agent commands",
-      "why": "a verb `tmuxy agent` hands on is one its usage lines show",
-      "left": {
-        "file": "packages/tmuxy-cli/bin/tmuxy/cli-info.sh",
-        "within": "^cmd_agent\\(\\) \\{\\n([\\s\\S]*?)^\\}",
-        "match": "^ {4}([a-z][a-z|-]*)\\)$",
-        "split": "\\|"
-      },
-      "right": {
-        "file": "packages/tmuxy-cli/bin/tmuxy/cli-info.sh",
-        "within": "^(Usage: tmuxy agent [\\s\\S]*?)\\n\\n",
-        "match": "tmuxy agent <?([a-z][a-z|-]*)>?",
-        "split": "\\|"
-      }
-    },
-    {
       "id": "tmuxy plugin commands",
       "why": "a word `tmuxy plugin` keeps for itself (not a plugin's verb) is one its --help lists",
       "left": {

@@ -1,6 +1,6 @@
-//! A state for agents that have no hooks, read off their screens: Gemini
-//! CLI, Aider, Cursor's agent, Amp, and the agents whose hooks are code
-//! (OpenCode, Pi, Crush). Their panes would otherwise show nothing.
+//! A state for coding agents that declare none, read off their screens:
+//! Claude Code, Codex, Antigravity, Gemini CLI, Aider, Cursor's agent, Amp,
+//! OpenCode, Pi and Crush. Their panes would otherwise show nothing.
 //!
 //! The signs, from the bottom of the screen, every pass of the socket watch:
 //!
@@ -12,7 +12,7 @@
 //!
 //! The rules never take over a state something else declared. What they
 //! last wrote is kept beside the state (`@tmuxy-rules-state`), and they
-//! change the state only while it is still theirs or unset: a hook, a
+//! change the state only while it is still theirs or unset: a
 //! `tmuxy pane state`, a program's own report or a send's question wins.
 //! When the agent's process ends, a state that is still theirs is taken
 //! off. Every write is conditional on the state the pass read, so one
@@ -42,10 +42,12 @@ use crate::argv::run_shell_word;
 use crate::constants::tmux_options;
 use crate::PaneStateName;
 
-/// The processes read by these rules. The agents with hooks
-/// ([`super::agent_screen::AGENT_COMMANDS`]) are not among them: their
-/// hooks own their state.
-pub const RULE_AGENTS: [&str; 7] = [
+/// The processes read by these rules, Antigravity under either of its names.
+pub const RULE_AGENTS: [&str; 11] = [
+    "claude",
+    "codex",
+    "agy",
+    "antigravity",
     "gemini",
     "aider",
     "cursor-agent",
@@ -168,29 +170,17 @@ fn tmux_output(args: &[&str]) -> Option<String> {
         .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-/// The state the rules last wrote on `pane`; empty for none.
-fn ours(pane: &str) -> String {
-    tmux_output(&[
-        "show-options",
-        "-pqv",
-        "-t",
-        pane,
-        tmux_options::RULES_STATE,
-    ])
-    .unwrap_or_default()
-    .trim()
-    .to_string()
-}
-
 /// The tmux command that makes `change` on `pane` while its state still
-/// reads `read`, as argv words: the state and the rules' own note of it
-/// together, so a reader never sees one without the other, and nothing at
-/// all when a writer declared another state since the pass read it.
+/// reads `read` and the rules' note of it `ours`, as argv words: the state
+/// and the note together, so a reader never sees one without the other, and
+/// nothing at all when a writer declared a state since the pass read them,
+/// the same one included (it takes the note off).
 ///
-/// `None` when `read` is not a state word or empty: it goes into the
-/// condition as written.
-pub fn guarded_command(pane: &str, read: &str, change: &Change) -> Option<Vec<String>> {
-    if !read.is_empty() && PaneStateName::parse(read).is_none() {
+/// `None` when `read` or `ours` is not a state word or empty: they go into
+/// the condition as written.
+pub fn guarded_command(pane: &str, read: &str, ours: &str, change: &Change) -> Option<Vec<String>> {
+    let writable = |word: &str| word.is_empty() || PaneStateName::parse(word).is_some();
+    if !writable(read) || !writable(ours) {
         return None;
     }
     let commands = match change {
@@ -209,7 +199,11 @@ pub fn guarded_command(pane: &str, read: &str, change: &Change) -> Option<Vec<St
         .map(|option| format!("set-option -pu -t {pane} {option}"))
         .join(" ; "),
     };
-    let still = format!("#{{==:#{{{}}},{read}}}", tmux_options::PANE_STATE);
+    let still = format!(
+        "#{{&&:#{{==:#{{{}}},{read}}},#{{==:#{{{}}},{ours}}}}}",
+        tmux_options::PANE_STATE,
+        tmux_options::RULES_STATE
+    );
     Some(
         ["if-shell", "-F", "-t", pane, &still, &commands]
             .map(String::from)
@@ -217,10 +211,11 @@ pub fn guarded_command(pane: &str, read: &str, change: &Change) -> Option<Vec<St
     )
 }
 
-/// Write `change` on `pane` through `run-shell`, if its state still reads
-/// `read`.
-fn write(pane: &str, read: &str, change: &Change) {
-    let Some(guarded) = guarded_command(pane, read, change) else {
+/// Write `change` on `row`'s pane through `run-shell`, if its state and the
+/// rules' note still read as `row` has them.
+fn write(row: &PaneRow, change: &Change) {
+    let pane = row.pane_id.as_str();
+    let Some(guarded) = guarded_command(pane, &row.state, &row.rules_state, change) else {
         return;
     };
     let words: Vec<String> = crate::session::tmux_argv(false)
@@ -259,8 +254,8 @@ impl Rules {
             if !is_rule_agent(&program) && !self.user.knows(&program) {
                 // The agent is gone from this pane: a state that is still the
                 // rules' own goes with it.
-                if tracked.is_some() && !row.state.is_empty() && row.state == ours(&row.pane_id) {
-                    write(&row.pane_id, &row.state, &Change::Clear);
+                if tracked.is_some() && row.state_is_the_rules() {
+                    write(row, &Change::Clear);
                 }
                 continue;
             }
@@ -275,14 +270,9 @@ impl Rules {
                 .matching(&program, &screen)
                 .map(|rule| (rule.state, rule.why.clone()))
                 .or(signs);
-            let mine = if row.state.is_empty() {
-                String::new()
-            } else {
-                ours(&row.pane_id)
-            };
-            if let Some(change) = decide(&row.state, &mine, wanted, row.asking) {
+            if let Some(change) = decide(&row.state, &row.rules_state, wanted, row.asking) {
                 tracing::debug!(target: "tmuxy_core::agents", pane = %row.pane_id, ?change, "the screen sets the pane state");
-                write(&row.pane_id, &row.state, &change);
+                write(row, &change);
             }
             seen.insert(row.pane_id.clone(), track);
         }

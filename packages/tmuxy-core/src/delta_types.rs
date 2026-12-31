@@ -235,6 +235,9 @@ pub struct TmuxDelta {
     /// The theme or its mode changed; `Some("")` when neither is set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme_rev: Option<String>,
+    /// The focus moved, back to where it was in the last delta included.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub focus_rev: Option<u64>,
     /// The announced cell size changed; `Some("")` when none is.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cell_px: Option<String>,
@@ -263,6 +266,7 @@ impl TmuxDelta {
             focus_request,
             plugins_rev,
             theme_rev,
+            focus_rev,
             cell_px,
             total_width,
             total_height,
@@ -277,6 +281,7 @@ impl TmuxDelta {
             && focus_request.is_none()
             && plugins_rev.is_none()
             && theme_rev.is_none()
+            && focus_rev.is_none()
             && cell_px.is_none()
             && total_width.is_none()
             && total_height.is_none()

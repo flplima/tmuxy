@@ -134,4 +134,16 @@ describe('which opening of the tree takes the keyboard', () => {
     actor.send({ type: 'TOGGLE_SIDEBAR', side: 'left' });
     expect(owner(actor)).toBe('left');
   });
+
+  it('picking the pane behind it hands it to the column, and leaves the tab in front', () => {
+    const tmux = recorder();
+    const actor = startApp({ actors: { tmuxActor: tmux.logic, tmuxStoreActor: tmux.logic } });
+    actor.send(noTree);
+    actor.send({ type: 'TOGGLE_SIDEBAR', side: 'left', keepKeyboard: true });
+    actor.send(withTree);
+    tmux.received.length = 0;
+    actor.send({ type: 'SELECT_PANE', paneId: pid('%1') });
+    expect(owner(actor)).toBe('left');
+    expect(tmux.ops().filter((op) => op._tag === 'SelectWindow')).toEqual([]);
+  });
 });

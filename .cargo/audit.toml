@@ -3,11 +3,4 @@
 # Every ignored advisory needs a reason and a way out. Re-check them when the
 # crate that pins the vulnerable version releases.
 [advisories]
-ignore = [
-  # zbus 5: a D-Bus message with an unknown header field stops the reader.
-  # Only the Linux desktop app has it, through tauri-plugin-single-instance,
-  # on the user's own session bus: at worst a second launch does not hand over
-  # to the window already open. Fixed in zbus 6.9, which no release of the
-  # plugin takes yet (2.5.5 still asks for ^5.9): drop this when one does.
-  "RUSTSEC-2026-0724",
-]
+ignore = []

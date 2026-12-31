@@ -75,7 +75,7 @@ const AGENT_ROWS: AgentRow[] = [
     does: (
       <>
         Starts another agent in its own pane, waits for it, and reads back its report (
-        <Code>tmuxy agent start</Code>, <Code>agent wait</Code>, <Code>pane report</Code>).
+        <Code>tmuxy pane run</Code>, <Code>pane send --wait</Code>, <Code>pane report</Code>).
       </>
     ),
   },
@@ -165,10 +165,10 @@ export function AgentsSection() {
       </table>
 
       <p className="mb-3" style={{ lineHeight: '1.7' }}>
-        One command sets up hooks and the tmuxy skill for Claude Code, Codex and Antigravity (plus
-        the skill for OpenCode, Pi and Crush):
+        Any agent with a shell can use it. This prints the guide; save it as a skill, or tell your
+        agent to run it:
       </p>
-      <CommandRow command="tmuxy agent install" />
+      <CommandRow command="tmuxy skill" />
 
       <p className="mb-3" style={{ lineHeight: '1.7' }}>
         For any other MCP client (Cursor, Zed, or anything that speaks Streamable HTTP), run{' '}

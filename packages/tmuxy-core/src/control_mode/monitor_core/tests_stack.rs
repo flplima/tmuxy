@@ -393,6 +393,10 @@ impl crate::layout::Arrangement for DrawnStack {
         crate::layout::Stack.arrange(layout, active, size)
     }
 
+    fn undo(&self, layout: &str) -> Option<String> {
+        crate::layout::Stack.undo(layout)
+    }
+
     fn draw(&self, layout: &str, active: u32) -> Option<tmuxy_layout::Drawing> {
         if self.arrange(layout, active, None).is_some() {
             return None;
@@ -439,4 +443,37 @@ fn a_stack_a_split_put_out_of_shape_is_drawn_folded() {
         "the fold is on its way: {lines:?}"
     );
     assert_eq!(cards(&mut core), Some(vec![0, 1, 2, 3, 4]));
+}
+
+/// The option still names the layout, which nothing answers for any more: left
+/// alone, the folded rows would stay one line high with no card to open them.
+#[test]
+fn a_stack_whose_plugin_is_removed_has_its_rows_made_even() {
+    let (mut core, now) = core("app");
+    let mut layouts = crate::layout::Layouts::default();
+    layouts.insert("test.rows".to_string(), std::sync::Arc::new(DrawnStack));
+    sent(&core.set_layouts(layouts.clone(), now));
+    let window = window_row(false, false)
+        .set(WindowColumn::LayoutTag, "test.rows")
+        .build();
+    let events = [panes_at(&core, 40), list(&core, TmuxList::Windows, window)].concat();
+    steps(&mut core, events, now);
+    steps(&mut core, [layout_at(40)], now);
+
+    let undone = |actions: &[Action<&'static str>]| -> Vec<Vec<u32>> {
+        sent(actions).into_iter().filter_map(heights).collect()
+    };
+    let read_again = core.set_layouts(layouts, now);
+    assert!(
+        undone(&read_again).is_empty(),
+        "still there: {read_again:?}"
+    );
+    assert!(
+        matches!(read_again.last(), Some(Action::Emit(_))),
+        "the clients are told how it is drawn now: {read_again:?}"
+    );
+    let removed = core.set_layouts(crate::layout::Layouts::default(), now);
+    assert_eq!(undone(&removed), [vec![6, 6, 6, 6, 6, 5]]);
+    let again = core.set_layouts(crate::layout::Layouts::default(), now);
+    assert!(undone(&again).is_empty(), "undone once: {again:?}");
 }

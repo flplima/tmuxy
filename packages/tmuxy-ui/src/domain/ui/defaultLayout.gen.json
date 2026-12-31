@@ -14,8 +14,6 @@
       "core.app.quit"
     ],
     "menu.pane": [
-      "core.pane.revive-items",
-      "core.sep.pane-1",
       "core.pane.widget-items",
       "core.sep.pane-2",
       "core.pane.rename",
@@ -400,10 +398,6 @@
     "core.pane.rename": {
       "kind": "action"
     },
-    "core.pane.revive-items": {
-      "kind": "builtin",
-      "title": "Revive Agent Session"
-    },
     "core.pane.split-below": {
       "kind": "action"
     },
@@ -564,9 +558,6 @@
       "kind": "separator"
     },
     "core.sep.debug-2": {
-      "kind": "separator"
-    },
-    "core.sep.pane-1": {
       "kind": "separator"
     },
     "core.sep.pane-10": {
