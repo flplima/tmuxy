@@ -11,7 +11,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use tmuxy_layout::{Answer, Cells, Drawing, Motion, Request};
+use tmuxy_layout::{Answer, Cells, Drawing, Motion, Request, Settings};
 use wasmi::{Config, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBuilder};
 
 use super::registry::Registry;
@@ -151,6 +151,8 @@ type OnFailure = Box<dyn Fn(&str) + Send + Sync>;
 /// after the first answer that is not one.
 pub struct PluginLayout {
     module: LayoutModule,
+    /// Its plugin's, as they were when it was loaded: a change loads it again.
+    settings: Settings,
     remembered: Mutex<VecDeque<(Request, Answer)>>,
     off: AtomicBool,
     on_failure: OnFailure,
@@ -165,9 +167,10 @@ impl std::fmt::Debug for PluginLayout {
 }
 
 impl PluginLayout {
-    pub fn new(module: LayoutModule, on_failure: OnFailure) -> Self {
+    pub fn new(module: LayoutModule, settings: Settings, on_failure: OnFailure) -> Self {
         PluginLayout {
             module,
+            settings,
             remembered: Mutex::default(),
             off: AtomicBool::new(false),
             on_failure,
@@ -384,7 +387,13 @@ impl Arrangement for PluginLayout {
 
     fn draw(&self, layout: &str, active: u32) -> Option<Drawing> {
         let layout = layout.to_string();
-        self.ask(Request::Draw { layout, active }).drawing
+        let settings = self.settings.clone();
+        self.ask(Request::Draw {
+            layout,
+            active,
+            settings,
+        })
+        .drawing
     }
 
     fn land(&self, layout: &str, active: u32, pane: u32, place: usize) -> Option<String> {
@@ -418,7 +427,9 @@ pub fn load(dirs: &Dirs, registry: &Registry) -> Layouts {
             };
             match LayoutModule::load(&plugin.root.join(&layout.file)) {
                 Ok(module) => {
-                    layouts.insert(name, Arc::new(PluginLayout::new(module, Box::new(log))));
+                    let settings = super::settings::for_layouts(dirs, plugin);
+                    let layout = PluginLayout::new(module, settings, Box::new(log));
+                    layouts.insert(name, Arc::new(layout));
                 }
                 Err(why) => log(&why),
             }

@@ -200,7 +200,7 @@ export const AStackTurnedAgainGoesOnFromWhereItIs: Story = {
     const first = slides();
     for (const a of first) {
       a.pause();
-      a.currentTime = 100;
+      a.currentTime = 40;
     }
     const held = tops();
     run('select-pane -t %1');

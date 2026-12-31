@@ -126,6 +126,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .pane-layout-own-motion {
     --transition-pane-size: var(--layout-motion);
+    --transition-pane-enter: var(--layout-motion);
+    --transition-pane-leave: var(--layout-motion);
     --transition-pane-refold: var(--layout-motion);
   }
 }
@@ -165,6 +167,18 @@
   }
 }
 
+/* The still copy of a pane that goes round the deck's end, on its way out. */
+@keyframes pane-refold-away {
+  from {
+    translate: var(--refold-by);
+    scale: var(--refold-scale, 1);
+  }
+
+  to {
+    translate: var(--refold-to);
+  }
+}
+
 /* As strongly drawn as it was. */
 @keyframes pane-refold-in {
   from {
@@ -179,7 +193,7 @@
   }
 }
 
-/* A pane held taller than its box is not drawn past the pane area. */
+/* A pane that goes round the deck's end is out of sight past the pane area. */
 .pane-layout-refolding {
   isolation: isolate;
   clip-path: inset(-2px calc(-1 * var(--pane-container-padding-x)));
@@ -213,6 +227,10 @@
   transition:
     background-color var(--transition-active),
     opacity var(--transition-pane-refold);
+}
+
+.pane-layout-item.pane-refold-pane {
+  pointer-events: none;
 }
 
 /* A pane added to a stack, or closed in it: the cards are whole while it comes

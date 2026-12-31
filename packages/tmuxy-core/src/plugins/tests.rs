@@ -381,7 +381,7 @@ fn the_inventory_is_compact_and_its_rev_follows_its_content() {
     lock.save(&dirs).unwrap();
 
     let registry = Registry::load(&dirs).unwrap();
-    let plugins = inventory::build(&registry);
+    let plugins = inventory::build(&dirs, &registry);
     let json = serde_json::to_value(&plugins).unwrap();
     assert_eq!(
         json,

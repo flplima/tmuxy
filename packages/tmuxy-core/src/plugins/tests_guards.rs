@@ -305,7 +305,7 @@ fn the_inventory_names_the_closes_a_plugin_guards() {
             ("dirty", "tab.close", "exit 0"),
         ],
     );
-    let plugins = inventory::build(&registry::Registry::load(&dirs).unwrap());
+    let plugins = inventory::build(&dirs, &registry::Registry::load(&dirs).unwrap());
     let json = serde_json::to_value(&plugins).unwrap();
     assert_eq!(json[0]["guards"], serde_json::json!(["tab.close"]));
     let _ = std::fs::remove_dir_all(&base);

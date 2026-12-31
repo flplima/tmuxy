@@ -3,8 +3,8 @@
 //! neither the shell history nor `ps`.
 
 use tmuxy_core::paths::Layout;
-use tmuxy_core::plugins::registry::Registry;
-use tmuxy_core::plugins::{settings, PluginError};
+use tmuxy_core::plugins::registry::{Installed, Registry};
+use tmuxy_core::plugins::{inventory, settings, PluginError};
 
 use super::{say, usage, Failure, Outcome};
 
@@ -60,6 +60,7 @@ pub(super) fn config(
             return Err(usage("--unset takes no value"));
         }
         settings::unset(dirs, plugin, &key)?;
+        reach_layouts(dirs, plugin);
         say(json, format!("{name}.{key} is back to its default"));
         return Ok(serde_json::json!({ "key": key, "unset": true }));
     }
@@ -80,6 +81,7 @@ pub(super) fn config(
         }
     };
     let stored = settings::set(dirs, plugin, &key, &value)?;
+    reach_layouts(dirs, plugin);
     let shown = if secret {
         "set".to_string()
     } else {
@@ -87,6 +89,16 @@ pub(super) fn config(
     };
     say(json, format!("{name}.{key} = {shown}"));
     Ok(serde_json::json!({ "key": key, "value": shown }))
+}
+
+/// A plugin's layouts are told its settings: the running apps read them again.
+fn reach_layouts(dirs: &Layout, plugin: &Installed) {
+    if plugin.manifest.layouts.is_empty() {
+        return;
+    }
+    if let Err(e) = inventory::publish(dirs) {
+        tracing::warn!(error = %e, "could not tell the running apps of the setting");
+    }
 }
 
 fn read_secret(prompt: &str) -> Result<String, Failure> {

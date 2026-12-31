@@ -86,6 +86,16 @@ function useWholeCards(
   return held.current ? ' pane-layout-whole-cards' : '';
 }
 
+/** The clock of the tab's layout. One that takes no time over its panes' moves has none of them. */
+function useLayoutMotion() {
+  const layoutMotion = useAppSelector(selectActiveLayoutMotion);
+  const animations = useAppSelector(selectEnableAnimations);
+  return {
+    motion: layoutMotionProps(layoutMotion),
+    enableAnimations: animations && layoutMotion?.ms !== 0,
+  };
+}
+
 export function PaneLayout({ children }: PaneLayoutProps) {
   const send = useAppSend();
 
@@ -102,7 +112,6 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   const { width: containerWidth } = useAppSelector(selectContainerSize);
   const dragOffsetX = useAppSelector(selectDragOffsetX);
   const dragOffsetY = useAppSelector(selectDragOffsetY);
-  const enableAnimations = useAppSelector(selectEnableAnimations);
   const suppressLayoutTransition = useAppSelector(selectSuppressLayoutTransition);
   const groupSwitchPanes = useAppSelector(selectGroupSwitchPaneIds);
   const paneKeyOverrides = useAppSelector(selectPaneKeyOverrides);
@@ -116,7 +125,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   // it and show through its translucent surface.
   const zoomedPaneId = useAppSelector(selectZoomedPaneId);
   const paneTree = useAppSelector(selectActivePaneTree);
-  const motion = layoutMotionProps(useAppSelector(selectActiveLayoutMotion));
+  const { motion, enableAnimations } = useLayoutMotion();
   const allPanes = useAppSelector((ctx) => ctx.panes);
   // A trackpad gesture, as far as the panes are concerned. Each of these
   // changes once per gesture, never per step - GestureStage draws the steps.

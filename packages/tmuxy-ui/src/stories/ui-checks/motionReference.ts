@@ -59,7 +59,7 @@ export const STACK_SLIDE: Timing = { duration: 150, ...PANE_CURVE };
  * to its new place (components/paneRefold.ts).
  */
 export const PANE_REFOLD: Timing = {
-  duration: 500,
+  duration: 200,
   ...curve('cubic-bezier(0.2, 0.1, 0.2, 1)', cubicBezier(0.2, 0.1, 0.2, 1)),
 };
 
