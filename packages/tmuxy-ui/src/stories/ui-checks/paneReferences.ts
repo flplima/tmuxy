@@ -89,11 +89,10 @@ export const closeAfterSplit: PaneReference = (m, tl, at = 0) => {
 
 /**
  * The focus moved in a stack of two: each pane's box is where it ends from
- * the start, both as tall as the open one until the turn is over. The pane
- * that opens slides into it from where its card was, as wide as the card; the
- * card of the other is behind it, as wide as that one is, and is cut to what
- * shows of it once it is there. (The pane that folds is a still copy, which no
- * check follows.)
+ * the start, both as tall as the open one until the turn is over. Each glides
+ * into it from where it was: the one that opens as wide as its card, the one
+ * the focus left as wide as the open pane, then cut to what shows of it once
+ * it is there.
  */
 export const refoldReference =
   (ids: string[]): PaneReference =>
@@ -104,8 +103,11 @@ export const refoldReference =
       const end = m.after(id);
       const whole = { ...end, height };
       const opens = end.height === height;
-      const card = { left: end.left + inset, width: end.width - 2 * inset };
-      const from = { ...whole, ...card, top: opens ? m.before(id)!.top : end.top };
+      const card = end.width - 2 * inset;
+      // A card's box is wider than the card: at the start it is past the open pane's sides.
+      const width = opens ? card : end.width ** 2 / card;
+      const left = end.left + (end.width - width) / 2;
+      const from = { ...whole, left, width, top: m.before(id)!.top };
       move(tl, m.el(id), boxMoves(from, whole), PANE_REFOLD, at);
       if (!opens) {
         const cut = { duration: 1, ease: 'linear' };

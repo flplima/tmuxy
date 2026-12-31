@@ -38,7 +38,10 @@ const SIDE_BY_SIDE = {
 const STACK = {
   fixture: asFixture(stack),
   start: 'bottom-open',
-  transitions: [{ match: /^select-pane -t %0$/, to: 'top-open' }],
+  transitions: [
+    { match: /^select-pane -t %0$/, to: 'top-open' },
+    { match: /^select-pane -t %1$/, to: 'bottom-open' },
+  ],
 };
 
 const meta: Meta<typeof FixtureApp> = {
@@ -125,7 +128,7 @@ export const AStackOpensTheRowItMovesTo: Story = {
     docs: {
       description: {
         story:
-          'Stacked panes keep only the row holding the focus expanded, so moving the focus swaps which row is open. Both boxes land at once, so no terminal is drawn squeezed: both rows are whole cards, and the row that opens slides out from behind to the front while the row left, a still copy, slides whole off the far edge, its card behind the other.',
+          'Stacked panes keep only the row holding the focus expanded, so moving the focus swaps which row is open. Both boxes land at once, so no terminal is drawn squeezed: both rows are whole cards, the one that opens in front from the first frame, and each glides from where it was to its new place.',
       },
     },
   },
@@ -168,6 +171,54 @@ export const AStackOpensTheRowItMovesTo: Story = {
     const after = paneNodes(canvasElement).map((n) => n.getBoundingClientRect().height);
     const moved = after.filter((h, i) => Math.abs(h - before[i]) > 4);
     expect(moved.length).toBeGreaterThan(1);
+  },
+};
+
+export const AStackTurnedAgainGoesOnFromWhereItIs: Story = {
+  args: STACK,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The focus moved on before the stack has settled: each row goes on from where it is drawn, so no row jumps between one paint and the next.',
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await waitForPanes(2, canvasElement);
+    await waitForAnimationsEnabled(getPaneLayout(canvasElement));
+    const layout = getPaneLayout(canvasElement);
+    const slides = () =>
+      layout
+        .getAnimations({ subtree: true })
+        .filter((a) => (a as CSSAnimation).animationName === 'pane-refold-slide');
+    const tops = () => paneNodes(canvasElement).map((n) => n.getBoundingClientRect().top);
+
+    run('select-pane -t %0');
+    await waitFor(() => expect(slides()).toHaveLength(2), { timeout: 8000 });
+    // Held at a fifth of its run, so a slow machine sees the same.
+    const first = slides();
+    for (const a of first) {
+      a.pause();
+      a.currentTime = 100;
+    }
+    const held = tops();
+    run('select-pane -t %1');
+    await waitFor(
+      () => {
+        const now = slides();
+        expect(now).toHaveLength(2);
+        expect(now.some((a) => first.includes(a))).toBe(false);
+      },
+      { timeout: 8000 },
+    );
+    for (const a of slides()) {
+      a.pause();
+      a.currentTime = 0;
+    }
+    tops().forEach((top, i) => expect(Math.abs(top - held[i])).toBeLessThan(1));
+    for (const a of slides()) a.finish();
+    await waitFor(() => expect(layout).not.toHaveClass('pane-layout-refolding'));
   },
 };
 

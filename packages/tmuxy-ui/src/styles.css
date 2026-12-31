@@ -291,10 +291,10 @@
      --zoom-others-in-delay after the zoomed pane starts to give room. */
   --transition-pane-zoom-fade: 100ms ease-out;
   /* The focus moving among a layout's cards (components/paneRefold.ts): every
-     pane slides on the first clock, one of them the whole height of the open
-     pane, so longer than a resize and with a start the eye can catch. The
-     text of the one that opens fades in on the second. */
-  --transition-pane-refold: 260ms cubic-bezier(0.4, 0, 0.2, 1);
+     pane glides to its new place on the first clock, a spring's run with no
+     bounce, most of the way there in half its time. The text of one tmux had
+     at one line fades in on the second. */
+  --transition-pane-refold: 500ms cubic-bezier(0.2, 0.1, 0.2, 1);
   --transition-pane-refold-fade: 160ms ease-out;
   --zoom-collapse-scale: 0.96;
   --zoom-others-in-delay: 60ms;

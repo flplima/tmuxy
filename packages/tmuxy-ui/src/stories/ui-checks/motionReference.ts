@@ -55,12 +55,12 @@ export const PANE_SIZE: Timing = { duration: 150, ...PANE_CURVE };
 export const STACK_SLIDE: Timing = { duration: 150, ...PANE_CURVE };
 
 /**
- * `--transition-pane-refold`: the focus moving in a stack, every row sliding
+ * `--transition-pane-refold`: the focus moving in a stack, every row gliding
  * to its new place (components/paneRefold.ts).
  */
 export const PANE_REFOLD: Timing = {
-  duration: 260,
-  ...curve('cubic-bezier(0.4, 0, 0.2, 1)', cubicBezier(0.4, 0, 0.2, 1)),
+  duration: 500,
+  ...curve('cubic-bezier(0.2, 0.1, 0.2, 1)', cubicBezier(0.2, 0.1, 0.2, 1)),
 };
 
 /** `--transition-pane-zoom`: a pane zooming to fill the grid, and back. */

@@ -165,36 +165,9 @@
   }
 }
 
-@keyframes pane-refold-away {
-  to {
-    translate: var(--refold-by);
-    scale: var(--refold-scale, 1);
-  }
-}
-
-/* The deck's order, back to front, in step with the slide: two panes change
-   places where they meet. */
-@property --refold-depth {
-  syntax: '<integer>';
-  inherits: false;
-  initial-value: 0;
-}
-
-@keyframes pane-refold-depth {
-  from {
-    --refold-depth: var(--refold-depth-from);
-  }
-}
-
-/* As strongly drawn as the card it was, or is to be. */
+/* As strongly drawn as it was. */
 @keyframes pane-refold-in {
   from {
-    opacity: var(--refold-dim, 1);
-  }
-}
-
-@keyframes pane-refold-out {
-  to {
     opacity: var(--refold-dim, 1);
   }
 }
@@ -206,15 +179,7 @@
   }
 }
 
-/* A card whose pane, a still copy, is on its way to it. */
-@keyframes pane-refold-hidden {
-  from,
-  to {
-    opacity: 0;
-  }
-}
-
-/* A pane slides off the edge of the pane area, not over what is past it. */
+/* A pane held taller than its box is not drawn past the pane area. */
 .pane-layout-refolding {
   isolation: isolate;
   clip-path: inset(-2px calc(-1 * var(--pane-container-padding-x)));
@@ -226,18 +191,15 @@
   clip-path: none;
 }
 
-/* A card takes its new width and strength as it slides. */
+/* A card has its new width at once, scaled from the one it had; its strength
+   changes as it slides. */
 .pane-layout-refolding .pane-layout-item.pane-look::before,
 .pane-layout-refolding .pane-layout-item.pane-look::after {
-  transition:
-    inset var(--transition-pane-refold),
-    opacity var(--transition-pane-refold);
+  transition: opacity var(--transition-pane-refold);
 }
 
 .pane-layout-refolding .pane-layout-item.pane-look > .pane-wrapper {
-  transition:
-    margin var(--transition-pane-refold),
-    opacity var(--transition-pane-refold);
+  transition: none;
 }
 
 /* A card that becomes an edge, or was one, has its title go or come as it
@@ -251,12 +213,6 @@
   transition:
     background-color var(--transition-active),
     opacity var(--transition-pane-refold);
-}
-
-/* The still copies: the pane that folded, and the card that opened. */
-.pane-layout-item.pane-refold-pane,
-.pane-layout-item.pane-refold-card {
-  pointer-events: none;
 }
 
 /* A pane added to a stack, or closed in it: the cards are whole while it comes
