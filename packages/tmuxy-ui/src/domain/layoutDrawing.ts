@@ -25,6 +25,25 @@ const lookOf = ({ card, inset, ...look }: WireLook): PaneLook => ({
   ...(card && { className: 'pane-stack-card' }),
 });
 
+/**
+ * How many rows of each card show: from its top to the next one's, or to the
+ * panes in front of them all. A card that ends before is whole.
+ */
+function shownOf(looks: NonNullable<Drawing['looks']>): (look: WireLook) => { shown?: number } {
+  const tops = Object.values(looks).flatMap(({ card, box, at }) =>
+    card && box ? [box.y] : at ? [at.y - 1] : [],
+  );
+  const front = Math.min(
+    ...Object.values(looks).flatMap(({ card, at }) => (!card && at ? [at.y - 1] : [])),
+  );
+  return ({ card, box }) => {
+    if (!card || !box) return {};
+    const next = Math.min(front, ...tops.filter((y) => y > box.y));
+    const shown = Math.max(0, next - box.y);
+    return shown < box.height ? { shown } : {};
+  };
+}
+
 const views = new WeakMap<Drawing, LayoutView>();
 
 /** `drawing` as the app reads a layout's view. */
@@ -32,8 +51,12 @@ export function viewOfDrawing(drawing: Drawing): LayoutView {
   const known = views.get(drawing);
   if (known) return known;
   const { looks = {}, motion, drags = [], slots = [] } = drawing;
+  const shown = shownOf(looks);
   const drawn = new Map(
-    Object.entries(looks).map(([pane, look]) => [idOf(Number(pane)), lookOf(look)]),
+    Object.entries(looks).map(([pane, look]) => [
+      idOf(Number(pane)),
+      { ...lookOf(look), ...shown(look) },
+    ]),
   );
   const dragOf = (dragged: PaneId) => drags.find((d) => d.panes.some((p) => idOf(p) === dragged));
   const view: LayoutView = {

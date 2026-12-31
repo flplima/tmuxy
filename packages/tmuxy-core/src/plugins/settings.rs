@@ -74,6 +74,27 @@ pub fn context_values(dirs: &Layout, plugin: &Installed) -> Result<serde_json::V
     Ok(serde_json::Value::Object(map))
 }
 
+/// What the plugin's layouts are told: every value in force but the secrets.
+/// A file that does not read leaves them to their defaults: a tab is drawn
+/// all the same.
+pub fn for_layouts(dirs: &Layout, plugin: &Installed) -> tmuxy_layout::Settings {
+    let told = |c: Current<'_>| {
+        let value = match c.value? {
+            SettingValue::String(text) => tmuxy_layout::Setting::Text(text),
+            SettingValue::Bool(on) => tmuxy_layout::Setting::Bool(on),
+            SettingValue::Int(n) => tmuxy_layout::Setting::Int(n),
+        };
+        (!c.setting.secret).then(|| (c.setting.key.clone(), value))
+    };
+    match current(dirs, plugin) {
+        Ok(settings) => settings.into_iter().filter_map(told).collect(),
+        Err(e) => {
+            tracing::warn!(plugin = %plugin.name, error = %e, "its layouts go without its settings");
+            tmuxy_layout::Settings::default()
+        }
+    }
+}
+
 fn setting<'a>(plugin: &'a Installed, key: &str) -> Result<&'a Setting> {
     plugin
         .manifest

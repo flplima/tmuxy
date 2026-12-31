@@ -30,7 +30,7 @@ describe('withLook', () => {
     const own = pane('%0', 0, 9);
     const shown = withLook(own, { opacity: 0.5 });
     expect(paneBox(shown, 10, 20)).toEqual(paneBox(own, 10, 20));
-    expect(lookStyle(shown.look!)).toEqual({ '--look-opacity': 0.5 });
+    expect(lookStyle(shown.look!, 24)).toEqual({ '--look-opacity': 0.5 });
   });
 
   it('keeps the same object for the same look, and makes another for a new one', () => {
@@ -59,7 +59,7 @@ describe('lookClasses and lookStyle', () => {
       'mine',
     ]);
     expect(lookClasses({ box: { ...box, height: 1 } })).toEqual(['pane-look']);
-    expect(lookStyle({ inset: { right: 12 } })).toEqual({ '--look-right': '12px' });
+    expect(lookStyle({ inset: { right: 12 } }, 24)).toEqual({ '--look-right': '12px' });
   });
 });
 

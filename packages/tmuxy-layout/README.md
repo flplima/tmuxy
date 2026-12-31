@@ -10,6 +10,9 @@ string as a tree (`parse`, `Node`, `serialize`), the `Arrangement` trait, and
 4. `cargo build --release --target wasm32-unknown-unknown`
 5. Name the `.wasm` in the plugin's `[[layouts]]`.
 
+A layout that goes by its plugin's `[[settings]]` draws with `draw_with`, which
+is given them.
+
 [examples/main_column.rs](examples/main_column.rs) is one, whole. What a module
 is asked, what it must answer and its limits are in
 [docs/PLUGIN-API-LAYOUTS.md](../../docs/PLUGIN-API-LAYOUTS.md).

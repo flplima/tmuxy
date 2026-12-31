@@ -123,7 +123,7 @@ and the selected header tab scrolled into view (`PaneHeader.tsx`).
 
 Under `prefers-reduced-motion: reduce` nothing on this page moves. `styles.css` sets
 `--transition-pane-enter`, `--transition-pane-leave`, `--transition-pane-zoom` and `--transition-pane-size` to 0ms, so splits,
-closes, resizes, stacks and zooms snap, and `PaneLayoutMorph.ts` drops its timers with them; the
+closes, resizes, stacks and zooms snap (a stack's row still fades in, where it is), and `PaneLayoutMorph.ts` drops its timers with them; the
 panes a zoom covers fade in place over 80ms, with no scale and no wait, and a closed pane's copy
 fades out where it is over 80ms. Every
 other motion that travels has a rule of its own that turns it off: menus, the tab preview,

@@ -15,7 +15,7 @@ const LEFT_ALONE: [string, string][] = [
     'the boxes glide on one clock and keep their edges together; the text keeps its cells and is clipped, never stretched.',
   ],
   [
-    'Stack, stack rows, unstack',
+    'Stack, unstack',
     'the same clock as a resize; a folding row clips down to its header, which is what it keeps.',
   ],
   ['Divider drag', 'it follows the pointer; any easing there would make it lag the hand.'],

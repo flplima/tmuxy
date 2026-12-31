@@ -169,12 +169,14 @@ impl StateAggregator {
             .map(|active| (arrangement, active.number()))
     }
 
-    /// How many lines taller than the client `wid` is made; zero for a window
+    /// How many lines taller than the client, `screen` rows, `wid` is made; zero for a window
     /// that is not arranged, a zoomed one included, so zooming gives the
     /// window the client's size back.
-    pub fn extra_rows(&self, wid: &WindowId) -> u32 {
+    pub fn extra_rows(&self, wid: &WindowId, screen: u32) -> u32 {
         match (self.arranged(wid), self.windows.get(wid)) {
-            (Some((arrangement, active)), Some(w)) => arrangement.extra_rows(&w.layout, active),
+            (Some((arrangement, active)), Some(w)) => {
+                arrangement.extra_rows_on(&w.layout, active, screen)
+            }
             _ => 0,
         }
     }

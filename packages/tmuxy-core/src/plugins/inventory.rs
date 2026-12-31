@@ -8,7 +8,8 @@
 //! the pane-metadata subscription and the `list-panes` rows; a new rev makes
 //! the client read the inventory itself with one `query`.
 //!
-//! Written by `tmuxy plugin install|update|remove`, by `tmuxy config reload`
+//! Written by `tmuxy plugin install|update|remove`, by `tmuxy plugin config`
+//! for a plugin with layouts, which its settings reach, by `tmuxy config reload`
 //! (the user's own plugin), and by every monitor when it attaches, so a fresh
 //! tmux server has it too.
 
@@ -18,7 +19,7 @@ use serde::Serialize;
 use super::layouts::MAX_MODULE_BYTES;
 use super::manifest::{GuardEvent, LinkMatch, TabRule};
 use super::registry::Registry;
-use super::{PluginError, Result};
+use super::{settings, PluginError, Result};
 use crate::constants::tmux_options::{PLUGINS, PLUGINS_REV};
 use crate::paths::Layout as Dirs;
 
@@ -48,7 +49,7 @@ pub struct Layout {
     /// What `@tmuxy-layout` asks for it by, without the plugin's name.
     pub id: String,
     pub title: String,
-    /// Changes when the module does, so a new build is read again.
+    /// Changes when the module or the plugin's settings do, so each is read again.
     pub digest: String,
 }
 
@@ -68,7 +69,7 @@ pub struct Action {
 }
 
 /// The inventory of the plugins that run on this platform, the user's first.
-pub fn build(registry: &Registry) -> Vec<Plugin> {
+pub fn build(dirs: &Dirs, registry: &Registry) -> Vec<Plugin> {
     registry
         .plugins
         .iter()
@@ -113,7 +114,7 @@ pub fn build(registry: &Registry) -> Vec<Plugin> {
                 .map(|l| Layout {
                     id: l.id.clone(),
                     title: l.title.clone(),
-                    digest: digest(&p.root.join(&l.file)),
+                    digest: digest(&p.root.join(&l.file), &settings::for_layouts(dirs, p)),
                 })
                 .collect(),
         })
@@ -129,14 +130,19 @@ pub fn encode(plugins: &[Plugin]) -> (String, String) {
     (b64, format!("{:016x}", fnv1a(json.as_bytes())))
 }
 
-/// A hash of a module's bytes; empty when it cannot be a layout's
+/// A hash of a module's bytes and its settings; empty when it cannot be a layout's
 /// (`layouts::load` says why in the plugin's log).
-fn digest(module: &std::path::Path) -> String {
+fn digest(module: &std::path::Path, settings: &tmuxy_layout::Settings) -> String {
     let small = std::fs::metadata(module).is_ok_and(|m| m.len() <= MAX_MODULE_BYTES);
     small
         .then(|| std::fs::read(module).ok())
         .flatten()
-        .map(|bytes| format!("{:016x}", fnv1a(&bytes)))
+        .map(|mut bytes| {
+            if !settings.is_empty() {
+                bytes.extend(serde_json::to_vec(settings).unwrap_or_default());
+            }
+            format!("{:016x}", fnv1a(&bytes))
+        })
         .unwrap_or_default()
 }
 
@@ -150,7 +156,7 @@ fn fnv1a(bytes: &[u8]) -> u64 {
 /// does not load is an error, not an empty inventory: publishing one would
 /// take every plugin out of every client's menus.
 fn argv(dirs: &Dirs) -> Result<[Vec<String>; 2]> {
-    let (b64, rev) = encode(&build(&Registry::load(dirs)?));
+    let (b64, rev) = encode(&build(dirs, &Registry::load(dirs)?));
     let set = |option: &str, value: String| {
         vec!["set-option".to_string(), "-g".into(), option.into(), value]
     };

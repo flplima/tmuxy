@@ -45,10 +45,14 @@ does not know and answers a `call` it does not know with `{}`.
 | `call` | With | Asks | Answer |
 | --- | --- | --- | --- |
 | `arrange` | `layout`, `active`, `size` | For the tab in shape around the pane `active`. `size` is `[columns, rows]` when the tab is about to be resized, else `null` | `layout`, or nothing when it is in shape |
-| `extra_rows` | `layout`, `active` | How many rows taller than the screen to make the tab | `rows` |
-| `draw` | `layout`, `active` | How the tab is drawn, and where its panes can be dragged | `drawing`, or nothing to draw it as tmux has it |
+| `extra_rows` | `layout`, `active`, `screen` | How many rows taller than the screen, `screen` rows, to make the tab | `rows` |
+| `draw` | `layout`, `active`, `settings` | How the tab is drawn, and where its panes can be dragged | `drawing`, or nothing to draw it as tmux has it |
 | `undo` | `layout` | For the layout to leave when the tab no longer asks for this one, or its plugin is removed | `layout`, or nothing to leave it |
 | `land` | `layout`, `active`, `pane`, `place` | For the tab with `pane` dropped at `place`, the `place` of a slot in its drawing | `layout`, or nothing to refuse |
+
+`settings` is an object of the plugin's `[[settings]]` in force, by key, none
+that is a secret; left out when there are none. Setting one with `tmuxy plugin
+config` has every tab drawn again.
 
 A `layout` is tmux's own string (`#{window_layout}`), its checksum included,
 and a pane is its number (`3` for `%3`). An answer:
@@ -69,8 +73,8 @@ above its cell, or the first row of a cell at the top of the window.
 
 | Field | Is |
 | --- | --- |
-| `looks` | An object of panes by number. `at` (`x`, `y`): the cell a pane's text starts on, its size kept. `box` (`x`, `y`, `width`, `height`): the box it is drawn in, header included. `inset` (`left` and `right`, in pixels): how far it stands in from that box. `opacity`: 0 to 1. `card`: drawn as a card behind the others |
-| `motion` | `ms`, and `curve`, the four numbers of a CSS `cubic-bezier`: how a pane goes from one place to the next |
+| `looks` | An object of panes by number. `at` (`x`, `y`): the cell a pane's text starts on, its size kept. `box` (`x`, `y`, `width`, `height`): the box it is drawn in, header included. `inset` (`left` and `right`, in pixels): how far it stands in from that box. `opacity`: 0 to 1. `card`: drawn as a card behind the others. Cards may overlap, each as tall as the open pane: what shows of one is what the next one down, and the panes placed with `at`, leave |
+| `motion` | `ms`, and `curve`, the four numbers of a CSS `cubic-bezier`: how a pane goes from one place to the next, comes and goes. 0 `ms` is no animation in the tab |
 | `drags` | A list of the `panes` picked up together by a drag of any of them, and `not`, the places where dropping them changes nothing. A pane in none of these is dragged as in any tab |
 | `slots` | Where they can be dropped, a list: the `place` `land` is asked with, `over` (a box: the first one under the pointer wins), and the line that shows it, along the `edge` (`top` or `bottom`) of the panes `along`, taken together |
 
@@ -84,7 +88,7 @@ A zoomed tab is drawn as tmux has it.
 | memory, per question | 16 MiB |
 | work, per question | 20 million units, about one per instruction |
 | answer | 64 KiB |
-| `rows` | 1000 |
+| `rows` | 10000 |
 | `drawing` | on the grid; 256 slots, 200 pixels of `inset`, 1000 `ms` |
 
 A module that traps, goes past a limit or gives a bad answer is turned off
