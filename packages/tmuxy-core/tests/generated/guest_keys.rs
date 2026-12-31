@@ -5,11 +5,10 @@ use std::fmt::Write as _;
 use super::{default_prefix, packages, HEADER};
 
 /// The conf's bindings the guests leave out, by table: the prefix itself, and
-/// the stacks, floats, marks, prompts and choosers their tmuxy build does not
-/// carry.
+/// the floats, marks, prompts and choosers their tmuxy build does not carry.
 const GUEST_OMITS: [(&str, &[&str]); 2] = [
     ("prefix", &["C-a", "a", "j"]),
-    ("pane", &["s", "S", "=", "f", "m", ",", "g"]),
+    ("pane", &["=", "f", "m", ",", "g"]),
 ];
 
 /// tmux's own prefix bindings, which the conf leaves in place and the guest's

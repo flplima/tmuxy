@@ -35,7 +35,7 @@ export function WidgetPane({ paneId, widget }: WidgetPaneProps) {
   );
 
   const isActiveWidget = useAppSelector((ctx) => selectPaneHoldsKeyboard(ctx, paneId));
-  // A folded card of a stack shows only its header, as a terminal does
+  // A card of a plugin layout shows only its header, as a terminal does
   // (TerminalPane). The widget stays mounted under it, hidden, so expanding
   // the pane shows what it already drew: a preview is not read again. One
   // named by its tag alone (`pending`) has nothing to draw until its marker

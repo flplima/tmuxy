@@ -49,7 +49,7 @@ describe('rank', () => {
     'Split Pane Right',
     'Paste',
     'Show All Tabs',
-    'Stacked Panes',
+    'Rename Tab',
   ];
 
   it('keeps everything in order for an empty query', () => {

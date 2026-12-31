@@ -67,11 +67,12 @@ impl ScratchServer {
     }
 }
 
-/// Every state and error the monitor emitted.
+/// Every state, error and message the monitor emitted.
 #[derive(Default)]
 pub struct Recorder {
     pub updates: Mutex<Vec<StateUpdate>>,
     pub errors: Mutex<Vec<String>>,
+    pub messages: Mutex<Vec<String>>,
 }
 
 impl LogSink for Recorder {}
@@ -82,6 +83,9 @@ impl StateEmitter for Recorder {
     }
     fn emit_error(&self, error: String) {
         self.errors.lock().unwrap().push(error);
+    }
+    fn show_message(&self, text: String) {
+        self.messages.lock().unwrap().push(text);
     }
 }
 
@@ -139,6 +143,11 @@ impl Monitor {
 
     pub fn errors(&self) -> Vec<String> {
         self.recorder.errors.lock().unwrap().clone()
+    }
+
+    /// The messages the monitor showed the person.
+    pub fn messages(&self) -> Vec<String> {
+        self.recorder.messages.lock().unwrap().clone()
     }
 }
 

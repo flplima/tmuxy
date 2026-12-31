@@ -308,10 +308,6 @@ pub struct TmuxWindow {
     /// none means the first panel of its area.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidebar_panel: Option<String>,
-    /// True while the window keeps only the active pane's first-level row
-    /// expanded (from @tmuxy-collapsible; see `layout.rs`).
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub collapsible: bool,
     /// True while a pane in this window is zoomed. tmux hides every other pane
     /// when zoomed; the frontend must not keep painting them underneath.
     #[serde(default)]

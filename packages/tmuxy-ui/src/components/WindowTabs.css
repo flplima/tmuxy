@@ -112,7 +112,7 @@
 }
 
 /* A box sized to the ink rather than inline text: the layout gets a glyph's
-   advance, and the Nerd Font stacked-panes glyph paints a third wider than it
+   advance, and a badge glyph can paint a third wider than it
    advances and dips below the baseline. */
 .tab-flag {
   display: inline-flex;

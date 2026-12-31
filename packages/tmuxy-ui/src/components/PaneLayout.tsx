@@ -176,7 +176,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
   );
 
   const [, bumpAnimTick] = useReducer((x: number) => x + 1, 0);
-  // A folded card dragged among the cards: its row stays, faint, and the
+  // A card dragged among its layout's cards: its row stays, faint, and the
   // cards making room for it once moved hide their title until they land.
   const slide = useLayoutSlide(containerRef, visiblePanes, enableAnimations, bumpAnimTick);
   const keptInPlace = shiftDrag || slide.lifted !== null;
@@ -197,7 +197,7 @@ export function PaneLayout({ children }: PaneLayoutProps) {
 
   const getPaneStyle = useCallback(
     (pane: TmuxPane): React.CSSProperties => {
-      // A collapsed stacked pane (height 1) renders as 2 rows, header plus a
+      // A collapsed card (height 1) renders as 2 rows, header plus a
       // blank content row, as tmux does; TerminalPane hides that row.
       const paneSlack = slack.panes.get(pane.tmuxId);
       const box = paneBox(

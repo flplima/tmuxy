@@ -66,7 +66,7 @@ export function TerminalPane({ paneId, chrome = 'header', isActive, cellSize }: 
   const charHeight = cellSize?.height ?? gridCell.charHeight;
   const announcedCell = useAppSelector((ctx) => ctx.cellPx);
   const paneHoldsKeyboard = useAppSelector((ctx) => selectPaneHoldsKeyboard(ctx, paneId));
-  // A folded card of a stack (zellij-style) is one row: only its header is
+  // A card of a plugin layout is one row: only its header is
   // drawn, and selecting the pane expands it.
   const collapsed = useAppSelector((ctx) => selectPaneCollapsed(ctx, paneId));
   const holdsKeyboard = isActive ?? paneHoldsKeyboard;

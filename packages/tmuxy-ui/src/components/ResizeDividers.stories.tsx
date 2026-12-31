@@ -82,10 +82,10 @@ export const MixedOrientations: Story = {
 };
 
 /**
- * The recorded panes squashed to one line each: what stacked panes look like
- * with the focus on another row, a real layout the recording does not hold.
+ * The recorded panes squashed to one line each: what a plugin layout's cards look
+ * like, a real layout the recording does not hold.
  */
-function CollapsedStackDividers() {
+function CollapsedCardDividers() {
   const panes = useAppSelector(selectVisiblePanes);
   const squashed = panes.map((p, i) => ({ ...p, x: 0, y: i * 2, width: 80, height: 1 }));
   return (
@@ -105,7 +105,7 @@ function CollapsedStackDividers() {
 export const PinnedDividerRefusesTheDrag: Story = {
   render: () => (
     <FixtureProvider height={420} fixture={PANES} start="three">
-      <CollapsedStackDividers />
+      <CollapsedCardDividers />
     </FixtureProvider>
   ),
   parameters: {

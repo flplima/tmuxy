@@ -43,7 +43,7 @@
      change, swap and tab switch flips the pane's dim, surface and edge in
      one frame. */
   transition:
-    /* A resize or a stack navigation moves the shrinking pane's origin as well
+    /* A resize or a layout's change moves the shrinking pane's origin as well
        as its size, so all four ride the same clock — split between two curves
        and the box would visibly shear on its way. */
     left var(--transition-pane-size),

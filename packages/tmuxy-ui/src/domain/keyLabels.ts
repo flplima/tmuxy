@@ -84,8 +84,8 @@ const actions = new Map<string, string>();
  * What a command does, in the one spelling ops and bindings are compared in:
  * parsed to its op and spelled back out (so a binding to `kill-window` is the
  * close-tab op, whose own command ends in the stash sweep), and a bundled
- * script named by its file and verb (so `tmuxy-stack-toggle`, expanded by
- * `list-keys` with whatever path and target, is the stack toggle).
+ * script named by its file and verb (so `tmuxy-pane-group-add`, expanded by
+ * `list-keys` with whatever path and target, is the group add).
  */
 function actionOf(command: string): string {
   let action = actions.get(command);

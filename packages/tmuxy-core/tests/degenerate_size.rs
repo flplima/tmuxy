@@ -1,6 +1,6 @@
 //! The emulator must never panic on a degenerately small pane grid.
 //!
-//! A collapsed stacked pane is one row tall, so the server sizes its vt100
+//! A pane a layout folds to its header is one row tall, so the server sizes its vt100
 //! grid to a single row and feeds it whatever the shell emits. Output that
 //! reaches the right edge of a one-row grid used to underflow the wrap
 //! bookkeeping (`prev_pos.row -= scrolled` with `scrolled == 1` and

@@ -59,7 +59,6 @@ Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a
 | P11 | Close | the header's ✕ | `pane-close` | `pane x` | `tmuxy pane kill` | `pane_kill` | `@tmuxy-confirm-close` | `tests/2-layout-navigation-close.test.js › the header's ✕ closes the right pane → its copy folds to the right edge and fades while the left pane grows → only the left pane is left`; `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes` |
 | P12 | Rename | rename in the header | `pane-rename` | `pane ,` | — | — | — | `packages/tmuxy-ui/src/stories/InlineRename.stories.tsx` |
 | P13 | Clear the screen | — | `pane-clear` | — | — | — | — | — |
-| P14 | Stack a tab's panes: the other rows fold to cards in a band two rows tall, the open row keeps the rest | click a collapsed row | `tab-stack-toggle` | `pane s` `pane S` | — | — | — | `tests/2-layout-navigation-panes.test.js` `tests/2-layout-navigation-stack.test.js › two rows stacked → PANE mode s adds a third…` |
 | P15 | Run a command in a new pane, and wait for it | — | — | — | `tmuxy pane run` `tmuxy pane wait` | `pane_wait_for` | `@tmuxy-label` | `tests/cli/cli-pane.test.js`; `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes` |
 | P16 | List panes | the sidebar tree | — | — | `tmuxy pane list` | `pane_list` | — | `tests/cli/cli-pane.test.js`; `tests/19-mcp.test.js › a split appears, a send waits for the user to allow it, the output is read back, the pane closes` |
 | P17 | Read a pane's screen | — | — | — | `tmuxy pane capture` | `pane_capture` | — | `tests/cli/cli-pane.test.js`; `tests/19-mcp.test.js › a tab opens in the strip without taking the keyboard, its panes and screen are read back, and closing its pane removes it` |
@@ -73,7 +72,6 @@ Each needs the row's `MCP` answer up front (`--mcp`; an option defaults to not a
 | P25 | A script or an agent asks the person a question over a pane, answered on any client, and gets the answer | the question's buttons, its text field, dismiss | — | `app Enter` `app Escape` | `tmuxy pane ask` | no: MCP clients ask in their own UI | — | `tests/13-pane-ask.test.js` |
 | P26 | Close a pane, or a tab's only pane, with Ctrl+C at an empty shell prompt | — | — | `app C-c` | — | no: keyboard and pointer gesture | — | `tests/1-input-interaction-ctrl-c.test.js` |
 | P27 | Jump between the shell's prompts, and copy the newest command's output (OSC 133) | — | `pane-prompt-previous` `pane-prompt-next` `pane-copy-last-output` | — | — | no: a menu on screen | — | `tests/1-input-interaction-prompts.test.js › the menu goes to the previous prompt and back…`, `› in copy mode [ and ] move the cursor from prompt to prompt` |
-| P28 | Move a stack's folded row among its cards, a row of two side by side as one card | drag a folded card in the fold area: a line shows where it goes, the cards slide | — | — | — | no: a pointer gesture | — | `tests/2-layout-navigation-stack.test.js › four rows stacked → the nearest card dragged up between the first two…` |
 
 ## Groups
 

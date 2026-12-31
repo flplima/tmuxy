@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use super::{parse, Arrangement, Stack};
+use super::{parse, Arrangement};
 
 /// What a client sends to drop a pane where its window's arrangement has a
 /// place for it: `tmuxy-layout-drop <pane> <place>`, `<place>` a number that
@@ -48,11 +48,9 @@ impl Layouts {
     }
 
     /// The arrangement a window's tags ask for: the plugin layout
-    /// `@tmuxy-layout` names, else the stack when it is `collapsible`.
-    pub fn of(&self, layout: Option<&str>, collapsible: bool) -> Option<Arc<dyn Arrangement>> {
-        layout
-            .and_then(|name| self.0.get(name).cloned())
-            .or_else(|| collapsible.then(|| Arc::new(Stack) as Arc<dyn Arrangement>))
+    /// `@tmuxy-layout` names.
+    pub fn of(&self, layout: Option<&str>) -> Option<Arc<dyn Arrangement>> {
+        self.0.get(layout?).cloned()
     }
 }
 

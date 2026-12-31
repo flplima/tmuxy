@@ -157,11 +157,7 @@ fn sidebar_loses_the_pane_border_a_tab_gets() {
     // The window as `%window-add` / the first list-windows sees it: no
     // marker yet, because the create command's `set-option` has not been
     // read back.
-    agg.parse_list_windows_line(
-        &window_row("@4", 2, false, "side")
-            .set(WindowColumn::Collapsible, "0")
-            .build(),
-    );
+    agg.parse_list_windows_line(&window_row("@4", 2, false, "side").build());
     let adopted = agg.window_setup_commands();
     assert!(
         adopted

@@ -298,7 +298,6 @@ function applyWindowDelta(window: WireWindow, delta: WindowDelta): WireWindow {
     ...(delta.sidebar_cols !== undefined && { sidebar_cols: delta.sidebar_cols }),
     ...(delta.sidebar_hidden !== undefined && { sidebar_hidden: delta.sidebar_hidden }),
     ...(delta.sidebar_panel !== undefined && { sidebar_panel: delta.sidebar_panel }),
-    ...(delta.collapsible !== undefined && { collapsible: delta.collapsible }),
     ...(delta.zoomed !== undefined && { zoomed: delta.zoomed }),
     ...(delta.active_pane_id !== undefined && { active_pane_id: delta.active_pane_id }),
     ...(delta.pane_tree !== undefined && { pane_tree: delta.pane_tree }),

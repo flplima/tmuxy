@@ -24,8 +24,9 @@ pub struct WindowState {
     pub float_minimized: bool,
     /// Rows the dock's pane is sized to (@tmuxy-sidebar-rows); None = the viewport's.
     pub sidebar_rows: Option<u32>,
-    /// Only the active pane's first-level row is expanded (@tmuxy-collapsible).
-    pub collapsible: bool,
+    /// The window was a stack of an older tmuxy, its rows still folded: read
+    /// for the one-time repair only (`legacy_stack.rs`).
+    pub legacy_stack: bool,
     /// `@tmuxy-layout`, its plugin installed or not.
     pub layout_tag: Option<String>,
     /// `@tmuxy-tab-state`'s words.
@@ -85,7 +86,7 @@ impl WindowState {
             sidebar_panel: None,
             float_minimized: false,
             sidebar_rows: None,
-            collapsible: false,
+            legacy_stack: false,
             layout_tag: None,
             tab_state: Default::default(),
             arrangement: None,
@@ -129,7 +130,6 @@ impl WindowState {
             sidebar_cols: self.sidebar_cols,
             sidebar_hidden: self.sidebar_hidden,
             sidebar_panel: self.sidebar_panel.clone(),
-            collapsible: self.collapsible,
             zoomed: self.zoomed,
             active_pane_id: self.active_pane_id.clone(),
             pane_tree: self.pane_tree.clone(),

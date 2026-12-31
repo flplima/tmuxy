@@ -244,7 +244,7 @@ pub(super) fn window_delta(
     changed_fields!(delta, prev, curr;
         index, name, active, window_type, float_parent, float_width, float_height,
         float_drawer, float_bg, float_noheader, float_minimized, sidebar_cols, sidebar_hidden,
-        sidebar_panel, collapsible, zoomed, active_pane_id, pane_tree, drawing,
+        sidebar_panel, zoomed, active_pane_id, pane_tree, drawing,
         layout_name, tab_state,
     );
     delta

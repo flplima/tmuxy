@@ -338,7 +338,7 @@ export function predictKillPane(
   // A layout puts the tab in shape again after a close (tmuxy-core), which
   // no neighbour taking the room foretells: the close waits for it.
   const window = snapshot.windows.find((w) => w.id === doomed.windowId);
-  if (window?.collapsible || window?.drawing) return null;
+  if (window?.drawing) return null;
 
   const siblings = snapshot.panes.filter(
     (p) => p.windowId === doomed.windowId && p.tmuxId !== paneId,

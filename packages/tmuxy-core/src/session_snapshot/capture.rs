@@ -191,7 +191,7 @@ fn opt(field: &str) -> Option<String> {
 /// the window's tag; the client brings a `pane` panel's program back by
 /// its own path (docs/TMUX-SIDEBAR-PANELS.md), and shows the first panel
 /// when the tag names one the layout no longer has.
-pub(super) const WINDOW_OPTION_NAMES: [&str; 12] = [
+pub(super) const WINDOW_OPTION_NAMES: [&str; 11] = [
     tmux_options::FLOAT_WIDTH,
     tmux_options::FLOAT_HEIGHT,
     tmux_options::FLOAT_DRAWER,
@@ -200,7 +200,6 @@ pub(super) const WINDOW_OPTION_NAMES: [&str; 12] = [
     tmux_options::SIDEBAR_COLS,
     tmux_options::SIDEBAR_HIDDEN,
     tmux_options::SIDEBAR_ROWS,
-    tmux_options::COLLAPSIBLE,
     tmux_options::LAYOUT,
     tmux_options::TAB_STATE,
     tmux_options::SIDEBAR_PANEL,

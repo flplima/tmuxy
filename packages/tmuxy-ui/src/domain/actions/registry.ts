@@ -15,7 +15,6 @@
  */
 
 import { detachClient, renameSessionPrompt, renameWindowPrompt, TmuxOp } from '../commands';
-import { script } from '../commandHelpers';
 import type { PaneId, WindowId } from '../ids';
 import { COPY_MODE_ICON, SEND_KEYS_ICON, type MenuIconName } from '../menus/icons';
 import type { WindowStyleSlug } from '../guiWindows';
@@ -246,13 +245,6 @@ export const CORE_ACTIONS = {
     menu: 'tab-last',
     op: () => TmuxOp.LastWindow(),
     keyOp: 'op',
-  },
-  // The binding (`prefix p S`) runs the stack script; the hint names it.
-  'core.tab.stack-toggle': {
-    title: 'Stacked Panes',
-    scope: 'tab',
-    menu: 'tab-stack-toggle',
-    keyOp: TmuxOp.RawCommand({ command: script('stack', 'toggle', '#{window_id}') }),
   },
   // The item renames in the strip, where the name is; the binding (`prefix ,`)
   // still opens tmux's prompt, and the hint names the binding.

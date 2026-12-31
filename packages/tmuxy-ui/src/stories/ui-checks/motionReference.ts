@@ -44,24 +44,8 @@ const CSS_EASE_OUT = curve('ease-out', cubicBezier(0, 0, 0.58, 1));
 /** `--transition-pane-fade-in` (styles.css): a split's new pane fading in, over the first half of its growth. */
 export const PANE_FADE_IN: Timing = { duration: 90, ...CSS_EASE_OUT };
 
-/** `--transition-pane-size`: a resize, a stack opening the row the focus moved to, two panes swapped, a dropped pane landing. */
+/** `--transition-pane-size`: a resize, two panes swapped, a dropped pane landing. */
 export const PANE_SIZE: Timing = { duration: 150, ...PANE_CURVE };
-
-/**
- * `--transition-pane-size` on a stack's cards (styles/pane-look.css): a row
- * moved among the cards slides to its new place, the cards between slide one
- * place to make room, each taking its new step back on the same clock.
- */
-export const STACK_SLIDE: Timing = { duration: 150, ...PANE_CURVE };
-
-/**
- * `--transition-pane-refold`: the focus moving in a stack, every row gliding
- * to its new place (components/paneRefold.ts).
- */
-export const PANE_REFOLD: Timing = {
-  duration: 200,
-  ...curve('cubic-bezier(0.2, 0.1, 0.2, 1)', cubicBezier(0.2, 0.1, 0.2, 1)),
-};
 
 /** `--transition-pane-zoom`: a pane zooming to fill the grid, and back. */
 export const PANE_ZOOM: Timing = { duration: 160, ...PANE_CURVE };

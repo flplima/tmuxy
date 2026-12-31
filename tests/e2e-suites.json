@@ -17,7 +17,7 @@
     },
     {
       "name": "layout",
-      "path": "tests/2-layout-navigation(-(close|close-asked|float|float-minimize|float-tab-close|groups|overview|palette|panes|stack|tab-close|tab-name|transient|zoom-drag))?\\.test\\.js"
+      "path": "tests/2-layout-navigation(-(close|close-asked|float|float-minimize|float-tab-close|groups|old-stack|overview|palette|panes|tab-close|tab-name|transient|zoom-drag))?\\.test\\.js"
     },
     {
       "name": "layout-tree",
@@ -68,7 +68,7 @@
     },
     {
       "name": "permissions",
-      "path": "tests/1[34]-(send-permission|send-question-keys|pane-ask|widget-authorisation|widget-preview|widget-preview-call|widget-preview-data|widget-preview-emit|widget-preview-focus|widget-preview-marker|widget-preview-open|widget-preview-stack|widget-preview-view)\\.test\\.js"
+      "path": "tests/1[34]-(send-permission|send-question-keys|pane-ask|widget-authorisation|widget-preview|widget-preview-call|widget-preview-collapsed|widget-preview-data|widget-preview-emit|widget-preview-focus|widget-preview-marker|widget-preview-open|widget-preview-view)\\.test\\.js"
     },
     {
       "name": "personalization-plugins",

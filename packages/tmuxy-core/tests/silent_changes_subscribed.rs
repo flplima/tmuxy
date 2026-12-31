@@ -122,7 +122,7 @@ fn a_mark_and_the_pane_options_tmuxy_reads_are_reported() {
 fn the_window_options_tmuxy_reads_and_the_focus_request_re_list_the_windows() {
     for (label, write) in [
         ("sub-sidebar", "set -w @tmuxy-sidebar-cols 30"),
-        ("sub-collapsible", "set -w @tmuxy-collapsible 1"),
+        ("sub-layout", "set -w @tmuxy-layout stack.panes"),
         ("sub-focus", "set @tmuxy-focus-request '%0'"),
     ] {
         let after = reported_after(label, write, window_relist);

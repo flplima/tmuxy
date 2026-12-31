@@ -1,6 +1,5 @@
 /**
- * The zoom that draws a stage as wide as the column it sits in (`MotionDemo`,
- * `StackLook`): CSS `zoom`, which lays the text out again at the larger size.
+ * The zoom that draws a stage as wide as the column it sits in (`MotionDemo`): CSS `zoom`, which lays the text out again at the larger size.
  */
 
 import { useEffect, useRef, useState } from 'react';

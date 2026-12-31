@@ -205,7 +205,7 @@ export function PaneHeader({
 
     // Pressing a pane's title bar takes the pane, as pressing its body does, so
     // moving or renaming it needs no click inside. A group's tabs keep their own handler.
-    // A pane its layout lifts (a stack's folded card) is taken on the click
+    // A pane its layout lifts (a plugin layout's card) is taken on the click
     // alone: a layout that moves the pane in focus would have moved it, or
     // opened the card, by the time it is dragged.
     const takes = !target.closest('.pane-tab');

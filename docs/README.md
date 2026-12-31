@@ -68,7 +68,7 @@ Every file in this directory. A doc that outgrew the size cap (below) continues 
 | [TMUX.md](TMUX.md) | Control mode architecture, command routing rules (which commands must use control mode vs. safe as subprocesses), `new-window` crash workaround, flow control | Any work involving tmux commands, pane/window operations, or shell scripts |
 | [TMUX-TAGS.md](TMUX-TAGS.md) | The `@tmuxy-*` window/pane tag schema: floats, hidden windows, mirrors, window filtering | Any tag read or written |
 | [TMUX-TAGS-GROUPS.md](TMUX-TAGS-GROUPS.md) | `@tmuxy-group-id`, `@tmuxy-group-pos`, the `__tmuxy_stash` session, `tmuxy_core::groups` | Pane groups and their order |
-| [TMUX-TAGS-LAYOUT.md](TMUX-TAGS-LAYOUT.md) | `@tmuxy-collapsible`, `@tmuxy-layout`, the marked pane | Stacks, layouts |
+| [TMUX-TAGS-LAYOUT.md](TMUX-TAGS-LAYOUT.md) | `@tmuxy-layout`, what plugins keep on a tab, the marked pane | Layouts |
 | [PANE-REPORT.md](PANE-REPORT.md) | `tmuxy pane report`: what a program in a pane says it did, for whoever started it | Handing work to another pane, `@tmuxy-report-at` |
 | [SCREEN-RULES.md](SCREEN-RULES.md) | A state for coding agents that declare none, from their screens, and why it never overwrites a declared one | Coding agents (Claude Code, Codex, Gemini CLI…), the socket watch |
 | [TMUX-SIDEBARS.md](TMUX-SIDEBARS.md) | The two sidebar columns, `tmuxy pane send -t` and `tmuxy pane ask`, all built on the tags | The tree, the dock, cross-pane sends, questions to the person |

@@ -90,6 +90,13 @@ impl StateAggregator {
             return ProcessEventResult::default();
         }
 
+        if let Some(claim) = self
+            .markers
+            .after(marker_line, super::legacy_stack::NOTICE_MARKER)
+        {
+            return self.legacy_stack_noticed(claim);
+        }
+
         if let Some(read) = self.markers.read_begun(marker_line) {
             if read != Read::Buffer || self.pending_buffer_reads > 0 {
                 self.armed = Some(read);
@@ -140,7 +147,7 @@ impl StateAggregator {
                         Vec::new()
                     }
                 };
-                let mut commands = self.collapsible_layout_commands(None);
+                let mut commands = self.arrangement_commands(None);
                 commands.extend(self.held_status_commands(Instant::now()));
                 commands.extend(
                     self.view_mode_opened

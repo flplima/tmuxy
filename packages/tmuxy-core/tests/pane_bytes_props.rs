@@ -232,14 +232,18 @@ proptest! {
             prop_assert_eq!(layout::parse(&serialized), Some(node));
         }
         let _ = layout::first_level_heights(&text);
-        let _ = layout::collapse_first_level(&text, 0);
-        let _ = layout::even_first_level(&text);
     }
 
-    /// Generated trees: serialize → parse must be the identity, and every
-    /// reshape must produce a string tmux would accept back.
+    /// Generated trees: serialize → parse must be the identity, and a tree
+    /// fitted to another box (what a plugin's layout reshapes with) must
+    /// come out as a string tmux would accept back.
     #[test]
-    fn layout_reshapes_stay_parseable(panes in 1usize..6, width in 20u32..200, height in 6u32..60) {
+    fn layout_reshapes_stay_parseable(
+        panes in 1usize..6,
+        width in 20u32..200,
+        height in 6u32..60,
+        rows in 6u32..200,
+    ) {
         let children: Vec<layout::Node> = (0..panes)
             .map(|i| layout::Node::Leaf {
                 w: width,
@@ -261,23 +265,20 @@ proptest! {
         let reparsed_root = layout::parse(&serialized);
         prop_assert_eq!(reparsed_root.as_ref(), Some(&root));
 
-        for reshaped in [
-            layout::collapse_first_level(&serialized, 0),
-            layout::even_first_level(&serialized),
-        ]
-        .into_iter()
-        .flatten()
-        {
-            let reparsed = layout::parse(&reshaped)
-                .unwrap_or_else(|| panic!("reshaped layout does not parse: {reshaped}"));
-            // Every pane survives the reshape; losing one loses a terminal.
-            for pane in 0..panes as u32 {
-                prop_assert!(reparsed.contains_pane(pane), "{reshaped} dropped pane {}", pane);
-            }
-            // tmux rejects a layout whose checksum does not match its body.
-            let (head, body) = reshaped.split_once(',').unwrap();
-            prop_assert_eq!(head, format!("{:04x}", layout::checksum(body)));
+        let mut fitted = root.clone();
+        fitted.fit(width, rows.max(panes as u32 * 2), 0, 0);
+        // A split of one, which tmux never makes, is the generator's own.
+        prop_assert!(panes == 1 || fitted.is_sound(), "{:?}", fitted);
+        let reshaped = layout::serialize(&fitted);
+        let reparsed = layout::parse(&reshaped)
+            .unwrap_or_else(|| panic!("reshaped layout does not parse: {reshaped}"));
+        // Every pane survives the reshape; losing one loses a terminal.
+        for pane in 0..panes as u32 {
+            prop_assert!(reparsed.contains_pane(pane), "{reshaped} dropped pane {}", pane);
         }
+        // tmux rejects a layout whose checksum does not match its body.
+        let (head, body) = reshaped.split_once(',').unwrap();
+        prop_assert_eq!(head, format!("{:04x}", layout::checksum(body)));
     }
 }
 

@@ -41,7 +41,7 @@ export const BLIND_WAIT_CEILING = {
   tests: 4,
   // Stories over real tmux wait on it instead (src/stories/tmuxBarrier.ts).
   'v86 stories': 0,
-  stories: 14,
+  stories: 13,
   // Shell sleeps the CLI suite's scripts run, as a pane's program or a slow
   // stub as much as a wait.
   'tests/cli shell sleeps': 5,

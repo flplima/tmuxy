@@ -317,12 +317,13 @@ fn pane_steps(snapshot: &Snapshot, options: &RestoreOptions, steps: &mut Vec<Ste
         }
         // Only what capture writes is put back: a snapshot is a file on
         // disk, and a window option like `pane-border-format` set to `#(…)`
-        // would run a shell command on every redraw.
-        for (name, value) in w
-            .options
-            .iter()
-            .filter(|(name, _)| capture::WINDOW_OPTION_NAMES.contains(&name.as_str()))
-        {
+        // would run a shell command on every redraw. An older tmuxy's stack
+        // keeps its mark, which has the monitor open the rows its layout
+        // folds (`control_mode/state/legacy_stack.rs`).
+        for (name, value) in w.options.iter().filter(|(name, _)| {
+            capture::WINDOW_OPTION_NAMES.contains(&name.as_str())
+                || *name == tmux_options::LEGACY_STACK
+        }) {
             steps.push(Step::Run(argv(&[
                 "set-option",
                 "-w",

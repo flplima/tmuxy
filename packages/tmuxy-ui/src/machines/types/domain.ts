@@ -164,7 +164,7 @@ export interface DragState {
   shift: boolean;
   /**
    * A drag under the rules of its tab's layout (machines/drag/layoutDrop): a
-   * folded card of a stack. `layoutDrop` is where a release would put it.
+   * card of a plugin layout. `layoutDrop` is where a release would put it.
    */
   layout: LayoutPaneDrag | null;
   layoutDrop: DrawnDrop | null;

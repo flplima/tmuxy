@@ -13,13 +13,11 @@ import {
   PANE_FADE_IN,
   PANE_LEAVE,
   PANE_LEAVE_FADE,
-  PANE_REFOLD,
   PANE_ZOOM,
   glide,
   zoomFade,
   type Timing,
 } from './motionReference';
-import { stackInset } from '../../domain/stackFold';
 
 /** The mock's side of a motion: its elements, and where each starts and ends in its grid. */
 export interface MockSides {
@@ -86,35 +84,6 @@ export const closeAfterSplit: PaneReference = (m, tl, at = 0) => {
   move(tl, m.el('new'), boxMoves(end, edge), PANE_LEAVE, at);
   move(tl, m.el('new'), { opacity: { from: 1, to: 0 } }, PANE_LEAVE_FADE, at);
 };
-
-/**
- * The focus moved in a stack of two: each pane's box is where it ends from
- * the start, both as tall as the open one until the turn is over. Each glides
- * into it from where it was: the one that opens as wide as its card, the one
- * the focus left as wide as the open pane, then cut to what shows of it once
- * it is there.
- */
-export const refoldReference =
-  (ids: string[]): PaneReference =>
-  (m, tl, at = 0) => {
-    const height = Math.max(...ids.map((id) => m.after(id).height));
-    const inset = stackInset(1);
-    for (const id of ids) {
-      const end = m.after(id);
-      const whole = { ...end, height };
-      const opens = end.height === height;
-      const card = end.width - 2 * inset;
-      // A card's box is wider than the card: at the start it is past the open pane's sides.
-      const width = opens ? card : end.width ** 2 / card;
-      const left = end.left + (end.width - width) / 2;
-      const from = { ...whole, left, width, top: m.before(id)!.top };
-      move(tl, m.el(id), boxMoves(from, whole), PANE_REFOLD, at);
-      if (!opens) {
-        const cut = { duration: 1, ease: 'linear' };
-        tl.add(m.el(id), { height: [height, end.height], ...cut }, at + PANE_REFOLD.duration - 1);
-      }
-    }
-  };
 
 /** A zoom: the zoomed pane grows to fill the grid; the other fades and settles where it is. */
 export const zoomInReference: PaneReference = (m, tl, at = 0) => {

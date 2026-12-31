@@ -93,7 +93,6 @@ fn full_window() -> TmuxWindow {
         sidebar_cols: Some(30),
         sidebar_hidden: true,
         sidebar_panel: Some("core.panel.tree".to_string()),
-        collapsible: true,
         zoomed: true,
         active_pane_id: Some(pid("%2")),
         pane_tree: Some(PaneTree::Pane(pid("%2"))),

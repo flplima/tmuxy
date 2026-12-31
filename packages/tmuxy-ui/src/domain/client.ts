@@ -209,11 +209,6 @@ export const TmuxWindow = Schema.mutable(
     sidebarHidden: optionalFrom('sidebar_hidden', Schema.Boolean),
     /** The panel a sidebar column shows (`@tmuxy-sidebar-panel`); absent is its first. */
     sidebarPanel: optionalFrom('sidebar_panel', Schema.NullOr(Schema.String)),
-    /**
-     * Only the active pane's first-level row is expanded (`@tmuxy-collapsible`;
-     * the backend reshapes the layout). Absent is false.
-     */
-    collapsible: Schema.optional(Schema.Boolean),
     /** Absent is false. */
     zoomed: Schema.optional(Schema.Boolean),
     /** Absent until tmux reports a layout. */

@@ -118,7 +118,7 @@ export const layoutActions = {
       sendTo('dragLogic', {
         ...event,
         panes,
-        // A layout may have drags of its own: a stack's folded card moves among the cards.
+        // A layout may have drags of its own: a card moves among its cards.
         layout: layoutDragOf(
           layoutViewOf(window)?.drag,
           window?.paneTree ?? null,

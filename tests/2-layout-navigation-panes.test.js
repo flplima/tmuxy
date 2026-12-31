@@ -1,5 +1,5 @@
 /**
- * Layout & Navigation E2E Tests (Marked Pane, Collapsible Panes & Split After Tab Switch)
+ * Layout & Navigation E2E Tests (Marked Pane & Split After Tab Switch)
  */
 
 const {
@@ -13,7 +13,6 @@ const {
   sendPrefixCommand,
   createWindowKeyboard,
   nextWindowKeyboard,
-  firstLevelRows,
   waitForLayoutSettled,
   waitForCondition,
 } = require('./helpers/layout-helpers');
@@ -172,138 +171,6 @@ describeE2E('Scenario 4e: A mark set from a shell', {}, (ctx) => {
     expect(markedAfter).toBeLessThan(5000);
     expect(clearedAfter).toBeLessThan(5000);
   }, 60000);
-});
-
-// ==================== Scenario 4f: Collapsible panes ====================
-
-describeE2E('Scenario 4f: Collapsible panes', {}, (ctx) => {
-  // PANE mode's s turns the window collapsible and adds a first-level row:
-  // only the row holding the active pane stays expanded, the others collapse
-  // to one line per pane. Nested panes inside a row are never touched. S turns
-  // it off and evens the first-level rows out (docs/TMUX.md, "Collapsible
-  // panes").
-  test('PANE mode s ×2 collapses the other rows → nested split + nav leaves the first level alone → ctrl+k expands a row → PANE mode S evens out', async () => {
-    await ctx.setupPage();
-    const page = ctx.page;
-
-    // First-level row heights from tmux's own layout string; null when the
-    // root is not a vertical stack.
-    const rows = async () =>
-      firstLevelRows(
-        await ctx.session.runCommand(
-          `display-message -p -t ${ctx.session.name} '#{window_layout}'`,
-        ),
-      );
-    const collapsible = async () =>
-      String(
-        await ctx.session.runCommand(
-          `show-options -wqv -t ${ctx.session.name}: @tmuxy-collapsible`,
-        ),
-      ).trim() === '1';
-    // A collapsed pane keeps its header and drops its terminal (TerminalPane
-    // renders no content for a one-row pane); the header must still be visible.
-    const headerOnly = () =>
-      page.evaluate(() =>
-        [...document.querySelectorAll('.pane-layout-item')].map((el) => {
-          const header = el.querySelector('.pane-header')?.getBoundingClientRect();
-          return {
-            paneId: el.querySelector('[data-pane-id]')?.dataset.paneId,
-            collapsed: el.querySelector('.terminal-container') === null,
-            headerVisible: Boolean(header && header.width > 20 && header.height > 8),
-          };
-        }),
-      );
-
-    // Step 1: PANE mode's s twice → three first-level rows, only the newest
-    // expanded. The mode is one-shot, so each s takes its own prefix p.
-    await sendPrefixCommand(page, 'p');
-    await page.keyboard.press('s');
-    await waitForPaneCount(page, 2);
-    await sendPrefixCommand(page, 'p');
-    await page.keyboard.press('s');
-    await waitForPaneCount(page, 3);
-    await waitForCondition(
-      page,
-      async () => {
-        const r = await rows();
-        return r !== null && r.length === 3 && r[0] <= 2 && r[1] <= 2 && r[2] > 5;
-      },
-      10000,
-      async () => `the first two rows to collapse (rows: ${JSON.stringify(await rows())})`,
-    );
-    expect(await collapsible()).toBe(true);
-    // The collapsed rows render as headers only; the expanded one does not.
-    await waitForCondition(
-      page,
-      async () => {
-        const panes = await headerOnly();
-        return (
-          panes.length === 3 &&
-          panes.filter((p) => p.collapsed).length === 2 &&
-          panes.every((p) => p.headerVisible)
-        );
-      },
-      8000,
-      'two header-only panes in the DOM',
-    );
-
-    // Step 2: split the expanded row side by side and navigate inside it: the
-    // first-level heights do not change.
-    await splitPaneKeyboard(page, 'vertical');
-    await waitForPaneCount(page, 4);
-    const before = await rows();
-    expect(before.length).toBe(3);
-    // Each move has landed when the active pane changed; the first level must
-    // not have moved with it.
-    const active = () => page.evaluate(() => window.app?.view().activePaneId);
-    for (const direction of ['left', 'right']) {
-      const from = await active();
-      await navigatePaneKeyboard(page, direction);
-      await waitForCondition(
-        page,
-        async () => (await active()) !== from,
-        8000,
-        `the move ${direction} to change the active pane`,
-      );
-      await waitForLayoutSettled(page);
-      expect(await rows()).toEqual(before);
-    }
-
-    // Step 3: moving up into a collapsed row expands it and collapses the
-    // row that held the nested pair.
-    await navigatePaneKeyboard(page, 'up');
-    await waitForCondition(
-      page,
-      async () => {
-        const r = await rows();
-        return r !== null && r[1] > 5 && r[2] <= 2;
-      },
-      10000,
-      async () => `the middle row to expand (rows: ${JSON.stringify(await rows())})`,
-    );
-
-    // Step 4: PANE mode's S turns the feature off and evens the rows out.
-    await sendPrefixCommand(page, 'p');
-    await page.keyboard.press('Shift+S');
-    await waitForCondition(
-      page,
-      async () => {
-        const r = await rows();
-        if (r === null || r.length !== 3) return false;
-        const max = Math.max(...r);
-        const min = Math.min(...r);
-        // …and no row is still drawn as a header alone: the client takes
-        // the flag off a beat after tmux evens the rows.
-        return (
-          max - min <= 2 &&
-          !(await collapsible()) &&
-          (await headerOnly()).every((p) => !p.collapsed)
-        );
-      },
-      10000,
-      async () => `the rows to even out (rows: ${JSON.stringify(await rows())})`,
-    );
-  }, 150000);
 });
 
 // ==================== Scenario 4b: Split right after a tab switch ====================

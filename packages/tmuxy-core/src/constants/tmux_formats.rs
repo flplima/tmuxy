@@ -205,7 +205,7 @@ row_table! {
         FocusRequest => Field::Text(tmux_options::FOCUS_REQUEST),
         SidebarCols => Field::Text(tmux_options::SIDEBAR_COLS),
         SidebarHidden => Field::Text(tmux_options::SIDEBAR_HIDDEN),
-        Collapsible => Field::Text(tmux_options::COLLAPSIBLE),
+        LegacyStack => Field::Text(tmux_options::LEGACY_STACK),
         LayoutTag => Field::Text(tmux_options::LAYOUT),
         TabState => Field::Text(tmux_options::TAB_STATE),
         Zoomed => Field::Var("window_zoomed_flag"),
@@ -404,8 +404,8 @@ pub fn subscribe_pane_titles_command() -> String {
 
 /// The control-mode subscription that reports a window's tmuxy options and
 /// its index, which change with no notification (`@*` is every window of the
-/// attached session): a float's size, a sidebar dragged or hidden, a stack
-/// collapsed, a window moved, from the CLI or a plugin as from a client. A
+/// attached session): a float's size, a sidebar dragged or hidden, a
+/// plugin's layout set, a window moved, from the CLI or a plugin as from a client. A
 /// change re-lists the windows (`StateAggregator::step_at`).
 pub const WINDOW_META_SUBSCRIPTION_NAME: &str = "tmuxy-window-meta";
 

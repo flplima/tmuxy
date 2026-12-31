@@ -239,8 +239,6 @@ export type AppMachineEvent =
   | { type: 'RENAME_PANE_COMMIT'; paneId: PaneId; title: string | null }
   /** A pane dropped on another tab: it moves there, and that tab comes to the front. */
   | { type: 'MOVE_PANE_TO_TAB'; paneId: PaneId; windowId: WindowId }
-  /** Stacked panes on, or off, for a tab (the active one when none is named). */
-  | { type: 'TOGGLE_STACKED_PANES'; windowId?: WindowId }
   | { type: 'SELECT_TAB'; windowId: WindowId }
 
   // Copy mode & scrollback events

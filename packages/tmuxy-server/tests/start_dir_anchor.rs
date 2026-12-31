@@ -1,5 +1,5 @@
 //! Real-tmux start-directory contract: every caller that opens a pane, tab,
-//! float, group member, stack row, or restored session starts it in the named
+//! float, group member, or restored session starts it in the named
 //! anchor pane's literal directory — never the session's focused pane's
 //! directory, never the CLI process's cwd, and preserving `#` format tokens
 //! (`#S`) and trailing `;`.
@@ -18,7 +18,7 @@ mod verb;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use cli_contract::{assert_ok_json, stderr, CliEnv};
+use cli_contract::{assert_ok_json, CliEnv};
 use poll::eventually;
 use tmuxy_core::TmuxLiteral;
 
@@ -183,42 +183,7 @@ fn non_focused_anchor_pane_sets_start_dir_for_every_open_caller() {
     f.assert_in_anchor_dir(&p_float, "pane float");
     f.env.tmux(&["kill-pane", "-t", &p_float]);
 
-    // 5. `stack new <anchor>` script directly against the non-focused anchor.
-    let before_panes: std::collections::BTreeSet<String> = f
-        .env
-        .tmux(&["list-panes", "-t", &f.anchor_win, "-F", "#{pane_id}"])
-        .lines()
-        .map(String::from)
-        .collect();
-    let stack_out = Command::new("bash")
-        .arg(scripts_dir().join("stack"))
-        .args(["new", &f.anchor_pane])
-        .stdin(Stdio::null())
-        .env_remove("TMUX")
-        .env_remove("TMUX_PANE")
-        .env("TMUX_SOCKET", &f.env.socket)
-        .env("TMUX_TMPDIR", &f.env.tmux_tmpdir)
-        .output()
-        .expect("stack script runs");
-    assert!(
-        stack_out.status.success(),
-        "stack new failed: {}",
-        stderr(&stack_out)
-    );
-    let after_panes: std::collections::BTreeSet<String> = f
-        .env
-        .tmux(&["list-panes", "-t", &f.anchor_win, "-F", "#{pane_id}"])
-        .lines()
-        .map(String::from)
-        .collect();
-    let stacked = after_panes
-        .difference(&before_panes)
-        .next()
-        .expect("stack new created a pane");
-    f.assert_in_anchor_dir(stacked, "stack new");
-    f.env.tmux(&["kill-pane", "-t", stacked]);
-
-    // 6. `pane group add` from non-focused anchor pane (last, since it parks
+    // 5. `pane group add` from non-focused anchor pane (last, since it parks
     //    `anchor_pane` in the stash and swaps the new member into its slot).
     assert_ok_json(
         &f.cli_from_anchor(&["pane", "group", "add", &f.anchor_pane, "--json"]),

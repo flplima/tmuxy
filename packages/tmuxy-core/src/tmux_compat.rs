@@ -106,8 +106,8 @@ pub const SILENT_COMMANDS: &[Silent] = &[
         when: names_tmuxy_option,
         announced: None,
     },
-    // The stack script writes @tmuxy-collapsible from inside run-shell, and the re-list is what
-    // turns the flag into a relayout (every version).
+    // A script tagged with RELIST_TAG writes @tmuxy-* options from inside run-shell, where the
+    // write is invisible here, and the re-list is what reads them (every version).
     Silent {
         relist: Relist::Windows,
         commands: &[&RUN_SHELL],
@@ -187,8 +187,7 @@ pub fn relists_after(list: &CommandList, caps: TmuxCaps) -> Relists {
 pub const SETTLE_TAG: &str = "TMUXY_EFFECT=settle";
 
 /// What a tmuxy script that writes options tmux does not announce puts ahead
-/// of its shell command, the same way (the stack script and its
-/// `@tmuxy-collapsible`): the windows are re-listed behind it. A plugin's
+/// of its shell command, the same way: the windows are re-listed behind it. A plugin's
 /// action ends long after the command that started it was answered, so it
 /// sends the tag as a message instead (`plugins::invoke::surface::announce_options`).
 pub const RELIST_TAG: &str = "TMUXY_EFFECT=relist-windows";
@@ -351,22 +350,19 @@ mod tests {
     }
 
     #[test]
-    fn option_writes_and_the_stack_script_re_list_the_windows() {
+    fn option_writes_and_a_relisting_script_re_list_the_windows() {
         assert!(windows(
-            "select-window -t @0 ; select-pane -t %2 ; run-shell \"TMUXY_EFFECT=relist-windows bash /x/tmuxy/stack off #{window_id}\""
+            "select-window -t @0 ; select-pane -t %2 ; run-shell \"TMUXY_EFFECT=relist-windows bash /x/tmuxy/tag off #{window_id}\""
         ));
-        // A binding names the alias; its body, in tmuxy.essentials.conf, is
-        // what runs.
-        assert!(windows("tmuxy-stack-off"));
         assert!(!windows("tmuxy-nav-left"));
         assert!(!windows("run-shell \"bash /x/tmuxy/nav left\""));
         assert!(windows("set-o -w -t @1 @tmuxy-sidebar-hidden 1"));
-        assert!(windows("set-option -w -t @1 @tmuxy-collapsible 1"));
+        assert!(windows("set-option -w -t @1 @tmuxy-layout stack.panes"));
         assert!(windows("set -w -t @1 @tmuxy-sidebar-cols 40"));
         assert!(!windows("split-window -h"));
         // A key sent to a shell is not a command, whatever it spells.
         assert!(!windows(
-            "send-keys -t %1 'set-option @tmuxy-collapsible 1' Enter"
+            "send-keys -t %1 'set-option @tmuxy-layout stack.panes' Enter"
         ));
     }
 
@@ -379,7 +375,7 @@ mod tests {
             "set-option -pu -t %3 @tmuxy-ask \\; set-option -p -t %3 @tmuxy-ask-answer 'a1:yes'"
         ));
         // Window- and session-scoped writes go the other way (list-windows).
-        let window_write = relists("set-option -w -t @1 @tmuxy-collapsible 1");
+        let window_write = relists("set-option -w -t @1 @tmuxy-layout stack.panes");
         assert!(window_write.windows && !window_write.panes);
         assert!(!panes("split-window -h"));
         // A pane option that isn't ours changes nothing tmuxy reads.
@@ -417,12 +413,7 @@ mod tests {
     /// none is left for the monitor to treat as an unknown verb.
     #[test]
     fn every_tmuxy_alias_is_read_from_the_essentials() {
-        for alias in [
-            "tmuxy-pane-group-add",
-            "tmuxy-stack",
-            "tmuxy-nav-up",
-            "tmuxy-float",
-        ] {
+        for alias in ["tmuxy-pane-group-add", "tmuxy-nav-up", "tmuxy-float"] {
             assert!(
                 tmuxy_alias(alias).is_some_and(|body| body.starts_with("run-shell ")),
                 "{alias}"

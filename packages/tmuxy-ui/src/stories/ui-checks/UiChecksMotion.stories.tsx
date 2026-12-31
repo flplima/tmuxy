@@ -13,7 +13,6 @@ import { expect, userEvent, waitFor } from 'storybook/test';
 import { asFixture, type Fixture, type Transition } from '../fixtures/FixtureAdapter';
 import panes from '../fixtures/gen/ui-check-panes.json';
 import moves from '../fixtures/gen/ui-check-moves.json';
-import stack from '../fixtures/gen/ui-check-stack.json';
 import floats from '../fixtures/gen/ui-check-float.json';
 import headerOps from '../fixtures/gen/ui-check-zoom.json';
 import { storyApp } from '../storyApp';
@@ -32,7 +31,6 @@ import {
 } from './motionReference';
 import {
   closeAfterSplit,
-  refoldReference,
   reversed,
   settle,
   splitReference,
@@ -48,8 +46,6 @@ import { DEMOS, MOTIONS } from './motionList';
 import { wholeMockOff } from './mockStages';
 import { pointersOff, widthsOff } from './pointerCheck';
 import { fontsOff, motionsOff, stepsOff } from './catalogueCheck';
-import { CARD_MOVE, moveTo, ROW_MOVE, STACK_MOVES } from './stackMoveChecks';
-import { ADD_ROW, CLOSE_ROW, ROW_ARGS } from './stackRowChecks';
 
 /** The mock's loop, one per story page: the frame shows its controls, the check hands it a timeline. */
 const loop = new LoopPlayer();
@@ -203,68 +199,6 @@ export const ClosePane: Story = {
     transitions: [{ match: /^kill-pane\b/, to: 'one' }],
   },
   play: ({ canvasElement }) => runMotionCheck(canvasElement, CLOSE, loop),
-};
-
-export const StackOpensARow: Story = {
-  tags: ['nightly'],
-  args: {
-    fixture: asFixture(stack),
-    start: 'bottom-open',
-    to: 'top-open',
-    transitions: [{ match: /^select-pane -t %0$/, to: 'top-open' }],
-  },
-  play: ({ canvasElement }) =>
-    runMotionCheck(
-      canvasElement,
-      {
-        label: 'open the upper row',
-        ids: BOTH,
-        locate: paneLocator([]),
-        swapped: true,
-        act: run('select-pane -t %0'),
-        // Swapped in at its first frame, it has no way back that ends where it starts.
-        reference: refoldReference(BOTH),
-      },
-      loop,
-    ),
-};
-
-/** A folded card dragged up among the cards: it and the card making room slide (`stackMoveChecks.ts`). */
-export const StackCardMoves: Story = {
-  tags: ['nightly'],
-  args: {
-    fixture: STACK_MOVES,
-    start: 'four',
-    to: 'card-moved',
-    transitions: moveTo('card-moved', '%2', 1),
-  },
-  play: ({ canvasElement }) => runMotionCheck(canvasElement, CARD_MOVE, loop),
-};
-
-/** A folded row of two dragged by one half: both halves slide as one card, on one timeline. */
-export const StackRowMoves: Story = {
-  tags: ['nightly'],
-  args: {
-    fixture: STACK_MOVES,
-    start: 'row-made',
-    to: 'row-moved',
-    transitions: moveTo('row-moved', '%4', 1),
-  },
-  play: ({ canvasElement }) => runMotionCheck(canvasElement, ROW_MOVE, loop),
-};
-
-/** A row added to a stack: it opens out of the bottom edge, the open row folds into the nearest card (`stackRowChecks.ts`). */
-export const AddStackRow: Story = {
-  tags: ['nightly'],
-  args: ROW_ARGS.add,
-  play: ({ canvasElement }) => runMotionCheck(canvasElement, ADD_ROW, loop),
-};
-
-/** The open row of a stack closed: it folds to the bottom edge and fades, the nearest card opens. */
-export const CloseStackRow: Story = {
-  tags: ['nightly'],
-  args: ROW_ARGS.close,
-  play: ({ canvasElement }) => runMotionCheck(canvasElement, CLOSE_ROW, loop),
 };
 
 export const ZoomPane: Story = {

@@ -29,8 +29,6 @@ describe('the action manifest', () => {
     expect(byId.get('core.pane.split-below')?.key).toBe('prefix -');
     expect(byId.get('core.tab.new')?.key).toBe('prefix c');
     expect(byId.get('core.pane.close')?.key).toBe('pane x');
-    // A binding through a command-alias, spelled out as tmux runs it.
-    expect(byId.get('core.tab.stack-toggle')?.key).toBe('pane S');
     expect(byId.get('core.sidebar.left.toggle')?.key).toBe('app prefix s');
     expect(byId.get('core.overview.toggle')?.key).toBe('app ctrl+0');
     expect(byId.get('core.session.new')?.key).toBeUndefined();

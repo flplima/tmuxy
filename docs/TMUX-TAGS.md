@@ -74,9 +74,9 @@ Drawer direction, backdrop style, and the no-header flag live in their own optio
 
 See [TMUX-SIDEBARS.md](TMUX-SIDEBARS.md) for these sections: The two sidebars; Sends into another pane (`tmuxy pane send -t`).
 
-### Collapsible panes and the marked pane
+### Layouts and the marked pane
 
-In [TMUX-TAGS-LAYOUT.md](TMUX-TAGS-LAYOUT.md), this doc's companion: `@tmuxy-collapsible` and how the backend reshapes a stack, and tmux's marked pane on the wire.
+In [TMUX-TAGS-LAYOUT.md](TMUX-TAGS-LAYOUT.md), this doc's companion: `@tmuxy-layout` and how the backend reshapes a tab, what plugins keep on a tab, and tmux's marked pane on the wire.
 
 ### Pane groups and the stash session
 

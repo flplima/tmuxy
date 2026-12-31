@@ -42,11 +42,6 @@ export interface MotionCheck {
    * Never compared with the app: the app makes its move once.
    */
   back?: LoopStep;
-  /**
-   * What moves is swapped in as the motion starts (a stack's row opening), so
-   * its first frame does not go on from the last still one.
-   */
-  swapped?: boolean;
   act: () => void | Promise<void>;
 }
 
@@ -125,13 +120,7 @@ function judge(
       'off the reference',
       compareMotion(tl, rec.samples, t0, roots, check.ids, check.locate),
     ),
-    ...listed(
-      'not monotonic',
-      nonMonotonic(
-        check.swapped ? rec.samples.filter((s) => s.time >= t0) : rec.samples,
-        check.ids,
-      ),
-    ),
+    ...listed('not monotonic', nonMonotonic(rec.samples, check.ids)),
   ];
 }
 

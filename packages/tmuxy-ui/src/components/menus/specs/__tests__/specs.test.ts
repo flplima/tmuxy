@@ -29,14 +29,13 @@ function pane(id: string, windowId: string, marked = false): TmuxPane {
   } as unknown as TmuxPane;
 }
 
-function win(id: string, collapsible = false): TmuxWindow {
+function win(id: string): TmuxWindow {
   return {
     id: wid(id),
     index: Number(id.slice(1)),
     name: `w${id}`,
     active: id === '@1',
     windowType: 'tab',
-    collapsible,
   } as unknown as TmuxWindow;
 }
 
@@ -266,24 +265,17 @@ describe('tabMenuSpec', () => {
     const spec = tabMenuSpec(ctx(), { windowId: wid('@2'), navigation: false });
     const ids = itemIds(spec);
     expect(ids).not.toContain('tab-next');
-    expect(ids).toEqual(['tab-new', 'tab-overview', 'tab-stack-toggle', 'tab-rename', 'tab-close']);
+    expect(ids).toEqual(['tab-new', 'tab-overview', 'tab-rename', 'tab-close']);
     const close = find(spec, 'tab-close');
     expect(close && 'action' in close && close.action).toEqual({
       kind: 'op',
       op: TmuxOp.KillWindow({ windowId: wid('@2') }),
     });
-    // Stacked Panes flips this tab's option, not the active tab's.
-    const stacked = find(spec, 'tab-stack-toggle');
-    expect(stacked && 'action' in stacked && stacked.action).toEqual({
-      kind: 'event',
-      event: { type: 'TOGGLE_STACKED_PANES', windowId: wid('@2') },
-    });
   });
 
-  it('the app menu disables navigation on a single tab and reads Stacked Panes off the active tab', () => {
-    const spec = tabMenuSpec(ctx({ windows: [win('@1', true)] }), { windowId: null });
+  it('the app menu disables navigation on a single tab', () => {
+    const spec = tabMenuSpec(ctx({ windows: [win('@1')] }), { windowId: null });
     expect(disabled(spec, 'tab-next')).toBe(true);
-    expect(find(spec, 'tab-stack-toggle')).toMatchObject({ kind: 'checkbox', checked: true });
   });
 });
 

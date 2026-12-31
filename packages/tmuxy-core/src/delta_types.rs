@@ -171,8 +171,6 @@ pub struct WindowDelta {
     pub sidebar_hidden: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sidebar_panel: Option<Option<String>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub collapsible: Option<bool>,
     /// True while this window has a zoomed pane. tmux hides the other panes
     /// entirely when zoomed, so the frontend needs this to do the same.
     #[serde(skip_serializing_if = "Option::is_none")]

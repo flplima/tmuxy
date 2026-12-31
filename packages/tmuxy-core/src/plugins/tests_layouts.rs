@@ -203,7 +203,7 @@ fn every_installed_layout_is_there_by_its_plugins_name_and_a_bad_file_is_in_the_
     let registry = Registry::load(&dirs).unwrap();
     let layouts = load(&dirs, &registry);
     assert_eq!(layouts.names().collect::<Vec<_>>(), ["user.main-column"]);
-    let of = |name| layouts.of(Some(name), false);
+    let of = |name| layouts.of(Some(name));
     let shape = of("user.main-column").unwrap().arrange(TWO, 2, None);
     assert_eq!(
         crate::layout::parse(&shape.unwrap()).unwrap().panes(),

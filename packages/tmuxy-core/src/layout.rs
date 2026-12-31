@@ -2,20 +2,13 @@
 //!
 //! The tree and the interface are the `tmuxy-layout` crate's, which a layout
 //! plugin is written with. What reshapes a window as the focus moves is an
-//! [`Arrangement`]: the monitor knows only that interface, `layout/stack.rs`
-//! implements it here and a plugin's module does through `plugins/layouts.rs`.
+//! [`Arrangement`]: the monitor knows only that interface, which a plugin's
+//! module implements through `plugins/layouts.rs`.
 
 use crate::ids::PaneId;
 
 mod arrange;
 pub use arrange::{row_move_commands, Layouts, RowMove, LAYOUT_DROP_VERB};
-mod row_move;
-pub use row_move::{move_first_level_row, slot_target};
-mod stack;
-pub use stack::{
-    collapse_first_level, collapse_first_level_at, even_first_level, fold_extra_rows, Stack,
-    FOLD_ROWS,
-};
 pub use tmuxy_layout::{checksum, serialize, Arrangement, Node};
 
 /// A layout's shape without its sizes: which panes share which split. The

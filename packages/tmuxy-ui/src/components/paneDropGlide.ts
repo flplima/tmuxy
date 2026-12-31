@@ -19,7 +19,7 @@ const DROP_GLIDE = [
  * its slot (the one a swap on the way gave it), instead of jumping back to a
  * slot first: the drawn box of the last frame of the drag is the FLIP's start.
  * While dragging, the pane is drawn at the slot it started from, moved by the
- * drag's offset. A pane kept in place (a Shift drag, a folded card's) was never
+ * drag's offset. A pane kept in place (a Shift drag, a layout's card) was never
  * drawn under the pointer, so nothing glides.
  */
 export function useDropGlide({
