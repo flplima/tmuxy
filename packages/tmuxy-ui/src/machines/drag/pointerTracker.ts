@@ -36,6 +36,11 @@ export const pointerTracker = fromCallback(({ sendBack }) => {
     haptics.trigger('success');
     sendBack({ type: 'DRAG_END' });
   };
+  // WebKit starts a text selection from a press on the chrome, `user-select:
+  // none` or not, once the pointer is over a pane's text; the release then
+  // copied it over the user's clipboard.
+  const onSelectStart = (e: Event) => e.preventDefault();
+  document.addEventListener('selectstart', onSelectStart);
   window.addEventListener('mousemove', onMove);
   window.addEventListener('mouseup', onUp);
   window.addEventListener('keydown', onShift);
@@ -44,6 +49,7 @@ export const pointerTracker = fromCallback(({ sendBack }) => {
   window.addEventListener('touchend', onTouchEnd);
   window.addEventListener('touchcancel', onTouchEnd);
   return () => {
+    document.removeEventListener('selectstart', onSelectStart);
     window.removeEventListener('mousemove', onMove);
     window.removeEventListener('mouseup', onUp);
     window.removeEventListener('keydown', onShift);

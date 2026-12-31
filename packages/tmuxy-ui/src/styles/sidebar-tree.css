@@ -428,10 +428,13 @@
   white-space: nowrap;
 }
 
-/* The row's full height: a colour emoji in the icon slot paints taller than
-   its 1.15em box, and a box one line tall cuts off its top. */
+/* The row's full height and a little over: a colour emoji in the icon slot
+   paints taller than its 1.15em box, and Apple's taller than the row's line.
+   The clip is at the padding's edge; the margin keeps the row as it was. */
 .sidebar-tree-tab > .sidebar-tree-label {
   line-height: var(--tree-row);
+  padding-block: 3px;
+  margin-block: -3px;
 }
 
 .sidebar-tree-git {

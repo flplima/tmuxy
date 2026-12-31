@@ -42,12 +42,13 @@ function theReal(name) {
  * @param {string[]} [flags] - Options for `tmuxy open`, before the file
  * @param {string[]} [after] - Options for `tmuxy open`, after the file
  * @param {Record<string, string>} [env] - More of the environment, over the helper's own
- * @returns {{ reads: () => number, tmuxCommands: () => string[], frames: () => Array<{ lines: string[], cursorRow: number }>, lineOf: (prefix: string) => string | undefined, waitForFrame: (what: string, test: (frame: { lines: string[], cursorRow: number }) => boolean) => Promise<{ lines: string[], cursorRow: number }>, type: (line: string) => void, frame: () => { lines: string[], cursorRow: number } | null, received: () => string[], said: () => string, waitForRevisions: (count: number) => Promise<string[]>, waitUntilNotRead: (ms: number) => Promise<void>, stop: () => Promise<void> }}
+ * @returns {{ reads: () => number, tmuxCommands: () => string[], frames: () => Array<{ lines: string[], cursorRow: number }>, lineOf: (prefix: string) => string | undefined, waitForFrame: (what: string, test: (frame: { lines: string[], cursorRow: number }) => boolean) => Promise<{ lines: string[], cursorRow: number }>, type: (line: string) => void, resize: (size: { rows: number, cols: number }) => void, frame: () => { lines: string[], cursorRow: number } | null, received: () => string[], said: () => string, waitForRevisions: (count: number) => Promise<string[]>, waitUntilNotRead: (ms: number) => Promise<void>, stop: () => Promise<void> }}
  */
 function startPreview(home, file, pane, size, flags = [], after = [], env = {}) {
   const shims = path.join(home, `shims-${pane.slice(1)}`);
   const reads = path.join(home, `reads-${pane.slice(1)}`);
   const tmuxLog = path.join(home, `tmux-${pane.slice(1)}.log`);
+  const ttyName = path.join(home, `tty-${pane.slice(1)}`);
   const words = (list) => list.map((word) => `'${word.replace(/'/g, `'\\''`)}'`).join(' ');
   fs.mkdirSync(shims);
   fs.writeFileSync(
@@ -68,10 +69,11 @@ function startPreview(home, file, pane, size, flags = [], after = [], env = {}) 
     inTerminal,
     scriptEnv(home, {
       PATH: `${shims}:${MOCKS_DIR}:${process.env.PATH}`,
-      PREVIEW_RUN: `${sized}exec "$PREVIEW_CLI" open ${words(flags)} "$PREVIEW_FILE" ${words(after)}`,
+      PREVIEW_RUN: `tty >"$PREVIEW_TTY"; ${sized}exec "$PREVIEW_CLI" open ${words(flags)} "$PREVIEW_FILE" ${words(after)}`,
       PREVIEW_CLI: CLI_PATH,
       PREVIEW_FILE: file,
       PREVIEW_READS: reads,
+      PREVIEW_TTY: ttyName,
       MOCK_TMUX_LOG: tmuxLog,
       TMUXY_STATE_DIR: path.join(home, STATE_DIR),
       MOCK_TMUX_PANE_PID: String(process.pid),
@@ -143,6 +145,15 @@ function startPreview(home, file, pane, size, flags = [], after = [], env = {}) 
     /** Type `line` into the pane, as the app types what a page emits. */
     type(line) {
       child.stdin.write(`${line}\n`);
+    },
+    /** Give the pane another size, as tmux does when it is split: the terminal is told, and signals. */
+    resize({ rows, cols }) {
+      const tty = fs.readFileSync(ttyName, 'utf8').trim();
+      const done = spawnSync('sh', ['-c', `stty rows ${rows} cols ${cols} <"$1"`, 'sh', tty], {
+        env: sealedEnv(),
+        encoding: 'utf8',
+      });
+      if (done.status !== 0) throw new Error(`stty on ${tty}: ${done.stderr || done.error}`);
     },
     /** The last frame drawn: its lines and its cursor's row; null before the first. */
     frame: () => frames().pop() ?? null,
